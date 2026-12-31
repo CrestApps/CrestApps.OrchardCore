@@ -300,10 +300,14 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
 
     /// <summary>
     /// Staff remove the reserved shipment while the partner takes the order. The partner has the order, so the request says so, with
-    /// the partner's number for it.
+    /// the partner's number for it, and its units are reserved again unless staff packed them themselves: nothing is shipped twice.
     /// </summary>
-    [Fact]
-    public async Task SendAsync_WhenTheShipmentIsRemovedWhileThePartnerAccepts_KeepsTheOutcome()
+    /// <param name="packed">Whether staff packed the units in a shipment of their own.</param>
+    /// <param name="note">The note of the shipment the units are in afterwards.</param>
+    [Theory]
+    [InlineData(false, "Sent to Fake, order partner-1")]
+    [InlineData(true, "Packed by hand")]
+    public async Task SendAsync_WhenTheShipmentIsRemovedWhileThePartnerAccepts_KeepsTheOutcomeAndTheUnitsReserved(bool packed, string note)
     {
         // Arrange
         await _harness.RecordAsync();
@@ -316,6 +320,11 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
             await store.DeleteAsync(reserved, TestContext.Current.CancellationToken);
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
+            if (packed)
+            {
+                await _harness.SaveShipmentAsync(new Shipment { ItemId = "by-hand", OrderId = _harness.Order.ItemId, Number = 2, Note = "Packed by hand", Lines = reserved.Lines });
+            }
+
             return FulfillmentSubmitResult.Sent("partner-1", "Accepted.");
         };
 
@@ -326,7 +335,12 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
         var request = Assert.Single(await _harness.LoadRequestsAsync());
 
         Assert.Equal((FulfillmentRequestStatus.Sent, "partner-1"), (request.Status, request.ExternalOrderId));
-        Assert.Empty(await _harness.LoadShipmentsAsync());
+
+        var shipment = Assert.Single(await _harness.LoadShipmentsAsync());
+
+        Assert.Equal((ShipmentStatus.Pending, note), (shipment.Status, shipment.Note));
+        Assert.Equal([("l1", 2), ("l2", 1)], shipment.Lines.Select(line => (line.LineId, line.Quantity)));
+        Assert.Equal(!packed, request.ShipmentId == shipment.ItemId);
     }
 
     [Fact]

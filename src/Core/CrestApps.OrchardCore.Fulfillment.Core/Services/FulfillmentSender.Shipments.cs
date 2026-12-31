@@ -16,26 +16,59 @@ public sealed partial class FulfillmentSender
     // wrote stays, with this one after it.
     private async Task<FulfillmentRequest> NoteSentAsync(FulfillmentRequest sent, Shipment shipment, IFulfillmentProvider provider)
     {
+        if (sent is null)
+        {
+            return null;
+        }
+
+        var reserved = DescribeReserved(provider);
+        var note = string.IsNullOrEmpty(sent.ExternalOrderId) ? reserved : $"{reserved}, order {sent.ExternalOrderId}";
+
         try
         {
-            if (sent is not null && await _shipmentStore.FindByIdAsync(shipment.ItemId, CancellationToken.None) is { } current)
+            if (await _shipmentStore.FindByIdAsync(shipment.ItemId, CancellationToken.None) is not { } current)
             {
-                var reserved = DescribeReserved(provider);
-                var note = string.IsNullOrEmpty(sent.ExternalOrderId) ? reserved : $"{reserved}, order {sent.ExternalOrderId}";
+                await ReserveAgainAsync(sent, shipment, note);
 
-                current.Note = string.IsNullOrEmpty(current.Note) || current.Note == reserved ? note : $"{current.Note} · {note}";
-                current.ModifiedUtc = _clock.UtcNow;
-
-                await _shipmentStore.UpdateAsync(current, CancellationToken.None);
-                await _store.CommitAsync(CancellationToken.None);
+                return sent;
             }
+
+            current.Note = string.IsNullOrEmpty(current.Note) || current.Note == reserved ? note : $"{current.Note} · {note}";
+            current.ModifiedUtc = _clock.UtcNow;
+
+            await _shipmentStore.UpdateAsync(current, CancellationToken.None);
+            await _store.CommitAsync(CancellationToken.None);
         }
-        catch (ConcurrencyException)
+        catch (ConcurrencyException exception)
         {
             _sessionUnusable = true;
+
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(exception, "{Provider} accepted order '{OrderNumber}' as order '{ExternalOrderId}', but its shipment could not be saved because something else changed at the same moment.", sent.ProviderName, sent.OrderNumber, sent.ExternalOrderId);
+            }
         }
 
         return sent;
+    }
+
+    // Staff removed the shipment while the partner took the order. Its units are reserved again, or they would be shipped twice.
+    private async Task ReserveAgainAsync(FulfillmentRequest sent, Shipment removed, string note)
+    {
+        var order = await _orders.FindByIdAsync(sent.OrderId, CancellationToken.None);
+        var lines = removed.Lines.Select(line => new ShipmentLineRequest(line.LineId, line.Quantity));
+        var created = order is null ? null : await _shipments.CreateAsync(order, lines, new ShipmentDetails(Carrier: null, TrackingNumber: null, Note: note), ship: false, CancellationToken.None);
+
+        if (created?.Succeeded == true)
+        {
+            sent.ShipmentId = created.Shipment.ItemId;
+            await _store.UpdateAsync(sent, CancellationToken.None);
+            await _store.CommitAsync(CancellationToken.None);
+        }
+        else if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning("The shipment of order '{OrderNumber}' was removed while {Provider} accepted it as order '{ExternalOrderId}', and its items could not be reserved again: {Error}.", sent.OrderNumber, sent.ProviderName, sent.ExternalOrderId, created?.Error);
+        }
     }
 
     // The note a shipment is reserved with, before the partner answers.
