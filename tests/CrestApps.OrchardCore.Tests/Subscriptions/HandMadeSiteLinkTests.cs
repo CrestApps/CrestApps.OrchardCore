@@ -78,13 +78,26 @@ public sealed class HandMadeSiteLinkTests
         Assert.Empty(_subscription.Entitlements);
     }
 
+    /// <summary>
+    /// The site of another purchase isn't linked. When it is disabled, staff aren't told to enable it either: billing can have
+    /// suspended it.
+    /// </summary>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ASiteOfAnotherPurchase_IsNeverLinked(bool savedByTheOtherJob)
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, true)]
+    public async Task ASiteOfAnotherPurchase_IsNeverLinked(bool savedByTheOtherJob, bool hasSubscription, bool isDisabled)
     {
         // Arrange
         var tenant = Tenant("bluebird", "bluebird");
+
+        if (isDisabled)
+        {
+            tenant.AsDisabled();
+        }
+
         TenantProvisioningJob[] others = [];
 
         if (savedByTheOtherJob)
@@ -97,10 +110,10 @@ public sealed class HandMadeSiteLinkTests
         }
 
         // Act
-        var link = await LinkAsync([tenant], others);
+        var link = await LinkAsync([tenant], others, hasSubscription);
 
         // Assert
-        Assert.Equal(HandMadeSiteLink.SiteNotFound, link);
+        Assert.Equal(hasSubscription ? HandMadeSiteLink.SiteNotFound : HandMadeSiteLink.NoSubscription, link);
         Assert.Empty(_subscription.Entitlements);
     }
 

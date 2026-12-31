@@ -1665,6 +1665,43 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await AssertLinkedAsync();
     }
 
+    /// <summary>
+    /// The name was sold before, and that site was removed. The older job is still recorded as created, but the site names the
+    /// job that staff close, so it is linked to the subscription of its own buyer and suspended with it. Billing acts for the
+    /// newest job of a name, so with a newer one staff are told that the site isn't linked.
+    /// </summary>
+    [Theory]
+    [InlineData(-1, HandMadeSiteLink.Linked)]
+    [InlineData(1, HandMadeSiteLink.SiteNotFound)]
+    public async Task MarkingAJobAsCreated_WhenItsNameWasSoldTwice_LinksItsSiteOnlyWhenBillingActsOnIt(int months, HandMadeSiteLink expected)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Expired);
+
+        await using (var session = _store.CreateSession())
+        {
+            await CreateJobStore(session).CreateAsync(new TenantProvisioningJob { ItemId = "other", TenantName = SiteName, Status = TenantProvisioningStatus.Succeeded, CreatedUtc = _now.AddMonths(months) }, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var link = await MarkAsCreatedAsync();
+
+        // Assert
+        Assert.Equal(expected, link);
+        Assert.Equal(expected == HandMadeSiteLink.Linked, _tenants.Saved[SiteName].IsDisabled());
+
+        if (expected == HandMadeSiteLink.Linked)
+        {
+            await AssertLinkedAsync();
+        }
+        else
+        {
+            Assert.Empty((await LoadSubscriptionAsync()).Entitlements);
+        }
+    }
+
     // The services of a shell scope of the store, each with a session of its own.
     private ServiceProvider CreateServices(IShellHost shellHost)
         => new ServiceCollection()

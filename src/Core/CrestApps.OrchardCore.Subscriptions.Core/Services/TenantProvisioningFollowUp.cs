@@ -337,21 +337,14 @@ public sealed class TenantProvisioningFollowUp
             job.SiteUrl = TenantProvisioningRecorder.BuildSiteUrl(job, found);
         }
 
+        var tenant = found is not null && !await IsOfAnotherJobAsync(found, job, cancellationToken) ? found : null;
+
         if ((await FindSubscriptionsAsync(job, cancellationToken)).Count == 0)
         {
-            return found?.IsDisabled() == true ? HandMadeSiteLink.SiteDisabled : HandMadeSiteLink.NoSubscription;
+            return tenant?.IsDisabled() == true ? HandMadeSiteLink.SiteDisabled : HandMadeSiteLink.NoSubscription;
         }
 
-        if (found is not { } tenant)
-        {
-            return HandMadeSiteLink.SiteNotFound;
-        }
-
-        var savedBy = tenant[SubscriptionConstants.ProvisioningJobSetting];
-        var newest = await _jobStore.GetByTenantNameAsync(tenant.Name, cancellationToken);
-
-        if ((!string.IsNullOrEmpty(savedBy) && !string.Equals(savedBy, job.ItemId, StringComparison.Ordinal)) ||
-            (newest is not null && !string.Equals(newest.ItemId, job.ItemId, StringComparison.Ordinal)))
+        if (tenant is null)
         {
             return HandMadeSiteLink.SiteNotFound;
         }
@@ -368,6 +361,29 @@ public sealed class TenantProvisioningFollowUp
         return await IsSiteStoredAsync(job, TenantState.Disabled, byBilling: false) && asked == TenantState.Disabled
             ? HandMadeSiteLink.SiteDisabled
             : HandMadeSiteLink.StateNotChanged;
+    }
+
+    // Whether a tenant belongs to another job than the one being closed. The tenant names the job that saved it, and one created
+    // by hand names none. Billing acts for the newest job that created a site of the tenant's name.
+    private async Task<bool> IsOfAnotherJobAsync(ShellSettings tenant, TenantProvisioningJob job, CancellationToken cancellationToken)
+    {
+        var savedBy = tenant[SubscriptionConstants.ProvisioningJobSetting];
+        var isOwn = string.Equals(savedBy, job.ItemId, StringComparison.Ordinal);
+
+        if (!isOwn && !string.IsNullOrEmpty(savedBy))
+        {
+            return true;
+        }
+
+        var newest = await _jobStore.GetByTenantNameAsync(tenant.Name, cancellationToken);
+
+        if (newest is null || string.Equals(newest.ItemId, job.ItemId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        // An older job sold the name before, and its site was removed since: the tenant names the job being closed.
+        return !isOwn || newest.CreatedUtc >= job.CreatedUtc;
     }
 
     /// <summary>
