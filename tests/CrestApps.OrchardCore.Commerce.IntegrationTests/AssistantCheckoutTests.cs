@@ -159,12 +159,11 @@ public sealed class AssistantCheckoutTests
     public async Task TheOrder_IsPricedForTheShopper_NotForTheRoleOfTheAssistantsKey()
     {
         using var client = _fixture.CreateClient();
-        var productId = await GuestCheckoutApiTests.FindPurchasableAsync(client);
 
         await _fixture.InTenantAsync(async services =>
         {
             var contents = services.GetRequiredService<IContentManager>();
-            var product = await contents.GetAsync(productId, VersionOptions.DraftRequired);
+            var product = await contents.GetAsync(_fixture.AgentsProductId, VersionOptions.DraftRequired);
 
             product.Alter<ProductPart>(part => part.RoleDiscounts = [new ProductRoleDiscount { Role = "Staff", PercentOff = 50m }]);
 
@@ -172,8 +171,8 @@ public sealed class AssistantCheckoutTests
         });
 
         // The client isn't signed in, so this is a visitor's price of the same product.
-        var product = await client.GetAsync("products/" + productId);
-        var (_, _, total) = await AskTheAssistantAsync(new Request { WithAKey = true, ProductId = productId });
+        var product = await client.GetAsync("products/" + _fixture.AgentsProductId);
+        var (_, _, total) = await AskTheAssistantAsync(new Request { WithAKey = true });
 
         Assert.Equal(product.Json["price"]["amount"].GetValue<decimal>(), total);
     }
@@ -420,14 +419,8 @@ public sealed class AssistantCheckoutTests
     }
 
     // Runs the assistant's checkout tool for a visitor, and returns its link, the cookies its response set and the total.
-    private async Task<(string Link, string Cookies, decimal Total)> AskTheAssistantAsync(Request asked)
-    {
-        using var client = _fixture.CreateClient();
-        var productId = asked.ProductId ?? await GuestCheckoutApiTests.FindPurchasableAsync(client);
-        var product = await client.GetAsync("products/" + productId);
-        var itemId = product.Json["sku"]?.GetValue<string>() is { Length: > 0 } sku ? sku : productId;
-
-        return await _fixture.InTenantAsync(async services =>
+    private Task<(string Link, string Cookies, decimal Total)> AskTheAssistantAsync(Request asked)
+        => _fixture.InTenantAsync(async services =>
         {
             var httpContext = services.GetRequiredService<IHttpContextAccessor>().HttpContext;
 
@@ -452,7 +445,7 @@ public sealed class AssistantCheckoutTests
             var answer = await new StartStoreCheckoutTool().InvokeAsync(new AIFunctionArguments
             {
                 Services = scope?.ServiceProvider ?? services,
-                ["items"] = JsonSerializer.SerializeToElement(new[] { new { id = itemId, quantity = 1 } }),
+                ["items"] = JsonSerializer.SerializeToElement(new[] { new { id = CommerceApiFixture.AgentsSku, quantity = 1 } }),
             }, TestContext.Current.CancellationToken);
 
             if (asked.ScopeIsSavedToo)
@@ -468,7 +461,6 @@ public sealed class AssistantCheckoutTests
                 string.Join("; ", cookies.Select(cookie => $"{cookie.Name}={cookie.Value}")),
                 checkout["total"].GetValue<decimal>());
         });
-    }
 
     private static string ReadCheckoutId(IServiceProvider services, string link)
         => services.GetRequiredService<AgentSiteUrls>().ReadHandoffToken(Uri.UnescapeDataString(link[(link.LastIndexOf('/') + 1)..]));
@@ -507,9 +499,6 @@ public sealed class AssistantCheckoutTests
         public bool FromTheShoppersPage { get; init; }
 
         public bool WithAKey { get; init; }
-
-        // The first product that can be bought now, unless a test needs one in particular.
-        public string ProductId { get; init; }
     }
 
     // As a web server's response once its first bytes are out: its headers can't be changed.

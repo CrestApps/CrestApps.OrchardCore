@@ -1,8 +1,11 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Inventory.Core.Models;
+using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
@@ -32,7 +35,18 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         "CrestApps.OrchardCore.AgenticCommerce.Ucp",
     ];
 
+    /// <summary>
+    /// The SKU of <see cref="AgentsProductId"/>, which is what an agent buys it by.
+    /// </summary>
+    public const string AgentsSku = "AGENT-TESTS";
+
     private OrchardTestHost _host;
+
+    /// <summary>
+    /// Gets the id of the product the tests buy that go through an agent or the assistant. It never sells out: the sample's
+    /// own products are scarce, and the other tests need what is left of them.
+    /// </summary>
+    public string AgentsProductId { get; private set; }
 
     public IShellHost ShellHost => _host.ShellHost;
 
@@ -53,6 +67,24 @@ public sealed class CommerceApiFixture : IAsyncLifetime
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);
         await InTenantAsync(services => OrchardTestHost.RunHarvestedRecipeAsync(services, "ProductListingStore"));
+
+        using var client = CreateClient();
+        var sampleId = await GuestCheckoutApiTests.FindPurchasableAsync(client);
+
+        AgentsProductId = await InTenantAsync(async services =>
+        {
+            var contents = services.GetRequiredService<IContentManager>();
+            var product = await contents.CloneAsync(await contents.GetAsync(sampleId));
+
+            product.DisplayText = "Agents' product";
+            product.Alter<ProductPart>(part => part.Sku = AgentsSku);
+            product.Alter<InventoryPart>(part => part.TrackInventory = false);
+
+            await contents.UpdateAsync(product);
+            await contents.PublishAsync(product);
+
+            return product.ContentItemId;
+        });
     }
 
     /// <summary>

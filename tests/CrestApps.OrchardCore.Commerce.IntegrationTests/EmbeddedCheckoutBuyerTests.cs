@@ -231,11 +231,6 @@ public sealed partial class EmbeddedCheckoutBuyerTests
     // A checkout a platform started for a buyer the store doesn't know, as the link the platform frames.
     private async Task<string> CreateCheckoutAsync()
     {
-        using var client = _fixture.CreateClient();
-        var productId = await GuestCheckoutApiTests.FindPurchasableAsync(client);
-        var product = await client.GetAsync("products/" + productId);
-        var itemId = product.Json["sku"]?.GetValue<string>() is { Length: > 0 } sku ? sku : productId;
-
         await _fixture.InTenantAsync(async services =>
         {
             var sites = services.GetRequiredService<ISiteService>();
@@ -279,7 +274,7 @@ public sealed partial class EmbeddedCheckoutBuyerTests
                     TestMode = true,
                     OwnsUnitOfWork = true,
                 },
-                new AgentCheckoutInput { Lines = [new AgentCheckoutLineInput { ItemId = itemId, Quantity = 1 }] },
+                new AgentCheckoutInput { Lines = [new AgentCheckoutLineInput { ItemId = CommerceApiFixture.AgentsSku, Quantity = 1 }] },
                 TestContext.Current.CancellationToken);
 
             Assert.True(result.Succeeded, result.Error);
