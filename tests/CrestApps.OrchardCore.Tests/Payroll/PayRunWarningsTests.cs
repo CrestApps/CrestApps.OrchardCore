@@ -96,6 +96,22 @@ public sealed class PayRunWarningsTests
     }
 
     [Fact]
+    public void ASalaryPaidBefore_ForTheSameDays_IsWarnedAbout()
+    {
+        PayStatement Pay(string profile, string code, PayStatementStatus status = PayStatementStatus.Draft)
+            => new() { ProfileId = profile, StaffMemberId = profile, Number = "17", Status = status, Lines = [new PayStatementLine { Type = PayLineType.Earning, PayCodeId = code, Amount = 2000 }] };
+
+        var issue = Assert.Single(PayRunRepeatedSalaries.Of(
+            [Pay("lee", "SAL"), Pay("kim", "REG"), Pay("ana", "SAL"), Pay("bo", "SAL")],
+            [Pay("lee", "SAL", PayStatementStatus.Paid), Pay("kim", "SAL", PayStatementStatus.Paid), Pay("ana", "SAL", PayStatementStatus.Voided)],
+            new HashSet<string>(StringComparer.Ordinal) { "SAL" },
+            new PassThroughStringLocalizer<PaycheckPaymentMethod>()));
+
+        Assert.Equal(("lee", false), (issue.StaffMemberId, issue.IsBlocker));
+        Assert.Contains("statement 17", issue.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ARunOfContractors_PaysThePeopleItNames_OrTheContractorsOnItsSchedule()
     {
         var profiles = new[]

@@ -67,7 +67,7 @@ public abstract class StateWageFileFormat
 
         if (read.Count == 0)
         {
-            return 0;
+            throw PayrollFilingRecords.NoRows();
         }
 
         var rows = read.ConvertAll(values => new Row(values));

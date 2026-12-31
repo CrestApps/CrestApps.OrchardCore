@@ -239,7 +239,7 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
 
         if (rows.Count == 0)
         {
-            return 0;
+            throw PayrollFilingRecords.NoRows();
         }
 
         string Text(Dictionary<string, object> row, string name)

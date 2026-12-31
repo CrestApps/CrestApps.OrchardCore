@@ -144,16 +144,17 @@ public static class CanadaT4Xml
     /// <param name="slips">The slips.</param>
     /// <param name="year">The tax year.</param>
     /// <param name="summary">The T4 Summary's amounts, by line (19, 27 and 27A are the employer's).</param>
-    /// <returns>The XML.</returns>
+    /// <returns>The XML, for UTF-8.</returns>
     public static string Write(T4XmlEmployer employer, IReadOnlyList<T4XmlSlip> slips, int year, IReadOnlyDictionary<string, decimal> summary)
     {
         ArgumentNullException.ThrowIfNull(employer);
         ArgumentNullException.ThrowIfNull(slips);
         ArgumentNullException.ThrowIfNull(summary);
 
-        var builder = new StringBuilder();
+        // A stream, not a text: the declaration names the encoding of what the writer writes to, and a text's is UTF-16.
+        using var stream = new MemoryStream();
 
-        using (var writer = XmlWriter.Create(builder, new XmlWriterSettings { Indent = true, Encoding = Encoding.UTF8, OmitXmlDeclaration = false }))
+        using (var writer = XmlWriter.Create(stream, new XmlWriterSettings { Indent = true, Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false) }))
         {
             writer.WriteStartDocument();
             writer.WriteStartElement("Submission");
@@ -249,7 +250,7 @@ public static class CanadaT4Xml
             writer.WriteEndDocument();
         }
 
-        return builder.ToString();
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 
     // The report type code: original, amended or cancelled.

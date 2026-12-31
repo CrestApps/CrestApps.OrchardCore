@@ -458,7 +458,10 @@ public sealed class CanadaPayrollFilingsTests
 
         await format.WriteAsync(stream, fields, Batches(fields, row), new DataFileOptions(), TestContext.Current.CancellationToken);
 
-        var xml = XDocument.Parse(System.Text.Encoding.UTF8.GetString(stream.ToArray()).TrimStart('\uFEFF'));
+        // Read as the bytes an agency gets, so the encoding it declares is the one it has.
+        stream.Position = 0;
+
+        var xml = XDocument.Load(stream);
         var slip = xml.Descendants("T4Slip").Single();
 
         // The T4 XML specification's required elements of a slip, checked one by one (the CRA's XSD is not shipped

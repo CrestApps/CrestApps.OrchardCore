@@ -127,7 +127,7 @@ internal sealed class StaffDirectory : IStaffDirectory
         return names;
     }
 
-    public async Task<IReadOnlyList<StaffMember>> SearchAsync(string text, string capability = null, bool requireUser = false, int take = 20, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<StaffMember>> SearchAsync(string text, string capability = null, bool requireUser = false, int take = 20, bool includeInactive = false, CancellationToken cancellationToken = default)
     {
         var today = DateOnly.FromDateTime(_clock.UtcNow);
         // Several capabilities, comma-separated, match a person with any of them.
@@ -142,7 +142,7 @@ internal sealed class StaffDirectory : IStaffDirectory
         // Ask for more than needed: people on leave count, terminated ones don't.
         var (_, items) = await _store.SearchAsync(query, null, 0, Math.Clamp(take, 1, 100) * 2, cancellationToken);
 
-        return items.Where(staff => staff.IsEmployedOn(today)).Take(Math.Clamp(take, 1, 100)).ToArray();
+        return items.Where(staff => includeInactive || staff.IsEmployedOn(today)).Take(Math.Clamp(take, 1, 100)).ToArray();
     }
 
     public IReadOnlyList<StaffCapability> GetCapabilities()

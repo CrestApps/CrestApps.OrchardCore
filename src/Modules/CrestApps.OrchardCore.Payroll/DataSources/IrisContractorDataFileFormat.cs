@@ -55,7 +55,7 @@ public sealed class IrisContractorDataFileFormat : IDataFileFormat
 
         if (rows.Count == 0)
         {
-            return 0;
+            throw PayrollFilingRecords.NoRows();
         }
 
         if (FileFormatServices.Get<FileTaxIdReader>() is { } taxIds)

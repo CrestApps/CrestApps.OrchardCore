@@ -80,6 +80,13 @@ internal static class PayrollFilingRecords
         return ([.. rows.Where(row => YearOf(row) == year)], year);
     }
 
+    /// <summary>
+    /// Says that an agency's file has no one to report. An empty file would look like one that is ready to send.
+    /// </summary>
+    /// <returns>The error to throw.</returns>
+    public static InvalidOperationException NoRows()
+        => new("No rows match, so there is no file to send: check the employer, the form and the period the rows are filtered by.");
+
     /// <summary>Gets a value of a row as a text.</summary>
     /// <param name="row">The row.</param>
     /// <param name="name">The field.</param>

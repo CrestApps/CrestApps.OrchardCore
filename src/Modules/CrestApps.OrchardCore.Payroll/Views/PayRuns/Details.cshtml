@@ -4,6 +4,7 @@
 @using System.Globalization
 @using CrestApps.OrchardCore.Currencies
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
 
 @{
     var run = Model.Run;
@@ -101,15 +102,15 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
 @if (run.Status is PayRunStatus.Paid or PayRunStatus.PartiallyPaid)
 {
     // Banking sends what processing handed it: deposits wait to be batched into a bank file and checks to be printed.
-    // Each link shows only while its Banking feature is on (its route exists).
+    // Each link shows only while its Banking feature is on (its route exists), to someone who may open its page.
     // Payments that couldn't be made aren't there.
     var made = ((OrchardCore.Admin.AdminListContext<PayStatement>)Model.Statements).Source
         .SelectMany(statement => statement.Payments)
         .Where(payment => !string.IsNullOrEmpty(payment.ReferenceId))
         .Select(payment => payment.Method)
         .ToHashSet();
-    var disbursementsUrl = made.Contains(NetPayMethod.BankAccount) ? Url.RouteUrl("DisbursementsIndex", new { Status = "Pending" }) : null;
-    var checksUrl = made.Contains(NetPayMethod.Check) ? Url.RouteUrl("ChecksIndex", new { Status = "Issued" }) : null;
+    var disbursementsUrl = made.Contains(NetPayMethod.BankAccount) && await AuthorizationService.AuthorizeAsync(User, CrestApps.OrchardCore.Banking.Disbursements.DisbursementsPermissions.ViewDisbursements) ? Url.RouteUrl("DisbursementsIndex", new { Status = "Pending" }) : null;
+    var checksUrl = made.Contains(NetPayMethod.Check) && await AuthorizationService.AuthorizeAsync(User, CrestApps.OrchardCore.Banking.Checks.ChecksPermissions.ViewCheckRegister) ? Url.RouteUrl("ChecksIndex", new { Status = "Issued" }) : null;
 
     if (disbursementsUrl is not null || checksUrl is not null)
     {

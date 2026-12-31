@@ -49,16 +49,17 @@ public interface IStaffDirectory
     Task<IReadOnlyDictionary<string, string>> GetNamesByUserIdAsync(IEnumerable<string> userIds, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Searches active staff for a picker, ordered by name.
+    /// Searches staff for a picker, ordered by name: those working now, or everyone.
     /// </summary>
     /// <param name="text">Text in the name, e-mail, job title or employee number, or empty for everyone.</param>
     /// <param name="capability">A capability the person must have, several comma-separated (any of them), or
     /// <see langword="null"/>.</param>
     /// <param name="requireUser">Whether only people with a user account are returned.</param>
     /// <param name="take">The most to return.</param>
+    /// <param name="includeInactive">Whether people who left, are suspended or haven't started are returned too.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The staff members.</returns>
-    Task<IReadOnlyList<StaffMember>> SearchAsync(string text, string capability = null, bool requireUser = false, int take = 20, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<StaffMember>> SearchAsync(string text, string capability = null, bool requireUser = false, int take = 20, bool includeInactive = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the capabilities modules registered in code (the built-in ones), ordered. Screens that offer capabilities

@@ -78,6 +78,24 @@ public sealed class StaffCapabilityServiceTests
     }
 
     [Fact]
+    public async Task ThePicker_OffersWorkingStaff_AndSomeoneWhoLeftOnlyWhenAsked()
+    {
+        await using var harness = await WorkforceTests.CreateAsync();
+        var working = await WorkforceTests.AddWorkerAsync(harness, "Ana Field");
+        var left = await WorkforceTests.AddWorkerAsync(harness, "Lee Left", staff => staff.Status = StaffStatus.Terminated);
+
+        var (offered, everyone) = await harness.RunAsync(async services =>
+        {
+            var directory = services.GetRequiredService<IStaffDirectory>();
+
+            return (await directory.SearchAsync(null), await directory.SearchAsync(null, includeInactive: true));
+        }, commit: false);
+
+        Assert.Equal([working.ItemId], offered.Select(staff => staff.ItemId));
+        Assert.Equal([working.ItemId, left.ItemId], everyone.Select(staff => staff.ItemId));
+    }
+
+    [Fact]
     public async Task StaffAreFound_ByAnyOfSeveralCapabilities()
     {
         // Arrange

@@ -56,7 +56,7 @@ public sealed class StateW2DataFileFormat : IDataFileFormat
 
         if (rows.Count == 0)
         {
-            return 0;
+            throw PayrollFilingRecords.NoRows();
         }
 
         var states = rows.Select(row => PayrollFilingRecords.Text(row, StateW2RecordsDataSet.FilingStateField)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();

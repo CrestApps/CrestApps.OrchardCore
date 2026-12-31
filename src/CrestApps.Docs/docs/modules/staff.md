@@ -153,7 +153,7 @@ Register the services with `services.AddStaffCore()`; it is safe to repeat. `Add
 
 <YouTube video="staff" title="Video of the Staff settings and permissions" start={347} end={389} />
 
-The `StaffPicker` view component picks working staff (`capability` narrows to a kind of work, `valueType = "userId"` stores user ids, `multiple` picks several). Work orders pick their preferred and excluded technicians with it, fleet vehicles their default driver, Scheduling the person behind a staff resource, and accounts their account team.
+The `StaffPicker` view component picks working staff (`capability` narrows to a kind of work, `valueType = "userId"` stores user ids, `multiple` picks several, `includeInactive` also offers people who left, are suspended or haven't started, marked as not working now, such as for a final pay). Work orders pick their preferred and excluded technicians with it, fleet vehicles their default driver, Scheduling the person behind a staff resource, and accounts their account team.
 
 Pickers that store users ask Users for the `Staff` audience (`UserSearchQuery.Audience`, the `audience` argument of the `UserPicker` view component and the user search endpoint): activity assignees, lead and opportunity owners, bulk assignment, phone extensions and lines, time entries and certificates. Until **Offer only staff where people are assigned work** is on, the audience isn't limited, so a site keeps offering every user while its staff are set up.
 
