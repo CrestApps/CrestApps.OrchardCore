@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
+using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Data.Migration;
@@ -17,6 +18,7 @@ internal sealed class TenantOnboardingMigrations : DataMigration
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly ResumableSteps _steps;
     private readonly ISiteService _siteService;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantOnboardingMigrations"/> class.
@@ -24,11 +26,17 @@ internal sealed class TenantOnboardingMigrations : DataMigration
     /// <param name="contentDefinitionManager">The content definition manager used to update content part definitions.</param>
     /// <param name="steps">The resumable upgrade steps.</param>
     /// <param name="siteService">The site service, which holds the onboarding settings.</param>
-    public TenantOnboardingMigrations(IContentDefinitionManager contentDefinitionManager, ResumableSteps steps, ISiteService siteService)
+    /// <param name="logger">The logger settings that can't be read are logged to.</param>
+    public TenantOnboardingMigrations(
+        IContentDefinitionManager contentDefinitionManager,
+        ResumableSteps steps,
+        ISiteService siteService,
+        ILogger<TenantOnboardingMigrations> logger)
     {
         _contentDefinitionManager = contentDefinitionManager;
         _steps = steps;
         _siteService = siteService;
+        _logger = logger;
     }
 
     /// <summary>
@@ -76,8 +84,8 @@ internal sealed class TenantOnboardingMigrations : DataMigration
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // Whatever keeps the settings from being read is reported by the step. Here it would undo every migration of
-            // this start.
+            // Thrown, it would undo every migration of this start. The step reads the settings again.
+            _logger.LogWarning(exception, "The tenant onboarding settings could not be read; the step '{Step}' reads them again.", OnboardingSettingsStep.StepName);
         }
 
         await _steps.RequestAtActivationAsync(OnboardingSettingsStep.StepName, data);

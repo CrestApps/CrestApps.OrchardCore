@@ -33,6 +33,7 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-onboarding-step-{Guid.NewGuid():N}.db");
     private readonly RecordingLogger<OnboardingSettingsStep> _log = new();
+    private readonly RecordingLogger<TenantOnboardingMigrations> _migrationLog = new();
     private readonly SiteSettings _site = new() { IsReadOnly = false };
     private readonly Mock<ISiteService> _siteService = new();
     private IStore _store;
@@ -316,12 +317,13 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
         // Assert
         Assert.Equal(3, version);
         Assert.Empty(document.Pending[OnboardingSettingsStep.StepName].Data);
+        Assert.Single(_migrationLog.At(LogLevel.Warning));
     }
 
     private SubscriptionOnboardingSettings Settings => _site.GetOrCreate<SubscriptionOnboardingSettings>();
 
     private TenantOnboardingMigrations Migrations(ResumableStepsDocument document)
-        => new(Mock.Of<IContentDefinitionManager>(), CheckoutMigrationTestHelper.Steps(document), _siteService.Object);
+        => new(Mock.Of<IContentDefinitionManager>(), CheckoutMigrationTestHelper.Steps(document), _siteService.Object, _migrationLog);
 
     private static TenantProvisioningJob Site(int number, string prefix, string domain = null)
         => new()
