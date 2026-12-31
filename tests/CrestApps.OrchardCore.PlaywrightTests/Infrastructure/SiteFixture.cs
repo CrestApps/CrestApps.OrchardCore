@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Ach;
+using CrestApps.OrchardCore.Geo.Services;
 using CrestApps.OrchardCore.PlaywrightTests.Banking;
 using CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
@@ -138,7 +139,10 @@ public sealed class SiteFixture : IAsyncLifetime
                 {
                     addServices(services);
                 }
-            }),
+            })
+
+            // After every module's own: a journey never sends an address to an outside service.
+            .ConfigureServices(services => services.AddScoped<IAddressAreaProvider, PublicBuildingAreaProvider>(), order: int.MaxValue),
         });
 
         await Host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, Features);

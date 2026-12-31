@@ -13,6 +13,7 @@ public sealed class PayrollTaxToolsTests
     [InlineData("utilities/payroll-tax/build_state_recipes.py", "--check")]
     [InlineData("utilities/payroll-tax/build_source_register.py", "--check")]
     [InlineData("utilities/payroll-tax/build_coverage_page.py", "--check")]
+    [InlineData("utilities/payroll-tax/build_local_tax_places.py", "--check")]
     [InlineData("utilities/payroll-tax/build_wage_files.py", "--check")]
     [InlineData("utilities/payroll-tax/build_state_returns.py", "--check")]
     [InlineData("-m", "unittest", "discover", "-s", "utilities/payroll-tax/tests")]

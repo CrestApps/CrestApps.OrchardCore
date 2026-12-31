@@ -38,8 +38,8 @@
 }
 @if (Model.ExemptReasons.Count > 0)
 {
-    <fieldset class="ocat-wrapper">
-        <legend class="ocat-label fs-6">@T["Payments exempt from FUTA tax were"]</legend>
+    <div class="ocat-wrapper" role="group" aria-labelledby="@(Html.IdFor(m => m.ExemptPayments))_Label">
+        <span id="@(Html.IdFor(m => m.ExemptPayments))_Label" class="ocat-label">@T["Payments exempt from FUTA tax were"]</span>
         <div class="ocat-end">
             @foreach (var reason in Model.ExemptReasons)
             {
@@ -52,5 +52,5 @@
             }
             <span class="hint">@T["Lines 4a to 4e of Form 940. Mark all that apply."]</span>
         </div>
-    </fieldset>
+    </div>
 }

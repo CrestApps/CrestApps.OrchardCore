@@ -1,0 +1,8 @@
+@model PayProfileLocalTaxesViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <a class="btn btn-secondary" asp-action="Index" asp-controller="LocalTaxes" asp-area="@LocalTaxesConstants.Feature" asp-route-id="@Model.ProfileId">@T["Suggest local tax codes"]</a>
+        <span class="hint d-block mt-1">@T["Finds the municipality, county and school district of the home and work address. Save your changes first."]</span>
+    </div>
+</div>

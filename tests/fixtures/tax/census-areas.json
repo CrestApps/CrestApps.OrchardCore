@@ -1,0 +1,705 @@
+{
+ "note": "Public buildings looked up in the U.S. Census Bureau's geocoder (Public_AR_Current, Current_Current) on 2026-12-31, with the codes the states' own lists give their municipality, county or school district. home and work are null when no code applies.",
+ "addresses": [
+  {
+   "address": "200 W Washington St, Indianapolis, IN, 46204",
+   "state": "US-IN",
+   "home": "49",
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "18097",
+     "name": "Marion County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "1836003",
+     "name": "Indianapolis city (balance)"
+    },
+    {
+     "kind": "ConsolidatedCity",
+     "code": "1836000",
+     "name": "Indianapolis city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "1809711512",
+     "name": "Center township"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "1804770",
+     "name": "Indianapolis Public Schools"
+    }
+   ]
+  },
+  {
+   "address": "227 W Jefferson Blvd, South Bend, IN, 46601",
+   "state": "US-IN",
+   "home": "71",
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "18141",
+     "name": "St. Joseph County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "1871000",
+     "name": "South Bend city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "1814161128",
+     "name": "Portage township"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "1810290",
+     "name": "South Bend Community School Corporation"
+    }
+   ]
+  },
+  {
+   "address": "100 State Cir, Annapolis, MD, 21401",
+   "state": "US-MD",
+   "home": "Anne Arundel County",
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "24003",
+     "name": "Anne Arundel County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "2401600",
+     "name": "Annapolis city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "2400390468",
+     "name": "District 6"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "2400060",
+     "name": "Anne Arundel County Public Schools"
+    }
+   ]
+  },
+  {
+   "address": "100 N Holliday St, Baltimore, MD, 21202",
+   "state": "US-MD",
+   "home": "Baltimore City",
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "24510",
+     "name": "Baltimore city"
+    },
+    {
+     "kind": "Municipality",
+     "code": "2404000",
+     "name": "Baltimore city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "2451090000",
+     "name": "Baltimore city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "2400090",
+     "name": "Baltimore City Public Schools"
+    }
+   ]
+  },
+  {
+   "address": "101 Monroe St, Rockville, MD, 20850",
+   "state": "US-MD",
+   "home": "Montgomery County",
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "24031",
+     "name": "Montgomery County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "2467675",
+     "name": "Rockville city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "2403190336",
+     "name": "District 4"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "2400480",
+     "name": "Montgomery County Public Schools"
+    }
+   ]
+  },
+  {
+   "address": "65 E State St, Columbus, OH, 43215",
+   "state": "US-OH",
+   "home": null,
+   "work": "18000",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "39049",
+     "name": "Franklin County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "3918000",
+     "name": "Columbus city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "3904918000",
+     "name": "Columbus city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "3904380",
+     "name": "Columbus City School District"
+    }
+   ]
+  },
+  {
+   "address": "155 E Broad St, Columbus, OH, 43215",
+   "state": "US-OH",
+   "home": null,
+   "work": "18000",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "39049",
+     "name": "Franklin County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "3918000",
+     "name": "Columbus city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "3904918000",
+     "name": "Columbus city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "3904380",
+     "name": "Columbus City School District"
+    }
+   ]
+  },
+  {
+   "address": "201 S Main St, Columbus Grove, OH, 45830",
+   "state": "US-OH",
+   "home": "6901",
+   "work": "18014",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "39137",
+     "name": "Putnam County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "3918014",
+     "name": "Columbus Grove village"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "3913763380",
+     "name": "Pleasant township"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "3904931",
+     "name": "Columbus Grove Local School District"
+    }
+   ]
+  },
+  {
+   "address": "50 W Main St, Newark, OH, 43055",
+   "state": "US-OH",
+   "home": "4507",
+   "work": "54040",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "39089",
+     "name": "Licking County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "3954040",
+     "name": "Newark city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "3908954040",
+     "name": "Newark city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "3904445",
+     "name": "Newark City School District"
+    }
+   ]
+  },
+  {
+   "address": "601 Lakeside Ave E, Cleveland, OH, 44114",
+   "state": "US-OH",
+   "home": null,
+   "work": "16000",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "39035",
+     "name": "Cuyahoga County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "3916000",
+     "name": "Cleveland city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "3903516000",
+     "name": "Cleveland city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "3904378",
+     "name": "Cleveland Municipal School District"
+    }
+   ]
+  },
+  {
+   "address": "501 N 3rd St, Harrisburg, PA, 17120",
+   "state": "US-PA",
+   "home": "220401",
+   "work": "220401",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42043",
+     "name": "Dauphin County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "4232800",
+     "name": "Harrisburg city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4204332800",
+     "name": "Harrisburg city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4211580",
+     "name": "Harrisburg City School District"
+    }
+   ]
+  },
+  {
+   "address": "243 S Allen St, State College, PA, 16801",
+   "state": "US-PA",
+   "home": "140407",
+   "work": "140407",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42027",
+     "name": "Centre County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "4273808",
+     "name": "State College borough"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4202773808",
+     "name": "State College borough"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4222770",
+     "name": "State College Area School District"
+    }
+   ]
+  },
+  {
+   "address": "414 Grant St, Pittsburgh, PA, 15219",
+   "state": "US-PA",
+   "home": "700102",
+   "work": "700102",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42003",
+     "name": "Allegheny County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "4261000",
+     "name": "Pittsburgh city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4200361000",
+     "name": "Pittsburgh city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4219170",
+     "name": "Pittsburgh School District"
+    }
+   ]
+  },
+  {
+   "address": "1400 John F Kennedy Blvd, Philadelphia, PA, 19107",
+   "state": "US-PA",
+   "home": null,
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42101",
+     "name": "Philadelphia County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "4260000",
+     "name": "Philadelphia city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4210160000",
+     "name": "Philadelphia city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4218990",
+     "name": "Philadelphia City School District"
+    }
+   ]
+  },
+  {
+   "address": "1 N 5th St, Reading, PA, 19601",
+   "state": "US-PA",
+   "home": "061301",
+   "work": "061301",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42011",
+     "name": "Berks County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "4263624",
+     "name": "Reading city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4201163624",
+     "name": "Reading city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4220040",
+     "name": "Reading School District"
+    }
+   ]
+  },
+  {
+   "address": "2643 Gateway Dr, State College, PA, 16801",
+   "state": "US-PA",
+   "home": "140403",
+   "work": "140403",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42027",
+     "name": "Centre County"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4202725624",
+     "name": "Ferguson township"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4222770",
+     "name": "State College Area School District"
+    }
+   ]
+  },
+  {
+   "address": "100 Municipal Dr, Newtown, PA, 18940",
+   "state": "US-PA",
+   "home": "090602",
+   "work": "090602",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42017",
+     "name": "Bucks County"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4201754192",
+     "name": "Newtown township"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4206960",
+     "name": "Council Rock School District"
+    }
+   ]
+  },
+  {
+   "address": "125 S High St, West Chester, PA, 19382",
+   "state": "US-PA",
+   "home": "151204",
+   "work": "151204",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42029",
+     "name": "Chester County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "4282704",
+     "name": "West Chester borough"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4202982704",
+     "name": "West Chester borough"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4225290",
+     "name": "West Chester Area School District"
+    }
+   ]
+  },
+  {
+   "address": "101 N 2nd St, Jeannette, PA, 15644",
+   "state": "US-PA",
+   "home": "650801",
+   "work": "650801",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42129",
+     "name": "Westmoreland County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "4237784",
+     "name": "Jeannette city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4212937784",
+     "name": "Jeannette city"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4212330",
+     "name": "Jeannette City School District"
+    }
+   ]
+  },
+  {
+   "address": "710 Washington Rd, Pittsburgh, PA, 15228",
+   "state": "US-PA",
+   "home": "731201",
+   "work": "731201",
+   "areas": [
+    {
+     "kind": "County",
+     "code": "42003",
+     "name": "Allegheny County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "4251794",
+     "name": "Mount Lebanon municipality"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "4200351794",
+     "name": "Mount Lebanon municipality"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "4216110",
+     "name": "Mount Lebanon School District"
+    }
+   ]
+  },
+  {
+   "address": "527 W Jefferson St, Louisville, KY, 40202",
+   "state": "US-KY",
+   "home": null,
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "21111",
+     "name": "Jefferson County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "2148000",
+     "name": "Louisville city"
+    },
+    {
+     "kind": "ConsolidatedCity",
+     "code": "2148003",
+     "name": "Louisville/Jefferson County metro government"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "2111192106",
+     "name": "Louisville Central CCD"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "2102990",
+     "name": "Jefferson County School District"
+    }
+   ]
+  },
+  {
+   "address": "200 E Main St, Lexington, KY, 40507",
+   "state": "US-KY",
+   "home": null,
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "21067",
+     "name": "Fayette County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "2146027",
+     "name": "Lexington-Fayette urban county"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "2106792034",
+     "name": "Lexington-Fayette Central CCD"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "2101860",
+     "name": "Fayette County School District"
+    }
+   ]
+  },
+  {
+   "address": "800 5th Ave, Huntington, WV, 25701",
+   "state": "US-WV",
+   "home": null,
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "54011",
+     "name": "Cabell County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "5439460",
+     "name": "Huntington city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "5401190834",
+     "name": "District 3"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "5400180",
+     "name": "Cabell County School District"
+    }
+   ]
+  },
+  {
+   "address": "120 Broadway, New York, NY, 10271",
+   "state": "US-NY",
+   "home": null,
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "36061",
+     "name": "New York County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "3651000",
+     "name": "New York city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "3606144919",
+     "name": "Manhattan borough"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "3620580",
+     "name": "New York City Department Of Education"
+    }
+   ]
+  },
+  {
+   "address": "6060 S Quebec St, Greenwood Village, CO, 80111",
+   "state": "US-CO",
+   "home": null,
+   "work": null,
+   "areas": [
+    {
+     "kind": "County",
+     "code": "08005",
+     "name": "Arapahoe County"
+    },
+    {
+     "kind": "Municipality",
+     "code": "0833035",
+     "name": "Greenwood Village city"
+    },
+    {
+     "kind": "CountySubdivision",
+     "code": "0800593458",
+     "name": "Southwest Arapahoe CCD"
+    },
+    {
+     "kind": "SchoolDistrict",
+     "code": "0802910",
+     "name": "Cherry Creek School District 5"
+    }
+   ]
+  }
+ ]
+}

@@ -427,6 +427,16 @@ The state is the one whose unemployment insurance covers the person, else the fi
 
 `MarkReportedAsync` keeps that a person reported a hire by hand in `EmployeePayProfile.NewHireReports`, which the pay profile recipe step carries: an import adds the hires the site has no mark for, and changes none it has. A mark keeps the earlier ones, and its reference has at most 100 characters. Nothing is sent to a state. The page and the **New hires** report show the last characters of a tax ID only with `ViewTaxIds`; the full number is shown, and recorded, by the pay profile's own page.
 
+### Local tax suggestions
+
+**Local Tax Suggestions** (`CrestApps.OrchardCore.Payroll.LocalTaxes`, off by default) adds **Suggest local tax codes** to a pay profile. Its page looks up the home address and the address of the work site's team, or else the employer's, and suggests the `LocalCode` and `WorkLocalCode` of the state's certificate. Nothing is looked up until someone presses the button, and nothing is saved until they mark a code: `LocalTaxSuggestionService.ApplyAsync` then adds an election that copies the state's latest one with the new codes.
+
+- **Privacy.** Both addresses are sent to the U.S. Census Bureau's geocoder by **Census Address Lookup** (`CrestApps.OrchardCore.Geo.Census`), an `IAddressAreaProvider` of `Geo.Abstractions`. The name, company and second address line aren't sent, and addresses aren't logged.
+- **Codes.** Ohio's municipal code is the FIPS code itself, and Maryland's is the county's name. `local-tax-places.csv` pairs Indiana's counties, Ohio's taxing school districts and Pennsylvania's political subdivisions with the names in the states' own lists. A name that fits no entry, or several, gives no code. A code the rules of the day don't know is never suggested or saved.
+- **Someone who lives in another state** gets the state's code for that: 880000 in Pennsylvania, NONRESIDENT in Maryland, and the county of the work in Indiana. Indiana goes by the home of January 1.
+- **City and county rules of their own**, such as Louisville's, are listed with whether payroll already has the place for the person.
+- **Not seen:** Ohio's joint economic districts, transit districts (TriMet, Lane), and work in more than one place.
+
 ### Electronic filing and combined returns
 
 With **Tax E-Filing** on, a filing is a document of [electronic filing](taxation.md): its page shows the **Electronic filing** card with the submissions, the agency's answers and the form that files it.
