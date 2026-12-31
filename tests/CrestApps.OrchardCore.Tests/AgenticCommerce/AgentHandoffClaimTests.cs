@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
 using CrestApps.OrchardCore.Core.Services;
@@ -16,7 +17,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Moq;
+using OrchardCore.Entities;
 using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 using YesSql;
@@ -227,6 +230,40 @@ public sealed class AgentHandoffClaimTests
         Assert.Equal("Claim", Assert.IsType<ViewResult>(result).ViewName);
     }
 
+    /// <summary>
+    /// The page that asks to continue can't be shown in a platform's frame. While the agent's call holds the checkout, the
+    /// frame opens the same address again.
+    /// </summary>
+    [Fact]
+    public async Task Continue_InAFrameWhileTheAgentHoldsTheCheckout_OpensTheAddressAgain()
+    {
+        // Arrange
+        var version = UcpConstants.Versions[0];
+        var checkout = new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = "session-1", PlatformId = "platform-1", Protocol = AgenticCommerceConstants.Protocols.Ucp, ProtocolVersion = version };
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
+
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        checkouts.Setup(store => store.FindByIdAsync(checkout.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
+
+        var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(session);
+
+        var locks = new Mock<IDistributedLock>();
+        locks.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>())).ReturnsAsync((null, false));
+
+        var token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, checkout.ItemId, TimeSpan.FromDays(2));
+        var controller = CreateController(checkouts.Object, sessions.Object, withEmbeddedCheckout: true, locks: locks.Object);
+        controller.HttpContext.Request.Path = "/agentic-commerce/continue/token";
+        controller.HttpContext.Request.QueryString = new QueryString("?ec_version=" + version);
+
+        // Act
+        var result = await controller.Continue(token);
+
+        // Assert
+        Assert.Equal("/agentic-commerce/continue/token?ec_version=" + version, Assert.IsType<LocalRedirectResult>(result).Url);
+        Assert.Null(session.GuestTokenHash);
+    }
+
     // A checkout the buyer's first browser already claimed: it has a guest token, and only that browser holds it.
     private (IAgentCheckoutStore Checkouts, ICheckoutSessionStore Sessions, string Token) Claimed(CheckoutSessionStatus status, bool ownedByThisBrowser)
     {
@@ -248,14 +285,21 @@ public sealed class AgentHandoffClaimTests
         return (checkouts.Object, sessions.Object, token);
     }
 
-    private AgentHandoffController CreateController(IAgentCheckoutStore checkouts, ICheckoutSessionStore sessions, bool withEmbeddedCheckout = false, IOrderStore orders = null, ISession unitOfWork = null)
+    private AgentHandoffController CreateController(IAgentCheckoutStore checkouts, ICheckoutSessionStore sessions, bool withEmbeddedCheckout = false, IOrderStore orders = null, ISession unitOfWork = null, IDistributedLock locks = null)
     {
         var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
 
         if (withEmbeddedCheckout)
         {
-            // Only CanEmbedAsync runs, and it refuses a checkout that isn't a UCP one before it reads anything.
-            Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, new EmbeddedCheckoutService(null, null, null, null, null, null, null, null, null, null, null, _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<EmbeddedCheckoutService>.Instance));
+            // Only CanEmbedAsync runs: a UCP checkout of this platform may be embedded, any other may not.
+            var site = new SiteSettings();
+            site.Put(new AgenticCommerceSettings { AllowEmbeddedCheckout = true });
+            var siteService = Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult<ISite>(site));
+            var platforms = new Mock<IAgentPlatformStore>();
+            platforms.Setup(store => store.FindByIdAsync("platform-1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new AgentPlatform { ItemId = "platform-1", Protocols = [AgenticCommerceConstants.Protocols.Ucp], EmbeddedCheckoutOrigins = ["https://agent.example"] });
+
+            Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, new EmbeddedCheckoutService(new EmbeddedCheckoutPolicy(siteService, platforms.Object, linkGenerator: null, _clock), null, platforms.Object, null, null, null, null, null, null, null, null, _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<EmbeddedCheckoutService>.Instance));
         }
 
         var httpContext = new DefaultHttpContext { RequestServices = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services) };
@@ -269,7 +313,7 @@ public sealed class AgentHandoffClaimTests
             Mock.Of<ICheckoutEngine>(),
             Mock.Of<CrestApps.OrchardCore.Throttling.IAttemptLimiter>(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(new CrestApps.OrchardCore.Throttling.AttemptLimitResult(true, 1, TimeSpan.Zero))),
             unitOfWork ?? Mock.Of<ISession>(),
-            new LocalLock(Microsoft.Extensions.Logging.Abstractions.NullLogger<LocalLock>.Instance));
+            locks ?? new LocalLock(Microsoft.Extensions.Logging.Abstractions.NullLogger<LocalLock>.Instance));
 
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
         controller.Url = Mock.Of<IUrlHelper>();

@@ -38,12 +38,14 @@ public sealed partial class EmbeddedCheckoutBuyerTests
     }
 
     /// <summary>
-    /// The new store checkout and its order are the buyer's, whichever browser makes the frame's call.
+    /// The new store checkout and its order are the buyer's, whichever browser makes the frame's call, and also when the
+    /// store let go of the ended one, as it does while an item can't be sold.
     /// </summary>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ABuyerWhoIsSignedIn_KeepsTheCheckoutTheFrameStartsAgain(bool inTheirBrowser)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task ABuyerWhoIsSignedIn_KeepsTheCheckoutTheFrameStartsAgain(bool inTheirBrowser, bool released)
     {
         // Arrange
         var link = await CreateCheckoutAsync();
@@ -59,6 +61,19 @@ public sealed partial class EmbeddedCheckoutBuyerTests
 
             await _fixture.InTenantAsync(services => services.GetRequiredService<ICheckoutEngine>().CancelAsync(first.SessionId, "It ran out.", TestContext.Current.CancellationToken));
 
+            if (released)
+            {
+                await _fixture.InTenantAsync(async services =>
+                {
+                    var checkouts = services.GetRequiredService<IAgentCheckoutStore>();
+                    var checkout = await checkouts.FindByIdAsync(ReadCheckoutId(services, link), TestContext.Current.CancellationToken);
+
+                    checkout.CheckoutSessionId = checkout.OrderId = null;
+
+                    await checkouts.UpdateAsync(checkout, TestContext.Current.CancellationToken);
+                });
+            }
+
             // Act
             using var answer = await (inTheirBrowser ? buyer : other).GetAsync(state, TestContext.Current.CancellationToken);
 
@@ -71,6 +86,46 @@ public sealed partial class EmbeddedCheckoutBuyerTests
             Assert.Equal((userId, userId), (first.OwnerId, first.OrderUserId));
             Assert.Equal((userId, userId), (second.OwnerId, second.OrderUserId));
         }
+    }
+
+    /// <summary>
+    /// The agent changes the items after the buyer took the checkout over, which starts another store checkout.
+    /// </summary>
+    [Fact]
+    public async Task ABuyerWhoIsSignedIn_KeepsTheCheckoutTheAgentStartsAgain()
+    {
+        // Arrange
+        var link = await CreateCheckoutAsync();
+        var (userId, buyer) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+
+        using (buyer)
+        {
+            await buyer.GetStringAsync(link, TestContext.Current.CancellationToken);
+        }
+
+        var first = await ReadSessionAsync(link);
+
+        // Act
+        await _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(ReadCheckoutId(services, link), TestContext.Current.CancellationToken);
+
+            services.GetRequiredService<IHttpContextAccessor>().HttpContext.User = AgentPrincipal.Create(checkout.PlatformId);
+
+            var result = await services.GetRequiredService<IAgentCheckoutService>().UpdateAsync(
+                new AgentCheckoutContext { PlatformId = checkout.PlatformId, Protocol = checkout.Protocol, ProtocolVersion = checkout.ProtocolVersion, TestMode = true, OwnsUnitOfWork = true },
+                checkout.ItemId,
+                new AgentCheckoutUpdate { Lines = [new AgentCheckoutLineInput { ItemId = checkout.Lines[0].ItemId, Quantity = 2 }] },
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.Succeeded, result.Error);
+        });
+
+        // Assert
+        var second = await ReadSessionAsync(link);
+
+        Assert.NotEqual(first.SessionId, second.SessionId);
+        Assert.Equal((userId, userId), (second.OwnerId, second.OrderUserId));
     }
 
     /// <summary>

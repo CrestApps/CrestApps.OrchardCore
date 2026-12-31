@@ -111,12 +111,11 @@ public sealed class AgentHandoffController : Controller
         // platform embedding the checkout opens it in its own frame, where the signed link authorizes it, as before; but a
         // GET with ec_version whose checkout can't be embedded falls back to the ordinary hand-off, and so to the post
         // (review 4). Given before it is read for the page, so the page shows it as it was given.
-        claim = claim ||
-            (embedded is not null &&
-            await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is { } framed &&
-            await embedded.CanEmbedAsync(HttpContext, framed));
-
-        var claimed = claim && await ClaimAsync(checkoutId);
+        var framed = !claim &&
+            embedded is not null &&
+            await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is { } offered &&
+            await embedded.CanEmbedAsync(HttpContext, offered);
+        var claimed = (claim || framed) && await ClaimAsync(checkoutId);
 
         if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { } checkout ||
             string.IsNullOrEmpty(checkout.CheckoutSessionId) ||
@@ -125,9 +124,11 @@ public sealed class AgentHandoffController : Controller
             return NotFound();
         }
 
+        // Not given yet, or right now the agent's call holds it. The page that asks to continue can't be shown in a frame,
+        // which opens the same address again instead.
         if (!claimed && IsClaimable(session))
         {
-            return View("Claim");
+            return framed ? LocalRedirect(Request.PathBase + Request.Path + Request.QueryString) : View("Claim");
         }
 
         // Opened again in a browser the checkout wasn't given to, such as the buyer's phone after they paid on their laptop,
@@ -207,14 +208,15 @@ public sealed class AgentHandoffController : Controller
 
                 // A shopper who is signed in buys with their account, as in the store's own checkout. An order that has a
                 // user keeps them, and one that is paid, or being paid, is left to the store's own check of the buyer's
-                // email address.
+                // email address. The agent checkout is for them too, so a store checkout that replaces this one is theirs.
                 if (userId is not null &&
                     session.Status == CheckoutSessionStatus.Pending &&
                     await _orders.FindByIdAsync(checkout.OrderId, HttpContext.RequestAborted) is { UserId: null or "" } order)
                 {
-                    order.UserId = userId;
+                    order.UserId = checkout.UserId = userId;
 
                     await _orders.UpdateAsync(order, HttpContext.RequestAborted);
+                    await _checkouts.UpdateAsync(checkout, HttpContext.RequestAborted);
                 }
 
                 await _session.SaveChangesAsync(HttpContext.RequestAborted);

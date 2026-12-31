@@ -1010,7 +1010,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         var created = await _orders.CreateFromCartAsync(pricing, order =>
         {
             order.Channel = AgenticCommerceStorage.OrderChannel;
-            order.UserId = GetOwnerId(checkout, previous, context);
+            order.UserId = checkout.UserId;
         }, cancellationToken);
 
         if (!created.Succeeded)
@@ -1035,7 +1035,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             OwnerId = checkout.UserId,
         }, cancellationToken);
 
-        await SetOwnerAsync(session, previous, checkout, context, cancellationToken);
+        await SetOwnerAsync(session, checkout, context, cancellationToken);
 
         checkout.CheckoutSessionId = session.SessionId;
         checkout.OrderId = created.Order.ItemId;
