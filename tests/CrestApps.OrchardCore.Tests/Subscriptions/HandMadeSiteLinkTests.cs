@@ -109,6 +109,28 @@ public sealed class HandMadeSiteLinkTests
         => Assert.Equal(HandMadeSiteLink.NoSubscription, await LinkAsync([Tenant("bluebird", "bluebird")], hasSubscription: false));
 
     /// <summary>
+    /// Staff may leave the address empty for the site the job saved itself. The customer gets one to open it all the same.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheJobsOwnSite_GetsItsAddress_WhenNoneWasTyped(bool hasSubscription)
+    {
+        // Arrange
+        _job.SiteUrl = null;
+        _job.Prefix = "bluebird";
+        var tenant = Tenant("bluebird", "bluebird");
+        tenant[SubscriptionConstants.ProvisioningJobSetting] = _job.ItemId;
+
+        // Act
+        var link = await LinkAsync([tenant], hasSubscription: hasSubscription);
+
+        // Assert
+        Assert.Equal(hasSubscription ? HandMadeSiteLink.Linked : HandMadeSiteLink.NoSubscription, link);
+        Assert.Equal("/bluebird", _job.SiteUrl);
+    }
+
+    /// <summary>
     /// The customer sees the site as ready, so staff are told that it is off, whether it has a subscription or not.
     /// </summary>
     [Theory]

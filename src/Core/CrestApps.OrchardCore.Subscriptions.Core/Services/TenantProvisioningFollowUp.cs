@@ -328,6 +328,13 @@ public sealed class TenantProvisioningFollowUp
 
         var found = FindHandMadeTenant(job, requestHost);
 
+        // Without an address it is the site the job saved itself, at the address the job was bought for. The customer opens it
+        // there.
+        if (found is not null && string.IsNullOrWhiteSpace(job.SiteUrl))
+        {
+            job.SiteUrl = TenantProvisioningRecorder.BuildSiteUrl(job);
+        }
+
         if ((await FindSubscriptionsAsync(job, cancellationToken)).Count == 0)
         {
             return found?.IsDisabled() == true ? HandMadeSiteLink.SiteDisabled : HandMadeSiteLink.NoSubscription;

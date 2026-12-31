@@ -86,7 +86,8 @@ internal sealed class ListSiteProvisioningJobsTool : SubscriptionsAIToolBase
                 siteTitle = job.TenantTitle,
                 status = ToCamel(job.Status.ToString()),
                 attempts = job.AttemptCount,
-                nextAttempt = await LocalTimeAsync(services, job.NextAttemptUtc),
+                // A finished job isn't attempted again: its next time is when its workflow event is raised.
+                nextAttempt = job.IsTerminal ? null : await LocalTimeAsync(services, job.NextAttemptUtc),
                 lastError = Truncate(job.LastError),
                 siteUrl = job.SiteUrl,
                 subscriptionId = job.SubscriptionId,

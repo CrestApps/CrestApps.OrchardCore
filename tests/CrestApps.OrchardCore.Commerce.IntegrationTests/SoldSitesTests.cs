@@ -240,15 +240,33 @@ public sealed class SoldSitesTests : IClassFixture<SoldSitesFixture>
         Assert.Contains("'Mark as created'", abandoned.LastError, StringComparison.Ordinal);
         Assert.Empty((await _store.FindSubscriptionAsync(abandoned.SubscriptionId)).Entitlements);
 
-        // Act 2: staff type the site's address and press the button.
+        // Act 2: staff press the button while the database refuses to save it.
         using var staff = await _store.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: cancellationToken);
+        await SoldSiteStore.RefuseSubscriptionChangesAsync(_store.Host, refused: true);
+
+        try
+        {
+            var refusedForm = TestForm.Read(await staff.GetStringAsync("Admin/provisioning?status=Abandoned", cancellationToken), $"/MarkCreated/{bought.ItemId}");
+            using var refusedContent = new FormUrlEncodedContent(refusedForm.Fields);
+            using var refused = await staff.PostAsync(refusedForm.Action, refusedContent, cancellationToken);
+
+            Assert.Equal(HttpStatusCode.Redirect, refused.StatusCode);
+            Assert.Contains("The job could not be saved.", await staff.GetStringAsync("Admin/provisioning", cancellationToken), StringComparison.Ordinal);
+            Assert.Equal(TenantProvisioningStatus.Abandoned, (await _store.FindJobAsync(bought.ItemId)).Status);
+        }
+        finally
+        {
+            await SoldSiteStore.RefuseSubscriptionChangesAsync(_store.Host, refused: false);
+        }
+
+        // Act 3: staff type the site's address and press it again.
         var form = TestForm.Read(await staff.GetStringAsync("Admin/provisioning?status=Abandoned", cancellationToken), $"/MarkCreated/{bought.ItemId}");
         var siteUrl = new Uri(_store.Host.BaseAddress, bought.Prefix).ToString();
         var fields = form.Fields.Select(field => field.Key == "siteUrl" ? new KeyValuePair<string, string>(field.Key, siteUrl) : field);
         using var content = new FormUrlEncodedContent(fields);
         using var marked = await staff.PostAsync(form.Action, content, cancellationToken);
 
-        // Assert 2: the customer has the site, and it is linked to the subscription.
+        // Assert 3: the customer has the site, and it is linked to the subscription.
         Assert.Equal(HttpStatusCode.Redirect, marked.StatusCode);
 
         var job = await _store.FindJobAsync(bought.ItemId);

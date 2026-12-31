@@ -413,7 +413,11 @@ internal sealed class TenantProvisioningRecorder
             _ => TimeSpan.FromHours(2),
         };
 
-    private static string BuildSiteUrl(TenantProvisioningJob job)
+    /// <summary>
+    /// Returns the address of a site its job created: its own domain, or its prefix on the store's address.
+    /// </summary>
+    /// <param name="job">The provisioning job.</param>
+    public static string BuildSiteUrl(TenantProvisioningJob job)
     {
         if (job.Domains is { Length: > 0 })
         {

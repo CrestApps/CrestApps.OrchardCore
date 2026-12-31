@@ -240,6 +240,26 @@ public sealed class SubscriptionAIToolTests
         Assert.Empty(_lifecycle.Invocations);
     }
 
+    /// <summary>
+    /// A finished job keeps a next time until its workflow event was raised. Nothing is attempted then.
+    /// </summary>
+    [Theory]
+    [InlineData(TenantProvisioningStatus.Abandoned, false)]
+    [InlineData(TenantProvisioningStatus.Failed, true)]
+    public async Task ListSiteProvisioningJobs_NamesTheNextAttemptOnlyOfAJobThatHasOne(TenantProvisioningStatus status, bool hasOne)
+    {
+        // Arrange
+        _abandoned.Status = status;
+        _abandoned.NextAttemptUtc = new DateTime(2026, 11, 19, 13, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ListSiteProvisioningJobsTool.TheName, Build(), []));
+
+        // Assert
+        var job = Assert.Single(json.GetProperty("items").EnumerateArray().ToArray());
+        Assert.Equal(hasOne, job.TryGetProperty("nextAttempt", out var next) && next.ValueKind != System.Text.Json.JsonValueKind.Null);
+    }
+
     [Fact]
     public async Task ListSiteProvisioningJobs_NeverReturnsThePasswordOrTheAdministratorsEmail()
     {
