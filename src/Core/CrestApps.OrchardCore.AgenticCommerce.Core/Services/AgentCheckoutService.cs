@@ -1035,7 +1035,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             OwnerId = checkout.UserId,
         }, cancellationToken);
 
-        await SetOwnerAsync(session, checkout, context, cancellationToken);
+        await SetOwnerAsync(session, previous, checkout, context, cancellationToken);
 
         checkout.CheckoutSessionId = session.SessionId;
         checkout.OrderId = created.Order.ItemId;

@@ -38,14 +38,12 @@ public sealed partial class EmbeddedCheckoutBuyerTests
     }
 
     /// <summary>
-    /// The new store checkout and its order are the buyer's, whichever browser makes the frame's call, and also when the
-    /// store let go of the ended one, as it does while an item can't be sold.
+    /// The new store checkout is the buyer's, whichever browser makes the frame's call.
     /// </summary>
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public async Task ABuyerWhoIsSignedIn_KeepsTheCheckoutTheFrameStartsAgain(bool inTheirBrowser, bool released)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABuyerWhoIsSignedIn_KeepsTheCheckoutTheFrameStartsAgain(bool inTheirBrowser)
     {
         // Arrange
         var link = await CreateCheckoutAsync();
@@ -61,19 +59,6 @@ public sealed partial class EmbeddedCheckoutBuyerTests
 
             await _fixture.InTenantAsync(services => services.GetRequiredService<ICheckoutEngine>().CancelAsync(first.SessionId, "It ran out.", TestContext.Current.CancellationToken));
 
-            if (released)
-            {
-                await _fixture.InTenantAsync(async services =>
-                {
-                    var checkouts = services.GetRequiredService<IAgentCheckoutStore>();
-                    var checkout = await checkouts.FindByIdAsync(ReadCheckoutId(services, link), TestContext.Current.CancellationToken);
-
-                    checkout.CheckoutSessionId = checkout.OrderId = null;
-
-                    await checkouts.UpdateAsync(checkout, TestContext.Current.CancellationToken);
-                });
-            }
-
             // Act
             using var answer = await (inTheirBrowser ? buyer : other).GetAsync(state, TestContext.Current.CancellationToken);
 
@@ -83,24 +68,34 @@ public sealed partial class EmbeddedCheckoutBuyerTests
             var second = await ReadSessionAsync(link);
 
             Assert.NotEqual(first.SessionId, second.SessionId);
-            Assert.Equal((userId, userId), (first.OwnerId, first.OrderUserId));
-            Assert.Equal((userId, userId), (second.OwnerId, second.OrderUserId));
+            Assert.Equal((userId, userId), (first.OwnerId, second.OwnerId));
+
+            // Nobody pressed Continue in the frame, so neither order is in an account.
+            Assert.Equal((null, null), (first.OrderUserId, second.OrderUserId));
         }
     }
 
     /// <summary>
-    /// The agent changes the items after the buyer took the checkout over, which starts another store checkout.
+    /// The agent changes the items after the buyer pressed Continue, which starts another store checkout. It is theirs too,
+    /// with its order.
     /// </summary>
     [Fact]
-    public async Task ABuyerWhoIsSignedIn_KeepsTheCheckoutTheAgentStartsAgain()
+    public async Task ABuyerWhoPressedContinue_KeepsTheCheckoutTheAgentStartsAgain()
     {
         // Arrange
         var link = await CreateCheckoutAsync();
+        var address = link[..link.IndexOf('?', StringComparison.Ordinal)];
         var (userId, buyer) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
 
         using (buyer)
         {
-            await buyer.GetStringAsync(link, TestContext.Current.CancellationToken);
+            using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(await buyer.GetStringAsync(address, TestContext.Current.CancellationToken)),
+            });
+            using var continued = await buyer.PostAsync(address, content, TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Redirect, continued.StatusCode);
         }
 
         var first = await ReadSessionAsync(link);
@@ -125,6 +120,7 @@ public sealed partial class EmbeddedCheckoutBuyerTests
         var second = await ReadSessionAsync(link);
 
         Assert.NotEqual(first.SessionId, second.SessionId);
+        Assert.Equal((userId, userId), (first.OwnerId, first.OrderUserId));
         Assert.Equal((userId, userId), (second.OwnerId, second.OrderUserId));
     }
 

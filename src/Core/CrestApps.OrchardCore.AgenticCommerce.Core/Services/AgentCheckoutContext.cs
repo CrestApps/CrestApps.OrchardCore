@@ -32,7 +32,7 @@ public sealed class AgentCheckoutContext
 
     /// <summary>
     /// Gets or sets the user a linked account belongs to, when the agent buys as a signed-in buyer, or the person signed in
-    /// to the buyer's own browser (<see cref="IsBuyersBrowser"/>).
+    /// to the store page whose in-page assistant asks.
     /// </summary>
     public string UserId { get; set; }
 

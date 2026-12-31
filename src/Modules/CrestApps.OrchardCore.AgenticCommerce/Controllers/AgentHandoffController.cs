@@ -115,7 +115,7 @@ public sealed class AgentHandoffController : Controller
             embedded is not null &&
             await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is { } offered &&
             await embedded.CanEmbedAsync(HttpContext, offered);
-        var claimed = (claim || framed) && await ClaimAsync(checkoutId);
+        var claimed = (claim || framed) && await ClaimAsync(checkoutId, toAccount: claim);
 
         if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { } checkout ||
             string.IsNullOrEmpty(checkout.CheckoutSessionId) ||
@@ -174,9 +174,10 @@ public sealed class AgentHandoffController : Controller
         => (string.IsNullOrEmpty(session.OwnerId) && string.IsNullOrEmpty(session.GuestTokenHash)) ||
             session.OwnerId?.StartsWith(AgentPrincipal.OwnerPrefix, StringComparison.Ordinal) == true;
 
-    // Gives the checkout, with its order, to this browser; false when it isn't to be given, or something else changes it
-    // right now. The agent's calls change it under the same lock, so it is read, given and saved inside it, as a whole.
-    private async Task<bool> ClaimAsync(string checkoutId)
+    // Gives the checkout to this browser, and its order to the account of a signed-in shopper who pressed Continue; false
+    // when it isn't to be given, or something else changes it right now. The agent's calls change it under the same lock, so
+    // it is read, given and saved inside it, as a whole.
+    private async Task<bool> ClaimAsync(string checkoutId, bool toAccount)
     {
         var (locker, locked) = await _locks.TryAcquireLockAsync(AgentCheckoutService.GetLockKey(checkoutId), _lockTimeout, _lockExpiration);
 
@@ -209,7 +210,8 @@ public sealed class AgentHandoffController : Controller
                 // A shopper who is signed in buys with their account, as in the store's own checkout. An order that has a
                 // user keeps them, and one that is paid, or being paid, is left to the store's own check of the buyer's
                 // email address. The agent checkout is for them too, so a store checkout that replaces this one is theirs.
-                if (userId is not null &&
+                if (toAccount &&
+                    userId is not null &&
                     session.Status == CheckoutSessionStatus.Pending &&
                     await _orders.FindByIdAsync(checkout.OrderId, HttpContext.RequestAborted) is { UserId: null or "" } order)
                 {

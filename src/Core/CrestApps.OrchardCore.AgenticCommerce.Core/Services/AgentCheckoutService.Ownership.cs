@@ -18,17 +18,21 @@ public sealed partial class AgentCheckoutService
 
     // The store checkout takes whoever makes the request as its owner: the agent platform, or, for the store's assistant,
     // the guest token goes to an MCP client or a text provider that only speaks for the shopper. It belongs to the user
-    // the agent checkout is for (the linked buyer, or whoever signed in and took it over), or to nobody until the hand-off
-    // link gives it to the buyer's browser. Only a request of the buyer's own
-    // browser keeps what it was given, and the address and browser the store noted are the buyer's only then.
-    private async Task SetOwnerAsync(CheckoutSession session, AgentCheckout checkout, AgentCheckoutContext context, CancellationToken cancellationToken)
+    // the agent checkout is for (the linked buyer, or the shopper who pressed Continue signed in), or to nobody until the
+    // hand-off link gives it to the buyer's browser. Only a request of the buyer's own browser keeps what it was given, and
+    // the address and browser the store noted are the buyer's only then. What that browser starts in place of a checkout
+    // that ended stays with the user the ended one belonged to.
+    private async Task SetOwnerAsync(CheckoutSession session, CheckoutSession previous, AgentCheckout checkout, AgentCheckoutContext context, CancellationToken cancellationToken)
     {
-        if (context?.IsBuyersBrowser == true && string.Equals(session.OwnerId, checkout.UserId, StringComparison.Ordinal))
+        var isBuyersBrowser = context?.IsBuyersBrowser == true;
+        var ownerId = checkout.UserId ?? (isBuyersBrowser ? previous?.OwnerId : null);
+
+        if (isBuyersBrowser && string.Equals(session.OwnerId, ownerId, StringComparison.Ordinal))
         {
             return;
         }
 
-        session.OwnerId = checkout.UserId;
+        session.OwnerId = ownerId;
         session.GuestTokenHash = null;
         session.IPAddress = null;
         session.AgentInfo = null;
