@@ -234,6 +234,7 @@ public sealed class ReaderScopedReportRowsTests
 
             Assert.Equal(rows, await harness.RunAsync(services => ReadAsync(createSource(services), dataSet, context), commit: false));
             Assert.False(ReportRowScope.IsRestricted(context));
+            Assert.True(ReportRowScope.IsNarrowed(context));
         }
 
         var outsider = new DataSourceContext { User = CalendarTestHarness.User("outsider") };

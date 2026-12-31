@@ -168,6 +168,10 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
             // The rows depend on the reader, so a stored result of this read belongs to this reader only.
             ReportRowScope.MarkRestricted(query.Context);
         }
+        else if (RestrictsRows)
+        {
+            ReportRowScope.MarkNarrowed(query.Context);
+        }
 
         if (restrict is null)
         {
@@ -274,6 +278,7 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
     /// Everybody who may read the data set gets the stored rows then, so a data set that returns <see langword="false"/>
     /// and still looks at its reader hands the rows of one reader to another. It never lets anyone read the data set who
     /// may not (<see cref="CanReadAsync"/>), and it doesn't let the database group the rows (<see cref="CanAggregate"/>).
+    /// A view that also reads content items, users or another view stays its owner's (<see cref="ReportRowScope.MarkNarrowed"/>).
     /// </remarks>
     protected virtual bool RowsDependOnReader => RestrictsRows;
 

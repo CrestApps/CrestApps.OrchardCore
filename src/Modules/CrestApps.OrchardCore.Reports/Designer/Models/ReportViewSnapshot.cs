@@ -77,6 +77,12 @@ public sealed class ReportViewSnapshot
     /// recorded, which is treated as restricted until the next refresh.
     /// </summary>
     public bool? RowsRestricted { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a data set the refresh read left out rows for every reader alike, which a
+    /// view that reads this result has to know (see <c>ReportRowScope.MarkNarrowed</c>).
+    /// </summary>
+    public bool RowsNarrowed { get; set; }
 }
 
 /// <summary>

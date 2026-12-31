@@ -133,6 +133,11 @@ public sealed class ReportViewsDataSource : IDataSource
                     ReportRowScope.MarkRestricted(query.Context);
                 }
 
+                if (snapshot.RowsNarrowed)
+                {
+                    ReportRowScope.MarkNarrowed(query.Context);
+                }
+
                 ReportTelemetry.RecordViewRead("snapshot");
 
                 var table = ReportViewSnapshotData.ToTable(snapshot, query.Fields, maxRows);

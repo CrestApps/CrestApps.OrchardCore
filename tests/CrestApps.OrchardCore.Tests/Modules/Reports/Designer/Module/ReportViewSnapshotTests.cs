@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.BackgroundTasks;
 using CrestApps.OrchardCore.Reports.Designer.Indexes;
@@ -44,7 +45,8 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"report-view-snapshots-{Guid.NewGuid():N}.db");
     private readonly InMemoryReportDataSource _sales = SalesData();
     private readonly FlakyReportDataSource _flaky = new();
-    private readonly ScopedReportDataSource _scoped = new();
+    private readonly ScopedReportDataSource _scoped = new(ReportRowScope.MarkRestricted);
+    private readonly ScopedReportDataSource _narrowed = new(ReportRowScope.MarkNarrowed);
     private DateTime _now = _start;
     private bool _locked = true;
     private IStore _store;
@@ -161,6 +163,49 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
         // Assert
         Assert.Equal(0, _scoped.Reads);
         Assert.Equal(2, table.Rows.Count);
+    }
+
+    // A data set that leaves out the same rows for everybody, such as drafts, says so of its own rows only.
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("Memory", true)]
+    [InlineData(ReportsConstants.ContentsDataSource, false)]
+    [InlineData(ReportsConstants.UsersDataSource, false)]
+    public async Task QueryAsync_ScheduledViewOverDataNarrowedForEverybody_IsShared_UnlessItReadsOtherDataToo(string joinedSource, bool isShared)
+    {
+        // Arrange
+        await using var services = Services(NarrowedView("v1", joinedSource));
+        await RefreshAsync(services, "v1");
+
+        // Act
+        var table = await QueryAsync(services, "v1");
+
+        // Assert: the stored rows are the two the owner reads, and a run of the view gives the reader their own.
+        string[] expected = isShared ? ["owner", "designer"] : ["designer"];
+        Assert.Equal(expected, table.Rows.Select(row => (string)row[0]));
+    }
+
+    [Fact]
+    public async Task Refresh_ViewOverAnotherScheduledView_KnowsThatItsDataIsNarrowed()
+    {
+        // Arrange: the inner view is shared, and the outer one joins it to content items.
+        var outer = NarrowedView("v2", ReportsConstants.ContentsDataSource);
+        outer.Query.DataSets[0] = new ReportDataSetReference { Alias = "t", Source = ReportsConstants.ViewsDataSource, DataSet = "v1" };
+        outer.Query.Joins[0].Conditions[0].LeftField = "t.seenBy";
+        outer.Query.Columns = [Column("seenBy", "t.seenBy")];
+        await using var services = Services(NarrowedView("v1", joinedSource: null), outer);
+        await RefreshAsync(services, "v1");
+        await RefreshAsync(services, "v2");
+
+        // Act
+        var inner = await SnapshotAsync(services, "v1");
+        var joined = await SnapshotAsync(services, "v2");
+
+        // Assert: the outer view read the inner one's stored result, once.
+        Assert.Equal(1, _narrowed.Reads);
+        Assert.False(inner.RowsRestricted);
+        Assert.True(joined.RowsNarrowed);
+        Assert.True(joined.RowsRestricted);
     }
 
     [Fact]
@@ -584,6 +629,9 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
                 new TestDataSourceEntry(_sales.SourceName, _sales),
                 new TestDataSourceEntry(FlakyReportDataSource.SourceName, _flaky),
                 new TestDataSourceEntry(ScopedReportDataSource.SourceName, _scoped),
+                new TestDataSourceEntry("Narrowed", _narrowed),
+                new TestDataSourceEntry(ReportsConstants.ContentsDataSource, _sales),
+                new TestDataSourceEntry(ReportsConstants.UsersDataSource, _sales),
                 new TestDataSourceEntry(ReportsConstants.ViewsDataSource, typeof(ReportViewsDataSource), sp.GetRequiredService<ReportViewsDataSource>),
             ]))
             .AddScoped<ReportQueryPlanner>()
@@ -648,12 +696,47 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
         };
     }
 
+    // A view over the narrowed data, joined to the customers of a source when one is given.
+    private static ReportView NarrowedView(string id, string joinedSource)
+    {
+        var view = ScopedView(id, ReportViewRefreshIntervals.Hourly);
+        view.Query.DataSets[0].Source = "Narrowed";
+
+        if (joinedSource is not null)
+        {
+            view.Query.DataSets.Add(new ReportDataSetReference { Alias = "c", Source = joinedSource, DataSet = "Customer" });
+            view.Query.Joins.Add(new ReportJoinDefinition
+            {
+                Alias = "c",
+                Type = DataJoinType.Left,
+                Conditions = [new ReportJoinCondition { LeftField = "t.SeenBy", RightField = "c.Region" }],
+            });
+        }
+
+        return view;
+    }
+
+    private static async Task<ReportViewSnapshot> SnapshotAsync(ServiceProvider services, string viewId)
+    {
+        await using var scope = services.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<ReportViewSnapshotStore>().FindAsync(viewId);
+    }
+
     /// <summary>
-    /// A data source that returns only the rows its reader may see, as a data set with row restrictions does.
+    /// A data source that returns only the rows its reader may see, as a data set with row restrictions does, and says of
+    /// them what it is told to.
     /// </summary>
     private sealed class ScopedReportDataSource : IDataSource
     {
         public const string SourceName = "Scoped";
+
+        private readonly Action<DataSourceContext> _mark;
+
+        public ScopedReportDataSource(Action<DataSourceContext> mark)
+        {
+            _mark = mark;
+        }
 
         private static readonly DataSetSchema _schema = new()
         {
@@ -680,7 +763,7 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
             await Task.Yield();
 
             Reads++;
-            CrestApps.OrchardCore.Reports.DataSources.ReportRowScope.MarkRestricted(query.Context);
+            _mark(query.Context);
 
             var userId = query.Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
             object[][] rows = userId == "owner" ? [["owner"], ["designer"]] : [[userId]];

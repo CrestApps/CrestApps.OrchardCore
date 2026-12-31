@@ -179,6 +179,7 @@ public sealed class ContactCenterLogReportDataSetTests : IAsyncLifetime
         // Assert
         Assert.Equal(4, table.Rows.Count);
         Assert.False(ReportRowScope.IsRestricted(query.Context));
+        Assert.True(ReportRowScope.IsNarrowed(query.Context));
     }
 
     [Fact]

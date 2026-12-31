@@ -30,13 +30,13 @@ internal sealed class CallerContentsListQuery
     private const string NobodyId = "nobody-is-signed-in";
 
     // The most drafts a search loads to check them, and so the most hidden ones a query names one by one: each is a
-    // parameter, and SQL Server takes about 2,100 of them.
+    // parameter, and SQL Server takes about 2,100 of them. Every version that isn't published is one, also an old version.
     private const int MaxCheckedDrafts = 1_000;
 
     /// <summary>
-    /// What the description of a tool that lists content items says about the drafts <see cref="QueryAsync"/> leaves out.
+    /// What the description of a tool that lists content items says about the versions <see cref="QueryAsync"/> leaves out.
     /// </summary>
-    public const string DraftsNote = "Where the site restricts single items to roles, drafts of those content types are only found while the search matches at most 1,000 of them: narrow it when a draft seems to be missing.";
+    public const string DraftsNote = "Where the site restricts single items to roles, unpublished versions of those content types (drafts and old versions) are only found while the search matches at most 1,000 of them: narrow it when one seems to be missing.";
 
     private readonly IServiceCollection _registrations;
 

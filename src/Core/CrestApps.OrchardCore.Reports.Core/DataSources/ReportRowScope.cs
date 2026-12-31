@@ -13,6 +13,7 @@ namespace CrestApps.OrchardCore.Reports.DataSources;
 public static class ReportRowScope
 {
     private const string PropertyName = "CrestApps.Reports.RowsRestrictedByReader";
+    private const string NarrowedPropertyName = "CrestApps.Reports.RowsNarrowedForEveryReader";
 
     /// <summary>
     /// Records that the rows read with the context depend on its reader.
@@ -32,6 +33,27 @@ public static class ReportRowScope
     /// <param name="context">The context of the read.</param>
     public static bool IsRestricted(DataSourceContext context)
         => context is not null && context.Properties.TryGetValue(PropertyName, out var value) && value is true;
+
+    /// <summary>
+    /// Records that a data set left out rows, the same ones for every reader. It says so of its own rows only: the stored
+    /// result of a scheduled view is shared when the view reads nothing but data sets that say whose their rows are, and
+    /// stays its owner's when it also reads content items, users or another view.
+    /// </summary>
+    /// <param name="context">The context of the read.</param>
+    public static void MarkNarrowed(DataSourceContext context)
+    {
+        if (context is not null)
+        {
+            context.Properties[NarrowedPropertyName] = true;
+        }
+    }
+
+    /// <summary>
+    /// Gets whether any data set read with the context left out rows that it leaves out for every reader.
+    /// </summary>
+    /// <param name="context">The context of the read.</param>
+    public static bool IsNarrowed(DataSourceContext context)
+        => context is not null && context.Properties.TryGetValue(NarrowedPropertyName, out var value) && value is true;
 
     /// <summary>
     /// Gets whether a data set type overrides the protected instance method it inherits under the given name, which a

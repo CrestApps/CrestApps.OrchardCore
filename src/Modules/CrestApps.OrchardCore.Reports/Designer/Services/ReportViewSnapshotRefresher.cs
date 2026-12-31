@@ -238,10 +238,11 @@ public sealed class ReportViewSnapshotRefresher
             try
             {
                 var maxRows = Math.Max(1, _limits.MaxRowsPerDataSet);
-                var (result, rowsRestricted) = await RunAsOwnerAsync(view, maxRows, cancellationToken);
+                var (result, context) = await RunAsOwnerAsync(view, maxRows, cancellationToken);
 
                 ReportViewSnapshotData.Fill(snapshot, result.Table, maxRows);
-                snapshot.RowsRestricted = rowsRestricted;
+                snapshot.RowsRestricted = AreOwnersRows(view, context);
+                snapshot.RowsNarrowed = ReportRowScope.IsNarrowed(context);
                 snapshot.Warnings = result.Warnings;
                 snapshot.RefreshedUtc = utcNow;
                 snapshot.DurationMilliseconds = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
@@ -296,7 +297,7 @@ public sealed class ReportViewSnapshotRefresher
         }
     }
 
-    private async Task<(ReportViewRunResult Result, bool RowsRestricted)> RunAsOwnerAsync(ReportView view, int maxRows, CancellationToken cancellationToken)
+    private async Task<(ReportViewRunResult Result, DataSourceContext Context)> RunAsOwnerAsync(ReportView view, int maxRows, CancellationToken cancellationToken)
     {
         // Nobody reads the view during a scheduled refresh, so it reads its data with its owner's current access.
         var owner = await _owners.ResolveAsync(view.OwnerId) ??
@@ -308,11 +309,16 @@ public sealed class ReportViewSnapshotRefresher
         }
 
         var context = new DataSourceContext { User = owner };
-        var result = await _runner.RunAsync(view, context, maxRows, cancellationToken);
 
-        // When a data set returned only the owner's rows, the stored result is the owner's alone.
-        return (result, ReportRowScope.IsRestricted(context));
+        return (await _runner.RunAsync(view, context, maxRows, cancellationToken), context);
     }
+
+    // When a data set returned only the owner's rows, the stored result is the owner's alone. A data set that leaves out the
+    // same rows for everybody speaks for its own rows: joined with data that doesn't say whose its rows are, the result
+    // stays the owner's too.
+    private static bool AreOwnersRows(ReportView view, DataSourceContext context)
+        => ReportRowScope.IsRestricted(context) ||
+            (ReportRowScope.IsNarrowed(context) && view.Query.DataSets.Any(dataSet => dataSet.Source is ReportsConstants.ViewsDataSource or ReportsConstants.ContentsDataSource or ReportsConstants.UsersDataSource));
 
     private static string LockKey(string viewId)
     {
