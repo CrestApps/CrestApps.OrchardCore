@@ -6,7 +6,8 @@ namespace CrestApps.OrchardCore.Core.Liquid;
 
 /// <summary>
 /// Builds the <see cref="RestrictedLiquidContext"/> of the current request or background job: the user's or the site's
-/// time zone from Orchard's <see cref="ILocalClock"/>, the current culture, and <c>t</c> through a localizer.
+/// time zone and the current time from Orchard's <see cref="ILocalClock"/>, the current culture, and <c>t</c> through a
+/// localizer.
 /// </summary>
 public static class RestrictedLiquidContexts
 {
@@ -23,6 +24,7 @@ public static class RestrictedLiquidContexts
         return new RestrictedLiquidContext
         {
             TimeZone = Find((await localClock.GetLocalTimeZoneAsync())?.TimeZoneId),
+            Now = await localClock.GetLocalNowAsync(),
             Culture = CultureInfo.CurrentUICulture,
             // The texts come from the site's own templates, so they can't be extracted to translation templates.
 #pragma warning disable OCLOC104
