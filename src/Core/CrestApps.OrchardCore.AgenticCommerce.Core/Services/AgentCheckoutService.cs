@@ -648,7 +648,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
         if (update.DiscountCodes is not null)
         {
-            checkout.DiscountCodes = NormalizeCodes(update.DiscountCodes);
+            ReplaceDiscountCodes(checkout, update.DiscountCodes);
         }
 
         if (update.BillingAddress is not null)
@@ -1087,7 +1087,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 continue;
             }
 
-            if (await coupons.ApplyAsync(flow, desired[i], context?.GetClientKey(checkout.ItemId)) is { } error)
+            if (await ApplyCodeAsync(coupons, checkout, flow, desired[i], context) is { } error)
             {
                 messages.Add(AgentCheckoutMessage.Warning(AgentMessageCodes.DiscountCodeInvalid, AgentCheckoutFields.DiscountCode(i), error));
             }

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -490,11 +491,62 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
         Assert.NotEmpty(reset.LoginInfos);
     }
 
-    private Task<bool> ResetPasswordAsync(bool fromEmailedLink)
+    // #1800: the page after the reset said only that the password was reset, so the owner found out that a login or a passkey
+    // was gone when it no longer worked.
+    [Theory]
+    [InlineData(true, 0, "external logins (GitHub)")]
+    [InlineData(false, 1, "Resetting the password removed this account's passkeys")]
+    [InlineData(true, 2, "external logins (GitHub)", "This account's passkeys were removed too.")]
+    [InlineData(false, 0)]
+    public async Task APasswordResetFromTheMailbox_SaysWhatItRemoved(bool withLogin, int passkeys, params string[] expected)
+    {
+        // Arrange
+        await _harness.CreateUserAsync(new User { UserId = "user-1", UserName = "kate", Email = Email, EmailConfirmed = true, IsEnabled = true }, withLogin: withLogin);
+
+        for (var passkey = 1; passkey <= passkeys; passkey++)
+        {
+            await _harness.AddPasskeyAsync("user-1", (byte)passkey);
+        }
+
+        await PostCodeAsync(await RequestCodeAsync());
+        Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(await FindAsync()));
+        var notifier = new RecordingNotifier();
+
+        // Act
+        await ResetPasswordAsync(fromEmailedLink: true, notifier);
+
+        // Assert
+        Assert.Equal(expected.Length, notifier.Messages.Count);
+        Assert.All(expected, (text, index) => Assert.Contains(text, notifier.Messages[index], StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task APasswordResetThatRemovesNothing_SaysNothing()
+    {
+        // Arrange: an administrator's reset, and a reset of an account whose sign-ins aren't paused.
+        await CreateUserAsync();
+        var notifier = new RecordingNotifier();
+
+        // Act
+        await ResetPasswordAsync(fromEmailedLink: true, notifier);
+        await PostCodeAsync(await RequestCodeAsync());
+        await ResetPasswordAsync(fromEmailedLink: false, notifier);
+
+        // Assert
+        Assert.Empty(notifier.Messages);
+        Assert.NotEmpty((await FindAsync()).LoginInfos);
+    }
+
+    private Task<bool> ResetPasswordAsync(bool fromEmailedLink, INotifier notifier = null)
         => _harness.InRequestAsync(async services =>
         {
             var account = (User)await services.GetRequiredService<UserManager<IUser>>().FindByIdAsync("user-1");
-            var events = new EmailOwnershipPasswordResetEvents(_harness.CreateProof(services), new HttpContextAccessor { HttpContext = new DefaultHttpContext() }, NullLogger<EmailOwnershipPasswordResetEvents>.Instance);
+            var events = new EmailOwnershipPasswordResetEvents(
+                _harness.CreateProof(services),
+                new HttpContextAccessor { HttpContext = new DefaultHttpContext() },
+                notifier ?? Mock.Of<INotifier>(),
+                new FormattingHtmlLocalizer<EmailOwnershipPasswordResetEvents>(),
+                NullLogger<EmailOwnershipPasswordResetEvents>.Instance);
 
             if (fromEmailedLink)
             {
@@ -555,6 +607,40 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
 
     private Task<bool> CheckPasswordAsync(User account)
         => _harness.InRequestAsync(services => services.GetRequiredService<UserManager<IUser>>().CheckPasswordAsync(account, EmailSignInHarness.Password));
+
+    // Keeps the text of each notice, as the page shows it.
+    private sealed class RecordingNotifier : INotifier
+    {
+        public List<string> Messages { get; } = [];
+
+        public ValueTask AddAsync(NotifyType type, LocalizedHtmlString message)
+        {
+            Messages.Add(System.Net.WebUtility.HtmlDecode(message.Value));
+
+            return ValueTask.CompletedTask;
+        }
+
+        public IList<NotifyEntry> List()
+            => [];
+    }
+
+    private sealed class FormattingHtmlLocalizer<T> : IHtmlLocalizer<T>
+    {
+        public LocalizedHtmlString this[string name]
+            => new(name, name);
+
+        public LocalizedHtmlString this[string name, params object[] arguments]
+            => new(name, string.Format(System.Globalization.CultureInfo.InvariantCulture, name, arguments));
+
+        public LocalizedString GetString(string name)
+            => new(name, name);
+
+        public LocalizedString GetString(string name, params object[] arguments)
+            => new(name, string.Format(System.Globalization.CultureInfo.InvariantCulture, name, arguments));
+
+        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures)
+            => [];
+    }
 
     private sealed class RefusingLoginFormEvent : LoginFormEventBase
     {
