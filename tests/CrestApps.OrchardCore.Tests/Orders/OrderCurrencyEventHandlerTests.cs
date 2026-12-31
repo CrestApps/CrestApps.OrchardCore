@@ -66,6 +66,33 @@ public sealed class OrderCurrencyEventHandlerTests
     }
 
     /// <summary>
+    /// A payment that an earlier, canceled checkout took is listed for a refund. The order is in the currency of the checkout that
+    /// paid it, also when that one came to zero and has no payment.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("EUR")]
+    public async Task APaymentOfAnotherCheckout_DoesNotSetTheOrdersCurrency(string paidIn)
+    {
+        // Arrange
+        var order = OrderCurrencyFixture.NewOrder(OrderStatus.Paid);
+        order.Currency = "EUR";
+        await _fixture.AddPaymentAsync("USD", sessionId: "checkout-0");
+
+        if (paidIn is not null)
+        {
+            await _fixture.AddPaymentAsync(paidIn);
+        }
+
+        // Act
+        await PayAsync(order);
+
+        // Assert
+        Assert.Equal("EUR", order.Currency);
+        Assert.Empty(_fixture.Issues);
+    }
+
+    /// <summary>
     /// A save that fails discards everything else of the completion, so the checkout has to hear of it and run it again.
     /// </summary>
     [Fact]

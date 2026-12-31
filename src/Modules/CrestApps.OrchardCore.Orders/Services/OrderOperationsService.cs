@@ -550,22 +550,8 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
     // Each checkout is canceled in a scope of its own. One that fails, or whose work meets someone else's, leaves a session
     // that saves nothing any more, so the order's other checkouts and its note would be dropped without a word.
-    private async Task<CheckoutCompletionResult> CancelCheckoutAsync(string checkoutId, CancellationToken cancellationToken)
-    {
-        string reason = S["The store canceled the order."];
-
-        if (ShellScope.Current is null)
-        {
-            return await _checkoutEngine.CancelAsync(checkoutId, reason, cancellationToken);
-        }
-
-        CheckoutCompletionResult result = null;
-
-        await ShellScope.UsingChildScopeAsync(async scope =>
-            result = await scope.ServiceProvider.GetRequiredService<ICheckoutEngine>().CancelAsync(checkoutId, reason, cancellationToken));
-
-        return result;
-    }
+    private Task<CheckoutCompletionResult> CancelCheckoutAsync(string checkoutId, CancellationToken cancellationToken)
+        => OrderOpenCheckouts.InOwnScopeAsync(_checkoutEngine, engine => engine.CancelAsync(checkoutId, S["The store canceled the order."], cancellationToken));
 
     /// <summary>
     /// Emails the order's confirmation to the customer again.

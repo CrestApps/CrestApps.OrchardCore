@@ -201,7 +201,7 @@ internal sealed class SaveDraftOrderTool : OrdersAIToolBase
 
         try
         {
-            // It first closes the pages the buyer has open, which commits, so saving can collide too.
+            // Closing the pages the buyer has open can collide too.
             (saved, var problems) = await drafts.SaveAsync(order, input, GetActor(caller), cancellationToken);
 
             if (problems.Count > 0)

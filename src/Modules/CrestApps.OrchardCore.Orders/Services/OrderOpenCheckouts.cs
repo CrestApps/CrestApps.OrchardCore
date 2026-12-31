@@ -1,8 +1,8 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
-using CrestApps.OrchardCore.Orders.Core.Services;
-using YesSql;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Orders.Services;
 
@@ -15,7 +15,6 @@ public sealed class OrderOpenCheckouts
     private readonly OrderPayments _payments;
     private readonly ICheckoutSessionStore _checkouts;
     private readonly ICheckoutEngine _engine;
-    private readonly IOrderStore _orders;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OrderOpenCheckouts"/> class.
@@ -23,17 +22,14 @@ public sealed class OrderOpenCheckouts
     /// <param name="payments">Lists every checkout the order was opened in.</param>
     /// <param name="checkouts">The checkouts, for the currency each one bills.</param>
     /// <param name="engine">Closes a checkout, and the payment its buyer opened in it.</param>
-    /// <param name="orders">The orders.</param>
     public OrderOpenCheckouts(
         OrderPayments payments,
         ICheckoutSessionStore checkouts,
-        ICheckoutEngine engine,
-        IOrderStore orders)
+        ICheckoutEngine engine)
     {
         _payments = payments;
         _checkouts = checkouts;
         _engine = engine;
-        _orders = orders;
     }
 
     /// <summary>
@@ -54,30 +50,36 @@ public sealed class OrderOpenCheckouts
     /// </summary>
     /// <param name="draft">The draft.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The draft as it is stored now, or <see langword="null"/> when it can't be changed because a payment for it may still
-    /// go through. And whether a checkout was closed.</returns>
-    /// <exception cref="ConcurrencyException">The draft was changed, or its buyer began to pay it again, at the same moment.</exception>
-    public async Task<(Order Draft, bool HasClosed)> PrepareChangeAsync(Order draft, CancellationToken cancellationToken = default)
+    /// <returns>Whether the draft can be changed, which it can't while a payment for it may still go through. And whether a checkout
+    /// was closed, which can't be undone.</returns>
+    public Task<(bool CanChange, bool HasClosed)> CloseAllAsync(Order draft, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(draft);
 
-        var (isClear, hasClosed) = await CloseAsync(draft, "The store changed the order.", exceptCurrency: null, cancellationToken);
-
-        if (!isClear || !hasClosed)
-        {
-            return (isClear ? draft : null, hasClosed);
-        }
-
-        // Closing one commits, and the session forgets the draft it read. It's read again, so that saving it doesn't overwrite what
-        // was stored meanwhile.
-        var stored = await _orders.FindByIdAsync(draft.ItemId, cancellationToken);
-
-        return stored is { Status: OrderStatus.Draft, Invoice: not null } && stored.ModifiedUtc == draft.ModifiedUtc
-            ? (stored, true)
-            : throw new ConcurrencyException(new Document { Type = nameof(Order) });
+        return CloseAsync(draft, "The store changed the order.", exceptCurrency: null, cancellationToken);
     }
 
-    // Returns whether none is left, and whether one was closed, which commits and can't be undone.
+    /// <summary>
+    /// Closes a checkout in a scope of its own, which commits only its own work. The caller's session goes on with what it read,
+    /// also when what the checkout held meets somebody else's change.
+    /// </summary>
+    /// <param name="engine">The engine to close it with when there is no scope, such as in a test.</param>
+    /// <param name="close">Closes the checkout.</param>
+    internal static async Task<CheckoutCompletionResult> InOwnScopeAsync(ICheckoutEngine engine, Func<ICheckoutEngine, Task<CheckoutCompletionResult>> close)
+    {
+        if (ShellScope.Current is null)
+        {
+            return await close(engine);
+        }
+
+        CheckoutCompletionResult result = null;
+
+        await ShellScope.UsingChildScopeAsync(async scope => result = await close(scope.ServiceProvider.GetRequiredService<ICheckoutEngine>()));
+
+        return result;
+    }
+
+    // Returns whether none is left, and whether one was closed.
     private async Task<(bool IsClear, bool HasClosed)> CloseAsync(Order order, string reason, string exceptCurrency, CancellationToken cancellationToken)
     {
         var hasClosed = false;
@@ -90,7 +92,7 @@ public sealed class OrderOpenCheckouts
                 continue;
             }
 
-            if (await _engine.CloseUnpaidAsync(checkoutId, reason, cancellationToken) is not { Status: CheckoutCompletionStatus.Canceled })
+            if (await InOwnScopeAsync(_engine, engine => engine.CloseUnpaidAsync(checkoutId, reason, cancellationToken)) is not { Status: CheckoutCompletionStatus.Canceled })
             {
                 return (false, hasClosed);
             }

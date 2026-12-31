@@ -314,12 +314,14 @@ public sealed class OrderCurrencyService
         await _issues.CloseAsync(order, actorName: null, cancellationToken);
     }
 
-    // The currencies the money for an order was taken in: its successful payments, also one the bank took back since, and the
-    // checkout that paid it when a gift card or cash paid part of it. Empty when a payment names none, which settles nothing.
+    // The currencies the money for a paid order was taken in, in the checkout that paid it: its successful payments, also one the
+    // bank took back since, and what it billed when a gift card or cash paid part of it. Empty when a payment names none, which
+    // settles nothing.
     private async Task<IReadOnlyList<string>> GetChargedCurrenciesAsync(Order order, CancellationToken cancellationToken)
     {
         var currencies = (await GetPaymentsAsync(order, cancellationToken))
             .Where(attempt => attempt.State is PaymentAttemptState.Succeeded or PaymentAttemptState.Returned)
+            .Where(attempt => string.IsNullOrEmpty(order.CheckoutSessionId) || string.Equals(attempt.SessionId, order.CheckoutSessionId, StringComparison.Ordinal))
             .Select(attempt => attempt.Currency)
             .ToList();
 

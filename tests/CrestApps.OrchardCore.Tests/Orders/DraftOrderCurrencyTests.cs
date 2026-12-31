@@ -216,7 +216,7 @@ public sealed class DraftOrderCurrencyTests
         var clock = new StubClock(OrderCurrencyFixture.Now);
         var orders = new OrderService(fixture.Orders.Object, [new OutOfStockHandler()], new InMemoryNumberSequence(), fixture.Timeline, clock, NullLogger<OrderService>.Instance);
         var payments = new OrderPayments(fixture.Payments, Mock.Of<IPaymentRefundStore>(), Mock.Of<ICheckoutPaymentProviderResolver>(), fixture.Checkouts);
-        var services = new ServiceCollection().AddSingleton(new OrderOpenCheckouts(payments, fixture.Checkouts, engine.Object, fixture.Orders.Object)).BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton(new OrderOpenCheckouts(payments, fixture.Checkouts, engine.Object)).BuildServiceProvider();
         var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
         var service = new DraftOrderService(carts.Object, orders, fixture.Orders.Object, null, users.Object, services, null, clock, new PassThroughStringLocalizer<DraftOrderService>(), null);
 

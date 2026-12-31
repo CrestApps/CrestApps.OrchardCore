@@ -170,14 +170,14 @@ public sealed class DraftOrderService
         // The pages the buyer has open are closed before the order changes, and its link opens a new one.
         if (existing is not null && _serviceProvider?.GetService<OrderOpenCheckouts>() is { } checkouts)
         {
-            (existing, var hasClosed) = await checkouts.PrepareChangeAsync(existing, cancellationToken);
+            var (canChange, hasClosed) = await checkouts.CloseAllAsync(existing, cancellationToken);
 
             if (hasClosed)
             {
                 closedPage = [S["The page the buyer had open for this order was closed. The order's link opens a new one."]];
             }
 
-            if (existing is null)
+            if (!canChange)
             {
                 return (null, [S["The buyer has started a payment for this order that may still go through, so it can't be changed now. Try again later, or make a new order."], .. closedPage]);
             }

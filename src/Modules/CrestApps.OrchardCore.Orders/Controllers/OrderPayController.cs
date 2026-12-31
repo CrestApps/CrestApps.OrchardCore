@@ -145,6 +145,9 @@ public sealed class OrderPayController : Controller
             // One that bills another currency can't be paid any more. It's closed, so the new one gets what it holds, such as the
             // use of a promotion code. When a payment in it may still go through, the new one says so once the buyer pays.
             await _openCheckouts.CloseInOtherCurrenciesAsync(order, HttpContext.RequestAborted);
+
+            // The order goes back to a draft as its checkout closes, so the new one reads it again.
+            _session.Detach(order, OrderConstants.CollectionName);
         }
         catch (ConcurrencyException)
         {

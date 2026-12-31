@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Net;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core;
@@ -35,6 +37,7 @@ public sealed class DraftCurrencyMoveTests : IAsyncLifetime
             ApplicationAssembly = typeof(DraftCurrencyMoveTests).Assembly,
             Name = "draft-move",
             RunBackgroundTasks = false,
+            ConfigureOrchard = builder => builder.ConfigureServices(services => services.AddScoped<ICheckoutHandler, HeldElsewhere>()),
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, [OrderConstants.Features.Orders, CheckoutConstants.Features.TestProvider]);
@@ -136,6 +139,47 @@ public sealed class DraftCurrencyMoveTests : IAsyncLifetime
 
         Assert.Equal((false, CheckoutSessionStatus.Canceled), (isTaken, status));
         Assert.Equal((OrderStatus.Draft, "USD", 120m), await ReadOrderAsync(orderId));
+    }
+
+    /// <summary>
+    /// Somebody else changes what the page held at the moment it's let go. That is left to the background tasks, and the draft is
+    /// saved.
+    /// </summary>
+    [Fact]
+    public async Task ADraftIsSaved_WhenWhatItsPageHeldChangesAtThatMoment()
+    {
+        // Arrange
+        var (orderId, page) = await CreateDraftWithAnOpenPageAsync();
+        var (heldId, _) = await SaveDraftAsync(orderId: null, await CreateProductAsync("USD", 5m), "USD");
+        HeldElsewhere.Holds[page] = heldId;
+
+        // Act
+        var (_, problems) = await SaveDraftAsync(orderId, await CreateProductAsync("USD", 120m), "USD");
+
+        // Assert
+        Assert.Empty(problems);
+        Assert.Empty(HeldElsewhere.Holds);
+        Assert.Equal((OrderStatus.Draft, "USD", 120m), await ReadOrderAsync(orderId));
+    }
+
+    /// <summary>
+    /// A colleague saves the same draft while its page is closed. Whoever saves last is told to try again.
+    /// </summary>
+    [Fact]
+    public async Task ADraftThatChangesWhileItsPageIsClosed_IsNotOverwritten()
+    {
+        // Arrange
+        var (orderId, page) = await CreateDraftWithAnOpenPageAsync();
+        var productId = await CreateProductAsync("USD", 120m);
+        HeldElsewhere.Holds[page] = orderId;
+
+        // Act and assert
+        await Assert.ThrowsAsync<ConcurrencyException>(() => SaveDraftAsync(orderId, productId, "USD"));
+
+        var name = await InTenantAsync(async services => (await services.GetRequiredService<IOrderStore>().FindByIdAsync(orderId, TestContext.Current.CancellationToken)).CustomerName);
+
+        Assert.Equal("Somebody else", name);
+        Assert.Equal((OrderStatus.Draft, "USD", 100m), await ReadOrderAsync(orderId));
     }
 
     /// <summary>
@@ -266,4 +310,42 @@ public sealed class DraftCurrencyMoveTests : IAsyncLifetime
 
     private Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> operation)
         => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
+
+    /// <summary>
+    /// Lets go of what a page held, here a second order, while somebody else changes it.
+    /// </summary>
+    private sealed class HeldElsewhere : CheckoutHandlerBase
+    {
+        private readonly IStore _store;
+        private readonly IOrderStore _orders;
+
+        public HeldElsewhere(IStore store, IOrderStore orders)
+        {
+            _store = store;
+            _orders = orders;
+        }
+
+        // The order each checkout holds, by the checkout's id.
+        public static ConcurrentDictionary<string, string> Holds { get; } = new(StringComparer.Ordinal);
+
+        public override async Task CanceledAsync(CheckoutFlowCanceledContext context)
+        {
+            if (!Holds.TryRemove(context.Flow.Session.SessionId, out var heldId))
+            {
+                return;
+            }
+
+            var held = await _orders.FindByIdAsync(heldId);
+
+            await using var other = _store.CreateSession();
+            var theirs = new OrderStore(other);
+            var changed = await theirs.FindByIdAsync(heldId);
+            changed.CustomerName = "Somebody else";
+            await theirs.UpdateAsync(changed);
+            await other.SaveChangesAsync();
+
+            held.CustomerName = "Let go";
+            await _orders.UpdateAsync(held);
+        }
+    }
 }

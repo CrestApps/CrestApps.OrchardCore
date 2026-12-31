@@ -219,7 +219,7 @@ public sealed class DraftOrdersAdminController : Controller
 
         try
         {
-            // It first closes the pages the buyer has open, which commits, so saving can collide too.
+            // Closing the pages the buyer has open can collide too.
             (saved, problems) = await _drafts.SaveAsync(order, input, User.Identity?.Name, HttpContext.RequestAborted);
 
             if (problems.Count == 0)
