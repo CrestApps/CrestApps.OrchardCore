@@ -175,7 +175,9 @@ public sealed class AgenticCheckoutTests
         var ucpKey = Guid.NewGuid().ToString();
         ApiResponse[] busy = null;
 
-        // Other requests of both platforms are opening checkouts for longer than these wait for them.
+        // Other requests of both platforms are opening checkouts for longer than these wait for them. These two are sent
+        // one after the other: a new order holds the store's order number series until its request ends, so a second request
+        // made while the first still waits would fail on that series instead of being told the platform is busy.
         await _fixture.InTenantAsync(async services =>
         {
             var locks = services.GetRequiredService<IDistributedLock>();
@@ -187,9 +189,11 @@ public sealed class AgenticCheckoutTests
             await using (acpLocker)
             await using (ucpLocker)
             {
-                busy = await Task.WhenAll(
-                    acp.SendAsync("checkout_sessions", await NewCheckoutAsync(), acpKey),
-                    ucp.SendAsync("checkout-sessions", await NewUcpCheckoutAsync(), ucpKey));
+                busy =
+                [
+                    await acp.SendAsync("checkout_sessions", await NewCheckoutAsync(), acpKey),
+                    await ucp.SendAsync("checkout-sessions", await NewUcpCheckoutAsync(), ucpKey),
+                ];
             }
         });
 
