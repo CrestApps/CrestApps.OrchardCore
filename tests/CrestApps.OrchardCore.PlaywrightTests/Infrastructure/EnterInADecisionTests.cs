@@ -75,11 +75,10 @@ public sealed class EnterInADecisionTests : IClassFixture<EnterInADecisionSite>
 
         await page.GotoAsync($"Admin/scheduling/appointments/{id}");
 
-        // Act: Enter in the day, with no time chosen.
-        await page.Page.Locator("input[type='date']").PressAsync("Enter");
+        // Act: Enter in the day, with a time of the old day still chosen.
+        await ShowNextDayAsync(page);
 
         // Assert
-        await Assertions.Expect(Said(page, "Choose what to do.")).ToBeVisibleAsync();
         Assert.Equal((before.Status, before.StartUtc), await StateAsync(id));
 
         // Act
@@ -89,7 +88,7 @@ public sealed class EnterInADecisionTests : IClassFixture<EnterInADecisionSite>
         await Assertions.Expect(Said(page, "The appointment has been updated.")).ToBeVisibleAsync();
         var (status, start) = await StateAsync(id);
         Assert.Equal(AppointmentStatus.Requested, status);
-        Assert.True(start > before.StartUtc);
+        Assert.True(start > before.StartUtc.AddDays(1));
         Assert.Empty(page.Problems);
     }
 
@@ -113,13 +112,19 @@ public sealed class EnterInADecisionTests : IClassFixture<EnterInADecisionSite>
         await CheckAsync(customer, "appointment-of-a-customer");
 
         // Act
+        await ShowNextDayAsync(customer);
+
+        // Assert
+        Assert.Equal((before.Status, before.StartUtc), await StateAsync(id));
+
+        // Act
         await ChooseLastTimeAsync(customer);
 
         // Assert
         await Assertions.Expect(customer.Page.Locator(".alert-info")).ToContainTextAsync("Your appointment has been updated.");
         var (status, start) = await StateAsync(id);
         Assert.Equal(AppointmentStatus.Requested, status);
-        Assert.True(start > before.StartUtc);
+        Assert.True(start > before.StartUtc.AddDays(1));
         Assert.Empty(questions);
 
         // Act: the button still cancels, after its question.
@@ -293,6 +298,21 @@ public sealed class EnterInADecisionTests : IClassFixture<EnterInADecisionSite>
 
     private static ILocator Said(SitePage page, string message)
         => page.Page.GetByText(message).First;
+
+    // The day changes the times by itself as soon as it is whole. Without that, as in a browser without scripts or before the
+    // page is there again, Enter in the day shows them, and never takes the time that was chosen on the old day.
+    private static async Task ShowNextDayAsync(SitePage page)
+    {
+        var day = page.Page.Locator("input[type='date']");
+        var next = DateOnly.ParseExact(await day.InputValueAsync(), "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        await page.Page.Locator("input[name='start']").First.CheckAsync(new() { Force = true });
+        await day.EvaluateAsync("field => field.onchange = null");
+        await day.FillAsync(next);
+        await day.PressAsync("Enter");
+        await Assertions.Expect(page.Page.GetByText($"Move to another time on {next}")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.Locator("input[name='start']:checked")).ToHaveCountAsync(0);
+    }
 
     // With the keyboard only: the arrow keys choose a time, and Enter takes it.
     private static async Task ChooseLastTimeAsync(SitePage page)

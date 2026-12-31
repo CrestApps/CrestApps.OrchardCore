@@ -1,5 +1,5 @@
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bindEnterBoxes } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/enter.js';
 
@@ -71,6 +71,22 @@ describe('Enter in a [data-enter-box]', () => {
 
         expect(press('code')).toBe(false);
         expect(posts).toBe(1);
+    });
+
+    // The browser says nothing when somebody stops loading the answer, so Enter must not stay dead after it.
+    it('presses again once the code was corrected, or after a few seconds', () => {
+        vi.useFakeTimers();
+        press('code');
+        document.getElementById('code').dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
+        press('code');
+        expect(posts).toBe(2);
+
+        press('code');
+        expect(posts).toBe(2);
+        vi.advanceTimersByTime(5000);
+        press('code');
+        expect(posts).toBe(3);
+        vi.useRealTimers();
     });
 
     it('presses again when the submit was stopped, and on a page the browser brings back', () => {

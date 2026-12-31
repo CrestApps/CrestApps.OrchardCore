@@ -34,8 +34,7 @@
         </div>
     </div>
 
-    @* A form of its own, so Enter on a day or a time presses Move and not a button above. *@
-    <form method="post" asp-action="Do" asp-route-id="@Model.Appointment.ItemId" class="no-multisubmit">
-        <partial name="_RescheduleChoices" model="Model" />
-    </form>
+    ViewData["MoveUrl"] = Url.Action("Do", new { id = Model.Appointment.ItemId });
+
+    <partial name="_RescheduleChoices" model="Model" />
 }

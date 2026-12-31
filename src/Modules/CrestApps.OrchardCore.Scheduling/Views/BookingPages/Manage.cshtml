@@ -46,9 +46,6 @@
 
     @if (Model.CustomerCanReschedule)
     {
-        @* A form of its own, so Enter on a day or a time presses Move and not the button that cancels. *@
-        <form method="post" class="no-multisubmit">
-            <partial name="_RescheduleChoices" model="Model" />
-        </form>
+        <partial name="_RescheduleChoices" model="Model" />
     }
 </div>

@@ -104,8 +104,14 @@
 	}
 	function bindEnterBoxes(root) {
 		let isLeaving = false;
+		let timer = null;
+		const startOver = () => {
+			clearTimeout(timer);
+			isLeaving = false;
+		};
+		root.addEventListener("input", startOver);
 		root.defaultView?.addEventListener("pageshow", (event) => {
-			if (event.persisted) isLeaving = false;
+			if (event.persisted) startOver();
 		});
 		root.addEventListener("keydown", (event) => {
 			if (event.key !== "Enter" || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
@@ -115,7 +121,10 @@
 			if (!box) return;
 			event.preventDefault();
 			const button = box.querySelector("button[type=\"submit\"], input[type=\"submit\"], button:not([type])");
-			if (button && !event.repeat && !isLeaving) isLeaving = submits(button);
+			if (button && !event.repeat && !isLeaving) {
+				isLeaving = submits(button);
+				timer = setTimeout(startOver, 5e3);
+			}
 		});
 	}
 	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/html.js

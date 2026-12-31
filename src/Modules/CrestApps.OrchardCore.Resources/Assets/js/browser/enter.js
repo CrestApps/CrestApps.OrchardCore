@@ -19,11 +19,19 @@ function submits(button) {
 // data-enter-box: Enter in its field presses the box's button instead, so it does exactly what a click on it does, once.
 export function bindEnterBoxes(root) {
     let isLeaving = false;
+    let timer = null;
 
-    // A page the browser brings back (the Back button) starts over.
+    const startOver = () => {
+        clearTimeout(timer);
+        isLeaving = false;
+    };
+
+    // The browser doesn't say when somebody stops loading the answer. What is typed after that is new, and the same code can
+    // be sent again after a few seconds. A page the browser brings back (the Back button) starts over too.
+    root.addEventListener('input', startOver);
     root.defaultView?.addEventListener('pageshow', event => {
         if (event.persisted) {
-            isLeaving = false;
+            startOver();
         }
     });
 
@@ -53,6 +61,7 @@ export function bindEnterBoxes(root) {
         // A held key repeats, and a second press comes before the site has answered the first.
         if (button && !event.repeat && !isLeaving) {
             isLeaving = submits(button);
+            timer = setTimeout(startOver, 5000);
         }
     });
 }
