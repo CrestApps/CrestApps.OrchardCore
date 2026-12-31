@@ -83,8 +83,9 @@ internal sealed class InMemoryTenantProvisioningJobStore : ITenantProvisioningJo
         => Task.FromResult<IReadOnlyList<TenantProvisioningJob>>(
             [.. _jobs.Values
                 .Where(job =>
-                    job.Status is TenantProvisioningStatus.Pending or TenantProvisioningStatus.Failed or TenantProvisioningStatus.Running &&
-                    (job.NextAttemptUtc is null || job.NextAttemptUtc <= asOfUtc))
+                    job.Status is TenantProvisioningStatus.Pending or TenantProvisioningStatus.Failed or TenantProvisioningStatus.Running
+                        ? job.NextAttemptUtc is null || job.NextAttemptUtc <= asOfUtc
+                        : job.IsTerminal && job.NextAttemptUtc <= asOfUtc)
                 .OrderBy(job => job.CreatedUtc)]);
 
     public Task<IReadOnlyList<TenantProvisioningJob>> GetByOwnerAsync(string ownerId, CancellationToken cancellationToken = default)
