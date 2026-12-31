@@ -4273,7 +4273,7 @@
       "edition": "42A003 (3-26), revised March 2026",
       "url": "https://revenue.ky.gov/Forms/42A003-March%202026.pdf",
       "sha256": "2bc039610feedfed3678f66ada7c08e989d4cba634b991d72758af5c34dea46b",
-      "fetched": "2026-12-30",
+      "fetched": "2026-12-31",
       "pages": 15
     },
     {
@@ -4676,6 +4676,20 @@
       "pages": 24
     },
     {
+      "id": "us-ky-k4-2027",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Department of Revenue",
+      "title": "Form K-4, Kentucky's Withholding Certificate, 2027",
+      "edition": "42A804 (K-4) (10-2026)",
+      "url": "https://revenue.ky.gov/Forms/2027%2042A804%20(K-4).pdf",
+      "sha256": "47707e86b55b689dc56f4d89a3a66cc277785a483f966a294ae85ddf62715a78",
+      "fetched": "2026-12-31",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01"
+    },
+    {
       "id": "us-ky-lexington-94-273",
       "jurisdictions": [
         "US-KY"
@@ -4889,6 +4903,36 @@
       "fetched": "2026-12-30",
       "pages": 1,
       "effectiveFrom": "2023-07-19"
+    },
+    {
+      "id": "us-ky-tcf-2026",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Department of Revenue",
+      "title": "2026 Kentucky Withholding Tax Formula",
+      "edition": "42A003 (TCF) (10-2025)",
+      "url": "https://revenue.ky.gov/Forms/2026%20Withholding%20Formula.pdf",
+      "sha256": "3b15072154cecaa8e65d00783d17171a93f099146f95250ae7b0b2ba0f71bf92",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ky-tcf-2027",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Department of Revenue",
+      "title": "2027 Kentucky Withholding Tax Formula",
+      "edition": "42A003 (TCF) (10-2026)",
+      "url": "https://revenue.ky.gov/Forms/2027%20Withholding%20Comp%20Formula%2042A003%20TCF.pdf",
+      "sha256": "4249b06c7e0be7ca462a2eb44fc32d49d0231883b6cf03fdf75b19c1cde9ab2e",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
     },
     {
       "id": "us-ky-vine-grove-229-1331",
@@ -9961,6 +10005,35 @@
       "sha256": "d2cdbd8f3820c6bb080375d39e053ae43db13e73aee3aa40500998b0ae2dd2e3",
       "fetched": "2026-12-30",
       "pages": 1
+    },
+    {
+      "id": "us-ri-withholding-2026",
+      "jurisdictions": [
+        "US-RI"
+      ],
+      "agency": "Rhode Island Division of Taxation",
+      "title": "2026 Rhode Island Employer's Income Tax Withholding Tables",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf",
+      "sha256": "1e6883fa1a02cc03eaa0be3a62a8e8bf34b2a02ed5246fc8bcc7c54b0bab37c1",
+      "fetched": "2026-12-31",
+      "pages": 22,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ri-withholding-2027",
+      "jurisdictions": [
+        "US-RI"
+      ],
+      "agency": "Rhode Island Division of Taxation",
+      "title": "2027 Rhode Island Employer's Income Tax Withholding Tables",
+      "edition": "Updated as of 12/11/2026",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-12/2027%20Withholding%20Tax%20Booklet.pdf",
+      "sha256": "c8a8985f9aaccd81d2117e98c0eb04ce56ee47bec78fda8904af609ae0230574",
+      "fetched": "2026-12-31",
+      "pages": 22,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
     },
     {
       "id": "us-ri-wtm-2020",

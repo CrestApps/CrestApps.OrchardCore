@@ -644,6 +644,20 @@
     "url": "https://web.sos.ky.gov/occupationaltaxes/158-1281.pdf"
   },
   {
+    "id": "us-ky-tcf-2026",
+    "agency": "Kentucky Department of Revenue",
+    "title": "2026 Kentucky Withholding Tax Formula",
+    "edition": "42A003 (TCF) (10-2025)",
+    "url": "https://revenue.ky.gov/Forms/2026%20Withholding%20Formula.pdf"
+  },
+  {
+    "id": "us-ky-tcf-2027",
+    "agency": "Kentucky Department of Revenue",
+    "title": "2027 Kentucky Withholding Tax Formula",
+    "edition": "42A003 (TCF) (10-2026)",
+    "url": "https://revenue.ky.gov/Forms/2027%20Withholding%20Comp%20Formula%2042A003%20TCF.pdf"
+  },
+  {
     "id": "us-ky-vine-grove-229-1331",
     "agency": "City of Vine Grove (filed with the Kentucky Secretary of State)",
     "title": "Ordinance #2024-13, chapter 110 (scan)",
@@ -1321,6 +1335,20 @@
     "title": "SINOT",
     "edition": "undated web page",
     "url": "https://www.trabajo.pr.gov/sinot.asp"
+  },
+  {
+    "id": "us-ri-withholding-2026",
+    "agency": "Rhode Island Division of Taxation",
+    "title": "2026 Rhode Island Employer's Income Tax Withholding Tables",
+    "edition": null,
+    "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf"
+  },
+  {
+    "id": "us-ri-withholding-2027",
+    "agency": "Rhode Island Division of Taxation",
+    "title": "2027 Rhode Island Employer's Income Tax Withholding Tables",
+    "edition": "Updated as of 12/11/2026",
+    "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-12/2027%20Withholding%20Tax%20Booklet.pdf"
   },
   {
     "id": "us-sc-rates-2026",

@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesKentucky2027",
   "displayName": "United States Payroll Taxes: Kentucky for 2027",
-  "description": "Adds Kentucky's taxes on wages for pay dates in 2027: local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Kentucky's figures for 2027 could not be read from an official document. It applies to employers registered in US-KY. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Kentucky's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-KY. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -27,6 +27,28 @@
     {
       "name": "IncomeTaxRules",
       "Rules": [
+        {
+          "ItemId": "4kknasjhp0n1ymg5sgpj18j11x",
+          "TaxCode": "US-KY-SIT",
+          "Name": "Kentucky income tax",
+          "Jurisdiction": "US-KY",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 3.5,
+          "Parameters": {
+            "Rate": 3.5,
+            "StandardDeduction": 3470
+          },
+          "SourceId": "us-ky-tcf-2027",
+          "SourcePage": "1",
+          "Evidence": "Compared"
+        },
         {
           "ItemId": "4x4q5yz455xak23wr6e33k9k50",
           "TaxCode": "US-KY-LOUISVILLE-R",

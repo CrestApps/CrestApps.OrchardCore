@@ -1,39 +1,490 @@
 {
   "jurisdiction": "US-RI",
-  "status": "unavailable",
+  "status": "complete",
   "gaps": [
-    "tax.ri.gov refused our automated requests (HTTP 403) on 2026-12-29. We did not work around the refusal, so no document was read and no figure, rule or form field is recorded.",
-    "The regulation is on another official host, rules.sos.ri.gov, which this environment does not allow; it sets the rules and not the tables.",
-    "To finish this jurisdiction, a person has to download the documents below in a browser and hand over the PDFs."
+    "The regulation 280-RICR-20-55-10 is on rules.sos.ri.gov, which was not read. It sets the rules and not the tables."
   ],
-  "sources": [],
-  "officialDocumentsNotRead": [
+  "sources": [
     {
+      "id": "us-ri-withholding-2026",
       "agency": "Rhode Island Division of Taxation",
       "title": "2026 Rhode Island Employer's Income Tax Withholding Tables",
-      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf"
+      "edition": null,
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf",
+      "sha256": "1e6883fa1a02cc03eaa0be3a62a8e8bf34b2a02ed5246fc8bcc7c54b0bab37c1",
+      "fetched": "2026-12-31",
+      "pages": 22,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-ri-withholding-2027",
       "agency": "Rhode Island Division of Taxation",
       "title": "2027 Rhode Island Employer's Income Tax Withholding Tables",
-      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-12/2027%20Withholding%20Tax%20Booklet.pdf"
-    },
-    {
-      "agency": "Rhode Island Division of Taxation",
-      "title": "Employers' Withholding, 280-RICR-20-55-10 (Department of State)",
-      "url": "https://rules.sos.ri.gov/Regulations/part/280-20-55-10"
+      "edition": "Updated as of 12/11/2026",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-12/2027%20Withholding%20Tax%20Booklet.pdf",
+      "sha256": "c8a8985f9aaccd81d2117e98c0eb04ce56ee47bec78fda8904af609ae0230574",
+      "fetched": "2026-12-31",
+      "pages": 22,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
     }
   ],
-  "incomeTax": [],
-  "certificate": null,
-  "residency": null,
-  "pretax": null,
+  "incomeTax": [
+    {
+      "source": "us-ri-withholding-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "The amount of one exemption x the exemptions and allowances claimed; nothing when the wages of the period are more than the limit [p. 9]",
+        "Wages less that amount [p. 9]",
+        "The rate table of the pay period [p. 10]"
+      ],
+      "statuses": [],
+      "figures": {
+        "exemption": {
+          "value": {
+            "weekly": 19.23,
+            "biweekly": 38.46,
+            "semimonthly": 41.67,
+            "monthly": 83.33,
+            "quarterly": 250,
+            "semiannual": 500,
+            "annual": 1000,
+            "daily": 3.85
+          },
+          "page": 9
+        },
+        "noExemptionOver": {
+          "value": {
+            "weekly": 5592.31,
+            "biweekly": 11184.62,
+            "semimonthly": 12116.67,
+            "monthly": 24233.33,
+            "quarterly": 72700,
+            "semiannual": 145400,
+            "annual": 290800,
+            "daily": 1118.46
+          },
+          "page": 9
+        },
+        "supplementalRate": {
+          "value": 0.0599,
+          "page": 8
+        }
+      },
+      "brackets": {
+        "weekly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 1578.0,
+            "rate": 0.0475,
+            "base": 59.18
+          },
+          {
+            "over": 3586.0,
+            "rate": 0.0599,
+            "base": 154.56
+          }
+        ],
+        "biweekly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 3156.0,
+            "rate": 0.0475,
+            "base": 118.35
+          },
+          {
+            "over": 7171.0,
+            "rate": 0.0599,
+            "base": 309.06
+          }
+        ],
+        "semimonthly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 3419.0,
+            "rate": 0.0475,
+            "base": 128.21
+          },
+          {
+            "over": 7769.0,
+            "rate": 0.0599,
+            "base": 334.84
+          }
+        ],
+        "monthly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 6838.0,
+            "rate": 0.0475,
+            "base": 256.43
+          },
+          {
+            "over": 15538.0,
+            "rate": 0.0599,
+            "base": 669.68
+          }
+        ],
+        "quarterly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 20513.0,
+            "rate": 0.0475,
+            "base": 769.24
+          },
+          {
+            "over": 46613.0,
+            "rate": 0.0599,
+            "base": 2008.99
+          }
+        ],
+        "semiannual": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 41025.0,
+            "rate": 0.0475,
+            "base": 1538.44
+          },
+          {
+            "over": 93225.0,
+            "rate": 0.0599,
+            "base": 4017.94
+          }
+        ],
+        "annual": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 82050.0,
+            "rate": 0.0475,
+            "base": 3076.88
+          },
+          {
+            "over": 186450.0,
+            "rate": 0.0599,
+            "base": 8035.88
+          }
+        ],
+        "daily": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 315.58,
+            "rate": 0.0475,
+            "base": 11.83
+          },
+          {
+            "over": 717.12,
+            "rate": 0.0599,
+            "base": 30.9
+          }
+        ],
+        "_page": 10
+      },
+      "noCertificate": "No instruction; no exemptions are given without Form RI W-4",
+      "supplemental": "5.99% when it is identified as separate from regular wages [p. 8]; or added to the regular pay [p. 5]",
+      "rounding": "None stated; the tables are to the cent",
+      "extraNotes": [
+        "The rule uses the year's exemption of $1,000 over the pay periods, not the amount rounded for each period on page 9: with it, every printed amount of pages 11-20 is reproduced; with the rounded ones about 270 a year are a cent off."
+      ]
+    },
+    {
+      "source": "us-ri-withholding-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "The amount of one exemption x the exemptions and allowances claimed; nothing when the wages of the period are more than the limit [p. 9]",
+        "Wages less that amount [p. 9]",
+        "The rate table of the pay period [p. 10]"
+      ],
+      "statuses": [],
+      "figures": {
+        "exemption": {
+          "value": {
+            "weekly": 19.23,
+            "biweekly": 38.46,
+            "semimonthly": 41.67,
+            "monthly": 83.33,
+            "quarterly": 250,
+            "semiannual": 500,
+            "annual": 1000,
+            "daily": 3.85
+          },
+          "page": 9
+        },
+        "noExemptionOver": {
+          "value": {
+            "weekly": 5775.96,
+            "biweekly": 11551.92,
+            "semimonthly": 12514.58,
+            "monthly": 25029.17,
+            "quarterly": 75087.5,
+            "semiannual": 150175,
+            "annual": 300350,
+            "daily": 1155.19
+          },
+          "page": 9
+        },
+        "supplementalRate": {
+          "value": 0.0699,
+          "page": 8
+        }
+      },
+      "brackets": {
+        "weekly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 1629.0,
+            "rate": 0.0475,
+            "base": 61.09
+          },
+          {
+            "over": 3703.0,
+            "rate": 0.0599,
+            "base": 159.61
+          },
+          {
+            "over": 19231.0,
+            "rate": 0.0699,
+            "base": 1089.74
+          }
+        ],
+        "biweekly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 3258.0,
+            "rate": 0.0475,
+            "base": 122.18
+          },
+          {
+            "over": 7406.0,
+            "rate": 0.0599,
+            "base": 319.21
+          },
+          {
+            "over": 38462.0,
+            "rate": 0.0699,
+            "base": 2179.46
+          }
+        ],
+        "semimonthly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 3529.0,
+            "rate": 0.0475,
+            "base": 132.34
+          },
+          {
+            "over": 8023.0,
+            "rate": 0.0599,
+            "base": 345.81
+          },
+          {
+            "over": 41667.0,
+            "rate": 0.0699,
+            "base": 2361.09
+          }
+        ],
+        "monthly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 7058.0,
+            "rate": 0.0475,
+            "base": 264.68
+          },
+          {
+            "over": 16046.0,
+            "rate": 0.0599,
+            "base": 691.61
+          },
+          {
+            "over": 83333.0,
+            "rate": 0.0699,
+            "base": 4722.1
+          }
+        ],
+        "quarterly": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 21175.0,
+            "rate": 0.0475,
+            "base": 794.06
+          },
+          {
+            "over": 48138.0,
+            "rate": 0.0599,
+            "base": 2074.8
+          },
+          {
+            "over": 250000.0,
+            "rate": 0.0699,
+            "base": 14166.33
+          }
+        ],
+        "semiannual": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 42350.0,
+            "rate": 0.0475,
+            "base": 1588.13
+          },
+          {
+            "over": 96275.0,
+            "rate": 0.0599,
+            "base": 4149.57
+          },
+          {
+            "over": 500000.0,
+            "rate": 0.0699,
+            "base": 28332.7
+          }
+        ],
+        "annual": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 84700.0,
+            "rate": 0.0475,
+            "base": 3176.25
+          },
+          {
+            "over": 192550.0,
+            "rate": 0.0599,
+            "base": 8299.13
+          },
+          {
+            "over": 1000000.0,
+            "rate": 0.0699,
+            "base": 56665.39
+          }
+        ],
+        "daily": [
+          {
+            "over": 0.0,
+            "rate": 0.0375,
+            "base": 0.0
+          },
+          {
+            "over": 325.77,
+            "rate": 0.0475,
+            "base": 12.22
+          },
+          {
+            "over": 740.58,
+            "rate": 0.0599,
+            "base": 31.92
+          },
+          {
+            "over": 3846.15,
+            "rate": 0.0699,
+            "base": 217.94
+          }
+        ],
+        "_page": 10
+      },
+      "noCertificate": "No instruction; no exemptions are given without Form RI W-4",
+      "supplemental": "6.99% when it is identified as separate from regular wages [p. 8]; or added to the regular pay [p. 5]",
+      "rounding": "None stated; the tables are to the cent",
+      "extraNotes": [
+        "The rule uses the year's exemption of $1,000 over the pay periods, not the amount rounded for each period on page 9: with it, every printed amount of pages 11-20 is reproduced; with the rounded ones about 270 a year are a cent off.",
+        "The top row is the 1% surtax on taxable income over $1,000,000, for tax years beginning in 2027 only [p. 8]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "RI W-4",
+    "edition": "2027",
+    "source": "us-ri-withholding-2027",
+    "fields": [
+      {
+        "name": "Allowances",
+        "label": "Number of allowances (line 1)",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional amount withheld from each pay (line 2)",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "EXEMPT or EXEMPT-MS (line 3)",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "A new form each year when EXEMPT or EXEMPT-MS is claimed [p. 22]. The form allows 10 allowances at most."
+  },
+  "residency": {
+    "nonresidents": "Withhold on pay for employment in Rhode Island [p. 5]",
+    "reciprocity": [],
+    "residentCredit": "Not stated. Employers in other states may withhold for residents as a convenience [p. 5]",
+    "convenience": null
+  },
+  "pretax": "Wages subject to federal income tax withholding [p. 5]",
   "returns": null,
   "check": {
-    "cells": 0,
-    "matched": 0,
-    "examples": 0,
-    "matchedExamples": 0,
+    "cells": 13200,
+    "matched": 13200,
+    "examples": 2,
+    "matchedExamples": 2,
     "differences": []
   }
 }

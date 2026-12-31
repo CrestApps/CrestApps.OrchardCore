@@ -1,0 +1,8 @@
+{
+  "source": "us-ri-withholding-2027",
+  "cells": 6600,
+  "wageInBracket": "middle",
+  "rounding": "not stated; amounts are printed to the cent",
+  "page": 11,
+  "notes": "Pages 11-20. status 'all': one table for every filing status. Read by script; each row starts where the one before it ends."
+}

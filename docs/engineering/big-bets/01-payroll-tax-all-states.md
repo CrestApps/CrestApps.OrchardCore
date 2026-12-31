@@ -593,7 +593,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P3-2 Flat rate, simple: Illinois, Indiana, Kentucky, North Carolina, Pennsylvania** (size L; needs 01-P3-1, 01-P2-3, 01-P2-5)
   - Build: five recipes. Indiana needs two dependent amounts. North Carolina rounds to the dollar.
   - Checks: as the exit check; Pennsylvania wages include a retirement deferral.
-  - Built for Illinois, Indiana and Pennsylvania in both years and North Carolina in 2027. Open: Kentucky, and North Carolina in 2026.
+  - Built for Illinois, Indiana, Kentucky and Pennsylvania in both years and North Carolina in 2027. Open: North Carolina in 2026.
 - **01-P3-3 Flat rate with a status: Georgia, Idaho, Iowa, Louisiana, Mississippi** (size L; needs 01-P3-1, 01-P2-3)
   - Checks: as the exit check; each filing status of each state, and no certificate on file.
   - Built for both years.
@@ -605,7 +605,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - Built for Hawaii, Kansas, Oklahoma and West Virginia. Open: Vermont. The 2027 rule of Hawaii needs a second look: see the pull request.
 - **01-P3-6 Brackets by status: District of Columbia, Minnesota, Missouri, Nebraska, New Jersey, Rhode Island** (size L; needs 01-P3-1, 01-P2-3, 01-P2-5)
   - Checks: Nebraska's minimum withholding check; New Jersey's rate table letter; Rhode Island's exemption at high income.
-  - Built for Minnesota, Missouri, Nebraska and New Jersey. Open: Rhode Island, whose guide couldn't be read, and the District of Columbia, whose tables have no published method that gives them.
+  - Built for Minnesota, Missouri, Nebraska, New Jersey and Rhode Island (both years; its 2027 tables have the one-year surtax over $1,000,000). Open: the District of Columbia, whose tables have no published method that gives them.
 - **01-P3-7 Brackets with federal W-4 answers or phase-outs: Maine, Montana, New Mexico, North Dakota** (size M; needs 01-P3-1, 01-P2-3)
   - Built for Montana and New Mexico in both years and North Dakota in 2026. Open: Maine, and North Dakota in 2027.
 - **01-P3-8 Credits and rounding: Arkansas, Delaware, South Carolina, Wisconsin** (size L; needs 01-P3-1, 01-P2-3)

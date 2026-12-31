@@ -1,0 +1,12 @@
+[
+  {
+    "page": 9,
+    "text": "Unmarried, weekly wages of $2,195, one exemption",
+    "period": "weekly",
+    "wages": 2195,
+    "certificate": {
+      "Allowances": 1
+    },
+    "expected": 87.57
+  }
+]

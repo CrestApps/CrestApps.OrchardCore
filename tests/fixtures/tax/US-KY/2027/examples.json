@@ -1,0 +1,18 @@
+[
+  {
+    "page": 1,
+    "text": "Monthly wages of $3,270",
+    "period": "monthly",
+    "wages": 3270,
+    "certificate": {},
+    "expected": 104.33
+  },
+  {
+    "page": 1,
+    "text": "Bi-weekly wages of $1,500",
+    "period": "biweekly",
+    "wages": 1500,
+    "certificate": {},
+    "expected": 47.83
+  }
+]

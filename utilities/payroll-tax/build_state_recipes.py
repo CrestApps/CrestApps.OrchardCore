@@ -28,11 +28,11 @@ YEARS = (2026, 2027)
 
 NAMES = {
     "AL": "Alabama", "AR": "Arkansas", "AZ": "Arizona", "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware",
-    "GA": "Georgia", "HI": "Hawaii", "IA": "Iowa", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "KS": "Kansas",
+    "GA": "Georgia", "HI": "Hawaii", "IA": "Iowa", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "KS": "Kansas", "KY": "Kentucky",
     "LA": "Louisiana", "MA": "Massachusetts", "MD": "Maryland", "MN": "Minnesota", "MO": "Missouri", "MS": "Mississippi", "MT": "Montana",
     "NC": "North Carolina", "ND": "North Dakota", "NE": "Nebraska", "NJ": "New Jersey", "NM": "New Mexico",
     "NY": "New York", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "PR": "Puerto Rico",
-    "SC": "South Carolina", "VA": "Virginia", "WI": "Wisconsin", "WV": "West Virginia",
+    "RI": "Rhode Island", "SC": "South Carolina", "VA": "Virginia", "WI": "Wisconsin", "WV": "West Virginia",
 }
 
 
@@ -317,6 +317,11 @@ def kansas(r, f, b):
     r.field(SupplementalRate=5)
 
 
+def kentucky(r, f, b):
+    r.set(Rate=percent(value(f["rate"])), StandardDeduction=value(f["standardDeduction"]))
+    r.field(SupplementalRate=percent(value(f["rate"])))
+
+
 def louisiana(r, f, b):
     d = value(f["standardDeduction"])
     r.set(Rate=percent(b["all"][0]["rate"]), StandardDeduction__SingleOrSeparate=d["1"], StandardDeduction__MarriedOrHeadOfHousehold=d["2"])
@@ -484,6 +489,15 @@ def puerto_rico(r, f, b):
         r.table("Brackets" + ("" if count == 1 else f"/{count}"), brackets(b[period], minus("minus")))
 
 
+def rhode_island(r, f, b):
+    # Over a limit an exemption is worth nothing. The year's exemption and limit, with each period's own rate table, give
+    # every printed amount to the cent; the exemptions the guide rounds for each period don't.
+    r.table("Allowance", steps([(0, value(f["exemption"])["annual"]), (value(f["noExemptionOver"])["annual"], 0)], just_over=True))
+    for period, count in (*PERIODS.items(), ("daily", 260), ("annual", 1)):
+        r.table("Brackets" + ("" if count == 1 else f"/{count}"), brackets(b[period], lambda row: row["base"]))
+    r.field(SupplementalRate=percent(value(f["supplementalRate"])))
+
+
 def south_carolina(r, f, b):
     p = value(f["percentDeduction"])
     p = p if isinstance(p, dict) else f["percentDeduction"]
@@ -520,10 +534,10 @@ def wisconsin(r, f, b):
 
 BUILDERS = {
     "AL": alabama, "AR": arkansas, "AZ": arizona, "CA": california, "CO": colorado, "CT": connecticut, "DE": delaware, "GA": georgia,
-    "HI": hawaii, "IA": iowa, "ID": idaho, "IL": illinois, "IN": indiana, "KS": kansas, "LA": louisiana, "MA": massachusetts, "MD": maryland,
+    "HI": hawaii, "IA": iowa, "ID": idaho, "IL": illinois, "IN": indiana, "KS": kansas, "KY": kentucky, "LA": louisiana, "MA": massachusetts, "MD": maryland,
     "MN": minnesota, "MO": missouri, "MS": mississippi, "MT": montana, "NC": north_carolina, "ND": north_dakota,
     "NE": nebraska, "NJ": new_jersey, "NM": new_mexico, "NY": new_york, "OH": ohio, "OK": oklahoma, "OR": oregon,
-    "PA": pennsylvania, "PR": puerto_rico, "SC": south_carolina, "VA": virginia, "WI": wisconsin, "WV": west_virginia,
+    "PA": pennsylvania, "PR": puerto_rico, "RI": rhode_island, "SC": south_carolina, "VA": virginia, "WI": wisconsin, "WV": west_virginia,
 }
 
 
