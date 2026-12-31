@@ -1,9 +1,11 @@
+using System.Net.Http;
 using System.Net.WebSockets;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.Infrastructure;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Providers.CustomLlm;
 
@@ -27,6 +29,11 @@ public readonly struct CustomLlmClientMarker : IAIClientMarker
 /// </summary>
 public sealed class CustomLlmClientProvider : AIClientProviderBase
 {
+    // One of AIEgress.GuardedClientNames.
+    private const string HttpClientName = "CrestApps.CustomLlm";
+
+    private readonly IServiceProvider _serviceProvider;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="CustomLlmClientProvider"/> class.
     /// </summary>
@@ -34,6 +41,7 @@ public sealed class CustomLlmClientProvider : AIClientProviderBase
     public CustomLlmClientProvider(IServiceProvider serviceProvider)
         : base(serviceProvider)
     {
+        _serviceProvider = serviceProvider;
     }
 
     /// <inheritdoc/>
@@ -56,7 +64,19 @@ public sealed class CustomLlmClientProvider : AIClientProviderBase
                     socket.Options.SetRequestHeader("Authorization", $"Bearer {apiKey}");
                 }
 
-                await socket.ConnectAsync(endpoint, cancellationToken);
+                try
+                {
+                    // The guarded client checks the address where it connects, as for the other model providers.
+                    using var invoker = new HttpMessageInvoker(_serviceProvider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(HttpClientName), disposeHandler: false);
+
+                    await socket.ConnectAsync(endpoint, invoker, cancellationToken);
+                }
+                catch
+                {
+                    socket.Dispose();
+
+                    throw;
+                }
 
                 return socket;
             },

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Text;
 using CrestApps.OrchardCore.Core.Http;
 using Microsoft.Extensions.Configuration;
@@ -61,6 +62,30 @@ public sealed class EgressNetworkProxyTests
         Assert.Equal("CONNECT 93.184.215.14:443 HTTP/1.1", Assert.Single(proxy.RequestLines));
     }
 
+    /// <summary>
+    /// Verifies that a ws:// address, which goes through a tunnel of the http proxy, is checked before that proxy is asked,
+    /// also when the site has another proxy for https addresses or none.
+    /// </summary>
+    [Fact]
+    public async Task ThroughAProxy_AWebSocketAddressIsChecked_WhenHttpHasAProxyOfItsOwn()
+    {
+        // Arrange
+        await using var proxy = await FakeProxy.StartAsync();
+        using var invoker = new HttpMessageInvoker(EgressNetwork.CreateHandler(allowLoopback: false, allowPrivateNetwork: false, allowRedirects: false, new PlainAddressProxy(proxy.Address)));
+        using var allowedSocket = new ClientWebSocket();
+        using var refusedSocket = new ClientWebSocket();
+
+        // Act: the fake proxy opens no tunnel; what matters is that it was asked for one.
+        var allowed = await Assert.ThrowsAnyAsync<Exception>(() => allowedSocket.ConnectAsync(new Uri("ws://93.184.215.14/agent"), invoker, TestContext.Current.CancellationToken));
+        var refused = await Assert.ThrowsAnyAsync<Exception>(() => refusedSocket.ConnectAsync(new Uri("ws://10.0.0.5/agent"), invoker, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.DoesNotContain(EgressNetwork.RefusedMessage, allowed.ToString(), StringComparison.Ordinal);
+        Assert.Contains($"'10.0.0.5' {EgressNetwork.RefusedMessage}", refused.ToString(), StringComparison.Ordinal);
+        Assert.Equal("CONNECT 93.184.215.14:80 HTTP/1.1", proxy.RequestLines[0]);
+        Assert.DoesNotContain(proxy.RequestLines, line => line.Contains("10.0.0.5", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(null, false)]
     [InlineData("false", false)]
@@ -79,6 +104,25 @@ public sealed class EgressNetworkProxyTests
         // Assert
         Assert.Equal(used, proxy is not null);
         Assert.Equal(used, EgressNetwork.CreateHandler(allowLoopback: false, allowPrivateNetwork: false, allowRedirects: false, proxy).UseProxy);
+    }
+
+    // As HTTP_PROXY without HTTPS_PROXY.
+    private sealed class PlainAddressProxy : IWebProxy
+    {
+        private readonly Uri _address;
+
+        public PlainAddressProxy(Uri address)
+        {
+            _address = address;
+        }
+
+        public ICredentials Credentials { get; set; }
+
+        public Uri GetProxy(Uri destination)
+            => destination.Scheme is "http" or "ws" ? _address : null;
+
+        public bool IsBypassed(Uri host)
+            => GetProxy(host) is null;
     }
 
     // An HTTP proxy that answers every request itself, keeps connections open, and records the request lines it got.

@@ -21,7 +21,7 @@ public static class AIEgress
     /// The named HTTP clients the AI building blocks use, guarded by <see cref="AddAIEgressGuards"/>: the MCP, A2A and
     /// web crawler clients, the one the package's OAuth2 token service fetches a connection's token endpoint with, the
     /// HTTP API Request tool's and the documentation sources' clients, the Cartesia and ElevenLabs speech clients, and the
-    /// model providers' clients (OpenAI, Azure OpenAI, Azure AI Inference, Ollama, Claude and Copilot).
+    /// model providers' clients (OpenAI, Azure OpenAI, Azure AI Inference, Ollama, Claude, Copilot and Custom LLM).
     /// </summary>
     public static readonly string[] GuardedClientNames =
     [
@@ -39,6 +39,7 @@ public static class AIEgress
         "CrestApps.Ollama",
         "CrestApps.Claude",
         "CrestApps.Copilot",
+        "CrestApps.CustomLlm",
     ];
 
     // The clients whose requests carry a connection's or tool's credential, and which CrestApps.Core keeps from following
@@ -54,6 +55,7 @@ public static class AIEgress
         "CrestApps.AzureOpenAI",
         "CrestApps.AzureAIInference",
         "CrestApps.Claude",
+        "CrestApps.CustomLlm",
     };
 
     /// <summary>

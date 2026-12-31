@@ -131,7 +131,7 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
         // model capabilities while the deployment was populated. Only the old default is left to apply
         // here: a recipe that names no purpose and declares no capabilities of its own is a text chat
         // deployment, which validation now requires it to say.
-        if (!entry.TryGet<AIDeploymentMetadata>(out var metadata) || metadata.Features is not { Length: > 0 })
+        if (entry is not null && (!entry.TryGet<AIDeploymentMetadata>(out var metadata) || metadata.Features is not { Length: > 0 }))
         {
             entry.Put(new AIDeploymentMetadata
             {
@@ -142,6 +142,15 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
 
     protected override async ValueTask<ValidationResultDetails> ValidateAsync(AIDeployment entry)
     {
+        // PrepareUpdateAsync found a value that can't be read.
+        if (entry is null)
+        {
+            var unreadable = new ValidationResultDetails();
+            unreadable.Fail(new System.ComponentModel.DataAnnotations.ValidationResult(S["An AI deployment was not imported, because one of its values can't be read, such as a number in the place of text. The log names the deployment."]));
+
+            return unreadable;
+        }
+
         var result = await _manager.ValidateAsync(entry);
 
         // The editor refuses an endpoint on the site's own network; a recipe is held to the same rule.

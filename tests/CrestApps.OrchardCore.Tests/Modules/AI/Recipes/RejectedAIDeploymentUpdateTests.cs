@@ -99,6 +99,28 @@ public sealed class RejectedAIDeploymentUpdateTests
     }
 
     [Fact]
+    public async Task AnUpdateWithAValueThatCannotBeRead_LeavesTheStoredDeploymentAsItWas()
+    {
+        // Arrange
+        var stored = CreateStored();
+        var before = JsonSerializer.Serialize(stored);
+
+        // Act
+        var errors = await ImportAsync(stored, new JsonObject
+        {
+            ["ItemId"] = DeploymentId,
+            ["ClientName"] = ConnectedProvider,
+            ["ModelName"] = "changed",
+            ["Pricing"] = "free",
+        });
+
+        // Assert
+        Assert.Single(errors);
+        Assert.Equal(before, JsonSerializer.Serialize(stored));
+        _store.Verify(x => x.UpdateAsync(It.IsAny<AIDeployment>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task AValidUpdate_IsSavedOnTheStoredDeployment()
     {
         // Arrange

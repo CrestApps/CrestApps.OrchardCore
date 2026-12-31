@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
@@ -13,6 +14,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Recipes.Models;
+using static CrestApps.OrchardCore.AI.Providers.CustomLlm.CustomLlmConnection;
 
 namespace CrestApps.OrchardCore.AI.Recipes;
 
@@ -25,10 +27,6 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
     /// The recipe step key used to identify this handler.
     /// </summary>
     public const string StepKey = "AIProviderConnections";
-
-    // The settings a custom LLM connection keeps at the top of its properties, by the names its client provider reads.
-    private const string EndpointName = "Endpoint";
-    private const string ApiKeyName = "ApiKey";
 
     private readonly INamedSourceCatalogManager<AIProviderConnection> _manager;
     private readonly IEnumerable<ICatalogEntryHandler<AIProviderConnection>> _handlers;
@@ -61,6 +59,22 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         _logger = logger;
         _endpointPolicy = endpointPolicy;
         S = stringLocalizer;
+    }
+
+    // These are read before the handlers read the rest.
+    protected override bool CanImport(JsonObject token, RecipeExecutionContext context)
+    {
+        string[] names = [nameof(AIProviderConnection.Name), nameof(AIProviderConnection.Source), nameof(AIProviderConnection.ClientName)];
+
+        if (names.All(name => token[name] is not { } value || value.GetValueKind() == JsonValueKind.String))
+        {
+            return true;
+        }
+
+        DetachedCatalogUpdate.LogUnreadable<AIProviderConnection>(token[nameof(AIProviderConnection.Name)]?.ToString(), _logger);
+        context.Errors.Add(GetUnreadableError());
+
+        return false;
     }
 
     protected override ValueTask<AIProviderConnection> FindByIdAsync(string id)
@@ -100,7 +114,10 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
 
         var updated = await DetachedCatalogUpdate.ApplyAsync(entry, token, _handlers, _logger);
 
-        KeepKeyWithItsServer(entry, updated, token);
+        if (updated is not null)
+        {
+            KeepKeyWithItsServer(entry, updated, token);
+        }
 
         return updated;
     }
@@ -130,11 +147,27 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
 
         RemoveProtectedSecrets(token);
 
+        if (!await DetachedCatalogUpdate.CanReadAsync(new AIProviderConnection { Source = source }, token, _handlers, _logger))
+        {
+            context.Errors.Add(GetUnreadableError());
+
+            return null;
+        }
+
         return await _manager.NewAsync(source, token);
     }
 
     protected override async ValueTask<ValidationResultDetails> ValidateAsync(AIProviderConnection entry)
     {
+        // PrepareUpdateAsync found a value that can't be read.
+        if (entry is null)
+        {
+            var unreadable = new ValidationResultDetails();
+            unreadable.Fail(new System.ComponentModel.DataAnnotations.ValidationResult(GetUnreadableError()));
+
+            return unreadable;
+        }
+
         if (IsConfigured(entry))
         {
             return new ValidationResultDetails();
@@ -165,9 +198,12 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         }
     }
 
+    private string GetUnreadableError()
+        => S["An AI provider connection was not imported, because one of its values can't be read, such as a number in the place of text. The log names the connection."];
+
     // A connection of the site's configuration is changed there only. One that was saved, which has a date it was modified,
     // is updated like any other, whatever its flag says.
-    private static bool IsConfigured(AIProviderConnection entry)
+    internal static bool IsConfigured(AIProviderConnection entry)
         => entry.IsReadOnly && entry.ModifiedUtc is null;
 
     // The API key of a custom LLM connection stays with the server it was given for: a connection that moves to another
@@ -177,11 +213,8 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
     {
         var wasCustomLlm = IsCustomLlm(entry.Source);
         var isCustomLlm = IsCustomLlm(updated.Source);
-        var key = GetSetting(entry, ApiKeyName);
 
-        if ((!wasCustomLlm && !isCustomLlm) ||
-            string.IsNullOrWhiteSpace(key) ||
-            !string.Equals(key, GetSetting(updated, ApiKeyName), StringComparison.Ordinal))
+        if ((!wasCustomLlm && !isCustomLlm) || string.IsNullOrWhiteSpace(GetSetting(entry, ApiKeyName)))
         {
             return;
         }
@@ -196,7 +229,7 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         var properties = token[nameof(AIProviderConnection.Properties)] as JsonObject;
         var names = properties?.Select(property => property.Key).Where(name => string.Equals(name, ApiKeyName, StringComparison.OrdinalIgnoreCase)).ToArray() ?? [];
 
-        // The recipe gives the same key for the new server.
+        // The recipe gives the key of the new server.
         if (names.Length > 0 && properties[names[names.Length - 1]] is JsonValue)
         {
             return;
@@ -218,18 +251,11 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         _logger.LogWarning("The AI provider connection '{ConnectionName}' moves to another server or provider and the recipe gives no API key for it. The stored key stays with the old one, so the update has no key.", entry.Name.SanitizeLogValue());
     }
 
-    // Names are found in any letter case, as the client provider finds them.
-    private static string GetSetting(AIProviderConnection connection, string name)
-        => connection.Properties?.LastOrDefault(property => string.Equals(property.Key, name, StringComparison.OrdinalIgnoreCase)).Value?.ToString();
-
     // The custom LLM provider uses an https:// address as wss://, so both name the same server.
     private static string ToWebSocketAddress(string address)
         => Uri.TryCreate(address?.Trim(), UriKind.Absolute, out var uri)
             ? CustomLlmClientProvider.ToWebSocketUri(uri).ToString()
             : address;
-
-    private static bool IsCustomLlm(string source)
-        => string.Equals(source, CustomLlmClientMarker.Name, StringComparison.OrdinalIgnoreCase);
 
     // Only a custom LLM server is called over a WebSocket, at the address its client provider reads from this property.
     private static string GetWebSocketName(string source)

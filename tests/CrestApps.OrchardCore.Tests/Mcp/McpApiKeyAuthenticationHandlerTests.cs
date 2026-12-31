@@ -446,10 +446,10 @@ public sealed class McpApiKeyAuthenticationHandlerTests
 
     /// <summary>
     /// Verifies that both ways a plain key reaches the database outside the settings page, the upgrade of an older site
-    /// and a recipe's Settings step, hash it: the migration and the recipe event each call the shared protect step.
+    /// and a recipe's Settings step, hash it: the migration and the recipe step each call the shared protect step.
     /// </summary>
     [Fact]
-    public void TheMigrationAndTheRecipeEvent_BothProtectAStoredPlainKey()
+    public void TheMigrationAndTheRecipeStep_BothProtectAStoredPlainKey()
     {
         // Arrange
         var root = CrestApps.OrchardCore.Tests.Architecture.ProjectReferenceRulesTests.FindRepositoryRoot();
@@ -457,14 +457,15 @@ public sealed class McpApiKeyAuthenticationHandlerTests
 
         // Act
         var migration = File.ReadAllText(Path.Combine(module, "Migrations", "McpServerApiKeyMigrations.cs"));
-        var recipeEvent = File.ReadAllText(Path.Combine(module, "Recipes", "McpServerApiKeyRecipeEvents.cs"));
+        var recipeStep = File.ReadAllText(Path.Combine(module, "Recipes", "McpServerSettingsStep.cs"));
         var startup = File.ReadAllText(Path.Combine(module, "Startup.cs"));
+        var recipeStartup = File.ReadAllText(Path.Combine(module, "ServerSettingsRecipeStartup.cs"));
 
         // Assert
         Assert.Contains("McpServerApiKeys.ProtectStoredKeyAsync(", migration, StringComparison.Ordinal);
-        Assert.Contains("McpServerApiKeys.ProtectStoredKeyAsync(", recipeEvent, StringComparison.Ordinal);
+        Assert.Contains("McpServerApiKeys.ProtectStoredKeyAsync(", recipeStep, StringComparison.Ordinal);
         Assert.Contains("McpServerApiKeyMigrations", startup, StringComparison.Ordinal);
-        Assert.Contains("McpServerApiKeyRecipeEvents", startup, StringComparison.Ordinal);
+        Assert.Contains("McpServerSettingsStep", recipeStartup, StringComparison.Ordinal);
     }
 
     /// <summary>
