@@ -59,6 +59,11 @@ public abstract class AgentCommerceToolBase : AIFunction
     /// staff member whose request runs a phone customer's turn), the request is a visitor's while the work runs. A request
     /// of the shopper's own page (<see cref="IsShoppersPage"/>), or of the person the work is for, stays as it is.
     /// </summary>
+    /// <remarks>
+    /// The request's user changes for everything that reads it meanwhile. That is safe because a key or an application
+    /// makes each call on a request of its own. A chat hub, whose connection several calls share, signs in with the site's
+    /// cookie only: its user is the shopper, so nothing changes there.
+    /// </remarks>
     /// <typeparam name="T">The result type.</typeparam>
     /// <param name="services">The services of the tool call.</param>
     /// <param name="shopperId">The shopper's user id, from <see cref="GetCallerUserId"/>.</param>
