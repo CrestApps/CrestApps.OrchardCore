@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Subscriptions.Core.Indexes;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using YesSql;
+using YesSql.Services;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
@@ -17,6 +18,9 @@ public static class UnrecordedSites
     /// The error of a job whose site was created, but could not be saved together with its subscription.
     /// </summary>
     internal const string Error = "The site was created, but it could not be recorded with its subscription. The log has the error. Once the job is abandoned, use 'Mark as created'.";
+
+    // How many abandoned jobs are read at once.
+    private const int BatchSize = 50;
 
     /// <summary>
     /// Queues the abandoned jobs whose own setup finished a site that runs, so their next attempt records it. A job whose
@@ -34,37 +38,54 @@ public static class UnrecordedSites
         ArgumentNullException.ThrowIfNull(jobStore);
         ArgumentNullException.ThrowIfNull(followUp);
 
-        var abandoned = await session
-            .Query<TenantProvisioningJob, TenantProvisioningJobIndex>(
-                index => index.Status == TenantProvisioningStatus.Abandoned,
-                collection: SubscriptionConstants.TenantProvisioningCollectionName)
-            .ListAsync(cancellationToken);
-
         var queued = 0;
+        var lastId = 0L;
 
-        foreach (var job in abandoned.ToArray())
+        while (true)
         {
-            // It had its tries, and staff were told. Queued again, it would fail and tell them again for as long as it lasts.
-            if (string.Equals(job.LastError, Error, StringComparison.Ordinal))
+            var after = lastId;
+            var rows = (await session
+                .QueryIndex<TenantProvisioningJobIndex>(
+                    index => index.Status == TenantProvisioningStatus.Abandoned && index.Id > after,
+                    collection: SubscriptionConstants.TenantProvisioningCollectionName)
+                .OrderBy(index => index.Id)
+                .Take(BatchSize)
+                .ListAsync(cancellationToken))
+                .ToArray();
+
+            if (rows.Length == 0)
             {
-                continue;
+                return queued;
             }
 
-            if (await followUp.InspectSiteAsync(job, cancellationToken) != SoldSiteState.CreatedByJob)
+            var jobIds = rows.Select(row => row.ItemId).ToArray();
+            var jobs = await session
+                .Query<TenantProvisioningJob, TenantProvisioningJobIndex>(
+                    index => index.ItemId.IsIn(jobIds),
+                    collection: SubscriptionConstants.TenantProvisioningCollectionName)
+                .ListAsync(cancellationToken);
+
+            foreach (var job in jobs.ToArray())
             {
-                continue;
+                // It had its tries, and staff were told. Queued again, it would fail and tell them again for as long as it
+                // lasts.
+                if (string.Equals(job.LastError, Error, StringComparison.Ordinal) ||
+                    await followUp.InspectSiteAsync(job, cancellationToken) != SoldSiteState.CreatedByJob)
+                {
+                    continue;
+                }
+
+                job.Status = TenantProvisioningStatus.Pending;
+                job.AttemptCount = 0;
+                job.NextAttemptUtc = null;
+                await jobStore.UpdateAsync(job, cancellationToken);
+
+                queued++;
             }
 
-            job.Status = TenantProvisioningStatus.Pending;
-            job.AttemptCount = 0;
-            job.NextAttemptUtc = null;
-            await jobStore.UpdateAsync(job, cancellationToken);
-
-            queued++;
+            // Committed with every batch, which also lets the session forget the jobs it read.
+            await session.SaveChangesAsync(cancellationToken);
+            lastId = rows[^1].Id;
         }
-
-        await session.SaveChangesAsync(cancellationToken);
-
-        return queued;
     }
 }

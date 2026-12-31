@@ -164,6 +164,12 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         {
             telemetry.SetOutcome(SubscriptionsTelemetry.ProvisioningSucceeded);
             SubscriptionsLog.TenantProvisioned(_logger, jobId, job.AttemptCount, telemetry.Elapsed.TotalSeconds);
+
+            // An earlier attempt left the site, or this one's setup reported an error although it finished it.
+            if (outcome.IsRecorded && (next == ProvisioningNext.SiteExists || failure is not null))
+            {
+                SubscriptionsLog.TenantRecovered(_logger, jobId, job.TenantName, _followUp.DescribeProof(outcome.Job));
+            }
         }
         else
         {
@@ -187,7 +193,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         switch (await _followUp.InspectSiteAsync(job, cancellationToken))
         {
             case SoldSiteState.CreatedByJob:
-                return (null, ProvisioningNext.Retry);
+                return (null, ProvisioningNext.SiteExists);
 
             case SoldSiteState.Disabled:
                 return ($"The site '{job.TenantName}' was created, but it is disabled. Check the site under Tenants. If it is meant to run, enable it there, and the job records it.", ProvisioningNext.SiteExists);

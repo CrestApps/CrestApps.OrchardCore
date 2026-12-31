@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
+using OrchardCore.Data;
 using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
@@ -117,6 +118,43 @@ internal static class SoldSiteStore
 
             subscription.Entitlements.Clear();
             await subscriptions.UpdateAsync(subscription, cancellationToken: cancellationToken);
+        });
+
+    /// <summary>
+    /// Makes a job due, whatever its back-off says.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="jobId">The job's id.</param>
+    public static Task MakeDueAsync(OrchardTestHost host, string jobId)
+        => host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        {
+            var jobs = services.GetRequiredService<ITenantProvisioningJobStore>();
+            var job = await jobs.FindByIdAsync(jobId, TestContext.Current.CancellationToken);
+
+            job.NextAttemptUtc = null;
+            await jobs.UpdateAsync(job, TestContext.Current.CancellationToken);
+        });
+
+    /// <summary>
+    /// Makes the store's database refuse to commit anything that changes a subscription, or accept it again: a foreign key
+    /// that is only checked at the commit is broken by every such change.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="refused">Whether the commits are refused.</param>
+    public static Task RefuseSubscriptionChangesAsync(OrchardTestHost host, bool refused)
+        => host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        {
+            await using var connection = services.GetRequiredService<IDbConnectionAccessor>().CreateConnection();
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = refused
+                ? """
+                CREATE TABLE RefusedParent (Id INTEGER PRIMARY KEY);
+                CREATE TABLE RefusedChild (Id INTEGER REFERENCES RefusedParent (Id) DEFERRABLE INITIALLY DEFERRED);
+                CREATE TRIGGER RefuseSubscriptionChanges AFTER UPDATE ON "Subscription_Document" BEGIN INSERT INTO RefusedChild VALUES (1); END;
+                """
+                : "DROP TRIGGER RefuseSubscriptionChanges; DROP TABLE RefusedChild; DROP TABLE RefusedParent;";
+            await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
         });
 
     /// <summary>

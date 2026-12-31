@@ -141,6 +141,24 @@ Some errors mean that the site is there, but the customer can't see it yet. Don'
 | *The subscription this site was bought with has ended, but the site exists and is not recorded with it.* | Under **Tenants**, check whether it is the site this customer bought. If it is, type the site's address on its row and click **Mark as created**, which suspends the site. If it isn't, decide under **Tenants** what to do with it. |
 | *The site was created, but it could not be recorded with its subscription.* | Nothing while the job is **Retrying**: it is tried again on its own. Your administrator finds the cause in the log. Once the job is **Abandoned** and the cause is fixed, type the site's address on its row and click **Mark as created**. |
 
+### Sites that stop after an upgrade
+
+On a preview build used since 30 December 2026, a site could be created without being recorded, and it kept running when its subscription ended. After the upgrade these sites are recorded, and one whose subscription isn't current any more is suspended.
+
+To see which sites that will be, before you upgrade:
+
+1. Open **Subscriptions** → **Site provisioning**. The sites in question are **Retrying** or **Abandoned**, and their error says that the site name *is already in use*. Note when each was **Bought**.
+2. Open **Subscriptions** → **Agreements** and show the status **Canceled**, then **Expired**, then **Paused**.
+3. Open each of these agreements. Under **History**, compare when it **Started** with the times you noted, and compare the customer. The site bought at that time will be suspended, unless a canceled agreement still has paid time left.
+
+To keep such a site on, do one of these:
+
+- **Before the upgrade:** once its job is **Abandoned** (within three hours), type the site's address on its row and click **Mark as created**. The upgrade leaves the site as it is.
+- **After the upgrade:** enable the site under **Tenants**. It stays on.
+- If the customer pays again, click **Resume** on the agreement where it is offered. The site comes back on.
+
+Either way nothing is deleted, and nobody pays for a site you keep on.
+
 ## When the subscription ends
 
 <YouTube video="selling-sites" title="Video of the statuses and what happens when the subscription ends" start={241} end={301} />

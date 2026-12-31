@@ -188,6 +188,16 @@ public sealed class TenantProvisioningFollowUp
         return tenant.IsRunning() || IsSuspendedByBilling(tenant, job) ? SoldSiteState.CreatedByJob : SoldSiteState.Disabled;
     }
 
+    /// <summary>
+    /// Tells what shows that a job's own setup finished its site, for the log.
+    /// </summary>
+    /// <param name="job">The provisioning job, whose site was found created by it.</param>
+    internal string DescribeProof(TenantProvisioningJob job)
+        => _shellHost.TryGetSettings(job.TenantName, out var tenant) &&
+            string.Equals(tenant[SubscriptionConstants.SetUpByJobSetting], job.ItemId, StringComparison.Ordinal)
+                ? "the tenant names the job whose setup finished it"
+                : "its subscription names the job and the tenant's id";
+
     // Whether billing disabled the site and nobody changed it since: Orchard Core gives a tenant a new version on every change.
     private static bool IsSuspendedByBilling(ShellSettings tenant, TenantProvisioningJob job)
         => tenant.IsDisabled() &&
