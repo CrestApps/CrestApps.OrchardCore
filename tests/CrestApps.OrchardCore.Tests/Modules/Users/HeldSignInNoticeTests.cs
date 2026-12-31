@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -107,6 +108,53 @@ public sealed class HeldSignInNoticeTests
         Assert.Equal(true, redirect.RouteValues?["externalLoginError"]);
     }
 
+    // A reset doesn't take the only second factor of an account, and doesn't end its hold then.
+    [Fact]
+    public async Task AnAccountWhoseOnlySecondFactorIsAPasskey_IsSentToAnAdministrator()
+    {
+        // Arrange
+        var site = new HeldSite { ResetFeature = true, AllowReset = true, CodeFeature = true, TwoFactor = true, Passkey = true };
+
+        // Act
+        var (_, _, notice) = await site.RefuseAsync();
+
+        // Assert
+        Assert.Equal(AdministratorOnly, notice);
+    }
+
+    // Orchard Core finds an account by the address an external login reports, and then asks for the account's password to link
+    // the two. The notice comes once the sign-in shows a credential of the account: the password, or a login it has already.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task AnExternalLogin_IsToldOnlyWhenItIsLinkedToTheAccount(bool linked, bool told)
+    {
+        // Arrange
+        var site = new HeldSite { ResetFeature = true, AllowReset = true, Providers = 1, ExternalLogin = true, Linked = linked };
+
+        // Act
+        var (result, notices) = await site.SignInAsync();
+
+        // Assert
+        Assert.Equal(told, result is RedirectToRouteResult);
+        Assert.Equal(told ? 1 : 0, notices.Count);
+    }
+
+    // The provider's cookie can still be there when the password is typed on the login page.
+    [Fact]
+    public async Task APasswordSignIn_IsRefused_WithAnExternalLoginBesideIt()
+    {
+        // Arrange
+        var site = new HeldSite { ResetFeature = true, AllowReset = true, Providers = 1, ExternalLogin = true, Action = "Login", Controller = "Account" };
+
+        // Act
+        var (result, notices) = await site.SignInAsync();
+
+        // Assert
+        Assert.IsType<RedirectToRouteResult>(result);
+        Assert.Single(notices);
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
@@ -140,11 +188,29 @@ public sealed class HeldSignInNoticeTests
 
         public bool TwoFactor { get; init; }
 
+        public bool Passkey { get; init; }
+
         public bool AutomaticRedirect { get; init; }
 
         public int Providers { get; init; }
 
+        public bool ExternalLogin { get; init; }
+
+        public bool Linked { get; init; }
+
+        public string Controller { get; init; } = "ExternalAuthentications";
+
+        public string Action { get; init; } = "ExternalLoginCallback";
+
         public async Task<(IActionResult Result, NotifyType Type, string Notice)> RefuseAsync()
+        {
+            var (result, notices) = await SignInAsync();
+            var (type, notice) = Assert.Single(notices);
+
+            return (result, type, notice);
+        }
+
+        public async Task<(IActionResult Result, List<(NotifyType Type, string Notice)> Notices)> SignInAsync()
         {
             var account = new User { UserId = "user-1", UserName = "pat", Email = "pat@example.test", EmailConfirmed = true, IsEnabled = true, PasswordHash = "hash", TwoFactorEnabled = TwoFactor };
             UserCredentialsProof.HoldUnprovedCredentials(account, DateTime.UtcNow);
@@ -152,6 +218,12 @@ public sealed class HeldSignInNoticeTests
             var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
             users.Setup(manager => manager.HasPasswordAsync(account)).ReturnsAsync(true);
             users.Setup(manager => manager.GetTwoFactorEnabledAsync(account)).ReturnsAsync(TwoFactor);
+
+            if (Passkey)
+            {
+                account.Passkeys.Add(new UserPasskey { CredentialId = [1], Name = "Passkey", CreatedUtc = DateTime.UtcNow });
+                users.Setup(manager => manager.GetValidTwoFactorProvidersAsync(account)).ReturnsAsync([UserConstants.PasskeyTwoFactorProvider]);
+            }
 
             var site = new SiteSettings { SiteName = "Test site" };
             site.Put(new LoginSettings { DisableLocalLogin = LocalLoginOff });
@@ -174,6 +246,17 @@ public sealed class HeldSignInNoticeTests
             var httpContext = new DefaultHttpContext();
             httpContext.Request.PathBase = "/shop";
 
+            if (ExternalLogin)
+            {
+                httpContext.Request.RouteValues = new RouteValueDictionary { ["area"] = "OrchardCore.Users", ["controller"] = Controller, ["action"] = Action };
+                signIn.Setup(manager => manager.GetExternalLoginInfoAsync(null))
+                    .ReturnsAsync(new ExternalLoginInfo(new ClaimsPrincipal(new ClaimsIdentity("Provider1")), "Provider1", "key-1", "Provider 1"));
+
+                // Orchard Core's lookup decides, so a key the database takes for the same is linked too.
+                account.LoginInfos.Add(new UserLoginInfo("Provider1", Linked ? "KEY-1" : "key-2", "Provider 1"));
+                users.Setup(manager => manager.FindByLoginAsync("Provider1", "key-1")).ReturnsAsync(Linked ? account : null);
+            }
+
             var services = new ServiceCollection();
             services.AddSingleton(Mock.Of<IEmailOwnershipConfirmationPage>());
             services.AddSingleton(new EmailSignInEligibility(users.Object, EmailSignInHarness.SystemRoles(), Options.Create(new EmailSignInOptions())));
@@ -185,6 +268,9 @@ public sealed class HeldSignInNoticeTests
             services.AddSingleton<IHtmlLocalizer<EmailOwnershipLoginFormEvent>>(new PassThroughHtmlLocalizer<EmailOwnershipLoginFormEvent>());
             services.AddSingleton<ILogger<EmailOwnershipLoginFormEvent>>(NullLogger<EmailOwnershipLoginFormEvent>.Instance);
             services.AddScoped<PasswordResetPage>();
+            services.AddScoped<PasskeySecondFactor>();
+            services.AddSingleton(users.Object);
+            services.Configure<TwoFactorOptions>(options => options.Providers.Add(UserConstants.PasskeyTwoFactorProvider));
             services.AddSingleton<LinkGenerator>(new TemplateLinkGenerator((name, _) => ResetFeature && name == "ForgotPassword" ? "/ForgotPassword" : null));
 
             if (CodeFeature)
@@ -195,12 +281,16 @@ public sealed class HeldSignInNoticeTests
             await using var provider = services.BuildServiceProvider();
 
             var result = await ActivatorUtilities.CreateInstance<EmailOwnershipLoginFormEvent>(provider).ValidatingLoginAsync(account);
-            var (type, message) = Assert.Single(notices);
 
-            await using var html = new StringWriter();
+            return (result, [.. notices.Select(notice => (notice.Type, ToHtml(notice.Message)))]);
+        }
+
+        private static string ToHtml(LocalizedHtmlString message)
+        {
+            using var html = new StringWriter();
             message.WriteTo(html, HtmlEncoder.Default);
 
-            return (result, type, html.ToString());
+            return html.ToString();
         }
     }
 }

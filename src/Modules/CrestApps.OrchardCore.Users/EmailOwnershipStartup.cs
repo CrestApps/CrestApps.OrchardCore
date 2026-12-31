@@ -47,6 +47,7 @@ public sealed class EmailOwnershipStartup : StartupBase
         // Who may sign in with a code is held to the same rule as who a purchase may make: no role that leads to the site.
         services.AddRoleGrants();
         services.AddSignedLinks();
+        services.AddScoped<PasskeySecondFactor>();
         services.AddScoped<EmailOwnershipProof>();
 
         // A module's own round trip to the mailbox, such as the Customers module's guest-order claim link, records the

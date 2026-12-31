@@ -18,6 +18,7 @@ using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Events;
 using OrchardCore.Users.Models;
+using OrchardCore.Users.Services;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Users;
 
@@ -37,7 +38,23 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
 
     // Identity's lockout only paces guessing, and a site may turn it off: these show the code's own limits.
     public async ValueTask InitializeAsync()
-        => _harness = await EmailSignInHarness.CreateAsync(services => services.Configure<IdentityOptions>(options => options.Lockout.MaxFailedAccessAttempts = 1000));
+        => _harness = await EmailSignInHarness.CreateAsync(services =>
+        {
+            services.Configure<IdentityOptions>(options => options.Lockout.MaxFailedAccessAttempts = 1000);
+
+            // The second factors of Orchard Core's Passkeys and Authenticator app features.
+            services.AddTransient<PasskeyTwoFactorTokenProvider>().AddTransient<AuthenticatorTokenProvider<IUser>>();
+            services.Configure<IdentityOptions>(options =>
+            {
+                options.Tokens.ProviderMap[UserConstants.PasskeyTwoFactorProvider] = new TokenProviderDescriptor(typeof(PasskeyTwoFactorTokenProvider));
+                options.Tokens.ProviderMap[TokenOptions.DefaultAuthenticatorProvider] = new TokenProviderDescriptor(typeof(AuthenticatorTokenProvider<IUser>));
+            });
+            services.Configure<TwoFactorOptions>(options =>
+            {
+                options.Providers.Add(UserConstants.PasskeyTwoFactorProvider);
+                options.Providers.Add(TokenOptions.DefaultAuthenticatorProvider);
+            });
+        });
 
     public async ValueTask DisposeAsync()
         => await _harness.DisposeAsync();
@@ -472,6 +489,42 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
         Assert.Null(await ValidateLoginAsync(reset, new DefaultHttpContext()));
     }
 
+    // An account that uses two-factor sign-in keeps a second factor: a reset doesn't take the only one it has, and then the
+    // hold stays for an administrator to end. With another method, or without two-factor sign-in, the reset ends the hold.
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public async Task APasswordReset_KeepsTheOnlySecondFactor_AndTheHold(bool twoFactor, bool authenticatorApp, bool kept)
+    {
+        // Arrange: the owner signed in with a code, added a passkey and turned two-factor sign-in on.
+        await CreateUserAsync();
+        await PostCodeAsync(await RequestCodeAsync());
+        await _harness.AddPasskeyAsync("user-1");
+        await _harness.InRequestAsync(async services =>
+        {
+            var manager = services.GetRequiredService<UserManager<IUser>>();
+            var user = await manager.FindByIdAsync("user-1");
+
+            if (authenticatorApp)
+            {
+                Assert.True((await manager.ResetAuthenticatorKeyAsync(user)).Succeeded);
+            }
+
+            return await manager.SetTwoFactorEnabledAsync(user, twoFactor);
+        });
+
+        // Act
+        await ResetPasswordAsync(fromEmailedLink: true);
+
+        // Assert
+        var reset = await FindAsync();
+        Assert.Equal(kept, UserCredentialsProof.AreUnprovedCredentialsHeld(reset));
+        Assert.Equal(kept, UserCredentialsProof.HasPasskeys(reset));
+        Assert.Equal(!kept, UserEmailOwnership.IsVerified(reset.Properties, reset.Email));
+        Assert.Equal(twoFactor, reset.TwoFactorEnabled);
+    }
+
     [Fact]
     public async Task APasswordResetByAnAdministrator_KeepsTheHold_AndProvesNothing()
     {
@@ -494,7 +547,7 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
         => _harness.InRequestAsync(async services =>
         {
             var account = (User)await services.GetRequiredService<UserManager<IUser>>().FindByIdAsync("user-1");
-            var events = new EmailOwnershipPasswordResetEvents(_harness.CreateProof(services), new HttpContextAccessor { HttpContext = new DefaultHttpContext() }, NullLogger<EmailOwnershipPasswordResetEvents>.Instance);
+            var events = new EmailOwnershipPasswordResetEvents(_harness.CreateProof(services), new PasskeySecondFactor(services.GetRequiredService<UserManager<IUser>>(), services.GetRequiredService<IOptions<TwoFactorOptions>>()), new HttpContextAccessor { HttpContext = new DefaultHttpContext() }, NullLogger<EmailOwnershipPasswordResetEvents>.Instance);
 
             if (fromEmailedLink)
             {
@@ -522,6 +575,7 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
             siteService.Object,
             Mock.Of<INotifier>(),
             EmailSignInHarness.CreatePasswordResetPage(siteService.Object),
+            EmailSignInHarness.CreateSignInManagerWithoutExternalLogin(services.GetRequiredService<UserManager<IUser>>()),
             new HttpContextAccessor { HttpContext = httpContext },
             Mock.Of<IHtmlLocalizer<EmailOwnershipLoginFormEvent>>(localizer => localizer[It.IsAny<string>()] == new LocalizedHtmlString("x", "x")),
             NullLogger<EmailOwnershipLoginFormEvent>.Instance,

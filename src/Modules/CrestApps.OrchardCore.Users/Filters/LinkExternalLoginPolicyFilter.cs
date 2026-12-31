@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Filters;
 using OrchardCore.Users;
 using OrchardCore.Users.Events;
+using OrchardCore.Users.ViewModels;
 
 namespace CrestApps.OrchardCore.Users.Filters;
 
@@ -11,7 +12,7 @@ namespace CrestApps.OrchardCore.Users.Filters;
 /// sends the browser back, but not when the form that follows is posted, and a refusal there leaves the provider's cookie in
 /// place. So a password held until the owner confirms the address
 /// (<see cref="Services.EmailOwnershipLoginFormEvent.ValidatingLoginAsync"/>) still signed in when the form was posted
-/// directly.
+/// directly. As on the login page, they are asked once the password is right.
 /// </summary>
 /// <remarks>
 /// It runs on that action alone (<see cref="LinkExternalLoginPolicyConvention"/>).
@@ -42,7 +43,8 @@ public sealed class LinkExternalLoginPolicyFilter : IAsyncActionFilter
         // nobody in.
         if (await _signInManager.GetExternalLoginInfoAsync() is { } login &&
             login.GetEmail() is { Length: > 0 } email &&
-            await _userManager.FindByEmailAsync(email) is { } user)
+            await _userManager.FindByEmailAsync(email) is { } user &&
+            !await IsPasswordWrongAsync(context, user))
         {
             foreach (var loginFormEvent in _loginFormEvents)
             {
@@ -57,4 +59,10 @@ public sealed class LinkExternalLoginPolicyFilter : IAsyncActionFilter
 
         await next();
     }
+
+    // The action refuses a wrong password itself, and counts it toward the lockout. The password is read from the form the
+    // action was given, so both check the same one; without that form the policies are asked.
+    private async Task<bool> IsPasswordWrongAsync(ActionExecutingContext context, IUser user)
+        => context.ActionArguments.Values.OfType<LinkExternalLoginViewModel>().FirstOrDefault() is { } form &&
+            (string.IsNullOrEmpty(form.Password) || !(await _signInManager.CheckPasswordSignInAsync(user, form.Password, lockoutOnFailure: false)).Succeeded);
 }

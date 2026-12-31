@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Settings;
@@ -31,6 +33,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     private readonly ISiteService _siteService;
     private readonly INotifier _notifier;
     private readonly PasswordResetPage _passwordResetPage;
+    private readonly SignInManager<IUser> _signInManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger _logger;
     private readonly EmailCodeSignInPages _codePages;
@@ -43,6 +46,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
         ISiteService siteService,
         INotifier notifier,
         PasswordResetPage passwordResetPage,
+        SignInManager<IUser> signInManager,
         IHttpContextAccessor httpContextAccessor,
         IHtmlLocalizer<EmailOwnershipLoginFormEvent> htmlLocalizer,
         ILogger<EmailOwnershipLoginFormEvent> logger,
@@ -54,6 +58,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
         _siteService = siteService;
         _notifier = notifier;
         _passwordResetPage = passwordResetPage;
+        _signInManager = signInManager;
         _httpContextAccessor = httpContextAccessor;
         H = htmlLocalizer;
         _logger = logger;
@@ -83,13 +88,18 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     /// mails a reset link when asked, and names only an administrator on a site where that page is missing or a new password
     /// wouldn't get the owner back in (<see cref="PasswordResetPage"/>).
     /// </para>
+    /// <para>
+    /// An external login the account doesn't have yet isn't refused here: Orchard Core asks for the account's password next,
+    /// to link the two, and once it is right <see cref="Filters.LinkExternalLoginPolicyFilter"/> asks this policy again.
+    /// </para>
     /// </summary>
     /// <param name="user">The user signing in.</param>
     public override async Task<IActionResult> ValidatingLoginAsync(IUser user)
     {
         if (user is not User account ||
             !UserCredentialsProof.AreUnprovedCredentialsHeld(account) ||
-            _httpContextAccessor.HttpContext?.Items.ContainsKey(EmailedCodeSignInItem) == true)
+            _httpContextAccessor.HttpContext?.Items.ContainsKey(EmailedCodeSignInItem) == true ||
+            await IsExternalLoginToLinkAsync())
         {
             return null;
         }
@@ -105,7 +115,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
 
         _logger.LogWarning("A sign-in to an account whose credentials are held until its email address is confirmed was refused, and a code can't sign in to it: the account uses two-factor sign-in or holds a protected role, or signing in with a code or local sign-in is off.");
 
-        var resetUrl = await _passwordResetPage.GetUrlAsync(_httpContextAccessor.HttpContext);
+        var resetUrl = await _passwordResetPage.GetUrlAsync(_httpContextAccessor.HttpContext, account);
 
         await _notifier.ErrorAsync(resetUrl is not null
             ? H["This account's password and other sign-ins are paused until its owner confirms the email address. If that's you, <a href=\"{0}\" class=\"text-reset\">reset your password by email</a>, or contact an administrator.", resetUrl]
@@ -115,6 +125,21 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
         // provider again at once, and nobody sees the notice.
         return new RedirectToRouteResult("Login", new { externalLoginError = true });
     }
+
+    // The provider sent the browser back with a login no account has, so Orchard Core found this one by the address the
+    // provider reported. On that request alone it signs nobody in then, and shows its form that asks for the password. The
+    // login is looked up as Orchard Core looks it up there, and the names are its
+    // ExternalAuthenticationsController.ExternalLoginCallback.
+    private async Task<bool> IsExternalLoginToLinkAsync()
+        => _httpContextAccessor.HttpContext is { } httpContext &&
+            IsRouteValue(httpContext, "area", "OrchardCore.Users") &&
+            IsRouteValue(httpContext, "controller", "ExternalAuthentications") &&
+            IsRouteValue(httpContext, "action", "ExternalLoginCallback") &&
+            await _signInManager.GetExternalLoginInfoAsync() is { } login &&
+            await _signInManager.UserManager.FindByLoginAsync(login.LoginProvider, login.ProviderKey) is null;
+
+    private static bool IsRouteValue(HttpContext httpContext, string name, string value)
+        => string.Equals(httpContext.GetRouteValue(name) as string, value, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Marks the request as a sign-in with an e-mailed code, which held credentials don't stop.

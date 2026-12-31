@@ -343,8 +343,16 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
             siteService,
             signInManager.Object,
             new CrestApps.OrchardCore.Tests.Telephony.Doubles.TestOptionsMonitor<ExternalLoginOptions>(new ExternalLoginOptions()),
-            Mock.Of<LinkGenerator>());
+            Mock.Of<LinkGenerator>(),
+            new PasskeySecondFactor(users.Object, Options.Create(new TwoFactorOptions())));
     }
+
+    /// <summary>
+    /// A sign-in manager that knows no external login of the request.
+    /// </summary>
+    /// <param name="users">The user manager.</param>
+    public static SignInManager<IUser> CreateSignInManagerWithoutExternalLogin(UserManager<IUser> users)
+        => new Mock<SignInManager<IUser>>(users, Mock.Of<IHttpContextAccessor>(), Mock.Of<IUserClaimsPrincipalFactory<IUser>>(), null, null, null, null).Object;
 
     private T Prepare<T>(T controller, IServiceProvider requestServices, string signedInUserId, params Claim[] signInClaims)
         where T : Controller

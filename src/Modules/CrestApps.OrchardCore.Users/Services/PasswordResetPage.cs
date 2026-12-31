@@ -31,6 +31,7 @@ public sealed class PasswordResetPage
     private readonly SignInManager<IUser> _signInManager;
     private readonly IOptionsMonitor<ExternalLoginOptions> _externalLoginOptions;
     private readonly LinkGenerator _linkGenerator;
+    private readonly PasskeySecondFactor _passkeySecondFactor;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PasswordResetPage"/> class.
@@ -39,17 +40,32 @@ public sealed class PasswordResetPage
     /// <param name="signInManager">The sign-in manager, which knows the site's external providers.</param>
     /// <param name="externalLoginOptions">Whether the login page goes to the only external provider by itself.</param>
     /// <param name="linkGenerator">The link generator, which knows the route while the feature is on.</param>
+    /// <param name="passkeySecondFactor">Tells whether a passkey is an account's only second factor.</param>
     public PasswordResetPage(
         ISiteService siteService,
         SignInManager<IUser> signInManager,
         IOptionsMonitor<ExternalLoginOptions> externalLoginOptions,
-        LinkGenerator linkGenerator)
+        LinkGenerator linkGenerator,
+        PasskeySecondFactor passkeySecondFactor)
     {
         _siteService = siteService;
         _signInManager = signInManager;
         _externalLoginOptions = externalLoginOptions;
         _linkGenerator = linkGenerator;
+        _passkeySecondFactor = passkeySecondFactor;
     }
+
+    /// <summary>
+    /// Gets the page's address for the owner of a held account, whose hold a reset ends.
+    /// </summary>
+    /// <param name="httpContext">The request, whose tenant prefix the address keeps.</param>
+    /// <param name="account">The account, whose credentials are held.</param>
+    /// <returns>The address, or <see langword="null"/> when a password reset doesn't let a user sign in on this site, or
+    /// doesn't end the hold because a passkey is the account's only second factor.</returns>
+    public async Task<string> GetUrlAsync(HttpContext httpContext, User account)
+        => await _passkeySecondFactor.IsTheOnlyOneAsync(account)
+            ? null
+            : await GetUrlAsync(httpContext);
 
     /// <summary>
     /// Gets the page's address.
