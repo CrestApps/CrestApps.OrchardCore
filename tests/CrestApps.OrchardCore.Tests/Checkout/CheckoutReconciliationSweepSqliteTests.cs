@@ -338,6 +338,47 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EveryCheckout_StartsWithTheUserTheSweepStartedWith()
+    {
+        // Arrange
+        await SeedPaidAsync("first", "second", "third");
+        var context = new DefaultHttpContext();
+        context.Items["IsBackground"] = true;
+        _services.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
+
+        var user = context.User;
+        var users = new List<ClaimsPrincipal>();
+        _log.WhenCompleted = sessionId =>
+        {
+            users.Add(context.User);
+            context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, sessionId)], "Test"));
+        };
+
+        // Act
+        await SweepAsync();
+
+        // Assert
+        Assert.Equal(["first", "second", "third"], _log.Told);
+        Assert.All(users, seen => Assert.Same(user, seen));
+        Assert.Same(user, context.User);
+    }
+
+    [Fact]
+    public async Task WorkDoneInARequest_KeepsWhoItSignedIn()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        _services.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
+        var buyer = new ClaimsPrincipal(new ClaimsIdentity("Test"));
+
+        // Act
+        await CheckoutScopes.RunAsync(_services, _ => Task.FromResult(context.User = buyer));
+
+        // Assert
+        Assert.Same(buyer, context.User);
+    }
+
+    [Fact]
     public async Task ASweepThatIsCanceled_StopsBeforeTheNextCheckout()
     {
         // Arrange
