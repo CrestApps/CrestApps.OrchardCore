@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
@@ -7,6 +8,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +25,7 @@ public sealed class AgentHandoffController : Controller
     private readonly AgentSiteUrls _urls;
     private readonly IAgentCheckoutStore _checkouts;
     private readonly ICheckoutSessionStore _sessions;
+    private readonly IOrderStore _orders;
     private readonly GuestSessionTokenManager _guestTokens;
     private readonly ICheckoutEngine _engine;
     private readonly IAttemptLimiter _limiter;
@@ -33,6 +36,7 @@ public sealed class AgentHandoffController : Controller
     /// <param name="urls">The agent addresses.</param>
     /// <param name="checkouts">The agent checkout store.</param>
     /// <param name="sessions">The store checkout store.</param>
+    /// <param name="orders">The order store.</param>
     /// <param name="guestTokens">The guest session tokens.</param>
     /// <param name="engine">The checkout engine.</param>
     /// <param name="limiter">The attempt limiter, which limits how often an anonymous link asks the provider.</param>
@@ -40,6 +44,7 @@ public sealed class AgentHandoffController : Controller
         AgentSiteUrls urls,
         IAgentCheckoutStore checkouts,
         ICheckoutSessionStore sessions,
+        IOrderStore orders,
         GuestSessionTokenManager guestTokens,
         ICheckoutEngine engine,
         IAttemptLimiter limiter)
@@ -48,6 +53,7 @@ public sealed class AgentHandoffController : Controller
         _urls = urls;
         _checkouts = checkouts;
         _sessions = sessions;
+        _orders = orders;
         _guestTokens = guestTokens;
         _engine = engine;
     }
@@ -115,6 +121,7 @@ public sealed class AgentHandoffController : Controller
             session.GuestTokenHash = userId is null ? _guestTokens.Issue(CheckoutSessionStore.GuestTokenScope, session.SessionId) : null;
 
             await _sessions.SaveAsync(session, HttpContext.RequestAborted);
+            await AddToAccountAsync(checkout, session);
 
             claimed = true;
         }
@@ -153,6 +160,24 @@ public sealed class AgentHandoffController : Controller
         return session.Status == CheckoutSessionStatus.Completed
             ? RedirectToRoute(CheckoutConstants.RouteNames.Confirmation, new { sessionId = session.SessionId })
             : RedirectToRoute(CheckoutConstants.RouteNames.Step, new { sessionId = session.SessionId });
+    }
+
+    // A shopper who is signed in buys with their account, as in the store's own checkout. What has a user keeps them, and an
+    // order that is paid, or being paid, is left to the store's own check of the buyer's email address.
+    private async Task AddToAccountAsync(AgentCheckout checkout, CheckoutSession session)
+    {
+        if (string.IsNullOrEmpty(session.OwnerId) ||
+            session.Status != CheckoutSessionStatus.Pending ||
+            !string.IsNullOrEmpty(checkout.UserId) ||
+            await _orders.FindByIdAsync(checkout.OrderId, HttpContext.RequestAborted) is not { UserId: null or "" } order)
+        {
+            return;
+        }
+
+        order.UserId = checkout.UserId = session.OwnerId;
+
+        await _orders.UpdateAsync(order, HttpContext.RequestAborted);
+        await _checkouts.UpdateAsync(checkout, HttpContext.RequestAborted);
     }
 
     // Completing asks the payment provider, and the link is anonymous: whoever holds it is held to the limit a checkout's

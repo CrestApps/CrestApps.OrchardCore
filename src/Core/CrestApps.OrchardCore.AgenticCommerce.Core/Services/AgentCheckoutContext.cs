@@ -31,7 +31,8 @@ public sealed class AgentCheckoutContext
     public IReadOnlyCollection<string> AllowedPaymentHandlers { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the user a linked account belongs to, when the agent buys as a signed-in buyer.
+    /// Gets or sets the user a linked account belongs to, when the agent buys as a signed-in buyer, or the person signed in
+    /// to the buyer's own browser (<see cref="IsBuyersBrowser"/>).
     /// </summary>
     public string UserId { get; set; }
 
@@ -58,8 +59,8 @@ public sealed class AgentCheckoutContext
 
     /// <summary>
     /// Gets or sets a value indicating whether the request comes from the buyer's own browser: the embedded checkout page,
-    /// or a store page whose in-page assistant asks (WebMCP). A guest's store checkout started by it is that browser's from
-    /// the start, and the hand-off link offers it to no other. Any other request (a platform's, an MCP client's, a chat
+    /// or a store page whose in-page assistant asks (WebMCP). The store checkout it starts is that browser's from
+    /// the start, a guest's or the signed-in person's, and the hand-off link offers it to no other. Any other request (a platform's, an MCP client's, a chat
     /// connection's, a text provider's) only speaks for the buyer, so the checkout it starts belongs to nobody
     /// until the buyer opens the link. Only server code decides this value, never the request's content.
     /// </summary>

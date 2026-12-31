@@ -45,7 +45,7 @@ public sealed class EmbeddedCheckoutController : Controller
         Response.Headers.CacheControl = "no-store";
 
         if (await _embedded.FindCheckoutAsync(token, HttpContext.RequestAborted) is not { } checkout ||
-            await _embedded.GetCheckoutJsonAsync(checkout, HttpContext.RequestAborted) is not { } json)
+            await _embedded.GetCheckoutJsonAsync(checkout, User, HttpContext.RequestAborted) is not { } json)
         {
             return NotFound();
         }

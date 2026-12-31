@@ -1,11 +1,13 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AgenticCommerce.Core;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
 using CrestApps.OrchardCore.AgenticCommerce.ViewModels;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Core.Services;
@@ -252,8 +254,9 @@ public sealed class EmbeddedCheckoutService
     /// <see langword="null"/> when it is gone or its platform can't embed it any more.
     /// </summary>
     /// <param name="checkout">The agent checkout.</param>
+    /// <param name="buyer">The user of the frame's request, who buys when the checkout names nobody.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<JsonObject> GetCheckoutJsonAsync(AgentCheckout checkout, CancellationToken cancellationToken = default)
+    public async Task<JsonObject> GetCheckoutJsonAsync(AgentCheckout checkout, ClaimsPrincipal buyer, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(checkout);
 
@@ -281,7 +284,7 @@ public sealed class EmbeddedCheckoutService
                 ProtocolVersion = version,
                 TestMode = platform.TestMode,
                 AllowedPaymentHandlers = platform.AllowedPaymentHandlers ?? [],
-                UserId = checkout.UserId,
+                UserId = checkout.UserId ?? GetUserId(buyer),
 
                 // The page in the platform's frame asks, so a store checkout this starts stays with the browser that shows it.
                 IsBuyersBrowser = true,
@@ -302,6 +305,11 @@ public sealed class EmbeddedCheckoutService
 
         return await _mapper.WriteAsync(request, result, cancellationToken);
     }
+
+    private static string GetUserId(ClaimsPrincipal buyer)
+        => AIToolCallerPrincipal.GetCaller(buyer).Trust == AIToolCallerTrust.User
+            ? buyer.FindFirstValue(ClaimTypes.NameIdentifier)
+            : null;
 
     /// <summary>
     /// Checks a credential the platform gave and, when it holds, marks the frame's cookie as authorized until it runs

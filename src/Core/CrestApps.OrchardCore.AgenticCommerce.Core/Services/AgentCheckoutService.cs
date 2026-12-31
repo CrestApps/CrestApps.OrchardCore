@@ -1010,7 +1010,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         var created = await _orders.CreateFromCartAsync(pricing, order =>
         {
             order.Channel = AgenticCommerceStorage.OrderChannel;
-            order.UserId = checkout.UserId;
+            order.UserId = GetBuyerId(checkout, context);
         }, cancellationToken);
 
         if (!created.Succeeded)

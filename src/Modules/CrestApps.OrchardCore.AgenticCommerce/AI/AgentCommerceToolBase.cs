@@ -43,13 +43,17 @@ public abstract class AgentCommerceToolBase : AIFunction
     /// Returns the user id of the person who signed in, or <see langword="null"/> for a visitor. The caller is the one
     /// <see cref="AIToolCallerPrincipal"/> gives: a phone or SMS customer stays a visitor even when a staff member's request starts
     /// the turn, so the staff member is never taken for the buyer. Neither is a key or an application, such as an MCP client
-    /// whose key acts as a role: it speaks for a shopper, and nobody can sign in as it to pay.
+    /// whose key acts as a role: it speaks for a shopper, and nobody can sign in as it to pay. The storefront tools run as a
+    /// visitor, but the request of the shopper's own page (<see cref="IsShoppersPage"/>) is theirs, so the person signed in
+    /// there is the buyer.
     /// </summary>
     /// <param name="services">The services of the tool call.</param>
     protected static string GetCallerUserId(IServiceProvider services)
     {
-        return AIToolCallerPrincipal.IsSignedInUser(services)
-            ? AIToolCallerPrincipal.Get(services).FindFirstValue(ClaimTypes.NameIdentifier)
+        var caller = IsShoppersPage ? GetCallerRequest(services)?.User : AIToolCallerPrincipal.Get(services);
+
+        return AIToolCallerPrincipal.GetCaller(caller).Trust == AIToolCallerTrust.User
+            ? caller.FindFirstValue(ClaimTypes.NameIdentifier)
             : null;
     }
 

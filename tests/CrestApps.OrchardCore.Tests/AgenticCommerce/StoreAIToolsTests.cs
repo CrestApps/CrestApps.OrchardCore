@@ -286,10 +286,11 @@ public sealed class StoreAIToolsTests
     }
 
     /// <summary>
-    /// A signed-in shopper's own page runs a WebMCP call: the tool acts for a visitor, and the prices stay the shopper's.
+    /// The page a shopper has open runs a WebMCP call. When they are signed in, the checkout, its order and its prices are
+    /// theirs, as in a chat.
     /// </summary>
     [Fact]
-    public async Task StartStoreCheckout_OverWebMcpForASignedInShopper_KeepsTheirRequest()
+    public async Task StartStoreCheckout_OverWebMcpForASignedInShopper_IsTheirs()
     {
         // Arrange
         var harness = new CartHarness { RequestUser = _staff };
@@ -299,7 +300,29 @@ public sealed class StoreAIToolsTests
         await service.InvokeAsync(StartStoreCheckoutTool.ToolName, new Dictionary<string, object> { ["items"] = new[] { new { id = "item-1" } } }, TestContext.Current.CancellationToken);
 
         // Assert
+        Assert.Equal("staff-1", harness.CheckoutContext.UserId);
+        Assert.True(harness.CheckoutContext.IsBuyersBrowser);
         Assert.Same(_staff, harness.UserAtCheckout);
+    }
+
+    /// <summary>
+    /// A key is nobody's account, whatever it calls the tool through.
+    /// </summary>
+    [Theory]
+    [InlineData(AIApiKeyKind.Server)]
+    [InlineData(AIApiKeyKind.Browser)]
+    public async Task StartStoreCheckout_OverWebMcpWithAKey_HasNoBuyer(AIApiKeyKind kind)
+    {
+        // Arrange
+        var harness = new CartHarness { RequestUser = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "1", Kind = kind, Roles = ["Staff"] }, ["Staff"]) };
+        var service = harness.CreateStorefrontService();
+
+        // Act
+        await service.InvokeAsync(StartStoreCheckoutTool.ToolName, new Dictionary<string, object> { ["items"] = new[] { new { id = "item-1" } } }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(harness.CheckoutContext);
+        Assert.Null(harness.CheckoutContext.UserId);
     }
 
     /// <summary>

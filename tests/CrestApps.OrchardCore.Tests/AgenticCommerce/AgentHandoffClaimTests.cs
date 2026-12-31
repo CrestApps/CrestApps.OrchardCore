@@ -208,6 +208,7 @@ public sealed class AgentHandoffClaimTests
             new AgentSiteUrls(accessor, Mock.Of<ISiteService>(), new SignedTokenService(_protection, _clock)),
             checkouts,
             sessions,
+            Mock.Of<CrestApps.OrchardCore.Orders.Core.Services.IOrderStore>(),
             new GuestSessionTokenManager(accessor, _protection, _clock),
             Mock.Of<ICheckoutEngine>(),
             Mock.Of<CrestApps.OrchardCore.Throttling.IAttemptLimiter>(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(new CrestApps.OrchardCore.Throttling.AttemptLimitResult(true, 1, TimeSpan.Zero))));

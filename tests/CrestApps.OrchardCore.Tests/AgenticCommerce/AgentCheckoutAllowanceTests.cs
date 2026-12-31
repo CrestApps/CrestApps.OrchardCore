@@ -247,7 +247,7 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
             NullLogger<EmbeddedCheckoutService>.Instance);
 
         // Act
-        await embedded.GetCheckoutJsonAsync(new AgentCheckout { ItemId = "checkout-1", PlatformId = PlatformId, ProtocolVersion = UcpConstants.Versions[0] }, TestContext.Current.CancellationToken);
+        await embedded.GetCheckoutJsonAsync(new AgentCheckout { ItemId = "checkout-1", PlatformId = PlatformId, ProtocolVersion = UcpConstants.Versions[0] }, buyer: null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(seen?.OwnsUnitOfWork);

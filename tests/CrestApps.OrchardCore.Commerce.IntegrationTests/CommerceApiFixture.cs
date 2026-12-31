@@ -29,6 +29,7 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         "CrestApps.OrchardCore.Commerce.StoreProfile",
         "CrestApps.OrchardCore.AgenticCommerce",
         "CrestApps.OrchardCore.AgenticCommerce.Acp",
+        "CrestApps.OrchardCore.AgenticCommerce.Ucp",
     ];
 
     private OrchardTestHost _host;
@@ -65,6 +66,17 @@ public sealed class CommerceApiFixture : IAsyncLifetime
     /// </summary>
     public Task<HttpClient> CreateBrowserClientAsync(CancellationToken cancellationToken)
         => _host.CreateClientAsync(cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Creates a customer, with no role, and a client that acts as the browser they are signed in with.
+    /// </summary>
+    public async Task<(string UserId, HttpClient Browser)> CreateCustomerAsync(CancellationToken cancellationToken)
+    {
+        var userName = "customer" + Guid.NewGuid().ToString("N")[..8];
+        var userId = await InTenantAsync(services => OrchardTestHost.CreateUserAsync(services, userName));
+
+        return (userId, await _host.CreateClientAsync(userName: userName, cancellationToken: cancellationToken));
+    }
 
     public Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> operation)
         => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);

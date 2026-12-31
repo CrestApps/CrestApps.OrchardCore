@@ -65,6 +65,45 @@ public sealed class AgentCheckoutOwnershipTests
         Assert.Equal(TokenOfTheRequest, session.GuestTokenHash);
     }
 
+    [Fact]
+    public async Task CreateAsync_FromTheBrowserOfABuyerWhoIsSignedIn_BelongsToThem()
+    {
+        // Arrange: the store checkout takes the request's user as its owner.
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending, OwnerId = "buyer-1" };
+        var context = AssistantContext();
+
+        context.IsBuyersBrowser = true;
+        context.UserId = "buyer-1";
+
+        // Act
+        await CreateService(session).CreateAsync(context, Input(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("buyer-1", session.OwnerId);
+    }
+
+    /// <summary>
+    /// A client's key never owns a checkout, so nobody has to sign in as it to pay.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateAsync_InARequestSignedInWithAKey_NeverBelongsToTheKey(bool isBuyersBrowser)
+    {
+        // Arrange
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending, OwnerId = "apikey:1" };
+        var context = AssistantContext();
+
+        context.IsBuyersBrowser = isBuyersBrowser;
+
+        // Act
+        await CreateService(session).CreateAsync(context, Input(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(session.OwnerId);
+        Assert.Null(session.GuestTokenHash);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("buyer-1")]

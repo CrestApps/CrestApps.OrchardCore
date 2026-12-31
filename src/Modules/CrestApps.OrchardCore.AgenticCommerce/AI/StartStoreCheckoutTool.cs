@@ -126,10 +126,11 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
     }
 
     // The request that runs a text or phone customer's turn is their provider's, which all of them share, so each
-    // conversation counts on its own. Only the server opens a conversation. A client the store gave a key with rights buys
-    // for many shoppers from one address, so, like an agent platform, only the open checkouts per platform hold it. Anyone
-    // else counts by their network. A run with neither a conversation nor a request, such as a chat whose connection
-    // closed, counts with all others like it, so closing the connection is no way around the limit.
+    // conversation counts on its own. Only the server opens a conversation. A client the store gave a key with rights, or
+    // registered as an OpenID application, buys for many shoppers from one address, so, like an agent platform, only the
+    // open checkouts per platform hold it. Anyone else counts by their network. A run with neither a conversation nor a
+    // request, such as a chat whose connection closed, counts with all others like it, so closing the connection is no way
+    // around the limit.
     private static string GetLimitKey(IServiceProvider services)
     {
         if (AIConversationScope.Current is { } conversation)

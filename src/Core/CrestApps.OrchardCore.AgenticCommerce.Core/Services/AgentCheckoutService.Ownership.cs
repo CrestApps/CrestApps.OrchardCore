@@ -8,6 +8,17 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 /// </summary>
 public sealed partial class AgentCheckoutService
 {
+    // The user who buys: the one the checkout was made for, or else the person signed in to the buyer's own browser.
+    private static string GetBuyerId(AgentCheckout checkout, AgentCheckoutContext context)
+    {
+        if (context?.IsBuyersBrowser == true)
+        {
+            checkout.UserId ??= context.UserId;
+        }
+
+        return checkout.UserId;
+    }
+
     // The store checkout takes whoever makes the request as its owner: the agent platform, or, for the store's assistant,
     // the guest token goes to an MCP client or a text provider that only speaks for the shopper. It belongs to the linked
     // buyer, or to nobody until the hand-off link gives it to the buyer's browser. Only a request of the buyer's own

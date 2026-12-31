@@ -30,6 +30,8 @@ public sealed class AssistantCheckoutJourneyTests
         "CrestApps.OrchardCore.AgenticCommerce",
         "CrestApps.OrchardCore.AI.Agent",
         "CrestApps.OrchardCore.AI.Mcp.Server",
+        "CrestApps.OrchardCore.AI.WebMcp",
+        "CrestApps.OrchardCore.Memberships",
         SiteTheme,
     ];
 
@@ -82,8 +84,7 @@ public sealed class AssistantCheckoutJourneyTests
         await CheckAsync(other, "assistant-checkout-elsewhere");
 
         // Act 2: the shopper gives their details and pays.
-        await shopper.Page.Locator("#Contact_Name").FillAsync("Sam Shopper");
-        await shopper.Page.Locator("#Contact_Email").FillAsync("sam.shopper@example.com");
+        await FillContactAsync(shopper);
         await ContinueAsync(shopper, "#Shipping_Address_Country");
 
         await shopper.Page.Locator("#Shipping_Address_Country").SelectOptionAsync("US");
@@ -96,19 +97,52 @@ public sealed class AssistantCheckoutJourneyTests
 
         await shopper.Page.Locator("input[name='Shipping.RateId']").First.CheckAsync();
         await ContinueAsync(shopper, "input[name='checkout-payment-method']");
-
-        await shopper.Page.GetByRole(AriaRole.Button, new() { Name = "Pay now", Exact = true }).ClickAsync();
+        await PayAsync(shopper, "assistant-checkout-paid");
 
         // Assert 2: the order is placed, and the link tells another browser only that.
-        await Assertions.Expect(shopper.Page).ToHaveURLAsync(new Regex("confirmation", RegexOptions.IgnoreCase), new() { Timeout = 60_000 });
-        await shopper.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await shopper.ScreenshotAsync("assistant-checkout-paid");
-        Assert.Empty(shopper.Problems);
 
         await other.GotoAsync(link);
         await Assertions.Expect(Heading(other)).ToHaveTextAsync("Your order has been placed");
         await Assertions.Expect(other.Page.Locator("body")).Not.ToContainTextAsync("Sam Shopper");
         await CheckAsync(other, "assistant-checkout-placed-elsewhere");
+    }
+
+    /// <summary>
+    /// A customer who is signed in buys a membership through the assistant of the store's own page (WebMCP). The checkout
+    /// is theirs from the start, so the link opens it at once; the order is in their account and the membership is given.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task ACustomer_BuysAMembershipThroughTheStoresOwnPage(string viewportName)
+    {
+        // Arrange
+        if (_site.SkipReason is not null || _site.Host is null)
+        {
+            Assert.Skip(_site.SkipReason ?? "The journey sets up a store of its own on the hosted site.");
+        }
+
+        var store = await GetStoreAsync();
+        var userName = "customer" + Guid.NewGuid().ToString("N")[..8];
+
+        await _site.Host.InTenantAsync(store.Name, services => OrchardTestHost.CreateUserAsync(services, userName));
+
+        await using var shopper = await _site.OpenAsync(store.BaseAddress, Viewport.Named(viewportName));
+        await shopper.SignInAsync(userName, TestSiteLogin.Password);
+
+        // Act
+        await shopper.GotoAsync("shop");
+        await shopper.GotoAsync(await AskThePagesAssistantToBuyAsync(shopper, "MEMBER-ANNUAL"));
+        await FillContactAsync(shopper);
+        await ContinueAsync(shopper, "input[name='checkout-payment-method']");
+        await PayAsync(shopper, "assistant-checkout-membership-paid");
+
+        // Assert
+        await shopper.GotoAsync("account/orders");
+        await CheckAsync(shopper, "assistant-checkout-my-orders");
+        await Assertions.Expect(shopper.Page.Locator("main a[href*='/account/orders/']:visible")).ToHaveCountAsync(1);
+
+        await shopper.GotoAsync("members/trail-guide");
+        await Assertions.Expect(Heading(shopper)).ToHaveTextAsync("Members' Trail Guide: Five Quiet Routes");
     }
 
     private static ILocator Heading(SitePage page)
@@ -119,6 +153,22 @@ public sealed class AssistantCheckoutJourneyTests
     {
         await page.Page.Locator("#checkout-submit").ClickAsync();
         await page.Page.Locator(next).First.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 60_000 });
+    }
+
+    private static async Task FillContactAsync(SitePage page)
+    {
+        await page.Page.Locator("#Contact_Name").FillAsync("Sam Shopper");
+        await page.Page.Locator("#Contact_Email").FillAsync("sam.shopper@example.com");
+    }
+
+    private static async Task PayAsync(SitePage page, string screenshot)
+    {
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Pay now", Exact = true }).ClickAsync();
+
+        await Assertions.Expect(page.Page).ToHaveURLAsync(new Regex("confirmation", RegexOptions.IgnoreCase), new() { Timeout = 60_000 });
+        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.ScreenshotAsync(screenshot);
+        Assert.Empty(page.Problems);
     }
 
     private static async Task CheckAsync(SitePage page, string screenshot)
@@ -141,6 +191,7 @@ public sealed class AssistantCheckoutJourneyTests
                 var store = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, _features);
 
                 await _site.Host.InTenantAsync(store.Name, services => OrchardTestHost.RunHarvestedRecipeAsync(services, "ProductListingStore"));
+                await _site.Host.InTenantAsync(store.Name, services => OrchardTestHost.RunHarvestedRecipeAsync(services, "MembershipsSample"));
                 await _site.Host.RunRecipeAsync(store.Name, new JsonObject
                 {
                     ["name"] = "AssistantCheckoutStore",
@@ -158,6 +209,12 @@ public sealed class AssistantCheckoutJourneyTests
                                 ["AuthenticationType"] = "None",
                                 ["Tools"] = new JsonArray("searchStoreProducts", "startStoreCheckout"),
                             },
+                            ["WebMcpSettings"] = new JsonObject
+                            {
+                                ["Tools"] = new JsonArray("startStoreCheckout"),
+                                ["EnableOnFrontEndPages"] = true,
+                                ["EnableStorefrontTools"] = true,
+                            },
                         }),
                 });
 
@@ -170,6 +227,31 @@ public sealed class AssistantCheckoutJourneyTests
         {
             _setUp.Release();
         }
+    }
+
+    // What a browser's own assistant does on the page the customer has open: it calls the tool the page offers it.
+    private static async Task<string> AskThePagesAssistantToBuyAsync(SitePage page, string item)
+    {
+        var answer = await page.Page.EvaluateAsync<string>(
+            """
+            async item => {
+                const script = [...document.querySelectorAll('script[type="application/json"]')].find(entry => entry.textContent.includes('invokeUrlTemplate'));
+                const config = JSON.parse(script.textContent);
+                const response = await fetch(config.invokeUrlTemplate.replace('{name}', 'startStoreCheckout'), {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', [config.antiforgeryHeaderName]: config.antiforgeryToken },
+                    body: JSON.stringify({ items: [{ id: item, quantity: 1 }] }),
+                });
+
+                return await response.text();
+            }
+            """,
+            item);
+        var link = Regex.Match(answer, "https?://[^\"\\\\\\s]+/continue/[^\"\\\\\\s]+");
+
+        Assert.True(link.Success, answer);
+
+        return link.Value;
     }
 
     // What an assistant does for "buy me the overshirt": it finds the product and starts a checkout for it.

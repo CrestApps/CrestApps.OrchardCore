@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Http;
@@ -177,6 +178,118 @@ public sealed class AssistantCheckoutTests
         Assert.Equal(visitors, keys);
     }
 
+    /// <summary>
+    /// A shopper who asked by text or through an outside assistant, and signs in before they press Continue, buys with
+    /// their account: the checkout is theirs and so is its order.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AShopperWhoSignsInAndContinues_HasTheOrderInTheirAccount(bool withAKey)
+    {
+        var (link, _, _) = await AskTheAssistantAsync(new Request { WithAKey = withAKey });
+
+        Assert.Equal(new Owners(null, null, null), await ReadOwnersAsync(link));
+
+        var (userId, browser) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+
+        using (browser)
+        {
+            await ContinueAsync(browser, link, await ReadAsync(browser, link));
+        }
+
+        Assert.Equal(new Owners(userId, userId, userId), await ReadOwnersAsync(link));
+    }
+
+    [Fact]
+    public async Task AGuestWhoContinues_HasAnOrderWithoutAnAccount()
+    {
+        var (link, _, _) = await AskTheAssistantAsync(new Request());
+
+        using var browser = await CreateBrowserAsync();
+        await ContinueAsync(browser, link, await ReadAsync(browser, link));
+
+        Assert.Equal(new Owners(null, null, null), await ReadOwnersAsync(link));
+    }
+
+    /// <summary>
+    /// An order that has a user keeps them, and one that was paid is left to the store's own check of the buyer's email
+    /// address (Find your order).
+    /// </summary>
+    [Theory]
+    [InlineData("somebody", CheckoutSessionStatus.Pending)]
+    [InlineData(null, CheckoutSessionStatus.Completed)]
+    public async Task AnOrderThatHasAUserOrIsPaid_StaysAsItIs(string userId, CheckoutSessionStatus status)
+    {
+        var (link, _, _) = await AskTheAssistantAsync(new Request());
+
+        await ChangeAsync(link, (_, order, session) =>
+        {
+            order.UserId = userId;
+            session.Status = status;
+        });
+
+        var (customerId, browser) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+
+        using (browser)
+        {
+            await ContinueAsync(browser, link, await ReadAsync(browser, link));
+        }
+
+        var owners = await ReadOwnersAsync(link);
+
+        Assert.Equal(userId, owners.Order);
+        Assert.Equal(customerId, owners.Session);
+    }
+
+    [Fact]
+    public async Task ACheckoutThatIsSomebodys_StaysTheirs()
+    {
+        var (link, _, _) = await AskTheAssistantAsync(new Request());
+
+        await ChangeAsync(link, (checkout, order, session) => checkout.UserId = order.UserId = session.OwnerId = "somebody");
+
+        var (_, browser) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+
+        using (browser)
+        {
+            Assert.Contains(RefusedPage, WebUtility.HtmlDecode(await ReadAsync(browser, link)), StringComparison.Ordinal);
+        }
+
+        Assert.Equal(new Owners("somebody", "somebody", "somebody"), await ReadOwnersAsync(link));
+    }
+
+    // Whose the agent checkout, its order and its store checkout are.
+    private Task<Owners> ReadOwnersAsync(string link)
+        => _fixture.InTenantAsync(async services =>
+        {
+            var (checkout, order, session) = await FindAsync(services, link);
+
+            return new Owners(checkout.UserId, order.UserId, session.OwnerId);
+        });
+
+    private Task ChangeAsync(string link, Action<AgentCheckout, Order, CheckoutSession> change)
+        => _fixture.InTenantAsync(async services =>
+        {
+            var (checkout, order, session) = await FindAsync(services, link);
+
+            change(checkout, order, session);
+
+            await services.GetRequiredService<IAgentCheckoutStore>().UpdateAsync(checkout, TestContext.Current.CancellationToken);
+            await services.GetRequiredService<IOrderStore>().UpdateAsync(order, TestContext.Current.CancellationToken);
+            await services.GetRequiredService<ICheckoutSessionStore>().SaveAsync(session, TestContext.Current.CancellationToken);
+        });
+
+    private static async Task<(AgentCheckout Checkout, Order Order, CheckoutSession Session)> FindAsync(IServiceProvider services, string link)
+    {
+        var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(ReadCheckoutId(services, link), TestContext.Current.CancellationToken);
+
+        return (
+            checkout,
+            await services.GetRequiredService<IOrderStore>().FindByIdAsync(checkout.OrderId, TestContext.Current.CancellationToken),
+            await services.GetRequiredService<ICheckoutSessionStore>().GetAsync(checkout.CheckoutSessionId, TestContext.Current.CancellationToken));
+    }
+
     // Runs the assistant's checkout tool for a visitor, and returns its link, the cookies its response set and the total.
     private async Task<(string Link, string Cookies, decimal Total)> AskTheAssistantAsync(Request asked)
     {
@@ -250,6 +363,8 @@ public sealed class AssistantCheckoutTests
 
         return answer.Headers.Location.ToString();
     }
+
+    private sealed record Owners(string Checkout, string Order, string Session);
 
     // How the request that runs the assistant differs from a plain anonymous one.
     private sealed class Request
