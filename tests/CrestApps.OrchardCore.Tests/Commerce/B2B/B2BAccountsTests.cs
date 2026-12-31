@@ -258,6 +258,10 @@ public sealed class B2BAccountsTests
         var clock = new Mock<global::OrchardCore.Modules.IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(DateTime.UtcNow);
 
+        // No checkout ended, which the lookup answers with an empty list.
+        var checkouts = new Mock<ILiveCheckoutLookup>();
+        checkouts.Setup(lookup => lookup.ListEndedSessionIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
         return new B2BApprovalService(
             orders,
             orderService.Object,
@@ -268,7 +272,7 @@ public sealed class B2BAccountsTests
             Mock.Of<IShopperCurrency>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<LinkGenerator>(),
-            Mock.Of<ILiveCheckoutLookup>());
+            checkouts.Object);
     }
 
     private static ISiteService SiteService()
