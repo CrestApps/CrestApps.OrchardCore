@@ -20,7 +20,7 @@
                         </span>
                         @* Removing a card is its own submit, so the step is shown again with what's left to pay. *@
                         <button type="submit"
-                                class="btn btn-link btn-sm p-0"
+                                class="btn btn-link btn-sm px-0 py-1"
                                 name="@CheckoutConstants.FormActions.FieldName"
                                 value="@(CheckoutConstants.FormActions.RemoveTenderPrefix + OrderConstants.GiftCardTenderKey + ":" + applied.ItemId)"
                                 formnovalidate

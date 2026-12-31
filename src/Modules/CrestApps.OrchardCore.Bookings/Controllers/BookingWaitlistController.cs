@@ -58,8 +58,11 @@ public sealed class BookingWaitlistController : Controller
         [FromServices] IAttemptLimiter limiter)
     {
         // Every entry makes a record and is offered freed places by e-mail, whoever's address it names, so it is held to a limit
-        // per client that is always on.
-        if (await limiter.AcquireAsync(BookingsConstants.WaitlistJoinAttemptPolicy, ClientNetworkKey.From(HttpContext), HttpContext.RequestAborted) is { Allowed: false } refused)
+        // per client that is always on. A signed-in customer counts by their account. Nothing tells apart the guests of a
+        // network every visitor may share, so they count together against a higher limit.
+        var client = ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext, signedInByUser: true);
+
+        if (await limiter.AcquireForShopperAndSharedNetworkAsync(BookingsConstants.WaitlistJoinAttemptPolicy, BookingsConstants.WaitlistJoinProxyAttemptPolicy, client, HttpContext.RequestAborted) is { Allowed: false } refused)
         {
             await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, refused.RetryAfter, HttpContext.RequestAborted);
 

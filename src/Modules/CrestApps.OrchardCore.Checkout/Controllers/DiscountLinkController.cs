@@ -46,8 +46,9 @@ public sealed class DiscountLinkController : Controller
     public async Task<IActionResult> Apply(string code, string redirect)
     {
         // The notice tells whoever follows the link whether the code works, so the link is a code oracle unless it counts
-        // wrong codes against the same coupon-code policy as the code box.
-        var (coupon, tooManyTries) = await _couponService.FindCodeAsync(code, ClientNetworkKey.NetworkOnly(HttpContext));
+        // wrong codes against the same coupon-code policy as the code box. A link names no checkout, so nothing tells apart
+        // the guests of a network every visitor may share: they count together.
+        var (coupon, tooManyTries) = await _couponService.FindCodeAsync(code, ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext));
 
         if (tooManyTries)
         {

@@ -98,7 +98,7 @@ public sealed class OrderAccountController : Controller
             return LocalRedirect(back);
         }
 
-        if (!(await _limiter.AcquireAsync(OrderConstants.AttemptPolicies.OrderCreateAccount, ClientNetworkKey.NetworkOnly(HttpContext))).Allowed)
+        if (!await TryCountAsync("order:" + order.ItemId))
         {
             await _notifier.ErrorAsync(H["Too many attempts. Wait a few minutes, then try again."]);
 
@@ -205,7 +205,7 @@ public sealed class OrderAccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(OrderAccountActivateViewModel model)
     {
-        if (!(await _limiter.AcquireAsync(OrderConstants.AttemptPolicies.OrderCreateAccount, ClientNetworkKey.NetworkOnly(HttpContext))).Allowed)
+        if (!await TryCountAsync(string.IsNullOrEmpty(model?.UserId) ? null : "account:" + model.UserId))
         {
             ModelState.AddModelError(string.Empty, S["Too many attempts. Wait a few minutes, then try again."]);
 
@@ -283,6 +283,14 @@ public sealed class OrderAccountController : Controller
 
         return LocalRedirect(Url.Content("~/"));
     }
+
+    // Counts by network. On a network every visitor may share, a guest counts by the order or the account the request names,
+    // and everybody there together against a much higher limit, since a request can name any account.
+    private async Task<bool> TryCountAsync(string guestKey)
+        => (await _limiter.AcquireForShopperAndSharedNetworkAsync(
+            OrderConstants.AttemptPolicies.OrderCreateAccount,
+            OrderConstants.AttemptPolicies.OrderCreateAccountProxy,
+            ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext, guestKey))).Allowed;
 
     // The page is a shape, so a theme can replace it. The password is never sent back to the browser.
     private async Task<IActionResult> ActivatePageAsync(OrderAccountActivateViewModel model)

@@ -116,7 +116,7 @@ internal static class CheckoutApiEndpoints
             return ApiProblems.Conflict(ApiProblems.Codes.Unsupported, "Codes can't be used on this checkout.");
         }
 
-        if (await coupons.ApplyAsync(flow, request.Code.Trim(), GetClientAddress(httpContext)) is { } error)
+        if (await coupons.ApplyAsync(flow, request.Code.Trim(), ClientNetworkKey.ForShopperOrSharedNetwork(httpContext, ClientNetworkKey.ForCheckoutId(session.SessionId))) is { } error)
         {
             return ApiProblems.Validation("code", error);
         }

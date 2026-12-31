@@ -1,3 +1,4 @@
+using System.Net;
 using CrestApps.OrchardCore.Bookings;
 using CrestApps.OrchardCore.Bookings.Controllers;
 using CrestApps.OrchardCore.Throttling;
@@ -26,6 +27,7 @@ public sealed class BookingWaitlistJoinLimitTests
             .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(30)));
         var contentManager = new Mock<IContentManager>();
         var httpContext = new DefaultHttpContext();
+        httpContext.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.7");
         var controller = new BookingWaitlistController(null, contentManager.Object, null, null, null)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },

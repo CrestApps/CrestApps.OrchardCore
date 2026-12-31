@@ -273,7 +273,7 @@ Between applying a code and completing, a use is **held**, like stock. `ICheckou
 
 Each use is a `CouponRedemption` in the coupon collection (`CouponRedemptionIndex`): **Held** with an expiry as long as the checkout can live (`CheckoutSettings.SessionLifetimeHours`), **Redeemed** when the checkout completes, **Released** when it is canceled, fails or expires, and **Returned** when its order is canceled (`ReturnAsync`, called by the Orders feature). A coupon has used `RedemptionCount`, plus uses recorded while its lock couldn't be taken, plus the live holds of other checkouts. Every change is made under the coupon's lock and committed before the lock is let go, so the second of two buyers racing for the last use is told it's gone. A limit per customer counts the customer's redeemed and held uses by account or by email, so a buyer who checks out as a guest with the same email is the same customer. The coupon's edit page lists its recent uses and how many are held.
 
-Wrong codes are counted per network (the `coupon-code` attempt policy of `IAttemptLimiter`), since short codes can be guessed; a network that enters ten wrong codes in ten minutes is stopped for ten minutes.
+Wrong codes are counted per network (the `coupon-code` attempt policy of `IAttemptLimiter`), since short codes can be guessed; a network that enters ten wrong codes in ten minutes is stopped for ten minutes. From a private or loopback address, which can be a proxy's whose forwarded address no one applied, a guest's codes are counted by their checkout and a signed-in customer's by their account, and all of them together against `coupon-code-proxy`: 100 per ten minutes (see [behind a proxy](commerce-rate-limits.md#behind-a-proxy-a-load-balancer-or-a-cdn)).
 
 ### Ask an assistant
 

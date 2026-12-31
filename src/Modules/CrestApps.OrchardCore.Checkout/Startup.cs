@@ -229,6 +229,7 @@ public sealed class Startup : StartupBase
             .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, 600, TimeSpan.FromMinutes(5))
             .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, 60, TimeSpan.FromHours(1))
             .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCode, 10, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(10))
+            .AddSharedNetworkAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCodeProxy, CheckoutConstants.AttemptPolicies.CouponCode, 100, TimeSpan.FromMinutes(10))
             .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCodeAgentPlatform, 100, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(10))
             .AddAttemptPolicyOverrides(_shellConfiguration.GetSection(AttemptLimitOptions.SectionName));
     }

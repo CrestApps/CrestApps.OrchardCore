@@ -87,6 +87,22 @@ the address those visitors share (a loopback or private one, or none over a Unix
 give it a much higher limit, and document both. The group limit of such a route is
 `AddNetworkGroupRateLimit(group, permitLimit, sharedNetworkPermitLimit, window)`.
 
+When something tells those guests apart, count it too. Make the key with
+`ClientNetworkKey.ForShopperOrSharedNetwork(httpContext, guestKey)`: it names the shopper (their account, or what
+`guestKey` says, such as `ClientNetworkKey.ForCheckoutId(checkoutId)`) and the shared address. Pass the key on to a service
+as it is, and count with it:
+
+- Attempts: `limiter.AcquireForShopperAndSharedNetworkAsync(policy, sharedNetworkPolicy, key)`.
+- Failures only, such as wrong codes: `PeekForShopperAndSharedNetworkAsync` before the lookup and
+  `RecordFailureForShopperAndSharedNetworkAsync` on a miss, under the lock of `TryAcquireAttemptLockAsync(policy, key)`
+  (`CheckoutCouponService.FindCodeAsync`).
+- `signedInByUser: true` counts a signed-in customer by their account alone, so guests never use up what they have.
+
+Register the second policy with `AddSharedNetworkAttemptPolicy(name, shopperPolicy, permitLimit, window)`: a store that raised
+or turned off the first one isn't refused by the second. For a group limit use `AddShopperGroupRateLimit(group, permitLimit,
+sharedNetworkPermitLimit, window, getKey)`, and never give it a `guestKey` from the route: nothing was looked up yet, so a
+made-up id would get a limit, and memory, of its own.
+
 A page that a person posts answers an attempt policy's refusal with the page, never with JSON: call
 `ThrottlingServiceCollectionExtensions.SetTooManyRequests(httpContext, retryAfter)` (the 429 status and `Retry-After`), add
 an error that says when to try again, and show the form again with what was typed (`BookingPagesController`). A group limit

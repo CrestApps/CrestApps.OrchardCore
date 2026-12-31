@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -136,9 +137,9 @@ internal sealed class OrderAccountHarness
 {
     private readonly ServiceProvider _services;
 
-    public OrderAccountHarness(bool canSend = true, bool sendSucceeds = true, IUser existing = null, string baseUrl = "https://shop.example.test")
+    public OrderAccountHarness(bool canSend = true, bool sendSucceeds = true, IUser existing = null, string baseUrl = "https://shop.example.test", IAttemptLimiter limiter = null, string orderId = "order-1")
     {
-        Order = new Order { ItemId = "order-1", OrderNumber = "261112-ABC123", CustomerEmail = "pat@example.test", Status = OrderStatus.Paid, Currency = "USD" };
+        Order = new Order { ItemId = orderId, OrderNumber = "261112-ABC123", CustomerEmail = "pat@example.test", Status = OrderStatus.Paid, Currency = "USD" };
 
         var clock = Mock.Of<IClock>(value => value.UtcNow == OrderAccountCreationTests.Now);
         var claims = new OrderAccountClaims(SignedLinkDoubles.Tokens(new EphemeralDataProtectionProvider(), clock));
@@ -170,8 +171,8 @@ internal sealed class OrderAccountHarness
         htmlLocalizer.Setup(value => value[It.IsAny<string>()]).Returns((string name) => new LocalizedHtmlString(name, name));
         htmlLocalizer.Setup(value => value[It.IsAny<string>(), It.IsAny<object[]>()]).Returns((string name, object[] _) => new LocalizedHtmlString(name, name));
 
-        var limiter = new Mock<IAttemptLimiter>();
-        limiter.Setup(value => value.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(AttemptLimitResult.Unlimited);
+        var unlimited = new Mock<IAttemptLimiter>();
+        unlimited.Setup(value => value.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(AttemptLimitResult.Unlimited);
 
         var notifier = new Mock<INotifier>();
         notifier.Setup(value => value.AddAsync(It.IsAny<NotifyType>(), It.IsAny<LocalizedHtmlString>())).Returns(ValueTask.CompletedTask);
@@ -191,7 +192,7 @@ internal sealed class OrderAccountHarness
             .AddSingleton(orders.Object)
             .AddSingleton(claims)
             .AddSingleton(Users.Object)
-            .AddSingleton(limiter.Object)
+            .AddSingleton(limiter ?? unlimited.Object)
             .AddSingleton(notifier.Object)
             .AddSingleton(email.Object)
             .AddSingleton(clock)
@@ -212,7 +213,7 @@ internal sealed class OrderAccountHarness
 
     public int EmailsSent { get; private set; }
 
-    public OrderAccountController CreateController(string host = "shop.example.test")
+    public OrderAccountController CreateController(string host = "shop.example.test", HttpContext httpContext = null)
     {
         var controller = ActivatorUtilities.CreateInstance<OrderAccountController>(_services);
         var url = new Mock<IUrlHelper>();
@@ -222,11 +223,13 @@ internal sealed class OrderAccountHarness
         url.Setup(helper => helper.RouteUrl(It.IsAny<UrlRouteContext>())).Returns("https://shop.example.test/orders/account/activate?userId=u1&code=code-1");
         url.Setup(helper => helper.Action(It.IsAny<UrlActionContext>())).Returns("https://shop.example.test/confirm?code=code-1");
 
-        var httpContext = new DefaultHttpContext { RequestServices = _services };
+        httpContext ??= new DefaultHttpContext();
+        httpContext.RequestServices = _services;
         httpContext.Request.Scheme = "https";
         httpContext.Request.Host = new HostString(host);
 
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+        controller.TempData = new TempDataDictionary(httpContext, Mock.Of<ITempDataProvider>());
         controller.Url = url.Object;
 
         return controller;

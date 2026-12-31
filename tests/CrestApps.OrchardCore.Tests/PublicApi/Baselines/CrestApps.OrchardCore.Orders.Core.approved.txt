@@ -542,7 +542,9 @@ namespace CrestApps.OrchardCore.Orders.Core
         public static class AttemptPolicies
         {
             public const string GiftCardCode = "gift-card-code";
+            public const string GiftCardCodeProxy = "gift-card-code-proxy";
             public const string OrderCreateAccount = "order-create-account";
+            public const string OrderCreateAccountProxy = "order-create-account-proxy";
             public const string OrderLookupEmail = "order-lookup-email";
             public const string OrderLookupNetwork = "order-lookup-network";
         }

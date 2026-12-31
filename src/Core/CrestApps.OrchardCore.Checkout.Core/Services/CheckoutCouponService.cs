@@ -133,7 +133,9 @@ public sealed class CheckoutCouponService
     /// Finds the coupon a buyer typed or followed a link to, counted against the <c>coupon-code</c> attempt policy of
     /// <paramref name="clientNetwork"/>. Codes are short enough to guess, so a network that tried too many wrong ones is
     /// refused before the code is looked up. The check, the lookup and the count run under one lock per network, so
-    /// parallel tries can't all pass the check before any wrong code is counted.
+    /// parallel tries can't all pass the check before any wrong code is counted. A key that names a network every visitor may
+    /// share (<see cref="ClientNetworkKey.ForShopperOrSharedNetwork"/>) counts the shopper by themselves and the network
+    /// against the much higher <c>coupon-code-proxy</c>.
     /// </summary>
     /// <param name="code">The code.</param>
     /// <param name="clientNetwork">The client's address or <see cref="ClientNetworkKey"/>.</param>
@@ -154,7 +156,7 @@ public sealed class CheckoutCouponService
             // A buyer an agent platform brings counts on its own, and the platform as a whole against a much higher limit.
             var platform = ClientNetworkKey.GetAgentPlatform(network);
 
-            if (!(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.CouponCode, network)).Allowed ||
+            if (!(await _limiter.PeekForShopperAndSharedNetworkAsync(CheckoutConstants.AttemptPolicies.CouponCode, CheckoutConstants.AttemptPolicies.CouponCodeProxy, network)).Allowed ||
                 (platform is not null && !(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.CouponCodeAgentPlatform, platform)).Allowed))
             {
                 return (null, true);
@@ -171,7 +173,7 @@ public sealed class CheckoutCouponService
 
             if (coupon is null)
             {
-                await _limiter.RecordFailureAsync(CheckoutConstants.AttemptPolicies.CouponCode, network);
+                await _limiter.RecordFailureForShopperAndSharedNetworkAsync(CheckoutConstants.AttemptPolicies.CouponCode, CheckoutConstants.AttemptPolicies.CouponCodeProxy, network);
 
                 if (platform is not null)
                 {

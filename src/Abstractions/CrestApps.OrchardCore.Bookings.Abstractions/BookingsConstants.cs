@@ -42,6 +42,12 @@ public static class BookingsConstants
     public const string WaitlistJoinAttemptPolicy = "booking-waitlist-join-network";
 
     /// <summary>
+    /// The attempt policy of places guests ask for on a waitlist from one loopback or private address, or from none, which can
+    /// be a proxy's whose forwarded address no one applied, and so every guest's: 300 per hour.
+    /// </summary>
+    public const string WaitlistJoinProxyAttemptPolicy = "booking-waitlist-join-proxy";
+
+    /// <summary>
     /// The keys a booking keeps on its cart and order line.
     /// </summary>
     public static class Details
