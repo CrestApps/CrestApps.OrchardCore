@@ -55,7 +55,9 @@ UCP REST (UcpEndpoints)  UCP A2A (UcpA2aEndpoints)  UCP MCP (UcpMcpEndpoints)  A
   (`ReadInput`, `ReadUpdate`, `ReadPayment`) and an `AgentCheckoutResult` back into protocol JSON (`WriteAsync`).
   Statuses map in `ToStatus` (UCP `ready_for_complete`, ACP `ready_for_payment`, and so on).
 - **`AgentCheckoutService`** owns everything else: the `AgentCheckout` record, pricing, the order and store checkout,
-  the steps, discount codes, totals, messages, escalation, payment, expiry and the per-checkout lock.
+  the steps, discount codes, totals, messages, escalation, payment, expiry and the per-checkout lock. Every request
+  syncs the checkout, a GET included, so anything that counts tries, such as a wrong discount code, has to remember its
+  answer on the record (`UnrecognizedDiscountCodes`).
 - **ACP's two bindings share one code path.** `AcpCheckoutOperations` takes the REST body as a payload and returns an
   `AcpOperationResult` (status + body); REST turns it into an `IResult`, `AcpMcpEndpoints.ToResponse` into a tool
   result or a `-32000` JSON-RPC error with the ACP error in `data`. Sign-in is `AcpRequestFilter.SignInAsync` for both.
