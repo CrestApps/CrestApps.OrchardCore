@@ -749,6 +749,7 @@ public sealed class FeatureStartup : StartupBase
 ### Ratchets
 - A ratchet test records today's offenders with a number each (lines, copies, parameters) and fails when one grows or a new one appears. Never add an entry or raise a number to get green.
 - When your change makes an offender shrink, run `./tests/lower-ratchets.ps1` and commit the lower numbers. What happens when you don't is one switch for every ratchet, `whenAnOffenderShrinks` in `tests/ratchets.json`: `Warn` passes with a warning, `Fail` fails everywhere, `FailOnMain` fails in the build of main. Until the numbers are lowered, the offender may grow back to the old one without a failure.
+- A new ratchet keeps its numbers in a `_known...` dictionary and reports what shrank with `Ratchet.AssertNothingStale`, or in JavaScript with `exceptionsNotNeeded` or `dropsThatFail` of `tests/js/lint/ratchet-policy.js`, so the switch and the script cover it. `RatchetTests` and `ratchet-policy.test.js` check that.
 
 ### Site and Browser Tests
 - A test that needs a running site hosts it with `OrchardTestHost` from `tests/CrestApps.OrchardCore.Testing`: tenants set up from a setup recipe (on SQLite, or SQL Server when `CRESTAPPS_TEST_SQLSERVER_CONNECTION` is set), code run inside a tenant, recipes run from JSON, users, and a cookie HTTP client that signs in. Never write another `WebApplication` host, setup call or antiforgery-token reader in a test project; add what is missing to `OrchardTestHost`.

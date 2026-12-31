@@ -5,13 +5,13 @@ Lowers the allowlist of every ratchet to today's numbers.
 .DESCRIPTION
 A ratchet records today's offenders with a number each (lines, copies, parameters) and fails when one grows or a new one
 appears. When an offender shrinks, its entry can be lowered so the problem cannot come back. This script does that for
-every ratchet at once: it runs each C# ratchet in tests/CrestApps.OrchardCore.Tests/Architecture that reports drops, and
-the inline script ratchet in tests/js/lint, and has them write the lower numbers into their allowlists.
+every ratchet at once: it runs each C# ratchet in tests/CrestApps.OrchardCore.Tests/Architecture and each JavaScript one
+in tests/js/lint that reports drops, and has them write the lower numbers into their allowlists.
 
 It only lowers a number or deletes an entry. An offender that grew, or a new one, is left alone: its ratchet still fails and
 lists it with its number and the one allowed, and the script then ends with an error that says why. A renamed file is a new
 offender: its old entry is deleted, and the new path fails until the entry is moved by hand. The lists of reviewed
-exceptions are decisions, not counts, and are never touched. Review the result with git diff and commit it.
+exceptions without a number are decisions, not counts, and are never touched. Review the result with git diff and commit it.
 
 What a drop does until then (fail, warn, or fail on main only) is the switch in tests/ratchets.json.
 
@@ -61,6 +61,10 @@ Get-ChildItem -Path (Join-Path $projectDirectory 'Architecture') -Filter '*Tests
     Where-Object { Select-String -Path $_.FullName -Pattern 'Ratchet\.AssertNothingStale\(|RatchetDrops\.Report\(' -Quiet } |
     ForEach-Object { $arguments += '-class', "CrestApps.OrchardCore.Tests.Architecture.$($_.BaseName)" }
 
+$lintTests = Get-ChildItem -Path (Join-Path $PSScriptRoot 'js/lint') -Filter '*.test.js' |
+    Where-Object { Select-String -Path $_.FullName -Pattern 'dropsThatFail\(|exceptionsNotNeeded\(' -Quiet } |
+    ForEach-Object { "tests/js/lint/$($_.Name)" }
+
 $previous = $env:LOWER_RATCHETS, $env:UPDATE_INLINE_SCRIPT_BASELINE
 $failed = $false
 
@@ -73,7 +77,7 @@ try {
     dotnet @arguments
     $failed = $LASTEXITCODE -ne 0
 
-    npx vitest run tests/js/lint/inline-scripts-ratchet.test.js
+    npx vitest run @lintTests
     $failed = $failed -or $LASTEXITCODE -ne 0
 }
 finally {

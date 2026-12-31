@@ -192,20 +192,67 @@ public sealed partial class RatchetTests
     public void EveryAllowlistARatchetNames_IsFoundByTheCommand()
     {
         // Arrange
-        var named = Directory.EnumerateFiles(RatchetAllowlist.Folder, "*.cs")
-            .SelectMany(path => AllowlistName().Matches(File.ReadAllText(path)))
-            .Select(match => (Class: match.Groups["class"].Value, Field: match.Groups["field"].Value))
-            .Distinct()
-            .ToList();
+        var named = NamedAllowlists();
 
         // Assert
-        Assert.True(named.Count >= 18, $"Only {named.Count} allowlists were found; the scan no longer matches how the ratchets name them.");
+        Assert.True(named.Count >= 20, $"Only {named.Count} allowlists were found; the scan no longer matches how the ratchets name them.");
 
         foreach (var (className, field) in named)
         {
             Assert.Contains($" {field} = new", File.ReadAllText(RatchetAllowlist.FindFile($"{className}.{field}")), StringComparison.Ordinal);
         }
     }
+
+    /// <summary>
+    /// A ratchet that compares its own numbers fails on a drop whatever the switch says, and the command never lowers
+    /// them. So every number recorded beside the ratchets is in a dictionary that one of them reports through
+    /// <see cref="Ratchet"/>.
+    /// </summary>
+    [Fact]
+    public void EveryRecordedNumber_IsReportedThroughTheSwitch()
+    {
+        // Arrange
+        var named = NamedAllowlists().ToHashSet();
+
+        // Act
+        var recorded = Directory.EnumerateFiles(RatchetAllowlist.Folder, "*.cs")
+            .SelectMany(path => RecordedNumbers(File.ReadAllText(path)).Select(field => (Class: Path.GetFileName(path).Split('.')[0], Field: field)))
+            .ToList();
+
+        // Assert
+        Assert.True(recorded.Count >= 20, $"Only {recorded.Count} recorded numbers were found; the scan no longer matches how the ratchets keep them.");
+        Assert.True(recorded.TrueForAll(named.Contains), Ratchet.BuildMessage(
+            "These numbers are not reported through the switch. Keep them in a dictionary named _known... and call Ratchet.AssertNothingStale with its name after the assert on growth:",
+            recorded.Where(number => !named.Contains(number)).Select(number => $"{number.Class}.{number.Field}")));
+    }
+
+    [Theory]
+    [InlineData("private const int KnownEveryMinuteTasks = 57;", "KnownEveryMinuteTasks")]
+    [InlineData("private static readonly int _recordedTasks = 57;", "_recordedTasks")]
+    [InlineData("private static readonly Dictionary<string, int> _pureDates = new(StringComparer.Ordinal)", "_pureDates")]
+    [InlineData("private static readonly Dictionary<string, Dictionary<string, int>> _knownCopies = new(StringComparer.Ordinal)", "_knownCopies")]
+    [InlineData("private static readonly FrozenDictionary<string, int> _views = Read();", "_views")]
+    [InlineData("private const int MaximumLines = 800;", null)]
+    [InlineData("var counts = new Dictionary<string, int>(StringComparer.Ordinal);", null)]
+    [InlineData("// private const int KnownTasks = 57;", null)]
+    public void RecordedNumbers_FindsANumberHoweverItIsKept(string source, string field)
+    {
+        // Act and assert
+        Assert.Equal(field is null ? [] : [field], RecordedNumbers(source));
+    }
+
+    private static List<(string Class, string Field)> NamedAllowlists()
+        => [.. Directory.EnumerateFiles(RatchetAllowlist.Folder, "*.cs")
+            .SelectMany(path => AllowlistName().Matches(File.ReadAllText(path)))
+            .Select(match => (match.Groups["class"].Value, match.Groups["field"].Value))
+            .Distinct()];
+
+    private static IEnumerable<string> RecordedNumbers(string source)
+        => RecordedNumber().Matches(CSharpSourceMask.CommentsAndLiterals(source)).Select(match => match.Groups["field"].Value);
+
+    // A dictionary of numbers, or one number whose name says it was recorded: a limit such as MaximumLines isn't.
+    [GeneratedRegex(@"\bstatic\s+readonly\s+\w*Dictionary<string,\s*(?:\w*Dictionary<string,\s*)?int>+\s+(?<field>\w+)\s*=|\b(?:const|static\s+readonly)\s+int\s+(?<field>_?(?i:known|existing|recorded|allowed|baseline)\w*)\s*=")]
+    private static partial Regex RecordedNumber();
 
     [GeneratedRegex(@"^\s*""whenAnOffenderShrinks""\s*:\s*""(?:Fail|Warn|FailOnMain)""\s*$")]
     private static partial Regex SwitchLine();

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dropsFail, whenAnOffenderShrinks } from './ratchet-policy.js';
+import { dropsThatFail } from './ratchet-policy.js';
 
 // Script written inline in a Razor view cannot be linted, tested, cached or covered by a strict Content Security
 // Policy, and it is where localized text gets pasted into JavaScript string literals: '@T["..."]' is HTML-encoded, so
@@ -199,12 +199,6 @@ describe('inline scripts in views', () => {
             ...stale(baseline.localizedStrings, actual.localizedStrings, 'quoted localized strings'),
         ];
 
-        if (offenders.length > 0 && !dropsFail(whenAnOffenderShrinks(), process.env.GITHUB_REF)) {
-            console.warn(`Run ./tests/lower-ratchets.ps1 to keep these gains:\n${offenders.join('\n')}`);
-
-            return;
-        }
-
-        expect(offenders, 'Run ./tests/lower-ratchets.ps1').toEqual([]);
+        expect(dropsThatFail(offenders), 'Run ./tests/lower-ratchets.ps1').toEqual([]);
     });
 });
