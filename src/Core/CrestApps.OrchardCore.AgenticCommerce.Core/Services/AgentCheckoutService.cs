@@ -249,7 +249,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
             // The bank asked the buyer to approve the payment and the agent ran 3-D Secure: this request finishes that
             // payment with the result, and changes nothing else.
-            if (checkout.Authentication is not null)
+            if (checkout.Authentication is not null && !await IsReplacedAsync(checkout, cancellationToken))
             {
                 return await ContinueAuthenticationAsync(checkout, context, payment, cancellationToken);
             }
@@ -280,14 +280,14 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 checkout.BillingAddress = payment.BillingAddress;
             }
 
-            var view = await SyncAsync(checkout, context, cancellationToken);
+            var (view, canPay) = await SyncToPayAsync(checkout, context, cancellationToken);
 
             if (checkout.IsTerminal)
             {
                 return PaidMeanwhile();
             }
 
-            if (view.Status != AgentCheckoutStatus.ReadyForComplete)
+            if (!canPay)
             {
                 return new AgentCheckoutResult { Checkout = checkout, View = view };
             }
@@ -306,7 +306,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return new AgentCheckoutResult
             {
                 Checkout = checkout,
-                View = await SyncAsync(checkout, context, CancellationToken.None),
+                View = await SyncAsync(checkout, context, cancellationToken),
             };
         }, cancellationToken);
 
@@ -387,7 +387,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         return new AgentCheckoutResult
         {
             Checkout = checkout,
-            View = await SyncAsync(checkout, context, CancellationToken.None),
+            View = await SyncAsync(checkout, context, cancellationToken),
         };
     }
 
@@ -533,11 +533,11 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
             if (result.Checkout is not null)
             {
-                await _store.UpdateAsync(await GetTrackedAsync(result.Checkout, CancellationToken.None), CancellationToken.None);
+                await _store.UpdateAsync(await GetTrackedAsync(result.Checkout, cancellationToken), cancellationToken);
 
                 // Committed before the lock is released, so the next request for this checkout reads what this one
                 // did (a completed checkout, a payment in progress) and never pays again from a stale copy.
-                await _session.SaveChangesAsync(CancellationToken.None);
+                await _session.SaveChangesAsync(cancellationToken);
             }
 
             return result;
@@ -784,7 +784,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
             if (outcome.InvoiceChanged)
             {
-                checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.PriceChanged, null, S["The total changed. Review the checkout and complete it again."], AgentMessageSeverity.RequiresBuyerReview);
+                checkout.PaymentMessage = GetTotalChangedMessage();
 
                 return outcome.RequiresNewCheckout;
             }

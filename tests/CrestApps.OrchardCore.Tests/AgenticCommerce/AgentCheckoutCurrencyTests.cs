@@ -45,13 +45,12 @@ public sealed class AgentCheckoutCurrencyTests
             .ReturnsAsync(new CheckoutCompletionResult { Status = closed });
 
         var authentication = new AgentPendingAuthentication { ProviderKey = "test" };
-        var checkout = new AgentCheckout { ItemId = "checkout-1", CheckoutSessionId = "session-1", OrderId = "order-1", AppliedLines = "lines", Authentication = authentication };
+        var checkout = new AgentCheckout { ItemId = "checkout-1", CheckoutSessionId = "session-1", OrderId = "order-1", Authentication = authentication };
 
         // Act
         await CreateService(engine.Object).PayInItsCurrencyAsync(checkout, new AgentCheckoutContext(), new AgentCheckoutView(), new AgentPayment { HandlerId = "test" }, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(expected ? null : "lines", checkout.AppliedLines);
         Assert.Equal(expected ? null : authentication, checkout.Authentication);
         Assert.Equal(expected ? AgentMessageCodes.PriceChanged : AgentMessageCodes.PaymentFailed, checkout.PaymentMessage.Code);
         Assert.Equal(expected ? "The total changed. Review the checkout and complete it again." : Refusal, checkout.PaymentMessage.Content);
@@ -74,7 +73,7 @@ public sealed class AgentCheckoutCurrencyTests
         var clock = Mock.Of<IClock>(value => value.UtcNow == new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc));
 
         return new AgentCheckoutService(
-            store: null,
+            Mock.Of<IAgentCheckoutStore>(),
             sessions: null,
             engine,
             carts: null,

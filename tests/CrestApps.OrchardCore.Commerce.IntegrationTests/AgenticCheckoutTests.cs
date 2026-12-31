@@ -322,15 +322,21 @@ public sealed partial class AgenticCheckoutTests
     }
 
     /// <summary>
-    /// The agent stops waiting while its items are priced again. The store finishes the request, so the agent's retry gets the same
-    /// answer: the total changed, and nothing is paid until the agent has seen the new one.
+    /// The agent stops waiting while its items are priced again. However it asks again, it's told first that the total changed, and
+    /// pays once it has seen the new one.
     /// </summary>
-    [Fact]
-    public async Task AnAgentThatStoppedWaiting_IsToldThatTheTotalChanged_WhenItAsksAgain()
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public async Task AnAgentThatStoppedWaiting_IsToldThatTheTotalChanged_WhenItAsksAgain(bool overUcp, bool withTheSameKey)
     {
         // Arrange
-        using var agent = await CreatePlatformAsync();
-        var id = await CreateReadyCheckoutAsync(agent);
+        using var agent = await CreatePlatformAsync(overUcp ? AgenticCommerceConstants.Protocols.Ucp : AgenticCommerceConstants.Protocols.Acp);
+        var id = overUcp ? await CreateReadyUcpCheckoutAsync(agent) : await CreateReadyCheckoutAsync(agent);
+        var path = (overUcp ? "checkout-sessions/" : "checkout_sessions/") + id + "/complete";
+        var payment = overUcp ? UcpPayment("tok_test_success") : Payment("tok_test_success");
         await RemoveCurrencyAsync(id);
 
         var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -351,16 +357,19 @@ public sealed partial class AgenticCheckoutTests
         };
 
         var key = Guid.NewGuid().ToString();
-        await Assert.ThrowsAsync<HttpRequestException>(() => agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"), key));
+        await Assert.ThrowsAsync<HttpRequestException>(() => agent.SendAsync(path, payment, key));
         await ended.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
 
         // Act
-        var again = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"), key);
+        var again = await agent.SendAsync(path, payment, withTheSameKey ? key : null);
+        var paid = await agent.SendAsync(path, payment);
 
         // Assert
+        Assert.Null(_fixture.CanceledCheckouts.Once);
         Assert.NotEqual("completed", again.Json?["status"]?.GetValue<string>());
         Assert.Contains("The total changed", again.ToString(), StringComparison.Ordinal);
-        Assert.Null(_fixture.CanceledCheckouts.Once);
+        Assert.Equal("completed", paid.Json["status"].GetValue<string>());
+        await AssertPaidOnceAsync(id);
     }
 
     /// <summary>
