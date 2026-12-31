@@ -45,4 +45,70 @@ public static class AttemptLimiterShopperExtensions
             ? Task.FromResult(AttemptLimitResult.Unlimited)
             : limiter.AcquireAsync(policyName, shopperKey, cancellationToken);
     }
+
+    /// <summary>
+    /// Counts one attempt of the shopper who sent the request, as
+    /// <see cref="AcquireForShopperAsync(IAttemptLimiter, string, HttpContext, bool, CancellationToken)"/> does, and, when
+    /// their network can be one that every visitor shares, one attempt of that network under a second policy. That is a
+    /// loopback or private address (<see cref="ClientNetworkKey.IsUnappliedPrivateProxy(HttpContext)"/>), or none at all, as
+    /// from a proxy that connects over a Unix socket. Use it for what must never go without a limit, such as a form that
+    /// anyone can send and that takes a time or sends an e-mail: the first policy leaves out the guests there, who can't be
+    /// told apart. The second policy counts all of them together, so its limit is much higher than one shopper's.
+    /// </summary>
+    /// <param name="limiter">The limiter.</param>
+    /// <param name="policyName">The policy of one shopper.</param>
+    /// <param name="sharedNetworkPolicyName">The policy of a network that every visitor may share.</param>
+    /// <param name="httpContext">The request.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public static async Task<AttemptLimitResult> AcquireForShopperAndSharedNetworkAsync(
+        this IAttemptLimiter limiter,
+        string policyName,
+        string sharedNetworkPolicyName,
+        HttpContext httpContext,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(limiter);
+
+        if (!IsSharedNetwork(httpContext))
+        {
+            return await limiter.AcquireForShopperAsync(policyName, httpContext, cancellationToken: cancellationToken);
+        }
+
+        var networkKey = ClientNetworkKey.NetworkOnly(httpContext);
+
+        // Nothing tells the guests there apart.
+        if (httpContext?.User?.Identity?.IsAuthenticated != true)
+        {
+            return await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken);
+        }
+
+        var shopperKey = ClientNetworkKey.From(httpContext);
+
+        // A shopper who used up their own limit is refused before the network is counted. Asking and counting are two steps,
+        // so attempts sent at the same moment can each be counted for the network; none over the shopper's limit goes ahead.
+        if (await limiter.PeekAsync(policyName, shopperKey, cancellationToken) is { Allowed: false } usedUp)
+        {
+            // Asking records no refusal. Acquiring at the limit records it, in the metric and the log, and counts nothing.
+            // Should the shopper's window have ended meanwhile, it counts this attempt for them, and the network is left.
+            return (await limiter.AcquireAsync(policyName, shopperKey, cancellationToken)).Allowed
+                ? await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken)
+                : usedUp;
+        }
+
+        // The network is counted before the shopper: an attempt it refuses because of the others takes nothing from the
+        // shopper's own limit, whose window would go on after the network's ended.
+        var network = await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken);
+
+        return network.Allowed
+            ? await limiter.AcquireAsync(policyName, shopperKey, cancellationToken)
+            : network;
+    }
+
+    /// <summary>
+    /// Whether every visitor may share the request's network: a loopback or private address, or none at all, as from a proxy
+    /// that connects over a Unix socket.
+    /// </summary>
+    /// <param name="httpContext">The request.</param>
+    internal static bool IsSharedNetwork(HttpContext httpContext)
+        => httpContext?.Connection.RemoteIpAddress is null || ClientNetworkKey.IsUnappliedPrivateProxy(httpContext);
 }

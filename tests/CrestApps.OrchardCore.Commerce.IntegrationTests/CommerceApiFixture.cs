@@ -1,9 +1,14 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
@@ -29,6 +34,7 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         "CrestApps.OrchardCore.Commerce.StoreProfile",
         "CrestApps.OrchardCore.AgenticCommerce",
         "CrestApps.OrchardCore.AgenticCommerce.Acp",
+        "CrestApps.OrchardCore.AgenticCommerce.Ucp",
     ];
 
     private OrchardTestHost _host;
@@ -36,6 +42,21 @@ public sealed class CommerceApiFixture : IAsyncLifetime
     public IShellHost ShellHost => _host.ShellHost;
 
     public Uri BaseAddress => _host.BaseAddress;
+
+    /// <summary>
+    /// Gets the lock the site takes.
+    /// </summary>
+    public RefusableLock Locks { get; } = new();
+
+    /// <summary>
+    /// Gets what happens while a checkout is canceled.
+    /// </summary>
+    public CanceledCheckoutHook CanceledCheckouts { get; } = new();
+
+    /// <summary>
+    /// Gets what can keep an order from being canceled.
+    /// </summary>
+    public CanceledOrderHook CanceledOrders { get; } = new();
 
     /// <summary>
     /// Gets the password of the tenant's administrator.
@@ -48,6 +69,12 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         {
             ApplicationAssembly = typeof(CommerceApiFixture).Assembly,
             Name = "commerce",
+            ConfigureOrchard = builder => builder
+                .ConfigureServices(services => services.AddSingleton<ICheckoutHandler>(CanceledCheckouts), order: int.MinValue)
+                .ConfigureServices(services => services
+                    .AddSingleton<IDistributedLock>(Locks)
+                    .AddSingleton<IOrderEventHandler>(CanceledOrders), order: int.MaxValue)
+                .ConfigureServices(services => services.AddScoped<ICheckoutHandler, BrokenCheckouts>()),
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);
@@ -65,6 +92,12 @@ public sealed class CommerceApiFixture : IAsyncLifetime
 
     public Task InTenantAsync(Func<IServiceProvider, Task> operation)
         => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
+
+    /// <summary>
+    /// Lists the payment issues of a checkout: its money that somebody has to look at.
+    /// </summary>
+    public Task<List<PaymentIssue>> ListIssuesAsync(string checkoutId)
+        => InTenantAsync(async services => (await services.GetRequiredService<IPaymentIssueStore>().GetAllAsync(TestContext.Current.CancellationToken)).Where(issue => issue.ReferenceId == checkoutId).ToList());
 
     /// <summary>
     /// Creates a client of the commerce API: a guest until it's given a bearer token. It keeps the guest tokens the API

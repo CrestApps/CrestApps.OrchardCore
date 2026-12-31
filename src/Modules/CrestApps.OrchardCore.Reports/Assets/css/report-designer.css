@@ -39,6 +39,12 @@
     padding: .375rem .85rem;
 }
 
+/* The smallest buttons, such as the ones of a field, keep a size a finger can tap. */
+.report-designer .btn {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+}
+
 .report-designer .rd-header-tools {
     display: flex;
     flex-wrap: wrap;
@@ -301,6 +307,7 @@
     opacity: .35;
 }
 
+.report-designer-field.is-undescribed .report-designer-field-action,
 .report-designer-field:hover .report-designer-field-action,
 .report-designer-field:focus-within .report-designer-field-action {
     opacity: 1;
@@ -697,6 +704,15 @@
         justify-content: flex-start;
     }
 
+    /* A row of tabs wider than a phone made the whole page wider, so the windows over it no longer matched the screen
+       and their buttons could not be tapped. The tabs get smaller, and scroll on their own when they still don't fit. */
+    .report-designer .rd-header .nav-tabs {
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
     .report-designer .rd-workspace {
         flex-direction: column;
     }
@@ -716,6 +732,16 @@
 
     .report-designer-shelf {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .report-designer .rd-header .nav-link {
+        padding-inline: .5rem;
+    }
+
+    .report-designer .rd-header .nav-link .fa-solid {
+        display: none;
     }
 }
 

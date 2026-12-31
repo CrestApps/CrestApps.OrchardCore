@@ -47,6 +47,9 @@ snapshot rather than re-rating with today's rules.
 - **Canada Income Tax** — the CRA's T4127 federal and provincial formulas and Revenu Québec's TP-1015.F, with
   CPP, CPP2, EI, QPP, QPP2, QPIP and the Quebec health services fund, and the 2026 and 2027 rules as recipes.
 
+Sales Tax, Income Tax and Tax Forms depend on [`CrestApps.OrchardCore.Resources`](../CrestApps.OrchardCore.Resources/README.md)
+for the script of their lists; Tax Returns gets it through them.
+
 ## Assemblies
 
 | Assembly | Purpose |

@@ -227,6 +227,13 @@ public sealed class ResumableSteps
                     continue;
                 }
 
+                // A run that changed nothing, such as one that found another process at the same work, must not undo what
+                // that process saved meanwhile.
+                if (!done.Contains(name) && IsUnchanged(context, pending[name]))
+                {
+                    continue;
+                }
+
                 // Data asked for while the step ran is kept for the next run, even when the step said it was done.
                 foreach (var key in kept.Data.Keys.Where(key => !seen[name].Contains(key)))
                 {
@@ -249,6 +256,11 @@ public sealed class ResumableSteps
 
         return ran;
     }
+
+    private static bool IsUnchanged(ResumableStepContext context, ResumableStepContext start)
+        => string.Equals(context.Cursor, start.Cursor, StringComparison.Ordinal) &&
+            context.Data.Count == start.Data.Count &&
+            context.Data.All(entry => start.Data.TryGetValue(entry.Key, out var value) && string.Equals(entry.Value, value, StringComparison.Ordinal));
 }
 
 /// <summary>

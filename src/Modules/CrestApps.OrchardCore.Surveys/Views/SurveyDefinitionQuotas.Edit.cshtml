@@ -6,7 +6,7 @@
     var rules = Html.NameFor(m => m.QuotaRules).ToString();
 }
 
-<div data-rule-sources="@Model.Sources" data-repeater data-repeater-prefix="@prefix" data-repeater-also="@rules">
+<div data-rule-sources="@Model.Sources" data-repeater data-part-label="@T["Quota {0}"].Value" data-repeater-prefix="@prefix" data-repeater-also="@rules">
     <p class="hint">@T["A quota counts the completed responses that match its rule. Once it reaches its limit, new matching respondents are screened out with its ending, or the survey closes."]</p>
     <div data-repeater-items>
         @for (var i = 0; i < Model.Quotas.Count; i++)

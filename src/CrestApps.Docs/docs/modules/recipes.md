@@ -64,6 +64,7 @@ Behavior:
 - the step loads that profile template first and uses it to generate the starting `AIProfile`
 - any fields you include in the recipe object then override the generated profile values
 - any fields you do **not** include keep the values copied from the selected profile template
+- the tools and agents of the template that this site doesn't have, because their feature is off, are left out, as on the page; the log names them. The ones the recipe names itself, in `Properties`, and the ones an existing profile already has, stay. Turn the features on in an earlier step
 - if `TemplateId` points to a missing template, or to a template whose source is not **Profile**, the step adds a recipe error for that item and skips creating the profile
 
 This means the step behaves like: **create profile from profile template, then apply explicit recipe overrides**.

@@ -1,7 +1,8 @@
 # Payroll
 
 The `CrestApps.OrchardCore.Payroll` module. Its first feature, **Pay Setup** (`CrestApps.OrchardCore.Payroll.PaySetup`),
-owns pay schedules and pay codes; Workforce's time clock depends on it and Payroll builds on it.
+owns pay schedules and pay codes; Workforce's time clock depends on it and Payroll builds on it. It depends on
+[`CrestApps.OrchardCore.Resources`](../CrestApps.OrchardCore.Resources/README.md) for the script of its lists.
 
 ## Pay Setup
 

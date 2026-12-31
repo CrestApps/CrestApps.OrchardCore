@@ -66,6 +66,32 @@ public sealed class AccessibilityCheckerTests
     }
 
     [Fact]
+    public async Task AnOpenDialog_StaysOpen_WhileTheFocusOfItsControlsIsChecked()
+    {
+        // Arrange: a click beside the dialog closes it, as Bootstrap's do, and the dialog's button hides its focus.
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync("""
+            <!DOCTYPE html>
+            <html lang="en"><head><title>Dialog</title></head><body style="margin: 0; height: 400px">
+            <h1>Dialog</h1>
+            <div class="modal show" role="dialog" aria-label="Pick one" style="margin: 100px; padding: 10px">
+              <button type="button" style="width: 60px; height: 30px; outline: none">Start</button>
+            </div>
+            <script>
+              document.addEventListener('click', event => event.target.closest('.modal') ?? document.querySelector('.modal').remove());
+            </script>
+            </body></html>
+            """);
+
+        // Act
+        var findings = await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 1);
+
+        // Assert
+        Assert.Equal(["focus-visible: button \"Start\": no outline or shadow when focused"], findings);
+        Assert.Equal(1, await page.Page.Locator(".modal.show").CountAsync());
+    }
+
+    [Fact]
     public async Task TheCloseButtonOfOrchardCoresNotification_IsUpstream_AndASmallOneOfOursIsNot()
     {
         // Arrange: the notification of an Orchard Core theme, and a toast and an alert as this repository makes them.

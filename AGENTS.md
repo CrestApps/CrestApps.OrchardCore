@@ -346,6 +346,7 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 - Views use Bootstrap's classes and variables (`btn-primary`, `text-body-secondary`, `var(--bs-border-color)`), never fixed colors, so they follow the site's color scheme and both color modes and still work in other Bootstrap themes. Check a page in light and in dark mode.
 - A module never depends on the theme. The site's logo and name come from `IThemeBrandingService`, and the schemes from `IThemeSchemeService` (`CrestApps.OrchardCore.Theming.Abstractions`); don't add another logo or color setting for the site's header.
 - See `src/CrestApps.Docs/docs/modules/theming.md`.
+- A field with a submit button of its own inside a bigger form (a promotion code in the checkout) takes Enter for that button: `data-enter-box` on the element around both, and the `crestapps-browser` script. Otherwise Enter presses the form's first submit button, which pays. `tests/js/lint/enter-boxes-load-their-script.test.js` guards the pair.
 
 #### Quality Enforcement
 
@@ -961,6 +962,8 @@ services.AddScoped<IEventHandler, MyEventHandler>();
 ```csharp
 services.AddDataMigration<MyMigrations>();
 ```
+
+A migration never creates or publishes content items. The migrations of all features enabled together share one transaction, and the content handlers of a feature whose tables don't exist yet fail in it: Orchard Core only logs that, and the tables of every feature are rolled back. Ask for an `IResumableStep` instead (`AddResumableStep<T>()`, `ResumableSteps.RequestAsync(name)`), and check in it that the items were really saved. When people expect the content at once, also run the step from a deferred task, as `CountrySeedMigrations` does; the pending step is what runs it again after a failure.
 
 ### Navigation
 ```csharp

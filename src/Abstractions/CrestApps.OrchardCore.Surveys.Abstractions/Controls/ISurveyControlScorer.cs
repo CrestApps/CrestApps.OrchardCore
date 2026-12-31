@@ -56,4 +56,13 @@ public interface ISurveyControlScorer
     /// definition and the public results do not give the designed order away.
     /// </summary>
     bool AnswerKeyIsOrder => false;
+
+    /// <summary>
+    /// Gets whether the settings of a question hold its right answers, as the text of a fill-in-the-blanks question does.
+    /// The answers of a question without a key, here or in <see cref="SurveyQuestion.Scoring"/>, are marked right or wrong
+    /// only when its survey is scored.
+    /// </summary>
+    /// <param name="question">The question.</param>
+    /// <returns><see langword="true"/> when the settings name a right answer.</returns>
+    bool HasKeyInSettings(SurveyQuestion question) => false;
 }
