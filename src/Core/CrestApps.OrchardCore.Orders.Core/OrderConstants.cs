@@ -87,6 +87,12 @@ public static class OrderConstants
     public const string OversoldNotificationType = "OrderOversold";
 
     /// <summary>
+    /// The resumable upgrade step that indexes the unpaid orders again, with when each committed part of its account's
+    /// budget.
+    /// </summary>
+    public const string UnpaidOrderBudgetsStepName = "Orders.UnpaidOrderBudgets";
+
+    /// <summary>
     /// The rate-limit group of Find my order, which anyone can post to.
     /// </summary>
     public const string FindRateLimitGroup = "find-order";

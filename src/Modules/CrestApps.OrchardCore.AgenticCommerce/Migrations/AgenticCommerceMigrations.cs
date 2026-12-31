@@ -1,19 +1,21 @@
 using CrestApps.OrchardCore.AgenticCommerce.Core;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Indexes;
-using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
-using CrestApps.OrchardCore.YesSql.Core.Migrations;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.Data.Migration;
-using OrchardCore.Environment.Shell.Scope;
-using YesSql;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Migrations;
 
 internal sealed class AgenticCommerceMigrations : DataMigration
 {
+    private readonly ResumableSteps _steps;
+
+    public AgenticCommerceMigrations(ResumableSteps steps)
+    {
+        _steps = steps;
+    }
+
     public async Task<int> CreateAsync()
     {
         await SchemaBuilder.CreateMapIndexTableAsync<AgentPlatformIndex>(table => table
@@ -69,37 +71,35 @@ internal sealed class AgenticCommerceMigrations : DataMigration
 
         await AddProfileHostAndOriginAsync();
 
-        return 2;
+        return 3;
     }
 
     /// <summary>
     /// Adds the normalized host of a platform's profile to the platform index, so a profile saved with capitals or in
     /// Unicode is found by its host, and the key of an unregistered platform's origin to the checkout index, so the share
-    /// of one origin is counted by 16 bytes of its hash rather than the 3 at the start of the platform id. The records
-    /// saved before this step are indexed again once the tenant has started, outside activation, a page at a time.
+    /// of one origin is counted by 16 bytes of its hash rather than the 3 at the start of the platform id. The next version
+    /// has the records saved before this one indexed again.
     /// </summary>
     /// <returns>The migration version number.</returns>
     public async Task<int> UpdateFrom1Async()
     {
         await AddProfileHostAndOriginAsync();
 
-        ShellScope.AddDeferredTask(scope => ReindexAsync(
-            scope.ServiceProvider.GetRequiredService<ISession>(),
-            scope.ServiceProvider.GetRequiredService<ILogger<AgenticCommerceMigrations>>()));
-
         return 2;
     }
 
     /// <summary>
-    /// Maps the platforms and the checkouts again, a page at a time, so the columns of version 2 are filled in. A record
-    /// that can't be mapped again is logged and skipped, and keeps its old index row until it is next saved.
+    /// Asks for the steps that index the platforms and the checkouts saved before version 2 again, so its columns are
+    /// filled in. Version 2 did that in a deferred task, which a restart or a failure lost for good, so every site asks:
+    /// one whose records are filled in already has none to save.
     /// </summary>
-    /// <param name="session">The session.</param>
-    /// <param name="logger">The logger the skipped records are logged to.</param>
-    internal static async Task ReindexAsync(ISession session, ILogger logger)
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom2Async()
     {
-        await CatalogIndexBackfill.ReindexAsync<AgentPlatform, AgentPlatformIndex>(session, AgenticCommerceStorage.CollectionName, logger: logger);
-        await CatalogIndexBackfill.ReindexAsync<AgentCheckout, AgentCheckoutIndex>(session, AgenticCommerceStorage.CollectionName, logger: logger);
+        await _steps.RequestAtActivationAsync(AgentPlatformHostsStep.StepName);
+        await _steps.RequestAtActivationAsync(AgentCheckoutOriginsStep.StepName);
+
+        return 3;
     }
 
     private async Task AddProfileHostAndOriginAsync()

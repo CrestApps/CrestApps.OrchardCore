@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Migrations;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Tests.Utilities;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Entities;
 using OrchardCore.Modules;
@@ -100,7 +101,7 @@ public sealed class TenantOnboardingPrefixUpgradeTests : IAsyncLifetime
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    // Runs the upgrade step's work against the database and a site whose settings are stored the way Orchard stores them.
+    // Runs the step against the database and a site whose settings are stored the way Orchard stores them.
     private async Task<SubscriptionOnboardingSettings> UpgradeAsync(SubscriptionOnboardingSettings initial)
     {
         var site = new SiteSettings();
@@ -112,8 +113,7 @@ public sealed class TenantOnboardingPrefixUpgradeTests : IAsyncLifetime
 
         await using (var session = _store.CreateSession())
         {
-            await SubscriptionOnboardingUpgrade.KeepPrefixSitesOnStoreHostAsync(session, siteService.Object);
-            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await ResumableStepKit.RunToEndAsync(new OnboardingSettingsStep(session, siteService.Object, NullLogger<OnboardingSettingsStep>.Instance));
         }
 
         return site.As<SubscriptionOnboardingSettings>();

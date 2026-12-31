@@ -142,7 +142,7 @@ public sealed class B2BApprovalService
             AccountId = account.AccountId,
             Statuses = _unpaidStatuses,
             BudgetCommittedOnOrAfter = monthStart,
-        }, 0, 1000, cancellationToken);
+        }, 0, int.MaxValue, cancellationToken);
 
         var spent = 0m;
 

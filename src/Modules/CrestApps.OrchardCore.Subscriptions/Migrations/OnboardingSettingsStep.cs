@@ -1,0 +1,130 @@
+using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Indexes;
+using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.YesSql.Core.Migrations;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
+using Microsoft.Extensions.Logging;
+using OrchardCore.Entities;
+using OrchardCore.Settings;
+using YesSql;
+
+namespace CrestApps.OrchardCore.Subscriptions.Migrations;
+
+/// <summary>
+/// Turns on the onboarding settings that the sites a store completed before show it needs, now that they are off for new
+/// stores (<see cref="SubscriptionOnboardingUpgrade"/>): first, when asked for, what buyers could choose, then sites on a
+/// prefix of the store's own address, which depends on it.
+/// </summary>
+/// <remarks>
+/// It reads the sites a batch at a time and turns a setting on as soon as one shows it was used, once: the settings belong to
+/// the operator from then on. <see cref="OnboardingSettingsUpgrade"/> keeps which ones were turned on, or changed by an
+/// operator meanwhile, so neither a later batch nor a run that is repeated turns them on again.
+/// </remarks>
+internal sealed class OnboardingSettingsStep : IResumableStep
+{
+    /// <summary>
+    /// The step's name.
+    /// </summary>
+    public const string StepName = "Subscriptions.OnboardingSettings";
+
+    /// <summary>
+    /// The data that has the step look at what buyers could choose first.
+    /// </summary>
+    public const string BuyerChoices = "BuyerChoices";
+
+    // The data that keeps, between runs, what the sites read so far were sold with.
+    private const string SoldKey = "Sold";
+
+    private readonly ISession _session;
+    private readonly ISiteService _siteService;
+    private readonly ILogger _logger;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="OnboardingSettingsStep"/> class.
+    /// </summary>
+    /// <param name="session">The YesSql session.</param>
+    /// <param name="siteService">The site service, which holds the onboarding settings.</param>
+    /// <param name="logger">The logger a site's record that can't be read is logged to.</param>
+    public OnboardingSettingsStep(ISession session, ISiteService siteService, ILogger<OnboardingSettingsStep> logger)
+    {
+        _session = session;
+        _siteService = siteService;
+        _logger = logger;
+    }
+
+    /// <inheritdoc/>
+    public string Name => StepName;
+
+    /// <summary>
+    /// Gets how many completed sites one run reads.
+    /// </summary>
+    internal int BatchSize { get; init; } = CatalogIndexBackfill.DefaultBatchSize;
+
+    /// <inheritdoc/>
+    public async Task<bool> RunAsync(ResumableStepContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var sold = context.Data.TryGetValue(SoldKey, out var kept) ? Enum.Parse<SoldSiteAddresses>(kept) : SoldSiteAddresses.None;
+
+        var readAll = await CatalogIndexBackfill.RunBatchAsync<TenantProvisioningJob, TenantProvisioningJobIndex>(
+            _session,
+            SubscriptionConstants.TenantProvisioningCollectionName,
+            context,
+            job =>
+            {
+                sold |= SubscriptionOnboardingUpgrade.GetSoldAddresses(job);
+
+                return false;
+            },
+            _logger,
+            index => index.Status == TenantProvisioningStatus.Succeeded,
+            BatchSize,
+            cancellationToken: cancellationToken);
+
+        await TurnOnAsync(sold, context.Data.ContainsKey(BuyerChoices));
+
+        if (readAll)
+        {
+            context.Data.Clear();
+        }
+        else
+        {
+            context.Data[SoldKey] = sold.ToString();
+        }
+
+        return readAll;
+    }
+
+    private async Task TurnOnAsync(SoldSiteAddresses sold, bool buyerChoices)
+    {
+        var site = await _siteService.LoadSiteSettingsAsync();
+        var settings = site.GetOrCreate<SubscriptionOnboardingSettings>();
+        var upgrade = site.GetOrCreate<OnboardingSettingsUpgrade>();
+        var allowed = SubscriptionOnboardingUpgrade.GetAllowedAddresses(settings);
+
+        sold &= ~upgrade.Decided;
+
+        // What buyers could choose comes first: whether custom domains are on decides about sites on the store's address.
+        if (buyerChoices)
+        {
+            SubscriptionOnboardingUpgrade.Apply(settings, sold);
+        }
+
+        SubscriptionOnboardingUpgrade.KeepPrefixSitesOnStoreHost(settings, sold);
+
+        var turnedOn = SubscriptionOnboardingUpgrade.GetAllowedAddresses(settings) & ~allowed;
+
+        if (turnedOn == SoldSiteAddresses.None)
+        {
+            return;
+        }
+
+        upgrade.Decided |= turnedOn;
+        site.Put(settings);
+        site.Put(upgrade);
+        await _siteService.UpdateSiteSettingsAsync(site);
+    }
+}

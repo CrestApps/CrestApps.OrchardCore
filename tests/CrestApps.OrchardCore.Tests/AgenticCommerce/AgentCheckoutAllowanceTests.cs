@@ -58,7 +58,7 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
 
         await using var session = _store.CreateSession();
         var transaction = await session.BeginTransactionAsync(cancellationToken);
-        await new AgenticCommerceMigrations { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
+        await new AgenticCommerceMigrations(steps: null) { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(cancellationToken);
     }
 

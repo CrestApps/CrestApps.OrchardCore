@@ -1,32 +1,28 @@
-using CrestApps.OrchardCore.Subscriptions.Core;
-using CrestApps.OrchardCore.Subscriptions.Core.Models;
-using CrestApps.OrchardCore.Subscriptions.Core.Services;
-using CrestApps.OrchardCore.Subscriptions.Models;
-using Microsoft.Extensions.DependencyInjection;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Data.Migration;
-using OrchardCore.Entities;
-using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Settings;
-using YesSql;
 
 namespace CrestApps.OrchardCore.Subscriptions.Migrations;
 
 /// <summary>
-/// Adds the content definition metadata for tenant onboarding subscriptions.
+/// Adds the content definition metadata for tenant onboarding subscriptions, and keeps the onboarding settings of a store
+/// that already sold sites.
 /// </summary>
 internal sealed class TenantOnboardingMigrations : DataMigration
 {
     private readonly IContentDefinitionManager _contentDefinitionManager;
+    private readonly ResumableSteps _steps;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantOnboardingMigrations"/> class.
     /// </summary>
     /// <param name="contentDefinitionManager">The content definition manager used to update content part definitions.</param>
-    public TenantOnboardingMigrations(IContentDefinitionManager contentDefinitionManager)
+    /// <param name="steps">The resumable upgrade steps.</param>
+    public TenantOnboardingMigrations(IContentDefinitionManager contentDefinitionManager, ResumableSteps steps)
     {
         _contentDefinitionManager = contentDefinitionManager;
+        _steps = steps;
     }
 
     /// <summary>
@@ -50,27 +46,9 @@ internal sealed class TenantOnboardingMigrations : DataMigration
     /// them now that both default to off.
     /// </summary>
     /// <returns>The migration version.</returns>
-    public static int UpdateFrom1()
+    public async Task<int> UpdateFrom1Async()
     {
-        ShellScope.AddDeferredTask(async scope =>
-        {
-            var session = scope.ServiceProvider.GetRequiredService<ISession>();
-            var siteService = scope.ServiceProvider.GetRequiredService<ISiteService>();
-
-            var site = await siteService.LoadSiteSettingsAsync();
-            var settings = site.GetOrCreate<SubscriptionOnboardingSettings>();
-
-            // One row per site ever sold through this store, read once at upgrade.
-            var jobs = await session
-                .Query<TenantProvisioningJob>(collection: SubscriptionConstants.TenantProvisioningCollectionName)
-                .ListAsync();
-
-            if (SubscriptionOnboardingUpgrade.Apply(settings, jobs))
-            {
-                site.Put(settings);
-                await siteService.UpdateSiteSettingsAsync(site);
-            }
-        });
+        await _steps.RequestAtActivationAsync(OnboardingSettingsStep.StepName, new Dictionary<string, string> { [OnboardingSettingsStep.BuyerChoices] = bool.TrueString });
 
         return 2;
     }
@@ -80,11 +58,9 @@ internal sealed class TenantOnboardingMigrations : DataMigration
     /// don't (M10 of the final security review); any other store keeps the setting off and is told how to sell sites.
     /// </summary>
     /// <returns>The migration version.</returns>
-    public static int UpdateFrom2()
+    public async Task<int> UpdateFrom2Async()
     {
-        ShellScope.AddDeferredTask(scope => SubscriptionOnboardingUpgrade.KeepPrefixSitesOnStoreHostAsync(
-            scope.ServiceProvider.GetRequiredService<ISession>(),
-            scope.ServiceProvider.GetRequiredService<ISiteService>()));
+        await _steps.RequestAtActivationAsync(OnboardingSettingsStep.StepName);
 
         return 3;
     }

@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Subscriptions.Migrations;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -10,6 +12,7 @@ using OrchardCore.Data;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Entities;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -121,6 +124,8 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDri
             ? null
             : _databaseProviders.FirstOrDefault(candidate => string.Equals(candidate.Value, providerValue, StringComparison.OrdinalIgnoreCase));
 
+        var allowed = SubscriptionOnboardingUpgrade.GetAllowedAddresses(settings);
+
         // Where a sold site may answer. The admin prefix and the default tenant's hosts are reserved whatever is typed here.
         settings.AllowCustomPrefix = model.AllowCustomPrefix;
         settings.AllowCustomDomains = model.AllowCustomDomains;
@@ -167,6 +172,18 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDri
         settings.DatabaseProvider = provider?.Value;
         settings.Schema = string.IsNullOrWhiteSpace(model.Schema) ? null : model.Schema.Trim();
         (settings.ProtectedConnectionString, settings.ConnectionStringSecretName) = connectionString;
+
+        // The upgrade of a store turns some of these settings on. One an operator changed is decided, and is left as it is;
+        // saving the page for something else decides nothing.
+        var changed = allowed ^ SubscriptionOnboardingUpgrade.GetAllowedAddresses(settings);
+
+        if (changed != SoldSiteAddresses.None)
+        {
+            var upgrade = site.GetOrCreate<OnboardingSettingsUpgrade>();
+
+            upgrade.Decided |= changed;
+            site.Put(upgrade);
+        }
 
         return await EditAsync(site, settings, context);
     }
