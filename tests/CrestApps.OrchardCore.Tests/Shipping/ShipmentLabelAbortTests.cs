@@ -298,6 +298,45 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Someone marks the shipment shipped by hand, and the buyer is told its tracking, while the carrier sells its label. The
+    /// label is kept, but the shipment follows the parcel that left.
+    /// </summary>
+    [Fact]
+    public async Task Buy_WhenTheShipmentLeavesMeanwhile_KeepsTheLabelBesideTheTrackingItLeftWith()
+    {
+        // Arrange
+        using var aborted = new CancellationTokenSource();
+        var carrier = new AbortingCarrier(aborted);
+        var quoted = await QuoteAsync(carrier);
+
+        carrier.Selling = () => EditAsync(shipment =>
+        {
+            shipment.Status = ShipmentStatus.Shipped;
+            shipment.Carrier = "UPS";
+            shipment.TrackingNumber = "1Z999";
+            shipment.TrackingUrl = "https://track.example.com/1Z999";
+        });
+
+        // Act
+        await BuyAsync(carrier, quoted);
+
+        // Assert
+        await using var check = _store.CreateSession();
+        var shipment = Assert.Single(await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken));
+
+        Assert.Equal((ShipmentStatus.Shipped, "UPS", "1Z999", "https://track.example.com/1Z999"), (shipment.Status, shipment.Carrier, shipment.TrackingNumber, shipment.TrackingUrl));
+        Assert.Equal(("https://labels.example.com/1.pdf", 7.5m, "USD"), (shipment.LabelUrl, shipment.LabelCost, shipment.LabelCurrency));
+
+        var notice = Assert.Single(_notifier.Entries);
+        Assert.Equal(NotifyType.Warning, notice.Type);
+
+        using var text = new StringWriter();
+        notice.Message.WriteTo(text, HtmlEncoder.Default);
+        Assert.Contains("94001", text.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Mark shipped", text.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Staff mark a waiting shipment shipped while a tracking update for it is handled. The update saved the whole shipment
     /// as it had read it, which took it back to being packed; now it fails, and EasyPost sends it again.
     /// </summary>
@@ -329,13 +368,16 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     }
 
     // Someone else edits the shipment.
-    private async Task ChangeNoteAsync()
+    private Task ChangeNoteAsync()
+        => EditAsync(shipment => shipment.Note = "Fragile");
+
+    private async Task EditAsync(Action<Shipment> edit)
     {
         await using var session = _store.CreateSession();
         var store = new ShipmentStore(session);
         var shipment = await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
 
-        shipment.Note = "Fragile";
+        edit(shipment);
         await store.UpdateAsync(shipment, TestContext.Current.CancellationToken);
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }

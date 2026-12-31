@@ -4,7 +4,10 @@ using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Moq;
+using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Shipping;
 
@@ -38,9 +41,42 @@ public sealed class ShipmentApiShipTests
             new DefaultHttpContext { User = TestSecurity.User("pat") },
             TestSecurity.Granting(ShippingPermissions.FulfillOrders),
             shipments.Object,
-            service.Object);
+            service.Object,
+            Mock.Of<ISession>());
 
         // Assert
         Assert.Equal((expectedCarrier, expectedNumber, "Fragile"), (details.Carrier, details.TrackingNumber, details.Note));
+    }
+
+    /// <summary>
+    /// The change is saved before it is answered: someone else changing the shipment at the same moment is a conflict to send
+    /// again, not a shipment answered as shipped that wasn't saved.
+    /// </summary>
+    [Fact]
+    public async Task ShipAsync_WhenTheShipmentChangedAtTheSameMoment_AnswersAConflictToRetry()
+    {
+        // Arrange
+        var shipment = new Shipment { ItemId = "shipment-1", OrderId = "order-1", Number = 1 };
+        var shipments = new Mock<IShipmentStore>();
+        shipments.Setup(store => store.FindByIdAsync("shipment-1", It.IsAny<CancellationToken>())).ReturnsAsync(shipment);
+        var service = new Mock<IShipmentService>();
+        service.Setup(value => value.ShipAsync(shipment, It.IsAny<ShipmentDetails>(), It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Success(shipment));
+        var session = new Mock<ISession>();
+        session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new ConcurrencyException(new Document()));
+
+        // Act
+        var answer = await ShipmentApiEndpoints.ShipAsync(
+            "shipment-1",
+            new ApiShipRequest(),
+            new DefaultHttpContext { User = TestSecurity.User("pat") },
+            TestSecurity.Granting(ShippingPermissions.FulfillOrders),
+            shipments.Object,
+            service.Object,
+            session.Object);
+
+        // Assert
+        var problem = Assert.IsType<ProblemHttpResult>(answer.Result);
+        Assert.Equal(StatusCodes.Status409Conflict, problem.StatusCode);
+        Assert.Equal("concurrency", problem.ProblemDetails.Extensions["code"]);
     }
 }

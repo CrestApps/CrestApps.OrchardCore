@@ -199,6 +199,9 @@ public sealed class ShipmentLabelsAdminController : Controller
             case ShipmentLabelOutcome.NotShipped:
                 await _notifier.WarningAsync(H["Label bought: {0}, tracking number {1}, but the shipment couldn't be marked shipped. Print the label from the shipment, then choose 'Mark shipped'. Don't buy another label.", label.Carrier, label.TrackingNumber]);
                 break;
+            case ShipmentLabelOutcome.AlreadyLeft:
+                await _notifier.WarningAsync(H["Label bought: {0}, tracking number {1}, but the shipment had left meanwhile. It keeps the tracking it left with, and the label can be printed from it. If you don't need the label, ask the carrier account for a refund.", label.Carrier, label.TrackingNumber]);
+                break;
             default:
                 await _notifier.ErrorAsync(H["The label was bought, but it couldn't be saved on the shipment. Its tracking number is {0}: enter it on the shipment, and don't buy another label.", label.TrackingNumber]);
                 break;

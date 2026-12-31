@@ -180,6 +180,9 @@ public sealed class ShippingToolTests
         Assert.True(result.GetProperty("bought").GetBoolean());
         Assert.False(result.GetProperty("shipmentShipped").GetBoolean());
         Assert.Contains("could not be marked shipped", result.GetProperty("message").GetString(), StringComparison.Ordinal);
+
+        // The tool calls of a message share a session that may save nothing more, so the next step waits for the next message.
+        Assert.Contains("in your next message", result.GetProperty("message").GetString(), StringComparison.Ordinal);
     }
 
     /// <summary>

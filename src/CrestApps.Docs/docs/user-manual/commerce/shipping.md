@@ -199,6 +199,8 @@ A shipment gets one label. Clicking **Buy label and ship** twice, or two people 
 
 If the label is bought but the shipment can't be marked shipped, the page warns you. The label is on the shipment with its carrier and tracking number, and **Buy label** is gone: print the label, then click **Mark shipped**. **Remove** asks first on a shipment with a label, because the label was paid for and goes with it.
 
+If someone marks the shipment shipped while its label is being bought, the shipment keeps the carrier and tracking number it left with. The label is kept too, and the page tells you its number: print it if you use it, or ask your carrier account for a refund.
+
 When the carrier account doesn't answer, such as when it times out, the page says the label may have been bought. Look in your EasyPost account before you buy another; if the label is there, print it from EasyPost and mark the shipment shipped with its tracking number.
 
 ### Follow the parcels

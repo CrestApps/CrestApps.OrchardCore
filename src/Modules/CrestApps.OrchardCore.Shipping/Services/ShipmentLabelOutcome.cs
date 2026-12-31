@@ -19,4 +19,9 @@ public enum ShipmentLabelOutcome
     /// The label and its tracking are on the shipment, which is on its way.
     /// </summary>
     Shipped = 2,
+
+    /// <summary>
+    /// The shipment left while its label was being bought. The label is kept on it, and it keeps the tracking it left with.
+    /// </summary>
+    AlreadyLeft = 3,
 }

@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Notify;
+using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.Controllers;
 
@@ -21,6 +23,7 @@ public sealed class ShipmentsAdminController : Controller
     private readonly IShipmentService _shipmentService;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
+    private readonly ISession _session;
 
     internal readonly IHtmlLocalizer H;
 
@@ -30,6 +33,7 @@ public sealed class ShipmentsAdminController : Controller
         IShipmentService shipmentService,
         IAuthorizationService authorizationService,
         INotifier notifier,
+        ISession session,
         IHtmlLocalizer<ShipmentsAdminController> htmlLocalizer)
     {
         _orders = orders;
@@ -37,6 +41,7 @@ public sealed class ShipmentsAdminController : Controller
         _shipmentService = shipmentService;
         _authorizationService = authorizationService;
         _notifier = notifier;
+        _session = session;
         H = htmlLocalizer;
     }
 
@@ -63,7 +68,7 @@ public sealed class ShipmentsAdminController : Controller
             ship: model?.Ship == true,
             HttpContext.RequestAborted);
 
-        await NotifyAsync(result, result.Shipment?.Status == Models.ShipmentStatus.Shipped
+        await SaveAndNotifyAsync(result, result.Shipment?.Status == Models.ShipmentStatus.Shipped
             ? H["Shipment {0} is on its way.", result.Shipment?.Number]
             : H["Shipment {0} is ready to pack. Mark it shipped when it leaves.", result.Shipment?.Number]);
 
@@ -88,7 +93,7 @@ public sealed class ShipmentsAdminController : Controller
 
         var result = await _shipmentService.ShipAsync(shipment, new ShipmentDetails(model?.Carrier, model?.TrackingNumber, model?.TrackingUrl, shipment.Note), HttpContext.RequestAborted);
 
-        await NotifyAsync(result, H["Shipment {0} is on its way.", shipment.Number]);
+        await SaveAndNotifyAsync(result, H["Shipment {0} is on its way.", shipment.Number]);
 
         return BackToOrder(shipment.OrderId);
     }
@@ -124,7 +129,7 @@ public sealed class ShipmentsAdminController : Controller
 
         var result = await change(shipment, HttpContext.RequestAborted);
 
-        await NotifyAsync(result, success(shipment.Number));
+        await SaveAndNotifyAsync(result, success(shipment.Number));
 
         return BackToOrder(shipment.OrderId);
     }
@@ -132,11 +137,24 @@ public sealed class ShipmentsAdminController : Controller
     private async Task<Models.Shipment> FindAsync(string shipmentId)
         => string.IsNullOrEmpty(shipmentId) ? null : await _shipments.FindByIdAsync(shipmentId, HttpContext.RequestAborted);
 
-    private async Task NotifyAsync(ShipmentResult result, LocalizedHtmlString success)
+    // Saves what was done before it is said to be done. A request that was aborted doesn't stop it: the buyer may have been
+    // emailed already.
+    private async Task SaveAndNotifyAsync(ShipmentResult result, LocalizedHtmlString success)
     {
         switch (result.Error)
         {
             case ShipmentError.None:
+                try
+                {
+                    await _session.SaveChangesAsync(CancellationToken.None);
+                }
+                catch (ConcurrencyException)
+                {
+                    await _notifier.ErrorAsync(H["The shipment or its order changed at the same moment. Nothing was recorded; check the shipment and try again."]);
+
+                    return;
+                }
+
                 await _notifier.SuccessAsync(success);
                 break;
             case ShipmentError.OrderNotPaid:

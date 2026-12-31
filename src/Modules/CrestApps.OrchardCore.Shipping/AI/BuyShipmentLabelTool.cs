@@ -256,11 +256,15 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
             trackingUrl = label.TrackingUrl,
             labelUrl = label.LabelUrl,
             shipmentShipped = outcome == ShipmentLabelOutcome.Shipped,
+
+            // The tool calls of a chat message share one session, and one whose commit failed saves nothing more, so what has
+            // to be done now is left to the next message.
             message = outcome switch
             {
-                ShipmentLabelOutcome.NotSaved => $"The label was bought and paid for on the carrier account, but the shipment was not updated (it changed at the same moment, or saving failed). Its tracking number is {label.TrackingNumber}; enter it on the shipment with shipShipment. Do not buy another label.",
+                ShipmentLabelOutcome.NotSaved => $"The label was bought and paid for on the carrier account, but the shipment was not updated (it changed at the same moment, or saving failed). Its tracking number is {label.TrackingNumber}; read the shipment again with getOrderFulfillment and enter it with shipShipment in your next message. Do not buy another label.",
                 ShipmentLabelOutcome.Shipped => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}. The shipment is marked shipped; print the label from its link.",
-                _ => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment could not be marked shipped. The label is on the shipment: do not buy another. Mark the shipment shipped with shipShipment.",
+                ShipmentLabelOutcome.AlreadyLeft => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment had left meanwhile and keeps the tracking it left with. The label is on the shipment: do not buy another. A label that isn't needed is refunded on the carrier account.",
+                _ => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment could not be marked shipped. The label is on the shipment: do not buy another. Read it again with getOrderFulfillment and mark it shipped with shipShipment in your next message.",
             },
         }), Keep: true);
     }

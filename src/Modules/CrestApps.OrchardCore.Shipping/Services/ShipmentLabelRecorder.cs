@@ -59,10 +59,11 @@ public sealed class ShipmentLabelRecorder
         // meanwhile is kept.
         _session.Detach(shipment, ShippingConstants.CollectionName);
 
-        return await SaveAsync(shipment.ItemId, label) ? await ShipAsync(shipment.ItemId, label) : ShipmentLabelOutcome.NotSaved;
+        return await SaveAsync(shipment.ItemId, label) ?? await ShipAsync(shipment.ItemId, label);
     }
 
-    private async Task<bool> SaveAsync(string shipmentId, CarrierLabel label)
+    // Returns the outcome when the shipment can't be shipped after it, or null when it can.
+    private async Task<ShipmentLabelOutcome?> SaveAsync(string shipmentId, CarrierLabel label)
     {
         try
         {
@@ -70,22 +71,36 @@ public sealed class ShipmentLabelRecorder
             {
                 LogRemoved(shipmentId, label);
 
-                return false;
+                return ShipmentLabelOutcome.NotSaved;
             }
+
+            var waiting = shipment.Status == ShipmentStatus.Pending;
 
             shipment.LabelUrl = label.LabelUrl;
             shipment.LabelCost = label.Amount;
             shipment.LabelCurrency = label.Currency;
-            shipment.Carrier = label.Carrier;
-            shipment.TrackingNumber = label.TrackingNumber;
 
-            // Only a web link is shown to the buyer.
-            shipment.TrackingUrl = Uri.TryCreate(label.TrackingUrl, UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? label.TrackingUrl : null;
+            // One that left meanwhile keeps its tracking: that is the parcel the buyer was told about.
+            if (waiting)
+            {
+                shipment.Carrier = label.Carrier;
+                shipment.TrackingNumber = label.TrackingNumber;
+
+                // Only a web link is shown to the buyer.
+                shipment.TrackingUrl = Uri.TryCreate(label.TrackingUrl, UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? label.TrackingUrl : null;
+            }
 
             await _shipments.UpdateAsync(shipment, CancellationToken.None);
             await _session.SaveChangesAsync(CancellationToken.None);
 
-            return true;
+            if (waiting)
+            {
+                return null;
+            }
+
+            _logger.LogWarning("The label of shipment '{ShipmentId}' was bought, tracking number '{TrackingNumber}', but the shipment had left meanwhile with other tracking.", shipmentId, label.TrackingNumber);
+
+            return ShipmentLabelOutcome.AlreadyLeft;
         }
         catch (Exception exception)
         {
@@ -93,7 +108,7 @@ public sealed class ShipmentLabelRecorder
 
             await _session.ResetAsync();
 
-            return false;
+            return ShipmentLabelOutcome.NotSaved;
         }
     }
 

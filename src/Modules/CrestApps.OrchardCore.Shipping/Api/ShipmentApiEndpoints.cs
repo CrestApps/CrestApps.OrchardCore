@@ -11,6 +11,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore.Security.Permissions;
+using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.Api;
 
@@ -121,7 +123,8 @@ internal static class ShipmentApiEndpoints
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         IOrderStore orders,
-        IShipmentService shipmentService)
+        IShipmentService shipmentService,
+        ISession session)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ShippingPermissions.FulfillOrders))
         {
@@ -149,6 +152,11 @@ internal static class ShipmentApiEndpoints
             return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
         }
 
+        if (await SaveAsync(session) is { } conflict)
+        {
+            return conflict;
+        }
+
         return TypedResults.Created($"{httpContext.Request.PathBase}/{CommerceApi.RoutePrefix}/orders/{order.ItemId}/shipments", ToApi(result.Shipment));
     }
 
@@ -158,7 +166,8 @@ internal static class ShipmentApiEndpoints
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         IShipmentStore shipments,
-        IShipmentService shipmentService)
+        IShipmentService shipmentService,
+        ISession session)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ShippingPermissions.FulfillOrders))
         {
@@ -173,9 +182,17 @@ internal static class ShipmentApiEndpoints
         var details = ShipmentLabels.GetShipDetails(shipment, request?.Carrier, request?.TrackingNumber, request?.TrackingUrl, request?.Note);
         var result = await shipmentService.ShipAsync(shipment, details, httpContext.RequestAborted);
 
-        return result.Succeeded
-            ? TypedResults.Ok(ToApi(result.Shipment ?? shipment))
-            : ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
+        if (!result.Succeeded)
+        {
+            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
+        }
+
+        if (await SaveAsync(session) is { } conflict)
+        {
+            return conflict;
+        }
+
+        return TypedResults.Ok(ToApi(result.Shipment ?? shipment));
     }
 
     private static async Task<Results<Ok<ApiShipment>, ProblemHttpResult>> DeliverAsync(
@@ -183,7 +200,8 @@ internal static class ShipmentApiEndpoints
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         IShipmentStore shipments,
-        IShipmentService shipmentService)
+        IShipmentService shipmentService,
+        ISession session)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ShippingPermissions.FulfillOrders))
         {
@@ -197,9 +215,33 @@ internal static class ShipmentApiEndpoints
 
         var result = await shipmentService.DeliverAsync(shipment, httpContext.RequestAborted);
 
-        return result.Succeeded
-            ? TypedResults.Ok(ToApi(result.Shipment ?? shipment))
-            : ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
+        if (!result.Succeeded)
+        {
+            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
+        }
+
+        if (await SaveAsync(session) is { } conflict)
+        {
+            return conflict;
+        }
+
+        return TypedResults.Ok(ToApi(result.Shipment ?? shipment));
+    }
+
+    // Saves the change before it is answered, or returns the conflict when someone else changed the same shipment or order. A
+    // request that was aborted doesn't stop it: the buyer may have been emailed already.
+    private static async Task<ProblemHttpResult> SaveAsync(ISession session)
+    {
+        try
+        {
+            await session.SaveChangesAsync(CancellationToken.None);
+
+            return null;
+        }
+        catch (ConcurrencyException)
+        {
+            return ApiProblems.Conflict(ApiProblems.Codes.Concurrency, "The shipment or its order was changed elsewhere at the same time. Read it again and retry.");
+        }
     }
 
     private static string Describe(ShipmentError error)

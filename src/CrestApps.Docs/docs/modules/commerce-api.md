@@ -638,6 +638,8 @@ A refund or a cancel answers with the amount given back, what happened (`message
 | `POST` | `shipments/{shipmentId}/ship` | **Ship orders and update their shipments** | Marks a kept shipment shipped, with its carrier and tracking. A request without a `carrier` and a `trackingNumber` keeps those the shipment has, such as a bought label's; one without a `note` keeps its note. The buyer is emailed. |
 | `POST` | `shipments/{shipmentId}/deliver` | **Ship orders and update their shipments** | Marks a shipment delivered. |
 
+A change that collides with another change to the same shipment or order answers `409` with the code `concurrency`: read it again and retry.
+
 These need the **Shipping API**.
 
 ### Staff: customers
