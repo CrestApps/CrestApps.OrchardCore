@@ -75,16 +75,18 @@ internal sealed class TenantOnboardingMigrations : DataMigration
     /// <returns>The migration version.</returns>
     public async Task<int> UpdateFrom2Async()
     {
+        // A query that fails here fails the migration, as any other does: it takes the session all of them share with it.
+        var site = await _siteService.GetSiteSettingsAsync();
         var data = new Dictionary<string, string>();
 
         try
         {
             // The settings are kept with the request, so a first run that fails doesn't lose what the upgrade began with.
-            data[OnboardingSettingsStep.SettingsKey] = OnboardingSettingsStep.Describe((await _siteService.GetSiteSettingsAsync()).GetOrCreate<SubscriptionOnboardingSettings>());
+            data[OnboardingSettingsStep.SettingsKey] = OnboardingSettingsStep.Describe(site.GetOrCreate<SubscriptionOnboardingSettings>());
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
-            // Thrown, it would undo every migration of this start. The step reads the settings again.
+            // Stored settings that make no sense must not undo every migration of this start. The step reads them again.
             _logger.LogWarning(exception, "The tenant onboarding settings could not be read; the step '{Step}' reads them again.", OnboardingSettingsStep.StepName);
         }
 
