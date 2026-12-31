@@ -7,7 +7,7 @@
 	(function() {
 		"use strict";
 		var wideScreen = window.matchMedia("(min-width: 992px)");
-		var pending = null;
+		var requests = /* @__PURE__ */ new WeakMap();
 		function containerOf(element) {
 			return element.closest("[data-product-listing]");
 		}
@@ -27,13 +27,21 @@
 			var action = form.getAttribute("action") || window.location.pathname;
 			return query ? action + "?" + query : action;
 		}
+		function startRequest(container) {
+			var request = new AbortController();
+			if (requests.has(container)) requests.get(container).abort();
+			requests.set(container, request);
+			return request;
+		}
+		function endRequest(container, request) {
+			return requests.get(container) === request && requests.delete(container);
+		}
 		function load(container, url, push) {
-			if (pending) pending.abort();
-			pending = new AbortController();
+			var request = startRequest(container);
 			container.setAttribute("aria-busy", "true");
 			container.classList.add("opacity-50");
 			fetch(url, {
-				signal: pending.signal,
+				signal: request.signal,
 				headers: { "X-Requested-With": "XMLHttpRequest" }
 			}).then(function(response) {
 				if (!response.ok) throw new Error("The listing could not be loaded.");
@@ -60,46 +68,131 @@
 			}).catch(function(error) {
 				if (error.name !== "AbortError") window.location.assign(url);
 			}).finally(function() {
-				container.removeAttribute("aria-busy");
-				container.classList.remove("opacity-50");
+				if (endRequest(container, request)) {
+					container.removeAttribute("aria-busy");
+					container.classList.remove("opacity-50");
+				}
 			});
 		}
-		function append(container, url, button) {
-			if (container.hasAttribute("data-product-listing-appending")) return;
-			container.setAttribute("data-product-listing-appending", "");
-			button.classList.add("disabled");
-			button.setAttribute("aria-disabled", "true");
-			fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } }).then(function(response) {
+		function fetchListing(container, url, request) {
+			return fetch(url, {
+				signal: request.signal,
+				headers: { "X-Requested-With": "XMLHttpRequest" }
+			}).then(function(response) {
 				if (!response.ok) throw new Error("The next page could not be loaded.");
 				return response.text();
 			}).then(function(html) {
 				var id = container.getAttribute("data-product-listing");
-				var next = new DOMParser().parseFromString(html, "text/html").querySelector("[data-product-listing=\"" + id + "\"]");
-				var results = container.querySelector(".product-listing-results");
-				var nextResults = next && next.querySelector(".product-listing-results");
-				if (!results || !nextResults) {
-					window.location.assign(url);
-					return;
-				}
-				var added = Array.prototype.slice.call(nextResults.children);
-				added.forEach(function(item) {
-					results.appendChild(item);
+				var listing = new DOMParser().parseFromString(html, "text/html").querySelector("[data-product-listing=\"" + id + "\"]");
+				if (!listing || !listing.querySelector(".product-listing-results")) throw new Error("The next page has no products.");
+				return listing;
+			});
+		}
+		function itemsOf(listing) {
+			return Array.prototype.slice.call(listing.querySelector(".product-listing-results").children);
+		}
+		function productOf(item) {
+			var card = item.matches("[data-product-card]") ? item : item.querySelector("[data-product-card]");
+			return card ? card.getAttribute("data-product-card") : item;
+		}
+		function showItems(results, items) {
+			var products = /* @__PURE__ */ new Map();
+			var cards = /* @__PURE__ */ new Set();
+			var shown = Array.prototype.slice.call(results.children);
+			shown.concat(items).forEach(function(item) {
+				var product = productOf(item);
+				if (!products.has(product)) products.set(product, item);
+			});
+			items.forEach(function(item) {
+				cards.add(products.get(productOf(item)));
+			});
+			shown.forEach(function(item) {
+				if (!cards.has(item)) item.remove();
+			});
+			var place = results.firstElementChild;
+			cards.forEach(function(item) {
+				if (item === place) place = place.nextElementSibling;
+				else results.insertBefore(item, place);
+			});
+		}
+		function usesFilters(form) {
+			return form.contains(document.activeElement) || Array.prototype.some.call(form.querySelectorAll("input"), function(input) {
+				return input.type === "checkbox" || input.type === "radio" ? input.checked !== input.defaultChecked : input.value !== input.defaultValue;
+			});
+		}
+		function updateFilters(container, next) {
+			var form = container.querySelector("[data-product-listing-form]");
+			var nextForm = next.querySelector("[data-product-listing-form]");
+			if (form && nextForm && !usesFilters(form)) form.replaceChildren.apply(form, Array.prototype.slice.call(nextForm.childNodes));
+		}
+		function summaryValue(listing, name) {
+			var summary = listing.querySelector("[data-product-listing-summary]");
+			return summary ? summary.getAttribute(name) : null;
+		}
+		function readPages(container, url, page, last, request, read) {
+			var address = new URL(url, window.location.href);
+			address.searchParams.set("page", page);
+			return fetchListing(container, address.href, request).then(function(next) {
+				read = {
+					next,
+					url: address.href,
+					first: read ? read.first : summaryValue(next, "data-first"),
+					items: (read ? read.items : []).concat(itemsOf(next))
+				};
+				return page < last && Number(summaryValue(next, "data-last")) < Number(summaryValue(next, "data-total")) ? readPages(container, url, page + 1, last, request, read) : read;
+			});
+		}
+		function append(container, url, button) {
+			var results = container.querySelector(".product-listing-results");
+			if (requests.has(container)) return;
+			if (!results) {
+				window.location.assign(url);
+				return;
+			}
+			var request = startRequest(container);
+			button.classList.add("disabled");
+			button.setAttribute("aria-disabled", "true");
+			if (!container.hasAttribute("data-product-listing-appended")) {
+				var pages = container.querySelector("[data-product-listing-pages]");
+				container.setAttribute("data-product-listing-appended", pages ? pages.getAttribute("data-page") : "");
+			}
+			fetchListing(container, url, request).then(function(next) {
+				var first = Number(container.getAttribute("data-product-listing-appended"));
+				var last = Number(new URL(url, window.location.href).searchParams.get("page"));
+				if (!first || !last || summaryValue(container, "data-total") === summaryValue(next, "data-total")) return {
+					next,
+					url,
+					items: itemsOf(container).concat(itemsOf(next))
+				};
+				return readPages(container, url, first, last, request);
+			}).then(function(read) {
+				var id = container.getAttribute("data-product-listing");
+				var active = document.activeElement;
+				var place = button === active ? results.children.length : itemsOf(container).findIndex(function(item) {
+					return item.contains(active);
 				});
-				replaceWith(container, next, "[data-product-listing-more]");
-				replaceWith(container, next, "[data-product-listing-pages]");
-				container.setAttribute("data-product-listing-appended", "");
-				updateSummary(container, next);
-				window.history.replaceState({ productListing: id }, "", url);
+				if (read.first) {
+					container.querySelector("[data-product-listing-summary]").setAttribute("data-first", read.first);
+					updateFilters(container, read.next);
+				}
+				showItems(results, read.items);
+				replaceWith(container, read.next, "[data-product-listing-more]");
+				replaceWith(container, read.next, "[data-product-listing-pages]");
+				updateSummary(container, read.next);
+				window.history.replaceState({ productListing: id }, "", read.url);
 				var status = statusOf(container);
 				var summary = container.querySelector("[data-product-listing-summary]");
 				if (status && summary) status.textContent = summary.textContent.trim();
-				var first = added[0] && added[0].querySelector("a[href]");
-				if (first && button === document.activeElement) first.focus({ preventScroll: true });
+				if (place !== -1 && document.activeElement !== active) {
+					var item = results.children[Math.min(place, results.children.length - 1)];
+					var target = container.contains(active) ? active : item && item.querySelector("a[href]");
+					if (target) target.focus({ preventScroll: true });
+				}
 				enhance(container);
-			}).catch(function() {
-				window.location.assign(url);
+			}).catch(function(error) {
+				if (error.name !== "AbortError") window.location.assign(url);
 			}).finally(function() {
-				container.removeAttribute("data-product-listing-appending");
+				endRequest(container, request);
 			});
 		}
 		function replaceWith(container, next, selector) {
@@ -117,6 +210,7 @@
 			var last = nextSummary.getAttribute("data-last");
 			var total = nextSummary.getAttribute("data-total");
 			summary.setAttribute("data-last", last);
+			summary.setAttribute("data-total", total);
 			summary.textContent = template.replace("{0}", first).replace("{1}", last).replace("{2}", total);
 		}
 		var observer = "IntersectionObserver" in window ? new IntersectionObserver(function(entries) {

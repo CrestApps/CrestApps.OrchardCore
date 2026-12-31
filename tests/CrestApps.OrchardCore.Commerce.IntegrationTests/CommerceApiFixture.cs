@@ -65,6 +65,12 @@ public sealed class CommerceApiFixture : IAsyncLifetime
     public Task<HttpClient> CreateAdminClientAsync(CancellationToken cancellationToken)
         => _host.CreateClientAsync(userName: TestSiteLogin.UserName, password: Password, cancellationToken: cancellationToken);
 
+    /// <summary>
+    /// Runs an operation in one of the tenants <see cref="CreateTenantAsync"/> set up.
+    /// </summary>
+    public Task<T> InTenantAsync<T>(TestTenant tenant, Func<IServiceProvider, Task<T>> operation)
+        => _host.InTenantAsync(tenant.Name, operation);
+
     public Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> operation)
         => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
 
@@ -76,6 +82,43 @@ public sealed class CommerceApiFixture : IAsyncLifetime
     /// </summary>
     public Task<List<PaymentIssue>> ListIssuesAsync(string checkoutId)
         => InTenantAsync(async services => (await services.GetRequiredService<IPaymentIssueStore>().GetAllAsync(TestContext.Current.CancellationToken)).Where(issue => issue.ReferenceId == checkoutId).ToList());
+
+    /// <summary>
+    /// Sets up a blank tenant of its own for a class of tests, beside the sample store.
+    /// </summary>
+    /// <param name="recipe">The recipe with its content.</param>
+    /// <param name="features">The features to enable.</param>
+    /// <returns>The tenant.</returns>
+    public async Task<TestTenant> CreateTenantAsync(JsonObject recipe, params string[] features)
+    {
+        var tenant = await _host.CreateTenantAsync(OrchardTestHost.BlankRecipe, features);
+
+        await _host.RunRecipeAsync(tenant.Name, recipe);
+
+        return tenant;
+    }
+
+    /// <summary>
+    /// Creates a user of a tenant and a client signed in as them.
+    /// </summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="userName">The user name.</param>
+    /// <param name="role">The user's role.</param>
+    /// <returns>The client.</returns>
+    public async Task<HttpClient> CreateUserClientAsync(TestTenant tenant, string userName, string role)
+    {
+        await _host.InTenantAsync(tenant.Name, services => OrchardTestHost.CreateUserAsync(services, userName, role));
+
+        return await _host.CreateClientAsync(tenant.BaseAddress, userName, cancellationToken: TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Creates a client of a tenant that isn't signed in.
+    /// </summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <returns>The client.</returns>
+    public Task<HttpClient> CreateGuestClientAsync(TestTenant tenant)
+        => _host.CreateClientAsync(tenant.BaseAddress, cancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Creates a client of the commerce API: a guest until it's given a bearer token. It keeps the guest tokens the API
