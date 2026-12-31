@@ -264,6 +264,36 @@ public sealed class AgentHandoffClaimTests
         Assert.Null(session.GuestTokenHash);
     }
 
+    /// <summary>
+    /// The agent can change the items right after the buyer took the checkout over, which gives it another store checkout.
+    /// That one isn't given yet, so the page asks to continue again.
+    /// </summary>
+    [Fact]
+    public async Task Continue_WhenTheAgentReplacesTheCheckoutRightAfter_AsksAgain()
+    {
+        // Arrange
+        var given = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
+        var next = new CheckoutSession { SessionId = "session-2", Status = CheckoutSessionStatus.Pending };
+
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        checkouts.SetupSequence(store => store.FindByIdAsync("agent-checkout-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = "session-1" })
+            .ReturnsAsync(new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = "session-2" });
+
+        var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(given);
+        sessions.Setup(store => store.GetAsync("session-2", It.IsAny<CancellationToken>())).ReturnsAsync(next);
+
+        var token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, "agent-checkout-1", TimeSpan.FromDays(2));
+
+        // Act
+        var result = await CreateController(checkouts.Object, sessions.Object).ContinuePost(token);
+
+        // Assert
+        Assert.False(string.IsNullOrEmpty(given.GuestTokenHash));
+        Assert.Equal("Claim", Assert.IsType<ViewResult>(result).ViewName);
+    }
+
     // A checkout the buyer's first browser already claimed: it has a guest token, and only that browser holds it.
     private (IAgentCheckoutStore Checkouts, ICheckoutSessionStore Sessions, string Token) Claimed(CheckoutSessionStatus status, bool ownedByThisBrowser)
     {

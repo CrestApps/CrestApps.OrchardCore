@@ -110,12 +110,16 @@ public sealed class AgentHandoffController : Controller
         // Given only by the buyer's own post, so a link preview that fetches the link first doesn't take the checkout. A
         // platform embedding the checkout opens it in its own frame, where the signed link authorizes it, as before; but a
         // GET with ec_version whose checkout can't be embedded falls back to the ordinary hand-off, and so to the post
-        // (review 4). Given before it is read for the page, so the page shows it as it was given.
+        // (review 4). What is read after that decides what this browser sees.
         var framed = !claim &&
             embedded is not null &&
             await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is { } offered &&
             await embedded.CanEmbedAsync(HttpContext, offered);
-        var claimed = (claim || framed) && await ClaimAsync(checkoutId, toAccount: claim);
+
+        if (claim || framed)
+        {
+            await ClaimAsync(checkoutId, toAccount: claim);
+        }
 
         if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { } checkout ||
             string.IsNullOrEmpty(checkout.CheckoutSessionId) ||
@@ -124,9 +128,10 @@ public sealed class AgentHandoffController : Controller
             return NotFound();
         }
 
-        // Not given yet, or right now the agent's call holds it. The page that asks to continue can't be shown in a frame,
-        // which opens the same address again instead.
-        if (!claimed && IsClaimable(session))
+        // Not given yet, or the agent's call holds it right now. The page that asks to continue can't be shown in a frame,
+        // which opens the same address again instead: each try waits for the lock, which runs out long before a browser
+        // stops following redirects.
+        if (IsClaimable(session))
         {
             return framed ? LocalRedirect(Request.PathBase + Request.Path + Request.QueryString) : View("Claim");
         }
@@ -134,9 +139,7 @@ public sealed class AgentHandoffController : Controller
         // Opened again in a browser the checkout wasn't given to, such as the buyer's phone after they paid on their laptop,
         // the checkout and its confirmation would answer 404 there. That browser is told where the order stands and how to
         // see it, and nothing of the order itself: whoever holds the link could be reading.
-        var owned = claimed || await _sessions.GetAsync(session.SessionId, session.Status, HttpContext.RequestAborted) is not null;
-
-        if (!owned)
+        if (await _sessions.GetAsync(session.SessionId, session.Status, HttpContext.RequestAborted) is null)
         {
             // Completing is idempotent and shows nothing, so a buyer back from their bank in another browser is told the
             // order was placed rather than that it is still open.
@@ -174,16 +177,16 @@ public sealed class AgentHandoffController : Controller
         => (string.IsNullOrEmpty(session.OwnerId) && string.IsNullOrEmpty(session.GuestTokenHash)) ||
             session.OwnerId?.StartsWith(AgentPrincipal.OwnerPrefix, StringComparison.Ordinal) == true;
 
-    // Gives the checkout to this browser, and its order to the account of a signed-in shopper who pressed Continue; false
-    // when it isn't to be given, or something else changes it right now. The agent's calls change it under the same lock, so
-    // it is read, given and saved inside it, as a whole.
-    private async Task<bool> ClaimAsync(string checkoutId, bool toAccount)
+    // Gives the checkout to this browser, and its order to the account of a signed-in shopper who pressed Continue. Does
+    // nothing when it isn't to be given, or when something else changes it right now. The agent's calls change it under the
+    // same lock, so it is read, given and saved inside it, as a whole.
+    private async Task ClaimAsync(string checkoutId, bool toAccount)
     {
         var (locker, locked) = await _locks.TryAcquireLockAsync(AgentCheckoutService.GetLockKey(checkoutId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
-            return false;
+            return;
         }
 
         await using (locker)
@@ -195,7 +198,7 @@ public sealed class AgentHandoffController : Controller
                 await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is not { } session ||
                 !IsClaimable(session))
             {
-                return false;
+                return;
             }
 
             var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
@@ -226,11 +229,7 @@ public sealed class AgentHandoffController : Controller
             catch (ConcurrencyException)
             {
                 await _session.ResetAsync();
-
-                return false;
             }
-
-            return true;
         }
     }
 
