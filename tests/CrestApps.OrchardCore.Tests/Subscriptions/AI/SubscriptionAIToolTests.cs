@@ -324,6 +324,7 @@ public sealed class SubscriptionAIToolTests
 
         // Assert
         Assert.Contains("could not be saved, so it is still abandoned", result, StringComparison.Ordinal);
+        Assert.Contains("Retry in your next message.", result, StringComparison.Ordinal);
         _session.Verify(session => session.CancelAsync(), Times.Once);
     }
 

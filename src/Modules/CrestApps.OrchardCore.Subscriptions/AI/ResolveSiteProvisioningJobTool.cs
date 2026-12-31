@@ -155,7 +155,8 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
 
         if (link == HandMadeSiteLink.NotSaved)
         {
-            return $"The job for '{job.TenantName}' could not be saved, so it is still abandoned. The log has the error. Try again.";
+            // The session of this message was canceled with the save and saves nothing more.
+            return $"The job for '{job.TenantName}' could not be saved, so it is still abandoned. The log has the error. Retry in your next message.";
         }
 
         var warning = link switch
