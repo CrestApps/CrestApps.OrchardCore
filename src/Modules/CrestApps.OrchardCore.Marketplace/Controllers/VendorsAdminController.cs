@@ -254,7 +254,7 @@ public sealed class VendorsAdminController : Controller
             return Forbid();
         }
 
-        if (await _vendors.FindByIdAsync(itemId) is not { } vendor)
+        if (string.IsNullOrEmpty(itemId) || await _vendors.FindByIdAsync(itemId) is not { } vendor)
         {
             return NotFound();
         }

@@ -27,12 +27,14 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Modules;
+using OrchardCore.Navigation;
 using OrchardCore.Users.Services;
 using YesSql;
 using YesSql.Provider.Sqlite;
@@ -186,6 +188,21 @@ public sealed class MarketplaceSqliteTests : IAsyncLifetime
         Assert.Equal((24, 10, 10, 4), (count, first.Count, second.Count, third.Count));
         Assert.Equal(24, all.Select(payout => payout.ItemId).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(all.OrderByDescending(payout => payout.CreatedUtc).Select(payout => payout.CreatedUtc), all.Select(payout => payout.CreatedUtc));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("unknown")]
+    public async Task Payouts_OfNoVendor_AreNotFound(string itemId)
+    {
+        // Arrange
+        await using var session = _store.CreateSession();
+
+        // Act
+        var result = await CreateController(session).Payouts(itemId, new PagerParameters(), Options.Create(new PagerOptions()));
+
+        // Assert
+        Assert.IsType<NotFoundResult>(result);
     }
 
     // The vendor's oldest payout, which the provider has shown no transfer for, and the payouts made since.
