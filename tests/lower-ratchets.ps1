@@ -8,8 +8,10 @@ appears. When an offender shrinks, its entry can be lowered so the problem canno
 every ratchet at once: it runs each C# ratchet in tests/CrestApps.OrchardCore.Tests/Architecture that reports drops, and
 the inline script ratchet in tests/js/lint, and has them write the lower numbers into their allowlists.
 
-It only lowers a number or deletes an entry. An offender that grew, or a new one, still fails its ratchet, and the script
-then ends with that failure. Review the result with git diff and commit it.
+It only lowers a number or deletes an entry. An offender that grew, or a new one, is left alone: its ratchet still fails and
+lists it with its number and the one allowed, and the script then ends with an error that says why. A renamed file is a new
+offender: its old entry is deleted, and the new path fails until the entry is moved by hand. The lists of reviewed
+exceptions are decisions, not counts, and are never touched. Review the result with git diff and commit it.
 
 What a drop does until then (fail, warn, or fail on main only) is the switch in tests/ratchets.json.
 
@@ -82,5 +84,5 @@ finally {
 git -C $repositoryRoot --no-pager diff --stat -- tests
 
 if ($failed) {
-    Write-Error 'A ratchet failed: an offender grew or is new. Lowering the allowlists does not allow that.'
+    Write-Error 'Left alone: the offenders the failed ratchets list above. They grew or are new, and this script never raises a number or adds an entry. A renamed file counts as new: if its problem only moved, move its entry to the new path by hand.'
 }

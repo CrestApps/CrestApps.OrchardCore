@@ -60,28 +60,33 @@ public sealed partial class RatchetTests
     }
 
     /// <summary>
-    /// Growth and new offenders are checked by <see cref="Ratchet.AssertNothingAdded"/>, which knows nothing of the
-    /// switch, so they fail whatever it says.
+    /// The switch is about drops only. In every option an offender that grew above its number fails, and so does a new one,
+    /// also when another offender shrank in the same change.
     /// </summary>
     [Theory]
-    [InlineData(6)]
-    [InlineData(null)]
-    public void AnOffenderThatGrew_OrIsNew_AlwaysFails(int? recorded)
+    [InlineData("Fail", MainRef, true)]
+    [InlineData("Fail", PullRequestRef, true)]
+    [InlineData("Warn", MainRef, false)]
+    [InlineData("Warn", PullRequestRef, false)]
+    [InlineData("FailOnMain", MainRef, true)]
+    [InlineData("FailOnMain", PullRequestRef, false)]
+    public void AnOffenderThatGrew_AndANewOne_FailInEveryOption(string policy, string gitRef, bool dropFails)
     {
         // Arrange
-        var allowed = new Dictionary<string, int>();
-
-        if (recorded is { } measure)
-        {
-            allowed[Offender] = measure;
-        }
+        const string Grown = "src/Grown.cs";
+        const string New = "src/New.cs";
+        var allowed = new Dictionary<string, int> { [Offender] = 6, [Grown] = 6 };
+        var actual = new Dictionary<string, int> { [Offender] = 5, [Grown] = 7, [New] = 2 };
 
         // Act
-        var added = Ratchet.FindAdded(new Dictionary<string, int> { [Offender] = 7 }, allowed);
+        var added = Ratchet.FindAdded(actual, allowed);
+        var drops = Ratchet.FindDrops(actual, allowed, "ShopTests._known");
 
-        // Assert
-        Assert.Equal($"{Offender}: 7 (allowed {recorded ?? 0})", Assert.Single(added));
+        // Assert: what was added fails in AssertNothingAdded, which isn't given the switch.
+        Assert.Equal([$"{Grown}: 7 (allowed 6)", $"{New}: 2 (allowed 0)"], added);
         Assert.DoesNotContain(typeof(Ratchet).GetMethod(nameof(Ratchet.AssertNothingAdded)).GetParameters(), parameter => parameter.ParameterType == typeof(RatchetDropPolicy));
+        Assert.Equal(Offender, Assert.Single(drops).Key);
+        Assert.Equal(dropFails, RatchetDrops.Fail(Enum.Parse<RatchetDropPolicy>(policy), gitRef));
     }
 
     [Fact]
