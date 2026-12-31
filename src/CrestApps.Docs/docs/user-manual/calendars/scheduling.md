@@ -136,7 +136,7 @@ If someone else took the time a moment before you, you're told so and can pick a
 - **Confirm** a requested appointment.
 - **Took place** or **No-show**, once the visit has happened. Both are offered for confirmed and requested appointments.
 - **Move to another time on** a day: choose the **Day**, pick an open time, and choose **Move**.
-- **Cancel appointment**, with an optional **Reason**.
+- **Cancel appointment**, with an optional **Reason**, which can have several lines.
 
 The page also shows **The customer's manage link**, which you can send to the customer.
 

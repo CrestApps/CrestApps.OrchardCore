@@ -42,9 +42,13 @@
                 <p class="text-muted">@T["It's too close to the start to move online. Contact us to move it."]</p>
             }
         }
-        @if (Model.CustomerCanReschedule)
-        {
-            <partial name="_RescheduleChoices" model="Model" />
-        }
     </form>
+
+    @if (Model.CustomerCanReschedule)
+    {
+        @* A form of its own, so Enter on a day or a time presses Move and not the button that cancels. *@
+        <form method="post" class="no-multisubmit">
+            <partial name="_RescheduleChoices" model="Model" />
+        </form>
+    }
 </div>
