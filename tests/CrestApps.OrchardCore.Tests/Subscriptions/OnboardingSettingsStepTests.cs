@@ -301,11 +301,13 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
     /// The migrations of one start share a transaction, so settings that can't be read must not fail this one: the step is
     /// asked for all the same, and reports them.
     /// </summary>
-    [Fact]
-    public async Task SettingsThatCannotBeRead_DoNotFailTheMigration()
+    [Theory]
+    [InlineData("null")]
+    [InlineData("""{ "ReservedHosts": "operator.com" }""")]
+    public async Task SettingsThatCannotBeRead_DoNotFailTheMigration(string stored)
     {
         // Arrange
-        _site.Properties[nameof(SubscriptionOnboardingSettings)] = new JsonObject { [nameof(SubscriptionOnboardingSettings.ReservedHosts)] = "operator.com" };
+        _site.Properties[nameof(SubscriptionOnboardingSettings)] = JsonNode.Parse(stored);
         var document = new ResumableStepsDocument();
 
         // Act

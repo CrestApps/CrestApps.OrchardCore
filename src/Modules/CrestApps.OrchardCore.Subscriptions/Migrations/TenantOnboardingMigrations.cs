@@ -1,4 +1,3 @@
-using System.Text.Json;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.ContentManagement.Metadata;
@@ -75,9 +74,10 @@ internal sealed class TenantOnboardingMigrations : DataMigration
             // The settings are kept with the request, so a first run that fails doesn't lose what the upgrade began with.
             data[OnboardingSettingsStep.SettingsKey] = OnboardingSettingsStep.Describe((await _siteService.GetSiteSettingsAsync()).GetOrCreate<SubscriptionOnboardingSettings>());
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // Settings that can't be read are reported by the step. Here they would undo every migration of this start.
+            // Whatever keeps the settings from being read is reported by the step. Here it would undo every migration of
+            // this start.
         }
 
         await _steps.RequestAtActivationAsync(OnboardingSettingsStep.StepName, data);
