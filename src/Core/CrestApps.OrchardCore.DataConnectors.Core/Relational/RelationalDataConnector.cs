@@ -5,7 +5,6 @@ using System.Text;
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.DataSources;
 
 namespace CrestApps.OrchardCore.DataConnectors.Relational;
@@ -47,10 +46,9 @@ public abstract class RelationalDataConnector
 
     /// <summary>
     /// Gets the logger the database's own messages go to. They can name tables, columns and logins, so the errors this
-    /// class throws, which are shown on pages and to AI tools, only say to look there. The default logs nothing: a
-    /// connector returns its own logger.
+    /// class throws, which are shown on pages and to AI tools, only say to look there. Nobody else logs them.
     /// </summary>
-    protected virtual ILogger Logger => NullLogger.Instance;
+    protected abstract ILogger Logger { get; }
 
     /// <summary>
     /// Opens a connection to the database.

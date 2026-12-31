@@ -291,7 +291,7 @@ public sealed class Startup : StartupBase
 - Treat `context.Conditions` as hints and apply one only when it can't drop a matching row. Declare `ConditionPushdown` only if you apply some.
 - Apply `context.WatermarkField` and `context.Watermark` (rows after the value) when you declare `IncrementalImport`.
 - Throw `DataConnectorException` with a message safe to show, and set `IsTransient` for an error a later try may not have.
-- Send HTTP requests through `DataConnectorHttpClient` to get the network rule, the authentication kinds, retries and redirect checks; a relational database is a dialect on `RelationalDataConnector` (connect, quote, list tables, version, and the row limit when it isn't `LIMIT`).
+- Send HTTP requests through `DataConnectorHttpClient` to get the network rule, the authentication kinds, retries and redirect checks; a relational database is a dialect on `RelationalDataConnector` (connect, quote, list tables, version, the `Logger` that gets the database's own messages, and the row limit when it isn't `LIMIT`).
 
 ## Refresh from code
 
