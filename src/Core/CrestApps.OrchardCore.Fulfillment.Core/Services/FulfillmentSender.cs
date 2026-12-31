@@ -564,7 +564,7 @@ public sealed partial class FulfillmentSender
         var created = await _shipments.CreateAsync(
             order,
             assignment.Lines.Select(line => new ShipmentLineRequest(line.Key, line.Value)),
-            new ShipmentDetails(Carrier: null, TrackingNumber: null, Note: $"Sent to {provider.DisplayName.Value}"),
+            new ShipmentDetails(Carrier: null, TrackingNumber: null, Note: DescribeReserved(provider)),
             ship: false,
             cancellationToken);
 

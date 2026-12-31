@@ -262,10 +262,15 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
 
     /// <summary>
     /// Staff ship the reserved shipment by hand while the partner takes the order. The request is sent, and the shipment keeps what
-    /// staff entered.
+    /// staff entered, their note too.
     /// </summary>
-    [Fact]
-    public async Task SendAsync_WhenTheShipmentChangesWhileThePartnerAccepts_KeepsTheChangeAndTheOutcome()
+    /// <param name="entered">The note staff left on the shipment.</param>
+    /// <param name="expected">The note it has afterwards.</param>
+    [Theory]
+    [InlineData("Sent to Fake", "Sent to Fake, order partner-1")]
+    [InlineData(null, "Sent to Fake, order partner-1")]
+    [InlineData("Box 2 of 2", "Box 2 of 2 · Sent to Fake, order partner-1")]
+    public async Task SendAsync_WhenTheShipmentChangesWhileThePartnerAccepts_KeepsTheChangeAndTheOutcome(string entered, string expected)
     {
         // Arrange
         await _harness.RecordAsync();
@@ -276,6 +281,7 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
             reserved.Status = ShipmentStatus.Shipped;
             reserved.Carrier = "UPS";
             reserved.TrackingNumber = "1Z999";
+            reserved.Note = entered;
             await _harness.SaveShipmentAsync(reserved);
 
             return FulfillmentSubmitResult.Sent("partner-1", "Accepted.");
@@ -289,8 +295,7 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
         var shipment = Assert.Single(await _harness.LoadShipmentsAsync());
 
         Assert.Equal((FulfillmentRequestStatus.Sent, "partner-1", shipment.ItemId), (request.Status, request.ExternalOrderId, request.ShipmentId));
-        Assert.Equal((ShipmentStatus.Shipped, "UPS", "1Z999"), (shipment.Status, shipment.Carrier, shipment.TrackingNumber));
-        Assert.Equal("Sent to Fake, order partner-1", shipment.Note);
+        Assert.Equal((ShipmentStatus.Shipped, "UPS", "1Z999", expected), (shipment.Status, shipment.Carrier, shipment.TrackingNumber, shipment.Note));
     }
 
     /// <summary>

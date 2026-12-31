@@ -12,16 +12,18 @@ namespace CrestApps.OrchardCore.Fulfillment.Core.Services;
 public sealed partial class FulfillmentSender
 {
     // Notes on the shipment that the partner has it. It is read again: the copy from before the partner was called would write
-    // over what staff did meanwhile, and YesSql doesn't check the version of a copy that was read before a commit.
+    // over what staff did meanwhile, and YesSql doesn't check the version of a copy that was read before a commit. A note staff
+    // wrote stays, with this one after it.
     private async Task<FulfillmentRequest> NoteSentAsync(FulfillmentRequest sent, Shipment shipment, IFulfillmentProvider provider)
     {
         try
         {
             if (sent is not null && await _shipmentStore.FindByIdAsync(shipment.ItemId, CancellationToken.None) is { } current)
             {
-                current.Note = string.IsNullOrEmpty(sent.ExternalOrderId)
-                    ? $"Sent to {provider.DisplayName.Value}"
-                    : $"Sent to {provider.DisplayName.Value}, order {sent.ExternalOrderId}";
+                var reserved = DescribeReserved(provider);
+                var note = string.IsNullOrEmpty(sent.ExternalOrderId) ? reserved : $"{reserved}, order {sent.ExternalOrderId}";
+
+                current.Note = string.IsNullOrEmpty(current.Note) || current.Note == reserved ? note : $"{current.Note} · {note}";
                 current.ModifiedUtc = _clock.UtcNow;
 
                 await _shipmentStore.UpdateAsync(current, CancellationToken.None);
@@ -35,6 +37,10 @@ public sealed partial class FulfillmentSender
 
         return sent;
     }
+
+    // The note a shipment is reserved with, before the partner answers.
+    private static string DescribeReserved(IFulfillmentProvider provider)
+        => $"Sent to {provider.DisplayName.Value}";
 
     // Frees the units of a settled request the partner certainly has no order for.
     private async Task<FulfillmentRequest> ReleaseAsync(FulfillmentRequest settled, Shipment shipment)
