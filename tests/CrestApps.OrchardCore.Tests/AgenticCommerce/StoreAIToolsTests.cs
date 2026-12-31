@@ -340,6 +340,28 @@ public sealed class StoreAIToolsTests
         Assert.NotNull(harness.CheckoutContext);
     }
 
+    /// <summary>
+    /// Behind a proxy whose forwarded address no one applied, every visitor has the proxy's address. A browser key's user is
+    /// all of its visitors, so nobody is counted there, as no guest is.
+    /// </summary>
+    [Fact]
+    public async Task StartStoreCheckout_WithABrowserKeyBehindAnUnappliedProxy_CountsNobody()
+    {
+        // Arrange
+        var harness = new CartHarness
+        {
+            RequestUser = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "1", Kind = AIApiKeyKind.Browser }, []),
+            RemoteAddress = "10.0.0.4",
+        };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Empty(harness.Attempts);
+        Assert.NotNull(harness.CheckoutContext);
+    }
+
     [Fact]
     public async Task StartStoreCheckout_OverTheLimit_StartsNothing()
     {
@@ -491,6 +513,8 @@ public sealed class StoreAIToolsTests
 
         public bool IsOverTheLimit { get; init; }
 
+        public string RemoteAddress { get; init; } = "203.0.113.9";
+
         public List<(string Policy, string Key)> Attempts { get; } = [];
 
         public Mock<ICartService> Carts { get; } = new();
@@ -554,7 +578,7 @@ public sealed class StoreAIToolsTests
                 User = RequestUser,
             };
 
-            httpContext.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.9");
+            httpContext.Connection.RemoteIpAddress = IPAddress.Parse(RemoteAddress);
             HttpContext = httpContext;
 
             if (ResponseStarted)
