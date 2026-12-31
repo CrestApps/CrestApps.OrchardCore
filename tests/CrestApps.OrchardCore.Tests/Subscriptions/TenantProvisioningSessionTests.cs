@@ -858,6 +858,71 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Staff removed a suspended site, and its name may have been sold again since. The owner of the removed site isn't sent
+    /// there, and the sweep stops looking at the job.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("job-of-another-buyer")]
+    public async Task ASuspendedSiteThatIsGone_IsNeverAnnounced(string soldAgainTo)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        await ProvisionAsync();
+        await RemoveSiteAsync();
+
+        if (soldAgainTo is not null)
+        {
+            await AddTenantAsync(savedBy: soldAgainTo, setUpBy: soldAgainTo);
+        }
+
+        await SetSubscriptionStatusAsync(SubscriptionStatus.Active);
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Empty(_raised);
+        Assert.Empty(await GetDueJobsAsync(_now.AddDays(1)));
+    }
+
+    /// <summary>
+    /// Many finished jobs are due only for their workflow event. A site somebody just paid for doesn't wait for them.
+    /// </summary>
+    [Fact]
+    public async Task TheSweep_BuildsAPaidSiteFirst_WhenManyFinishedJobsAreDue()
+    {
+        // Arrange
+        await using (var session = _store.CreateSession())
+        {
+            var jobs = CreateJobStore(session);
+
+            for (var index = 0; index < 10; index++)
+            {
+                await jobs.CreateAsync(new TenantProvisioningJob { ItemId = "finished-" + index, TenantName = "finished" + index, Status = TenantProvisioningStatus.Succeeded, NextAttemptUtc = _now, CreatedUtc = _now.AddDays(-1) }, TestContext.Current.CancellationToken);
+            }
+
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await SeedAsync("buyer-1");
+
+        var shellHost = new Mock<IShellHost>();
+        await using var services = CreateServices(shellHost.Object);
+        var shell = CreateShell(services);
+        shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shell));
+
+        // Act: one run.
+        await new ShellScope(shell).UsingAsync(
+            scope => new TenantProvisioningBackgroundTask(NullLogger<TenantProvisioningBackgroundTask>.Instance).DoWorkAsync(scope.ServiceProvider, TestContext.Current.CancellationToken),
+            activateShell: false);
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        Assert.Empty(await GetDueJobsAsync(_now));
+    }
+
+    /// <summary>
     /// The subscription of a suspended site ends before the customer pays. Nobody is told of the site any more, and the sweep
     /// stops looking at its job.
     /// </summary>
@@ -1122,6 +1187,11 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     public async Task AFinishedJobWorkflowsWereNotToldOf_IsToldOnce(TenantProvisioningStatus status, string eventName)
     {
         // Arrange
+        if (status == TenantProvisioningStatus.Succeeded)
+        {
+            await AddTenantAsync(savedBy: JobId, setUpBy: JobId);
+        }
+
         await SeedAsync("buyer-1", job =>
         {
             job.Status = status;

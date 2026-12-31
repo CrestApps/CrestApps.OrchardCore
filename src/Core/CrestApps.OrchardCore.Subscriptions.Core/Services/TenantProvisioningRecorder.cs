@@ -128,19 +128,15 @@ internal sealed class TenantProvisioningRecorder
             // to Pending), never because somebody ran it.
             if (job is null || job.IsTerminal || job.Status == TenantProvisioningStatus.AwaitingPayment)
             {
-                var isOwed = IsEventOwed(job);
-                var isAnnounced = isOwed && await IsAnnouncedAsync(job, followUp, cancellationToken);
+                var announcement = IsEventOwed(job) ? await followUp.GetAnnouncementAsync(job, cancellationToken) : (SiteAnnouncement?)null;
 
-                claim = new ProvisioningClaim(job, SubscriptionsTelemetry.ProvisioningSkipped, isAnnounced);
+                claim = new ProvisioningClaim(job, SubscriptionsTelemetry.ProvisioningSkipped, announcement == SiteAnnouncement.Now);
 
-                if (isOwed)
+                if (announcement is not null)
                 {
                     // The process stopped before it raised the event of this job, or before that was saved. Cleared first, so
-                    // that the event is raised twice at most. A site that is suspended is looked at again, until its
-                    // subscription is current, and the site on, or has ended.
-                    job.NextAttemptUtc = isAnnounced || TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow)
-                        ? null
-                        : _clock.UtcNow + _suspendedRecheck;
+                    // that the event is raised twice at most. A suspended site is looked at again.
+                    job.NextAttemptUtc = announcement == SiteAnnouncement.Later ? _clock.UtcNow + _suspendedRecheck : null;
                     await jobStore.UpdateAsync(job, cancellationToken);
                     await session.SaveChangesAsync(cancellationToken);
                 }
@@ -239,7 +235,7 @@ internal sealed class TenantProvisioningRecorder
             // The first try was saved, and only what followed it failed.
             if (isOwn && job.IsTerminal && job.Status == tried.Status)
             {
-                outcome = new ProvisioningOutcome(job, tried.Failure, IsRecorded: true, IsEventOwed(job) && await IsAnnouncedAsync(job, followUp, CancellationToken.None));
+                outcome = new ProvisioningOutcome(job, tried.Failure, IsRecorded: true, await IsToldNowAsync(job, followUp));
 
                 return;
             }
@@ -284,9 +280,8 @@ internal sealed class TenantProvisioningRecorder
             }
 
             // Saved with the outcome that workflows are to be told of it, so a process that stops before they were still tells
-            // them. Nobody is told that a site is ready while it is suspended, and never once its subscription has ended.
-            if (job.IsTerminal &&
-                (failure is not null || !TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, CancellationToken.None), _clock.UtcNow)))
+            // them.
+            if (job.IsTerminal && await followUp.GetAnnouncementAsync(job, CancellationToken.None) != SiteAnnouncement.Never)
             {
                 job.NextAttemptUtc = _clock.UtcNow + _eventRecheck;
             }
@@ -321,15 +316,14 @@ internal sealed class TenantProvisioningRecorder
                 throw new InvalidOperationException($"The provisioning job '{result.JobId}' was not saved.");
             }
 
-            outcome = new ProvisioningOutcome(job, failure, IsRecorded: true, IsEventOwed(job) && await IsAnnouncedAsync(job, followUp, CancellationToken.None));
+            outcome = new ProvisioningOutcome(job, failure, IsRecorded: true, await IsToldNowAsync(job, followUp));
         });
 
         return outcome;
     }
 
-    // Whether workflows can be told of the job by now: a site that was created is announced once it runs.
-    private static async Task<bool> IsAnnouncedAsync(TenantProvisioningJob job, TenantProvisioningFollowUp followUp, CancellationToken cancellationToken)
-        => job.Status != TenantProvisioningStatus.Succeeded || await followUp.IsSiteOnAsync(job, cancellationToken);
+    private static async Task<bool> IsToldNowAsync(TenantProvisioningJob job, TenantProvisioningFollowUp followUp)
+        => IsEventOwed(job) && await followUp.GetAnnouncementAsync(job, CancellationToken.None) == SiteAnnouncement.Now;
 
     // In a child of the current shell scope, as in production, or with this service's own session outside a shell.
     private Task InOwnScopeAsync(Func<ITenantProvisioningJobStore, TenantProvisioningFollowUp, ISession, Task> work)

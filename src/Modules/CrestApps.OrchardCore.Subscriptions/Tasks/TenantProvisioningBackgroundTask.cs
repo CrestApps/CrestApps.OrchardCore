@@ -33,6 +33,9 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
     // One site at a time per sweep. Setup is heavy, and a burst of purchases must not saturate the host.
     private const int MaxJobsPerRun = 3;
 
+    // Finished jobs whose workflow event is still to be raised, or whose suspended site is looked at again.
+    private const int MaxFinishedJobsPerRun = 50;
+
     // How often the abandoned jobs are looked through for sites that exist.
     private static readonly TimeSpan _unrecordedSitesInterval = TimeSpan.FromHours(1);
 
@@ -68,13 +71,17 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
             return;
         }
 
-        if (due.Count > MaxJobsPerRun)
+        // The sites to build come first. A finished job is due only for its workflow event, which takes no setup.
+        var toBuild = due.Where(job => !job.IsTerminal).ToArray();
+        var finished = due.Where(job => job.IsTerminal);
+
+        if (toBuild.Length > MaxJobsPerRun)
         {
             // The rest wait for the next run, a minute away.
             run.BudgetExceeded();
         }
 
-        foreach (var job in due.Take(MaxJobsPerRun))
+        foreach (var job in toBuild.Take(MaxJobsPerRun).Concat(finished.Take(MaxFinishedJobsPerRun)))
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -85,7 +92,7 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
             {
                 var status = await provisioningService.ProvisionAsync(job.ItemId, cancellationToken);
 
-                run.AddItems(1, status switch
+                run.AddItems(1, job.IsTerminal ? "finished" : status switch
                 {
                     TenantProvisioningStatus.Succeeded => "succeeded",
                     TenantProvisioningStatus.Abandoned => "abandoned",

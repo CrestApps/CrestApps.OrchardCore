@@ -175,14 +175,28 @@ public sealed class TenantProvisioningFollowUp
         => await FindSubscriptionsAsync(job, cancellationToken) is not { Count: > 0 } subscriptions || !IsToBeSuspended(subscriptions[0]);
 
     /// <summary>
-    /// Whether a site that was recorded is on: its subscription lets it run, and it does. Billing can fail to switch it on
-    /// again, or leave that to the person who disabled it.
+    /// Tells when the workflow event of a finished job is raised. A site is announced once it is on: billing suspends it while
+    /// its subscription isn't current, and can fail to switch it on again. It never is once its subscription has ended, or
+    /// when it is gone, or its name another's.
     /// </summary>
-    /// <param name="job">The provisioning job.</param>
+    /// <param name="job">The finished job.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    internal async Task<bool> IsSiteOnAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
-        => await IsSiteToRunAsync(job, cancellationToken) &&
-            (!_shellHost.TryGetSettings(job.TenantName, out var tenant) || !tenant.IsDisabled());
+    internal async Task<SiteAnnouncement> GetAnnouncementAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    {
+        if (job.Status != TenantProvisioningStatus.Succeeded)
+        {
+            return SiteAnnouncement.Now;
+        }
+
+        if (!_shellHost.TryGetSettings(job.TenantName, out var tenant) ||
+            !string.Equals(tenant[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal) ||
+            TenantProvisioningPaymentRelease.HaveEnded(await FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow))
+        {
+            return SiteAnnouncement.Never;
+        }
+
+        return !tenant.IsDisabled() && await IsSiteToRunAsync(job, cancellationToken) ? SiteAnnouncement.Now : SiteAnnouncement.Later;
+    }
 
     private bool IsToBeSuspended(Subscription subscription)
         => !subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete;
