@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -50,7 +51,7 @@ public sealed class GetStoreProductTool : AgentCommerceToolBase
 
         var services = arguments.Services;
         var contentItemId = (await services.GetRequiredService<IAgentItemResolver>().ResolveAsync(id, cancellationToken))?.ContentItemId ?? id;
-        var products = await services.GetRequiredService<UcpCatalog>().WriteAsync([contentItemId], currency: null, cancellationToken);
+        var products = await services.GetRequiredService<UcpCatalog>().WriteAsync([contentItemId], currency: null, AIToolCallerPrincipal.GetRightsHolder(services), cancellationToken);
 
         return products.Count == 0 ? "There is no such product." : products[0].ToJsonString(JsonOptions);
     }

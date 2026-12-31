@@ -137,6 +137,57 @@ public sealed class ProductSearchProviderTests
     }
 
     [Fact]
+    public void Elasticsearch_LeavesExcludedProductsOutOfWhatEveryFacetCountsWithin()
+    {
+        var query = VehicleQuery();
+        query.ExcludedContentItemIds = ["hidden1", "hidden2"];
+
+        var request = ElasticsearchProductSearchService.BuildRequest("tenant_products", ProductSearchIndexQuery.Create(query), []);
+
+        // Not in the post filter, which the facets don't see.
+        var excluded = Assert.Single(request.Query.Bool.Filter, filter => filter.Bool?.MustNot is not null);
+        var terms = Assert.Single(excluded.Bool.MustNot).Terms;
+        Assert.Equal(ProductSearchIndexFields.ContentItemId, terms.Field.Name);
+        Assert.Equal(2, terms.Terms.Value1.Count);
+        Assert.Equal(2, request.PostFilter.Bool.Filter.Count);
+    }
+
+    [Fact]
+    public void Elasticsearch_NeverSendsMoreValuesInOneTermsQueryThanItTakes()
+    {
+        const int limit = 65_536;
+        var query = VehicleQuery();
+        query.ExcludedContentItemIds = Enumerable.Range(0, limit + 1).Select(index => $"hidden{index}").ToArray();
+
+        var request = ElasticsearchProductSearchService.BuildRequest("tenant_products", ProductSearchIndexQuery.Create(query), []);
+
+        var excluded = Assert.Single(request.Query.Bool.Filter, filter => filter.Bool?.MustNot is not null);
+        Assert.All(excluded.Bool.MustNot, terms => Assert.InRange(terms.Terms.Terms.Value1.Count, 1, limit));
+        Assert.Equal(limit + 1, excluded.Bool.MustNot.Sum(terms => terms.Terms.Terms.Value1.Count));
+    }
+
+    [Fact]
+    public void AzureAISearch_LeavesExcludedProductsOutOfThePageTheFacetsAndTheBounds()
+    {
+        var query = VehicleQuery();
+        query.ExcludedContentItemIds = ["hidden1", "hidden2"];
+        var indexQuery = ProductSearchIndexQuery.Create(query);
+
+        const string excluded = "(not (search.in(ContentItemId, 'hidden1|hidden2', '|')))";
+        Assert.Contains(excluded, AzureAIProductSearchFields.GetFilter(indexQuery));
+        Assert.Contains(excluded, AzureAIProductSearchFields.GetFilter(indexQuery, "make"));
+        Assert.Contains(excluded, AzureAIProductSearchFields.GetFilter(indexQuery, "price", requiredField: ProductSearchIndexFields.Price));
+    }
+
+    [Fact]
+    public void AzureAISearch_LeavesOutProductsWhoseIdsHoldEveryDelimiter()
+    {
+        var filter = AzureAIProductSearchFields.GetFilter(ProductSearchIndexQuery.Create(new ProductSearchQuery { ExcludedContentItemIds = ["a|,;~^`", "b"] }));
+
+        Assert.Equal("(not (ContentItemId eq 'a|,;~^`' or ContentItemId eq 'b'))", filter);
+    }
+
+    [Fact]
     public void AzureAISearch_WritesAFilterTheWayTheDatabaseFilters()
     {
         var indexQuery = ProductSearchIndexQuery.Create(VehicleQuery());

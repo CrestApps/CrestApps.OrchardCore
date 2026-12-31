@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using CrestApps.OrchardCore.Products.Core.Listing;
 using CrestApps.OrchardCore.Products.Indexes;
 using Dapper;
@@ -23,6 +24,10 @@ namespace CrestApps.OrchardCore.Products.Services;
 /// </remarks>
 public sealed class SqlProductSearchService : IProductSearchService
 {
+    // The most excluded products sent as a parameter each: SQL Server takes about 2,100 in one command, and each filter
+    // needs up to 50. A longer list is one parameter that holds them as JSON.
+    internal const int MaxExcludedParameters = 500;
+
     private readonly ISession _session;
 
     public SqlProductSearchService(ISession session)
@@ -173,6 +178,13 @@ public sealed class SqlProductSearchService : IProductSearchService
             conditions.Add($"(p.{culture} = @culture OR p.{culture} IS NULL OR p.{culture} = '')");
         }
 
+        var excluded = query.ExcludedContentItemIds?.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray() ?? [];
+
+        if (excluded.Length > 0)
+        {
+            conditions.Add(BuildExclusion($"p.{sql.Column(nameof(ProductSearchIndex.ContentItemId))}", excluded, sql, parameters));
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Keyword))
         {
             // LOWER on both sides, because LIKE is case-insensitive on SQLite and SQL Server but not on PostgreSQL.
@@ -237,6 +249,23 @@ public sealed class SqlProductSearchService : IProductSearchService
         }
 
         return conditions.Count == 0 ? "1 = 1" : string.Join(" AND ", conditions);
+    }
+
+    private static string BuildExclusion(string column, string[] ids, SqlNames sql, DynamicParameters parameters)
+    {
+        if (ids.Length > MaxExcludedParameters)
+        {
+            parameters.Add("excluded", JsonSerializer.Serialize(ids));
+
+            return sql.NotInJson(column, "@excluded");
+        }
+
+        for (var i = 0; i < ids.Length; i++)
+        {
+            parameters.Add($"excluded{i}", ids[i]);
+        }
+
+        return $"{column} NOT IN ({string.Join(", ", ids.Select((_, index) => $"@excluded{index}"))})";
     }
 
     private static string BuildOrderBy(ProductListingSort sort, SqlNames sql, DynamicParameters parameters)
@@ -354,5 +383,29 @@ public sealed class SqlProductSearchService : IProductSearchService
 
         public string Column(string name)
             => _dialect.QuoteForColumnName(name);
+
+        /// <summary>
+        /// The condition that a column of content item ids holds none of those in a parameter, a JSON array. Each database
+        /// gets the form it reads the array once for; in another one it reads it again for every row.
+        /// </summary>
+        /// <param name="column">The column.</param>
+        /// <param name="parameter">The parameter.</param>
+        /// <returns>The condition.</returns>
+        public string NotInJson(string column, string parameter)
+            => _dialect.Name switch
+            {
+                "Sqlite" => $"{column} NOT IN (SELECT value FROM json_each({parameter}))",
+                "PostgreSql" => $"{column} NOT IN (SELECT json_array_elements_text(CAST({parameter} AS json)))",
+
+                // Sorted, because SQL Server plans for 50 rows whatever the array holds, and would loop over them.
+                "SqlServer" => "NOT EXISTS (SELECT 1 FROM (SELECT TOP (2147483647) value " +
+                    $"FROM OPENJSON({parameter}) WITH (value nvarchar(26) '$') ORDER BY value) excluded WHERE excluded.value = {column})",
+
+                // Distinct, so MySQL indexes the list. In a binary collation, because it refuses to compare two texts whose
+                // collations differ unless one of them is binary.
+                "MySql" => "NOT EXISTS (SELECT 1 FROM (SELECT DISTINCT value " +
+                    $"FROM JSON_TABLE({parameter}, '$[*]' COLUMNS (value VARCHAR(26) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin PATH '$')) ids) excluded WHERE excluded.value = {column})",
+                _ => throw new NotSupportedException($"The product search can't leave out a long list of products on '{_dialect.Name}'."),
+            };
     }
 }

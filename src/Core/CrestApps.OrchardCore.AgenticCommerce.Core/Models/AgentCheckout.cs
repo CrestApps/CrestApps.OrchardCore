@@ -29,6 +29,12 @@ public sealed class AgentCheckout : CatalogItem, IModifiedUtcAwareModel
     public const string ProfileUrlProperty = "ucp.profile_url";
 
     /// <summary>
+    /// The value that holds the key of the shopper a checkout of the store's own assistant counts for, when they can be told
+    /// apart from the others (<see cref="Services.AgentCheckoutAllowance.GetShopperKey"/>).
+    /// </summary>
+    public const string ShopperProperty = "assistant.shopper";
+
+    /// <summary>
     /// Gets or sets the agent platform that made it.
     /// </summary>
     public string PlatformId { get; set; }
