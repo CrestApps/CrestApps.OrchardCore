@@ -68,6 +68,33 @@ public sealed class CarrierShippingTests
     }
 
     /// <summary>
+    /// The links of a bought label are kept when they are web addresses. The label is bought either way.
+    /// </summary>
+    /// <param name="link">The address the carrier gave.</param>
+    /// <param name="kept">Whether it is kept.</param>
+    [Theory]
+    [InlineData("https://easypost.test/label", true)]
+    [InlineData("http://easypost.test/label", true)]
+    [InlineData("ftp://easypost.test/label", false)]
+    [InlineData("label", false)]
+    public async Task ABoughtLabel_KeepsItsWebLinks(string link, bool kept)
+    {
+        // Arrange
+        var provider = EasyPost(_ => Json(HttpStatusCode.OK, $$$"""
+            {"id":"shp_1","tracking_code":"9400","postage_label":{"label_url":"{{{link}}}"},
+             "selected_rate":{"carrier":"USPS","service":"GroundAdvantage","rate":"5.93","currency":"USD"},"tracker":{"public_url":"{{{link}}}"}}
+            """));
+
+        // Act
+        var label = await provider.BuyLabelAsync("shp_1", "rate_a", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(label.Succeeded);
+        Assert.Equal((kept ? link : null, kept ? link : null), (label.LabelUrl, label.TrackingUrl));
+        Assert.Equal(("USPS", "9400", 5.93m, "USD"), (label.Carrier, label.TrackingNumber, label.Amount, label.Currency));
+    }
+
+    /// <summary>
     /// A purchase EasyPost never answered was reported as not made, so a second label could be bought for the parcel.
     /// </summary>
     [Theory]

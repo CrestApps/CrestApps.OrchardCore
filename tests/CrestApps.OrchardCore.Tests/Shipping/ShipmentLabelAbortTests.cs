@@ -175,6 +175,42 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A label the carrier gave no web address for was paid for all the same: it stays on the shipment, with its tracking, staff
+    /// are told where to print it, and no second one is sold.
+    /// </summary>
+    /// <param name="labelUrl">The address the carrier gave, if any.</param>
+    [Theory]
+    [InlineData("ftp://labels.example.com/1.pdf")]
+    [InlineData(null)]
+    public async Task Buy_WhenTheLabelHasNoWebLink_KeepsTheLabel_AndSellsNoSecondOne(string labelUrl)
+    {
+        // Arrange: the shipment can't be marked shipped, so it stays on the page with its label.
+        using var aborted = new CancellationTokenSource();
+        var carrier = new AbortingCarrier(aborted) { LabelUrl = labelUrl };
+        var quoted = await QuoteAsync(carrier);
+
+        _shippingRefusal = ShipmentResult.Fail(ShipmentError.InvalidStatus);
+
+        // Act: staff press Buy again on the page they still have open.
+        await BuyAsync(carrier, quoted);
+        var notices = _notifier.Entries.ToList();
+        await BuyAsync(carrier, quoted);
+
+        // Assert
+        await using var check = _store.CreateSession();
+        var shipment = Assert.Single(await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken));
+
+        Assert.Equal(1, carrier.Purchases);
+        Assert.Equal((null, 7.5m, "USD"), (shipment.LabelUrl, shipment.LabelCost, shipment.LabelCurrency));
+        Assert.Equal(("USPS", "94001"), (shipment.Carrier, shipment.TrackingNumber));
+        Assert.Equal([NotifyType.Warning, NotifyType.Warning], notices.Select(notice => notice.Type));
+
+        using var text = new StringWriter();
+        notices[1].Message.WriteTo(text, HtmlEncoder.Default);
+        Assert.Contains("Print it in the carrier account", text.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The buyer is told that the shipment left while it is being shipped. When something fails after that, staff mark it
     /// shipped by hand, and the buyer must not be told a second time.
     /// </summary>
@@ -766,6 +802,11 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             => _purchases;
 
         /// <summary>
+        /// Gets where a label is printed from, with <c>{0}</c> for its number.
+        /// </summary>
+        public string LabelUrl { get; init; } = "https://labels.example.com/{0}.pdf";
+
+        /// <summary>
         /// Gets or sets what happens elsewhere while the label is being sold.
         /// </summary>
         public Func<Task> Selling { get; set; } = () => Task.CompletedTask;
@@ -797,7 +838,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
                 Carrier = "USPS",
                 Service = "Ground",
                 TrackingNumber = "9400" + _purchases,
-                LabelUrl = "https://labels.example.com/" + _purchases + ".pdf",
+                LabelUrl = LabelUrl?.Replace("{0}", _purchases.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal),
                 TrackingUrl = "https://track.example.com/9400" + _purchases,
                 Amount = 7.5m,
                 Currency = "USD",

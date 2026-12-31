@@ -133,14 +133,18 @@ public sealed class ShipmentServiceTests
     /// <summary>
     /// A label that was paid for goes with its shipment, so removing one takes a caller that says so.
     /// </summary>
-    [Fact]
-    public async Task RemovingAShipmentWithALabel_TakesSayingSo()
+    /// <param name="labelUrl">Where the label is printed from, if the carrier said.</param>
+    [Theory]
+    [InlineData("https://labels.example.com/1.pdf")]
+    [InlineData(null)]
+    public async Task RemovingAShipmentWithALabel_TakesSayingSo(string labelUrl)
     {
         // Arrange
         var service = CreateService();
         var shipment = (await service.CreateAsync(_order, [new("cap", 2)], details: null, ship: false, TestContext.Current.CancellationToken)).Shipment;
 
-        shipment.LabelUrl = "https://labels.example.com/1.pdf";
+        shipment.LabelUrl = labelUrl;
+        shipment.LabelCost = 7.5m;
 
         // Act
         var refused = await service.DeleteAsync(shipment, cancellationToken: TestContext.Current.CancellationToken);

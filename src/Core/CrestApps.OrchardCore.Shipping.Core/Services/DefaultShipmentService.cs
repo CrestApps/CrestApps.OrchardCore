@@ -126,7 +126,7 @@ public sealed class DefaultShipmentService : IShipmentService
             return ShipmentResult.Fail(ShipmentError.InvalidStatus);
         }
 
-        if (!withLabel && !string.IsNullOrEmpty(current.LabelUrl))
+        if (!withLabel && current.HasLabel)
         {
             return ShipmentResult.Fail(ShipmentError.HasLabel);
         }

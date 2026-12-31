@@ -47,6 +47,13 @@ public sealed class Shipment : CatalogItem
     public string LabelCurrency { get; set; }
 
     /// <summary>
+    /// Gets a value indicating whether a label was bought for the shipment, also when the carrier gave no web address to print it
+    /// from.
+    /// </summary>
+    public bool HasLabel
+        => !string.IsNullOrEmpty(LabelUrl) || LabelCost is not null;
+
+    /// <summary>
     /// Gets or sets the carrier's latest word on the parcel, such as "In transit", or <see langword="null"/>.
     /// </summary>
     public string TrackingStatus { get; set; }

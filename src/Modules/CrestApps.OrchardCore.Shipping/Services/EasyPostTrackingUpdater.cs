@@ -209,7 +209,7 @@ public sealed class EasyPostTrackingUpdater
         shipment.TrackingStatus = Describe(status);
         shipment.TrackingEvents = events;
 
-        if (tracker["public_url"]?.GetValue<string>() is { Length: > 0 } url && string.IsNullOrEmpty(shipment.TrackingUrl))
+        if (ShipmentLabels.GetWebLink(tracker["public_url"]?.GetValue<string>()) is { } url && string.IsNullOrEmpty(shipment.TrackingUrl))
         {
             shipment.TrackingUrl = url;
         }

@@ -191,7 +191,9 @@ public sealed class ShipmentLabelsAdminController : Controller
             return RedirectToAction(nameof(Label), new { shipmentId });
         }
 
-        switch (await _labelRecorder.RecordAsync(shipment, label))
+        var outcome = await _labelRecorder.RecordAsync(shipment, label);
+
+        switch (outcome)
         {
             case ShipmentLabelOutcome.Shipped:
                 await _notifier.SuccessAsync(H["Label bought: {0}, tracking number {1}. Print it from the shipment.", label.Carrier, label.TrackingNumber]);
@@ -205,6 +207,11 @@ public sealed class ShipmentLabelsAdminController : Controller
             default:
                 await _notifier.ErrorAsync(H["The label was bought, but it couldn't be saved on the shipment. Its tracking number is {0}: enter it on the shipment, or on a new one if it was removed, and don't buy another label.", label.TrackingNumber]);
                 break;
+        }
+
+        if (outcome != ShipmentLabelOutcome.NotSaved && ShipmentLabels.GetWebLink(label.LabelUrl) is null)
+        {
+            await _notifier.WarningAsync(H["The carrier gave no web address for this label, so the shipment has no print button. Print it in the carrier account."]);
         }
 
         return RedirectToRoute("OrdersDetail", new { orderId = order.ItemId });
@@ -232,7 +239,7 @@ public sealed class ShipmentLabelsAdminController : Controller
             return (null, null, null, RedirectToRoute("OrdersDetail", new { orderId = order.ItemId }));
         }
 
-        if (!string.IsNullOrEmpty(shipment.LabelUrl))
+        if (shipment.HasLabel)
         {
             await _notifier.WarningAsync(H["This shipment already has its label. Print it from the shipment."]);
 

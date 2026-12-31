@@ -95,9 +95,9 @@ public sealed class ShipmentsAdminController : Controller
 
         // Staff may clear the tracking they entered. A label's is kept until another number replaces it: the page may be from
         // before the label was bought, with the fields as they were then.
-        var details = string.IsNullOrEmpty(shipment.LabelUrl)
-            ? new ShipmentDetails(model?.Carrier, model?.TrackingNumber, model?.TrackingUrl, shipment.Note)
-            : ShipmentLabels.GetShipDetails(shipment, model?.Carrier, model?.TrackingNumber, model?.TrackingUrl);
+        var details = shipment.HasLabel
+            ? ShipmentLabels.GetShipDetails(shipment, model?.Carrier, model?.TrackingNumber, model?.TrackingUrl)
+            : new ShipmentDetails(model?.Carrier, model?.TrackingNumber, model?.TrackingUrl, shipment.Note);
         var result = await _shipmentService.ShipAsync(shipment, details, HttpContext.RequestAborted);
 
         await SaveAndNotifyAsync(result, H["Shipment {0} is on its way.", shipment.Number]);

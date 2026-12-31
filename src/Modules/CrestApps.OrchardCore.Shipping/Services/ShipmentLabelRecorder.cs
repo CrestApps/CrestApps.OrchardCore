@@ -126,15 +126,16 @@ public sealed class ShipmentLabelRecorder
 
         var waiting = shipment.Status == ShipmentStatus.Pending;
 
-        shipment.LabelUrl = label.LabelUrl;
+
+        // Only web links are shown, to staff and to the buyer.
+        shipment.LabelUrl = ShipmentLabels.GetWebLink(label.LabelUrl);
         shipment.LabelCost = label.Amount;
         shipment.LabelCurrency = label.Currency;
 
         // One that left meanwhile keeps its tracking: that is the parcel the buyer was told about.
         if (waiting)
         {
-            // Only a web link is shown to the buyer.
-            shipment.SetTracking(label.Carrier, label.TrackingNumber, Uri.TryCreate(label.TrackingUrl, UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? label.TrackingUrl : null);
+            shipment.SetTracking(label.Carrier, label.TrackingNumber, ShipmentLabels.GetWebLink(label.TrackingUrl));
         }
 
         await shipments.UpdateAsync(shipment, CancellationToken.None);

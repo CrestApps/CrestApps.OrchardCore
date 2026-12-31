@@ -88,7 +88,7 @@
                                 <i class="fa-solid fa-print" aria-hidden="true"></i><span class="visually-hidden">@T["Print the label of shipment {0}", shipment.Number]</span>
                             </a>
                         }
-                        @if (shipment.Status == ShipmentStatus.Pending && Model.CanBuyLabels && !isPickup && string.IsNullOrEmpty(shipment.LabelUrl))
+                        @if (shipment.Status == ShipmentStatus.Pending && Model.CanBuyLabels && !isPickup && !shipment.HasLabel)
                         {
                             <a class="btn btn-sm btn-primary" asp-controller="ShipmentLabelsAdmin" asp-action="Label" asp-area="@ShippingConstants.Features.Shipping" asp-route-shipmentId="@shipment.ItemId">@T["Buy label"]</a>
                         }
@@ -107,7 +107,7 @@
                         @if (shipment.Status == ShipmentStatus.Pending)
                         {
                             <form asp-controller="ShipmentsAdmin" asp-action="Delete" asp-area="@ShippingConstants.Features.Shipping" asp-route-shipmentId="@shipment.ItemId" method="post" class="no-multisubmit">
-                                @if (string.IsNullOrEmpty(shipment.LabelUrl))
+                                @if (!shipment.HasLabel)
                                 {
                                     <button type="submit" class="btn btn-sm btn-danger">@T["Remove"]</button>
                                 }

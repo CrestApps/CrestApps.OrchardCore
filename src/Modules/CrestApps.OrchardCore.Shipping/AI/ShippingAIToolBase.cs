@@ -190,7 +190,7 @@ internal abstract class ShippingAIToolBase : AIFunction
             trackingStatus = shipment.TrackingStatus,
             trackingEvents = events,
             note = shipment.Note,
-            hasLabel = !string.IsNullOrEmpty(shipment.LabelUrl),
+            hasLabel = shipment.HasLabel,
             labelCost = shipment.LabelCost,
             labelCurrency = shipment.LabelCurrency,
             createdAt = await LocalTimeAsync(services, shipment.CreatedUtc),

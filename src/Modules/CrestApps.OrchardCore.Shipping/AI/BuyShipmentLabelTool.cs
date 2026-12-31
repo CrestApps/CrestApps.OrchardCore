@@ -173,7 +173,7 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
                 return $"Nothing was bought: shipment {shipment.Number} has already left.";
             }
 
-            if (!string.IsNullOrEmpty(shipment.LabelUrl))
+            if (shipment.HasLabel)
             {
                 return $"Nothing was bought: shipment {shipment.Number} already has its label. Print it from the shipment.";
             }
@@ -257,14 +257,14 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
             currency = label.Currency,
             trackingNumber = label.TrackingNumber,
             trackingUrl = label.TrackingUrl,
-            labelUrl = label.LabelUrl,
+            labelUrl = ShipmentLabels.GetWebLink(label.LabelUrl),
             shipmentShipped = outcome == ShipmentLabelOutcome.Shipped,
 
             // What has to be done now is left to the next message: this one's session may save nothing more.
             message = outcome switch
             {
                 ShipmentLabelOutcome.NotSaved => $"The label was bought and paid for on the carrier account, but the shipment was not updated (it changed at the same moment, or saving failed). Its tracking number is {label.TrackingNumber}; read the shipment again with getOrderFulfillment and enter it with shipShipment in your next message. Do not buy another label.",
-                ShipmentLabelOutcome.Shipped => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}. The shipment is marked shipped; print the label from its link.",
+                ShipmentLabelOutcome.Shipped => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}. The shipment is marked shipped; print the label from its link, or in the carrier account when it has none.",
                 ShipmentLabelOutcome.AlreadyLeft => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment had left meanwhile and keeps the tracking it left with. The label is on the shipment: do not buy another. A label that isn't needed is refunded on the carrier account.",
                 _ => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment could not be marked shipped. The label is on the shipment: do not buy another. Read it again with getOrderFulfillment and mark it shipped with shipShipment in your next message.",
             },
