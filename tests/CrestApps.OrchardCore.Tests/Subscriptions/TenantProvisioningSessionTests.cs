@@ -630,8 +630,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// When that never works the job is abandoned after five tries, and staff are told. They can mark it as created, and the
-    /// hourly look for such sites queues it again.
+    /// When that never works the job is abandoned after five tries, and staff are told once: the hourly look for such sites
+    /// doesn't queue it again. They mark it as created, which links the site to its subscription.
     /// </summary>
     [Fact]
     public async Task ProvisionAsync_WhenTheSiteCanNeverBeLinked_LeavesTheJobToStaff()
@@ -653,16 +653,17 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
         Assert.StartsWith("The site was created", job.LastError);
         Assert.Null(job.ProtectedAdminPassword);
-        Assert.True(TenantProvisioningJobActions.CanMarkCreated(job));
         Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
 
-        // Act: the database works again.
-        _lifecycle.OnChanged = null;
+        // Act: the next look, and then staff once the database works again.
         var queued = await QueueUnrecordedAsync();
-        await ProvisionAsync();
+
+        _lifecycle.OnChanged = null;
+        var link = await MarkAsCreatedAsync();
 
         // Assert
-        Assert.Equal(1, queued);
+        Assert.Equal(0, queued);
+        Assert.Equal(HandMadeSiteLink.Linked, link);
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
         Assert.Equal(1, _setup.Runs);
         await AssertLinkedAsync();

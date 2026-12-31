@@ -41,9 +41,6 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     // that a genuinely broken recipe is retried for days while the customer waits.
     private const int MaxAttempts = 5;
 
-    // The error of a job whose site was created, but could not be saved together with its subscription.
-    private const string UnrecordedError = "The site was created, but it could not be recorded with its subscription. The log has the error. It is tried again.";
-
     // How long a job blocked by a leftover tenant waits between checks, without counting them as attempts.
     private static readonly TimeSpan _leftoverRecheck = TimeSpan.FromHours(1);
 
@@ -274,7 +271,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         // The site is never closed as created without its subscription, which could then not suspend it. The job says why it
         // is still open, and the next attempt finds the site and links it.
-        return await SaveOutcomeAsync(result with { Failure = UnrecordedError, Next = AfterFailure.SiteExists, IsUnrecorded = true }, tried, cancellationToken);
+        return await SaveOutcomeAsync(result with { Failure = UnrecordedSites.Error, Next = AfterFailure.SiteExists, IsUnrecorded = true }, tried, cancellationToken);
     }
 
     private async Task<RecordedOutcome> SaveOutcomeAsync(AttemptResult result, SaveState tried, CancellationToken cancellationToken)
@@ -386,7 +383,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             "Attempt {Attempt} to provision the tenant '{TenantName}' for job '{JobId}' failed: {Error}",
             job.AttemptCount, job.TenantName, job.ItemId, failure);
 
-        if (result.IsUnrecorded && !string.Equals(job.LastError, UnrecordedError, StringComparison.Ordinal))
+        if (result.IsUnrecorded && !string.Equals(job.LastError, UnrecordedSites.Error, StringComparison.Ordinal))
         {
             // The site exists, so from now on the attempts are tries to record it, however many it took to create it.
             job.AttemptCount = 1;

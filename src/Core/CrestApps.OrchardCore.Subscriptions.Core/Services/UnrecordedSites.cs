@@ -14,9 +14,14 @@ namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
 public static class UnrecordedSites
 {
     /// <summary>
+    /// The error of a job whose site was created, but could not be saved together with its subscription.
+    /// </summary>
+    internal const string Error = "The site was created, but it could not be recorded with its subscription. The log has the error. Once the job is abandoned, use 'Mark as created'.";
+
+    /// <summary>
     /// Queues the abandoned jobs whose own setup finished a site that runs, so their next attempt records it. A job whose
-    /// site is not provably its own, or was disabled, is left to a person. The jobs that are still tried need nothing: their
-    /// next attempt does the same.
+    /// site is not provably its own, was disabled, or could not be recorded after every try, is left to a person. The jobs
+    /// that are still tried need nothing: their next attempt does the same.
     /// </summary>
     /// <param name="session">The session the abandoned jobs are read with. It is committed.</param>
     /// <param name="jobStore">The provisioning jobs.</param>
@@ -39,6 +44,12 @@ public static class UnrecordedSites
 
         foreach (var job in abandoned.ToArray())
         {
+            // It had its tries, and staff were told. Queued again, it would fail and tell them again for as long as it lasts.
+            if (string.Equals(job.LastError, Error, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             if (await followUp.InspectSiteAsync(job, cancellationToken) != SoldSiteState.CreatedByJob)
             {
                 continue;
