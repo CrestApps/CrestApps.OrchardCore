@@ -636,8 +636,10 @@ A refund or a cancel answers with the amount given back, what happened (`message
 | --- | --- | --- | --- |
 | `GET` | `orders/{orderId}/shipments` | **Ship orders and update their shipments** | Lists the order's shipments, and how many of each line are still to ship. |
 | `POST` | `orders/{orderId}/shipments` | **Ship orders and update their shipments** | Packs lines of a paid order into a shipment: `lines` (each `lineId` and `quantity`; none packs everything left), `ship` (shipped now, the default, or kept to ship later), `carrier`, `trackingNumber`, `trackingUrl`, `note`. Takes an idempotency key. |
-| `POST` | `shipments/{shipmentId}/ship` | **Ship orders and update their shipments** | Marks a kept shipment shipped, with its carrier and tracking. The buyer is emailed. |
+| `POST` | `shipments/{shipmentId}/ship` | **Ship orders and update their shipments** | Marks a kept shipment shipped, with its carrier and tracking. A request without a `carrier` and a `trackingNumber` keeps those the shipment has, a bought label's tracking is replaced only by another `trackingNumber`, and a request without a `note` keeps its note. The buyer is emailed. |
 | `POST` | `shipments/{shipmentId}/deliver` | **Ship orders and update their shipments** | Marks a shipment delivered. |
+
+A change that collides with another change to the same shipment or order answers `409` with the code `concurrency`: read it again and retry.
 
 These need the **Shipping API**.
 

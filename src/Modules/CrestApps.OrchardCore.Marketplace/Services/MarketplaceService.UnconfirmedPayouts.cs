@@ -49,6 +49,21 @@ public sealed partial class MarketplaceService
         => payout is { Status: VendorPayoutStatus.Pending, UnconfirmedSinceUtc: { } since } && utcNow - since >= UnconfirmedPayoutReviewAfter;
 
     /// <summary>
+    /// Returns a vendor's payouts awaiting review (<see cref="IsAwaitingReview"/>), however many payouts were made since:
+    /// those its ready earnings name, as the next payout run finds them.
+    /// </summary>
+    /// <param name="vendor">The vendor.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    public async Task<IReadOnlyList<VendorPayout>> ListAwaitingReviewAsync(Vendor vendor, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(vendor);
+
+        var pending = await ListPendingAsync(vendor, await _earnings.ListAvailableAsync(vendor.ItemId, cancellationToken), cancellationToken);
+
+        return [.. pending.Where(payout => IsAwaitingReview(payout, _clock.UtcNow)).OrderBy(payout => payout.CreatedUtc)];
+    }
+
+    /// <summary>
     /// Records that staff checked the vendor's account at the payout provider and no transfer was made for a payout
     /// awaiting review (<see cref="IsAwaitingReview"/>). The provider is asked once more; when it still has none, the
     /// payout's disbursement is closed and the payout failed, so the next payout run pays its earnings under a new key.
@@ -124,9 +139,7 @@ public sealed partial class MarketplaceService
         }
 
         // The closed disbursement is the refusal: recorded as one, the earnings get a new key for the next run.
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-
-        await SendAsync(disbursements, vendor, provider, payout, today, resend: true, [], cancellationToken);
+        await SendAsync(disbursements, vendor, provider, payout, resend: true, [], cancellationToken);
         await CommitAsync(cancellationToken);
 
         return null;

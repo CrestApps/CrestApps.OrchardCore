@@ -48,6 +48,9 @@ internal sealed class UpdateShipmentStatusTool : ShippingAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
+    protected override bool ChangesShipments => true;
+
+    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var status = ReadString(arguments, "status")?.ToLowerInvariant();
@@ -74,7 +77,7 @@ internal sealed class UpdateShipmentStatusTool : ShippingAIToolBase
             return $"Nothing was done: shipment {shipment.Number} is {ToCamel(shipment.Status.ToString())} and can't be marked {status}.";
         }
 
-        if (await CommitAsync(services, cancellationToken) is { } commitError)
+        if (await CommitAsync(services, result.Shipment) is { } commitError)
         {
             return commitError;
         }

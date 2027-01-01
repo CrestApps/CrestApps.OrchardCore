@@ -107,7 +107,7 @@ public sealed class DefaultShipmentService : IShipmentService
     public Task<ShipmentResult> ReturnAsync(Shipment shipment, CancellationToken cancellationToken = default)
         => ChangeAsync(shipment, null, ShipmentStatus.Returned, (entry, now) => entry.ReturnedUtc = now, (handler, context) => handler.ReturnedAsync(context), cancellationToken);
 
-    public async Task<ShipmentResult> DeleteAsync(Shipment shipment, CancellationToken cancellationToken = default)
+    public async Task<ShipmentResult> DeleteAsync(Shipment shipment, bool withLabel = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(shipment);
 
@@ -118,7 +118,22 @@ public sealed class DefaultShipmentService : IShipmentService
 
         var (order, all) = await LoadAsync(shipment, cancellationToken);
 
-        await _shipments.DeleteAsync(shipment, cancellationToken);
+        // The caller may hold a copy from before a commit. The session's own is the one whose version is checked.
+        var current = (await _shipments.ListByOrderAsync(shipment.OrderId, cancellationToken)).FirstOrDefault(entry => entry.ItemId == shipment.ItemId);
+
+        if (current?.Status != ShipmentStatus.Pending)
+        {
+            return ShipmentResult.Fail(ShipmentError.InvalidStatus);
+        }
+
+        if (!withLabel && current.HasLabel)
+        {
+            return ShipmentResult.Fail(ShipmentError.HasLabel);
+        }
+
+        current.ModifiedUtc = _clock.UtcNow;
+
+        await _shipments.DeleteAsync(current, cancellationToken);
 
         if (order is not null)
         {
@@ -182,7 +197,9 @@ public sealed class DefaultShipmentService : IShipmentService
         var now = _clock.UtcNow;
 
         shipment.Status = ShipmentStatus.Shipped;
-        shipment.ShippedUtc = now;
+
+        // Whoever ships it later than it left, as the carrier told, set when it did.
+        shipment.ShippedUtc ??= now;
         shipment.ModifiedUtc = now;
 
         var context = new ShipmentContext(order, shipment);
@@ -290,10 +307,10 @@ public sealed class DefaultShipmentService : IShipmentService
             return;
         }
 
-        shipment.Carrier = Clean(details.Carrier);
-        shipment.TrackingNumber = Clean(details.TrackingNumber);
+        // The page that marks a waiting shipment shipped gives back its carrier and number, not the link stored with them
+        // (a bought label's, or one entered when it was made), so the link stays while they do.
+        shipment.SetTracking(Clean(details.Carrier), Clean(details.TrackingNumber), Clean(details.TrackingUrl));
         shipment.Note = Clean(details.Note);
-        shipment.TrackingUrl = Clean(details.TrackingUrl);
 
         if (shipment.TrackingUrl is not null && (!Uri.TryCreate(shipment.TrackingUrl, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https")))
         {
@@ -303,10 +320,10 @@ public sealed class DefaultShipmentService : IShipmentService
 
         if (shipment.TrackingUrl is null && shipment.Carrier is not null && shipment.TrackingNumber is not null)
         {
-            var carrier = (await _siteService.GetSettingsAsync<ShippingSettings>()).Carriers?
+            var known = (await _siteService.GetSettingsAsync<ShippingSettings>()).Carriers?
                 .FirstOrDefault(entry => string.Equals(entry.Name, shipment.Carrier, StringComparison.OrdinalIgnoreCase));
 
-            shipment.TrackingUrl = carrier?.GetTrackingUrl(shipment.TrackingNumber);
+            shipment.TrackingUrl = known?.GetTrackingUrl(shipment.TrackingNumber);
         }
     }
 

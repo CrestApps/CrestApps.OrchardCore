@@ -28,6 +28,10 @@ public interface IShipmentStore
 
 public sealed class ShipmentStore : DocumentCatalog<Shipment, ShipmentIndex>, IShipmentStore
 {
+    // Staff ship a shipment, its label is bought and its carrier reports where it is at the same moment. A copy read before
+    // it was shipped must not take it back to being packed.
+    protected override bool CheckConcurrency => true;
+
     public ShipmentStore(ISession session)
         : base(session)
     {
@@ -59,5 +63,14 @@ public sealed class ShipmentStore : DocumentCatalog<Shipment, ShipmentIndex>, IS
             .ListAsync(cancellationToken);
 
         return shipments.ToArray();
+    }
+
+    // YesSql deletes a document whatever its version. Saved first, one that left, or got its label, since it was read is
+    // refused with a concurrency error instead of deleted, and nobody changes it between this and the commit.
+    protected override async ValueTask DeletingAsync(Shipment record)
+    {
+        await base.DeletingAsync(record);
+        await UpdateAsync(record);
+        await Session.FlushAsync();
     }
 }

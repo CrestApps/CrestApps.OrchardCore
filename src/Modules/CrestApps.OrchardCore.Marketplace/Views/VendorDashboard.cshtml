@@ -52,7 +52,7 @@
     }
 </div>
 
-<h5>@T["Sales"]</h5>
+<h2 class="h5">@T["Sales"]</h2>
 <div class="table-responsive mb-4">
     <table class="table table-sm align-middle">
         <thead>
@@ -94,7 +94,13 @@
     </table>
 </div>
 
-<h5>@T["Payouts"]</h5>
+<div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+    <h2 class="h5">@T["Payouts"]</h2>
+    @if (!string.IsNullOrEmpty(Model.AllPayoutsUrl) && Model.PayoutCount > Model.Payouts.Count)
+    {
+        <p class="small text-body-secondary mb-2">@T["Only the latest {0} payouts are shown here.", Model.Payouts.Count] <a href="@Model.AllPayoutsUrl">@T["See all {0} payouts", Model.PayoutCount]</a></p>
+    }
+</div>
 @if (Model.Payouts.Count == 0)
 {
     <p class="text-body-secondary">@T["No payouts yet."]</p>
