@@ -18,13 +18,8 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
     /// <summary>The stored name of the table of a monthly depositor.</summary>
     public const string MonthlyName = "Monthly";
 
-    /// <summary>Under this total of the form's taxes, no liability is reported.</summary>
-    public const decimal SmallLiability = 2500m;
-
-    /// <summary>Owing this much in one deposit period makes a monthly depositor a semiweekly one from the next day.</summary>
-    public const decimal NextDayLiability = 100000m;
-
     private readonly ITaxFormManager _forms;
+    private readonly ITaxAgencyManager _agencies;
 
     internal readonly IStringLocalizer S;
 
@@ -32,10 +27,12 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
     /// Initializes a new instance of the <see cref="FederalLiabilitySchedule"/> class.
     /// </summary>
     /// <param name="forms">The tax forms.</param>
+    /// <param name="agencies">The agencies, for the limits of the Internal Revenue Service.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public FederalLiabilitySchedule(ITaxFormManager forms, IStringLocalizer<FederalLiabilitySchedule> stringLocalizer)
+    public FederalLiabilitySchedule(ITaxFormManager forms, ITaxAgencyManager agencies, IStringLocalizer<FederalLiabilitySchedule> stringLocalizer)
     {
         _forms = forms;
+        _agencies = agencies;
         S = stringLocalizer;
     }
 
@@ -56,8 +53,21 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
             _ => null,
         };
 
-        if (found is not { } report
-            || filing.Boxes.GetValueOrDefault(report.Total) < SmallLiability
+        if (found is not { } report)
+        {
+            return;
+        }
+
+        var agency = await _agencies.FindAsync(UnitedStatesTaxForms.Jurisdiction, GroupOf(filing.Form), cancellationToken);
+
+        if (agency is null)
+        {
+            filing.Notes.Add(S["The liability by date is missing: the deposit rules of the Internal Revenue Service aren't on record. Run the recipe 'United States payroll taxes: the agencies and their deposit rules', then prepare the form again."]);
+
+            return;
+        }
+
+        if (filing.Boxes.GetValueOrDefault(report.Total) < agency.WithReturnBelow
             || await _forms.FindByNameAsync(filing.Form, cancellationToken) is not { } form)
         {
             return;
@@ -72,10 +82,10 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
             .ToList();
         var semiweekly = TaxLiabilityService.ScheduleOf(context.Employer, new TaxAgency { Jurisdiction = form.Jurisdiction, Group = TaxLiabilityGroups.Withholding }) == DepositSchedules.SemiWeekly;
 
-        if (!semiweekly && owed.GroupBy(day => day.Day.Month).Any(month => month.Sum(day => day.Amount) >= NextDayLiability))
+        if (!semiweekly && agency.NextDayFrom is { } nextDay && owed.GroupBy(day => day.Day.Month).Any(month => month.Sum(day => day.Amount) >= nextDay))
         {
             semiweekly = true;
-            filing.Notes.Add(S["The employer owed 100,000 or more in a month, which makes it a semiweekly depositor from the next day through the end of the next year: the liability is listed by day. Set the deposit schedule of its US registration to semiweekly."]);
+            filing.Notes.Add(S["The employer owed {0} or more in a month, which makes it a semiweekly depositor from the next day through the end of the next year: the liability is listed by day. Set the deposit schedule of its US registration to semiweekly.", nextDay.ToString("N0", CultureInfo.CurrentCulture)]);
         }
 
         var schedule = semiweekly
@@ -120,6 +130,19 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
 
         return entered;
     }
+
+    /// <summary>
+    /// Gets the group of taxes a federal form reports (<see cref="TaxLiabilityGroups"/>).
+    /// </summary>
+    /// <param name="form">The form.</param>
+    /// <returns>The group.</returns>
+    public static string GroupOf(string form)
+        => form?.ToUpperInvariant() switch
+        {
+            UnitedStatesTaxForms.Form943 => TaxLiabilityGroups.FarmWithholding,
+            UnitedStatesTaxForms.Form945 => TaxLiabilityGroups.NonPayrollWithholding,
+            _ => TaxLiabilityGroups.Withholding,
+        };
 
     private PayrollFilingSchedule Daily(string name, string title, List<(DateOnly Day, decimal Amount)> owed)
     {

@@ -13,6 +13,6 @@ public interface IEmployerTaxAgencyConfigurator
     /// agencies the last employer's settings were given to, so it sets every value it may have set before.
     /// </summary>
     /// <param name="employer">The employer.</param>
-    /// <param name="agencies">The agencies of this scope. Only change those of your own <see cref="ITaxAgencyProvider"/>.</param>
+    /// <param name="agencies">Copies of the agencies, for this scope. Only change those of your own country.</param>
     void Configure(Employer employer, IReadOnlyList<TaxAgency> agencies);
 }

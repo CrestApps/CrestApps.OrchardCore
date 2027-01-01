@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -23,6 +24,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
 
     private readonly IEmployerManager _employers;
     private readonly TaxBanditsKeysReader _keys;
+    private readonly ITaxAgencyManager _agencies;
 
     internal readonly IStringLocalizer S;
 
@@ -31,11 +33,13 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
     /// </summary>
     /// <param name="employers">The employers.</param>
     /// <param name="keys">Reads the keys of the account.</param>
+    /// <param name="agencies">The tax agencies, for the limits of the Internal Revenue Service.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxBanditsEFileFormat(IEmployerManager employers, TaxBanditsKeysReader keys, IStringLocalizer<TaxBanditsEFileFormat> stringLocalizer)
+    public TaxBanditsEFileFormat(IEmployerManager employers, TaxBanditsKeysReader keys, ITaxAgencyManager agencies, IStringLocalizer<TaxBanditsEFileFormat> stringLocalizer)
     {
         _employers = employers;
         _keys = keys;
+        _agencies = agencies;
         S = stringLocalizer;
     }
 
@@ -78,7 +82,14 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
                 : S["TaxBandits is not set up: enter the live keys under 'Settings' › 'TaxBandits'."]);
         }
 
-        var content = new TaxBanditsReturnWriter(filing, submission.Options, payload.Problems, S).Write(employer, employer.GetTaxBanditsSettings());
+        var agency = await _agencies.FindAsync(UnitedStatesTaxForms.Jurisdiction, FederalLiabilitySchedule.GroupOf(filing.Form), cancellationToken);
+
+        if (agency is null)
+        {
+            payload.Problems.Add(S["The deposit rules of the Internal Revenue Service aren't on record. Run the recipe 'United States payroll taxes: the agencies and their deposit rules'."]);
+        }
+
+        var content = new TaxBanditsReturnWriter(filing, submission.Options, payload.Problems, agency?.WithReturnBelow, S).Write(employer, employer.GetTaxBanditsSettings());
 
         payload.FileName = $"{filing.Form}-{filing.Year}{(filing.Quarter == 0 ? string.Empty : $"-Q{filing.Quarter}")}-TaxBandits.json";
         payload.Content = JsonSerializer.SerializeToUtf8Bytes(content, _options);

@@ -20,6 +20,7 @@ public sealed class CanadaRemittancesController : Controller
     private readonly IPayrollScopeService _scope;
     private readonly PayStatementStore _statements;
     private readonly DepositScheduleNames _schedules;
+    private readonly ITaxAgencyManager _agencies;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CanadaRemittancesController"/> class.
@@ -29,13 +30,15 @@ public sealed class CanadaRemittancesController : Controller
     /// <param name="scope">The employers a person may see.</param>
     /// <param name="statements">The pay statements.</param>
     /// <param name="schedules">The names of the deposit schedules.</param>
-    public CanadaRemittancesController(ITaxLiabilityService liabilities, IEmployerManager employers, IPayrollScopeService scope, PayStatementStore statements, DepositScheduleNames schedules)
+    /// <param name="agencies">The tax agencies, for the employer levies that aren't part of a remittance.</param>
+    public CanadaRemittancesController(ITaxLiabilityService liabilities, IEmployerManager employers, IPayrollScopeService scope, PayStatementStore statements, DepositScheduleNames schedules, ITaxAgencyManager agencies)
     {
         _liabilities = liabilities;
         _employers = employers;
         _scope = scope;
         _statements = statements;
         _schedules = schedules;
+        _agencies = agencies;
     }
 
     [ConfirmPassword]
@@ -63,7 +66,7 @@ public sealed class CanadaRemittancesController : Controller
         {
             Employer = employer,
             Period = liability,
-            Remittance = CanadaRemittances.Of(liability.Jurisdiction, await _statements.ListByTaxDayAsync(employer.ItemId, liability.PeriodStart, liability.PeriodEnd, HttpContext.RequestAborted)),
+            Remittance = CanadaRemittances.Of(liability.Jurisdiction, await _statements.ListByTaxDayAsync(employer.ItemId, liability.PeriodStart, liability.PeriodEnd, HttpContext.RequestAborted), CanadaLevies.TaxCodes(await _agencies.ListLeviesAsync(HttpContext.RequestAborted))),
             Account = employer.Registrations.FirstOrDefault(registration => string.Equals(registration.Jurisdiction, liability.Jurisdiction, StringComparison.OrdinalIgnoreCase))?.AccountId,
             Schedule = _schedules.Get(liability.Schedule),
             Year = year,

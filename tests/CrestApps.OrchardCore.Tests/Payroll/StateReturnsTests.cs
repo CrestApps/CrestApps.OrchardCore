@@ -211,7 +211,7 @@ public sealed class StateReturnsTests
     [Fact]
     public void EveryDepositARecipeReads_IsOfAnAgencyWithItsOwnCode_OrOfAJurisdictionThatHasTaxesOfItsOwn()
     {
-        var agencies = new UnitedStatesTaxAgencies().List();
+        var agencies = ShippedTaxAgencies.List(ShippedTaxAgencies.UnitedStates);
         var codes = agencies.Where(agency => agency.Code is not null).Select(agency => agency.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var read = PayrollTaxFormRecipes.StateRecipes()
             .SelectMany(Forms)

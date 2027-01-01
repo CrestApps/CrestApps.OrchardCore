@@ -703,8 +703,9 @@ public sealed class PayRunTests
         });
     }
 
-    internal static Task<CalendarTestHarness> CreateHarnessAsync(Action<IServiceCollection> configure = null)
-        => WorkforceTests.CreateAsync(
+    internal static async Task<CalendarTestHarness> CreateHarnessAsync(Action<IServiceCollection> configure = null, bool withTaxAgencies = true)
+    {
+        var harness = await WorkforceTests.CreateAsync(
             services =>
             {
                 services.AddDataProtection();
@@ -733,13 +734,22 @@ public sealed class PayRunTests
                 await IncomeTaxCertificateIndexSchema.CreateAsync(schemaBuilder);
                 await GarnishmentOrderIndexSchema.CreateAsync(schemaBuilder);
                 await PayrollFilingIndexSchema.CreateAsync(schemaBuilder);
+                await CrestApps.OrchardCore.Payroll.Core.Indexes.TaxAgencyIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Payroll.Core.Canada.RecordOfEmploymentIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider(), new GarnishmentOrderIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Canada.RecordOfEmploymentIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexProvider()],
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider(), new GarnishmentOrderIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.TaxAgencyIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.TaxHolidayIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Canada.RecordOfEmploymentIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexProvider()],
             collections: [CrestApps.OrchardCore.Taxation.TaxationConstants.TaxReturnsCollectionName]);
+
+        if (withTaxAgencies)
+        {
+            await ShippedTaxAgencies.SeedAsync(harness, ShippedTaxAgencies.UnitedStates);
+        }
+
+        return harness;
+    }
 
     /// <summary>
     /// Names approvers by the permission a rule gives, through the harness's claim authorization.

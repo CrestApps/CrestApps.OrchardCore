@@ -310,7 +310,7 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
             context.Result.Fail(new ValidationResult(S["Choose one of the five dental benefits codes."], [nameof(CanadaEmployerSettings.DentalBenefitsCode)]));
         }
 
-        ValidateCanadaLevies(context, item);
+        await ValidateCanadaLeviesAsync(context, item, cancellationToken);
         ValidateCanadaRemittances(context, item);
     }
 
@@ -335,13 +335,20 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
     }
 
     // One set of figures for each levy and year, with the payroll estimate an exemption or a credit is spread over.
-    private void ValidateCanadaLevies(ValidatingContext<Employer> context, Employer item)
+    private async Task ValidateCanadaLeviesAsync(ValidatingContext<Employer> context, Employer item, CancellationToken cancellationToken)
     {
         var levies = item.GetCanadaSettings().Levies ?? [];
 
+        if (levies.Count == 0)
+        {
+            return;
+        }
+
+        var codes = _services.GetService<ITaxAgencyManager>() is { } agencies ? CanadaLevies.TaxCodes(await agencies.ListLeviesAsync(cancellationToken)) : new HashSet<string>();
+
         foreach (var levy in levies)
         {
-            if (!CanadaLevies.TaxCodes.Contains(levy.TaxCode, StringComparer.OrdinalIgnoreCase))
+            if (!codes.Contains(levy.TaxCode ?? string.Empty))
             {
                 context.Result.Fail(new ValidationResult(S["Choose the tax of each employer levy."], [nameof(CanadaEmployerSettings.Levies)]));
             }

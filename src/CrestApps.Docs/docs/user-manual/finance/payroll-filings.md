@@ -42,6 +42,8 @@ The due date follows the agency's rules, and a mark on the row says when one of 
 
 A state's paid leave or other agency with its own bill has its own row, and so does each program of Oregon's quarterly return: record each deposit on its own row, so the return shows it on the right line. A few of them show an amount with no due date: follow their bill.
 
+When an agency changes its dates or limits before an update has them, change its record under **Payroll** → **Management** → **Tax agencies**. The legal holidays that move a federal deposit are under **Tax holidays**. A row with **No deposit rules** is of a jurisdiction with no record: its date is only the usual one of the schedule.
+
 **Deposit schedules** at the top adds up the taxes an agency looks back to and says which schedule they come to for the year. When your deposits follow another one, check it with the agency, then change **Deposits** on the employer's registration. Pay from before this site ran the payroll isn't counted, and the card says so.
 
 ### See what is due

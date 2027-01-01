@@ -655,6 +655,7 @@ public sealed class CanadaPayrollFilingsTests
             configure?.Invoke(services);
         });
 
+        await ShippedTaxAgencies.SeedAsync(harness, ShippedTaxAgencies.Canada);
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.Canada);
 
         return harness;

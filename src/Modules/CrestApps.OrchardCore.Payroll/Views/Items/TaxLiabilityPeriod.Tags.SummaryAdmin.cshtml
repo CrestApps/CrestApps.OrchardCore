@@ -7,6 +7,10 @@
 
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Owed (employees and employer)"]">@period.Owed.ToString("N2", CultureInfo.CurrentCulture)</span>
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Deposited"]">@T["Deposited {0}", period.Deposited.ToString("N2", CultureInfo.CurrentCulture)]</span>
+@if (period.Group == TaxLiabilityGroups.Withholding && string.IsNullOrEmpty(period.AgencyName))
+{
+    <span class="badge text-bg-warning fw-normal" data-bs-toggle="tooltip" title="@T["No tax agency is on record for the jurisdiction, so the due date follows the general meaning of the schedule. Add it under 'Payroll' › 'Management' › 'Tax agencies'."]">@T["No deposit rules"]</span>
+}
 @if (period.Balance > 0)
 {
     @switch (period.Reason)

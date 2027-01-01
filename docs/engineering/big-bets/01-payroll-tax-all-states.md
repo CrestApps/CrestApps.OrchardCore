@@ -830,6 +830,7 @@ Rules for every item:
 - **01-P9-5 Agencies, deposits and holidays** (size L; needs 01-P9-1)
   - Build: an agency record with its schedules, lookback, next-day and with-return limits. Holidays are records with a rule (a date, or the nth weekday of a month) and what happens on a weekend. The federal liability schedule and the filing partner read the limits from the IRS record.
   - Checks: the deposit tests; the holidays of 2024 to 2030 are the same days as before.
+  - Built: `TaxAgency` and `TaxHoliday` records, the recipes `payroll-tax-agencies-us.recipe.json` (57 agencies, written by script from the JSON they replace, and 13 holidays) and `payroll-tax-agencies-canada.recipe.json` (8). `FederalLiabilitySchedule` and the TaxBandits file read the limits from the IRS record. An agency without a record doesn't stop a pay run, because no pay depends on it: the liabilities page and the federal returns say so. The records have no first or last day, so a changed rule also changes the due dates of past periods.
 - **01-P9-6 Garnishments and overtime** (size M; needs 01-P9-1)
   - Build: dated limits per kind of order (percent, protected weekly amount, priority, the support steps), and the hours and premium of qualified overtime.
   - Checks: the garnishment tests; an order that has its own limits keeps them; a new minimum wage changes only orders added after it.

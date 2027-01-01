@@ -25,11 +25,8 @@ public sealed partial class HardCodedTaxRulesRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Models/PayCodeStateTreatment.cs"] = 1, // 01-P9-7.
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Services/IGarnishmentOrderManager.cs"] = 1, // 01-P9-6.
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/SalariedHours.cs"] = 1, // A full-time week, when a contract says no hours: not a tax figure.
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/UnitedStates/FederalLiabilitySchedule.cs"] = 1, // 01-P9-5.
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/UnitedStates/QualifiedOvertime.cs"] = 1, // 01-P9-6.
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/UnitedStates/WageFiles/StateWageSums.cs"] = 1, // 01-P9-8.
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Canada/CanadaLevies.cs"] = 1, // 01-P9-5.
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Canada/CanadaTaxAgencies.cs"] = 1, // 01-P9-5.
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/Garnishments.cs"] = 1, // 01-P9-6.
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayCodeSeeder.cs"] = 1, // The multipliers a new pay code starts with: not a tax figure, and a person edits them.
         ["src/Core/CrestApps.OrchardCore.Taxation.Core/Canada/CanadaIncomeTax.cs"] = 1, // The name of Quebec, whose formulas are their own: no rate and no list.

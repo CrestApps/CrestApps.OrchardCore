@@ -42,10 +42,14 @@ public sealed class TaxDepositTests
     [InlineData(2024, "01-01 01-15 02-19 04-16 05-27 06-19 07-04 09-02 10-14 11-11 11-28 12-25")]
     [InlineData(2025, "01-01 01-20 02-17 04-16 05-26 06-19 07-04 09-01 10-13 11-11 11-27 12-25")]
     [InlineData(2027, "01-01 01-18 02-15 04-16 05-31 06-18 07-05 09-06 10-11 11-11 11-25 12-24 12-31")]
+    [InlineData(2026, "01-01 01-19 02-16 04-16 05-25 06-19 07-03 09-07 10-12 11-11 11-26 12-25")]
+    [InlineData(2028, "01-17 02-21 04-17 05-29 06-19 07-04 09-04 10-09 11-10 11-23 12-25")]
+    [InlineData(2029, "01-01 01-15 01-19 02-19 04-16 05-28 06-19 07-04 09-03 10-08 11-12 11-22 12-25")]
+    [InlineData(2030, "01-01 01-21 02-18 04-16 05-27 06-19 07-04 09-02 10-14 11-11 11-28 12-25")]
     public void LegalHolidays_AreTheOnesOfPublication15(int year, string days)
     {
         // The 2021 edition was printed before Juneteenth became a holiday.
-        var listed = UnitedStatesTaxHolidays.List(year)
+        var listed = TaxHolidayDates.List(ShippedTaxAgencies.Holidays(), year)
             .Where(day => year != 2021 || day.Month != 6)
             .Select(day => day.ToString("MM-dd", CultureInfo.InvariantCulture));
 
@@ -354,8 +358,8 @@ public sealed class TaxDepositTests
             pay.Select(day => new TaxDepositDay(Day(day.Day), day.Amount, 0, "USD")),
             today);
 
-    private static IReadOnlyList<TaxAgency> Agencies()
-        => new UnitedStatesTaxAgencies().List();
+    private static List<TaxAgency> Agencies()
+        => ShippedTaxAgencies.List(ShippedTaxAgencies.UnitedStates);
 
     private static DateOnly Day(string day)
         => DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture);

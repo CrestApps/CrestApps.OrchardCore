@@ -1,0 +1,17 @@
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="TaxHolidaysCreate" title="@T["New tax holiday"]">
+        <breadcrumb-item id="TaxHolidays" action="Index" controller="TaxHolidays" area="CrestApps.OrchardCore.Payroll" permission="@PayrollPermissions.ManagePaySetup.Name">@T["Tax holidays"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

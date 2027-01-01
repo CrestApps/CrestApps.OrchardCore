@@ -7,30 +7,22 @@ namespace CrestApps.OrchardCore.Payroll.Core.Canada;
 /// <summary>
 /// The payroll taxes only the employer pays to a province: the employer health taxes of Ontario, British Columbia,
 /// Manitoba and Newfoundland and Labrador, and Quebec's contributions for labour standards and workforce skills. Each is
-/// a rule with no figure of its own; the employer enters the year's from the province's notice.
+/// a rule with no figure of its own; the employer enters the year's from the province's notice. Which ones there are is
+/// data: the agencies with <see cref="TaxAgency.EmployerLevy"/>.
 /// </summary>
 public static class CanadaLevies
 {
-    /// <summary>Ontario's Employer Health Tax.</summary>
-    public const string Ontario = "CA-ON-EHT";
+    /// <summary>
+    /// Gets the tax codes of the levies: those of the agencies that take one.
+    /// </summary>
+    /// <param name="agencies">The agencies on record.</param>
+    /// <returns>The tax codes, without regard to case.</returns>
+    public static IReadOnlySet<string> TaxCodes(IEnumerable<TaxAgency> agencies)
+    {
+        ArgumentNullException.ThrowIfNull(agencies);
 
-    /// <summary>British Columbia's Employer Health Tax.</summary>
-    public const string BritishColumbia = "CA-BC-EHT";
-
-    /// <summary>Manitoba's Health and Post Secondary Education Tax Levy.</summary>
-    public const string Manitoba = "CA-MB-HEL";
-
-    /// <summary>Newfoundland and Labrador's Health and Post Secondary Education Tax.</summary>
-    public const string NewfoundlandAndLabrador = "CA-NL-HAPSET";
-
-    /// <summary>Quebec's contribution related to labour standards.</summary>
-    public const string LabourStandards = "CA-QC-LS";
-
-    /// <summary>Quebec's contribution to the Workforce Skills Development and Recognition Fund.</summary>
-    public const string WorkforceSkills = "CA-QC-WSDRF";
-
-    /// <summary>Gets the tax codes of the levies.</summary>
-    public static IReadOnlyList<string> TaxCodes { get; } = [Ontario, BritishColumbia, Manitoba, NewfoundlandAndLabrador, LabourStandards, WorkforceSkills];
+        return agencies.Where(agency => agency.EmployerLevy).Select(agency => agency.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// Gets an employer's figures for a levy in a year.

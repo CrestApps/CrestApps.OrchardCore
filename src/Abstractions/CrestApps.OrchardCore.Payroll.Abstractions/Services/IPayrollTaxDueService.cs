@@ -25,6 +25,7 @@ public interface IPayrollTaxDueService
     /// <param name="employer">The employer.</param>
     /// <param name="form">The form.</param>
     /// <param name="quarter">The quarter, 1 to 4, or 0 for a yearly form.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Whether it does.</returns>
-    bool Expects(Employer employer, IPayrollFilingForm form, int quarter);
+    Task<bool> ExpectsAsync(Employer employer, IPayrollFilingForm form, int quarter, CancellationToken cancellationToken = default);
 }

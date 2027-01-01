@@ -18,14 +18,16 @@ internal sealed class TaxBanditsReturnWriter
     private readonly PayrollFiling _filing;
     private readonly IReadOnlyDictionary<string, string> _choices;
     private readonly IList<string> _problems;
+    private readonly decimal? _withReturnBelow;
 
     internal readonly IStringLocalizer S;
 
-    public TaxBanditsReturnWriter(PayrollFiling filing, IReadOnlyDictionary<string, string> choices, IList<string> problems, IStringLocalizer stringLocalizer)
+    public TaxBanditsReturnWriter(PayrollFiling filing, IReadOnlyDictionary<string, string> choices, IList<string> problems, decimal? withReturnBelow, IStringLocalizer stringLocalizer)
     {
         _filing = filing;
         _choices = choices;
         _problems = problems;
+        _withReturnBelow = withReturnBelow;
         S = stringLocalizer;
     }
 
@@ -305,7 +307,7 @@ internal sealed class TaxBanditsReturnWriter
 
     private JsonObject WithDeposits(string formName, JsonObject form, string total, Func<JsonObject> deposits)
     {
-        var isSmall = Box(total) < FederalLiabilitySchedule.SmallLiability;
+        var isSmall = Box(total) < _withReturnBelow;
 
         Require(isSmall || Liability().ByMonth.Values.Sum() == Box(total), S["The taxes owed by date don't add up to line {0}, and the Internal Revenue Service refuses a return where they differ.", total]);
 

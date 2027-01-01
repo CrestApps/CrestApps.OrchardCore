@@ -26,7 +26,8 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     private readonly TaxDepositCalendar _calendar;
     private readonly ILocalClock _localClock;
     private readonly IEnumerable<IEmployerTaxAgencyConfigurator> _configurators;
-    private readonly List<TaxAgency> _agencies;
+    private readonly ITaxAgencyManager _agencyManager;
+    private List<TaxAgency> _agencies;
 
     /// <summary>Initializes a new instance of the <see cref="TaxLiabilityService"/> class.</summary>
     /// <param name="statements">The statements.</param>
@@ -46,7 +47,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         IPayProfileManager profiles,
         IEnumerable<ITaxLiabilityContributor> contributors,
         IIncomeTaxRuleManager rules,
-        IEnumerable<ITaxAgencyProvider> agencies,
+        ITaxAgencyManager agencies,
         TaxDepositCalendar calendar,
         ILocalClock localClock,
         IEnumerable<IEmployerTaxAgencyConfigurator> configurators)
@@ -60,7 +61,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         _calendar = calendar;
         _localClock = localClock;
         _configurators = configurators;
-        _agencies = [.. agencies.SelectMany(provider => provider.List())];
+        _agencyManager = agencies;
     }
 
     /// <inheritdoc />
@@ -77,7 +78,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             return [];
         }
 
-        Configure(employer);
+        await ConfigureAsync(employer, cancellationToken);
 
         var taxes = new Dictionary<TaxAgency, List<TaxDepositDay>>();
         var codes = new Dictionary<string, (TaxAgency Agency, bool ByEmployer)>(StringComparer.Ordinal);
@@ -120,7 +121,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             return [];
         }
 
-        Configure(employer);
+        await ConfigureAsync(employer, cancellationToken);
 
         // A deposit is due within a year of the pay it is for, a small amount carried to the year's end included.
         var first = new DateOnly(from.Year - 1, 1, 1);
@@ -162,7 +163,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             return [];
         }
 
-        Configure(employer);
+        await ConfigureAsync(employer, cancellationToken);
 
         var codes = new Dictionary<string, (TaxAgency Agency, bool ByEmployer)>(StringComparer.Ordinal);
         var taxes = new Dictionary<TaxAgency, List<TaxDepositDay>>();
@@ -275,8 +276,10 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         }
     }
 
-    private void Configure(Employer employer)
+    private async Task ConfigureAsync(Employer employer, CancellationToken cancellationToken)
     {
+        _agencies ??= [.. await _agencyManager.ListAsync(cancellationToken)];
+
         foreach (var configurator in _configurators)
         {
             configurator.Configure(employer, _agencies);

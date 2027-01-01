@@ -1,36 +1,21 @@
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Taxation.Core.Canada;
 
 namespace CrestApps.OrchardCore.Payroll.Core.Canada;
 
 /// <summary>
-/// The agencies Canadian source deductions and employer levies are paid to: the CRA, Revenu Québec, and each levy's own.
-/// The due dates are those of the general meaning of the schedules. What the agencies' guides say of public holidays and
-/// of the amounts each remitter type starts at isn't shipped: the employer enters it (<see cref="CanadaRemittanceRules"/>).
-/// A levy whose registration has no schedule has no due date here.
+/// Gives the Canadian agencies (<see cref="TaxAgency"/> records) what an employer entered of their rules: the public
+/// holidays and the amounts each remitter type starts at, which the agencies' guides say and no recipe ships
+/// (<see cref="CanadaRemittanceRules"/>). A levy whose registration has no schedule has no due date here.
 /// </summary>
-public sealed class CanadaTaxAgencies : ITaxAgencyProvider, IEmployerTaxAgencyConfigurator
+public sealed class CanadaTaxAgencies : IEmployerTaxAgencyConfigurator
 {
     /// <summary>The jurisdiction of the CRA's registration.</summary>
     public const string Federal = "CA";
 
     /// <summary>The jurisdiction of Revenu Québec's registration.</summary>
-    public const string Quebec = "CA-QC";
-
-    /// <inheritdoc />
-    /// <remarks>New ones each time: they take an employer's own rules.</remarks>
-    public IReadOnlyList<TaxAgency> List()
-        =>
-        [
-            Agency(Federal, "Canada Revenue Agency"),
-            Agency(Quebec, "Revenu Québec"),
-            Levy("CA-ON", CanadaLevies.Ontario, "Ontario Ministry of Finance (Employer Health Tax)"),
-            Levy("CA-BC", CanadaLevies.BritishColumbia, "British Columbia Ministry of Finance (Employer Health Tax)"),
-            Levy("CA-MB", CanadaLevies.Manitoba, "Manitoba Finance (Health and Post Secondary Education Tax Levy)"),
-            Levy("CA-NL", CanadaLevies.NewfoundlandAndLabrador, "Newfoundland and Labrador Department of Finance (Health and Post Secondary Education Tax)"),
-            Levy(Quebec, CanadaLevies.LabourStandards, "Revenu Québec (labour standards)"),
-            Levy(Quebec, CanadaLevies.WorkforceSkills, "Revenu Québec (workforce skills development fund)"),
-        ];
+    public const string Quebec = CanadaIncomeTax.Quebec;
 
     /// <inheritdoc />
     public void Configure(Employer employer, IReadOnlyList<TaxAgency> agencies)
@@ -45,7 +30,7 @@ public sealed class CanadaTaxAgencies : ITaxAgencyProvider, IEmployerTaxAgencyCo
             agency.MovesToWorkingDay = rules.MovesToWorkingDay;
             agency.PublicHolidays = rules.PublicHolidays ?? [];
 
-            if (agency.Code is not null)
+            if (agency.EmployerLevy)
             {
                 agency.NoDueDate = !employer.Registrations.Any(registration =>
                     string.Equals(registration.Jurisdiction, agency.Jurisdiction, StringComparison.OrdinalIgnoreCase)
@@ -84,19 +69,4 @@ public sealed class CanadaTaxAgencies : ITaxAgencyProvider, IEmployerTaxAgencyCo
 
     private static bool IsCanadian(string jurisdiction)
         => string.Equals(jurisdiction, Federal, StringComparison.OrdinalIgnoreCase) || jurisdiction?.StartsWith("CA-", StringComparison.OrdinalIgnoreCase) == true;
-
-    private static TaxAgency Agency(string jurisdiction, string name)
-        => new()
-        {
-            Jurisdiction = jurisdiction,
-            Name = name,
-            Schedules = new Dictionary<string, TaxDepositRule>(StringComparer.Ordinal)
-            {
-                // The general meaning, with the employer's public holidays left out of the working days.
-                [DepositSchedules.FourTimesMonthly] = new TaxDepositRule { PartEnds = [7, 14, 21], Due = [new TaxDepositDue { WorkingDays = 3 }] },
-            },
-        };
-
-    private static TaxAgency Levy(string jurisdiction, string taxCode, string name)
-        => new() { Jurisdiction = jurisdiction, Code = taxCode, Name = name, TaxCodes = [taxCode], DefaultSchedule = DepositSchedules.Annual };
 }

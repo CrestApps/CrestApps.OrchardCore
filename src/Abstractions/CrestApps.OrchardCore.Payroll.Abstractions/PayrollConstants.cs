@@ -107,6 +107,16 @@ public static class PayrollConstants
     public const string TaxDepositsRecipeStepName = "PayrollTaxDeposits";
 
     /// <summary>
+    /// The recipe step that imports the agencies payroll taxes are paid to.
+    /// </summary>
+    public const string TaxAgenciesRecipeStepName = "PayrollTaxAgencies";
+
+    /// <summary>
+    /// The recipe step that imports the legal holidays that move a tax deposit.
+    /// </summary>
+    public const string TaxHolidaysRecipeStepName = "PayrollTaxHolidays";
+
+    /// <summary>
     /// The name of the recipe step of Canadian records of employment.
     /// </summary>
     public const string RecordsOfEmploymentRecipeStepName = "PayrollRecordsOfEmployment";

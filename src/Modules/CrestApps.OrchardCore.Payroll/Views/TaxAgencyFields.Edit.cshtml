@@ -1,0 +1,72 @@
+@model TaxAgencyViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Jurisdiction">
+    <label asp-for="Jurisdiction" class="ocat-label ocat-label-required">@T["Jurisdiction"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Jurisdiction" class="form-control text-uppercase" placeholder="US-CO" />
+        <span asp-validation-for="Jurisdiction" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Group">
+    <label asp-for="Group" class="ocat-label">@T["Taxes"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Group" asp-items="Model.Groups" class="form-select"></select>
+        <span asp-validation-for="Group" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Code">
+    <label asp-for="Code" class="ocat-label">@T["Code"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Code" class="form-control" />
+        <span asp-validation-for="Code" class="text-danger"></span>
+        <span class="hint">@T["Only for an agency whose taxes are a liability of their own, such as US-CO-FAMLI. Leave it empty for the one that takes the jurisdiction's other taxes."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="TaxCodes">
+    <label asp-for="TaxCodes" class="ocat-label">@T["Tax codes"]</label>
+    <div class="ocat-end">
+        <input asp-for="TaxCodes" class="form-control" />
+        <span asp-validation-for="TaxCodes" class="text-danger"></span>
+        <span class="hint">@T["The taxes it takes whatever their category, with commas between them."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="EmployerLevy" type="checkbox" class="form-check-input" />
+            <label asp-for="EmployerLevy" class="form-check-label">@T["The employer enters the figures of each year"]</label>
+        </div>
+        <span class="hint">@T["For a levy only the employer pays, such as a province's employer health tax. The code is its tax code."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="NoDueDate" type="checkbox" class="form-check-input" />
+            <label asp-for="NoDueDate" class="form-check-label">@T["It has no due date"]</label>
+        </div>
+        <span class="hint">@T["For a payee that sends a bill, such as an insurer."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Source">
+    <label asp-for="Source" class="ocat-label">@T["Official document"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Source" class="form-control" />
+        <span asp-validation-for="Source" class="text-danger"></span>
+        <span class="hint">@T["Its id in the source register."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SourcePage">
+    <label asp-for="SourcePage" class="ocat-label">@T["Page"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SourcePage" class="form-control" />
+        <span asp-validation-for="SourcePage" class="text-danger"></span>
+    </div>
+</div>

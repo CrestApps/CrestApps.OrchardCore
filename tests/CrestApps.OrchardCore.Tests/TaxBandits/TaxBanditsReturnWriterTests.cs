@@ -149,7 +149,7 @@ public sealed class TaxBanditsReturnWriterTests
         var earlier = Write(Filing(UnitedStatesTaxForms.Form941, 4, new() { ["2"] = 9000, ["12"] = 4000 }, "Monthly", (null, "4000.00")));
         var bare = new List<string>();
 
-        new TaxBanditsReturnWriter(Filing(UnitedStatesTaxForms.Form941, 4, new()), new Dictionary<string, string>(), bare, _localizer).Write(new Employer { Name = "Bare", TaxId = "12-34" }, new TaxBanditsEmployerSettings { BusinessType = "CORP", SignerTitle = "RABBI" });
+        new TaxBanditsReturnWriter(Filing(UnitedStatesTaxForms.Form941, 4, new()), new Dictionary<string, string>(), bare, 2500m, _localizer).Write(new Employer { Name = "Bare", TaxId = "12-34" }, new TaxBanditsEmployerSettings { BusinessType = "CORP", SignerTitle = "RABBI" });
 
         Assert.Contains("line 12", Assert.Single(unequal.Problems), StringComparison.Ordinal);
         Assert.Contains(earlier.Problems, problem => problem.Contains("prepare it again", StringComparison.Ordinal));
@@ -200,7 +200,7 @@ public sealed class TaxBanditsReturnWriterTests
     {
         var problems = new List<string>();
         var settings = new TaxBanditsEmployerSettings { BusinessType = "CORP", SignerTitle = "PRESIDENT", Pin = "protected" };
-        var body = new TaxBanditsReturnWriter(filing, choices ?? [], problems, _localizer).Write(Employer(), settings);
+        var body = new TaxBanditsReturnWriter(filing, choices ?? [], problems, 2500m, _localizer).Write(Employer(), settings);
 
         return (body.Single().Value.AsArray().Single(), problems);
     }

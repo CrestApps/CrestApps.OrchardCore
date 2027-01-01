@@ -47,7 +47,7 @@ public sealed class CanadaPayrollJourneyTests
 
         var levy = page.Page.Locator("[data-canada-levies] [data-repeater-row]").Last;
 
-        await levy.GetByLabel("Levy", new() { Exact = true }).SelectOptionAsync(CanadaLevies.Ontario);
+        await levy.GetByLabel("Levy", new() { Exact = true }).SelectOptionAsync("CA-ON-EHT");
         await levy.GetByLabel("Year", new() { Exact = true }).FillAsync("2026");
         await levy.GetByLabel("Rate", new() { Exact = true }).FillAsync("1.5");
         await PayrollJourney.CheckAsync(page, "canada-employer-filled");

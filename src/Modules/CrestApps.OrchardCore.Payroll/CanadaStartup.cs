@@ -42,11 +42,11 @@ public sealed class CanadaStartup : StartupBase
     {
         services.AddTaxFormFunctions<CanadaTaxFormFunctions>();
         services.AddDataMigration<CanadaTaxFormsMigrations>();
+        services.AddDataMigration<CanadaTaxAgencyMigrations>();
         services.AddDisplayDriver<Employer, EmployerCanadaDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmployerTaxValueProvider, CanadaLevyValues>());
         services.TryAddScoped<IAgencyXmlSchemaService, AgencyXmlSchemaService>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayrollFilingContributor, CanadaCorrections>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITaxAgencyProvider, CanadaTaxAgencies>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmployerTaxAgencyConfigurator, CanadaTaxAgencies>());
         services.AddDisplayDriver<TaxLiabilityPeriod, CanadaRemittanceDisplayDriver>();
         services.AddRecordsOfEmploymentCore();

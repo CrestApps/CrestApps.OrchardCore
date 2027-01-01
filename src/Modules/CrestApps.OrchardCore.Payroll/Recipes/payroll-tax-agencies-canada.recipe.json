@@ -1,0 +1,135 @@
+{
+  "name": "PayrollCanadaTaxAgencies",
+  "displayName": "Canada payroll taxes: the agencies and the employer levies",
+  "description": "The agencies source deductions and the provinces' employer levies are paid to. They are added when Canada Payroll Filings is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "canada",
+    "payroll",
+    "taxes",
+    "remittances"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Payroll.Canada"
+      ]
+    },
+    {
+      "name": "PayrollTaxAgencies",
+      "Agencies": [
+        {
+          "ItemId": "4qwymrpeczsfds04rd4hcr59gg",
+          "Jurisdiction": "CA",
+          "Name": "Canada Revenue Agency",
+          "Schedules": {
+            "FourTimesMonthly": {
+              "PartEnds": [
+                7,
+                14,
+                21
+              ],
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "ItemId": "45z9hydb1sazf6fba5wexs6mts",
+          "Jurisdiction": "CA-QC",
+          "Name": "Revenu Québec",
+          "Schedules": {
+            "FourTimesMonthly": {
+              "PartEnds": [
+                7,
+                14,
+                21
+              ],
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "ItemId": "4d882s8yq79svft1wkg6dsa51y",
+          "Jurisdiction": "CA-ON",
+          "Code": "CA-ON-EHT",
+          "Name": "Ontario Ministry of Finance (Employer Health Tax)",
+          "TaxCodes": [
+            "CA-ON-EHT"
+          ],
+          "EmployerLevy": true,
+          "DefaultSchedule": "Annual"
+        },
+        {
+          "ItemId": "4q963zjxdnjxh7f6byw5gb5r4a",
+          "Jurisdiction": "CA-BC",
+          "Code": "CA-BC-EHT",
+          "Name": "British Columbia Ministry of Finance (Employer Health Tax)",
+          "TaxCodes": [
+            "CA-BC-EHT"
+          ],
+          "EmployerLevy": true,
+          "DefaultSchedule": "Annual"
+        },
+        {
+          "ItemId": "4z5w81b1n75cqx2knpsavtecmg",
+          "Jurisdiction": "CA-MB",
+          "Code": "CA-MB-HEL",
+          "Name": "Manitoba Finance (Health and Post Secondary Education Tax Levy)",
+          "TaxCodes": [
+            "CA-MB-HEL"
+          ],
+          "EmployerLevy": true,
+          "DefaultSchedule": "Annual"
+        },
+        {
+          "ItemId": "46txzex5nxyzrj8w1ms48hm24b",
+          "Jurisdiction": "CA-NL",
+          "Code": "CA-NL-HAPSET",
+          "Name": "Newfoundland and Labrador Department of Finance (Health and Post Secondary Education Tax)",
+          "TaxCodes": [
+            "CA-NL-HAPSET"
+          ],
+          "EmployerLevy": true,
+          "DefaultSchedule": "Annual"
+        },
+        {
+          "ItemId": "4svsbsdghyv3bsdyvnyvxjkka1",
+          "Jurisdiction": "CA-QC",
+          "Code": "CA-QC-LS",
+          "Name": "Revenu Québec (labour standards)",
+          "TaxCodes": [
+            "CA-QC-LS"
+          ],
+          "EmployerLevy": true,
+          "DefaultSchedule": "Annual"
+        },
+        {
+          "ItemId": "4yj5q0jvs8gemn6vmgs1etqeg7",
+          "Jurisdiction": "CA-QC",
+          "Code": "CA-QC-WSDRF",
+          "Name": "Revenu Québec (workforce skills development fund)",
+          "TaxCodes": [
+            "CA-QC-WSDRF"
+          ],
+          "EmployerLevy": true,
+          "DefaultSchedule": "Annual"
+        }
+      ]
+    }
+  ]
+}

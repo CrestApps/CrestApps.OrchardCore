@@ -1,0 +1,58 @@
+@model TaxAgencyViewModel
+
+<p class="text-muted">@T["Only the schedules whose dates differ from the usual ones. To remove a schedule, choose 'Not used'. Save to get another empty schedule or due date."]</p>
+<span asp-validation-for="Schedules" class="text-danger"></span>
+
+@for (var i = 0; i < Model.Schedules.Count; i++)
+{
+    <div class="border rounded p-3 mb-3" role="group" aria-labelledby="@($"agency-schedule-{i}")" data-agency-schedule>
+        <div id="@($"agency-schedule-{i}")" class="fw-semibold mb-2">@(string.IsNullOrEmpty(Model.Schedules[i].Schedule) ? T["New schedule"] : T["Schedule {0}", i + 1])</div>
+        <div class="row g-3">
+            <div class="col-12 col-lg-6">
+                <label asp-for="Schedules[i].Schedule" class="form-label">@T["Schedule"]</label>
+                <select asp-for="Schedules[i].Schedule" asp-items="Model.ScheduleNames" class="form-select">
+                    <option value="">@T["Not used"]</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label asp-for="Schedules[i].PartEnds" class="form-label">@T["Parts of a month end on"]</label>
+                <input asp-for="Schedules[i].PartEnds" class="form-control" placeholder="7, 14, 21" />
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label asp-for="Schedules[i].WeekEndsOn" class="form-label">@T["A week ends on"]</label>
+                <select asp-for="Schedules[i].WeekEndsOn" asp-items="Model.Weekdays" class="form-select"></select>
+            </div>
+            <div class="col-12 col-sm-6">
+                <label asp-for="Schedules[i].Above" class="form-label">@T["A deposit of its own only above"]</label>
+                <input asp-for="Schedules[i].Above" type="number" min="0" step="0.01" class="form-control" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <label asp-for="Schedules[i].AfterPayrollFrom" class="form-label">@T["Due after a payroll from"]</label>
+                <input asp-for="Schedules[i].AfterPayrollFrom" type="number" min="0" step="0.01" class="form-control" />
+            </div>
+        </div>
+        @for (var j = 0; j < Model.Schedules[i].Due.Count; j++)
+        {
+            <div class="row g-3 mt-0" data-agency-due>
+                <div class="col-12 col-lg-4">
+                    <label asp-for="Schedules[i].Due[j].When" class="form-label">@T["The deposit of"]</label>
+                    <select asp-for="Schedules[i].Due[j].When" asp-items="Model.DueWhen" class="form-select"></select>
+                </div>
+                <div class="col-12 col-lg-4">
+                    <label asp-for="Schedules[i].Due[j].Kind" class="form-label">@T["Is due on"]</label>
+                    <select asp-for="Schedules[i].Due[j].Kind" asp-items="Model.DueKinds" class="form-select">
+                        <option value="">@T["Not used"]</option>
+                    </select>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label asp-for="Schedules[i].Due[j].Number" class="form-label">@T["Number"]</label>
+                    <input asp-for="Schedules[i].Due[j].Number" type="number" min="0" class="form-control" />
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label asp-for="Schedules[i].Due[j].Months" class="form-label">@T["Months later"]</label>
+                    <input asp-for="Schedules[i].Due[j].Months" type="number" min="0" max="12" class="form-control" />
+                </div>
+            </div>
+        }
+    </div>
+}

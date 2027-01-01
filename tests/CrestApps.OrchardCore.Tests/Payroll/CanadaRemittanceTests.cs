@@ -20,6 +20,8 @@ namespace CrestApps.OrchardCore.Tests.Payroll;
 /// </summary>
 public sealed class CanadaRemittanceTests
 {
+    private static readonly IReadOnlySet<string> _levies = CanadaLevies.TaxCodes(ShippedTaxAgencies.List(ShippedTaxAgencies.Canada));
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -44,7 +46,7 @@ public sealed class CanadaRemittanceTests
 
         foreach (var period in periods)
         {
-            var remittance = CanadaRemittances.Of(period.Jurisdiction, statements);
+            var remittance = CanadaRemittances.Of(period.Jurisdiction, statements, _levies);
 
             Assert.Equal((period.Owed, period.EmployeeTaxes, period.EmployerTaxes), (remittance.Total, remittance.Lines.Sum(line => line.Employees), remittance.Lines.Sum(line => line.Employer)));
             Assert.Equal((statements.Sum(statement => statement.Gross), 1, new DateOnly(2026, 11, 20)), (remittance.GrossPayroll, remittance.Employees, remittance.LastPayDate));
@@ -170,7 +172,7 @@ public sealed class CanadaRemittanceTests
 
         // And so do the figures of each remittance.
         Assert.All(periods, period => Assert.Equal(period.Owed, CanadaRemittances.Of(period.Jurisdiction, statements.Where(statement => statement.PayDate >= period.PeriodStart && statement.PayDate <= period.PeriodEnd)
-            .Append(period.PeriodStart.Month == 11 && period.Jurisdiction == CanadaTaxAgencies.Federal ? SeededStatement() : new PayStatement())).Total));
+            .Append(period.PeriodStart.Month == 11 && period.Jurisdiction == CanadaTaxAgencies.Federal ? SeededStatement() : new PayStatement()), _levies).Total));
 
         // The statement the harness starts with, of November 20.
         static PayStatement SeededStatement()
@@ -267,27 +269,24 @@ public sealed class CanadaRemittanceTests
     public void ALevy_IsOwedToItsOwnAgency_WithNoDueDateUntilItsScheduleIsEntered()
     {
         var provider = new CanadaTaxAgencies();
-        var agencies = provider.List();
-        var employer = new Employer { Registrations = [new EmployerTaxRegistration { Jurisdiction = "CA-ON", Agency = CanadaLevies.Ontario, DepositFrequency = DepositSchedules.Monthly }] };
+        var agencies = ShippedTaxAgencies.List(ShippedTaxAgencies.Canada);
+        var employer = new Employer { Registrations = [new EmployerTaxRegistration { Jurisdiction = "CA-ON", Agency = ShippedTaxAgencies.Ontario, DepositFrequency = DepositSchedules.Monthly }] };
 
         provider.Configure(employer, agencies);
 
-        Assert.Equal(CanadaLevies.TaxCodes.Order(StringComparer.Ordinal), agencies.Where(agency => agency.Code is not null).SelectMany(agency => agency.TaxCodes).Order(StringComparer.Ordinal));
-        Assert.All(agencies.Where(agency => agency.Code is not null), agency => Assert.Equal(agency.Code != CanadaLevies.Ontario, agency.NoDueDate));
+        Assert.Equal(_levies.Order(StringComparer.Ordinal), agencies.Where(agency => agency.Code is not null).SelectMany(agency => agency.TaxCodes).Order(StringComparer.Ordinal));
+        Assert.All(agencies.Where(agency => agency.Code is not null), agency => Assert.Equal(agency.Code != ShippedTaxAgencies.Ontario, agency.NoDueDate));
 
         // The next employer's own settings replace them.
         provider.Configure(new Employer(), agencies);
         Assert.All(agencies.Where(agency => agency.Code is not null), agency => Assert.True(agency.NoDueDate));
 
-        // Every employer's agencies are new ones, so two sites never share a rule.
-        Assert.DoesNotContain(provider.List()[0], agencies);
         Assert.True(new TaxDepositCalendar(new FederalReserveBankingCalendar()).IsWorkingDay(agencies[0], new DateOnly(2026, 7, 1)));
     }
 
     private static Task<CalendarTestHarness> CreateHarnessAsync()
         => CanadaPayrollFilingsTests.CreateHarnessAsync(services =>
         {
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<ITaxAgencyProvider, CanadaTaxAgencies>());
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmployerTaxAgencyConfigurator, CanadaTaxAgencies>());
         });
 }

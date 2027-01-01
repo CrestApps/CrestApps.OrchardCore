@@ -280,7 +280,7 @@ public sealed class PayrollFilingsController : Controller
 
         await _notifier.SuccessAsync(H["The filing has been prepared from the final statements."]);
 
-        if ((await _service.FormsForAsync(employer, HttpContext.RequestAborted)).FirstOrDefault(candidate => candidate.Name == result.Filing.Form) is { } prepared && !taxDue.Expects(employer, prepared, quarter))
+        if ((await _service.FormsForAsync(employer, HttpContext.RequestAborted)).FirstOrDefault(candidate => candidate.Name == result.Filing.Form) is { } prepared && !await taxDue.ExpectsAsync(employer, prepared, quarter, HttpContext.RequestAborted))
         {
             await _notifier.WarningAsync(H["This employer isn't expected to file this form for the period: the form's settings leave out the quarter, or are for employers who deposit on another schedule. Check it before you file."]);
         }

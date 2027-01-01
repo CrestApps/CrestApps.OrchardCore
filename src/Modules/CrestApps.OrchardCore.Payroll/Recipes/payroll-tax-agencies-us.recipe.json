@@ -1,0 +1,1784 @@
+{
+  "name": "PayrollUnitedStatesTaxAgencies",
+  "displayName": "United States payroll taxes: the agencies and their deposit rules",
+  "description": "The agencies payroll taxes are paid to, their deposit schedules, lookbacks and limits, and the legal holidays that move a federal deposit. They are added when Payroll is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "united states",
+    "payroll",
+    "taxes",
+    "deposits"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Payroll"
+      ]
+    },
+    {
+      "name": "PayrollTaxHolidays",
+      "Holidays": [
+        {
+          "ItemId": "4ns9mstjsqh4am4hn0zqq82h26",
+          "Calendar": "FederalTax",
+          "Name": "New Year's Day",
+          "Month": 1,
+          "Day": 1,
+          "Observance": "NearestWeekday",
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "4zywxs9y0vwkp127p4g895b0en",
+          "Calendar": "FederalTax",
+          "Name": "Martin Luther King Jr. Day",
+          "Month": 1,
+          "Weekday": "Monday",
+          "Week": 3,
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "4qjy307awdc8v727whc5vhxh9z",
+          "Calendar": "FederalTax",
+          "Name": "Inauguration Day",
+          "Month": 1,
+          "Day": 20,
+          "Observance": "NearestWeekday",
+          "EveryYears": 4,
+          "FirstYear": 1937,
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "4p9vnxeqszph54v5bbf28eb8vw",
+          "Calendar": "FederalTax",
+          "Name": "Washington's Birthday",
+          "Month": 2,
+          "Weekday": "Monday",
+          "Week": 3,
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "4aak4ktm06saygryw7rknq03ea",
+          "Calendar": "FederalTax",
+          "Name": "District of Columbia Emancipation Day",
+          "Month": 4,
+          "Day": 16,
+          "Observance": "NearestWeekday",
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "40rh7qqcg3q0k67rch220wax4g",
+          "Calendar": "FederalTax",
+          "Name": "Memorial Day",
+          "Month": 5,
+          "Weekday": "Monday",
+          "Week": 5,
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "41e4vt1py1wy7djwbddc9r0k9k",
+          "Calendar": "FederalTax",
+          "Name": "Juneteenth National Independence Day",
+          "Month": 6,
+          "Day": 19,
+          "Observance": "NearestWeekday",
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "4a1fqyxf285bzhvbng0wv18aqy",
+          "Calendar": "FederalTax",
+          "Name": "Independence Day",
+          "Month": 7,
+          "Day": 4,
+          "Observance": "NearestWeekday",
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "42wvn6fznpv8rzjs3zty1s4rsa",
+          "Calendar": "FederalTax",
+          "Name": "Labor Day",
+          "Month": 9,
+          "Weekday": "Monday",
+          "Week": 1,
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "4fk27c6d2c0pyynhxbzfq4hgwf",
+          "Calendar": "FederalTax",
+          "Name": "Indigenous Peoples' Day",
+          "Month": 10,
+          "Weekday": "Monday",
+          "Week": 2,
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "4t5rvsshd337gxpnc1apfx0gbk",
+          "Calendar": "FederalTax",
+          "Name": "Veterans Day",
+          "Month": 11,
+          "Day": 11,
+          "Observance": "NearestWeekday",
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "4wzxh046wa4qy219643mf6ejd6",
+          "Calendar": "FederalTax",
+          "Name": "Thanksgiving Day",
+          "Month": 11,
+          "Weekday": "Thursday",
+          "Week": 4,
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        },
+        {
+          "ItemId": "47rwgxjz9gc0ma58kgz7kkeq0z",
+          "Calendar": "FederalTax",
+          "Name": "Christmas Day",
+          "Month": 12,
+          "Day": 25,
+          "Observance": "NearestWeekday",
+          "Source": "p15-2027",
+          "SourcePage": "p. 31"
+        }
+      ]
+    },
+    {
+      "name": "PayrollTaxAgencies",
+      "Agencies": [
+        {
+          "ItemId": "4fz0ep7gzyewxfb97k3xcr930m",
+          "Jurisdiction": "US",
+          "Name": "Internal Revenue Service",
+          "Holidays": "FederalTax",
+          "MovesToWorkingDay": true,
+          "CutAtQuarterEnd": true,
+          "NextDayFrom": 100000,
+          "ScheduleAfterNextDay": "SemiWeekly",
+          "WithReturnBelow": 2500,
+          "Lookback": {
+            "Period": "JulyToJune",
+            "Bands": [
+              {
+                "UpTo": 50000,
+                "Schedule": "Monthly"
+              },
+              {
+                "Schedule": "SemiWeekly"
+              }
+            ]
+          },
+          "Schedules": {
+            "SemiWeekly": {
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "p15-2027",
+          "SourcePage": "pp. 31-35"
+        },
+        {
+          "ItemId": "4d5zxb9v6m9jaz6gvpf4gfdpdg",
+          "Jurisdiction": "US",
+          "Name": "Internal Revenue Service",
+          "Group": "FarmWithholding",
+          "Holidays": "FederalTax",
+          "MovesToWorkingDay": true,
+          "CutAtQuarterEnd": true,
+          "NextDayFrom": 100000,
+          "ScheduleAfterNextDay": "SemiWeekly",
+          "WithReturnBelow": 2500,
+          "YearlyReturn": true,
+          "Lookback": {
+            "Period": "SecondPrecedingYear",
+            "Bands": [
+              {
+                "UpTo": 50000,
+                "Schedule": "Monthly"
+              },
+              {
+                "Schedule": "SemiWeekly"
+              }
+            ]
+          },
+          "Schedules": {
+            "SemiWeekly": {
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "p15-2027",
+          "SourcePage": "pp. 31-35"
+        },
+        {
+          "ItemId": "4dq5cx31f8fdzwr46cj0xxsqsp",
+          "Jurisdiction": "US",
+          "Name": "Internal Revenue Service",
+          "Group": "NonPayrollWithholding",
+          "Holidays": "FederalTax",
+          "MovesToWorkingDay": true,
+          "CutAtQuarterEnd": true,
+          "NextDayFrom": 100000,
+          "ScheduleAfterNextDay": "SemiWeekly",
+          "WithReturnBelow": 2500,
+          "YearlyReturn": true,
+          "Lookback": {
+            "Period": "SecondPrecedingYear",
+            "Bands": [
+              {
+                "UpTo": 50000,
+                "Schedule": "Monthly"
+              },
+              {
+                "Schedule": "SemiWeekly"
+              }
+            ]
+          },
+          "Schedules": {
+            "SemiWeekly": {
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "p15-2027",
+          "SourcePage": "pp. 31-35"
+        },
+        {
+          "ItemId": "455269z68vyxh7xjz1bkcnjaep",
+          "Jurisdiction": "US",
+          "Name": "Internal Revenue Service",
+          "Group": "Unemployment",
+          "Holidays": "FederalTax",
+          "MovesToWorkingDay": true,
+          "DefaultSchedule": "Quarterly",
+          "CarriedUpTo": 500,
+          "Source": "p15-2027",
+          "SourcePage": "p. 44"
+        },
+        {
+          "ItemId": "4z2n1fqbvxym1zex23z8tk47gj",
+          "Jurisdiction": "US-AL",
+          "Name": "Alabama Department of Revenue",
+          "Schedules": {
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ],
+              "Above": 1000,
+              "QuarterEndDue": {
+                "LastDay": true
+              }
+            },
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-al-booklet-2026",
+          "SourcePage": "pp. 2, 4"
+        },
+        {
+          "ItemId": "4bydcj1fgk50ttr8vctdar1d1t",
+          "Jurisdiction": "US-AR",
+          "Name": "Arkansas Department of Finance and Administration",
+          "Schedules": {
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-ar-instructions-2026-04",
+          "SourcePage": "pp. 6, 13"
+        },
+        {
+          "ItemId": "4zpvcrss173swxyxqezgt17tpm",
+          "Jurisdiction": "US-AZ",
+          "Name": "Arizona Department of Revenue",
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-az-web-obligations"
+        },
+        {
+          "ItemId": "4g01ng7chnmtpvqgqwm4vc62sb",
+          "Jurisdiction": "US-CA",
+          "Name": "California Employment Development Department",
+          "TaxCodes": [
+            "US-CA-SDI"
+          ],
+          "Holidays": "Banking",
+          "MovesToWorkingDay": true,
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-ca-de44-2027",
+          "SourcePage": "pp. 15, 69"
+        },
+        {
+          "ItemId": "4nsqc4tb3g45erb68pm57217a1",
+          "Jurisdiction": "US-CO",
+          "Name": "Colorado FAMLI Division",
+          "Code": "US-CO-FAMLI",
+          "TaxCodes": [
+            "US-CO-FAMLI-EE",
+            "US-CO-FAMLI-ER"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-co-famli-employers"
+        },
+        {
+          "ItemId": "4s7zpdb94d6ymrt7g2vdxs3d03",
+          "Jurisdiction": "US-CT",
+          "Name": "Connecticut Department of Revenue Services",
+          "Lookback": {
+            "Period": "JulyToJune",
+            "Bands": [
+              {
+                "UpTo": 2000,
+                "Schedule": "Quarterly"
+              },
+              {
+                "UpTo": 10000,
+                "Schedule": "Monthly"
+              },
+              {
+                "Schedule": "Weekly"
+              }
+            ]
+          },
+          "Schedules": {
+            "Weekly": {
+              "Due": [
+                {
+                  "Days": 5
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-ct-ip-2026-1"
+        },
+        {
+          "ItemId": "4sjh6tydr1nh6g1cszywbp4bcj",
+          "Jurisdiction": "US-CT",
+          "Name": "Connecticut Paid Leave Authority",
+          "Code": "US-CT-PFML",
+          "TaxCodes": [
+            "US-CT-PFML"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true,
+                  "Months": 0
+                }
+              ]
+            }
+          },
+          "Source": "us-ct-pl-guide",
+          "SourcePage": "p. 1"
+        },
+        {
+          "ItemId": "46mcr7zm5yjkw94gca1qr1qsk0",
+          "Jurisdiction": "US-DC",
+          "Name": "District of Columbia Office of Tax and Revenue",
+          "Schedules": {
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 20
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "Day": 20
+                }
+              ]
+            }
+          },
+          "Source": "us-dc-fr900q-2026",
+          "SourcePage": "p. 3"
+        },
+        {
+          "ItemId": "4ybz73szqchq2djnjk7sh2zgxv",
+          "Jurisdiction": "US-DC",
+          "Name": "District of Columbia Department of Employment Services, Office of Paid Family Leave",
+          "Code": "US-DC-UPL",
+          "TaxCodes": [
+            "US-DC-UPL"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-dc-pfl-employers"
+        },
+        {
+          "ItemId": "4q9hat0wpfpg1fdjdtvfwqsrgd",
+          "Jurisdiction": "US-DE",
+          "Name": "Delaware Division of Revenue",
+          "Holidays": "Banking",
+          "MovesToWorkingDay": true,
+          "Lookback": {
+            "Period": "JulyToJune",
+            "Bands": [
+              {
+                "UpTo": 6020,
+                "Schedule": "Quarterly"
+              },
+              {
+                "UpTo": 33460,
+                "Schedule": "Monthly"
+              },
+              {
+                "Schedule": "EighthMonthly"
+              }
+            ]
+          },
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "EighthMonthly": {
+              "PartEnds": [
+                3,
+                7,
+                11,
+                15,
+                19,
+                22,
+                25
+              ],
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "us-de-employers-guide",
+          "SourcePage": "sections 1 and 5"
+        },
+        {
+          "ItemId": "41fqy97fjx9rns1xtzdwj6hxx5",
+          "Jurisdiction": "US-GA",
+          "Name": "Georgia Department of Revenue",
+          "Holidays": "Banking",
+          "NextDayFrom": 100000,
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-ga-employers-guide-2026-09",
+          "SourcePage": "pp. 6-9"
+        },
+        {
+          "ItemId": "4yfx7aqetgm13bgzhhpdwnh9f6",
+          "Jurisdiction": "US-HI",
+          "Name": "Hawaii Department of Taxation",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-hi-booklet-a-2025rev",
+          "SourcePage": "p. 4"
+        },
+        {
+          "ItemId": "4ywv816vqvddve5fptmxavkdm6",
+          "Jurisdiction": "US-HI",
+          "Name": "Temporary disability insurance carrier",
+          "Code": "US-HI-TDI",
+          "TaxCodes": [
+            "US-HI-TDI"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "NoDueDate": true,
+          "Source": "us-hi-tdi"
+        },
+        {
+          "ItemId": "4t7w36ydj9bax4s70vrczfmx8t",
+          "Jurisdiction": "US-IA",
+          "Name": "Iowa Department of Revenue",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ],
+              "QuarterEndDue": {
+                "LastDay": true
+              }
+            },
+            "TwiceMonthly": {
+              "PartEnds": [
+                15
+              ],
+              "Due": [
+                {
+                  "Day": 25,
+                  "Months": 0
+                },
+                {
+                  "Day": 10
+                }
+              ]
+            }
+          },
+          "Source": "us-ia-web-due-dates"
+        },
+        {
+          "ItemId": "4f7ext6k639w52ear1fyemnacs",
+          "Jurisdiction": "US-ID",
+          "Name": "Idaho State Tax Commission",
+          "Schedules": {
+            "TwiceMonthly": {
+              "PartEnds": [
+                15
+              ],
+              "Due": [
+                {
+                  "Day": 20,
+                  "Months": 0
+                },
+                {
+                  "Day": 5
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 20
+                }
+              ]
+            },
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-id-web-due-dates"
+        },
+        {
+          "ItemId": "4tss7j58g1wtx5qvknehfmmj4n",
+          "Jurisdiction": "US-IL",
+          "Name": "Illinois Department of Revenue",
+          "Schedules": {
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-il-pub131",
+          "SourcePage": "p. 3"
+        },
+        {
+          "ItemId": "4jsg8j7rxss6xqp9k59c9sagxd",
+          "Jurisdiction": "US-IN",
+          "Name": "Indiana Department of Revenue",
+          "Schedules": {
+            "Annual": {
+              "Due": [
+                {
+                  "Day": 30
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Days": 30
+                }
+              ]
+            },
+            "EarlyMonthly": {
+              "Due": [
+                {
+                  "Days": 20
+                }
+              ]
+            }
+          },
+          "Source": "us-in-handbook-2026",
+          "SourcePage": "p. 21"
+        },
+        {
+          "ItemId": "466ak9g9agwdtc3zdbbzbmmy8p",
+          "Jurisdiction": "US-KS",
+          "Name": "Kansas Department of Revenue",
+          "Holidays": "Banking",
+          "Schedules": {
+            "Annual": {
+              "Due": [
+                {
+                  "Day": 25
+                }
+              ]
+            },
+            "Quarterly": {
+              "Due": [
+                {
+                  "Day": 25
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "TwiceMonthly": {
+              "PartEnds": [
+                15
+              ],
+              "Due": [
+                {
+                  "Day": 25,
+                  "Months": 0
+                },
+                {
+                  "Day": 10
+                }
+              ]
+            },
+            "FourTimesMonthly": {
+              "PartEnds": [
+                7,
+                15,
+                21
+              ],
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "us-ks-kw100-2024",
+          "SourcePage": "pp. 10-11"
+        },
+        {
+          "ItemId": "47v31ancsnxw5tq23k1033rz0j",
+          "Jurisdiction": "US-LA",
+          "Name": "Louisiana Department of Revenue",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "TwiceMonthly": {
+              "PartEnds": [
+                15
+              ],
+              "Due": [
+                {
+                  "LastDay": true,
+                  "Months": 0
+                },
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-la-faq-payments-due"
+        },
+        {
+          "ItemId": "4g1n4qdtmxa8410k93qvspe2ak",
+          "Jurisdiction": "US-MD",
+          "Name": "Comptroller of Maryland",
+          "Schedules": {
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Quarterly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "WithinThreeDays": {
+              "AfterPayrollFrom": 700,
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "us-md-guide-2026",
+          "SourcePage": "pp. 6-7"
+        },
+        {
+          "ItemId": "4vtz7tvdwps4386gmerxhf3kdt",
+          "Jurisdiction": "US-MD",
+          "Name": "Maryland Department of Labor, FAMLI Division",
+          "Code": "US-MD-FAMLI",
+          "TaxCodes": [
+            "US-MD-FAMLI-EE",
+            "US-MD-FAMLI-ER"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-md-famli-2027"
+        },
+        {
+          "ItemId": "4f8yhpg99v6m06aap5ktpy3gx8",
+          "Jurisdiction": "US-ME",
+          "Name": "Maine Department of Labor, Paid Family and Medical Leave",
+          "Code": "US-ME-PFML",
+          "TaxCodes": [
+            "US-ME-PFML-EE",
+            "US-ME-PFML-ER"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-me-pfml-faq-2026"
+        },
+        {
+          "ItemId": "4rk2nsekgd89w4m6p3yt2yj8hp",
+          "Jurisdiction": "US-MN",
+          "Name": "Minnesota Department of Revenue",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-mn-whinst-2027",
+          "SourcePage": "pp. 8-10"
+        },
+        {
+          "ItemId": "4dzh1znjfkcxytsqxtgs55hfz5",
+          "Jurisdiction": "US-MO",
+          "Name": "Missouri Department of Revenue",
+          "Holidays": "Banking",
+          "MovesToWorkingDay": true,
+          "Schedules": {
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ],
+              "QuarterEndDue": {
+                "LastDay": true
+              }
+            },
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "FourTimesMonthly": {
+              "PartEnds": [
+                7,
+                15,
+                22
+              ],
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "us-mo-4282-2027",
+          "SourcePage": "p. 6"
+        },
+        {
+          "ItemId": "4hvw6p2xth6mb5by8pmbjp2a64",
+          "Jurisdiction": "US-MS",
+          "Name": "Mississippi Department of Revenue",
+          "Schedules": {
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Quarterly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-ms-89700-2026",
+          "SourcePage": "pp. 4, 38"
+        },
+        {
+          "ItemId": "47nemxvqhe5vrg9eaqe1x8fjjz",
+          "Jurisdiction": "US-MT",
+          "Name": "Montana Department of Revenue",
+          "Lookback": {
+            "Period": "JulyToJune",
+            "Bands": [
+              {
+                "UpTo": 1199.99,
+                "Schedule": "Annual"
+              },
+              {
+                "UpTo": 11999.99,
+                "Schedule": "Monthly"
+              },
+              {
+                "Schedule": "Federal"
+              }
+            ]
+          },
+          "Schedules": {
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-mt-guide-2027",
+          "SourcePage": "p. 7"
+        },
+        {
+          "ItemId": "4b4w3p6mtsb6drqk4bytksph0f",
+          "Jurisdiction": "US-NC",
+          "Name": "North Carolina Department of Revenue",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ],
+              "YearEndDue": {
+                "LastDay": true
+              }
+            }
+          },
+          "Source": "us-nc-nc30-2027",
+          "SourcePage": "p. 12"
+        },
+        {
+          "ItemId": "4pymkdv0tgeyxxyrtqsrpjq78s",
+          "Jurisdiction": "US-ND",
+          "Name": "North Dakota Office of State Tax Commissioner",
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-nd-guideline-2026",
+          "SourcePage": "pp. 5, 7"
+        },
+        {
+          "ItemId": "4msapzxcxt7q3scggrsm59ncxx",
+          "Jurisdiction": "US-NE",
+          "Name": "Nebraska Department of Revenue",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ],
+              "Above": 500,
+              "QuarterEndDue": {
+                "LastDay": true
+              }
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-ne-ciren-2027",
+          "SourcePage": "pp. 4, 7"
+        },
+        {
+          "ItemId": "497fqqh54zc3d08pycmrjxq73a",
+          "Jurisdiction": "US-NJ",
+          "Name": "New Jersey Division of Taxation",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "Day": 30
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ],
+              "Above": 500,
+              "QuarterEndDue": {
+                "Day": 30
+              }
+            },
+            "Weekly": {
+              "WeekEndsOn": "Saturday",
+              "Due": [
+                {
+                  "Days": 4
+                }
+              ]
+            }
+          },
+          "Source": "us-nj-njwt-2025",
+          "SourcePage": "pp. 12-14"
+        },
+        {
+          "ItemId": "4fay0y0t76mx1e4j6ebfmfj9t0",
+          "Jurisdiction": "US-NJ",
+          "Name": "New Jersey Division of Revenue and Enterprise Services",
+          "Group": "Unemployment",
+          "TaxCodes": [
+            "US-NJ-TDI-EE",
+            "US-NJ-TDI-ER",
+            "US-NJ-FLI"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "Day": 30
+                }
+              ]
+            }
+          },
+          "Source": "us-nj-njwt-2025",
+          "SourcePage": "pp. 12-13"
+        },
+        {
+          "ItemId": "44r2k583a377c10fhf9c8dxb5d",
+          "Jurisdiction": "US-NM",
+          "Name": "New Mexico Taxation and Revenue Department",
+          "Code": "US-NM-WCFEE",
+          "TaxCodes": [
+            "US-NM-WCFEE-EE",
+            "US-NM-WCFEE-ER"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "Day": 25
+                }
+              ]
+            }
+          },
+          "Source": "us-nm-tap-faq-2026",
+          "SourcePage": "p. 1"
+        },
+        {
+          "ItemId": "4sregz8y2r0zph7j64eredetqf",
+          "Jurisdiction": "US-NY",
+          "Name": "New York State Department of Taxation and Finance",
+          "DefaultSchedule": "WithinFiveDays",
+          "Lookback": {
+            "Period": "SecondPrecedingYear",
+            "Bands": [
+              {
+                "UpTo": 14999.99,
+                "Schedule": "WithinFiveDays"
+              },
+              {
+                "Schedule": "WithinThreeDays"
+              }
+            ]
+          },
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "WithinThreeDays": {
+              "AfterPayrollFrom": 700,
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            },
+            "WithinFiveDays": {
+              "AfterPayrollFrom": 700,
+              "Due": [
+                {
+                  "WorkingDays": 5
+                }
+              ]
+            }
+          },
+          "Source": "us-ny-nys50"
+        },
+        {
+          "ItemId": "46kgqgvdms84p51szk0byx907s",
+          "Jurisdiction": "US-NY",
+          "Name": "New York State Department of Taxation and Finance (commuter transportation mobility tax)",
+          "Code": "US-NY-MCTMT",
+          "TaxCodes": [
+            "US-NY-MCTMT-1",
+            "US-NY-MCTMT-2"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "NoDueDate": true,
+          "Source": "us-ny-mctmt"
+        },
+        {
+          "ItemId": "4gkm8ypzjkpe5z6vkxszjvex1e",
+          "Jurisdiction": "US-NY",
+          "Name": "Disability benefits and paid family leave insurance carrier",
+          "Code": "US-NY-DBL",
+          "TaxCodes": [
+            "US-NY-DBL",
+            "US-NY-PFL"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "NoDueDate": true,
+          "Source": "us-ny-dbl"
+        },
+        {
+          "ItemId": "4rvjv2t33z6awn938b8erbxn16",
+          "Jurisdiction": "US-OH",
+          "Name": "Ohio Department of Taxation",
+          "Holidays": "Banking",
+          "NextDayFrom": 100000,
+          "Lookback": {
+            "Period": "JulyToJune",
+            "Bands": [
+              {
+                "UpTo": 2000,
+                "Schedule": "Quarterly"
+              },
+              {
+                "UpTo": 83999.99,
+                "Schedule": "Monthly"
+              },
+              {
+                "Schedule": "SemiWeekly"
+              }
+            ]
+          },
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "SemiWeekly": {
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "us-oh-guidelines-2026",
+          "SourcePage": "p. 2"
+        },
+        {
+          "ItemId": "4mkzwjvw2xjg5eg9n32gkc2393",
+          "Jurisdiction": "US-OK",
+          "Name": "Oklahoma Tax Commission",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "Day": 20
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 20
+                }
+              ]
+            }
+          },
+          "Source": "us-ok-ow2-2027",
+          "SourcePage": "p. 3"
+        },
+        {
+          "ItemId": "4h2t2033gjz78efww5mhc0ta40",
+          "Jurisdiction": "US-OR",
+          "Name": "Oregon Department of Revenue",
+          "DefaultSchedule": "Federal",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-or-206-436-2027",
+          "SourcePage": "p. 4"
+        },
+        {
+          "ItemId": "43rb72zshakzx0c0k7657mtz79",
+          "Jurisdiction": "US-OR",
+          "Name": "Oregon Department of Revenue, Paid Leave",
+          "Code": "US-OR-PFML",
+          "TaxCodes": [
+            "US-OR-PFML-EE",
+            "US-OR-PFML-ER"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-or-combined-2026"
+        },
+        {
+          "ItemId": "4jwesvtf3vk4qq9qf39g9ac7b4",
+          "Jurisdiction": "US-OR",
+          "Name": "Oregon Department of Revenue, statewide transit tax",
+          "Code": "US-OR-STT",
+          "TaxCodes": [
+            "US-OR-STT"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-or-combined-2026"
+        },
+        {
+          "ItemId": "4n5nv0kca7ap0g11dr47w8jxw6",
+          "Jurisdiction": "US-OR",
+          "Name": "Oregon Department of Revenue, TriMet transit tax",
+          "Code": "US-OR-TRIMET",
+          "TaxCodes": [
+            "US-OR-TRIMET"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-or-combined-2026"
+        },
+        {
+          "ItemId": "483t7kn7cdjqe8bt9jwb8p11sq",
+          "Jurisdiction": "US-OR",
+          "Name": "Oregon Department of Revenue, Lane transit tax",
+          "Code": "US-OR-LANE",
+          "TaxCodes": [
+            "US-OR-LANE"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-or-combined-2026"
+        },
+        {
+          "ItemId": "4v8jhswp6zkzfv4das03812yyp",
+          "Jurisdiction": "US-OR",
+          "Name": "Oregon Department of Revenue, Workers' Benefit Fund",
+          "Code": "US-OR-WBF",
+          "TaxCodes": [
+            "US-OR-WBF-EE",
+            "US-OR-WBF-ER"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-or-combined-2026"
+        },
+        {
+          "ItemId": "4zsbr2tv1d3f4fegma16v493ck",
+          "Jurisdiction": "US-OR",
+          "Name": "City of Portland Revenue Division (Metro and Multnomah County taxes)",
+          "Code": "US-OR-PORTLAND",
+          "TaxCodes": [
+            "US-OR-METRO-SHS",
+            "US-OR-MULTNOMAH-PFA"
+          ],
+          "DefaultSchedule": "Federal",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-or-metro-shs-handbook-2026",
+          "SourcePage": "p. 2"
+        },
+        {
+          "ItemId": "4aq3qyand7rdrhp2v5psh029kt",
+          "Jurisdiction": "US-PA",
+          "Name": "Pennsylvania Department of Revenue",
+          "Holidays": "Banking",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ],
+              "YearEndDue": {
+                "LastDay": true
+              }
+            },
+            "TwiceMonthly": {
+              "PartEnds": [
+                15
+              ],
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "us-pa-rev415",
+          "SourcePage": "p. 14"
+        },
+        {
+          "ItemId": "41zwx7hjhdgvsca1jak7mvkf0x",
+          "Jurisdiction": "US-PR",
+          "Name": "Departamento de Hacienda de Puerto Rico",
+          "Holidays": "Banking",
+          "NextDayFrom": 100000,
+          "Lookback": {
+            "Period": "JulyToJune",
+            "Bands": [
+              {
+                "UpTo": 50000,
+                "Schedule": "Monthly"
+              },
+              {
+                "Schedule": "SemiWeekly"
+              }
+            ]
+          },
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-pr-booklet-2017",
+          "SourcePage": "p. 19"
+        },
+        {
+          "ItemId": "42ptp4113s91jf54kv66y64xmt",
+          "Jurisdiction": "US-SC",
+          "Name": "South Carolina Department of Revenue",
+          "DefaultSchedule": "Federal",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-sc-wh105",
+          "SourcePage": "p. 1"
+        },
+        {
+          "ItemId": "4xm8dd3y16eg7fqj2j74cghq14",
+          "Jurisdiction": "US-VA",
+          "Name": "Virginia Department of Taxation",
+          "Holidays": "Banking",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 25
+                }
+              ]
+            },
+            "SemiWeekly": {
+              "Due": [
+                {
+                  "WorkingDays": 3
+                }
+              ]
+            }
+          },
+          "Source": "us-va-guide-2026",
+          "SourcePage": "pp. 9, 15-16"
+        },
+        {
+          "ItemId": "4w8arjvbhtv03m87h7yymefjcn",
+          "Jurisdiction": "US-VT",
+          "Name": "Vermont Department of Taxes",
+          "Holidays": "Banking",
+          "MovesToWorkingDay": true,
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "Day": 25
+                }
+              ]
+            }
+          },
+          "Source": "us-vt-wht436-instr"
+        },
+        {
+          "ItemId": "4vtvat3cazjvtfkdhmv4tvagf4",
+          "Jurisdiction": "US-WA",
+          "Name": "Washington State Employment Security Department, Paid Leave",
+          "Code": "US-WA-PFML",
+          "TaxCodes": [
+            "US-WA-PFML-EE",
+            "US-WA-PFML-ER",
+            "US-WA-LTC"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-wa-toolkit",
+          "SourcePage": "p. 22"
+        },
+        {
+          "ItemId": "4adzt7jwsmdbp2h804pqky39pm",
+          "Jurisdiction": "US-WA",
+          "Name": "Washington State Department of Labor and Industries",
+          "Code": "US-WA-WC",
+          "TaxCodes": [
+            "US-WA-WC-EE",
+            "US-WA-WC-ER"
+          ],
+          "DefaultSchedule": "Quarterly",
+          "NoDueDate": true,
+          "Source": "us-wa-lni-2027"
+        },
+        {
+          "ItemId": "40jmxasz02ps9445zkgq4gnpfd",
+          "Jurisdiction": "US-WI",
+          "Name": "Wisconsin Department of Revenue",
+          "Schedules": {
+            "Quarterly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "Monthly": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            },
+            "TwiceMonthly": {
+              "PartEnds": [
+                15
+              ],
+              "Due": [
+                {
+                  "LastDay": true,
+                  "Months": 0
+                },
+                {
+                  "Day": 15
+                }
+              ]
+            }
+          },
+          "Source": "us-wi-w166-2026",
+          "SourcePage": "pp. 14-16"
+        },
+        {
+          "ItemId": "460gve66w9xq1atnjt3vkmf9nt",
+          "Jurisdiction": "US-WV",
+          "Name": "West Virginia Tax Division",
+          "Schedules": {
+            "Monthly": {
+              "Due": [
+                {
+                  "Day": 15
+                }
+              ]
+            },
+            "Annual": {
+              "Due": [
+                {
+                  "LastDay": true
+                }
+              ]
+            }
+          },
+          "Source": "us-wv-tsd381",
+          "SourcePage": "p. 1"
+        }
+      ]
+    }
+  ]
+}

@@ -19,7 +19,7 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
     private readonly PayStatementStore _statements;
     private readonly IPayProfileManager _profiles;
     private readonly TaxDepositCalendar _calendar;
-    private readonly IEnumerable<ITaxAgencyProvider> _agencies;
+    private readonly ITaxAgencyManager _agencies;
     private readonly ILocalClock _localClock;
     private readonly IStringLocalizerFactory _localizerFactory;
 
@@ -47,7 +47,7 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         PayStatementStore statements,
         IPayProfileManager profiles,
         TaxDepositCalendar calendar,
-        IEnumerable<ITaxAgencyProvider> agencies,
+        ITaxAgencyManager agencies,
         ILocalClock localClock,
         IStringLocalizerFactory localizerFactory,
         IStringLocalizer<PayrollTaxDueService> stringLocalizer)
@@ -66,16 +66,16 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
     }
 
     /// <inheritdoc />
-    public bool Expects(Employer employer, IPayrollFilingForm form, int quarter)
+    public async Task<bool> ExpectsAsync(Employer employer, IPayrollFilingForm form, int quarter, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(employer);
         ArgumentNullException.ThrowIfNull(form);
 
-        return form.IsFiledFor(quarter, ScheduleOf(employer, form));
+        return form.IsFiledFor(quarter, ScheduleOf(employer, form, await _agencies.ListAsync(cancellationToken)));
     }
 
-    private string ScheduleOf(Employer employer, IPayrollFilingForm form)
-        => TaxLiabilityService.ScheduleOf(employer, _agencies.SelectMany(provider => provider.List())
+    private static string ScheduleOf(Employer employer, IPayrollFilingForm form, IReadOnlyList<TaxAgency> agencies)
+        => TaxLiabilityService.ScheduleOf(employer, agencies
             .FirstOrDefault(agency => agency.Code is null && agency.Group == TaxLiabilityGroups.Withholding && string.Equals(agency.Jurisdiction, form.Jurisdiction, StringComparison.OrdinalIgnoreCase))
             ?? new TaxAgency { Jurisdiction = form.Jurisdiction });
 
@@ -92,11 +92,12 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         }
 
         var people = await _profiles.ListByEmployersAsync([employer.ItemId], cancellationToken);
+        var agencies = await _agencies.ListAsync(cancellationToken);
         var paidIn = new Dictionary<(DateOnly First, DateOnly Last), List<EmployeePayProfile>>();
 
         foreach (var form in (await _filings.FormsForAsync(employer, cancellationToken)).Where(form => form.DueMonths is not null))
         {
-            var schedule = ScheduleOf(employer, form);
+            var schedule = ScheduleOf(employer, form, agencies);
 
             for (var year = from.Year - 1; year <= to.Year; year++)
             {
@@ -104,7 +105,7 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
                 {
                     var first = new DateOnly(year, form.IsQuarterly ? ((quarter - 1) * 3) + 1 : 1, 1);
                     var last = first.AddMonths(form.IsQuarterly ? 3 : 12).AddDays(-1);
-                    var day = DueDate(form, last);
+                    var day = DueDate(form, last, agencies);
 
                     // A form of a period with nobody it reports on is left out: whether it must be filed anyway is the
                     // agency's rule.
@@ -159,13 +160,12 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         };
     }
 
-    private DateOnly DueDate(IPayrollFilingForm form, DateOnly last)
+    private DateOnly DueDate(IPayrollFilingForm form, DateOnly last, IReadOnlyList<TaxAgency> agencies)
     {
         var month = new DateOnly(last.Year, last.Month, 1).AddMonths(form.DueMonths.Value);
         var end = month.AddMonths(1).AddDays(-1);
         var due = form.DueDay is { } day && day < end.Day ? month.AddDays(day - 1) : end;
-        var agency = _agencies
-            .SelectMany(provider => provider.List())
+        var agency = agencies
             .FirstOrDefault(agency => agency.Code is null && string.Equals(agency.Jurisdiction, form.Jurisdiction, StringComparison.OrdinalIgnoreCase));
 
         while (agency?.MovesToWorkingDay == true && !_calendar.IsWorkingDay(agency, due))

@@ -31,7 +31,7 @@ public sealed class CanadaLeviesTests
     {
         var rules = Rules();
 
-        Assert.Equal(CanadaLevies.TaxCodes.Order(StringComparer.Ordinal), rules.Select(rule => rule.TaxCode).Order(StringComparer.Ordinal));
+        Assert.Equal(CanadaLevies.TaxCodes(ShippedTaxAgencies.List(ShippedTaxAgencies.Canada)).Order(StringComparer.Ordinal), rules.Select(rule => rule.TaxCode).Order(StringComparer.Ordinal));
         Assert.All(rules, rule =>
         {
             Assert.Equal((IncomeTaxPayer.Employer, IncomeTaxPayerValueKinds.Rate, true), (rule.Payer, rule.PayerValue, rule.ByPlaceOfWork));
@@ -49,7 +49,7 @@ public sealed class CanadaLeviesTests
     [InlineData(1, 0, 1_000_000d, 50_000, 0)]
     public void TheAccrualRate_SpreadsTheExemptionAndTheCreditOverTheEstimatedPayroll(double rate, double exemption, double? estimate, double credit, double expected)
     {
-        var levy = Levy(CanadaLevies.Ontario, 2026, (decimal)rate, (decimal)exemption, (decimal?)estimate, (decimal)credit);
+        var levy = Levy(ShippedTaxAgencies.Ontario, 2026, (decimal)rate, (decimal)exemption, (decimal?)estimate, (decimal)credit);
 
         Assert.Equal((decimal)expected, CanadaLevies.AccrualRate(levy), 6);
     }
@@ -59,21 +59,21 @@ public sealed class CanadaLeviesTests
     [InlineData(400_000, 0)]
     [InlineData(100, 0)]
     public void TheYearOwes_TheRateAboveTheExemption(double payroll, double expected)
-        => Assert.Equal((decimal)expected, CanadaLevies.Due(Levy(CanadaLevies.Ontario, 2026, 2m, 400_000m, 1_000_000m), (decimal)payroll));
+        => Assert.Equal((decimal)expected, CanadaLevies.Due(Levy(ShippedTaxAgencies.Ontario, 2026, 2m, 400_000m, 1_000_000m), (decimal)payroll));
 
     [Fact]
     public async Task APay_AccruesTheLevyOfTheProvinceItIsWorkedIn_AndStopsWithoutTheYearsFigures()
     {
-        var employer = Employer(Levy(CanadaLevies.Ontario, 2026, 2m, 400_000m, 1_000_000m), Levy(CanadaLevies.BritishColumbia, 2026, 3m));
+        var employer = Employer(Levy(ShippedTaxAgencies.Ontario, 2026, 2m, 400_000m, 1_000_000m), Levy(ShippedTaxAgencies.BritishColumbia, 2026, 3m));
 
         var ontario = await PayAsync(employer, "CA-ON", new DateOnly(2026, 3, 13));
         var line = Assert.Single(ontario.Lines, IsLevy);
 
-        Assert.Equal((CanadaLevies.Ontario, PayLinePayer.Employer, 5000m, 60m), (line.TaxCode, line.Payer, line.TaxableWages, line.Amount));
+        Assert.Equal((ShippedTaxAgencies.Ontario, PayLinePayer.Employer, 5000m, 60m), (line.TaxCode, line.Payer, line.TaxableWages, line.Amount));
         Assert.Empty(ontario.Blockers);
 
         // A rate under Assigned rates comes first.
-        employer.TaxValues.Add(new EmployerTaxValue { TaxCode = CanadaLevies.Ontario, Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 1m }] });
+        employer.TaxValues.Add(new EmployerTaxValue { TaxCode = ShippedTaxAgencies.Ontario, Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 1m }] });
         Assert.Equal(50m, Assert.Single((await PayAsync(employer, "CA-ON", new DateOnly(2026, 3, 13))).Lines, IsLevy).Amount);
         employer.TaxValues.Clear();
 
@@ -81,7 +81,7 @@ public sealed class CanadaLeviesTests
         var next = await PayAsync(employer, "CA-ON", new DateOnly(2027, 1, 8));
 
         Assert.DoesNotContain(next.Lines, IsLevy);
-        Assert.Single(next.Blockers, blocker => blocker.Message.Contains(CanadaLevies.Ontario, StringComparison.Ordinal));
+        Assert.Single(next.Blockers, blocker => blocker.Message.Contains(ShippedTaxAgencies.Ontario, StringComparison.Ordinal));
 
         // Not registered with the province: nothing.
         employer.Registrations = [new EmployerTaxRegistration { Jurisdiction = "CA" }];
@@ -91,8 +91,8 @@ public sealed class CanadaLeviesTests
     [Fact]
     public void TheYearsForm_ComparesWhatIsDueWithWhatWasAccruedAndPaid()
     {
-        var form = PayrollTaxFormRecipes.Form(Recipe, CanadaLevies.Ontario);
-        var employer = Employer(Levy(CanadaLevies.Ontario, 2026, 2m, 4_000m, 10_000m));
+        var form = PayrollTaxFormRecipes.Form(Recipe, ShippedTaxAgencies.Ontario);
+        var employer = Employer(Levy(ShippedTaxAgencies.Ontario, 2026, 2m, 4_000m, 10_000m));
         var filing = PayrollTaxFormRecipes.Prepare(form, [Statement(6_000m, 72m), Statement(6_000m, 72m)], new Dictionary<string, PayCode>(), 2026, employer: employer,
             deposits: [new TaxDeposit { Jurisdiction = "CA-ON", Group = TaxLiabilityGroups.Withholding, Amount = 100m, PeriodStart = new DateOnly(2026, 1, 1), PeriodEnd = new DateOnly(2026, 12, 31) }]);
 
@@ -111,20 +111,20 @@ public sealed class CanadaLeviesTests
     [Fact]
     public void TheCard_ReadsTheRows_AndLeavesOutAnEmptyOne()
     {
-        var driver = new EmployerCanadaDisplayDriver(new PassThroughStringLocalizer<EmployerCanadaDisplayDriver>());
+        var driver = new EmployerCanadaDisplayDriver(null, new PassThroughStringLocalizer<EmployerCanadaDisplayDriver>());
         var levies = driver.ReadLevies(
         [
-            new CanadaLevyRow { TaxCode = CanadaLevies.Ontario, Year = 2026, Rate = "1.5", Exemption = "1000", EstimatedPayroll = "5000.50" },
+            new CanadaLevyRow { TaxCode = ShippedTaxAgencies.Ontario, Year = 2026, Rate = "1.5", Exemption = "1000", EstimatedPayroll = "5000.50" },
             new CanadaLevyRow(),
         ], null);
 
         var levy = Assert.Single(levies);
 
-        Assert.Equal((CanadaLevies.Ontario, 2026, 1.5m, 1000m, 5000.5m, 0m), (levy.TaxCode, levy.Year, levy.Rate, levy.Exemption, levy.EstimatedPayroll, levy.Credit));
+        Assert.Equal((ShippedTaxAgencies.Ontario, 2026, 1.5m, 1000m, 5000.5m, 0m), (levy.TaxCode, levy.Year, levy.Rate, levy.Exemption, levy.EstimatedPayroll, levy.Credit));
     }
 
     private static bool IsLevy(PayStatementLine line)
-        => line.Type == PayLineType.Tax && CanadaLevies.TaxCodes.Contains(line.TaxCode);
+        => line.Type == PayLineType.Tax && line.TaxCode is ShippedTaxAgencies.Ontario or ShippedTaxAgencies.BritishColumbia;
 
     private static List<IncomeTaxRule> Rules()
         => [.. JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedTaxRules.Root(), "src", "Modules", "CrestApps.OrchardCore.Payroll", "Recipes", Recipe)))!["steps"]!.AsArray()
@@ -155,7 +155,7 @@ public sealed class CanadaLeviesTests
             ProfileId = "profile",
             StaffMemberId = "lee",
             PayDate = new DateOnly(2026, 6, 15),
-            Lines = [new PayStatementLine { Type = PayLineType.Tax, TaxCode = CanadaLevies.Ontario, Jurisdiction = "CA-ON", TaxCategory = IncomeTaxCategories.SocialInsurance, Payer = PayLinePayer.Employer, TaxableWages = wages, SubjectWages = wages, Amount = levy }],
+            Lines = [new PayStatementLine { Type = PayLineType.Tax, TaxCode = ShippedTaxAgencies.Ontario, Jurisdiction = "CA-ON", TaxCategory = IncomeTaxCategories.SocialInsurance, Payer = PayLinePayer.Employer, TaxableWages = wages, SubjectWages = wages, Amount = levy }],
         };
 
     private static async Task<PayCalculationContext> PayAsync(Employer employer, string province, DateOnly payDate)

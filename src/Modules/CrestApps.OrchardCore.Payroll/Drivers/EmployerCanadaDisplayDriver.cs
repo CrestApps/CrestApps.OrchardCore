@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -20,10 +21,13 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
 {
     private static readonly LocalizationSource _canadaSource = LocalizationSource.Create<EmployerCanadaDisplayDriver>("Canada");
 
+    private readonly ITaxAgencyManager _agencies;
+
     internal readonly IStringLocalizer S;
 
-    public EmployerCanadaDisplayDriver(IStringLocalizer<EmployerCanadaDisplayDriver> stringLocalizer)
+    public EmployerCanadaDisplayDriver(ITaxAgencyManager agencies, IStringLocalizer<EmployerCanadaDisplayDriver> stringLocalizer)
     {
+        _agencies = agencies;
         S = stringLocalizer;
     }
 
@@ -32,7 +36,7 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
 
     // What was typed is shown again when some of it can't be read, with the messages about it.
     private ShapeResult Edit(Employer employer, EmployerCanadaViewModel posted)
-        => Initialize<EmployerCanadaViewModel>("EmployerCanada_Edit", model =>
+        => Initialize<EmployerCanadaViewModel>("EmployerCanada_Edit", async model =>
         {
             var settings = employer.GetCanadaSettings();
 
@@ -64,15 +68,7 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
                 model.TwiceMonthlyUpTo = posted.TwiceMonthlyUpTo;
             }
 
-            model.LevyTaxes =
-            [
-                new SelectListItem(S["Ontario Employer Health Tax"], CanadaLevies.Ontario),
-                new SelectListItem(S["British Columbia Employer Health Tax"], CanadaLevies.BritishColumbia),
-                new SelectListItem(S["Manitoba Health and Post Secondary Education Tax Levy"], CanadaLevies.Manitoba),
-                new SelectListItem(S["Newfoundland and Labrador Health and Post Secondary Education Tax"], CanadaLevies.NewfoundlandAndLabrador),
-                new SelectListItem(S["Quebec contribution related to labour standards"], CanadaLevies.LabourStandards),
-                new SelectListItem(S["Quebec workforce skills development fund"], CanadaLevies.WorkforceSkills),
-            ];
+            model.LevyTaxes = [.. (await _agencies.ListLeviesAsync()).Select(agency => new SelectListItem(agency.Name, agency.Code))];
         }).Location(l => l.Zone("Content", "6").Card(_canadaSource, "60"));
 
     public override async Task<IDisplayResult> UpdateAsync(Employer employer, UpdateEditorContext context)

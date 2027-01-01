@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Ach.Services;
-using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 
 namespace CrestApps.OrchardCore.Payroll.Core.Services;
@@ -32,12 +31,7 @@ public sealed class TaxDepositCalendar
 
         return day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)
             && !agency.PublicHolidays.Contains(day)
-            && agency.Holidays switch
-            {
-                TaxHolidays.FederalTax => !UnitedStatesTaxHolidays.IsHoliday(day),
-                TaxHolidays.Banking => _banking.IsBusinessDay(day),
-                _ => true,
-            };
+            && (agency.Holidays == TaxHolidays.Banking ? _banking.IsBusinessDay(day) : !TaxHolidayDates.IsHoliday(agency.CalendarHolidays, day));
     }
 
     /// <summary>

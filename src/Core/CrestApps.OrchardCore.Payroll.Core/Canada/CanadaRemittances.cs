@@ -49,11 +49,13 @@ public static class CanadaRemittances
     /// </summary>
     /// <param name="jurisdiction">The agency's jurisdiction, CA or CA-QC.</param>
     /// <param name="statements">The statements of the period, by the day their taxes belong to.</param>
+    /// <param name="levies">The tax codes of the employer levies, which aren't part of it (<see cref="CanadaLevies.TaxCodes"/>).</param>
     /// <returns>The figures.</returns>
-    public static CanadaRemittance Of(string jurisdiction, IEnumerable<PayStatement> statements)
+    public static CanadaRemittance Of(string jurisdiction, IEnumerable<PayStatement> statements, IReadOnlySet<string> levies)
     {
         ArgumentException.ThrowIfNullOrEmpty(jurisdiction);
         ArgumentNullException.ThrowIfNull(statements);
+        ArgumentNullException.ThrowIfNull(levies);
 
         var amounts = new Dictionary<string, (decimal Employees, decimal Employer)>(StringComparer.Ordinal);
         var gross = 0m;
@@ -63,7 +65,7 @@ public static class CanadaRemittances
         {
             var lines = statement.Lines
                 .Where(line => line.Type == PayLineType.Tax
-                    && !CanadaLevies.TaxCodes.Contains(line.TaxCode, StringComparer.OrdinalIgnoreCase)
+                    && !levies.Contains(line.TaxCode ?? string.Empty)
                     && string.Equals(string.IsNullOrEmpty(line.RemittedTo) ? line.Jurisdiction : line.RemittedTo, jurisdiction, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 

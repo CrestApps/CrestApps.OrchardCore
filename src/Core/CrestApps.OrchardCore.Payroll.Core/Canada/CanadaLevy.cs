@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Payroll.Core.Canada;
 public sealed class CanadaLevy
 {
     /// <summary>
-    /// Gets or sets the levy's tax code, one of <see cref="CanadaLevies.TaxCodes"/>.
+    /// Gets or sets the levy's tax code, the code of an agency with <see cref="TaxAgency.EmployerLevy"/>.
     /// </summary>
     public string TaxCode { get; set; }
 

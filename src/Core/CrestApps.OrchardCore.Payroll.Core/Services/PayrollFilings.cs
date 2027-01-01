@@ -773,7 +773,7 @@ public static class PayrollFilingsServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PayrollFiling>, PayrollFilingHandler>());
         services.TryAddSingleton<IBankingCalendar, FederalReserveBankingCalendar>();
         services.TryAddSingleton<TaxDepositCalendar>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITaxAgencyProvider, UnitedStatesTaxAgencies>());
+        services.AddTaxAgenciesCore();
         services.TryAddScoped<PayrollFilingContextLoader>();
         services.TryAddScoped<ITaxLiabilityService, TaxLiabilityService>();
         services.TryAddScoped<IPayrollFilingService, PayrollFilingService>();
