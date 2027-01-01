@@ -183,6 +183,43 @@ public sealed class AIUsageAnalyticsReportTests
     }
 
     [Fact]
+    public async Task AProfileFilter_KeepsWhatTheProfileUsedWithoutAConversation()
+    {
+        // Arrange: the analysis of a finished chat, and the same for another profile. Neither names a session.
+        var analysis = Usage(profileId: null, inputTokens: 500);
+        analysis.Put(new AIAgentUsage { ProfileId = "profile-2", Name = "sales" });
+        var othersAnalysis = Usage(profileId: null, inputTokens: 700);
+        othersAnalysis.Put(new AIAgentUsage { ProfileId = "profile-1", Name = "service" });
+        AICompletionUsageRecord[] records = [Usage("profile-2", inputTokens: 1_000), analysis, othersAnalysis, Usage(profileId: null, inputTokens: 900)];
+        var filter = Filter();
+        filter.Set(AIChatReportFilters.ProfileId, "profile-2");
+
+        // Act
+        var everything = await RunAsync(Filter(), records, calls: [], deployments: [PricedDeployment("USD")]);
+        var filtered = await RunAsync(filter, records, calls: [], deployments: [PricedDeployment("USD")]);
+
+        // Assert: the profile costs the same in the whole report and in its own.
+        Assert.Contains("Sales follow-up|USD 3.00", AgentCosts(everything));
+        Assert.Equal(["Sales follow-up|USD 3.00"], AgentCosts(filtered));
+        Assert.Equal("USD 3.00", Metrics(filtered, "Estimated cost")["USD"]);
+    }
+
+    [Fact]
+    public async Task AnAgentRegisteredInCode_HasItsNameAndType()
+    {
+        // Arrange: no store holds such an agent, only the profile manager knows it.
+        var record = Usage("profile-2", inputTokens: 1_000);
+        record.Put(new AIAgentUsage { ProfileId = "code-agent-inventory", Name = "inventory" });
+
+        // Act
+        var document = await RunAsync(Filter(), [record], calls: [], deployments: [PricedDeployment("USD")]);
+
+        // Assert
+        var row = Assert.Single(document.Sections.Single(section => section.Title == "Cost by AI agent").Rows);
+        Assert.Equal(["Inventory agent", "Agent"], row.Cells.Take(2));
+    }
+
+    [Fact]
     public async Task WithoutPrices_TheAgentsAreListedByTokens_AndTheTableSaysHowToSeeCosts()
     {
         var document = await RunAsync(Filter(), Records(), calls: []);
@@ -244,6 +281,11 @@ public sealed class AIUsageAnalyticsReportTests
             .Setup(store => store.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IEnumerable<string> ids, CancellationToken _) => profiles.Where(profile => ids.Contains(profile.ItemId)).ToList());
 
+        var profileManager = new Mock<IAIProfileManager>();
+        profileManager
+            .Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([profiles[^1], new AIProfile { ItemId = "code-agent-inventory", Name = "inventory", DisplayText = "Inventory agent", Type = AIProfileType.Agent }]);
+
         var deploymentStore = new Mock<IAIDeploymentStore>();
         deploymentStore
             .Setup(store => store.GetAllAsync(It.IsAny<CancellationToken>()))
@@ -253,6 +295,7 @@ public sealed class AIUsageAnalyticsReportTests
             usageService.Object,
             voiceStore.Object,
             profileStore.Object,
+            profileManager.Object,
             deploymentStore.Object,
             ReportTestClocks.LocalClock(),
             ReportTestClocks.Clock(),
@@ -260,6 +303,9 @@ public sealed class AIUsageAnalyticsReportTests
 
         return report.RunAsync(new ReportContext(filter), TestContext.Current.CancellationToken);
     }
+
+    private static IEnumerable<string> AgentCosts(ReportDocument document)
+        => document.Sections.Single(section => section.Title == "Cost by AI agent").Rows.Select(row => $"{row.Cells[0]}|{row.Cells[2]}");
 
     private static AICompletionUsageRecord Usage(string profileId, int inputTokens, string deployment = "chat-main")
         => new()

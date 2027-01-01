@@ -38,7 +38,7 @@ and how each figure is measured.
 | Filter | Applies to | What it does |
 | --- | --- | --- |
 | **Date range** | All Time | The dates to report on, picked from presets such as Today or Last 30 Days, or set as a custom range, in the site's time zone. The report starts on **All time**, as the old page did, and takes a single bound as "on or after" or "on or before". Completions are matched on when they were recorded; voice calls on when their summary was written, which is when the assistant's part of the call ended. |
-| **AI profile** | All | Limits the report to one chat profile. Metered requests that belong to no profile, such as indexing, are left out while a profile is chosen. |
+| **AI profile** | All | Limits the report to one chat profile: its conversations, with the agents they called, and what the profile used without one, such as the analysis of a finished session. Metered requests that belong to no profile, such as indexing, are left out while a profile is chosen. |
 | **Group metered usage by** | Metered usage | **Model**, **Model and category** or **Model and purpose**. |
 | **Group audio usage by** | Audio usage | **Model**, **Model and voice** or **Model and language**. |
 | **Group completions by** | Completions | **User and model** (the original breakdown: user, client and model together), **Model**, **Deployment**, **AI profile** or **Connection**. |
@@ -66,7 +66,7 @@ The cost is the AI provider's part only. What a phone carrier charges for an aut
 
 ### Whose cost a request is
 
-A usage record names the AI profile of its chat session in `ProfileId`. When that profile calls an agent, the agent's requests, and those of the tools it runs, belong to the same session, so the record also keeps the agent, as `AIAgentUsage` in its `Properties`. This table counts such a request on the agent's row. The other tables, the **AI profile** filter and the Report Builder data set keep reading `ProfileId`: choose a chat profile in the filter to see what its conversations cost, split by the agents it called.
+A usage record names the AI profile of its chat session in `ProfileId`. When that profile calls an agent, the agent's requests, and those of the tools it runs, belong to the same session, so the record also keeps the agent, as `AIAgentUsage` in its `Properties`. This table counts such a request on the agent's row. The other tables and the Report Builder data set keep reading `ProfileId`. The **AI profile** filter reads it too, and adds the requests without a chat session that the profile made itself: choose a chat profile to see everything it cost, split by the agents it called.
 
 The agent is recorded while the agent runs:
 
@@ -92,7 +92,7 @@ using var agentScope = AIAgentUsageScope.Begin(profile);
 var completion = await completionService.CompleteAsync(deployment, messages, context);
 ```
 
-`AIAgentUsageScopeArchitectureTests` fails for a class that runs a profile without the scope or a session.
+`AIAgentUsageScopeArchitectureTests` fails for a file, or a deferred task in it, that runs a profile without the scope or a session.
 
 ## Metered usage
 

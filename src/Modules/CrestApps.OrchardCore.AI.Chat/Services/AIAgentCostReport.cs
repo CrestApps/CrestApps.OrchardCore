@@ -50,6 +50,19 @@ internal static class AIAgentCostReport
             .ToList();
     }
 
+    /// <summary>
+    /// Whether a request is one of a profile's: made in its conversations, by it or by an agent it called, or made by the
+    /// profile without a conversation, such as the analysis of a finished one.
+    /// </summary>
+    /// <param name="record">The record of the request.</param>
+    /// <param name="profileId">The identifier of the profile.</param>
+    /// <returns><see langword="true"/> when the request is one of the profile's.</returns>
+    public static bool BelongsTo(AICompletionUsageRecord record, string profileId)
+        => string.Equals(
+            string.IsNullOrEmpty(record.ProfileId) ? GetAgent(record).ProfileId : record.ProfileId,
+            profileId,
+            StringComparison.Ordinal);
+
     // The agent that was running, or else the profile of the conversation, which made the request itself.
     private static AIAgentUsage GetAgent(AICompletionUsageRecord record)
         => record.TryGet<AIAgentUsage>(out var agent) && !string.IsNullOrEmpty(agent.ProfileId)

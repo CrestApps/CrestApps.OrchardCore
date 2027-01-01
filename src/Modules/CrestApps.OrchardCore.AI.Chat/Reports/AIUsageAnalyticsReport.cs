@@ -30,6 +30,7 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
     private readonly IAICompletionUsageService _usageService;
     private readonly IAIVoiceSessionSummaryStore _voiceSessionStore;
     private readonly IAIProfileStore _profileStore;
+    private readonly IAIProfileManager _profileManager;
     private readonly IAIDeploymentStore _deploymentStore;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
@@ -42,6 +43,7 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
     /// <param name="usageService">The usage service.</param>
     /// <param name="voiceSessionStore">The per-call AI voice session summaries.</param>
     /// <param name="profileStore">The AI profile store, for profile names.</param>
+    /// <param name="profileManager">The AI profile manager, for the agents modules register in code.</param>
     /// <param name="deploymentStore">The AI deployment store, whose prices estimate the cost of the usage.</param>
     /// <param name="localClock">The local clock, for the site's time zone.</param>
     /// <param name="clock">The clock, for converting call times to the site's time zone.</param>
@@ -50,6 +52,7 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
         IAICompletionUsageService usageService,
         IAIVoiceSessionSummaryStore voiceSessionStore,
         IAIProfileStore profileStore,
+        IAIProfileManager profileManager,
         IAIDeploymentStore deploymentStore,
         ILocalClock localClock,
         IClock clock,
@@ -58,6 +61,7 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
         _usageService = usageService;
         _voiceSessionStore = voiceSessionStore;
         _profileStore = profileStore;
+        _profileManager = profileManager;
         _deploymentStore = deploymentStore;
         _localClock = localClock;
         _clock = clock;
@@ -117,7 +121,7 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
         // the chat completions the completions table counts.
         var meteredRecords = string.IsNullOrEmpty(profileId)
             ? records
-            : records.Where(record => string.Equals(record.ProfileId, profileId, StringComparison.Ordinal)).ToList();
+            : records.Where(record => AIAgentCostReport.BelongsTo(record, profileId)).ToList();
         var calls = AIVoiceUsageReport.Calls(voiceSessions, profileId);
 
         if (meteredRecords.Count == 0 && calls.Count == 0)
@@ -178,9 +182,7 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
         }
 
         var profileIds = rows.Select(row => row.ProfileId).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
-        var profiles = (await _profileStore.GetAsync(profileIds, cancellationToken))
-            .DistinctBy(profile => profile.ItemId, StringComparer.Ordinal)
-            .ToDictionary(profile => profile.ItemId, StringComparer.Ordinal);
+        var profiles = await AIChatReportProfiles.GetByIdsAsync(_profileStore, _profileManager, profileIds, cancellationToken);
 
         AddMostExpensiveAgents(document, rows, profiles, severalCurrencies: estimatedCosts.Count > 1);
         AddAgentCosts(document, rows, profiles, hasCosts: estimatedCosts.Count > 0);
