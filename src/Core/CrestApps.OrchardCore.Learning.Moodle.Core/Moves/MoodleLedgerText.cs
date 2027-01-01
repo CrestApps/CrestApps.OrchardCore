@@ -39,6 +39,11 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleTables.CourseModules => S["Activities"],
             MoodleLedgerKinds.CourseNotes => S["Notes on courses"],
             MoodleLedgerKinds.PublishedCourses => S["Courses put online"],
+            MoodleLedgerKinds.CategoryStaff => S["Course staff through a category"],
+            MoodleLedgerKinds.StaffSiteRoles => S["Site roles of course staff"],
+            MoodleTables.Enrolments => S["Enrollments"],
+            MoodleTables.CourseModuleCompletions => S["Completed activities"],
+            MoodleTables.CourseCompletions => S["Completed courses"],
             _ => null,
         };
 
@@ -80,6 +85,10 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleReasons.RoleMissing => S["The role '{0}' is not on this site any more, or is not one that can be given.", Value(reason, 0)],
             MoodleReasons.RoleNotAllowed => S["The person who started the run may not give the role '{0}'.", Value(reason, 0)],
             MoodleReasons.NoCourses => S["The category has no course that is moved."],
+            MoodleReasons.EnrolledHere => S["The person already has an enrollment of this site in the course, which stays as it is."],
+            MoodleReasons.TeachesCourse => S["The person teaches the course in Moodle, so they are not among its learners here."],
+            MoodleReasons.StartsLater => S["The enrolment begins on {0}. It is suspended until then, so resume it on that day.", Value(reason, 0)],
+            MoodleReasons.ActivityNotBrought => S["The activity it is about did not come along."],
             MoodleReasons.NotImported or MoodleReasons.NeedsAttention => new LocalizedString(reason.Code, Value(reason, 0) ?? string.Empty),
             _ => null,
         };

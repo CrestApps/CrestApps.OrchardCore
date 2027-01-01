@@ -1,5 +1,7 @@
 using System.Globalization;
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
+using CrestApps.OrchardCore.Learning.Core.Indexes;
+using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Moodle;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
@@ -9,8 +11,10 @@ using CrestApps.OrchardCore.Tests.Learning.Moodle;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Users;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Learning.IntegrationTests;
 
@@ -140,6 +144,35 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
         return await RunAsync(async services => (await services.GetRequiredService<IImportLedger>()
             .PageAsync(new ImportLedgerQuery { RunId = run.ItemId }, 0, 5000, TestContext.Current.CancellationToken)).Items);
     }
+
+    /// <summary>
+    /// Gives every enrollment of the site with its progress, as
+    /// "course person: status completed percent grade | grants | item=state completed score".
+    /// </summary>
+    public Task<List<string>> DescribeLearnersAsync()
+        => RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+            var users = services.GetRequiredService<UserManager<IUser>>();
+            var contents = services.GetRequiredService<IContentManager>();
+            var progress = (await session.Query<EnrollmentProgress, EnrollmentProgressIndex>(collection: LearningConstants.CollectionName).ListAsync()).ToDictionary(item => item.EnrollmentId);
+            var lines = new List<string>();
+
+            foreach (var enrollment in await session.Query<Enrollment, EnrollmentIndex>(collection: LearningConstants.CollectionName).ListAsync())
+            {
+                var items = new List<string>();
+
+                foreach (var item in progress[enrollment.ItemId].Items)
+                {
+                    items.Add(FormattableString.Invariant($"{(await contents.GetAsync(item.ContentItemId, VersionOptions.Latest)).DisplayText}={item.State} {item.CompletedUtc:s} {item.Score}").TrimEnd());
+                }
+
+                var head = FormattableString.Invariant($"{(await contents.GetAsync(enrollment.CourseId, VersionOptions.Latest)).DisplayText}, {(await users.FindByIdAsync(enrollment.UserId)).UserName}: {enrollment.Status} {enrollment.CompletedUtc:s} {enrollment.ProgressPercent}% {enrollment.Grade}");
+                lines.Add($"{head} | {string.Join(", ", enrollment.Grants.Select(grant => FormattableString.Invariant($"{grant.Source} {grant.GrantedUtc:s} {grant.AccessEndsUtc:s}").TrimEnd()))} | {string.Join(", ", items.Order(StringComparer.Ordinal))}");
+            }
+
+            return lines.Order(StringComparer.Ordinal).ToList();
+        });
 
     public static IEnumerable<string> Describe(IEnumerable<ImportLedgerEntry> entries, params string[] kinds)
         => entries

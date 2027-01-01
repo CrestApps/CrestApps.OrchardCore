@@ -146,6 +146,26 @@ public static class MoodleReasons
     public const string PartOfCourse = "PartOfCourse";
 
     /// <summary>
+    /// The person was enrolled in the course here before, and that enrollment stays as it is.
+    /// </summary>
+    public const string EnrolledHere = "EnrolledHere";
+
+    /// <summary>
+    /// The person is in the course to teach it.
+    /// </summary>
+    public const string TeachesCourse = "TeachesCourse";
+
+    /// <summary>
+    /// The activity the record is about did not come along.
+    /// </summary>
+    public const string ActivityNotBrought = "ActivityNotBrought";
+
+    /// <summary>
+    /// The enrolment begins later, so it has no access until somebody gives it.
+    /// </summary>
+    public const string StartsLater = "StartsLater";
+
+    /// <summary>
     /// The role is the one of learners, which an enrollment gives.
     /// </summary>
     public const string LearnerRole = "LearnerRole";

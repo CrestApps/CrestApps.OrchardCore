@@ -105,8 +105,8 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
             return;
         }
 
-        var types = await GetTypesAsync(context.Source);
-        var missing = activities.Count(activity => activity.Value is null && !context.Answers.Is(MoodleCourseAnswers.ActivityPrefix + types.GetValueOrDefault(activity.Key), MoodleCourseAnswers.Leave));
+        var infos = await MoodleActivities.GetAsync(context.Source);
+        var missing = activities.Count(activity => activity.Value is null && !context.Answers.Is(MoodleCourseAnswers.ActivityPrefix + infos.GetValueOrDefault(activity.Key)?.Type, MoodleCourseAnswers.Leave));
 
         if (answer == MoodleCourseAnswers.Complete && missing > 0)
         {
@@ -135,9 +135,7 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
         plan.GroupId = plan.Record.Id;
 
         // An activity that is hidden in Moodle stays a draft.
-        var hidden = await GetHiddenActivitiesAsync(context.Source);
-
-        plan.State = (IReadOnlyList<string>)[.. activities.Where(activity => activity.Value is not null && !hidden.Contains(activity.Key)).Select(activity => activity.Value)];
+        plan.State = (IReadOnlyList<string>)[.. activities.Where(activity => activity.Value is not null && !(infos.GetValueOrDefault(activity.Key)?.IsHidden ?? false)).Select(activity => activity.Value)];
         plan.Settle(course.Published ? ImportOutcome.Unchanged : ImportOutcome.Created);
     }
 
@@ -145,15 +143,7 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
     private static async Task<Dictionary<string, string>> GetActivitiesAsync(MoodleCarryContext context, string courseId, CancellationToken cancellationToken)
     {
         var activities = new Dictionary<string, string>(StringComparer.Ordinal);
-        var modules = new List<string>();
-
-        await foreach (var module in context.Source.ReadAsync(MoodleTables.CourseModules, cancellationToken))
-        {
-            if (module.Get("course") == courseId)
-            {
-                modules.Add(module.Id);
-            }
-        }
+        var modules = (await MoodleActivities.GetAsync(context.Source)).Where(pair => pair.Value.CourseId == courseId).Select(pair => pair.Key);
 
         foreach (var batch in modules.Chunk(PageSize))
         {
@@ -165,23 +155,4 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
 
         return activities;
     }
-
-    private static Task<Dictionary<string, string>> GetTypesAsync(IMoodleRecordSource source)
-        => source.RememberAsync("activity-types", async source => await source.ReadAsync(MoodleTables.CourseModules).ToDictionaryAsync(module => module.Id, module => module.Get("modulename"), StringComparer.Ordinal));
-
-    private static Task<HashSet<string>> GetHiddenActivitiesAsync(IMoodleRecordSource source)
-        => source.RememberAsync("hidden-activities", async source =>
-        {
-            var hidden = new HashSet<string>(StringComparer.Ordinal);
-
-            await foreach (var module in source.ReadAsync(MoodleTables.CourseModules))
-            {
-                if (module.Get("visible") == "0")
-                {
-                    hidden.Add(module.Id);
-                }
-            }
-
-            return hidden;
-        });
 }

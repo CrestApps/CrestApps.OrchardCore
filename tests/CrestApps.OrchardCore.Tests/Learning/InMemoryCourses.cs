@@ -110,6 +110,9 @@ internal sealed class InMemoryCourses : ICourseStructureService
     public string GetCourseId(ContentItem item)
         => item is not null && _courseOfItem.TryGetValue(item.ContentItemId, out var courseId) ? courseId : null;
 
+    public Task<CourseOutline> GetLatestOutlineAsync(ContentItem course, CancellationToken cancellationToken = default)
+        => GetOutlineAsync(course);
+
     public Task<CourseOutline> GetOutlineAsync(ContentItem course)
     {
         var outline = new CourseOutline { Course = course };

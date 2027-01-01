@@ -64,6 +64,26 @@ public sealed class EnrollmentStore : DocumentCatalog<Enrollment, EnrollmentInde
             .ListAsync(cancellationToken)).ToArray();
     }
 
+    /// <summary>
+    /// Lists the enrollments of several learners in a course, newest first.
+    /// </summary>
+    /// <param name="userIds">The user ids of the learners.</param>
+    /// <param name="courseId">The content item id of the course.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The enrollments.</returns>
+    public async Task<IReadOnlyList<Enrollment>> ListByCourseForUsersAsync(IReadOnlyCollection<string> userIds, string courseId, CancellationToken cancellationToken = default)
+    {
+        if (userIds is null || userIds.Count == 0 || string.IsNullOrEmpty(courseId))
+        {
+            return [];
+        }
+
+        return (await Session.Query<Enrollment, EnrollmentIndex>(index => index.CourseId == courseId && index.UserId.IsIn(userIds), collection: CollectionName)
+            .OrderByDescending(index => index.CreatedUtc)
+            .ThenByDescending(index => index.Id)
+            .ListAsync(cancellationToken)).ToArray();
+    }
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<Enrollment>> ListByUserAsync(string userId, CancellationToken cancellationToken = default)
     {

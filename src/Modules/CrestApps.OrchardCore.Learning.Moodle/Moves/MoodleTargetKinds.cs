@@ -29,4 +29,9 @@ internal static class MoodleTargetKinds
     /// A person on the staff of a course, by the id of the user.
     /// </summary>
     public const string CourseStaff = "CourseStaff";
+
+    /// <summary>
+    /// An enrollment.
+    /// </summary>
+    public const string Enrollment = "Enrollment";
 }
