@@ -187,17 +187,17 @@ public sealed class PayrollFilingsTests
 
         // The preparer code (self-prepared) and the retirement plan indicator of who has a box 12 plan code.
         Assert.Equal('L', records[0][499]);
-        Assert.Equal(('1', '0'), (records[2][489], records[3][489]));
+        Assert.Equal(('1', '0'), (records[2][487], records[3][487]));
         Assert.Equal('1', RetirementPlanOf("12AA"));
         Assert.Equal('0', RetirementPlanOf("12G"));
-        Assert.Equal("12W 1200.00", UnitedStatesEfw2.Unwritten(new Dictionary<string, decimal> { ["1"] = 10m, ["12D"] = 5m, ["12W"] = 1200m }));
+        Assert.Equal("11 1200.00", UnitedStatesEfw2.Unwritten(new Dictionary<string, decimal> { ["1"] = 10m, ["12D"] = 5m, ["11"] = 1200m, ["12W"] = 1200m }));
 
         // A Roth 401(k) counts as a plan, and a section 457(b) plan doesn't.
         char RetirementPlanOf(string code)
             => UnitedStatesEfw2.Write(
                 new Efw2Submitter("12-3456789", "ABCD1234", "Contoso Holdings", address, "Pat Lee", "555-0100", "pat@contoso.test"),
                 [new Efw2Employer("123456789", "Contoso Holdings", address, [new Efw2Person("123-45-6789", "Lee", null, "Park", address, new Dictionary<string, decimal> { ["1"] = 7500m, [code] = 500m })])],
-                2026).Split("\r\n")[2][489];
+                2026).Split("\r\n")[2][487];
     }
 
     [Fact]
@@ -316,11 +316,26 @@ public sealed class PayrollFilingsTests
         Assert.Contains("full social security number", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(row))).Message, StringComparison.Ordinal);
 
         row[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.ProtectedSsnField] = CrestApps.OrchardCore.Payroll.DataSources.FileTaxIds.Protect(protection, "123-45-6789");
-        row[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.OtherBoxesField] = "12W 1200.00";
+        row[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.OtherBoxesField] = "11 1200.00";
 
-        Assert.Contains("12W 1200.00", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(row))).Message, StringComparison.Ordinal);
+        Assert.Contains("11 1200.00", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(row))).Message, StringComparison.Ordinal);
 
         row[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.OtherBoxesField] = null;
+
+        // The agency turns a file away without the employer's contact, so it isn't made without one.
+        foreach (var (field, value) in new[] { ("EmployerEin", "12-3456789"), ("EmployerAddress", "1 Main St"), ("EmployerCity", "Springfield"), ("EmployerState", "IL"), ("EmployerZip", "62701"), ("ContactName", "Pat Lee"), ("ContactPhone", "555-0100"), ("SubmitterUserId", "ABCD1234") })
+        {
+            row[field] = value;
+        }
+
+        row["ContactEmail"] = null;
+        Assert.Contains("payroll contact's email address", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(row))).Message, StringComparison.Ordinal);
+
+        row["ContactEmail"] = "pat@contoso.test";
+        row["SubmitterUserId"] = null;
+        Assert.Contains("Business Services Online", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(row))).Message, StringComparison.Ordinal);
+
+        row["SubmitterUserId"] = "ABCD1234";
         await WriteAsync(row);
 
         // Who may see tax ids reads whose number it is, encrypted: a preview or a CSV shows ciphertext.

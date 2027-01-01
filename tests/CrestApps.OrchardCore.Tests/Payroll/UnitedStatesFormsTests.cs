@@ -62,8 +62,9 @@ public sealed class UnitedStatesFormsTests
         Assert.Contains(printed, box => box.Label.StartsWith("14b", StringComparison.Ordinal) && box.Text == "102, 101");
         Assert.DoesNotContain(printed, box => box.Label.StartsWith("12 Code TT", StringComparison.Ordinal));
 
-        // The SSA file has no known place for them, so it says what it can't carry instead of leaving them out.
-        Assert.Equal("12TA 500.00, 12TP 400.00, 14b 102, 101", UnitedStatesEfw2.Unwritten(lee.Boxes, lee.Codes));
+        // The SSA file holds them all, but not cash tips without the occupation codes.
+        Assert.Equal(string.Empty, UnitedStatesEfw2.Unwritten(lee.Boxes, lee.Codes));
+        Assert.Equal("14b without an occupation code", UnitedStatesEfw2.Unwritten(lee.Boxes));
         Assert.Equal("1 -5.00", UnitedStatesEfw2.Unwritten(new Dictionary<string, decimal> { ["1"] = -5, ["2"] = 3, ["12D"] = 1 }));
     }
 

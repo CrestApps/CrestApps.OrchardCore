@@ -33,8 +33,9 @@ internal static class WageFilePeople
             PayrollFilingRecords.Text(row, "MiddleName"),
             PayrollFilingRecords.Text(row, "LastName"),
             Address(row, string.Empty),
-            UnitedStatesEfw2.MoneyFields.ToDictionary(field => field.Box, field => PayrollFilingRecords.Money(row, "Box" + field.Box), StringComparer.Ordinal),
-            PayrollFilingRecords.Text(row, "Suffix")));
+            UnitedStatesEfw2.MoneyFields.Concat(UnitedStatesEfw2.OptionalMoneyFields).ToDictionary(field => field.Box, field => PayrollFilingRecords.Money(row, "Box" + field.Box), StringComparer.Ordinal),
+            PayrollFilingRecords.Text(row, "Suffix"),
+            PayrollFilingRecords.Text(row, WageRecordsDataSet.TippedOccupationsField)));
     }
 
     /// <summary>
@@ -49,16 +50,64 @@ internal static class WageFilePeople
 
         if (unwritten.Count > 0)
         {
-            throw new InvalidOperationException($"The {file} file holds only boxes 1 to 7 and 10 and codes D to H of box 12, so it can't carry these amounts: {string.Join("; ", unwritten.Select(row => PayrollFilingRecords.Text(row, "StaffMemberId") + ": " + PayrollFilingRecords.Text(row, WageRecordsDataSet.OtherBoxesField)))}. File these wage statements another way, such as on the agency's own site.");
+            throw new InvalidOperationException($"The {file} file can't carry these amounts: {string.Join("; ", unwritten.Select(row => PayrollFilingRecords.Text(row, "StaffMemberId") + ": " + PayrollFilingRecords.Text(row, WageRecordsDataSet.OtherBoxesField)))}. File these wage statements another way, such as on the agency's own site.");
         }
     }
+
+    /// <summary>
+    /// Refuses a file without the facts the Social Security Administration requires of the employer and the submitter.
+    /// </summary>
+    /// <param name="submitter">The submitter.</param>
+    /// <param name="employers">The employers.</param>
+    /// <exception cref="InvalidOperationException">When one is missing.</exception>
+    public static void CheckEmployers(Efw2Submitter submitter, IReadOnlyList<Efw2Employer> employers)
+    {
+        var problems = new List<string>();
+
+        if ((submitter.UserId ?? string.Empty).Trim().Length != 8)
+        {
+            problems.Add($"{submitter.Name} needs the eight-character user id of Business Services Online, as the account id of a tax registration whose agency is {WageRecordsDataSet.SsaAgency}.");
+        }
+
+        foreach (var employer in employers)
+        {
+            string[] missing =
+            [
+                .. UnitedStatesEfw2.Digits(employer.Ein).Length == 9 ? Array.Empty<string>() : ["a nine-digit employer identification number"],
+                .. Missing(employer.Address.Delivery, "a street address"),
+                .. Missing(employer.Address.City, "a city"),
+                .. Missing(employer.Address.State, "a state"),
+                .. Missing(employer.Address.Zip, "a ZIP code"),
+                .. Missing(employer.ContactName, "a payroll contact's name"),
+                .. Missing(employer.ContactPhone, "a payroll contact's phone number"),
+                .. Missing(employer.ContactEmail, "a payroll contact's email address"),
+            ];
+
+            if (missing.Length > 0)
+            {
+                problems.Add($"{employer.Name} needs {string.Join(", ", missing)}.");
+            }
+        }
+
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException($"The EFW2 file can't be made: {string.Join(" ", problems)}");
+        }
+    }
+
+    private static string[] Missing(string value, string what)
+        => string.IsNullOrWhiteSpace(value) ? [what] : [];
 
     /// <summary>Gets a row's employer.</summary>
     /// <param name="row">The row.</param>
     /// <param name="people">Its people.</param>
     /// <returns>The employer.</returns>
     public static Efw2Employer Employer(Dictionary<string, object> row, IReadOnlyList<Efw2Person> people)
-        => new(PayrollFilingRecords.Text(row, "EmployerEin") ?? string.Empty, PayrollFilingRecords.Text(row, "EmployerName"), Address(row, "Employer"), people);
+        => new(PayrollFilingRecords.Text(row, "EmployerEin") ?? string.Empty, PayrollFilingRecords.Text(row, "EmployerName"), Address(row, "Employer"), people,
+            PayrollFilingRecords.Text(row, "ContactName"),
+            PayrollFilingRecords.Text(row, "ContactPhone"),
+            PayrollFilingRecords.Text(row, "ContactEmail"),
+            PayrollFilingRecords.Text(row, WageRecordsDataSet.EmploymentCodeField) is { Length: > 0 } code ? code : "R");
 
     /// <summary>Gets a row's employer as the submitter of the file.</summary>
     /// <param name="row">The row.</param>

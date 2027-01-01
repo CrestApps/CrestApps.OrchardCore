@@ -10445,6 +10445,21 @@
       "effectiveTo": "2025-12-31"
     },
     {
+      "id": "us-ssa-efw2-2026",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Social Security Administration",
+      "title": "Publication 42-007, Specifications for Filing Forms W-2 Electronically (EFW2), Tax Year 2026",
+      "edition": "Version 5, December 7, 2026",
+      "url": "https://www.ssa.gov/employer/efw/26efw2.pdf",
+      "sha256": "377fcfbe611b85ae63ca88deee3abacab8a09ed9bdd55bc7e3be710f2bb5a0dd",
+      "fetched": "2027-01-01",
+      "pages": 127,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-tn-ui-rates",
       "jurisdictions": [
         "US-TN"

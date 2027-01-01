@@ -171,7 +171,7 @@ public static class StateW2File
         return person with { Localities = localities };
     }
 
-    // The Social Security Administration's RS record (Publication 42-007, tax year 2025), without the unemployment
+    // The Social Security Administration's RS record (Publication 42-007, tax year 2026), without the unemployment
     // fields, then the state's own fields over it.
     private static string State(Scope scope, List<string> problems)
     {

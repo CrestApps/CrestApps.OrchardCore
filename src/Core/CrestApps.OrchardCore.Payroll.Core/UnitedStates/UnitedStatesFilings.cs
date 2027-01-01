@@ -70,11 +70,11 @@ public static class UnitedStatesTaxForms
 
 /// <summary>
 /// Writes the Social Security Administration's EFW2 file of wage statements: a submitter record (RA), then for each
-/// employer its record (RE), a record per person (RW) and a total record (RT), and a final record (RF); every record
-/// 512 characters, amounts in cents right-aligned with zeros, text upper-cased and left-aligned with spaces. Fields
-/// this writer does not fill are left as the specification's blanks or zero amounts. The positions are not checked
-/// against the specification for tax year 2026 (SSA Publication 42-007), so what the file can't carry is refused with
-/// <see cref="Unwritten"/> and never guessed.
+/// employer its record (RE), a record per person (RW) with a second one (RO) for who has an amount only that one holds,
+/// their total records (RT and RU), and a final record (RF); every record 512 characters, amounts in cents right-aligned
+/// with zeros, text upper-cased and left-aligned with spaces. The positions are those of the specification for tax year
+/// 2026 (SSA Publication 42-007 of December 7, 2026, in tests/fixtures/tax/efw2-2026.json). What the file can't carry is
+/// refused with <see cref="Unwritten"/> and never guessed.
 /// </summary>
 public static class UnitedStatesEfw2
 {
@@ -97,7 +97,52 @@ public static class UnitedStatesEfw2
         ("12F", 309, 175),
         ("12G", 320, 190),
         ("12H", 331, 205),
+        ("12W", 364, 250),
+        ("12Q", 386, 280),
+        ("12C", 408, 310),
+        ("12V", 419, 340),
+        ("12Y", 430, 355),
+        ("12AA", 441, 370),
+        ("12BB", 452, 385),
+        ("12DD", 463, 295),
+        ("12FF", 474, 400),
     ];
+
+    /// <summary>The money fields of an RO record (box: start, length 11) and of the RU record (start, length 15).</summary>
+    public static readonly IReadOnlyList<(string Box, int Employee, int Total)> OptionalMoneyFields =
+    [
+        ("8", 12, 10),
+        ("12R", 34, 40),
+        ("12S", 45, 55),
+        ("12T", 56, 70),
+        ("12M", 67, 85),
+        ("12N", 78, 100),
+        ("12Z", 89, 115),
+        ("12EE", 111, 145),
+        ("12GG", 122, 160),
+        ("12HH", 133, 175),
+        ("12II", 144, 190),
+        ("12A", 155, 205),
+        ("12B", 166, 220),
+        ("12J", 177, 235),
+        ("12K", 188, 250),
+        ("12L", 199, 265),
+        ("12P", 210, 280),
+        ("12TA", 221, 295),
+        ("12TP", 232, 310),
+        ("12TT", 243, 325),
+    ];
+
+    /// <summary>The box with the occupation codes of a person's cash tips (code TP).</summary>
+    public const string TippedOccupationBox = "14b";
+
+    // The amounts nothing is written for, which the specification fills with zeros: both kinds of nonqualified plan, the
+    // tax a payer of sick pay withheld, codes A and B together (until tax year 2025), and those of Puerto Rico and the
+    // other territories.
+    private static readonly int[] _employeeZeros = [353, 375];
+    private static readonly int[] _totalZeros = [235, 265, 325];
+    private static readonly int[] _optionalZeros = [23, 275, 286, 297, 308, 319, 330, 341, 363, 374];
+    private static readonly int[] _optionalTotalZeros = [25, 355, 370, 385, 400, 415, 430, 445, 460, 475];
 
     /// <summary>
     /// The box 12 codes of retirement plan contributions, any of which sets the retirement plan indicator (box 13). Those of a
@@ -106,9 +151,10 @@ public static class UnitedStatesEfw2
     public static readonly IReadOnlyList<string> RetirementPlanCodes = ["12D", "12E", "12F", "12H", "12S", "12AA", "12BB"];
 
     /// <summary>
-    /// Gets the boxes of a person with an amount the file doesn't write: box 12 codes other than D to H, such as TA, TP
-    /// and TT, boxes 8 and 11, box 14b's occupation codes, and an amount below zero, which the file has no sign for. A
-    /// file with one of them is refused, rather than written without it.
+    /// Gets the boxes of a person with an amount the file can't hold: box 11, whose two fields ask which kind of plan it
+    /// is, a box 12 code the specification has no field for, cash tips (code TP) without one or two occupation codes in
+    /// box 14b, and an amount below zero, which the file has no sign for. A file with one of them is refused, rather
+    /// than written without it.
     /// </summary>
     /// <param name="boxes">The person's boxes.</param>
     /// <param name="codes">The person's boxes that hold a text, or <see langword="null"/>.</param>
@@ -117,17 +163,26 @@ public static class UnitedStatesEfw2
     {
         ArgumentNullException.ThrowIfNull(boxes);
 
-        return string.Join(", ", boxes
-            .Where(pair => MoneyFields.Any(field => field.Box == pair.Key)
+        var unwritten = boxes
+            .Where(pair => MoneyFields.Concat(OptionalMoneyFields).Any(field => field.Box == pair.Key)
                 ? pair.Value < 0
-                : pair.Value != 0 && (pair.Key is "8" or "11" || (pair.Key.StartsWith("12", StringComparison.Ordinal) && pair.Key.Length > 2)))
+                : pair.Value != 0 && (pair.Key == "11" || (pair.Key.StartsWith("12", StringComparison.Ordinal) && pair.Key.Length > 2)))
             .OrderBy(pair => pair.Key, StringComparer.Ordinal)
             .Select(pair => $"{pair.Key} {pair.Value.ToString("0.00", CultureInfo.InvariantCulture)}")
-            .Concat((codes ?? new Dictionary<string, string>())
-                .Where(pair => !string.IsNullOrEmpty(pair.Value))
-                .OrderBy(pair => pair.Key, StringComparer.Ordinal)
-                .Select(pair => $"{pair.Key} {pair.Value}")));
+            .ToList();
+        var occupations = codes?.GetValueOrDefault(TippedOccupationBox);
+
+        if (boxes.GetValueOrDefault("12TP") > 0 && !(OccupationCodes(occupations) is { Count: 1 or 2 } tipped && tipped.All(code => code.Length == 3 && code.All(char.IsAsciiDigit))))
+        {
+            unwritten.Add($"{TippedOccupationBox} {(string.IsNullOrWhiteSpace(occupations) ? "without an occupation code" : occupations)}");
+        }
+
+        return string.Join(", ", unwritten);
     }
+
+    // The codes of box 14b, which the form writes as 102, 101.
+    private static List<string> OccupationCodes(string codes)
+        => [.. (codes ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
     /// <summary>
     /// Writes the file.
@@ -153,9 +208,20 @@ public static class UnitedStatesEfw2
             foreach (var person in employer.People)
             {
                 file.Append(Employee(person)).Append("\r\n");
+
+                if (HasOptional(person))
+                {
+                    file.Append(EmployeeOptional(person)).Append("\r\n");
+                }
             }
 
             file.Append(Total(employer.People)).Append("\r\n");
+
+            if (employer.People.Any(HasOptional))
+            {
+                file.Append(TotalOptional(employer.People)).Append("\r\n");
+            }
+
             people += employer.People.Count;
         }
 
@@ -214,8 +280,11 @@ public static class UnitedStatesEfw2
         Set(record, 165, 5, employer.Address.Zip);
         Set(record, 170, 4, employer.Address.ZipExtension);
         Set(record, 174, 1, "N");
-        Set(record, 219, 1, "R");
+        Set(record, 219, 1, employer.EmploymentCode);
         Set(record, 221, 1, "0");
+        Set(record, 222, 27, employer.ContactName);
+        Set(record, 249, 15, Digits(employer.ContactPhone));
+        Set(record, 279, 40, employer.ContactEmail, upper: false);
 
         return new string(record);
     }
@@ -241,9 +310,37 @@ public static class UnitedStatesEfw2
             Set(record, start, 11, Cents(person.Boxes.GetValueOrDefault(box)), numeric: true);
         }
 
-        Set(record, 488, 1, "0");
-        Set(record, 490, 1, RetirementPlanCodes.Any(code => person.Boxes.GetValueOrDefault(code) > 0) ? "1" : "0");
-        Set(record, 491, 1, "0");
+        Zeros(record, _employeeZeros, 11);
+
+        // Box 13: a statutory employee, a retirement plan, and sick pay another payer paid.
+        Set(record, 486, 1, "0");
+        Set(record, 488, 1, RetirementPlanCodes.Any(code => person.Boxes.GetValueOrDefault(code) > 0) ? "1" : "0");
+        Set(record, 489, 1, "0");
+
+        if (person.Boxes.GetValueOrDefault("12TP") > 0)
+        {
+            var codes = OccupationCodes(person.OccupationCodes);
+
+            Set(record, 490, 3, codes.ElementAtOrDefault(0));
+            Set(record, 493, 3, codes.ElementAtOrDefault(1));
+        }
+
+        return new string(record);
+    }
+
+    private static bool HasOptional(Efw2Person person)
+        => OptionalMoneyFields.Any(field => person.Boxes.GetValueOrDefault(field.Box) > 0);
+
+    private static string EmployeeOptional(Efw2Person person)
+    {
+        var record = Blank("RO");
+
+        foreach (var (box, start, _) in OptionalMoneyFields)
+        {
+            Set(record, start, 11, Cents(person.Boxes.GetValueOrDefault(box)), numeric: true);
+        }
+
+        Zeros(record, _optionalZeros, 11);
 
         return new string(record);
     }
@@ -259,7 +356,34 @@ public static class UnitedStatesEfw2
             Set(record, start, 15, Cents(people.Sum(person => person.Boxes.GetValueOrDefault(box))), numeric: true);
         }
 
+        Zeros(record, _totalZeros, 15);
+
         return new string(record);
+    }
+
+    private static string TotalOptional(IReadOnlyList<Efw2Person> people)
+    {
+        var record = Blank("RU");
+
+        // How many RO records, not how many people.
+        Set(record, 3, 7, people.Count(HasOptional).ToString(CultureInfo.InvariantCulture), numeric: true);
+
+        foreach (var (box, _, start) in OptionalMoneyFields)
+        {
+            Set(record, start, 15, Cents(people.Sum(person => person.Boxes.GetValueOrDefault(box))), numeric: true);
+        }
+
+        Zeros(record, _optionalTotalZeros, 15);
+
+        return new string(record);
+    }
+
+    private static void Zeros(char[] record, int[] starts, int length)
+    {
+        foreach (var start in starts)
+        {
+            Set(record, start, length, null, numeric: true);
+        }
     }
 
     internal static char[] Blank(string identifier)
@@ -306,8 +430,11 @@ public sealed record Efw2Address(string Location, string Delivery, string City, 
 /// <summary>The submitter of an EFW2 file.</summary>
 public sealed record Efw2Submitter(string Ein, string UserId, string Name, Efw2Address Address, string ContactName, string ContactPhone, string ContactEmail);
 
-/// <summary>An employer of an EFW2 file.</summary>
-public sealed record Efw2Employer(string Ein, string Name, Efw2Address Address, IReadOnlyList<Efw2Person> People);
+/// <summary>
+/// An employer of an EFW2 file. Its employment code says the return it files: R for Form 941, F for Form 944 and A for
+/// Form 943.
+/// </summary>
+public sealed record Efw2Employer(string Ein, string Name, Efw2Address Address, IReadOnlyList<Efw2Person> People, string ContactName = null, string ContactPhone = null, string ContactEmail = null, string EmploymentCode = "R");
 
 /// <summary>A person of an EFW2 file.</summary>
-public sealed record Efw2Person(string Ssn, string FirstName, string MiddleName, string LastName, Efw2Address Address, IReadOnlyDictionary<string, decimal> Boxes, string Suffix = null);
+public sealed record Efw2Person(string Ssn, string FirstName, string MiddleName, string LastName, Efw2Address Address, IReadOnlyDictionary<string, decimal> Boxes, string Suffix = null, string OccupationCodes = null);
