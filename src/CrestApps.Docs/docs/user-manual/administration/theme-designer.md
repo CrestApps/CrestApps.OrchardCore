@@ -43,7 +43,7 @@ A **starter design** is a finished look for your whole site: the header with a m
 3. Choose the colors and fonts, and fill in what you want to say: the top of the home page, your address, opening hours, phone number and e-mail address. What you leave empty is left out, or comes from your home page. For **Logo** and **Main picture**, click **Add media** and pick a picture from your media library.
 4. Under **Sections of the home page**, choose which of your content it shows, such as your drinks and then your events. A section without items stays hidden until there are some. Items with a date, such as events, are shown from the next one on, and leave the page when they are over: give them a **Date Time** field, because a date written in a text field is not always understood.
 5. If the page says that your site has templates of its own, choose what happens to them. **Keep them** when those pages show more than their text, such as the sections of a home page or a contact form: they stay as they are, between the design's header and footer. **Replace them** to have those pages look as the design intends. Your site keeps its own templates either way.
-6. Click **Add**, then **Preview** to look at your site with it. Your visitors don't see it until you [publish](#publish) it.
+6. Click **Add**, then **Preview** to look at your site with it in a new tab. Your visitors don't see it until you [publish](#publish) it.
 
 A color that would be hard to read is made darker or lighter for you, and a message says which one. Tick **Show the header in the color of the bands** for a header in the color of the footer: its text and menu button change along. The fonts are the ones people already have on their computers and phones, so nothing is loaded from another company.
 
@@ -120,7 +120,7 @@ If your site has a **Design > Widgets** page, the widgets there show with every 
 
 ## Look before you publish
 
-Click **Preview** on a profile, then **Open the site**. Only you see it. A bar at the bottom left names the profile you are looking at. Click **Stop preview** to see what visitors see. Publishing or unpublishing a profile also stops your preview.
+Click **Preview** beside a profile. Your site opens in a new tab with that profile. Only you see it: visitors keep seeing the published one. A bar at the bottom left names the profile you are looking at. Click **Stop preview** to see what visitors see. Publishing or unpublishing a profile also stops your preview.
 
 A menu that has changes waiting in its draft is shown with those changes, so you see the design with the links it will have. Publishing the profile doesn't publish the menu: publish the menu too when visitors should get its new links.
 

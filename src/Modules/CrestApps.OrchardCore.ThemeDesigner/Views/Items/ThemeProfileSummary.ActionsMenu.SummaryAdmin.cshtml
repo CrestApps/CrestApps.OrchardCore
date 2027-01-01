@@ -8,8 +8,9 @@
 {
     <a asp-action="Preview" asp-controller="ThemeDesigner" class="dropdown-item" data-url-af="UnsafeUrl">@T["Stop preview"]</a>
 }
-else
+else if (profile.IsPublished && !profile.HasUnpublishedChanges)
 {
+    @* The other profiles have a Preview button. *@
     <a asp-action="Preview" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Preview"]</a>
 }
 <a asp-action="Versions" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId" class="dropdown-item">@T["Published versions"]</a>

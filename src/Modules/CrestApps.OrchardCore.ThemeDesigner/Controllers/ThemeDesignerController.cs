@@ -252,7 +252,8 @@ public sealed class ThemeDesignerController : Controller
             ? H["You see the published site while you browse."]
             : H["You see '{0}' while you browse the site. Everyone else sees the published site.", (await _profileManager.GetSummaryAsync(profileId))?.Name]);
 
-        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+        // The list says what went wrong; the site would look as if the preview was on.
+        return result.Succeeded && !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
             ? LocalRedirect(returnUrl)
             : RedirectToAction(nameof(Index));
     }

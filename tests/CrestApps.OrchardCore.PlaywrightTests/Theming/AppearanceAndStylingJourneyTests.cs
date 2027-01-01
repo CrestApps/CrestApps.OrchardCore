@@ -132,7 +132,7 @@ public sealed class AppearanceAndStylingJourneyTests
         await TypeAsync(admin, "{% style name: \"site-colors\" %}<h1 class=\"designed\">Standard design</h1>");
         await SaveAsync(admin);
         await Expect(Row(admin, TemplateName)).ToBeVisibleAsync();
-        await ClickButtonAsync(admin, "Preview");
+        await PreviewAsync(admin, admin.Page.GetByRole(AriaRole.Button, new() { Name = "Preview", Exact = true }), "Standard");
         await Expect(Summary(admin)).ToContainTextAsync("You preview it while you browse");
         await CheckAsync(admin, "appearance-profile", _filters);
         await admin.GotoAsync("");
@@ -147,6 +147,8 @@ public sealed class AppearanceAndStylingJourneyTests
 
         // Assert: nothing publishes a single item.
         await admin.GotoAsync(Profiles);
+        await PreviewAsync(admin, Row(admin, "Standard").GetByRole(AriaRole.Button, new() { Name = "Preview", Exact = true }), "Standard");
+        await Expect(Row(admin, "Standard")).ToContainTextAsync("You preview it");
         await OpenAsync(admin, "Standard");
         await Expect(Row(admin, TemplateName).GetByText("Publish", new() { Exact = true })).ToHaveCountAsync(0);
 
@@ -387,7 +389,7 @@ public sealed class AppearanceAndStylingJourneyTests
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await Expect(admin.Page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "are kept" })).ToContainTextAsync("Content__LandingPage");
         await CloseMessagesAsync(admin);
-        await ClickButtonAsync(admin, "Preview");
+        await PreviewAsync(admin, admin.Page.GetByRole(AriaRole.Button, new() { Name = "Preview", Exact = true }), "Hearth");
         await CloseMessagesAsync(admin);
         var profile = admin.Page.Url;
 
@@ -929,6 +931,24 @@ public sealed class AppearanceAndStylingJourneyTests
         await CloseMessagesAsync(admin);
         await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
         await admin.Page.Locator("#modalAddThemeProfileItem.show").GetByRole(AriaRole.Link, new() { Name = "Add " + kind, Exact = true }).ClickAsync();
+        await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    // Clicks a Preview button, which opens the site in a new tab with the profile, then closes that tab and returns.
+    private static async Task PreviewAsync(SitePage admin, ILocator button, string profile)
+    {
+        await CloseMessagesAsync(admin);
+        var site = await admin.Page.RunAndWaitForPopupAsync(() => button.ClickAsync());
+
+        await Expect(site.Locator("[data-appearance-preview-bar]")).ToContainTextAsync(profile);
+        Assert.Equal("/", new Uri(site.Url).AbsolutePath[^1..]);
+        Assert.DoesNotContain("/Admin", site.Url, StringComparison.OrdinalIgnoreCase);
+        await site.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await site.CloseAsync();
+
+        // A headless browser doesn't tell a page that its tab is in front again.
+        await admin.Page.EvaluateAsync("() => { window.beforeReturn = true; document.dispatchEvent(new Event('visibilitychange')); }");
+        await admin.Page.WaitForFunctionAsync("() => !window.beforeReturn && document.readyState === 'complete'");
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 

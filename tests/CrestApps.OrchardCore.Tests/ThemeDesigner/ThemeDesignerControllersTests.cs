@@ -7,7 +7,10 @@ using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.DisplayManagement;
@@ -163,6 +166,58 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
         notifier.Verify(notify => notify.AddAsync(NotifyType.Warning, It.Is<LocalizedHtmlString>(message => Render(message).Contains("Banner"))), Times.Exactly(2));
     }
 
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/tenant/")]
+    public async Task Preview_TurnsThePreviewOnAndOpensTheSite(string returnUrl)
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.Profiles.SetPreviewAsync(null, TestContext.Current.CancellationToken);
+        await _harness.CommitAsync();
+        using var controller = CreateDesignerController();
+        controller.Url = CreateRealUrlHelper();
+
+        // Act
+        var result = await controller.Preview(_harness.ProfileId, returnUrl);
+        await _harness.CommitAsync();
+
+        // Assert
+        Assert.Equal(returnUrl, Assert.IsType<LocalRedirectResult>(result).Url);
+        Assert.True((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).IsPreviewed);
+    }
+
+    [Theory]
+    [InlineData("https://example.com/")]
+    [InlineData("//example.com/")]
+    [InlineData(null)]
+    public async Task Preview_WithoutAnAddressOfTheSite_OpensTheListOfProfiles(string returnUrl)
+    {
+        // Arrange
+        using var controller = CreateDesignerController();
+        controller.Url = CreateRealUrlHelper();
+
+        // Act
+        var result = await controller.Preview(_harness.ProfileId, returnUrl);
+
+        // Assert
+        AssertOpensTheProfiles(result);
+    }
+
+    [Fact]
+    public async Task Preview_OfAProfileThatIsGone_OpensTheListOfProfiles()
+    {
+        // Arrange
+        using var controller = CreateDesignerController();
+        controller.Url = CreateRealUrlHelper();
+
+        // Act
+        var result = await controller.Preview("4gone00000000000000000000x", "/");
+
+        // Assert
+        AssertOpensTheProfiles(result);
+    }
+
     private static string Render(LocalizedHtmlString message)
     {
         using var writer = new StringWriter();
@@ -210,6 +265,10 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
             Url = CreateUrlHelper(),
         };
     }
+
+    // Tells addresses of the site from others, as the site does.
+    private static UrlHelper CreateRealUrlHelper()
+        => new(new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()));
 
     private static IUrlHelper CreateUrlHelper()
     {

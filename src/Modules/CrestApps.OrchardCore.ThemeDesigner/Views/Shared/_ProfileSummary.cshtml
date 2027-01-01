@@ -21,18 +21,28 @@
             }
             @if (profile.IsPreviewed)
             {
-                <span class="badge text-bg-info ms-1">@T["You preview it while you browse"]</span>
+                <span class="badge text-bg-info ms-1" data-appearance-previewed>@T["You preview it while you browse"]</span>
             }
         </div>
         @if (!string.IsNullOrEmpty(Model.DesignName))
         {
             <a class="btn btn-secondary btn-sm" asp-action="Apply" asp-controller="ThemeStarterDesigns" asp-route-profileId="@profile.ProfileId" asp-route-designName="@Model.DesignName" data-appearance-change-design>@T["Change design"]</a>
         }
-        <form asp-action="Preview" asp-controller="ThemeDesigner" method="post" class="d-inline no-multisubmit">
-            <input type="hidden" name="profileId" value="@(profile.IsPreviewed ? null : profile.ProfileId)" />
-            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-            <button type="submit" class="btn btn-secondary btn-sm">@(profile.IsPreviewed ? T["Stop preview"] : T["Preview"])</button>
-        </form>
+        @if (profile.IsPreviewed)
+        {
+            <form asp-action="Preview" asp-controller="ThemeDesigner" method="post" class="d-inline no-multisubmit">
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button type="submit" class="btn btn-secondary btn-sm">@T["Stop preview"]</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="Preview" asp-controller="ThemeDesigner" method="post" target="_blank" class="d-inline no-multisubmit">
+                <input type="hidden" name="profileId" value="@profile.ProfileId" />
+                <input type="hidden" name="returnUrl" value="@Url.Content("~/")" />
+                <button type="submit" class="btn btn-secondary btn-sm" title="@T["Open the site with this profile in a new tab. Only you see it."]" data-appearance-preview>@T["Preview"]</button>
+            </form>
+        }
         <a class="btn btn-secondary btn-sm" href="~/" target="_blank" rel="noopener">@T["Open the site"]</a>
         <a class="btn btn-secondary btn-sm" asp-action="Versions" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId">@T["Published versions"]</a>
         @if (profile.HasUnpublishedChanges && profile.LastPublishedUtc is not null)
@@ -47,3 +57,5 @@
         }
     </div>
 </div>
+
+<partial name="_PreviewReturn" />

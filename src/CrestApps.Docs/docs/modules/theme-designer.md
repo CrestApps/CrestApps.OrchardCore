@@ -109,7 +109,9 @@ The feature is separate because it turns Orchard Core's `OrchardCore.Layers.Core
 
 ## Preview
 
-A person turns the preview on with **Preview**. Adding, duplicating or opening a profile doesn't. These AI tools do, for the person they act for: `createThemeProfile`, `selectThemeProfile`, `setThemeDesignPreview`, and the first save on a site that has no profile yet. The preview stays on, also after signing out and in again, until the person stops it, publishes, unpublishes or deletes that profile.
+A person turns the preview on with **Preview**, a button beside each profile that isn't published or has unpublished changes, and on the profile's own page. It opens the home page of the site in a new tab with that profile, for that person only: visitors keep seeing the published profile. The page they came from shows which profile they preview when they return to it. The button posts to `ThemeDesignerController.Preview` with the antiforgery token, and the action follows a `returnUrl` of the same site only. When the preview can't start, the tab shows the list of profiles with the reason. The published profile without changes has **Preview** in its **Actions** menu, which stays in the same tab.
+
+Adding, duplicating or opening a profile doesn't turn the preview on. These AI tools do, for the person they act for: `createThemeProfile`, `selectThemeProfile`, `setThemeDesignPreview`, and the first save on a site that has no profile yet. The preview stays on, also after signing out and in again, until the person stops it, publishes, unpublishes or deletes that profile.
 
 While a designer previews a profile:
 
