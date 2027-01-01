@@ -52,7 +52,7 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
             return;
         }
 
-        _step.AddStep(session, account, await _orders.FindByIdAsync(session.ReferenceId));
+        _step.AddStep(session, account, await _orders.FindByIdAsync(session.ReferenceId), onLoad: true);
     }
 
     public override async Task CompletingAsync(CheckoutFlowCompletingContext context)

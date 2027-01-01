@@ -19,6 +19,7 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -548,6 +549,8 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
             .AddLogging()
             .AddSingleton<IOrderStore>(new OrderStore(session))
             .AddSingleton(Mock.Of<IOrderService>())
+            .AddSingleton(Mock.Of<ITransactionStore>())
+            .AddSingleton(Mock.Of<IPaymentAttemptStore>())
             .AddSingleton(siteService.Object)
             .AddSingleton<ICommerceEmailSender>(CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()))
             .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == _now))

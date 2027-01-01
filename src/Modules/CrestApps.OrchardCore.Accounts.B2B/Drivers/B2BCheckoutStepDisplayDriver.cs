@@ -38,7 +38,7 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
             model.IsPaidByABuyer = B2BCheckoutStepService.IsPaidByABuyer(account, flow.Session);
             model.IsRequired = model.IsPaidByABuyer && account.Terms?.RequirePurchaseOrder == true;
             model.PurchaseOrderNumber ??= B2BCheckoutStepService.GetPurchaseOrderNumber(flow.Session);
-            model.GivenPurchaseOrderNumber = model.IsPaidByABuyer ? null : order?.PurchaseOrderNumber;
+            model.GivenPurchaseOrderNumber = !model.IsPaidByABuyer && B2BCheckoutStepService.IsGivenByBuyer(order, flow.Session) ? order.PurchaseOrderNumber : null;
             model.ApprovalReason = reason;
             model.Approval = order?.Approval;
         }).Location("Content:5");

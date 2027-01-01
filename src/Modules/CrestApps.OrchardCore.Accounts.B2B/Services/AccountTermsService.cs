@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -21,12 +22,14 @@ public sealed class AccountTermsService
 
     private readonly ITransactionStore _transactions;
     private readonly B2BAccountService _accounts;
+    private readonly IOrderStore _orders;
     private readonly ISiteService _siteService;
 
-    public AccountTermsService(ITransactionStore transactions, B2BAccountService accounts, ISiteService siteService)
+    public AccountTermsService(ITransactionStore transactions, B2BAccountService accounts, IOrderStore orders, ISiteService siteService)
     {
         _transactions = transactions;
         _accounts = accounts;
+        _orders = orders;
         _siteService = siteService;
     }
 
@@ -79,15 +82,17 @@ public sealed class AccountTermsService
 
     /// <summary>
     /// Returns the account a checkout is paid for on account and the part of it that goes on the account, or nulls
-    /// when it can't be: its buyer doesn't buy for an account with terms, it's a register's sale, or it's in another
-    /// currency than the store's.
+    /// when it can't be: its buyer doesn't buy for an account with terms, it pays an order of another account, whose limits
+    /// the order has (<see cref="B2BAccountService.GetForOrderAsync"/>), it's a register's sale, or it's in another currency
+    /// than the store's.
     /// </summary>
     public async Task<(B2BAccount Account, decimal Amount)> GetForCheckoutAsync(CheckoutFlow flow, CheckoutInvoice invoice, CancellationToken cancellationToken = default)
     {
         if (flow?.Session is not CheckoutSession { OwnerId: { Length: > 0 } ownerId } session ||
             session.TryGet<CheckoutCounterSale>(out _) ||
             invoice is null ||
-            await _accounts.GetForUserAsync(ownerId, cancellationToken) is not { Terms.OffersTerms: true } account)
+            await _accounts.GetForUserAsync(ownerId, cancellationToken) is not { Terms.OffersTerms: true } account ||
+            !await IsForAccountAsync(session, account, cancellationToken))
         {
             return (null, 0m);
         }
@@ -103,6 +108,19 @@ public sealed class AccountTermsService
         var onAccount = Money.Round(invoice.GrandTotal * (100m - Math.Clamp(account.Terms.DepositPercent, 0m, 100m)) / 100m, invoice.Currency);
 
         return (account, Math.Min(onAccount, await GetAvailableCreditAsync(account, cancellationToken)));
+    }
+
+    private async Task<bool> IsForAccountAsync(CheckoutSession session, B2BAccount account, CancellationToken cancellationToken)
+    {
+        if (!string.Equals(session.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        var order = await _orders.FindByIdAsync(session.ReferenceId, cancellationToken);
+        var (orderAccount, _) = await _accounts.GetForOrderAsync(order, session.OwnerId, cancellationToken);
+
+        return string.Equals(orderAccount?.AccountId, account.AccountId, StringComparison.Ordinal);
     }
 
     /// <summary>

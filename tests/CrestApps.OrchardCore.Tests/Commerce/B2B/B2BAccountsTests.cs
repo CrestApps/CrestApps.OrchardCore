@@ -246,7 +246,9 @@ public sealed class B2BAccountsTests
             Mock.Of<IShopperCurrency>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<LinkGenerator>(),
-            Mock.Of<ILiveCheckoutLookup>());
+            Mock.Of<ILiveCheckoutLookup>(),
+            Mock.Of<ITransactionStore>(),
+            Mock.Of<IPaymentAttemptStore>());
     }
 
     private static ISiteService SiteService()
@@ -374,6 +376,6 @@ public sealed class B2BAccountsTests
         var siteService = new Mock<ISiteService>();
         siteService.Setup(value => value.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
 
-        return new AccountTermsService(transactionStore ?? transactions.Object, B2BAccounts(account), siteService.Object);
+        return new AccountTermsService(transactionStore ?? transactions.Object, B2BAccounts(account), Mock.Of<IOrderStore>(), siteService.Object);
     }
 }

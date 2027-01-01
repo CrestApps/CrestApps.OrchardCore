@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Accounts.B2B;
 using CrestApps.OrchardCore.Accounts.B2B.Handlers;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
@@ -19,6 +20,7 @@ using CrestApps.OrchardCore.Tests.Checkout.Fakes;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,10 +49,11 @@ internal sealed class B2BOrderHarness
     private readonly InMemoryPaymentAttemptStore _attempts = new();
     private readonly LocalLock _lock = new(NullLogger<LocalLock>.Instance);
     private readonly ServiceProvider _services;
+    private readonly B2BAccount _account;
 
     public B2BOrderHarness(Action<B2BAccountPart> configure, decimal? euroRate = null)
     {
-        var account = TestB2BAccounts.Create(
+        var account = _account = TestB2BAccounts.Create(
             id: AccountId,
             configure: configure,
             members:
@@ -89,6 +92,15 @@ internal sealed class B2BOrderHarness
         currency.Setup(value => value.ConvertAsync(It.IsAny<decimal>(), "EUR", "USD", false, It.IsAny<CancellationToken>()))
             .Returns((decimal amount, string _, string _, bool _, CancellationToken _) => ValueTask.FromResult(euroRate is { } rate ? amount * rate : (decimal?)null));
 
+        var transactions = new Mock<ITransactionStore>();
+        transactions.Setup(store => store.PageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<TransactionQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((int _, int _, TransactionQuery query, CancellationToken _) =>
+            {
+                Transaction[] entries = [.. Transactions.Where(transaction => transaction.ReferenceId == query.ReferenceId)];
+
+                return new PageResult<Transaction> { Count = entries.Length, Entries = entries };
+            });
+
         var site = new Mock<ISite>();
         site.Setup(value => value.GetOrCreate<CheckoutSettings>()).Returns(new CheckoutSettings { Currency = "USD" });
         var siteService = new Mock<ISiteService>();
@@ -106,15 +118,26 @@ internal sealed class B2BOrderHarness
             .AddSingleton(Mock.Of<LinkGenerator>())
             .AddSingleton(Mock.Of<global::YesSql.ISession>())
             .AddSingleton<IDistributedLock>(_lock)
+            .AddSingleton(transactions.Object)
+            .AddSingleton<IPaymentAttemptStore>(_attempts)
             .AddSingleton(new B2BAccountService(accounts.Object, new HttpContextAccessor()))
             .AddSingleton<B2BApprovalService>()
+            .AddSingleton<AccountTermsService>()
             .AddSingleton<B2BCheckoutStepService>()
             .AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>))
             .BuildServiceProvider();
     }
 
+    public AccountTermsService Terms
+        => _services.GetRequiredService<AccountTermsService>();
+
     public B2BCheckoutStepService Step
         => _services.GetRequiredService<B2BCheckoutStepService>();
+
+    /// <summary>
+    /// Gets the ledger: what was owed and paid for the orders.
+    /// </summary>
+    public List<Transaction> Transactions { get; } = [];
 
     public void Add(Order order)
     {
@@ -160,8 +183,14 @@ internal sealed class B2BOrderHarness
         return session;
     }
 
+    public async Task AddReturnedPaymentAsync(string attemptId, decimal amount)
+        => await _attempts.CreateAsync(new PaymentAttempt { ItemId = attemptId, ProviderKey = "bank", State = PaymentAttemptState.Returned, ConfirmedAmount = amount });
+
     public async Task AddAttemptAsync(CheckoutSession session, PaymentAttemptState state)
         => await _attempts.CreateAsync(new PaymentAttempt { ItemId = "attempt-" + session.SessionId, SessionId = session.SessionId, ProviderKey = "card", State = state });
+
+    public Task<B2BMonthSpending> GetSpentAsync()
+        => _services.GetRequiredService<B2BApprovalService>().GetSpentThisMonthAsync(_account, "USD", cancellationToken: TestContext.Current.CancellationToken);
 
     public async Task<CheckoutPaymentBeginningContext> BeginPaymentAsync(CheckoutSession session)
     {

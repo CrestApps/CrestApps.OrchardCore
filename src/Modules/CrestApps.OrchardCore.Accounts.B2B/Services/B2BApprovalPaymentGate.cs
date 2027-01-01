@@ -59,6 +59,15 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return;
         }
 
+        // The checkout is saved with the step, and its page shown again with it.
+        if (_step.IsJustAddedAndUnfinished(session))
+        {
+            context.InvoiceChanged = true;
+            context.Refuse(S["This order is for your business account. Fill in the 'Business account' step, then pay."]);
+
+            return;
+        }
+
         if (await _step.GetB2BAccountAsync(session, cancellationToken) is not { MonthlyBudget: not null } account)
         {
             await RefuseWithoutApprovalAsync(context, session, order, invoice, cancellationToken);

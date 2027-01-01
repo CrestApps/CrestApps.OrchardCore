@@ -3,12 +3,15 @@ using System.Text.Encodings.Web;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
@@ -42,6 +45,9 @@ public sealed class B2BApprovalService
 
     private const string BudgetLockPrefix = "B2B_BUDGET_";
 
+    // As many of an order's transactions as its own page reads.
+    private const int MaxOrderTransactions = 50;
+
     // A canceled order is listed with both: it can have been paid first, or still be being paid.
     private static readonly OrderStatus[] _paidStatuses = [OrderStatus.Paid, OrderStatus.Canceled];
     private static readonly OrderStatus[] _unpaidStatuses = [OrderStatus.AwaitingPayment, OrderStatus.Draft, OrderStatus.Canceled];
@@ -55,6 +61,8 @@ public sealed class B2BApprovalService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly LinkGenerator _linkGenerator;
     private readonly ILiveCheckoutLookup _checkouts;
+    private readonly ITransactionStore _transactions;
+    private readonly IPaymentAttemptStore _attempts;
 
     internal readonly IStringLocalizer S;
 
@@ -68,7 +76,9 @@ public sealed class B2BApprovalService
         IShopperCurrency shopperCurrency,
         IHttpContextAccessor httpContextAccessor,
         LinkGenerator linkGenerator,
-        ILiveCheckoutLookup checkouts)
+        ILiveCheckoutLookup checkouts,
+        ITransactionStore transactions,
+        IPaymentAttemptStore attempts)
     {
         _orders = orders;
         _orderService = orderService;
@@ -79,6 +89,8 @@ public sealed class B2BApprovalService
         _httpContextAccessor = httpContextAccessor;
         _linkGenerator = linkGenerator;
         _checkouts = checkouts;
+        _transactions = transactions;
+        _attempts = attempts;
         S = stringLocalizer;
     }
 
@@ -223,18 +235,14 @@ public sealed class B2BApprovalService
         return new B2BMonthSpending { Amount = spent, NotConverted = notConverted };
     }
 
-    // What a canceled order takes from the month's budget. One paid this month, what the store kept of it: not what was only
-    // promised, put on the account's terms (its invoice ends with the order) or returned by the payer's bank. One that wasn't, what its payment holds while that payment may still take the money: it then pays the order
+    // What a canceled order takes from the month's budget. One paid this month, what the store kept of it. One that wasn't, what its payment holds while that payment may still take the money: it then pays the order
     // (OrderPayability). A payment that was declined holds nothing, so a buyer who checks the same cart out again isn't
     // stopped by it; begun again, it is checked again first.
     private async Task<(decimal Amount, string Currency)?> GetCommittedCanceledAsync(Order order, DateTime monthStart, CancellationToken cancellationToken)
     {
         if (order.PaidUtc is { } paidUtc)
         {
-            var onTerms = (order.Tenders ?? []).Where(tender => string.Equals(tender.ProviderKey, B2BAccountsConstants.TermsTenderKey, StringComparison.Ordinal)).Sum(tender => tender.Amount);
-            var kept = (order.Total ?? order.Subtotal) - onTerms - order.RefundedAmount;
-
-            return paidUtc >= monthStart && order.IsPaymentCollected && order.ReturnedPaymentAttemptIds is not { Count: > 0 } && kept > 0m
+            return paidUtc >= monthStart && await GetKeptAsync(order, cancellationToken) is > 0m and var kept
                 ? (kept, order.Currency)
                 : null;
         }
@@ -248,6 +256,48 @@ public sealed class B2BApprovalService
             ? (held.Amount, held.Currency ?? order.Currency)
             : null;
     }
+
+    // What the store kept of an order: its total less what it gave back and what never came in. That is what was still owed
+    // when the order was canceled, of what was promised (the account's terms, a payment later) or returned by the payer's bank.
+    private async Task<decimal> GetKeptAsync(Order order, CancellationToken cancellationToken)
+    {
+        var total = order.Total ?? order.Subtotal;
+        var tenders = order.Tenders ?? [];
+        var promised = order.PaymentDeferred
+            ? total - tenders.Where(tender => !IsTerms(tender)).Sum(tender => tender.Amount)
+            : tenders.Where(IsTerms).Sum(tender => tender.Amount);
+        var returned = new Dictionary<string, decimal>(StringComparer.Ordinal);
+
+        foreach (var attemptId in order.ReturnedPaymentAttemptIds ?? [])
+        {
+            if (await _attempts.FindByIdAsync(attemptId, cancellationToken) is { } attempt)
+            {
+                returned[attemptId] = attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount;
+            }
+        }
+
+        var atRisk = promised + returned.Values.Sum();
+
+        if (atRisk <= 0m)
+        {
+            return total - order.RefundedAmount;
+        }
+
+        var ledger = (await _transactions.PageAsync(1, MaxOrderTransactions, new TransactionQuery
+        {
+            ReferenceType = CheckoutReferenceTypes.Order,
+            ReferenceId = order.ItemId,
+        }, cancellationToken)).Entries.ToList();
+
+        // A returned payment the ledger knows is owed there again, and may have been paid since. One it doesn't is gone.
+        var gone = returned.Where(payment => !ledger.Exists(transaction => transaction.Events.Any(entry => entry.PaymentAttemptId == payment.Key))).Sum(payment => payment.Value);
+        var owed = ledger.Count == 0 && !order.IsPaymentCollected ? promised : ledger.Sum(transaction => transaction.OutstandingAmount);
+
+        return total - order.RefundedAmount - gone - Math.Min(owed, atRisk - gone);
+    }
+
+    private static bool IsTerms(OrderTender tender)
+        => string.Equals(tender.ProviderKey, B2BAccountsConstants.TermsTenderKey, StringComparison.Ordinal);
 
     /// <summary>
     /// Holds the order's total against its account's budget as its payment begins, until it's paid or the checkout that is

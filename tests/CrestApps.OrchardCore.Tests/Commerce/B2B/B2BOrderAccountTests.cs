@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 
@@ -355,5 +356,67 @@ public sealed class B2BOrderAccountTests
 
         // Assert
         Assert.Empty(session.Steps);
+    }
+
+    [Fact]
+    public async Task ACheckoutThatGetsTheStepAsItsPaymentBegins_IsShownTheStepFirst()
+    {
+        // Arrange: the payment page was open when its buyer came to buy for the account.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.Checkout("order-a", "buyer-a", 60m);
+
+        await harness.LoadAsync(session);
+
+        // Act
+        var refused = await harness.BeginPaymentAsync(session);
+        await harness.Step.SaveAsync(session, "PO-1", TestContext.Current.CancellationToken);
+        var accepted = await harness.BeginPaymentAsync(session);
+
+        // Assert: it couldn't complete without the step, so no payment was begun.
+        Assert.True(refused.IsRefused);
+        Assert.True(refused.InvoiceChanged);
+        Assert.False(accepted.IsRefused);
+    }
+
+    [Fact]
+    public async Task SomeoneElseWhoPays_CanCorrectTheNumberTheyGave()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "buyer-a", 60m, payerId: null);
+
+        // Act
+        await harness.Step.SaveAsync(session, "PO-118", TestContext.Current.CancellationToken);
+        await harness.Step.SaveAsync(session, "PO-181", TestContext.Current.CancellationToken);
+        var corrected = harness.Order("order-a").PurchaseOrderNumber;
+
+        // The buyer gives it another one, which then stays, however often the payer saves the step.
+        harness.Order("order-a").PurchaseOrderNumber = "PO-7";
+        await harness.Step.SaveAsync(session, "PO-182", TestContext.Current.CancellationToken);
+        await harness.Step.SaveAsync(session, "PO-183", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("PO-181", corrected);
+        Assert.Equal("PO-7", harness.Order("order-a").PurchaseOrderNumber);
+    }
+
+    [Theory]
+    [InlineData("account-1", true)]
+    [InlineData("account-2", false)]
+    [InlineData("an-account-that-is-gone", false)]
+    public async Task AnAccountsTerms_PayItsOwnOrdersOnly(string orderAccountId, bool offered)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.Terms = new AccountTerms { NetDays = 30 });
+        var session = harness.Checkout("order-a", "buyer-a", 60m);
+
+        harness.Order("order-a").AccountId = orderAccountId;
+
+        // Act
+        var (account, amount) = await harness.Terms.GetForCheckoutAsync(new CheckoutFlow(session), new CheckoutInvoice { Currency = "USD", GrandTotal = 60m }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(offered ? AccountId : null, account?.AccountId);
+        Assert.Equal(offered ? 60m : 0m, amount);
     }
 }

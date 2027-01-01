@@ -137,45 +137,102 @@ public sealed class B2BReplacedOrderBudgetTests
         Assert.False(second.IsRefused);
     }
 
-    [Fact]
-    public async Task ACanceledOrderWhosePaymentTheBankReturned_DoesntCount()
+    /// <summary>
+    /// What the store kept of a canceled order of 100: the part that never came in, or went back, doesn't count.
+    /// </summary>
+    [Theory]
+
+    // All of it on the account's terms: unpaid, paid in part, and paid in full before the cancellation.
+    [InlineData(100, 0, 0, 0, 0)]
+    [InlineData(100, 30, 0, 0, 30)]
+    [InlineData(100, 100, 0, 0, 100)]
+
+    // A deposit of 20 and the rest on terms, unpaid.
+    [InlineData(80, 0, 0, 0, 20)]
+
+    // 60 on terms, which a refund of 60 took off the invoice: the other 40 was kept.
+    [InlineData(60, 0, 60, 60, 40)]
+
+    // Everything given back, whether it was paid or still owed.
+    [InlineData(80, 0, 80, 100, 0)]
+    public async Task ACanceledOrderOnTheAccountsTerms_CountsForWhatWasPaidAndKept(int onTerms, int paidOnTerms, int takenOffTheInvoice, int refunded, int kept)
     {
         // Arrange
-        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
-
-        harness.Add(new Order { ItemId = "returned", Status = OrderStatus.Paid, Subtotal = 60m, Total = 60m, PaidUtc = DateTime.UtcNow, ReturnedPaymentAttemptIds = ["attempt-1"] });
-        harness.Cancel("returned", OrderCancelReason.CanceledByStore);
-
-        // Act
-        var second = await harness.BeginPaymentAsync(harness.Checkout("order-b", "buyer-a", 60m));
-
-        // Assert
-        Assert.False(second.IsRefused);
-    }
-
-    [Theory]
-    [InlineData(40, true)]
-    [InlineData(41, false)]
-    public async Task ACanceledOrderOnTheAccountsTerms_CountsForItsDeposit(int deposit, bool fits)
-    {
-        // Arrange: 100 in all, whose rest was put on account; 60 more is asked of a budget of 100.
-        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
-
-        harness.Add(new Order
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
+        var order = new Order
         {
             ItemId = "on-account",
             Status = OrderStatus.Paid,
             Subtotal = 100m,
             Total = 100m,
             PaidUtc = DateTime.UtcNow,
-            Tenders = [new OrderTender { ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = 100m - deposit }],
-        });
+            Tenders = [new OrderTender { ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = onTerms }],
+        };
+
+        if (refunded > 0)
+        {
+            order.Refunds.Add(new OrderRefund { RefundId = "refund-1", Amount = refunded, Currency = "USD" });
+        }
+
+        harness.Add(order);
         harness.Cancel("on-account", OrderCancelReason.CanceledByStore);
+        harness.Transactions.Add(new Transaction { ReferenceId = "on-account", TotalAmount = onTerms, AmountPaid = paidOnTerms, AmountAdjusted = takenOffTheInvoice, Status = TransactionStatus.Canceled });
 
         // Act
-        var second = await harness.BeginPaymentAsync(harness.Checkout("order-b", "buyer-a", 60m));
+        var spent = await harness.GetSpentAsync();
 
         // Assert
-        Assert.Equal(fits, !second.IsRefused);
+        Assert.Equal(kept, spent.Amount);
+    }
+
+    /// <summary>
+    /// A bank returned 30 of a canceled order of 100: what other payments brought, and what was paid again, counts.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 0, 70)]
+    [InlineData(true, 0, 70)]
+    [InlineData(true, 30, 100)]
+    public async Task ACanceledOrderWhosePaymentTheBankReturned_CountsForTheRest(bool inTheLedger, int paidAgain, int kept)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
+
+        harness.Add(new Order { ItemId = "returned", Status = OrderStatus.Paid, Subtotal = 100m, Total = 100m, PaidUtc = DateTime.UtcNow, ReturnedPaymentAttemptIds = ["attempt-1"] });
+        harness.Cancel("returned", OrderCancelReason.CanceledByStore);
+        await harness.AddReturnedPaymentAsync("attempt-1", 30m);
+
+        if (inTheLedger)
+        {
+            harness.Transactions.Add(new Transaction
+            {
+                ReferenceId = "returned",
+                TotalAmount = 100m,
+                AmountPaid = 70m + paidAgain,
+                Events = [new TransactionEvent { PaymentAttemptId = "attempt-1" }],
+            });
+        }
+
+        // Act
+        var spent = await harness.GetSpentAsync();
+
+        // Assert
+        Assert.Equal(kept, spent.Amount);
+    }
+
+    [Fact]
+    public async Task ACanceledOrderPaidLater_CountsForWhatCameIn()
+    {
+        // Arrange: 100 was promised, and 40 had come in when the store canceled it.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
+
+        harness.Add(new Order { ItemId = "later", Status = OrderStatus.Paid, Subtotal = 100m, Total = 100m, PaidUtc = DateTime.UtcNow, PaymentDeferred = true });
+        harness.Cancel("later", OrderCancelReason.CanceledByStore);
+        harness.Transactions.Add(new Transaction { ReferenceId = "later", TotalAmount = 100m, AmountPaid = 40m });
+
+        // Act
+        var spent = await harness.GetSpentAsync();
+
+        // Assert
+        Assert.Equal(40m, spent.Amount);
     }
 }
