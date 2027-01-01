@@ -148,8 +148,26 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
         => builder =>
         {
             next(builder);
+            StopFollowingRedirects(builder.PrimaryHandler);
             builder.PrimaryHandler = new RecordingHandler(_recorder, builder.Name, builder.PrimaryHandler);
         };
+
+    private static void StopFollowingRedirects(HttpMessageHandler handler)
+    {
+        while (handler is DelegatingHandler wrapper)
+        {
+            handler = wrapper.InnerHandler;
+        }
+
+        if (handler is SocketsHttpHandler sockets)
+        {
+            sockets.AllowAutoRedirect = false;
+        }
+        else if (handler is HttpClientHandler client)
+        {
+            client.AllowAutoRedirect = false;
+        }
+    }
 
     private sealed class RecordingHandler : DelegatingHandler
     {
@@ -170,7 +188,28 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
                 return await base.SendAsync(request, cancellationToken);
             }
 
-            var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            return Record(request, request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken));
+        }
+
+        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (_recorder.IsAllowed(request.RequestUri))
+            {
+                return base.Send(request, cancellationToken);
+            }
+
+            if (request.Content is null)
+            {
+                return Record(request, body: null);
+            }
+
+            using var reader = new StreamReader(request.Content.ReadAsStream(cancellationToken));
+
+            return Record(request, reader.ReadToEnd());
+        }
+
+        private HttpResponseMessage Record(HttpRequestMessage request, string body)
+        {
             var response = _recorder.Add(new RecordedRequest(_clientName, request.Method.Method, request.RequestUri, body));
             response.RequestMessage ??= request;
 

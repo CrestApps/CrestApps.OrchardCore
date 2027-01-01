@@ -7,6 +7,11 @@ namespace CrestApps.OrchardCore.Testing.Simulation;
 /// Keeps what a test site would have sent outside instead of sending it: emails, text messages, notifications and HTTP
 /// requests to other servers. Give it to a host with <see cref="OrchardTestHostOptions.Outbound"/>.
 /// </summary>
+/// <remarks>
+/// An email address that sends through an SMTP server of its own can't send: that transport is taken out. Two admin actions
+/// open a connection of their own and are not caught, so a test doesn't use them: testing the mail server of an email
+/// address, and connecting a Stripe account.
+/// </remarks>
 public sealed class OutboundRecorder
 {
     private readonly ConcurrentQueue<RecordedEmail> _emails = new();
@@ -36,7 +41,8 @@ public sealed class OutboundRecorder
     public IReadOnlyList<RecordedRequest> Requests => [.. _requests];
 
     /// <summary>
-    /// Gets the hosts a request may really reach, such as the address of a model: a host name, or a host name and a port.
+    /// Gets the hosts a request may really reach, such as the address of a model: a host name, or a host name and a port. A
+    /// redirect from one of them is handed back to the caller, never followed, since it may lead anywhere.
     /// </summary>
     public ISet<string> AllowedHosts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

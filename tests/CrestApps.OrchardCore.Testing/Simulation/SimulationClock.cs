@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Calendars;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Testing.Simulation;
@@ -155,7 +156,8 @@ public sealed class SimulationClock : IClock
         => _clock.ConvertToTimeZone(dateTimeOffset, timeZone);
 
     /// <summary>
-    /// Converts a local date and time to UTC.
+    /// Converts a local date and time to UTC as the product does: a time the clocks show twice is the first of the two, and a
+    /// time they skip moves forward by the hour that is missing.
     /// </summary>
     /// <param name="localTime">The local date and time.</param>
     /// <param name="timeZoneId">The IANA id of its time zone.</param>
@@ -164,9 +166,7 @@ public sealed class SimulationClock : IClock
     {
         ArgumentException.ThrowIfNullOrEmpty(timeZoneId);
 
-        var unspecified = DateTime.SpecifyKind(localTime, DateTimeKind.Unspecified);
-
-        return TimeZoneInfo.ConvertTimeToUtc(unspecified, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
+        return CalendarTime.ToUtc(localTime, timeZoneId);
     }
 
     private static DateTime AsUtc(DateTime value)

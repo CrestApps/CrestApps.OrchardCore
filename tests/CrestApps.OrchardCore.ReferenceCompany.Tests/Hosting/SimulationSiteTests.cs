@@ -166,6 +166,48 @@ public sealed class SimulationSiteTests : IClassFixture<SimulationSiteFixture>
         }
     }
 
+    [Fact]
+    public async Task HttpClient_SentWithoutWaiting_IsRecordedToo()
+    {
+        await _site.InTenantAsync(services =>
+        {
+            var http = services.GetRequiredService<IHttpClientFactory>().CreateClient("anything");
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://hooks.example.com/now") { Content = new StringContent("hello") };
+            using var response = http.Send(request, TestContext.Current.CancellationToken);
+
+            return Task.FromResult(response.StatusCode);
+        });
+
+        var recorded = Assert.Single(_site.Outbound.Requests);
+        Assert.Equal("https://hooks.example.com/now", recorded.Url.AbsoluteUri);
+        Assert.Equal("hello", recorded.Body);
+    }
+
+    [Fact]
+    public async Task HttpClient_RedirectedByAnAllowedHost_StaysThere()
+    {
+        _site.Outbound.AllowedHosts.Add(_site.Host.BaseAddress.Authority);
+
+        try
+        {
+            var status = await _site.InTenantAsync(async services =>
+            {
+                var http = services.GetRequiredService<IHttpClientFactory>().CreateClient("anything");
+
+                // A page that asks for a sign-in answers with a redirect.
+                using var response = await http.GetAsync(new Uri(_site.Host.BaseAddress, "Admin"), TestContext.Current.CancellationToken);
+
+                return response.StatusCode;
+            });
+
+            Assert.Equal(HttpStatusCode.Redirect, status);
+        }
+        finally
+        {
+            _site.Outbound.AllowedHosts.Clear();
+        }
+    }
+
     private static JsonObject Expression(string value)
         => new() { ["Expression"] = value };
 

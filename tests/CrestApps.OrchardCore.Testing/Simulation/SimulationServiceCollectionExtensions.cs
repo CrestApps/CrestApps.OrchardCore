@@ -48,6 +48,12 @@ internal static class SimulationServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Singleton<ISmsProviderResolver, RecordingSmsProviderResolver>());
         services.AddSingleton<INotificationEvents, RecordingNotificationEvents>();
 
+        // It opens its own connection to a mail server, past every provider. Without it, such an address fails to send.
+        foreach (var transport in services.Where(descriptor => !descriptor.IsKeyedService && descriptor.ImplementationType?.Name == "SmtpEmailTransport").ToList())
+        {
+            services.Remove(transport);
+        }
+
         // First in the list is outermost, so its last step runs after every other filter's.
         services.Insert(0, ServiceDescriptor.Singleton<IHttpMessageHandlerBuilderFilter, RecordingHttpFilter>());
     }

@@ -18,7 +18,8 @@ public static class CsvTable
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        var lines = ReadLines(text);
+        // A checkout with other line endings reads the same.
+        var lines = ReadLines(name, text.ReplaceLineEndings("\n"));
 
         if (lines.Count == 0)
         {
@@ -41,7 +42,7 @@ public static class CsvTable
         return rows;
     }
 
-    private static List<List<string>> ReadLines(string text)
+    private static List<List<string>> ReadLines(string name, string text)
     {
         var lines = new List<List<string>>();
         var line = new List<string>();
@@ -73,14 +74,14 @@ public static class CsvTable
 
             switch (character)
             {
+                case '"' when value.Length > 0:
+                    throw new InvalidOperationException($"The table '{name}' has a quote inside a value that is not in quotes: {value}.");
                 case '"':
                     quoted = true;
                     break;
                 case ',':
                     line.Add(value.ToString());
                     value.Clear();
-                    break;
-                case '\r':
                     break;
                 case '\n':
                     EndLine();
@@ -89,6 +90,11 @@ public static class CsvTable
                     value.Append(character);
                     break;
             }
+        }
+
+        if (quoted)
+        {
+            throw new InvalidOperationException($"The table '{name}' ends inside a value in quotes.");
         }
 
         if (value.Length > 0 || line.Count > 0)

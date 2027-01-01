@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Testing.Simulation;
 
 namespace CrestApps.OrchardCore.ReferenceCompany.Tests.Hosting;
@@ -69,4 +70,10 @@ public sealed class SimulationClockTests
 
         public void Pass(TimeSpan time) => _timestamp += time.Ticks;
     }
+
+    [Theory]
+    [InlineData("2026-11-01T01:30", "2026-11-01T06:30")]
+    [InlineData("2026-03-08T02:30", "2026-03-08T08:30")]
+    public void ToUtc_WhenTheClocksChange_DoesWhatTheProductDoes(string local, string utc)
+        => Assert.Equal(DateTime.Parse(utc, CultureInfo.InvariantCulture), SimulationClock.ToUtc(DateTime.Parse(local, CultureInfo.InvariantCulture), "America/Chicago"));
 }
