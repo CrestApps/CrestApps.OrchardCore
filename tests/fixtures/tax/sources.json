@@ -6186,6 +6186,19 @@
       "pages": 1
     },
     {
+      "id": "us-me-tax-alert-36-10",
+      "jurisdictions": [
+        "US-ME"
+      ],
+      "agency": "Maine Revenue Services",
+      "title": "Maine Tax Alert, Volume 36, Issue 10",
+      "edition": "August 2026",
+      "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/ta_august2026_vol36_iss10.pdf",
+      "sha256": "27581093f2e0434f9bd35458579056bc37f705f65692385aa1d71f82916bcc8d",
+      "fetched": "2026-12-31",
+      "pages": 4
+    },
+    {
       "id": "us-me-uc1-instructions-2026",
       "jurisdictions": [
         "US-ME"
@@ -6242,6 +6255,51 @@
       "pages": 28,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-me-withholding-2026-08",
+      "jurisdictions": [
+        "US-ME"
+      ],
+      "agency": "Maine Revenue Services",
+      "title": "Withholding Tables for Individual Income Tax, 2026, revised",
+      "edition": "Revised August 2026",
+      "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr_August2026.pdf",
+      "sha256": "dbb7a2e2981ca9a9af9eee55647742663f51b9439688870dfcaeb63d5b6e5bdb",
+      "fetched": "2026-12-31",
+      "pages": 18,
+      "effectiveFrom": "2026-08-17",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-me-withholding-2026-12-2025",
+      "jurisdictions": [
+        "US-ME"
+      ],
+      "agency": "Maine Revenue Services",
+      "title": "Withholding Tables for Individual Income Tax, 2026",
+      "edition": "Revised December 2025",
+      "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr.pdf",
+      "sha256": "8b481a6e8eb732d55212632fa58a1159d656e1289b844183d33f0d1b9a71afb3",
+      "fetched": "2026-12-31",
+      "pages": 18,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-08-16"
+    },
+    {
+      "id": "us-me-withholding-2027",
+      "jurisdictions": [
+        "US-ME"
+      ],
+      "agency": "Maine Revenue Services",
+      "title": "Withholding Tables for Individual Income Tax, 2027",
+      "edition": "Revised October 2026",
+      "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/27_wh_tab_instr.pdf",
+      "sha256": "34519db75d30fe542014e14770df76510cdce47d3d4b8d5c77bc88d0f9a7df4f",
+      "fetched": "2026-12-31",
+      "pages": 18,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
     },
     {
       "id": "us-mi-accounts-2027",
@@ -10509,6 +10567,20 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ut-pub-14-2026-06",
+      "jurisdictions": [
+        "US-UT"
+      ],
+      "agency": "Utah State Tax Commission",
+      "title": "Publication 14, Withholding Tax Guide",
+      "edition": "Rev. 4/26, effective June 1, 2026",
+      "url": "https://files.tax.utah.gov/tax/forms/pubs/pub-14.pdf",
+      "sha256": "a7662517232b93b21774666e703123d398916a0a1dd1f1791eccca10f4a8d56f",
+      "fetched": "2026-12-31",
+      "pages": 15,
+      "effectiveFrom": "2026-06-01"
     },
     {
       "id": "us-ut-rates-2027",

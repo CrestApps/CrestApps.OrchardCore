@@ -600,14 +600,14 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P3-4 Flat or nearly flat, with a twist: Arizona, Colorado, Ohio, Utah** (size L; needs 01-P3-1, 01-P2-3)
   - Build: Arizona's chosen percent; Colorado from the final 2027 DR 1098, with brackets; Ohio's state tax only; Utah's credit that phases out.
   - Checks: Colorado on 2026-12-31 and 2027-01-01 with the old and new shape; no Arizona form on file uses the state's default.
-  - Built for Arizona, Ohio and Colorado (both years; the results equal the department's own DR 1098 calculators). Open: Utah, whose guide couldn't be read.
+  - Built for Arizona, Ohio and Colorado (both years; the results equal the department's own DR 1098 calculators), and Utah for pay dates from June 1, 2026. Utah's schedules of June 2026 also serve 2027 until the next edition, which has come in May of each year. Open: Utah from January to May 2026, whose edition isn't on its site any more.
 - **01-P3-5 Brackets, allowances lower the income: Hawaii, Kansas, Oklahoma, Vermont, West Virginia** (size L; needs 01-P3-1, 01-P2-3)
   - Built for Hawaii, Kansas, Oklahoma and West Virginia. Open: Vermont. The 2027 rule of Hawaii needs a second look: see the pull request.
 - **01-P3-6 Brackets by status: District of Columbia, Minnesota, Missouri, Nebraska, New Jersey, Rhode Island** (size L; needs 01-P3-1, 01-P2-3, 01-P2-5)
   - Checks: Nebraska's minimum withholding check; New Jersey's rate table letter; Rhode Island's exemption at high income.
   - Built for Minnesota, Missouri, Nebraska, New Jersey and Rhode Island (both years; its 2027 tables have the one-year surtax over $1,000,000). Open: the District of Columbia, whose tables have no published method that gives them.
 - **01-P3-7 Brackets with federal W-4 answers or phase-outs: Maine, Montana, New Mexico, North Dakota** (size M; needs 01-P3-1, 01-P2-3)
-  - Built for Montana and New Mexico in both years and North Dakota in 2026. Open: Maine, and North Dakota in 2027.
+  - Built for Maine, Montana and New Mexico in both years and North Dakota in 2026. For the reviewer: Maine's revised booklet of August 2026 has a higher standard deduction in its percentage method but still prints the wage bracket tables of the first edition; the percentage method ships. Open: North Dakota in 2027.
 - **01-P3-8 Credits and rounding: Arkansas, Delaware, South Carolina, Wisconsin** (size L; needs 01-P3-1, 01-P2-3)
   - Checks: Arkansas income rounded to the middle of its range; Wisconsin on both sides of each deduction step.
   - Built for both years.

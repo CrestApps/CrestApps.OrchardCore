@@ -1,38 +1,159 @@
 {
   "jurisdiction": "US-UT",
-  "status": "unavailable",
+  "status": "complete",
   "gaps": [
-    "No figure is recorded. tax.utah.gov refuses automated requests, so its Publication 14 (https://tax.utah.gov/form-pubs/pub-14 and https://files.tax.utah.gov/tax/forms/pubs/pub-14.pdf) was not asked for again.",
-    "The only official copy found elsewhere is on the State's public notice site, https://www.utah.gov/pmn/files/1422167.pdf. This session's network settings do not allow www.utah.gov, so it was not read. By its search text it is a draft ('Rev. 4/26', 'DRAFT 4/2/26') with tables for pay periods beginning on or after June 1, 2026; a draft would not be enough evidence anyway without the final edition.",
-    "To read in the final edition: the tables in effect before June 1, 2026 and those from that date, the rate, the base allowance and its phase-out, and whether a 2027 edition exists.",
-    "To fill this in, someone has to download Publication 14 in a browser."
+    "The edition in effect before June 1, 2026 isn't on the site any more, so pay dates from January 1 to May 31, 2026 have no rule.",
+    "There is no edition for 2027 yet: the tables of June 1, 2026 stay in effect until the next one, which has come in May of each year."
   ],
-  "sources": [],
-  "incomeTax": [],
+  "sources": [
+    {
+      "id": "us-ut-pub-14-2026-06",
+      "agency": "Utah State Tax Commission",
+      "title": "Publication 14, Withholding Tax Guide",
+      "edition": "Rev. 4/26, effective June 1, 2026",
+      "url": "https://files.tax.utah.gov/tax/forms/pubs/pub-14.pdf",
+      "sha256": "a7662517232b93b21774666e703123d398916a0a1dd1f1791eccca10f4a8d56f",
+      "fetched": "2026-12-31",
+      "pages": 15,
+      "effectiveFrom": "2026-06-01",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ut-pub-14-2026-06",
+      "effectiveFrom": "2026-06-01",
+      "effectiveTo": null,
+      "steps": [
+        "Utah taxable wages x 4.45% [p. 9]",
+        "The base allowance of the pay period and column, less 1.3% of the wages over the period's limit, not less than 0 [pp. 9-10]",
+        "The first less the second, not less than 0 [pp. 9-10]"
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "rate": {
+          "value": 0.0445,
+          "page": 9
+        },
+        "baseAllowance": {
+          "value": {
+            "weekly": {
+              "single": 9,
+              "married": 19
+            },
+            "biweekly": {
+              "single": 19,
+              "married": 37
+            },
+            "semimonthly": {
+              "single": 20,
+              "married": 40
+            },
+            "monthly": {
+              "single": 40,
+              "married": 81
+            },
+            "quarterly": {
+              "single": 121,
+              "married": 243
+            },
+            "semiannual": {
+              "single": 243,
+              "married": 485
+            },
+            "annual": {
+              "single": 485,
+              "married": 970
+            },
+            "daily": {
+              "single": 2,
+              "married": 4
+            }
+          },
+          "page": 9
+        },
+        "phaseOutOver": {
+          "value": {
+            "weekly": {
+              "single": 180,
+              "married": 360
+            },
+            "biweekly": {
+              "single": 360,
+              "married": 719
+            },
+            "semimonthly": {
+              "single": 390,
+              "married": 779
+            },
+            "monthly": {
+              "single": 779,
+              "married": 1558
+            },
+            "quarterly": {
+              "single": 2337,
+              "married": 4674
+            },
+            "semiannual": {
+              "single": 4674,
+              "married": 9348
+            },
+            "annual": {
+              "single": 9348,
+              "married": 18696
+            },
+            "daily": {
+              "single": 36,
+              "married": 72
+            }
+          },
+          "page": 9
+        },
+        "phaseOutRate": {
+          "value": 0.013,
+          "page": 9
+        }
+      },
+      "brackets": null,
+      "noCertificate": "No instruction; without a federal Form W-4 the Single column is used, as the federal tax does",
+      "supplemental": "No method of its own",
+      "rounding": "None stated; the schedules' amounts, the examples and the tables are in whole dollars",
+      "extraNotes": [
+        "The Single column is also for head of household [p. 12]",
+        "No subtraction is made for withholding allowances claimed on Form W-4 [p. 3]",
+        "The rule uses the year's schedule (schedule 7) over the pay periods: it gives 1,020 of the 1,024 printed amounts. The schedules of the pay periods have the same amounts rounded to whole dollars, and give 889."
+      ]
+    }
+  ],
   "certificate": {
     "form": "Federal Form W-4",
     "edition": null,
-    "source": null,
+    "source": "us-ut-pub-14-2026-06",
     "fields": [],
-    "exemptRule": null,
-    "note": "To be confirmed in Publication 14."
+    "exemptRule": "\"Utah Only - Exempt\" is written under box 4c for interstate transportation workers and military spouses [p. 3]; a withholding exemption certificate ends the withholding [p. 2]"
   },
   "residency": {
-    "nonresidents": null,
+    "nonresidents": "Withhold on pay for work done in Utah, except for 20 days or less of someone from a state without an income tax or with the same exclusion [p. 2]",
     "reciprocity": [],
-    "residentCredit": null,
+    "residentCredit": "Withhold on residents for work outside Utah; the Utah tax may be reduced by any tax withheld by the other state [p. 2]",
     "convenience": null
   },
-  "pretax": null,
+  "pretax": "Wages subject to federal withholding tax [p. 3]",
   "returns": {
     "forms": [],
     "w2": null
   },
   "check": {
-    "cells": 0,
-    "matched": 0,
-    "examples": 0,
-    "matchedExamples": 0,
-    "differences": []
+    "cells": 1024,
+    "matched": 1020,
+    "examples": 6,
+    "matchedExamples": 4,
+    "differences": [
+      "4 amounts of the tables are a dollar away.",
+      "Examples 1 and 5 round every line of the schedule to a whole dollar and end a dollar higher."
+    ]
   }
 }

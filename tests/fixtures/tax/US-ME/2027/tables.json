@@ -1,0 +1,8 @@
+{
+  "source": "us-me-withholding-2027",
+  "cells": 11000,
+  "wageInBracket": "upper",
+  "rounding": "nearest dollar from $5; under $5 up to the next quarter of a dollar",
+  "page": 9,
+  "notes": "Pages 9-18. A cell the table leaves blank is 0. Read by script; each row starts where the one before it ends."
+}
