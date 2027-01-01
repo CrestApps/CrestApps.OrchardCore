@@ -57,14 +57,20 @@ internal sealed class ThemeProfilePreviewFilter : IAsyncResultFilter
             var returnUrl = httpContext.Request.PathBase + httpContext.Request.Path + httpContext.Request.QueryString;
             var token = _antiforgery.GetAndStoreTokens(httpContext);
 
-            var html = $"""
-                <div role="status" data-appearance-preview-bar style="position:fixed;left:1rem;bottom:1rem;z-index:2147483000;display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;border-radius:.5rem;background:#1f2937;color:#f9fafb;font:500 13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);">
-                    <span>{Encode(S["Previewing the profile '{0}'", profile.Name])}</span>
-                    <a href="{Encode(openUrl)}" style="color:#93c5fd;text-decoration:underline;">{Encode(S["Open"])}</a>
-                    <form method="post" action="{Encode(previewUrl)}" style="margin:0;">
-                        <input type="hidden" name="{Encode(token.FormFieldName)}" value="{Encode(token.RequestToken)}" />
-                        <input type="hidden" name="returnUrl" value="{Encode(returnUrl)}" />
-                        <button type="submit" style="all:unset;cursor:pointer;color:#93c5fd;text-decoration:underline;">{Encode(S["Stop preview"])}</button>
+            var html = $$"""
+                <style>
+                    [data-appearance-preview-bar]{position:fixed;left:1rem;bottom:1rem;z-index:2147483000;display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;border-radius:.5rem;background:#1f2937;color:#f9fafb;font:500 13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);}
+                    [data-appearance-preview-bar] form{margin:0;padding:0;}
+                    [data-appearance-preview-bar] :is(a,button){display:inline;margin:0;padding:.25rem;border:0;border-radius:.25rem;background:none;box-shadow:none;color:#93c5fd;font:inherit;letter-spacing:normal;text-transform:none;text-decoration:underline;cursor:pointer;}
+                    [data-appearance-preview-bar] :is(a,button):focus-visible{outline:2px solid #f9fafb;outline-offset:2px;}
+                </style>
+                <div role="status" data-appearance-preview-bar>
+                    <span>{{Encode(S["Previewing the profile '{0}'", profile.Name])}}</span>
+                    <a href="{{Encode(openUrl)}}">{{Encode(S["Open"])}}</a>
+                    <form method="post" action="{{Encode(previewUrl)}}">
+                        <input type="hidden" name="{{Encode(token.FormFieldName)}}" value="{{Encode(token.RequestToken)}}" />
+                        <input type="hidden" name="returnUrl" value="{{Encode(returnUrl)}}" />
+                        <button type="submit">{{Encode(S["Stop preview"])}}</button>
                     </form>
                 </div>
                 """;

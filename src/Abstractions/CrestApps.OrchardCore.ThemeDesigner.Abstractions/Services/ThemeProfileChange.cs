@@ -36,4 +36,19 @@ public sealed class ThemeProfileChange
     /// Gets or sets whether the item that is replaced or taken out only left out what the site has of its own.
     /// </summary>
     public bool WasHidden { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the item is for the site's pages, which visitors see.
+    /// </summary>
+    public bool IsForVisitors { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets whether the item is for the admin's pages.
+    /// </summary>
+    public bool IsForAdmin { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the item takes the place of one the site has of its own by the same name.
+    /// </summary>
+    public bool ReplacesSite { get; set; }
 }

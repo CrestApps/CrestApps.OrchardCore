@@ -40,6 +40,7 @@
     <PackageReference Include="OrchardCore.Layers" />
     <PackageReference Include="OrchardCore.Liquid.Abstractions" />
     <PackageReference Include="OrchardCore.Lists" />
+    <PackageReference Include="OrchardCore.Media" />
     <PackageReference Include="OrchardCore.Navigation.Core" />
     <PackageReference Include="OrchardCore.Recipes.Abstractions" />
     <PackageReference Include="OrchardCore.ResourceManagement" />

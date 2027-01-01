@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -201,7 +202,12 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
 
                 var profile = await _httpContextAccessor.GetEditedProfileAsync(_profileManager);
 
-                model.Zones = (await _zones.GetZonesAsync(profile?.Items)).Names;
+                var zones = await _zones.GetZonesAsync(profile?.Items);
+
+                model.Zones = zones.Shown;
+                model.ZonesNotShown = zones.NotShown;
+                model.IsZoneShown = string.IsNullOrEmpty(widget.Zone) || zones.IsShown(widget.Zone);
+                model.LeavesOutFooterWidgets = StarterDesignFooter.LeavesOutWidgets(profile?.StarterDesign);
                 model.Layers = await _layers.GetNamesAsync();
             }).Location(l => l.Zone("Content", "1").Card(_widgetSource, "10")),
             Initialize<ThemeNestedEditorViewModel>("ThemeNestedEditor_Edit", model => model.Editor = editor)

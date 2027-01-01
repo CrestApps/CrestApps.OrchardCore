@@ -546,9 +546,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         => string.IsNullOrEmpty(zone) ||
             zone.Equals("Content", StringComparison.OrdinalIgnoreCase) ||
             new ThemeProfileContent(profile?.Items).FindTemplate(ThemeDesignScope.Site, "Layout") is not { Hidden: false } layout ||
-            layout.Content.Contains($"\"{zone}\"", StringComparison.OrdinalIgnoreCase) ||
-            layout.Content.Contains($"'{zone}'", StringComparison.OrdinalIgnoreCase) ||
-            layout.Content.Contains($"Model.{zone}", StringComparison.OrdinalIgnoreCase);
+            ThemeLayoutZones.IsNamedIn(layout.Content, zone);
 
     // The markup a widget holds, whichever of its fields it is in.
     private static string ReadMarkup(ContentItem contentItem)

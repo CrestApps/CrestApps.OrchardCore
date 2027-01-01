@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CrestApps.Core;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
@@ -27,6 +28,13 @@ public sealed class SiteResource : CatalogItem, INameAwareModel, IAuditedModel, 
     /// Gets or sets whether the resource is a stylesheet or a script.
     /// </summary>
     public SiteResourceType Type { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether whoever edits the resource can't change its <see cref="Type"/>, such as where the kind was chosen
+    /// before. It is for the editor only, and isn't kept.
+    /// </summary>
+    [JsonIgnore]
+    public bool HasFixedType { get; set; }
 
     /// <summary>
     /// Gets or sets the CSS or JavaScript as it was written.

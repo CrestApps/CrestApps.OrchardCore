@@ -51,7 +51,7 @@ internal sealed class SiteResourceEditorDisplayDriver : DisplayDriver<SiteResour
 
         resource.Name = model.Name?.Trim();
         resource.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
-        resource.Type = model.Type;
+        resource.Type = resource.HasFixedType ? resource.Type : model.Type;
         resource.Content = model.Content;
         resource.Minify = model.Minify;
         resource.Target = model.Target;
@@ -77,6 +77,7 @@ internal sealed class SiteResourceEditorDisplayDriver : DisplayDriver<SiteResour
         model.Name = resource.Name;
         model.Description = resource.Description;
         model.Type = resource.Type;
+        model.HasFixedType = resource.HasFixedType;
         model.Content = resource.Content;
         model.Minify = isNew || resource.Minify;
         model.Target = resource.Target;

@@ -19,24 +19,27 @@ public sealed class ThemeProfileStoreTests
     [Fact]
     public async Task GetStateAsync_AfterAChangeInTheSameRequest_ReturnsWhatWasSaved()
     {
-        // Arrange: the designer works on another profile already.
-        var committed = new ThemeDesignUserStatesDocument();
-        committed.Users[UserId] = new ThemeDesignUserState { CurrentProfileId = "standard" };
-        var store = CreateStore(states: committed);
+        // Arrange: the designer works on another profile already, and so does someone else.
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        await harness.Store.SetStateAsync(UserId, "standard", null, TestContext.Current.CancellationToken);
+        await harness.Store.SetStateAsync("designer-2", "standard", "standard", TestContext.Current.CancellationToken);
+        await harness.CommitAsync();
 
         // Act
-        await store.SetStateAsync(UserId, "holiday", "holiday", TestContext.Current.CancellationToken);
-        var changed = await store.GetStateAsync(UserId, TestContext.Current.CancellationToken);
+        await harness.Store.SetStateAsync(UserId, "holiday", "holiday", TestContext.Current.CancellationToken);
+        var changed = await harness.Store.GetStateAsync(UserId, TestContext.Current.CancellationToken);
+        var (profileId, previewId) = (changed.CurrentProfileId, changed.PreviewProfileId);
 
         // Going back to what is committed is a change too.
-        await store.SetStateAsync(UserId, "standard", null, TestContext.Current.CancellationToken);
-        var changedBack = await store.GetStateAsync(UserId, TestContext.Current.CancellationToken);
+        await harness.Store.SetStateAsync(UserId, "standard", null, TestContext.Current.CancellationToken);
+        var changedBack = await harness.Store.GetStateAsync(UserId, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("holiday", changed.CurrentProfileId);
-        Assert.Equal("holiday", changed.PreviewProfileId);
+        Assert.Equal("holiday", profileId);
+        Assert.Equal("holiday", previewId);
         Assert.Equal("standard", changedBack.CurrentProfileId);
         Assert.Null(changedBack.PreviewProfileId);
+        Assert.Equal("standard", (await harness.Store.GetStateAsync("designer-2", TestContext.Current.CancellationToken)).PreviewProfileId);
     }
 
     [Fact]
@@ -66,11 +69,10 @@ public sealed class ThemeProfileStoreTests
     }
 
     // What is read is always the committed document, which stays as it is here.
-    private static ThemeProfileStore CreateStore(ThemeDesignUserStatesDocument states = null)
+    private static ThemeProfileStore CreateStore()
         => new(
             Mock.Of<ISession>(),
             CreateManager(new ThemePublishedProfileDocument(), new ThemePublishedProfileDocument()),
-            CreateManager(states ?? new ThemeDesignUserStatesDocument(), new ThemeDesignUserStatesDocument()),
             Mock.Of<IClock>());
 
     private static IDocumentManager<TDocument> CreateManager<TDocument>(TDocument committed, TDocument mutable)

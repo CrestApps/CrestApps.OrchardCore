@@ -40,13 +40,16 @@ A **starter design** is a finished look for your whole site: the header with a m
 
 1. Click **Add profile**, then **Add** on the design.
 2. Give the profile a name.
-3. Choose the colors and fonts, and fill in what you want to say: the top of the home page, your address, opening hours, phone number and e-mail address. What you leave empty is left out, or comes from your home page.
+3. Choose the colors and fonts, and fill in what you want to say: the top of the home page, your address, opening hours, phone number and e-mail address. What you leave empty is left out, or comes from your home page. For **Logo** and **Main picture**, click **Add media** and pick a picture from your media library.
 4. Under **Sections of the home page**, choose which of your content it shows, such as your drinks and then your events. A section without items stays hidden until there are some. Items with a date, such as events, are shown from the next one on, and leave the page when they are over: give them a **Date Time** field, because a date written in a text field is not always understood.
-5. Click **Add**, then **Preview** to look at your site with it. Your visitors don't see it until you [publish](#publish) it.
+5. If the page says that your site has templates of its own, choose what happens to them. **Keep them** when those pages show more than their text, such as the sections of a home page or a contact form: they stay as they are, between the design's header and footer. **Replace them** to have those pages look as the design intends. Your site keeps its own templates either way.
+6. Click **Add**, then **Preview** to look at your site with it. Your visitors don't see it until you [publish](#publish) it.
 
 A color that would be hard to read is made darker or lighter for you, and a message says which one. Tick **Show the header in the color of the bands** for a header in the color of the footer: its text and menu button change along. The fonts are the ones people already have on their computers and phones, so nothing is loaded from another company.
 
-**To change something later**, open the profile, click **Add** and choose **Change its values** on the design. What you changed by hand in a template or stylesheet is kept, or replaced if you say so. If the design's own stylesheet, `site-design`, was replaced by something else, it comes back, and the other one stays in its history.
+If a value can't be used, the page says so at the field, and nothing is saved until you correct it.
+
+**To change something later**, open the profile and click **Change design**. What you changed by hand in a template or stylesheet is kept, or replaced if you say so. If the design's own stylesheet, `site-design`, was replaced by something else, it comes back, and the other one stays in its history.
 
 **To put a design in a profile you already have**, open it, click **Add** and choose **Apply** on a design. When the profile has parts of its own that the design also has, the page lists them and asks whether to replace or keep them. What is replaced stays in the history of each item, so you can [go back](#go-back).
 
@@ -109,9 +112,11 @@ You can't delete a layer while a widget is in it. The message names the profiles
 
 If a widget says **Not used: layer deleted**, its layer was deleted on another page. Edit the widget and choose another layer. The publish page also lists such widgets: you can still publish, but no page shows them.
 
+If a widget says **Not shown: no such zone in the layout**, the layout of this profile has no place for it. Edit the widget and choose another zone. A starter design has a footer of its own: to show the widgets in the `Footer` zone in it, click **Change design** and turn on **Show the widgets in the Footer zone**.
+
 To change the list of zones, edit a widget and click **Edit zones in a new tab** below its **Zone**. Add a name only if your theme's layout has a zone by that name. A zone with widgets in it can't be taken off the list.
 
-If your site has a **Design > Widgets** page, the widgets there show with every profile. The ones you add here show only with their profile. Both use the layers under **Design > Layers**.
+If your site has a **Design > Widgets** page, the widgets there show with every profile whose layout has their zone. The profile's page says when it leaves some out. The ones you add here show only with their profile. Both use the layers under **Design > Layers**.
 
 ## Look before you publish
 
@@ -126,15 +131,22 @@ The AI assistant turns the preview on when it makes a profile or changes to anot
 ## Publish
 
 1. Open the profile and click **Publish profile**, or choose **Publish** on its row.
-2. Read what changes for visitors. If another profile is published now, the page names it under **What is unpublished**, with what visitors stop seeing. That profile is kept, so you can publish it again later.
+2. Read what changes for visitors. If another profile is published now, the page names it under **What is unpublished**, with what visitors stop seeing. That profile is kept, so you can publish it again later. **What changes in the admin** lists what your colleagues get on the admin's pages.
 3. Click **Publish**. Everyone sees the profile, you included, and the list of profiles opens.
 
 A profile is always published as a whole. You can keep changing it afterwards; visitors see the changes when you publish it again. **Unpublish**, in the actions of its row, shows everyone the theme as it came. If one of the site's own templates needs a stylesheet or script of the profile, the page says so and nothing is unpublished.
+
+:::tip[If the admin can't be used after you published]
+
+A stylesheet or template for the admin can hide its pages. Open `/Admin/appearance-and-styling` on your site, also when you are signed out: the pages that manage the profiles never show what a profile adds to the admin, and the sign-in page that leads to them never shows it either. Correct the profile there, or unpublish it.
+
+:::
 
 ## Go back
 
 - **The whole profile:** open the profile, click **Published versions**, and open a version to see how it differs. **Restore the profile** takes your profile back to it. **Restore and publish** also shows it to visitors at once.
 - **One item:** choose **History** in the item's row, then **Roll back** on the version you want. Visitors see it when you publish the profile. An item that isn't in the profile any more is there when you filter the list by **Taken out**. If another item has its name by now, rolling back takes that one out.
+- **To see what differs:** **Compare** in an item's row, and the page of an earlier version, show both sources in one view with the lines that were added and taken out.
 - **What you changed since the last publish:** **Undo changes** takes back everything, and **Undo unpublished changes** on a row takes back that item.
 
 The 50 newest versions are kept.

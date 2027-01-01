@@ -28,16 +28,22 @@ public sealed class ThemeProfilePublishPlan
     /// the ones it has in another form.
     /// </summary>
     public IReadOnlyList<ThemeProfileChange> UnpublishedItems
-        => UnpublishedName is null ? [] : Changes.Where(IsUnpublished).ToArray();
+        => UnpublishedName is null ? [] : Changes.Where(change => change.IsForVisitors && IsUnpublished(change)).ToArray();
 
     /// <summary>
     /// Gets what visitors see from this profile that they don't see now.
     /// </summary>
     public IReadOnlyList<ThemeProfileChange> PublishedItems
-        => UnpublishedName is null ? Changes : Changes.Where(change => change.Status != ThemeDesignChangeStatus.Removed || !IsUnpublished(change)).ToArray();
+        => Changes.Where(change => change.IsForVisitors && (UnpublishedName is null || change.Status != ThemeDesignChangeStatus.Removed || !IsUnpublished(change))).ToArray();
 
     /// <summary>
-    /// Gets or sets what changes for visitors.
+    /// Gets what changes for everyone who uses the admin. Visitors get nothing from it, unless it is for both.
+    /// </summary>
+    public IReadOnlyList<ThemeProfileChange> AdminItems
+        => Changes.Where(change => change.IsForAdmin).ToArray();
+
+    /// <summary>
+    /// Gets or sets everything that changes, for visitors and in the admin.
     /// </summary>
     public IReadOnlyList<ThemeProfileChange> Changes { get; set; } = [];
 

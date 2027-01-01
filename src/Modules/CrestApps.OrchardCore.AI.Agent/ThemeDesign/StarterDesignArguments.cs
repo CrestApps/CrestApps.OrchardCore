@@ -35,7 +35,7 @@ internal static class StarterDesignArguments
             return (null, "The sections argument is a list of objects with a contentType.");
         }
 
-        var request = new ThemeStarterDesignRequest { DesignName = design.Trim() };
+        var request = new ThemeStarterDesignRequest { DesignName = design.Trim(), NamesParameters = true };
 
         foreach (var (name, value) in values ?? [])
         {
@@ -74,6 +74,21 @@ internal static class StarterDesignArguments
             if (request.ReplaceExisting is null)
             {
                 return (null, "existingItems is replace or keep.");
+            }
+        }
+
+        if (arguments.TryGetFirstString("siteTemplates", out var siteTemplates))
+        {
+            request.KeepSiteTemplates = siteTemplates.Trim().ToUpperInvariant() switch
+            {
+                "REPLACE" => false,
+                "KEEP" => true,
+                _ => null,
+            };
+
+            if (request.KeepSiteTemplates is null)
+            {
+                return (null, "siteTemplates is replace or keep.");
             }
         }
 

@@ -124,7 +124,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .sd-page .field > .name { display: block; font-size: 0.9rem; color: var(--sd-muted); }
 .sd-page :is(h2, h3, h4):not(.sd-card *, .sd-aside *) { margin-block-end: 0.75rem; }
 .sd-page blockquote { border-inline-start: 4px solid var(--sd-accent); padding-inline-start: 1.25rem; font-size: 1.2rem; }
-.sd-page table { display: block; max-width: 100%; overflow-x: auto; }
+:is(.sd-page, .sd-home-content) table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+:is(.sd-page, .sd-home-content) :is(th, td) { padding: 0.6rem 1.5rem 0.6rem 0; text-align: start; vertical-align: top; border-block-end: 1px solid var(--sd-line); }
+:is(.sd-page, .sd-home-content) th { font-weight: 600; }
 @media (min-width: 992px) { .sd-with-aside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: clamp(2rem, 6vw, 6rem); align-items: start; } }
 .sd-aside { background: var(--sd-surface); border-radius: var(--sd-radius); padding: 1.75rem; }
 .sd-aside h2 { font-size: 1.25rem; }
@@ -137,6 +139,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 /* Lists */
 .sd-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
 .sd-cards > li { min-width: 0; }
+.sd-cards > li:only-child { max-width: 30rem; }
+.sd-mixed .sd-cards { margin-block-start: clamp(1.5rem, 3vw, 2.5rem); }
 .sd-card { height: 100%; min-width: 0; }
 .sd-card h2 { font-size: 1.3rem; margin: 0; min-width: 0; }
 .sd-card h2 a { color: inherit; text-decoration: none; }

@@ -72,8 +72,27 @@ public class ThemeWidgetEditViewModel
     public IReadOnlyList<string> Layers { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the zones of the layout.
+    /// Gets or sets the zones the layout of the profile shows.
     /// </summary>
     [BindNever]
     public IReadOnlyList<string> Zones { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the zones on the site's list that the layout of the profile doesn't show.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<string> ZonesNotShown { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the layout of the profile shows the zone the widget is in, as far as is known.
+    /// </summary>
+    [BindNever]
+    public bool IsZoneShown { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets whether the starter design of the profile has a footer of its own, and a setting to show the widgets in
+    /// the Footer zone too.
+    /// </summary>
+    [BindNever]
+    public bool LeavesOutFooterWidgets { get; set; }
 }

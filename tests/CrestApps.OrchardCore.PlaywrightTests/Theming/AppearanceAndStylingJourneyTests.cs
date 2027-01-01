@@ -45,6 +45,7 @@ public sealed class AppearanceAndStylingJourneyTests
 
     // Monaco draws the caret itself, on top of the text area it types in.
     private static readonly string[] _codeEditor = ["focus-visible: textarea \"{% style name:"];
+    private static readonly string[] _comparison = ["focus-visible: textarea"];
     private static readonly string[] _staleTemplateEditor = ["focus-visible: textarea \"<p>Typed here"];
     private static readonly string[] _staleStylesheetEditor = ["focus-visible: textarea \".designed {"];
 
@@ -120,6 +121,7 @@ public sealed class AppearanceAndStylingJourneyTests
 
         // Act: a template that asks for a stylesheet nothing defines would fail every page, so it is not saved.
         await AddAsync(admin, "Front-end template");
+        await AssertKeyboardLeavesTheEditorAsync(admin);
         await admin.Page.Locator("#Name").FillAsync(TemplateName);
         await TypeAsync(admin, "{% style name: \"site-colours\" %}<h1 class=\"designed\">Standard design</h1>");
         await SaveAsync(admin);
@@ -136,6 +138,11 @@ public sealed class AppearanceAndStylingJourneyTests
         await admin.GotoAsync("");
         await Expect(admin.Page.Locator("h1.designed")).ToHaveCSSAsync("color", "rgb(1, 2, 3)");
         await Expect(admin.Page.Locator("[data-appearance-preview-bar]")).ToContainTextAsync("Standard");
+        await admin.Page.Locator("[data-appearance-preview-bar] a").FocusAsync();
+        await admin.Page.Keyboard.PressAsync("Tab");
+        await Expect(admin.Page.Locator("[data-appearance-preview-bar] button")).ToBeFocusedAsync();
+        await Expect(admin.Page.Locator("[data-appearance-preview-bar] button")).ToHaveCSSAsync("outline-style", "solid");
+        await CheckAsync(admin, "appearance-preview-bar");
         await AssertVisitorSeesAsync(admin, null);
 
         // Assert: nothing publishes a single item.
@@ -177,8 +184,9 @@ public sealed class AppearanceAndStylingJourneyTests
         await Expect(Row(admin, TemplateName)).ToContainTextAsync("Changed since published");
         await AssertVisitorSeesAsync(admin, "Standard design");
         await ActAsync(admin, TemplateName, "Compare");
-        await Expect(admin.Page.GetByText("Second design")).ToBeVisibleAsync();
-        await CheckAsync(admin, "appearance-compare");
+        await Expect(admin.Page.Locator("#appearance-source-diff .monaco-diff-editor")).ToContainTextAsync("Second");
+        await Expect(admin.Page.Locator("#appearance-source-diff").Locator(".char-insert, .line-insert").First).ToBeVisibleAsync();
+        await CheckAsync(admin, "appearance-compare", _comparison);
         await admin.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Link, new() { Name = "Back" }).ClickAsync();
         await PublishAsync(admin);
         await AssertVisitorSeesAsync(admin, "Second design");
@@ -190,7 +198,7 @@ public sealed class AppearanceAndStylingJourneyTests
 
         // The list and the version show the same time, in the site's time zone.
         await Expect(admin.Page.GetByText("Saved " + recordedAt)).ToBeVisibleAsync();
-        await CheckAsync(admin, "appearance-item-version");
+        await CheckAsync(admin, "appearance-item-version", _comparison);
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Rolled back");
         await AssertVisitorSeesAsync(admin, "Second design");
@@ -303,7 +311,11 @@ public sealed class AppearanceAndStylingJourneyTests
         await admin.Page.Locator("#Values_heroLink").FillAsync("javascript:alert(1)");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await Expect(admin.Page.Locator(".validation-summary-errors li")).ToHaveCountAsync(1);
-        await Expect(admin.Page.Locator(".validation-summary-errors li")).ToContainTextAsync("Address of the button (heroLink)");
+        await Expect(admin.Page.Locator(".validation-summary-errors li")).ToContainTextAsync("Address of the main button takes");
+        var wrong = admin.Page.Locator("#Values_heroLink");
+        await Expect(wrong).ToBeFocusedAsync();
+        await Expect(wrong).ToHaveAttributeAsync("aria-invalid", "true");
+        await Expect(admin.Page.Locator("[data-starter-design-error]")).ToHaveCountAsync(1);
         await Expect(admin.Page.Locator("#Values_heroText")).ToHaveValueAsync("Bookkeeping for <small> shops");
         await CheckAsync(admin, "appearance-starter-refused");
         await admin.Page.Locator("#Values_heroLink").FillAsync("~/about");
@@ -312,6 +324,12 @@ public sealed class AppearanceAndStylingJourneyTests
         await CloseMessagesAsync(admin);
         await CheckAsync(admin, "appearance-starter-profile", _filters);
 
+        // Act: its values are changed from the profile's own page.
+        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Change design", Exact = true }).ClickAsync();
+        await Assertions.Expect(admin.Page).ToHaveTitleAsync(new Regex("Change the design of"));
+        await Expect(admin.Page.Locator("#Values_heroLink")).ToHaveValueAsync("~/about");
+        await ClickAsync(admin, ".action-bar-bottom a.cancel");
+
         // Act: change a template by hand, then put another design in the same profile.
         await ActAsync(admin, "HttpError__NotFound", "Edit");
         await TypeAsync(admin, "<h1>Lost and found</h1>");
@@ -319,13 +337,13 @@ public sealed class AppearanceAndStylingJourneyTests
         await CloseMessagesAsync(admin);
         await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
         await WaitForDialogAsync(admin);
-        await Expect(admin.Page.GetByRole(AriaRole.Link, new() { Name = "Change the values of Meridian", Exact = true })).ToBeVisibleAsync();
+        await Expect(admin.Page.GetByRole(AriaRole.Link, new() { Name = "Change design Meridian", Exact = true })).ToBeVisibleAsync();
         await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Apply Marquee", Exact = true }).ClickAsync();
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Expect(admin.Page.Locator("form:has(.action-bar-bottom)")).ToContainTextAsync("HttpError__NotFound");
         await Expect(admin.Page.Locator(".breadcrumb").GetByRole(AriaRole.Link, new() { Name = "Standard", Exact = true })).ToBeVisibleAsync();
         await Expect(admin.Page.Locator("#Values_heroText")).ToHaveValueAsync("Bookkeeping for <small> shops");
-        await admin.Page.GetByLabel("Replace them").CheckAsync();
+        await admin.Page.GetByLabel("Replace them", new() { Exact = true }).CheckAsync();
         await CheckAsync(admin, "appearance-starter-replace");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
 
@@ -334,10 +352,65 @@ public sealed class AppearanceAndStylingJourneyTests
         await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Starter design");
         await CheckAsync(admin, "appearance-starter-history");
         await admin.Page.Locator(".item").Nth(1).GetByRole(AriaRole.Link).First.ClickAsync();
-        await Expect(admin.Page.GetByText("Lost and found")).ToBeVisibleAsync();
+        await Expect(admin.Page.Locator("#appearance-source-diff").GetByText("Lost and found")).ToBeVisibleAsync();
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Rolled back");
         await AssertVisitorSeesAsync(admin, null);
+        Assert.Empty(admin.Problems);
+    }
+
+    // The Agency site draws its home page with a template of its own: its sections, the links of its menu and its contact form.
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Designer_OnASiteWithAHomePageTemplate_KeepsItOrHasTheDesignReplaceIt(string viewportName)
+    {
+        // Arrange
+        var viewport = Viewport.Named(viewportName);
+
+        if (_site.SkipReason is not null || _site.Host is null)
+        {
+            Assert.Skip(_site.SkipReason ?? "The journey sets up a tenant of its own on the hosted site.");
+        }
+
+        var tenant = await _site.Host.CreateTenantAsync("Agency", ThemeDesignerFeatures.Layers);
+        await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
+        await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
+        await admin.GotoAsync("");
+        var sections = await admin.Page.Locator("section[id]").CountAsync();
+        Assert.True(sections > 3, "The Agency site has no sections on its home page.");
+
+        // Act: the page names the template and asks, before it applies anything.
+        await admin.GotoAsync($"{Profiles}/add-profile/hearth");
+        await Expect(admin.Page.Locator("[data-starter-design-site-templates]")).ToContainTextAsync("Content__LandingPage");
+        await CheckAsync(admin, "appearance-starter-site-templates");
+        await admin.Page.Locator("#KeepSiteTemplates_true").CheckAsync();
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await Expect(admin.Page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "are kept" })).ToContainTextAsync("Content__LandingPage");
+        await CloseMessagesAsync(admin);
+        await ClickButtonAsync(admin, "Preview");
+        await CloseMessagesAsync(admin);
+        var profile = admin.Page.Url;
+
+        // Assert
+        await admin.GotoAsync("");
+        await Expect(admin.Page.Locator(".sd-header")).ToBeVisibleAsync();
+        await Expect(admin.Page.Locator("section[id]")).ToHaveCountAsync(sections);
+        await admin.ScreenshotAsync("appearance-starter-agency-kept");
+
+        // Act
+        await admin.Page.GotoAsync(profile);
+        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Change design", Exact = true }).ClickAsync();
+        await Expect(admin.Page.Locator("#KeepSiteTemplates_true")).ToBeCheckedAsync();
+        await admin.Page.Locator("#KeepSiteTemplates_false").CheckAsync();
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await CloseMessagesAsync(admin);
+        await admin.Page.GotoAsync(profile + "/publish");
+        await Expect(admin.Page.Locator("[data-appearance-publish-changes]")).ToContainTextAsync("added, in place of the site's own");
+        await CheckAsync(admin, "appearance-publish-site-templates");
+
+        // Assert
+        await admin.GotoAsync("");
+        await Expect(admin.Page.Locator("section[id]")).ToHaveCountAsync(0);
         Assert.Empty(admin.Problems);
     }
 
@@ -565,7 +638,10 @@ public sealed class AppearanceAndStylingJourneyTests
         await CheckAsync(admin, "appearance-zones");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await admin.GotoAsync(editor);
-        await Expect(admin.Page.Locator("#theme-widget-zones option[value='AsideSecond']")).ToHaveCountAsync(1);
+
+        // The site's list has the zone now, and the layout of this profile doesn't.
+        await Expect(admin.Page.Locator("[data-theme-widget-zones-not-shown]")).ToContainTextAsync("AsideSecond");
+        await Expect(admin.Page.Locator("#theme-widget-zones option[value='AsideSecond']")).ToHaveCountAsync(0);
         await admin.GotoAsync(zones);
         await admin.Page.Locator("#Zones").FillAsync("AsideSecond");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
@@ -819,9 +895,10 @@ public sealed class AppearanceAndStylingJourneyTests
         Assert.DoesNotContain("/edit", landedOn, StringComparison.OrdinalIgnoreCase);
     }
 
-    // Bootstrap fades the dialog in, and a half transparent text fails the contrast check.
+    // Bootstrap fades the dialog in, and a half transparent text fails the contrast check. It moves the focus into the dialog
+    // when that is done, and until then the Tab key goes on from the button that opened it.
     private static Task<IJSHandle> WaitForDialogAsync(SitePage admin)
-        => admin.Page.WaitForFunctionAsync("() => [['.modal.show', '1'], ['.modal-backdrop', '0.5']].every(([selector, opacity]) => document.querySelector(selector) && getComputedStyle(document.querySelector(selector)).opacity === opacity)");
+        => admin.Page.WaitForFunctionAsync("() => [['.modal.show', '1'], ['.modal-backdrop', '0.5']].every(([selector, opacity]) => document.querySelector(selector) && getComputedStyle(document.querySelector(selector)).opacity === opacity) && !!document.activeElement.closest('.modal.show')");
 
     private static async Task ActOnAllAsync(SitePage admin, string action)
     {
@@ -869,6 +946,21 @@ public sealed class AppearanceAndStylingJourneyTests
 
         await button.ClickAsync();
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    // Tab adds an indent in the code editor, until Esc.
+    private static async Task AssertKeyboardLeavesTheEditorAsync(SitePage admin)
+    {
+        await Expect(admin.Page.Locator("[data-code-editor-hint]")).ToBeVisibleAsync();
+        await admin.Page.Locator(".monaco-editor").First.ClickAsync();
+        await admin.Page.Keyboard.PressAsync("Tab");
+        Assert.True(await IsInEditorAsync(), "Tab left the editor while it is typed in.");
+        await admin.Page.Keyboard.PressAsync("Escape");
+        await admin.Page.Keyboard.PressAsync("Tab");
+        Assert.False(await IsInEditorAsync(), "Esc and Tab don't leave the editor.");
+
+        Task<bool> IsInEditorAsync()
+            => admin.Page.EvaluateAsync<bool>("() => !!document.activeElement.closest('.monaco-editor')");
     }
 
     // The code editors are Monaco, which keeps a hidden text area up to date.

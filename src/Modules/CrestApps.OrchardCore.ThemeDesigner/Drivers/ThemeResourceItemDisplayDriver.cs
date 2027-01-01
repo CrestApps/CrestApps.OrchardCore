@@ -53,10 +53,11 @@ internal sealed class ThemeResourceItemDisplayDriver : DisplayDriver<ThemeProfil
 
     private static SiteResource GetResource(ThemeProfileItem item)
     {
-        item.Resource ??= new SiteResource
-        {
-            Type = item.Kind == ThemeProfileItemKinds.Script ? SiteResourceType.Script : SiteResourceType.Stylesheet,
-        };
+        item.Resource ??= new SiteResource();
+
+        // The kind of item was chosen when it was added, and what publishes and compares it goes by that.
+        item.Resource.Type = item.Kind == ThemeProfileItemKinds.Script ? SiteResourceType.Script : SiteResourceType.Stylesheet;
+        item.Resource.HasFixedType = true;
 
         // The editor shows the address of a resource with a version, and a profile's isn't served there.
         item.Resource.Version = null;

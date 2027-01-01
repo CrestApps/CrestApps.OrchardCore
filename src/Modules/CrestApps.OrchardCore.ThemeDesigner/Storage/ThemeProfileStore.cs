@@ -9,8 +9,8 @@ using YesSql.Services;
 namespace CrestApps.OrchardCore.ThemeDesigner.Storage;
 
 /// <summary>
-/// Keeps the profiles, their published versions and the versions of their items in the database, and the published
-/// profile and the designers' choices in cached documents, because pages read those.
+/// Keeps the profiles, their published versions, the versions of their items and what each designer is doing in the database,
+/// and the published profile in a cached document, because every page reads that one.
 /// </summary>
 internal sealed class ThemeProfileStore
 {
@@ -26,23 +26,19 @@ internal sealed class ThemeProfileStore
 
     private readonly ISession _session;
     private readonly IDocumentManager<ThemePublishedProfileDocument> _publishedManager;
-    private readonly IDocumentManager<ThemeDesignUserStatesDocument> _statesManager;
     private readonly IClock _clock;
 
     // The shared cache gets a change once the request's changes are committed. Until then a later step of the same
     // request, such as an AI turn that saves a template into the profile it just made, reads what was saved here.
     private ThemePublishedProfileDocument _savedPublished;
-    private ThemeDesignUserStatesDocument _savedStates;
 
     public ThemeProfileStore(
         ISession session,
         IDocumentManager<ThemePublishedProfileDocument> publishedManager,
-        IDocumentManager<ThemeDesignUserStatesDocument> statesManager,
         IClock clock)
     {
         _session = session;
         _publishedManager = publishedManager;
-        _statesManager = statesManager;
         _clock = clock;
     }
 
@@ -263,13 +259,14 @@ internal sealed class ThemeProfileStore
     /// <summary>
     /// Gets what a designer is doing, also as this request changed it, to read only.
     /// </summary>
-    public async Task<ThemeDesignUserState> GetStateAsync(string userId, CancellationToken cancellationToken = default)
+    public Task<ThemeDesignUserState> GetStateAsync(string userId, CancellationToken cancellationToken = default)
         => string.IsNullOrEmpty(userId)
-            ? null
-            : (_savedStates ?? await _statesManager.GetOrCreateImmutableAsync()).Users.GetValueOrDefault(userId);
+            ? Task.FromResult<ThemeDesignUserState>(null)
+            : QueryStates(userId).FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>
-    /// Changes what a designer is doing.
+    /// Changes what a designer is doing. The last of two changes at once is the one that stays, and neither fails: nobody
+    /// loses work by it.
     /// </summary>
     public async Task SetStateAsync(string userId, string currentProfileId, string previewProfileId, CancellationToken cancellationToken = default)
     {
@@ -279,20 +276,30 @@ internal sealed class ThemeProfileStore
             return;
         }
 
-        var state = await GetStateAsync(userId, cancellationToken);
+        var states = (await QueryStates(userId).ListAsync(cancellationToken)).ToArray();
+        var state = states.FirstOrDefault();
 
         if (state?.CurrentProfileId == currentProfileId && state?.PreviewProfileId == previewProfileId)
         {
             return;
         }
 
-        var document = await _statesManager.GetOrCreateMutableAsync();
+        // Two first pages opened at once each add one.
+        foreach (var other in states.Skip(1))
+        {
+            _session.Delete(other, ThemeDesignerStorage.CollectionName);
+        }
 
-        document.Users[userId] = new ThemeDesignUserState { CurrentProfileId = currentProfileId, PreviewProfileId = previewProfileId };
+        state ??= new ThemeDesignUserState { UserId = userId };
+        state.CurrentProfileId = currentProfileId;
+        state.PreviewProfileId = previewProfileId;
 
-        await _statesManager.UpdateAsync(document);
-        _savedStates = document;
+        await _session.SaveAsync(state, collection: ThemeDesignerStorage.CollectionName, cancellationToken: cancellationToken);
     }
+
+    private IQuery<ThemeDesignUserState, ThemeDesignUserStateIndex> QueryStates(string userId)
+        => _session.Query<ThemeDesignUserState, ThemeDesignUserStateIndex>(index => index.UserId == userId, collection: ThemeDesignerStorage.CollectionName)
+            .OrderByDescending(index => index.Id);
 
     private IQuery<ThemeProfileVersion, ThemeProfileVersionIndex> QueryVersions(string profileId)
         => _session.Query<ThemeProfileVersion, ThemeProfileVersionIndex>(index => index.ProfileId == profileId, collection: ThemeDesignerStorage.CollectionName);

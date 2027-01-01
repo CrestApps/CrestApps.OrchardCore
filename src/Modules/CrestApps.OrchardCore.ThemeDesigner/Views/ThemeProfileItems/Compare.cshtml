@@ -3,6 +3,7 @@
 @{
     var profile = Model.Profile;
     var showSite = Model.Published is null;
+    var other = showSite ? Model.Site : Model.Published;
 }
 
 <zone Name="Title">
@@ -12,8 +13,13 @@
     </breadcrumb>
 </zone>
 
+@if (other is { Hidden: false } && !Model.Item.Hidden)
+{
+    <partial name="_SourceDiff" model="@((showSite ? T["The site's own"].Value : T["Last published"].Value, T["In the profile now"].Value, SourceLanguage.Get(Model.Item)))" />
+}
+
 <div class="row g-3">
-    <div class="col-lg-6">
+    <div class="col-lg-6" data-appearance-compare-side>
         @if (showSite)
         {
             <partial name="_ItemCard" model="@((T["The site's own"].Value, Model.Site, T["The site has nothing of its own by this name."].Value))" />
@@ -23,7 +29,7 @@
             <partial name="_ItemCard" model="@((T["Last published"].Value, Model.Published, string.Empty))" />
         }
     </div>
-    <div class="col-lg-6">
+    <div class="col-lg-6" data-appearance-compare-side>
         <partial name="_ItemCard" model="@((T["In the profile now"].Value, Model.Item, string.Empty))" />
     </div>
 </div>

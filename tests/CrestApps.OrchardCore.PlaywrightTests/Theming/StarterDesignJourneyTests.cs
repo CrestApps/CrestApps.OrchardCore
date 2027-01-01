@@ -95,6 +95,8 @@ public sealed class StarterDesignJourneyTests
             await isBand.SetCheckedAsync(!await isBand.IsCheckedAsync());
         }
 
+        // A picture is chosen from the media library, not typed.
+        await Expect(admin.Page.Locator("#Values_logo .mf-btn-primary")).ToBeVisibleAsync();
         await FillAsync("heroEyebrow", "Roasted on Main Street since 1998");
         await FillAsync("address", "12 Main Street\nSpringfield");
         await FillAsync("hours", "Monday to Friday, 7 to 6\nSaturday, 8 to 4");

@@ -22,7 +22,7 @@
             }
         </div>
         <div class="card-footer text-muted text-sm-end">
-            <a class="btn btn-primary btn-sm" href="@url" aria-label="@(Model.IsApplied ? T["Change the values of {0}", design.DisplayName] : Model.ProfileId is null ? T["Add {0}", design.DisplayName] : T["Apply {0}", design.DisplayName])">@(Model.IsApplied ? T["Change its values"] : Model.ProfileId is null ? T["Add"] : T["Apply"])</a>
+            <a class="btn btn-primary btn-sm" href="@url" aria-label="@(Model.IsApplied ? T["Change design {0}", design.DisplayName] : Model.ProfileId is null ? T["Add {0}", design.DisplayName] : T["Apply {0}", design.DisplayName])">@(Model.IsApplied ? T["Change design"] : Model.ProfileId is null ? T["Add"] : T["Apply"])</a>
         </div>
     </div>
 </div>

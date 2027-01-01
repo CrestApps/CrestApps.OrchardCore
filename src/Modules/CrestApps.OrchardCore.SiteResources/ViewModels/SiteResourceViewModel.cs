@@ -31,6 +31,9 @@ public class SiteResourceViewModel
     public bool Enabled { get; set; }
 
     [BindNever]
+    public bool HasFixedType { get; set; }
+
+    [BindNever]
     public bool IsNew { get; set; }
 
     [BindNever]

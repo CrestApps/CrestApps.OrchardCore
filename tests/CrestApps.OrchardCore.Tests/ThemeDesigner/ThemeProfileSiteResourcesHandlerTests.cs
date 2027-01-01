@@ -61,6 +61,40 @@ public sealed class ThemeProfileSiteResourcesHandlerTests
         Assert.Equal("site", Assert.Single(await service.GetPageResourcesAsync(isAdmin: false, "TheTheme", TestContext.Current.CancellationToken)).Resource.Name);
     }
 
+    // A stylesheet that hides the admin would hide the page that can unpublish it too.
+    [Fact]
+    public async Task ResolvingAsync_OnThePagesThatManageTheProfiles_KeepsTheSitesOwnInsteadOfTheProfiles()
+    {
+        // Arrange
+        var item = Stylesheet("brand");
+        item.Resource.Target = SiteResourceTarget.Everywhere;
+        var service = await CreateServiceAsync(isPreview: false, item, leavesAdminAlone: true, siteTarget: SiteResourceTarget.Everywhere);
+
+        // Act
+        var offered = await service.GetPageResourcesAsync(isAdmin: true, "TheAdmin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.DoesNotContain("/appearance-and-styling/", Assert.Single(offered, entry => entry.Resource.Name == "brand").Url, StringComparison.Ordinal);
+    }
+
+    // A template of the site that asks for it by name still works there.
+    [Fact]
+    public async Task ResolvingAsync_OnThePagesThatManageTheProfiles_AResourceOnlyTheProfileHas_CanBeAskedForButIsEmpty()
+    {
+        // Arrange
+        var item = Stylesheet("blank-admin");
+        item.Resource.Target = SiteResourceTarget.Admin;
+        var service = await CreateServiceAsync(isPreview: false, item, leavesAdminAlone: true);
+
+        // Act
+        var offered = await service.GetPageResourcesAsync(isAdmin: true, "TheAdmin", TestContext.Current.CancellationToken);
+        _resourceManager.RegisterResource("stylesheet", "blank-admin");
+
+        // Assert
+        Assert.Empty(offered);
+        Assert.Single(_resourceManager.GetRequiredResources("stylesheet"));
+    }
+
     private static ThemeProfileItem Stylesheet(string name, params string[] themes)
         => new()
         {
@@ -69,18 +103,18 @@ public sealed class ThemeProfileSiteResourcesHandlerTests
             Resource = new SiteResource { ItemId = "profile-" + name, Name = name, Content = "a{}", Themes = [.. themes] },
         };
 
-    private async Task<SiteResourceService> CreateServiceAsync(bool isPreview, ThemeProfileItem item)
+    private async Task<SiteResourceService> CreateServiceAsync(bool isPreview, ThemeProfileItem item, bool leavesAdminAlone = false, SiteResourceTarget siteTarget = SiteResourceTarget.Frontend)
     {
         var httpContextAccessor = Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == new DefaultHttpContext());
         var context = new Mock<IThemeProfileContext>();
-        context.Setup(service => service.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemeProfile { Content = new ThemeProfileContent([item]), IsPreview = isPreview });
+        context.Setup(service => service.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemeProfile { Content = new ThemeProfileContent([item]), IsPreview = isPreview, LeavesAdminAlone = leavesAdminAlone });
 
         var site = new InMemoryDocumentManager<DictionaryDocument<SiteResource>>();
         var document = new DictionaryDocument<SiteResource>();
 
         if (item.Name == "brand")
         {
-            document.Records["1"] = new SiteResource { ItemId = "1", Name = "brand", Content = "b{}" };
+            document.Records["1"] = new SiteResource { ItemId = "1", Name = "brand", Content = "b{}", Target = siteTarget };
             document.Records["2"] = new SiteResource { ItemId = "2", Name = "site", Content = "c{}" };
         }
 

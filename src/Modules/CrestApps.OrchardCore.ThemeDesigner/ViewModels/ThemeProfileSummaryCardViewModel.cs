@@ -7,4 +7,5 @@ namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 /// </summary>
 /// <param name="Profile">The profile.</param>
 /// <param name="ReturnUrl">The local address of the page.</param>
-public sealed record ThemeProfileSummaryCardViewModel(ThemeProfileSummary Profile, string ReturnUrl);
+/// <param name="DesignName">The name of the starter design whose values can be changed, if any.</param>
+public sealed record ThemeProfileSummaryCardViewModel(ThemeProfileSummary Profile, string ReturnUrl, string DesignName = null);

@@ -31,9 +31,9 @@ public class ThemeWidgetRowViewModel
     public double Position { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the site has the zone, as far as is known.
+    /// Gets or sets whether the layout of the profile shows the zone, as far as is known.
     /// </summary>
-    public bool HasZone { get; set; }
+    public bool IsZoneShown { get; set; }
 
     /// <summary>
     /// Gets or sets the name of the layer.

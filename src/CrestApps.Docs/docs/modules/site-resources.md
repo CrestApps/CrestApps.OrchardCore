@@ -18,7 +18,7 @@ Site Resources keeps CSS and JavaScript in the site itself, so a theme can be re
 | Feature | What it has |
 | --- | --- |
 | **Site Resources Core** (`SiteResourcesConstants.Features.Core`) | Everything the resources need to work: storage, validation, their addresses, adding them to pages, the permission, the editor form, and the recipe and deployment steps. It has no menu or page. |
-| **Site Resources** (`SiteResourcesConstants.Features.SiteResources`) | The admin pages under **Design > Site resources**, which change the live resources at once. Depends on Site Resources Core. |
+| **Site Resources** (`SiteResourcesConstants.Features.SiteResources`) | The admin pages under **Design > Site resources**, which change the live resources at once. Depends on Site Resources Core and CrestApps Resources. |
 
 A module that needs the resources but not those pages depends on Site Resources Core. The [Theme Designer](theme-designer.md) does: it edits the resources in its own pages, with the same editor form. A site that had Site Resources on before the split gets Site Resources Core turned on when it starts.
 

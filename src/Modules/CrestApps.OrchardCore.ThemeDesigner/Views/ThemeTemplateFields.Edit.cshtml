@@ -22,16 +22,17 @@
 <div class="ocat-wrapper" asp-validation-class-for="Content">
     <label asp-for="Content" class="ocat-label ocat-label-required">@T["Liquid"]</label>
     <div class="ocat-end">
-        <div id="@Html.IdFor(m => m.Content)_editor" data-label="@T["Liquid"]" hidden style="min-height: 480px; border: 1px solid var(--bs-border-color);"></div>
+        <div id="@Html.IdFor(m => m.Content)_editor" data-label="@T["Liquid"]. @T["To leave the editor with the keyboard, press Esc and then Tab."]" hidden style="min-height: 480px; border: 1px solid var(--bs-border-color);"></div>
         <textarea asp-for="Content" class="form-control font-monospace" rows="20" spellcheck="false"></textarea>
         <span asp-validation-for="Content" class="text-danger"></span>
+        <span class="hint" data-code-editor-hint hidden>@T["Tab adds an indent. To leave the editor with the keyboard, press Esc and then Tab."]</span>
         <span class="hint">@T["Stylesheets and scripts asked for by name, such as <code>{{% style name: \"site-colors\" %}}</code>, must be defined by a module, a theme or a site resource, or every page that uses the template would fail. This is checked when you save."]</span>
     </div>
 </div>
 
 <style asp-name="monaco"></style>
 <script asp-name="monaco" at="Foot"></script>
-<script at="Foot" asp-name="theme-template-editor" depends-on="liquid-intellisense monaco">
+<script at="Foot" asp-name="theme-template-editor" depends-on="liquid-intellisense code-editor-keyboard monaco">
     document.addEventListener('DOMContentLoaded', function () {
         var textArea = document.getElementById('@Html.IdFor(m => m.Content)');
         var editorElement = document.getElementById('@Html.IdFor(m => m.Content)_editor');

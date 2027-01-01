@@ -3,10 +3,10 @@ using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using LayersPermissions = OrchardCore.Layers.Permissions;
 using Moq;
 using OrchardCore.Contents;
 using OrchardCore.Security.Permissions;
-using LayersPermissions = OrchardCore.Layers.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
 
@@ -220,6 +220,26 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         Assert.Equal(
             [("Content", ThemeDesignChangeStatus.Removed), ("Footer", ThemeDesignChangeStatus.Added), ("Menu", ThemeDesignChangeStatus.Changed)],
             plan.Changes.Select(change => (change.Name, change.Status)).OrderBy(change => change.Name, StringComparer.Ordinal));
+    }
+
+    // Who publishes must see that colleagues get a change too, and that the site loses what it has of its own.
+    [Fact]
+    public async Task GetPlanAsync_TellsWhatChangesForVisitorsFromWhatChangesInTheAdmin()
+    {
+        // Arrange
+        await _harness.SetLiveTemplateAsync("Menu", "<ul>site</ul>");
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.SaveTemplateAsync("Content", "<div></div>");
+        await _harness.SaveResourceAsync(new SiteResource { Name = "admin-look", Content = "a{}", Target = SiteResourceTarget.Admin });
+        await _harness.SaveResourceAsync(new SiteResource { Name = "brand", Content = "a{}", Target = SiteResourceTarget.Everywhere });
+
+        // Act
+        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["Content", "Menu", "brand"], plan.PublishedItems.Select(change => change.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["admin-look", "brand"], plan.AdminItems.Select(change => change.Name).Order(StringComparer.Ordinal));
+        Assert.Equal("Menu", Assert.Single(plan.Changes, change => change.ReplacesSite).Name);
     }
 
     [Fact]

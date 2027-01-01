@@ -68,7 +68,8 @@ public sealed class StarterDesignValuesTests
     [InlineData("image", "../appsettings.json")]
     [InlineData("image", "a/../../b.png")]
     [InlineData("image", "https://example.com/a.png")]
-    [InlineData("image", "shop.svg")]
+    [InlineData("image", "shop.pdf")]
+    [InlineData("image", "shop{{ x }}.jpg")]
     [InlineData("image", "shop.jpg\" onerror=\"x")]
     [InlineData("email", "hello@example.com?bcc=a@b.co")]
     [InlineData("email", "hello")]
@@ -89,6 +90,8 @@ public sealed class StarterDesignValuesTests
     [InlineData("link", "tel:+15550100199")]
     [InlineData("link", "/größe")]
     [InlineData("image", "banners/Front of shop.JPG")]
+    [InlineData("image", "logos/logo (1), final & \u00fcber.png")]
+    [InlineData("image", "logo.svg")]
     [InlineData("email", "hello+shop@example.co.uk")]
     [InlineData("phone", "+1 (555) 010-0199")]
     [InlineData("flag", "True")]
@@ -110,7 +113,7 @@ public sealed class StarterDesignValuesTests
     [Fact]
     public void Create_ATextThatIsTooLong_IsRefused()
     {
-        Assert.Contains("300", Assert.Single(Create(new() { ["heading"] = new string('a', 301) }).Errors));
+        Assert.Contains("300", Assert.Single(Create(new() { ["heading"] = new string('a', 301) }).Errors).Message);
     }
 
     [Fact]
@@ -182,9 +185,9 @@ public sealed class StarterDesignValuesTests
     [Fact]
     public void Create_ASectionThatCannotBe_IsRefused()
     {
-        Assert.Contains("Drink, Gig", Assert.Single(Create([], new ThemeStarterDesignSection { ContentType = "User\" | raw }}" }).Errors));
-        Assert.Contains("12", Assert.Single(Create([], new ThemeStarterDesignSection { ContentType = "Gig", Count = 500 }).Errors));
-        Assert.Contains("2", Assert.Single(Create([], new ThemeStarterDesignSection { ContentType = "Gig" }, new ThemeStarterDesignSection { ContentType = "Gig" }, new ThemeStarterDesignSection { ContentType = "Gig" }).Errors));
+        Assert.Contains("Drink, Gig", Assert.Single(Create([], new ThemeStarterDesignSection { ContentType = "User\" | raw }}" }).Errors).Message);
+        Assert.Contains("12", Assert.Single(Create([], new ThemeStarterDesignSection { ContentType = "Gig", Count = 500 }).Errors).Message);
+        Assert.Contains("2", Assert.Single(Create([], new ThemeStarterDesignSection { ContentType = "Gig" }, new ThemeStarterDesignSection { ContentType = "Gig" }, new ThemeStarterDesignSection { ContentType = "Gig" }).Errors).Message);
     }
 
     [Theory]

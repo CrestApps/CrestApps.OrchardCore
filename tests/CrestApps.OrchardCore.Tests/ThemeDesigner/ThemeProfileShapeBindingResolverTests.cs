@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Http;
 using Moq;
+using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Descriptors;
 using OrchardCore.DisplayManagement.Implementation;
 using OrchardCore.DisplayManagement.Shapes;
@@ -46,6 +47,19 @@ public sealed class ThemeProfileShapeBindingResolverTests
 
         // Act & Assert
         Assert.Null(await resolver.GetShapeBindingAsync("Layout"));
+    }
+
+    // A Layout that breaks the admin would take the page that can unpublish it down too.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task GetShapeBindingAsync_OnThePagesThatManageTheProfiles_LeavesOutWhatTheProfileAddsToTheAdmin(bool leavesAdminAlone, bool isRendered)
+    {
+        // Arrange
+        var resolver = CreateResolver([new ThemeProfileItem { Kind = ThemeProfileItemKinds.AdminTemplate, Name = "Layout", Content = "<html></html>" }], isAdmin: true, leavesAdminAlone: leavesAdminAlone);
+
+        // Act & Assert
+        Assert.Equal(isRendered, await resolver.GetShapeBindingAsync("Layout") is not null);
     }
 
     [Fact]
@@ -139,10 +153,17 @@ public sealed class ThemeProfileShapeBindingResolverTests
             BindingAsync = _ => Task.FromResult<IHtmlContent>(new HtmlString(html)),
         };
 
-    private static ThemeProfileShapeBindingResolver CreateResolver(ThemeProfileItem[] items, ShapeBinding[] themeBindings = null)
+    private static ThemeProfileShapeBindingResolver CreateResolver(ThemeProfileItem[] items, ShapeBinding[] themeBindings = null, bool isAdmin = false, bool leavesAdminAlone = false)
     {
+        var httpContext = new DefaultHttpContext();
+
+        if (isAdmin)
+        {
+            AdminAttribute.Apply(httpContext);
+        }
+
         var context = new Mock<IThemeProfileContext>();
-        context.Setup(service => service.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemeProfile { Content = new ThemeProfileContent(items) });
+        context.Setup(service => service.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemeProfile { Content = new ThemeProfileContent(items), LeavesAdminAlone = leavesAdminAlone });
 
         var shapeTable = new ShapeTable(
             new Dictionary<string, ShapeDescriptor>(StringComparer.OrdinalIgnoreCase),
@@ -152,7 +173,7 @@ public sealed class ThemeProfileShapeBindingResolverTests
 
         return new ThemeProfileShapeBindingResolver(
             context.Object,
-            Mock.Of<IHttpContextAccessor>(),
+            Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == httpContext),
             Mock.Of<ILiquidTemplateManager>(),
             Mock.Of<IThemeManager>(),
             shapeTableManager.Object,

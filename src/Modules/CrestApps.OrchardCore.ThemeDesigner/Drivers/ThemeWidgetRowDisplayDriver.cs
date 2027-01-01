@@ -49,7 +49,7 @@ internal sealed class ThemeWidgetRowDisplayDriver : DisplayDriver<ThemeProfileIt
             HasType = type is not null,
             Zone = widget?.Zone,
             Position = widget?.Position ?? 0,
-            HasZone = widget is null || !zones.IsUnknown(widget.Zone),
+            IsZoneShown = widget is null || zones.IsShown(widget.Zone),
             Layer = widget?.Layer,
             HasLayer = await _layers.ExistsAsync(widget?.Layer),
         };

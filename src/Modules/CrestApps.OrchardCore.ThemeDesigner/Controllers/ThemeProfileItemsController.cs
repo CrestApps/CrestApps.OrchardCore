@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -77,10 +78,15 @@ public sealed class ThemeProfileItemsController : Controller
             return Forbid();
         }
 
-        // The profile someone opens is the one they work on, also for the AI.
-        if (await _profileManager.GetSummaryAsync(profileId) is not { } profile || !(await _profileManager.SelectAsync(profileId)).Succeeded)
+        if (await _profileManager.GetSummaryAsync(profileId) is not { } profile)
         {
             return NotFound();
+        }
+
+        // The profile someone opens is the one they work on, also for the AI.
+        if (!profile.IsCurrent)
+        {
+            await serviceProvider.GetRequiredService<ThemeProfileSelection>().SelectAsync(profileId);
         }
 
         kind = string.IsNullOrEmpty(kind) ? null : kind;
@@ -121,21 +127,28 @@ public sealed class ThemeProfileItemsController : Controller
             row.ReturnUrl = returnUrl;
         }
 
-        // The site's own widgets show with every profile, so they aren't items of this one.
-        var showsWidgets = (kind is null or ThemeProfileItemKinds.Widget) && sources.Any(source => source.Name == ThemeProfileItemKinds.Widget);
+        // Every profile can show the site's own widgets, so they aren't items of this one.
+        var showsSiteWidgets = (kind is null or ThemeProfileItemKinds.Widget) && sources.Any(source => source.Name == ThemeProfileItemKinds.Widget);
+
+        var siteWidgetZones = showsSiteWidgets && serviceProvider.GetService<ThemeLayers>() is { } layers ? await layers.ListSiteWidgetZonesAsync() : [];
+        var content = await _profileManager.GetAsync(profileId);
+        var designs = await designManager.CanApplyAsync() ? await designManager.GetDesignsAsync() : [];
+        var zones = siteWidgetZones.Count > 0 && serviceProvider.GetService<ThemeZones>() is { } themeZones ? await themeZones.GetZonesAsync(content?.Items) : null;
 
         return View(new ThemeProfileItemsViewModel
         {
             Profile = profile,
             ReturnUrl = returnUrl,
-            SiteWidgetCount = showsWidgets && serviceProvider.GetService<ThemeLayers>() is { } layers ? await layers.CountSiteWidgetsAsync() : 0,
+            SiteWidgetCount = siteWidgetZones.Count,
+            SiteWidgetZonesNotShown = zones is null ? [] : siteWidgetZones.Where(zone => zone.Length > 0 && !zones.IsShown(zone)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            LeavesOutFooterWidgets = StarterDesignFooter.LeavesOutWidgets(content?.StarterDesign),
             HasSiteWidgetsPage = siteWidgetsOptions.Value.HasSiteWidgetsPage,
             Search = search,
             Kind = kind,
             Show = show,
             Sources = sources,
-            StarterDesigns = await designManager.CanApplyAsync() ? await designManager.GetDesignsAsync() : [],
-            AppliedDesignName = (await _profileManager.GetAsync(profileId))?.StarterDesign?.Name,
+            StarterDesigns = designs,
+            AppliedDesignName = designs.FirstOrDefault(design => string.Equals(design.Name, content?.StarterDesign?.Name, StringComparison.OrdinalIgnoreCase))?.Name,
             List = new AdminListContext<ThemeProfileItemRow>
             {
                 Source = rows.Entries,

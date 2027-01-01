@@ -70,7 +70,8 @@ internal sealed class ThemeProfileShapeBindingResolver : IShapeBindingResolver
 
         var template = profile.Content.FindTemplate(_scope.Value, shapeType);
 
-        if (template is null)
+        // One that only leaves out the site's own template shows the admin theme's, which nobody can break here.
+        if (template is null || (_scope == ThemeDesignScope.Admin && profile.LeavesAdminAlone && !template.Hidden))
         {
             return null;
         }

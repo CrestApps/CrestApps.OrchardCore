@@ -22,6 +22,13 @@ public interface IThemeStarterDesignManager
     Task<bool> CanApplyAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets whether the user can choose a picture from the site's media library.
+    /// </summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>Whether there is a library the user may look through.</returns>
+    Task<bool> CanChoosePicturesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets a design, or <see langword="null"/>.
     /// </summary>
     /// <param name="name">The name of the design.</param>

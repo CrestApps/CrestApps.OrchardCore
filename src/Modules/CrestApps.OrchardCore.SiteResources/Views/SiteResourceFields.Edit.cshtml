@@ -15,25 +15,33 @@
         <span class="hint">@T["What the resource is for."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="Type">
-    <label class="ocat-label ocat-label-required">@T["Type"]</label>
-    <div class="ocat-end">
-        <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" asp-for="Type" value="@SiteResourceType.Stylesheet" id="@Html.IdFor(m => m.Type)-stylesheet" data-site-resource-type />
-            <label class="form-check-label" for="@Html.IdFor(m => m.Type)-stylesheet">@T["Stylesheet (CSS)"]</label>
-        </div>
-        <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" asp-for="Type" value="@SiteResourceType.Script" id="@Html.IdFor(m => m.Type)-script" data-site-resource-type />
-            <label class="form-check-label" for="@Html.IdFor(m => m.Type)-script">@T["Script (JavaScript)"]</label>
+@if (Model.HasFixedType)
+{
+    <input type="hidden" name="@Html.NameFor(m => m.Type)" value="@Model.Type" data-site-resource-type />
+}
+else
+{
+    <div class="ocat-wrapper" asp-validation-class-for="Type">
+        <label class="ocat-label ocat-label-required">@T["Type"]</label>
+        <div class="ocat-end">
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="Type" value="@SiteResourceType.Stylesheet" id="@Html.IdFor(m => m.Type)-stylesheet" data-site-resource-type />
+                <label class="form-check-label" for="@Html.IdFor(m => m.Type)-stylesheet">@T["Stylesheet (CSS)"]</label>
+            </div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="Type" value="@SiteResourceType.Script" id="@Html.IdFor(m => m.Type)-script" data-site-resource-type />
+                <label class="form-check-label" for="@Html.IdFor(m => m.Type)-script">@T["Script (JavaScript)"]</label>
+            </div>
         </div>
     </div>
-</div>
+}
 <div class="ocat-wrapper" asp-validation-class-for="Content">
     <label asp-for="Content" class="ocat-label ocat-label-required">@T["Content"]</label>
     <div class="ocat-end">
-        <div id="@Html.IdFor(m => m.Content)_editor" hidden style="min-height: 420px; border: 1px solid var(--bs-border-color);"></div>
+        <div id="@Html.IdFor(m => m.Content)_editor" data-label="@T["Content"]. @T["To leave the editor with the keyboard, press Esc and then Tab."]" hidden style="min-height: 420px; border: 1px solid var(--bs-border-color);"></div>
         <textarea asp-for="Content" class="form-control font-monospace" rows="18" spellcheck="false" data-site-resource-content></textarea>
         <span asp-validation-for="Content" class="text-danger"></span>
+        <span class="hint" data-code-editor-hint hidden>@T["Tab adds an indent. To leave the editor with the keyboard, press Esc and then Tab."]</span>
         @if (!string.IsNullOrEmpty(Model.Url))
         {
             <span class="hint">@T["Served from <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">{0}</a> ({1:N0} characters).", Model.Url, Model.ServedLength]</span>
@@ -61,7 +69,7 @@
 
 <style asp-name="monaco"></style>
 <script asp-name="monaco" at="Foot"></script>
-<script at="Foot" asp-name="site-resource-editor" depends-on="monaco">
+<script at="Foot" asp-name="site-resource-editor" depends-on="code-editor-keyboard monaco">
     document.addEventListener('DOMContentLoaded', function () {
         var textArea = document.getElementById('@Html.IdFor(m => m.Content)');
         var editorElement = document.getElementById('@Html.IdFor(m => m.Content)_editor');
@@ -69,7 +77,7 @@
         var scriptOnly = document.querySelectorAll('[data-site-resource-script-only]');
 
         function isScript() {
-            var checked = document.querySelector('[data-site-resource-type]:checked');
+            var checked = document.querySelector('[data-site-resource-type][type="hidden"], [data-site-resource-type]:checked');
             return checked && checked.value === '@SiteResourceType.Script';
         }
 
@@ -106,6 +114,7 @@
                 language: isScript() ? 'javascript' : 'css',
                 automaticLayout: true,
                 minimap: { enabled: false },
+                ariaLabel: editorElement.dataset.label,
                 tabSize: 4
             });
 

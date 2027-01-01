@@ -7,7 +7,7 @@
 {% endcapture %}
 {% assign facts = facts | strip %}
 <!DOCTYPE html>
-<html lang="{{ Culture.Name }}" dir="{{ Culture.Dir }}" data-bs-theme="[[background.scheme]]">
+<html lang="{{ Culture.Name | default: "en" }}" dir="{{ Culture.Dir }}" data-bs-theme="[[background.scheme]]">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

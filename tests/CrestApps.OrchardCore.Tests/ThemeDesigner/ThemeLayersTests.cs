@@ -278,8 +278,31 @@ public sealed class ThemeLayersTests : IAsyncLifetime
 
         // Assert
         Assert.Equal(["Header", "Footer", "Aside", "Content", "Attic"], zones.Names);
-        Assert.True(zones.IsUnknown("attic"));
-        Assert.False(zones.IsUnknown("Aside"));
+        Assert.False(zones.IsShown("attic"));
+        Assert.True(zones.IsShown("Aside"));
+    }
+
+    // The site's list names the Footer zone for its theme. A layout of the profile without it never shows what is in it.
+    [Fact]
+    public async Task ListZones_AZoneOfTheSitesListTheLayoutDoesNotShow_IsNamed_AndPublishingSaysSo()
+    {
+        // Arrange
+        await _harness.AddLayerAsync();
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer"], TestContext.Current.CancellationToken));
+        Assert.Empty((await _harness.SaveTemplateAsync("Layout", ThemeDesignHarness.CompleteLayout.Replace("{% render_body %}", "{% render_section \"Header\" %}{% render_body %}", StringComparison.Ordinal))).Errors);
+        Assert.Empty((await _harness.SaveAsync(_harness.CreateWidget("Banner", "Header"))).Errors);
+        Assert.Empty((await _harness.SaveAsync(_harness.CreateWidget("Closing", "Footer"))).Errors);
+
+        // Act
+        var zones = await _harness.Zones.GetZonesAsync((await _harness.GetContentAsync()).Items);
+        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["Header", "Content"], zones.Shown);
+        Assert.True(plan.CanPublish);
+        var warning = Assert.Single(plan.Warnings);
+        Assert.Contains("Closing", warning, StringComparison.Ordinal);
+        Assert.DoesNotContain("Banner", warning, StringComparison.Ordinal);
     }
 
     [Fact]

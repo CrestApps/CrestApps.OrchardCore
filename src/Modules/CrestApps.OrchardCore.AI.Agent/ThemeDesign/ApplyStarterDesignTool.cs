@@ -61,6 +61,11 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
           "type": "string",
           "enum": ["replace", "keep"],
           "description": "What happens to a template or stylesheet of the profile that has the same name and that the design didn't make. Leave it out first: the call then says which there are. What is replaced stays in its history. When you apply the same design again, replace also puts back what was changed by hand."
+        },
+        "siteTemplates": {
+          "type": "string",
+          "enum": ["replace", "keep"],
+          "description": "What happens to the templates the site has of its own for one content type or menu, such as Content__LandingPage. Leave it out first: the call then says which there are, if any. Use replace when the user asked for a new site or a whole new design, and ask the user otherwise. keep: those pages keep what the templates show besides the content, such as the sections of a home page or a form, in the layout of the design. replace: those pages look as the design intends, and show only the content."
         }
       },
       "additionalProperties": false,
@@ -121,7 +126,11 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
 
         if (!result.Succeeded)
         {
-            return Report(result, null);
+            var report = Report(result, null);
+
+            return plan.SiteTemplates.Count > 0 && plan.KeepsSiteTemplates is null && report is string text
+                ? $"{text} Use siteTemplates replace when the user asked for a new site or a whole new design. Otherwise tell the user what those templates show and ask, then call again with siteTemplates keep or replace."
+                : report;
         }
 
         await profiles.SetPreviewAsync(result.Id, cancellationToken);

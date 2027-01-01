@@ -104,7 +104,7 @@ internal sealed class StarterDesignFolderProvider : IThemeStarterDesignProvider
 
         if (values.Errors.Count > 0)
         {
-            throw new InvalidOperationException(string.Join(' ', values.Errors));
+            throw new InvalidOperationException(string.Join(' ', values.Errors.Select(error => error.Message)));
         }
 
         foreach (var source in design.Templates.Values)

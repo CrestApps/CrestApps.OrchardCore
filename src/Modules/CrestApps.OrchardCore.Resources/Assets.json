@@ -38,6 +38,12 @@
   },
   {
     "action": "vite",
+    "name": "code-editor-keyboard.js",
+    "source": "Assets/js/code-editor-keyboard.js",
+    "dest": "wwwroot/scripts/code-editor-keyboard.js"
+  },
+  {
+    "action": "vite",
     "name": "tool-instance-parameters.js",
     "source": "Assets/js/tool-instance-parameters.js",
     "dest": "wwwroot/scripts/tool-instance-parameters.js"

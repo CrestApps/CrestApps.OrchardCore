@@ -1,7 +1,7 @@
 @model ThemeStarterDesignViewModel
 
 @{
-    var title = Model.Profile is null ? T["Add profile from {0}", Model.Design.DisplayName] : T["Apply {0} to {1}", Model.Design.DisplayName, Model.Profile.Name];
+    var title = Model.Profile is null ? T["Add profile from {0}", Model.Design.DisplayName] : Model.IsApplied ? T["Change the design of {0}", Model.Profile.Name] : T["Apply {0} to {1}", Model.Design.DisplayName, Model.Profile.Name];
 }
 
 <zone Name="Title">
@@ -35,3 +35,5 @@
         }
     </div>
 </form>
+
+<script asp-name="invalid-field" at="Foot"></script>

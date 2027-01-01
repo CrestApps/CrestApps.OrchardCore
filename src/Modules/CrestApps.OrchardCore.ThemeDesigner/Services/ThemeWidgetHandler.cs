@@ -1,5 +1,6 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
@@ -143,6 +144,7 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
     public override async Task PublishingAsync(ThemeProfilePublishingContext context, CancellationToken cancellationToken = default)
     {
         await WarnAboutMissingLayersAsync(context);
+        await WarnAboutZonesAsync(context);
 
         if (!context.ChecksPermissions)
         {
@@ -174,6 +176,24 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
         foreach (var layer in missing)
         {
             context.Warnings.Add(S["The site doesn't have the layer '{0}', so no page shows these widgets in it: {1}. Add the layer on the 'Layers' page, or choose another one for them.", layer.Key, string.Join(", ", layer)]);
+        }
+    }
+
+    // The same for a zone the layout doesn't show.
+    private async Task WarnAboutZonesAsync(ThemeProfilePublishingContext context)
+    {
+        var zones = await _zones.GetZonesAsync(context.After.Items);
+        var notShown = _widgets.List(context.After)
+            .Where(entry => !string.IsNullOrEmpty(entry.Widget.Zone) && !zones.IsShown(entry.Widget.Zone))
+            .GroupBy(entry => entry.Widget.Zone, entry => entry.Item.Name, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var zone in notShown)
+        {
+            var names = string.Join(", ", zone);
+
+            context.Warnings.Add(zone.Key.Equals(StarterDesignFooter.Zone, StringComparison.OrdinalIgnoreCase) && StarterDesignFooter.LeavesOutWidgets(context.StarterDesign)
+                ? S["The starter design has a footer of its own, so no page shows these widgets in the zone '{0}': {1}. To show them in it, open 'Change design' on the profile's page and turn on 'Show the widgets in the Footer zone'. Or choose another zone for them.", zone.Key, names]
+                : S["The layout of the profile doesn't show the zone '{0}', so no page shows these widgets in it: {1}. Choose another zone for them.", zone.Key, names]);
         }
     }
 

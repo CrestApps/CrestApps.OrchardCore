@@ -15,6 +15,7 @@
                     ThemeDesignChangeStatus.Removed when change.WasHidden => T["the site's own is no longer left out"],
                     ThemeDesignChangeStatus.Removed => T["taken out"],
                     _ when change.Hidden => T["the site's own is left out"],
+                    ThemeDesignChangeStatus.Added when change.ReplacesSite => T["added, in place of the site's own"],
                     ThemeDesignChangeStatus.Added => T["added"],
                     _ => T["changed"],
                 })

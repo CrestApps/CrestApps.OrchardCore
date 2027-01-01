@@ -205,14 +205,15 @@ public sealed class ThemeShapeTraceEventsTests
     }
 
     [Theory]
-    [InlineData(true, false, true)]
-    [InlineData(false, true, true)]
-    [InlineData(false, false, false)]
-    public async Task APage_IsPrivate_WhenItIsMarkedOrPreviewed(bool isMarked, bool isPreview, bool expected)
+    [InlineData(true, false, false, true, false)]
+    [InlineData(false, true, false, true, false)]
+    [InlineData(false, false, true, false, false)]
+    [InlineData(false, false, false, false, true)]
+    public async Task APage_IsPrivate_WhenItIsMarkedOrPreviewed_AndOnlyAnOrdinaryOneIsCached(bool isMarked, bool isPreview, bool leavesAdminAlone, bool isPrivate, bool isCached)
     {
         // Arrange
         var profile = new Mock<IThemeProfileContext>();
-        profile.Setup(context => context.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemeProfile { IsPreview = isPreview });
+        profile.Setup(context => context.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemeProfile { IsPreview = isPreview, LeavesAdminAlone = leavesAdminAlone });
         var rendering = new ThemePrivateRendering(CreateTrace(isMarked ? TraceId : null, _designer), profile.Object);
         var actionContext = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor());
         var factory = new CacheTagHelperMemoryCacheFactory(Options.Create(new CacheTagHelperOptions()));
@@ -228,8 +229,8 @@ public sealed class ThemeShapeTraceEventsTests
 
         // Assert: nothing is cached until it is known who the page is for.
         Assert.False(before.Enabled);
-        Assert.Equal(expected, rendering.Known);
-        Assert.Equal(!expected, after.Enabled);
+        Assert.Equal(isPrivate, rendering.Known);
+        Assert.Equal(isCached, after.Enabled);
     }
 
     private static ServiceProvider CreateCacheServices(string header)

@@ -38,4 +38,17 @@ public sealed class ThemeStarterDesignRequest
     /// <see langword="null"/> keeps it when the profile has this design already, and applies nothing when it hasn't.
     /// </summary>
     public bool? ReplaceExisting { get; set; }
+
+    /// <summary>
+    /// Gets or sets what happens to the site's own templates for one content type or menu, which would win over the design's
+    /// general ones: <see langword="true"/> keeps showing them, <see langword="false"/> has the design take their place.
+    /// <see langword="null"/> leaves it as it was when the profile has a design already, and applies nothing when the site has any.
+    /// </summary>
+    public bool? KeepSiteTemplates { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether messages name the parameters, as whoever calls the service knows them. A person who fills in a form
+    /// only knows their labels.
+    /// </summary>
+    public bool NamesParameters { get; set; }
 }

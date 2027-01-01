@@ -10,6 +10,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     private readonly ThemeDesignAccess _access;
     private readonly ThemeProfileStore _store;
     private readonly ThemeProfileEditor _editor;
+    private readonly ThemeSiteItems _siteItems;
     private readonly IEnumerable<IThemeProfileItemHandler> _handlers;
     private readonly ITagCache _tagCache;
 
@@ -19,6 +20,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
         ThemeDesignAccess access,
         ThemeProfileStore store,
         ThemeProfileEditor editor,
+        ThemeSiteItems siteItems,
         IEnumerable<IThemeProfileItemHandler> handlers,
         ITagCache tagCache,
         IStringLocalizer<ThemeProfilePublisher> stringLocalizer)
@@ -26,6 +28,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
         _access = access;
         _store = store;
         _editor = editor;
+        _siteItems = siteItems;
         _handlers = handlers;
         _tagCache = tagCache;
         S = stringLocalizer;
@@ -35,16 +38,16 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     public async Task<ThemeProfilePublishPlan> GetPlanAsync(string profileId, CancellationToken cancellationToken = default)
     {
         return await _access.CanDesignAsync() && await _store.FindAsync(profileId, cancellationToken) is { } profile
-            ? await CreatePlanAsync(profile, new ThemeProfileContent(profile.Items), checkPermissions: true)
+            ? await CreatePlanAsync(profile, new ThemeProfileContent(profile.Items), profile.StarterDesign, checkPermissions: true)
             : null;
     }
 
     // The items are those of the profile, or those of a version that takes their place first.
-    private async Task<ThemeProfilePublishPlan> CreatePlanAsync(ThemeProfile profile, ThemeProfileContent after, bool checkPermissions)
+    private async Task<ThemeProfilePublishPlan> CreatePlanAsync(ThemeProfile profile, ThemeProfileContent after, ThemeProfileStarterDesign starterDesign, bool checkPermissions)
     {
         var published = await _store.GetPublishedAsync();
-        var changes = ThemeProfileComparer.Compare(published.Content, after);
-        var (errors, warnings) = await CheckAsync(published.Content, after, changes, checkPermissions);
+        var changes = ThemeProfileComparer.Compare(published.Content, after, await _siteItems.GetAsync());
+        var (errors, warnings) = await CheckAsync(published.Content, after, starterDesign, changes, checkPermissions);
         var state = await _store.GetStateAsync(_access.UserId);
 
         return new ThemeProfilePublishPlan
@@ -59,11 +62,12 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     }
 
     // Gets why visitors can't get what comes after instead of what they see now, and what of it they won't see.
-    private async Task<(IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings)> CheckAsync(ThemeProfileContent before, ThemeProfileContent after, IEnumerable<ThemeProfileChange> changes, bool checkPermissions)
+    private async Task<(IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings)> CheckAsync(ThemeProfileContent before, ThemeProfileContent after, ThemeProfileStarterDesign starterDesign, IEnumerable<ThemeProfileChange> changes, bool checkPermissions)
     {
         var context = new ThemeProfilePublishingContext(before, after)
         {
             ChecksPermissions = checkPermissions,
+            StarterDesign = starterDesign,
         };
 
         if (checkPermissions)
@@ -118,7 +122,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        var plan = await CreatePlanAsync(profile, new ThemeProfileContent(profile.Items), checkPermissions: false);
+        var plan = await CreatePlanAsync(profile, new ThemeProfileContent(profile.Items), profile.StarterDesign, checkPermissions: false);
 
         if (plan.Errors.Count > 0)
         {
@@ -165,7 +169,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
         var before = published.Content;
         var changes = ThemeProfileComparer.Compare(before, ThemeProfileContent.Empty);
 
-        var check = await CheckAsync(before, ThemeProfileContent.Empty, changes, checkPermissions: true);
+        var check = await CheckAsync(before, ThemeProfileContent.Empty, null, changes, checkPermissions: true);
 
         if (check.Errors.Count > 0)
         {
@@ -238,7 +242,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
 
         // What is in the way of publishing is found first, so a refusal leaves the profile as it was. What visitors won't see
         // of the version is worth knowing either way.
-        var plan = await CreatePlanAsync(profile, new ThemeProfileContent(version.Items), checkPermissions: true);
+        var plan = await CreatePlanAsync(profile, new ThemeProfileContent(version.Items), version.StarterDesign, checkPermissions: true);
 
         if (publish && plan.Errors.Count > 0)
         {

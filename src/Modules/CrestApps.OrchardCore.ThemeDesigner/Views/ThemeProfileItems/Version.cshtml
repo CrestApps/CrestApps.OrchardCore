@@ -17,11 +17,16 @@
     @T["Saved {0}.", await DisplayAsync(await New.DateTime(Utc: version.RecordedUtc, Format: "g"))]
 </p>
 
+@if (!isCurrent && Model.Current is { Hidden: false } && !version.Item.Hidden)
+{
+    <partial name="_SourceDiff" model="@((T["This version"].Value, T["In the profile now"].Value, SourceLanguage.Get(version.Item)))" />
+}
+
 <div class="row g-3">
-    <div class="col-lg-6">
+    <div class="col-lg-6" data-appearance-compare-side>
         <partial name="_ItemCard" model="@((T["This version"].Value, version.Item, string.Empty))" />
     </div>
-    <div class="col-lg-6">
+    <div class="col-lg-6" data-appearance-compare-side>
         <partial name="_ItemCard" model="@((T["In the profile now"].Value, Model.Current, T["It was taken out of the profile."].Value))" />
     </div>
 </div>

@@ -23,7 +23,7 @@ internal sealed class ThemeCacheTagHelperInitializer<TTagHelper> : ITagHelperIni
     {
         // This can't wait for the answer. ThemePrivateRenderingFilter has asked for it on every page; elsewhere the
         // content is rendered instead of cached.
-        if (_rendering.Known == false)
+        if (_rendering.CanCache)
         {
             return;
         }

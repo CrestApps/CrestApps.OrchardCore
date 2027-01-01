@@ -2,7 +2,7 @@
 
 @{
     var profile = Model.Profile;
-    var summary = new ThemeProfileSummaryCardViewModel(profile, Model.ReturnUrl ?? Url.Action("Index", new { profileId = profile.ProfileId }));
+    var summary = new ThemeProfileSummaryCardViewModel(profile, Model.ReturnUrl ?? Url.Action("Index", new { profileId = profile.ProfileId }), Model.AppliedDesignName);
     var isFiltered = !string.IsNullOrWhiteSpace(Model.Search) || Model.Kind is not null || Model.Show != ThemeProfileItemShow.All;
 }
 
@@ -48,10 +48,18 @@
 @if (Model.SiteWidgetCount > 0)
 {
     <p class="text-body-secondary" data-appearance-site-widgets>
-        @T.Plural(Model.SiteWidgetCount, "The site also has 1 widget of its own, outside the profiles. It shows with every profile.", "The site also has {0} widgets of its own, outside the profiles. They show with every profile.")
+        @T.Plural(Model.SiteWidgetCount, "The site also has 1 widget of its own, outside the profiles. It shows with every profile whose layout has its zone.", "The site also has {0} widgets of its own, outside the profiles. They show with every profile whose layout has their zones.")
+        @if (Model.SiteWidgetZonesNotShown.Count > 0)
+        {
+            <span data-appearance-site-widgets-not-shown>@T["With this profile visitors don't see the ones in: {0}.", string.Join(", ", Model.SiteWidgetZonesNotShown)]</span>
+            @if (Model.LeavesOutFooterWidgets && Model.SiteWidgetZonesNotShown.Contains(StarterDesignFooter.Zone, StringComparer.OrdinalIgnoreCase))
+            {
+                <text> @T["To show the ones in the Footer zone, open 'Change design' and turn on 'Show the widgets in the Footer zone'."]</text>
+            }
+        }
         @if (Model.HasSiteWidgetsPage)
         {
-            @T["The 'Widgets' page in the 'Design' menu manages those."]
+            <text> @T["The 'Widgets' page in the 'Design' menu manages those."]</text>
         }
     </p>
 }

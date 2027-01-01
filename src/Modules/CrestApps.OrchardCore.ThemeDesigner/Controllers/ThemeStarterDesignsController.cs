@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -86,6 +87,7 @@ public sealed class ThemeStarterDesignsController : Controller
             Values = plan.Settings.Values,
             Sections = plan.Settings.Sections ?? [],
             InTheWay = plan.InTheWay,
+            KeepSiteTemplates = plan.KeepsSiteTemplates,
         };
 
         return await ViewAsync(model, plan, profileId);
@@ -98,12 +100,15 @@ public sealed class ThemeStarterDesignsController : Controller
             return Forbid();
         }
 
+        await ReadPicturesAsync(designName, model);
+
         var request = new ThemeStarterDesignRequest
         {
             DesignName = designName,
             ProfileId = profileId,
             NewProfileName = model.Name,
             ReplaceExisting = model.ReplaceExisting,
+            KeepSiteTemplates = model.KeepSiteTemplates,
             Settings = new ThemeStarterDesignSettings
             {
                 Values = new Dictionary<string, string>(model.Values.Where(value => value.Key is not null).Select(value => KeyValuePair.Create(value.Key, value.Value ?? string.Empty)), StringComparer.OrdinalIgnoreCase),
@@ -145,6 +150,20 @@ public sealed class ThemeStarterDesignsController : Controller
         return await ViewAsync(model, plan, profileId);
     }
 
+    // The media library's field posts a list of files, and the design takes a path.
+    private async Task ReadPicturesAsync(string designName, ThemeStarterDesignViewModel model)
+    {
+        var design = (await _designManager.GetDesignsAsync()).FirstOrDefault(design => string.Equals(design.Name, designName, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var parameter in design?.Parameters.Where(parameter => parameter.Type == ThemeStarterDesignParameterType.Image) ?? [])
+        {
+            if (model.Values.TryGetValue(parameter.Name, out var value))
+            {
+                model.Values[parameter.Name] = StarterDesignPictures.ReadPath(value);
+            }
+        }
+    }
+
     private async Task<IActionResult> ViewAsync(ThemeStarterDesignViewModel model, ThemeStarterDesignPlan plan, string profileId)
     {
         if (plan.Design is null || (profileId is not null && plan.Profile is null))
@@ -154,7 +173,13 @@ public sealed class ThemeStarterDesignsController : Controller
 
         model.Design = plan.Design;
         model.InTheWay = plan.InTheWay;
+        model.SiteTemplates = plan.SiteTemplates;
+        model.ReplacedSiteTemplates = plan.ReplacedSiteTemplates;
+        // A form that is opened has no values of its own to be wrong.
+        model.ValueErrors = ModelState.IsValid ? [] : plan.ValueErrors;
+        model.CanChoosePictures = await _designManager.CanChoosePicturesAsync();
         model.Profile = profileId is null ? null : await _profileManager.GetSummaryAsync(profileId);
+        model.IsApplied = string.Equals(plan.Profile?.StarterDesign?.Name, plan.Design.Name, StringComparison.OrdinalIgnoreCase);
         model.SectionTypes = await _designManager.ListSectionTypesAsync();
         model.Fonts = _designManager.ListFonts();
 

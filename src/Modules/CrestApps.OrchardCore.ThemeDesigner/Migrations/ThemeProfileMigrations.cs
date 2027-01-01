@@ -57,6 +57,28 @@ internal sealed class ThemeProfileMigrations : DataMigration
             .CreateIndex("IDX_ThemeDesigner_ItemVersionIndex_VersionId", "VersionId", "DocumentId"),
             collection: ThemeDesignerStorage.CollectionName);
 
-        return 1;
+        await CreateUserStatesAsync();
+
+        return 2;
+    }
+
+    public async Task<int> UpdateFrom1Async()
+    {
+        await CreateUserStatesAsync();
+
+        return 2;
+    }
+
+    // Opening a profile or a preview is soon done again, so what an early version kept for all designers in one document
+    // isn't brought over.
+    private async Task CreateUserStatesAsync()
+    {
+        await SchemaBuilder.CreateMapIndexTableAsync<ThemeDesignUserStateIndex>(table => table
+            .Column<string>("UserId", column => column.WithLength(255)),
+            collection: ThemeDesignerStorage.CollectionName);
+
+        await SchemaBuilder.AlterIndexTableAsync<ThemeDesignUserStateIndex>(table => table
+            .CreateIndex("IDX_ThemeDesigner_UserStateIndex_UserId", "UserId", "DocumentId"),
+            collection: ThemeDesignerStorage.CollectionName);
     }
 }

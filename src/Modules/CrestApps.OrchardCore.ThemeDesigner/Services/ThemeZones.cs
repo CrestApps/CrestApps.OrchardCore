@@ -61,7 +61,8 @@ internal sealed partial class ThemeZones : IThemeZones
     public async Task<ThemeZoneList> GetZonesAsync(IEnumerable<ThemeProfileItem> items)
     {
         var profile = new ThemeProfileContent(items);
-        var layout = await FindInLayoutAsync(profile);
+        var sources = await ReadLayoutsAsync(profile);
+        var layout = FindZones(sources);
         var known = (await GetSiteListAsync())
             .Select(zone => layout.FirstOrDefault(name => string.Equals(name, zone, StringComparison.OrdinalIgnoreCase)) ?? zone)
             .Concat(layout.Append(ContentZone).Order(StringComparer.OrdinalIgnoreCase))
@@ -70,7 +71,13 @@ internal sealed partial class ThemeZones : IThemeZones
             .ToArray();
         var added = GetUsed(profile).Except(known, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
 
-        return new ThemeZoneList([.. known, .. added], layout.Count == 0 ? [] : added);
+        string[] names = [.. known, .. added];
+
+        // The site's list is for every theme, so the layout of this profile may not show all of it. One that can't be read, or
+        // leaves parts of the page to other files, may show any.
+        return new ThemeZoneList(names, layout.Length == 0 || !sources.Where(source => source is not null).All(ThemeLayoutZones.IsComplete)
+            ? []
+            : names.Where(zone => !zone.Equals(ContentZone, StringComparison.OrdinalIgnoreCase) && !sources.Any(source => ThemeLayoutZones.IsNamedIn(source, zone))).ToArray());
     }
 
     /// <inheritdoc />
@@ -121,6 +128,16 @@ internal sealed partial class ThemeZones : IThemeZones
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<string>> FindInLayoutAsync(ThemeProfileContent profile, CancellationToken cancellationToken = default)
+        => FindZones(await ReadLayoutsAsync(profile, cancellationToken));
+
+    private static string[] FindZones(IEnumerable<string> layouts)
+        => layouts
+            .SelectMany(Find)
+            .Where(zone => !zone.Equals(HeadZone, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+    private async Task<string[]> ReadLayoutsAsync(ThemeProfileContent profile, CancellationToken cancellationToken = default)
     {
         var site = await _siteItems.GetAsync(cancellationToken);
         var layout = profile.FindTemplate(ThemeDesignScope.Site, "Layout")?.Content ??
@@ -133,9 +150,6 @@ internal sealed partial class ThemeZones : IThemeZones
             .Where(item => item.Kind == ThemeProfileItemKinds.SiteTemplate && item.Name.StartsWith("Layout__", StringComparison.OrdinalIgnoreCase))
             .Select(item => item.Content)
             .Prepend(layout)
-            .SelectMany(Find)
-            .Where(zone => !zone.Equals(HeadZone, StringComparison.OrdinalIgnoreCase))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
 

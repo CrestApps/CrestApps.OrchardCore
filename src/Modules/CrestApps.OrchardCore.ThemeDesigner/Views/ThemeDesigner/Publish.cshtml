@@ -5,6 +5,8 @@
 
 @{
     var profile = Model.Profile;
+    var hasNothingToPublish = profile.IsPublished && Model.Changes.Count == 0;
+    var adminUrl = Url.Action("Index", "ThemeDesigner", new { area = ThemeDesignerFeatures.ThemeDesigner });
 }
 
 <zone Name="Title">
@@ -40,7 +42,11 @@
 }
 
 <p>
-    @if (profile.IsPublished)
+    @if (hasNothingToPublish)
+    {
+        @T["Everyone sees '{0}' as it is now, so there is nothing to publish.", profile.Name]
+    }
+    else if (profile.IsPublished)
     {
         @T["Everyone sees '{0}' as it was last published. Publishing it again shows them the changes below, all together.", profile.Name]
     }
@@ -86,23 +92,37 @@
     </div>
 }
 
-<div class="card mb-3" data-appearance-publish-changes>
-    <div class="card-header">@(Model.UnpublishedName is null ? T["What changes for visitors"] : T["What visitors see instead"])</div>
-    <div class="card-body">
-        @if (Model.PublishedItems.Count > 0)
-        {
-            <partial name="_Changes" model="Model.PublishedItems" />
-        }
-        else if (Model.Changes.Count > 0)
-        {
-            <span class="text-body-secondary">@T["Nothing new: '{0}' only has less.", profile.Name]</span>
-        }
-        else
-        {
-            <span class="text-body-secondary">@T["Nothing: the site looks the same with it."]</span>
-        }
+@if (!hasNothingToPublish)
+{
+    <div class="card mb-3" data-appearance-publish-changes>
+        <div class="card-header">@(Model.UnpublishedName is null ? T["What changes for visitors"] : T["What visitors see instead"])</div>
+        <div class="card-body">
+            @if (Model.PublishedItems.Count > 0)
+            {
+                <partial name="_Changes" model="Model.PublishedItems" />
+            }
+            else if (Model.Changes.Any(change => change.IsForVisitors))
+            {
+                <span class="text-body-secondary">@T["Nothing new: '{0}' only has less.", profile.Name]</span>
+            }
+            else
+            {
+                <span class="text-body-secondary">@T["Nothing: the site's pages look the same with it."]</span>
+            }
+        </div>
     </div>
-</div>
+}
+
+@if (Model.AdminItems.Count > 0)
+{
+    <div class="card mb-3" data-appearance-publish-admin>
+        <div class="card-header">@T["What changes in the admin"]</div>
+        <div class="card-body">
+            <partial name="_Changes" model="Model.AdminItems" />
+            <p class="hint mt-3 mb-0">@T["Everyone who uses the admin gets these. The pages that manage the profiles don't show them, so if the admin can't be used any more, open this address to correct the profile or to unpublish it:"] <code>@adminUrl</code></p>
+        </div>
+    </div>
+}
 
 <form asp-action="Publish" asp-route-profileId="@profile.ProfileId" method="post" class="no-multisubmit">
     <input type="hidden" name="token" value="@Model.Token" />
@@ -111,6 +131,6 @@
         {
             <button type="submit" class="btn btn-primary">@T["Publish"]</button>
         }
-        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-controller="ThemeProfileItems" asp-route-profileId="@profile.ProfileId">@T["Cancel"]</a>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-controller="ThemeProfileItems" asp-route-profileId="@profile.ProfileId">@(Model.CanPublish ? T["Cancel"] : T["Back"])</a>
     </div>
 </form>

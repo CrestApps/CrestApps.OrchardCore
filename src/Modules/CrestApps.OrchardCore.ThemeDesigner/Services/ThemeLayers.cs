@@ -199,10 +199,10 @@ internal sealed class ThemeLayers : IThemeLayers
     }
 
     /// <summary>
-    /// Counts the widgets the site has of its own that visitors see, with every profile.
+    /// Lists the zone of each widget the site has of its own that visitors see, with every profile whose layout shows the zone.
     /// </summary>
-    public async Task<int> CountSiteWidgetsAsync()
-        => (await _layerService.GetLayerWidgetsMetadataAsync(index => index.Published)).Count();
+    public async Task<IReadOnlyList<string>> ListSiteWidgetZonesAsync()
+        => (await _layerService.GetLayerWidgetsMetadataAsync(index => index.Published)).Select(widget => widget.Zone ?? string.Empty).ToArray();
 
     /// <inheritdoc />
     public async Task<ThemeDesignResult> DeleteAsync(string name, CancellationToken cancellationToken = default)

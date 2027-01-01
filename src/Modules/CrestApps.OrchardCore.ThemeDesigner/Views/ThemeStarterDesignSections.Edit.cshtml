@@ -15,14 +15,22 @@ else
         var entry = form.Sections[i];
         var id = $"Sections_{i}__";
         var name = $"Sections[{i}].";
+        var errors = form.GetErrors(entry);
+        var isFirstWrong = errors.Count > 0 && form.ValueErrors[0].Parameter is null && string.Equals(form.ValueErrors[0].SectionContentType, entry.ContentType, StringComparison.OrdinalIgnoreCase);
+        var isUsed = !string.IsNullOrEmpty(entry.ContentType);
+        var shows = isUsed ? form.SectionTypes.GetValueOrDefault(entry.ContentType, entry.ContentType) : T["not used"].Value;
 
-        <div class="ocat-wrapper" role="group" aria-labelledby="@(id)label">
-            <span class="ocat-label" id="@(id)label">@T["Section {0}", i + 1]</span>
-            <div class="ocat-end">
+        <details class="border rounded p-3 mb-3" open="@isUsed" data-starter-design-section>
+            <summary>@T["Section {0}: {1}", i + 1, shows]</summary>
+            <div class="mt-3">
+                @if (errors.Count > 0)
+                {
+                    <p class="text-danger" id="@(id)error" data-starter-design-error>@string.Join(" ", errors)</p>
+                }
                 <div class="row g-2">
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="@(id)ContentType">@T["Content type"]</label>
-                        <select class="form-select" id="@(id)ContentType" name="@(name)ContentType">
+                        <select class="form-select @(errors.Count > 0 ? "is-invalid" : null)" id="@(id)ContentType" aria-invalid="@(errors.Count > 0 ? "true" : null)" aria-describedby="@(errors.Count > 0 ? id + "error" : null)" autofocus="@isFirstWrong" name="@(name)ContentType">
                             <option value="">@T["None"]</option>
                             @foreach (var type in form.SectionTypes)
                             {
@@ -44,15 +52,15 @@ else
                         <input class="form-control" type="number" min="1" max="@ThemeStarterDesignSection.MaxCount" id="@(id)Count" name="@(name)Count" value="@entry.Count" />
                     </div>
                     <div class="col-12">
-                        <label class="form-label" for="@(id)Heading">@T["Heading"]</label>
+                        <label class="form-label" for="@(id)Heading">@T["Heading of the section"]</label>
                         <input class="form-control" id="@(id)Heading" name="@(name)Heading" value="@entry.Heading" maxlength="300" placeholder="@T["The title of their list"]" autocomplete="off" />
                     </div>
                     <div class="col-12">
-                        <label class="form-label" for="@(id)Text">@T["Text"]</label>
+                        <label class="form-label" for="@(id)Text">@T["Text under the heading of the section"]</label>
                         <input class="form-control" id="@(id)Text" name="@(name)Text" value="@entry.Text" maxlength="300" autocomplete="off" />
                     </div>
                 </div>
             </div>
-        </div>
+        </details>
     }
 }

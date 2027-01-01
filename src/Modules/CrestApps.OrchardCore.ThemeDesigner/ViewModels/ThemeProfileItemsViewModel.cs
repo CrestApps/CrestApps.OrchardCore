@@ -23,9 +23,19 @@ public class ThemeProfileItemsViewModel
     public IReadOnlyList<ThemeProfileItemSource> Sources { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the number of widgets the site has of its own, which show with every profile and aren't on the list.
+    /// Gets or sets the number of widgets the site has of its own, which every profile can show and aren't on the list.
     /// </summary>
     public int SiteWidgetCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the zones of those widgets that the layout of this profile doesn't show.
+    /// </summary>
+    public IReadOnlyList<string> SiteWidgetZonesNotShown { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the starter design of the profile has a setting that shows the widgets in the Footer zone.
+    /// </summary>
+    public bool LeavesOutFooterWidgets { get; set; }
 
     /// <summary>
     /// Gets or sets whether the site has Orchard Core's page of those widgets.
@@ -45,7 +55,7 @@ public class ThemeProfileItemsViewModel
     public IReadOnlyList<ThemeStarterDesign> StarterDesigns { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the name of the design the profile was made from.
+    /// Gets or sets the name of the design the profile was made from, or <see langword="null"/> when that isn't offered.
     /// </summary>
     public string AppliedDesignName { get; set; }
 }

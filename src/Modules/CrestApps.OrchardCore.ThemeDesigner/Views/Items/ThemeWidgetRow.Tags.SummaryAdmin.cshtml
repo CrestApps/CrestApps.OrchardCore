@@ -34,9 +34,9 @@ else
         <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: type deleted"]
     </span>
 }
-@if (!widget.HasZone)
+@if (!widget.IsZoneShown)
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Neither the site's layout nor its list of zones has a zone by this name, so the widget may not show. Edit it to choose another zone."]">
-        <i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@T["Zone not found"]
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The layout of this profile doesn't show the zone '{0}', so no page shows the widget. Edit it to choose another zone.", widget.Zone]">
+        <i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@T["Not shown: no such zone in the layout"]
     </span>
 }

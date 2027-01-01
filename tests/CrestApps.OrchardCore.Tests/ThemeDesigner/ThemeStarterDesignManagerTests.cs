@@ -43,7 +43,7 @@ public sealed class ThemeStarterDesignManagerTests
         await harness.SetLiveTemplateAsync("Content__LandingPage", "<h1>Old</h1>");
 
         // Act
-        var profile = await ApplyNewAsync(harness);
+        var profile = await ApplyNewAsync(harness, keepSiteTemplates: false);
 
         // Assert
         Assert.Equal(Find(profile, "MenuItem").Content, Find(profile, "MenuItem__MainMenu").Content);
@@ -52,6 +52,103 @@ public sealed class ThemeStarterDesignManagerTests
         Assert.Equal(Find(profile, "Content").Content, Find(profile, "Content__LandingPage").Content);
         Assert.Null(Find(profile, "Content_Summary__Product"));
         Assert.Null(Find(profile, "Widget__Paragraph"));
+    }
+
+    // The home page of a site is often drawn by a template of its own, with sections and a form the design knows nothing of.
+    [Fact]
+    public async Task Apply_WhereTheSiteHasATemplateOfItsOwn_AsksFirst_AndKeepsOrReplacesIt()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        await harness.SetLiveTemplateAsync("Content__LandingPage", "<h1>Sections and a form</h1>");
+        await harness.SetLiveTemplateAsync("Layout", ThemeDesignHarness.CompleteLayout);
+
+        // Act
+        var (asked, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe" }, TestContext.Current.CancellationToken);
+        var kept = await ApplyNewAsync(harness, keepSiteTemplates: true);
+
+        // Assert
+        Assert.Contains("Content__LandingPage", Assert.Single(asked.Errors), StringComparison.Ordinal);
+        Assert.Equal(["Content__LandingPage"], plan.SiteTemplates);
+        Assert.Equal(["Layout"], plan.ReplacedSiteTemplates);
+        Assert.Null(plan.KeepsSiteTemplates);
+        Assert.Null(Find(kept, "Content__LandingPage"));
+
+        // Act: a change of a value leaves it as it was, and someone can still change their mind.
+        var (_, again) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = kept.ProfileId, Settings = Values(("phone", "555 0100")) }, TestContext.Current.CancellationToken);
+        await harness.CommitAsync();
+        var (_, replaced) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = kept.ProfileId, KeepSiteTemplates = false }, TestContext.Current.CancellationToken);
+        await harness.CommitAsync();
+        var afterwards = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = kept.ProfileId }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(again.KeepsSiteTemplates);
+        Assert.Contains(replaced.Notes, note => note.Contains("Content__LandingPage", StringComparison.Ordinal));
+        Assert.False(afterwards.KeepsSiteTemplates);
+        Assert.NotNull(Find(await harness.Profiles.GetAsync(kept.ProfileId, TestContext.Current.CancellationToken), "Content__LandingPage"));
+    }
+
+    // The design's own template of a page stays when someone changed it, and is the one the page is drawn with.
+    [Fact]
+    public async Task Apply_KeepingAReplacedTemplateSomeoneChanged_DoesNotSayTheSitesOwnShows()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        await harness.SetLiveTemplateAsync("Content__LandingPage", "<h1>Sections</h1>");
+        var profile = await ApplyNewAsync(harness, keepSiteTemplates: false);
+        var changed = Find(profile, "Content__LandingPage");
+        changed.Content = "<h1>By hand</h1>";
+        Assert.Empty((await harness.SaveAsync(changed, profile.ProfileId)).Errors);
+        await harness.CommitAsync();
+
+        // Act
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, KeepSiteTemplates = true, ReplaceExisting = false }, TestContext.Current.CancellationToken);
+        await harness.CommitAsync();
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal("<h1>By hand</h1>", Find(await harness.Profiles.GetAsync(profile.ProfileId, TestContext.Current.CancellationToken), "Content__LandingPage").Content);
+        Assert.DoesNotContain(plan.Notes, note => note.Contains("show as they are in the layout", StringComparison.Ordinal));
+    }
+
+    // A color that is wrong is no reason to be asked twice.
+    [Fact]
+    public async Task Apply_WithAWrongValue_AsksAboutTheSitesTemplatesAtTheSameTime()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        await harness.SetLiveTemplateAsync("Content__LandingPage", "<h1>Sections</h1>");
+
+        // Act
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = Values(("phone", "call me")) }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(2, result.Errors.Count);
+        Assert.Contains(result.Errors, error => error.Contains("Content__LandingPage", StringComparison.Ordinal));
+    }
+
+    // A path that is typed wrong shows a broken picture. One that was removed from the library later keeps nobody from
+    // changing a color.
+    [Fact]
+    public async Task Apply_WithAPictureTheLibraryDoesNotHave_IsRefused_UnlessTheDesignHadIt()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        harness.Pictures = new Mock<IStarterDesignPictures>();
+        harness.Pictures.Setup(pictures => pictures.ExistsAsync("shop.jpg")).ReturnsAsync(true);
+        harness.SignInWith(ThemeDesignHarness.Everything);
+
+        // Act
+        var (refused, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = Values(("heroImage", "shpo.jpg")) }, TestContext.Current.CancellationToken);
+        var profile = await ApplyNewAsync(harness, Values(("heroImage", "shop.jpg")));
+        harness.Pictures.Setup(pictures => pictures.ExistsAsync("shop.jpg")).ReturnsAsync(false);
+        var later = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("heroImage", "shop.jpg"), ("phone", "555 0100")) }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("shpo.jpg", Assert.Single(refused.Errors), StringComparison.Ordinal);
+        Assert.Equal("heroImage", Assert.Single(plan.ValueErrors).Parameter);
+        Assert.Empty(later.Errors);
+        Assert.Contains(later.Notes, note => note.Contains("shop.jpg", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -246,8 +343,8 @@ public sealed class ThemeStarterDesignManagerTests
         var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = Values(("heroLink", "javascript:alert(1)")) }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
-        // Assert
-        Assert.Single(result.Errors);
+        // Assert: a person reads the label of the field.
+        Assert.StartsWith("Address of the main button takes", Assert.Single(result.Errors), StringComparison.Ordinal);
         Assert.Single(await harness.Profiles.ListAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
@@ -410,9 +507,12 @@ public sealed class ThemeStarterDesignManagerTests
         harness.SectionSource.Setup(service => service.CountWidgetsAsync("Footer", It.IsAny<CancellationToken>())).ReturnsAsync(2);
 
         // Act
-        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = harness.ProfileId }, TestContext.Current.CancellationToken);
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = harness.ProfileId, NamesParameters = true }, TestContext.Current.CancellationToken);
+        var forAPerson = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = harness.ProfileId }, TestContext.Current.CancellationToken);
 
         // Assert
+        Assert.DoesNotContain(forAPerson.Notes, note => note.Contains("footerWidgets", StringComparison.Ordinal));
+        Assert.Contains(forAPerson.Notes, note => note.Contains("Show the widgets in the Footer zone", StringComparison.Ordinal));
         Assert.Empty(plan.Errors);
         Assert.Contains(plan.Notes, note => note.Contains("Drink", StringComparison.Ordinal));
         Assert.Contains(plan.Notes, note => note.Contains("footerWidgets", StringComparison.Ordinal));
@@ -464,9 +564,9 @@ public sealed class ThemeStarterDesignManagerTests
     public void IsMoreSpecific_KnowsWhichTemplatesDrawTheSame(string other, string name, bool expected)
         => Assert.Equal(expected, ThemeStarterDesignManager.IsMoreSpecific(other, name));
 
-    private static async Task<ThemeProfile> ApplyNewAsync(ThemeDesignHarness harness, ThemeStarterDesignSettings settings = null)
+    private static async Task<ThemeProfile> ApplyNewAsync(ThemeDesignHarness harness, ThemeStarterDesignSettings settings = null, bool? keepSiteTemplates = null)
     {
-        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = settings ?? new() });
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = settings ?? new(), KeepSiteTemplates = keepSiteTemplates });
 
         Assert.Empty(result.Errors);
         await harness.CommitAsync();

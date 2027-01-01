@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.ThemeDesigner.Models;
+
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
@@ -40,4 +42,9 @@ public sealed class ThemeProfilePublishingContext
     /// Gets whether the change is made for the signed-in user, whose permissions count. It isn't when a recipe makes it.
     /// </summary>
     public bool ChecksPermissions { get; init; } = true;
+
+    /// <summary>
+    /// Gets the starter design the profile was made from, or <see langword="null"/>.
+    /// </summary>
+    public ThemeProfileStarterDesign StarterDesign { get; init; }
 }

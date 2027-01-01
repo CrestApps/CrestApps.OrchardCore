@@ -30,6 +30,7 @@ h1, h2, h3, h4 { font-weight: 700; line-height: 0.98; }
 /* A list is a program: one row for each item */
 .sd-cards { grid-template-columns: minmax(0, 1fr); gap: 0; border-block-start: 2px solid var(--sd-text); }
 .sd-cards > li { border-block-end: 1px solid var(--sd-line); }
+.sd-cards > li:only-child { max-width: none; }
 .sd-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem clamp(1rem, 3vw, 2.5rem); align-items: start; padding-block: clamp(1.25rem, 2.5vw, 2rem); }
 .sd-card.has-date { grid-template-columns: 4.5rem minmax(0, 1fr) auto; }
 .sd-card h2 { font-size: clamp(1.75rem, 3.5vw, 2.75rem); line-height: 1; }

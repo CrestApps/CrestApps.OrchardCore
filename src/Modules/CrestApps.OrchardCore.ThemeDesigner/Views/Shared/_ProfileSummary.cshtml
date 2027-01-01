@@ -24,6 +24,10 @@
                 <span class="badge text-bg-info ms-1">@T["You preview it while you browse"]</span>
             }
         </div>
+        @if (!string.IsNullOrEmpty(Model.DesignName))
+        {
+            <a class="btn btn-secondary btn-sm" asp-action="Apply" asp-controller="ThemeStarterDesigns" asp-route-profileId="@profile.ProfileId" asp-route-designName="@Model.DesignName" data-appearance-change-design>@T["Change design"]</a>
+        }
         <form asp-action="Preview" asp-controller="ThemeDesigner" method="post" class="d-inline no-multisubmit">
             <input type="hidden" name="profileId" value="@(profile.IsPreviewed ? null : profile.ProfileId)" />
             <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.Theming.Core.Schemes;
 using Microsoft.Extensions.Localization;
 
@@ -27,14 +28,17 @@ internal sealed partial class StarterDesignValues
 
     private readonly Dictionary<string, StarterDesignValue> _values = new(StringComparer.Ordinal);
     private readonly List<IReadOnlyDictionary<string, StarterDesignValue>> _sections = [];
-    private readonly List<string> _errors = [];
+    private readonly List<ThemeStarterDesignError> _errors = [];
     private readonly List<string> _notes = [];
+
+    private readonly bool _namesParameters;
 
     private readonly IStringLocalizer S;
 
-    private StarterDesignValues(IStringLocalizer stringLocalizer)
+    private StarterDesignValues(IStringLocalizer stringLocalizer, bool namesParameters)
     {
         S = stringLocalizer;
+        _namesParameters = namesParameters;
     }
 
     /// <summary>
@@ -43,9 +47,9 @@ internal sealed partial class StarterDesignValues
     public ThemeStarterDesignSettings Settings { get; } = new() { Sections = [] };
 
     /// <summary>
-    /// Gets what is wrong with the values.
+    /// Gets what is wrong with the values, and with which of them.
     /// </summary>
-    public IReadOnlyList<string> Errors => _errors;
+    public IReadOnlyList<ThemeStarterDesignError> Errors => _errors;
 
     /// <summary>
     /// Gets what was corrected.
@@ -60,14 +64,16 @@ internal sealed partial class StarterDesignValues
     /// <param name="sections">The sections of the home page.</param>
     /// <param name="types">What the content types a section can show are called, by name.</param>
     /// <param name="stringLocalizer">The localizer.</param>
+    /// <param name="namesParameters">Whether what is said of a value names its parameter, and not only its label.</param>
     public static StarterDesignValues Create(
         ThemeStarterDesign design,
         IReadOnlyDictionary<string, string> given,
         IReadOnlyList<ThemeStarterDesignSection> sections,
         IReadOnlyDictionary<string, string> types,
-        IStringLocalizer stringLocalizer)
+        IStringLocalizer stringLocalizer,
+        bool namesParameters = true)
     {
-        var values = new StarterDesignValues(stringLocalizer);
+        var values = new StarterDesignValues(stringLocalizer, namesParameters);
 
         values.AddParameters(design, given);
         values.AddSections(design, sections, types);
@@ -89,7 +95,7 @@ internal sealed partial class StarterDesignValues
 
         if (unknown.Length > 0)
         {
-            _errors.Add(S["The design '{0}' has no parameter named {1}. It has: {2}.", design.DisplayName, string.Join(", ", unknown), string.Join(", ", design.Parameters.Select(parameter => parameter.Name))]);
+            AddError(S["The design '{0}' has no parameter named {1}. It has: {2}.", design.DisplayName, string.Join(", ", unknown), string.Join(", ", design.Parameters.Select(parameter => parameter.Name))]);
         }
 
         // A color is corrected against the ones it is read on, so those come first.
@@ -128,7 +134,7 @@ internal sealed partial class StarterDesignValues
             case ThemeStarterDesignParameterType.MultilineText:
                 var isMultiline = parameter.Type == ThemeStarterDesignParameterType.MultilineText;
 
-                _values[name] = new(EncodeText(label, value, isMultiline ? MaxMultilineLength : MaxTextLength, isMultiline), null);
+                _values[name] = new(EncodeText(label, value, isMultiline ? MaxMultilineLength : MaxTextLength, isMultiline, name), null);
 
                 return value;
             case ThemeStarterDesignParameterType.Font:
@@ -136,7 +142,7 @@ internal sealed partial class StarterDesignValues
 
                 if (stack is null)
                 {
-                    _errors.Add(S["'{0}' is no font for {1}. Choose one of these: {2}.", value, label, string.Join(", ", StarterDesignFonts.Descriptions.Keys)]);
+                    AddError(S["'{0}' is no font for {1}. Choose one of these: {2}.", value, label, string.Join(", ", StarterDesignFonts.Descriptions.Keys)], name);
                 }
 
                 _values[name] = new(value, stack);
@@ -145,7 +151,7 @@ internal sealed partial class StarterDesignValues
             case ThemeStarterDesignParameterType.Boolean:
                 if (!bool.TryParse(value, out var isTrue))
                 {
-                    _errors.Add(S["{0} takes true or false, not '{1}'.", label, value]);
+                    AddError(S["{0} takes true or false, not '{1}'.", label, value], name);
                 }
 
                 _values[name] = new(isTrue ? "true" : string.Empty, null);
@@ -159,7 +165,7 @@ internal sealed partial class StarterDesignValues
             case ThemeStarterDesignParameterType.Image:
                 value = value.TrimStart('~').TrimStart('/');
 
-                return AddMatch(name, value, value.Length <= MaxAddressLength && ImagePattern().IsMatch(value) && !value.Contains("..", StringComparison.Ordinal), S["{0} takes the path of a picture in the media library, such as banners/shop.jpg. '{1}' is none.", label, value]);
+                return AddMatch(name, value, value.Length <= MaxAddressLength && ImagePattern().IsMatch(value) && !value.Contains("..", StringComparison.Ordinal), S["{0} takes the path of a picture in the media library, such as banners/shop.jpg, without quotes, square brackets, braces or any of # % ? : | *. '{1}' is none.", label, value]);
             case ThemeStarterDesignParameterType.Email:
                 return AddMatch(name, value, value.Length <= MaxTextLength && EmailPattern().IsMatch(value), S["{0} takes an e-mail address. '{1}' is none.", label, value]);
             case ThemeStarterDesignParameterType.Phone:
@@ -176,7 +182,7 @@ internal sealed partial class StarterDesignValues
     {
         if (!isValid)
         {
-            _errors.Add(error);
+            AddError(error, name);
         }
 
         // What is left has no quote, brace or angle bracket. An ampersand is one of the address, which Liquid encodes itself.
@@ -189,7 +195,7 @@ internal sealed partial class StarterDesignValues
     {
         if (!ColorPattern().IsMatch(value) || !ThemeColor.TryParse(value, out var color))
         {
-            _errors.Add(S["{0} takes a color such as #1f5fd6. '{1}' is none.", GetLabel(parameter), value]);
+            AddError(S["{0} takes a color such as #1f5fd6. '{1}' is none.", GetLabel(parameter), value], parameter.Name);
             color = ThemeColor.TryParse(parameter.Default, out var initial) ? initial : ThemeColor.Black;
         }
 
@@ -236,7 +242,7 @@ internal sealed partial class StarterDesignValues
     {
         if (sections.Count > design.MaxSections)
         {
-            _errors.Add(S["The home page of this design has room for {0} sections.", design.MaxSections]);
+            AddError(S["The home page of this design has room for {0} sections.", design.MaxSections]);
 
             return;
         }
@@ -248,16 +254,16 @@ internal sealed partial class StarterDesignValues
 
             if (name is null)
             {
-                _errors.Add(types.Count == 0
+                AddError(types.Count == 0
                     ? S["There is no content type '{0}' a section can show. The site has none yet.", type]
-                    : S["There is no content type '{0}' a section can show. These are: {1}.", type, string.Join(", ", types.Keys)]);
+                    : S["There is no content type '{0}' a section can show. These are: {1}.", type, string.Join(", ", types.Keys)], section: type);
 
                 continue;
             }
 
             if (section.Count is < 1 or > ThemeStarterDesignSection.MaxCount)
             {
-                _errors.Add(S["A section shows 1 to {0} items, not {1}.", ThemeStarterDesignSection.MaxCount, section.Count]);
+                AddError(S["The section of '{0}' shows 1 to {1} items, not {2}.", types[name], ThemeStarterDesignSection.MaxCount, section.Count], section: name);
             }
 
             var order = section.Show ?? ThemeStarterDesignSectionOrder.Newest;
@@ -274,20 +280,23 @@ internal sealed partial class StarterDesignValues
             {
                 ["section.number"] = new((_sections.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), null),
                 ["section.type"] = new(name, null),
-                ["section.typeName"] = new(EncodeText(name, types[name], MaxTextLength, isMultiline: false), null),
-                ["section.heading"] = new(EncodeText("heading", section.Heading?.Trim() ?? string.Empty, MaxTextLength, isMultiline: false), null),
-                ["section.text"] = new(EncodeText("text", section.Text?.Trim() ?? string.Empty, MaxTextLength, isMultiline: false), null),
+                ["section.typeName"] = new(EncodeText(name, types[name], MaxTextLength, isMultiline: false, section: name), null),
+                ["section.heading"] = new(EncodeText(S["The heading of the section of '{0}'", types[name]], section.Heading?.Trim() ?? string.Empty, MaxTextLength, isMultiline: false, section: name), null),
+                ["section.text"] = new(EncodeText(S["The text of the section of '{0}'", types[name]], section.Text?.Trim() ?? string.Empty, MaxTextLength, isMultiline: false, section: name), null),
                 ["section.show"] = new(order.ToString(), null),
                 ["section.count"] = new(section.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), null),
             });
         }
     }
 
-    private string EncodeText(string name, string value, int maxLength, bool isMultiline)
+    private void AddError(string message, string parameter = null, string section = null)
+        => _errors.Add(new ThemeStarterDesignError { Message = message, Parameter = parameter, SectionContentType = section });
+
+    private string EncodeText(string label, string value, int maxLength, bool isMultiline, string parameter = null, string section = null)
     {
         if (value.Length > maxLength)
         {
-            _errors.Add(S["{0} can have up to {1} characters, and has {2}.", name, maxLength, value.Length]);
+            AddError(S["{0} can have up to {1} characters, and has {2}.", label, maxLength, value.Length], parameter, section);
         }
 
         var encoded = new StringBuilder(value.Length + 16);
@@ -354,9 +363,14 @@ internal sealed partial class StarterDesignValues
     private static ThemeColor Round(ThemeColor color)
         => ThemeColor.Parse(color.ToHex());
 
-    // A person sees the label of a field, and the AI its name.
-    private static string GetLabel(ThemeStarterDesignParameter parameter)
-        => string.IsNullOrEmpty(parameter.Label) || parameter.Label == parameter.Name ? parameter.Name : $"{parameter.Label} ({parameter.Name})";
+    /// <summary>
+    /// Gets what a parameter is called in a message. A person sees the label of a field, and the AI its name.
+    /// </summary>
+    /// <param name="parameter">The parameter.</param>
+    public string GetLabel(ThemeStarterDesignParameter parameter)
+        => !_namesParameters && !string.IsNullOrEmpty(parameter.Label)
+            ? parameter.Label
+            : string.IsNullOrEmpty(parameter.Label) || parameter.Label == parameter.Name ? parameter.Name : $"{parameter.Label} ({parameter.Name})";
 
     private static bool Matches(ThemeStarterDesignParameter parameter, string name)
         => string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase);
@@ -367,7 +381,8 @@ internal sealed partial class StarterDesignValues
     [GeneratedRegex(@"^(?:~?/(?![/\\])|#|https?://[\p{L}\p{N}]|mailto:|tel:)[\p{L}\p{N}\-._~:/?#@!$&*+,;=%]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LinkPattern();
 
-    [GeneratedRegex(@"^[\p{L}\p{N}_-][\p{L}\p{N}_\-./ ]*\.(?:jpe?g|png|webp|avif|gif)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // Any name a file of the library can have, without what has a meaning in Liquid, HTML or an address.
+    [GeneratedRegex(@"^(?!/)[^\p{C}""'`\\{}<>\[\]|#?%:*]+\.(?:jpe?g|png|webp|avif|gif|svg)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ImagePattern();
 
     [GeneratedRegex(@"^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$", RegexOptions.CultureInvariant)]

@@ -3,6 +3,9 @@
 {% for name in card.Shapes %}{% shape_remove_item Model.Content name %}{% endfor %}
 {% capture rest %}{{ Model.Content | shape_render }}{% endcapture %}
 {% assign rest = rest | strip %}
+{% assign start = rest | slice: 0, 21 %}
+{% assign mixed = "" %}
+{% if rest contains '<ul class="sd-cards">' and start != '<ul class="sd-cards">' %}{% assign mixed = " sd-mixed" %}{% endif %}
 {% capture facts %}
 [[#hours]]<div><dt>{{ "Hours" | t }}</dt><dd>[[hours]]</dd></div>[[/hours]]
 [[#address]]<div><dt>{{ "Address" | t }}</dt><dd>[[address]]</dd></div>[[/address]]
@@ -72,7 +75,7 @@
     </div>
 </section>
 {% if rest != blank %}
-<section class="sd-section sd-home-content"><div class="container">{{ rest | raw }}</div></section>
+<section class="sd-section sd-home-content"><div class="container{{ mixed }}">{{ rest | raw }}</div></section>
 {% endif %}
 {{ sections | raw }}
 [[#closingHeading]]
@@ -107,7 +110,7 @@
 {% endcapture %}
 {% assign page = page | strip %}
 {% if rest contains "<form" and facts != blank %}
-<div class="sd-page sd-with-aside">
+<div class="sd-page sd-with-aside{{ mixed }}">
     <div>{{ page | raw }}</div>
     <aside class="sd-aside">
         <h2>{{ "Other ways to reach us" | t }}</h2>
@@ -115,6 +118,6 @@
     </aside>
 </div>
 {% elsif page != blank %}
-<div class="sd-page">{{ page | raw }}</div>
+<div class="sd-page{{ mixed }}">{{ page | raw }}</div>
 {% endif %}
 {% endif %}

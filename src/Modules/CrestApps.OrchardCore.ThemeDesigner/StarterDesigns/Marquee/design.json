@@ -6,11 +6,11 @@
   "previewImage": "~/CrestApps.OrchardCore.ThemeDesigner/images/starter-designs/marquee.webp",
   "order": 30,
   "parameters": [
-    { "name": "background", "label": "Page", "hint": "Behind the text of the page.", "group": "Colors", "type": "Color", "default": "#101014" },
-    { "name": "text", "label": "Text", "hint": "Is made darker or lighter when it can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#f5f2ea", "readOn": ["background"] },
-    { "name": "accent", "label": "Links and buttons", "hint": "Is made darker or lighter when a link can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#ffd23f", "readOn": ["background"] },
-    { "name": "band", "label": "Bands", "hint": "Behind the parts that stand out, such as the footer. The text on it is black or white, whichever reads better.", "group": "Colors", "type": "Color", "default": "#1c1c24" },
-    { "name": "headingFont", "label": "Headings", "group": "Fonts", "type": "Font", "default": "condensed" },
-    { "name": "bodyFont", "label": "Text", "group": "Fonts", "type": "Font", "default": "grotesque" }
+    { "name": "background", "label": "Page color", "hint": "Behind the text of the page.", "group": "Colors", "type": "Color", "default": "#101014" },
+    { "name": "text", "label": "Text color", "hint": "Is made darker or lighter when it can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#f5f2ea", "readOn": ["background"] },
+    { "name": "accent", "label": "Link and button color", "hint": "Is made darker or lighter when a link can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#ffd23f", "readOn": ["background"] },
+    { "name": "band", "label": "Band color", "hint": "Behind the parts that stand out, such as the footer. The text on it is black or white, whichever reads better.", "group": "Colors", "type": "Color", "default": "#1c1c24" },
+    { "name": "headingFont", "label": "Heading font", "group": "Fonts", "type": "Font", "default": "condensed" },
+    { "name": "bodyFont", "label": "Text font", "group": "Fonts", "type": "Font", "default": "grotesque" }
   ]
 }

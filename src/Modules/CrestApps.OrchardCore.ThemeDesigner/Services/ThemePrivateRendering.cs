@@ -23,12 +23,35 @@ internal sealed class ThemePrivateRendering
     public bool? Known { get; private set; }
 
     /// <summary>
+    /// Gets whether a cache may keep what is rendered and give what it has, for code that can't wait for the answer. The pages
+    /// that manage the profiles show nothing a profile adds to the admin, so they share no cached part with the other pages.
+    /// Is <see langword="false"/> while nothing has asked for it yet.
+    /// </summary>
+    public bool CanCache { get; private set; }
+
+    /// <summary>
     /// Gets whether what is rendered is for one designer only.
     /// </summary>
     public async ValueTask<bool> IsPrivateAsync()
     {
-        Known ??= await _trace.GetIdAsync() is not null || await _profileContext.GetActiveAsync() is { IsPreview: true };
+        if (Known is null)
+        {
+            var active = await _profileContext.GetActiveAsync();
+
+            Known = await _trace.GetIdAsync() is not null || active is { IsPreview: true };
+            CanCache = Known == false && active is not { LeavesAdminAlone: true };
+        }
 
         return Known.Value;
+    }
+
+    /// <summary>
+    /// Gets whether a cache may keep what is rendered and give what it has.
+    /// </summary>
+    public async ValueTask<bool> CanCacheAsync()
+    {
+        await IsPrivateAsync();
+
+        return CanCache;
     }
 }

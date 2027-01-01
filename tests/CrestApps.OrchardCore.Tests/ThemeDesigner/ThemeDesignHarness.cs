@@ -14,19 +14,23 @@ using CrestApps.OrchardCore.Tests.AgenticCommerce;
 using CrestApps.OrchardCore.Tests.DataConnectors;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.ThemeDesigner;
+using CrestApps.OrchardCore.ThemeDesigner.Drivers;
 using CrestApps.OrchardCore.ThemeDesigner.Indexes;
 using CrestApps.OrchardCore.ThemeDesigner.Migrations;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
-using CrestApps.OrchardCore.ThemeDesigner.Drivers;
+using ISession = YesSql.ISession;
+using LayersPermissions = OrchardCore.Layers.Permissions;
+using LiquidPermissions = OrchardCore.Liquid.Permissions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display;
 using OrchardCore.ContentManagement.Metadata;
@@ -35,30 +39,27 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.Contents;
+using OrchardCore.DisplayManagement.Manifest;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Cache;
-using OrchardCore.DisplayManagement.Manifest;
 using OrchardCore.Environment.Extensions;
-using OrchardCore.Modules.Manifest;
 using OrchardCore.Extensions;
 using OrchardCore.Json;
 using OrchardCore.Layers.Models;
 using OrchardCore.Layers.Services;
 using OrchardCore.Liquid;
 using OrchardCore.Localization;
+using OrchardCore.Modules.Manifest;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Rules;
 using OrchardCore.Rules.Services;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 using OrchardCore.Templates.Models;
+using TemplateOverridesManager = OrchardCore.Templates.Services.TemplateOverridesManager;
 using YesSql;
 using YesSql.Provider.Sqlite;
 using YesSql.Sql;
-using ISession = YesSql.ISession;
-using LayersPermissions = OrchardCore.Layers.Permissions;
-using LiquidPermissions = OrchardCore.Liquid.Permissions;
-using TemplateOverridesManager = OrchardCore.Templates.Services.TemplateOverridesManager;
 
 namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
 
@@ -102,7 +103,6 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"theme-designer-{Guid.NewGuid():N}.db");
     private readonly InMemoryDocumentManager<ThemePublishedProfileDocument> _published = new();
-    private readonly InMemoryDocumentManager<ThemeDesignUserStatesDocument> _states = new();
     private readonly Mock<INamedCatalogManager<SiteResource>> _resourceManager = new();
     private readonly Mock<IResourceManager> _orchardResources = new();
     private readonly SignedInHttpContextAccessor _httpContextAccessor = new();
@@ -215,7 +215,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
         harness._store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={harness._databasePath};Pooling=False"));
         harness._store.RegisterIndexes(
-            [new ThemeProfileIndexProvider(), new ThemeProfileVersionIndexProvider(), new ThemeProfileItemVersionIndexProvider()],
+            [new ThemeProfileIndexProvider(), new ThemeProfileVersionIndexProvider(), new ThemeProfileItemVersionIndexProvider(), new ThemeDesignUserStateIndexProvider()],
             ThemeDesignerStorage.CollectionName);
 
         await harness._store.InitializeAsync();
@@ -297,7 +297,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
                 .. ModuleTemplates.Select(name => new ThemeShapeInfo { ShapeType = name, BindingSource = $"Areas/SomeModule/Views/{name}.cshtml" }),
             ], ThemeTemplates.Count + ModuleTemplates.Count));
 
-        Store = new ThemeProfileStore(Session, _published, _states, clock);
+        Store = new ThemeProfileStore(Session, _published, clock);
 
         var handler = new ThemeTemplateAndResourceHandler(Store, siteItems, checks, siteResourceService, _orchardResources.Object, Localizer<ThemeTemplateAndResourceHandler>());
 
@@ -333,7 +333,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
         Profiles = new ThemeProfileManager(access, Store, clock, services.BuildServiceProvider(), Localizer<ThemeProfileManager>());
         Items = new ThemeProfileItemManager(access, Store, editor, siteItems, checks, explorer.Object, _orchardResources.Object, handlers, Localizer<ThemeProfileItemManager>());
-        Publisher = new ThemeProfilePublisher(access, Store, editor, handlers, TagCache.Object, Localizer<ThemeProfilePublisher>());
+        Publisher = new ThemeProfilePublisher(access, Store, editor, siteItems, handlers, TagCache.Object, Localizer<ThemeProfilePublisher>());
         Importer = new ThemeProfileImporter(Store, editor, Publisher, clock, Localizer<ThemeProfileImporter>());
 
         var extensions = new Mock<IExtensionManager>();
@@ -342,6 +342,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         StarterDesigns = new ThemeStarterDesignManager(
             [DesignProvider],
             HasContents ? [SectionSource.Object] : [],
+            Pictures is null ? [] : [Pictures.Object],
             Profiles,
             explorer.Object,
             extensions.Object,
@@ -350,12 +351,17 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
             Store,
             editor,
             Localizer<ThemeStarterDesignManager>());
-        Context = new ThemeProfileContext(_httpContextAccessor, Store, access, Monitor, TagCache.Object);
+        Context = new ThemeProfileContext(_httpContextAccessor, Store, access, Monitor, TagCache.Object, Options.Create(new AdminOptions()));
     }
 
     public ThemeStarterDesignManager StarterDesigns { get; private set; }
 
     public IThemeStarterDesignProvider DesignProvider { get; set; } = ShippedDesigns.CreateProvider();
+
+    /// <summary>
+    /// The site's media library, or none.
+    /// </summary>
+    public Mock<IStarterDesignPictures> Pictures { get; set; }
 
     /// <summary>
     /// The content the sections of a home page can show.

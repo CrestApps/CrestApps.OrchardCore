@@ -41,12 +41,14 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<ThemeProfileIndexProvider>()
             .AddIndexProvider<ThemeProfileVersionIndexProvider>()
             .AddIndexProvider<ThemeProfileItemVersionIndexProvider>()
+            .AddIndexProvider<ThemeDesignUserStateIndexProvider>()
             .AddDataMigration<ThemeProfileMigrations>();
         services.AddScoped<ThemeProfileStore>();
         services.AddScoped<ThemeDesignAccess>();
         services.AddScoped<ThemeSiteItems>();
         services.AddScoped<ThemeDesignChecks>();
         services.AddScoped<ThemeProfileEditor>();
+        services.AddScoped<ThemeProfileSelection>();
         services.AddSingleton<ThemePublishedProfileMonitor>();
         services.AddScoped<IThemeProfileContext, ThemeProfileContext>();
         services.AddScoped<IThemeProfileManager, ThemeProfileManager>();

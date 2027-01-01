@@ -13,13 +13,11 @@ namespace CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 /// </summary>
 internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 {
-    private const string FooterZone = "Footer";
-
-    private const string FooterWidgetsParameter = "footerWidgets";
-
     private readonly IEnumerable<IThemeStarterDesignProvider> _providers;
     // None while the site has no content.
     private readonly IStarterDesignSectionSource _sectionSource;
+    // None while the site has no media library.
+    private readonly IStarterDesignPictures _pictures;
     private readonly IThemeProfileManager _profileManager;
     private readonly IThemeShapeExplorer _shapeExplorer;
     private readonly IExtensionManager _extensionManager;
@@ -33,6 +31,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
     public ThemeStarterDesignManager(
         IEnumerable<IThemeStarterDesignProvider> providers,
         IEnumerable<IStarterDesignSectionSource> sectionSources,
+        IEnumerable<IStarterDesignPictures> pictures,
         IThemeProfileManager profileManager,
         IThemeShapeExplorer shapeExplorer,
         IExtensionManager extensionManager,
@@ -44,6 +43,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
     {
         _providers = providers;
         _sectionSource = sectionSources.FirstOrDefault();
+        _pictures = pictures.FirstOrDefault();
         _profileManager = profileManager;
         _shapeExplorer = shapeExplorer;
         _extensionManager = extensionManager;
@@ -74,6 +74,10 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
     /// <inheritdoc />
     public async Task<bool> CanApplyAsync(CancellationToken cancellationToken = default)
         => (await GetRefusalsAsync()).Count == 0;
+
+    /// <inheritdoc />
+    public async Task<bool> CanChoosePicturesAsync(CancellationToken cancellationToken = default)
+        => _pictures is not null && await _pictures.CanChooseAsync();
 
     /// <inheritdoc />
     public async Task<ThemeStarterDesign> FindAsync(string name, CancellationToken cancellationToken = default)
@@ -188,13 +192,18 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 
         var applied = plan.Profile?.StarterDesign;
         var notes = new List<string>();
-        var values = StarterDesignValues.Create(design, Merge(design, applied, request.Settings), await GetSectionsAsync(design, applied, request.Settings, notes), await ListSectionTypesAsync(), S);
+        var kept = await ChooseSiteTemplatesAsync(plan, applied, request.KeepSiteTemplates);
+
+        var values = StarterDesignValues.Create(design, Merge(design, applied, request.Settings), await GetSectionsAsync(design, applied, request.Settings, notes), await ListSectionTypesAsync(), S, request.NamesParameters);
 
         plan.Settings = values.Settings;
         notes.InsertRange(0, values.Notes);
 
         // All of it is checked at once, so one answer names everything that is wrong.
-        var errors = values.Errors.ToList();
+        var valueErrors = values.Errors.Concat(await CheckPicturesAsync(design, applied, request.Settings, values, notes)).ToArray();
+        var errors = valueErrors.Select(error => error.Message).ToList();
+
+        plan.ValueErrors = valueErrors;
 
         if (plan.Profile is null && await _profileManager.CheckNameAsync(request.NewProfileName) is { } nameError)
         {
@@ -204,17 +213,22 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         if (errors.Count > 0)
         {
             plan.Errors = errors;
+            AddSiteTemplatesQuestion(plan, applied);
 
             return work;
         }
 
-        work.Items.AddRange(await CreateItemsAsync(design, values));
+        work.Items.AddRange(await CreateItemsAsync(design, values, kept));
 
         Compare(work, applied, request.ReplaceExisting, notes);
+        AddSiteTemplateNotes(work, applied, kept, notes);
 
-        if (values.Settings.Values.GetValueOrDefault(FooterWidgetsParameter) == "false" && _sectionSource is not null && await _sectionSource.CountWidgetsAsync(FooterZone) is > 0 and var count)
+        if (StarterDesignFooter.LeavesOutWidgets(values.Settings) && _sectionSource is not null && await _sectionSource.CountWidgetsAsync(StarterDesignFooter.Zone) is > 0 and var count)
         {
-            notes.Add(S.Plural(count, "The site has 1 widget in its Footer zone. The design has a footer of its own and doesn't show it. Set {1} to true to show it too.", "The site has {0} widgets in its Footer zone. The design has a footer of its own and doesn't show them. Set {1} to true to show them too.", FooterWidgetsParameter));
+            notes.Add(S.Plural(count, "The site has 1 widget in its Footer zone. The design has a footer of its own and doesn't show it.", "The site has {0} widgets in its Footer zone. The design has a footer of its own and doesn't show them."));
+            notes.Add(request.NamesParameters
+                ? S["To show what is in the Footer zone too, set {0} to true.", StarterDesignFooter.WidgetsParameter]
+                : S["To show what is in the Footer zone too, open 'Change design' and turn on 'Show the widgets in the Footer zone'."]);
         }
 
         plan.Notes = notes;
@@ -357,7 +371,116 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         }
     }
 
-    private async Task<IReadOnlyList<ThemeProfileItem>> CreateItemsAsync(ThemeStarterDesign design, StarterDesignValues values)
+    // The site's own template for one content type may show more than the content: the sections of a home page, or a form. The
+    // design's general one wouldn't, so it takes its place only when someone says so. Returns the ones that are kept.
+    private async Task<string[]> ChooseSiteTemplatesAsync(ThemeStarterDesignPlan plan, ThemeProfileStarterDesign applied, bool? keep)
+    {
+        var design = plan.Design;
+        var profile = new ThemeProfileContent(plan.Profile?.Items);
+        var made = (applied?.Items?.Keys ?? Enumerable.Empty<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var own = (await _siteItems.GetAsync()).OfKind(ThemeProfileItemKinds.SiteTemplate).Select(item => item.Name).ToArray();
+
+        // One the profile has of its own is in the design's way, which is another question.
+        plan.ReplacedSiteTemplates = own.Where(design.Templates.ContainsKey).ToArray();
+        plan.SiteTemplates = own
+            .Where(name => !design.Templates.ContainsKey(name) && design.Templates.Keys.Any(general => IsMoreSpecific(name, general)))
+            .Where(name => IsMade(name) || profile.Find(ThemeProfileItemKinds.SiteTemplate, name) is null)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (plan.SiteTemplates.Count == 0)
+        {
+            return [];
+        }
+
+        var replaced = plan.SiteTemplates.Count(IsMade);
+
+        plan.KeepsSiteTemplates = keep ?? (applied is null ? null : replaced == 0 ? true : replaced == plan.SiteTemplates.Count ? false : null);
+
+        return keep is null
+            ? plan.SiteTemplates.Where(name => !IsMade(name)).ToArray()
+            : keep.Value ? [.. plan.SiteTemplates] : [];
+
+        bool IsMade(string name)
+            => made.Contains(ThemeProfileContent.GetKey(ThemeProfileItemKinds.SiteTemplate, name));
+    }
+
+    // Nothing is applied before someone says what happens to the site's own templates.
+    private bool AddSiteTemplatesQuestion(ThemeStarterDesignPlan plan, ThemeProfileStarterDesign applied)
+    {
+        if (applied is not null || plan.KeepsSiteTemplates is not null || plan.SiteTemplates.Count == 0)
+        {
+            return false;
+        }
+
+        plan.Errors = [.. plan.Errors, S["The site has templates of its own that the design would take the place of: {0}. What they show besides the content, such as the sections of a home page or a form, would then be gone from those pages. Say whether the design replaces them or they are kept.", string.Join(", ", plan.SiteTemplates)]];
+
+        return true;
+    }
+
+    private void AddSiteTemplateNotes(Work work, ThemeProfileStarterDesign applied, string[] kept, List<string> notes)
+    {
+        var plan = work.Plan;
+
+        if (AddSiteTemplatesQuestion(plan, applied))
+        {
+            return;
+        }
+
+        // The design's own one that someone changed stays in the profile, in front of the site's, until it may be replaced.
+        var shown = kept
+            .Where(name => plan.Profile?.Items.Find(item => item.Kind == ThemeProfileItemKinds.SiteTemplate && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } item || work.Removed.Contains(item.ItemId))
+            .ToArray();
+
+        if (shown.Length > 0)
+        {
+            notes.Add(S["These templates of the site are kept, and show as they are in the layout of the design: {0}.", string.Join(", ", shown)]);
+        }
+
+        var replaced = plan.ReplacedSiteTemplates
+            .Concat(plan.SiteTemplates.Except(kept))
+            .Where(name => applied?.Items?.ContainsKey(ThemeProfileContent.GetKey(ThemeProfileItemKinds.SiteTemplate, name)) != true)
+            .ToArray();
+
+        if (replaced.Length > 0)
+        {
+            notes.Add(S["The design takes the place of these templates of the site: {0}. The site keeps them, and shows them again without this profile.", string.Join(", ", replaced)]);
+        }
+    }
+
+    // A picture that isn't there shows as a broken one. One the design had already may be gone since, which someone who changes
+    // a color can't help.
+    private async Task<IReadOnlyList<ThemeStarterDesignError>> CheckPicturesAsync(ThemeStarterDesign design, ThemeProfileStarterDesign applied, ThemeStarterDesignSettings given, StarterDesignValues values, List<string> notes)
+    {
+        var errors = new List<ThemeStarterDesignError>();
+
+        foreach (var parameter in _pictures is null ? [] : design.Parameters.Where(parameter => parameter.Type == ThemeStarterDesignParameterType.Image))
+        {
+            if (values.Settings.Values.GetValueOrDefault(parameter.Name) is not { Length: > 0 } path ||
+                values.Errors.Any(error => error.Parameter == parameter.Name) ||
+                await _pictures.ExistsAsync(path))
+            {
+                continue;
+            }
+
+            var isNew = given?.Values?.Keys.Any(name => string.Equals(name, parameter.Name, StringComparison.OrdinalIgnoreCase)) == true &&
+                applied?.Settings?.Values?.GetValueOrDefault(parameter.Name) != path;
+            var message = S["{0}: there is no picture '{1}' in the media library.", values.GetLabel(parameter), path];
+
+            if (isNew)
+            {
+                errors.Add(new ThemeStarterDesignError { Message = message, Parameter = parameter.Name });
+            }
+            else
+            {
+                notes.Add(message);
+            }
+        }
+
+        return errors;
+    }
+
+    private async Task<IReadOnlyList<ThemeProfileItem>> CreateItemsAsync(ThemeStarterDesign design, StarterDesignValues values, IReadOnlyCollection<string> kept)
     {
         var items = new List<ThemeProfileItem>();
         var description = S["Made by the starter design '{0}'", design.DisplayName].Value;
@@ -369,7 +492,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 
             // A theme's template for one content type or menu wins over a general one, and would draw it without its styles.
             items.AddRange(specific
-                .Where(other => IsMoreSpecific(other, name) && !design.Templates.ContainsKey(other))
+                .Where(other => IsMoreSpecific(other, name) && !design.Templates.ContainsKey(other) && !kept.Contains(other, StringComparer.OrdinalIgnoreCase))
                 .Prepend(name)
                 .Select(name => new ThemeProfileItem
                 {

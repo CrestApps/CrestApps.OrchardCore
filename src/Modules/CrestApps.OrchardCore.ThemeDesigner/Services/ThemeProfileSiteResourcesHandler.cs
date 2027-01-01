@@ -38,6 +38,17 @@ internal sealed class ThemeProfileSiteResourcesHandler : ISiteResourcesHandler
 
         foreach (var item in profile.Content.Items.Where(item => ThemeProfileItemKinds.IsResource(item.Kind)))
         {
+            if (context.IsAdmin && profile.LeavesAdminAlone && item is { Hidden: false, Resource: { } added })
+            {
+                // The site's own one by this name stays. Without one, a template that asks for it by name still works.
+                if (!context.Entries.Exists(entry => string.Equals(entry.Resource.Name, item.Name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    DefineEmpty(added);
+                }
+
+                continue;
+            }
+
             context.Entries.RemoveAll(entry => string.Equals(entry.Resource.Name, item.Name, StringComparison.OrdinalIgnoreCase));
 
             if (item.Hidden || item.Resource is not { } resource)
