@@ -404,7 +404,10 @@ public sealed class B2BApprovalService
 
         approval.RequestedByUserId = null;
 
-        if (approve || (isForPayersAccount && !order.PayersAccount.IsOnlyACheckout))
+        // Staff can have sent it since, and it is then for who they sent it to.
+        var isSent = isForPayersAccount && (!order.PayersAccount.IsOnlyACheckout || order.Invoice?.SentUtc is not null);
+
+        if (approve || isSent)
         {
             // A payment they began before they asked still counts for their account.
             if (!approve && !await MayBePaidElsewhereAsync(order, cancellationToken: cancellationToken))

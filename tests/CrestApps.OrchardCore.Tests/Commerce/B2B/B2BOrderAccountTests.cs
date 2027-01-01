@@ -560,8 +560,10 @@ public sealed class B2BOrderAccountTests
         harness.OrderService.Verify(service => service.CancelAsync(order, It.IsAny<OrderCancelReason>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public async Task ACheckoutOfThePayersOwn_IsCanceled_WhenTheirAccountRejectsIt()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACheckoutOfThePayersOwn_IsCanceled_WhenTheirAccountRejectsIt_UnlessStaffSentItSince(bool isSent)
     {
         // Arrange: the store sent this order to nobody.
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
@@ -571,11 +573,16 @@ public sealed class B2BOrderAccountTests
         order.AccountId = null;
         await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
 
+        if (isSent)
+        {
+            order.Invoice.SentUtc = DateTime.UtcNow;
+        }
+
         // Act
         await harness.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
 
         // Assert
-        harness.OrderService.Verify(service => service.CancelAsync(order, OrderCancelReason.Rejected, It.IsAny<CancellationToken>()), Times.Once);
+        harness.OrderService.Verify(service => service.CancelAsync(order, OrderCancelReason.Rejected, It.IsAny<CancellationToken>()), isSent ? Times.Never : Times.Once);
     }
 
     [Theory]

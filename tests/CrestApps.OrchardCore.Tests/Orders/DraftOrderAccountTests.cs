@@ -84,6 +84,7 @@ public sealed class DraftOrderAccountTests
         Assert.Equal(customerId, saved.UserId);
         Assert.Equal(expected, saved.AccountId);
         Assert.Equal(expected == "account-1", saved.Approval is not null);
+        Assert.Equal(expected == "account-1" && customerId is null, saved.Approval?.HidesReasonFromBuyer == true);
         Assert.Equal(expected == "account-1" ? "PO-7" : null, saved.PurchaseOrderNumber);
     }
 

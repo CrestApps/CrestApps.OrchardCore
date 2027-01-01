@@ -34,9 +34,12 @@ public sealed class B2BOrderHandler : OrderEventHandlerBase
 
         var order = context.Order;
 
-        // An email nobody signs in with, such as the account's billing address, leaves the order where it is.
+        // An email nobody signs in with, such as the account's billing address, leaves the order where it is. Whoever it turns
+        // out to be isn't told what the account said about it.
         if (string.IsNullOrEmpty(order.UserId))
         {
+            order.Approval?.HidesReasonFromBuyer = true;
+
             return;
         }
 
