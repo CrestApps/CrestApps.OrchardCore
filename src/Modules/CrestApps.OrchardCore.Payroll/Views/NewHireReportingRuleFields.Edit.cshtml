@@ -1,0 +1,57 @@
+@model NewHireReportingRuleViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Jurisdiction">
+    <label asp-for="Jurisdiction" class="ocat-label">@T["Country or state"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Jurisdiction" class="form-control" />
+        <span asp-validation-for="Jurisdiction" class="text-danger"></span>
+        <span class="hint">@T["Its code, such as US-CA."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Days">
+    <label asp-for="Days" class="ocat-label">@T["Days to report a hire"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Days" class="form-control" type="number" min="0" max="366" />
+        <span asp-validation-for="Days" class="text-danger"></span>
+        <span class="hint">@T["Calendar days from the day of the hire."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="DaysAway">
+    <label asp-for="DaysAway" class="ocat-label">@T["Days away to be a new hire again"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DaysAway" class="form-control" type="number" min="0" max="366" />
+        <span asp-validation-for="DaysAway" class="text-danger"></span>
+        <span class="hint">@T["Someone who returns after fewer days isn't reported again. It is read from the country's rule."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="FirstDay">
+    <label asp-for="FirstDay" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FirstDay" class="form-control" type="date" />
+        <span asp-validation-for="FirstDay" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty when the rule always applied."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LastDay">
+    <label asp-for="LastDay" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LastDay" class="form-control" type="date" />
+        <span asp-validation-for="LastDay" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty while the rule applies."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Source">
+    <label asp-for="Source" class="ocat-label">@T["Official document"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Source" class="form-control" />
+        <span asp-validation-for="Source" class="text-danger"></span>
+        <span class="hint">@T["Its id in the source register."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SourcePage">
+    <label asp-for="SourcePage" class="ocat-label">@T["Page"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SourcePage" class="form-control" />
+        <span asp-validation-for="SourcePage" class="text-danger"></span>
+    </div>
+</div>

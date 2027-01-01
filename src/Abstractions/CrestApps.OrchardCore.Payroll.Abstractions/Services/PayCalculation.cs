@@ -84,6 +84,9 @@ public sealed class PayCalculationContext
     /// <summary>Gets or sets the most an hour of tips counts toward the minimum wage.</summary>
     public decimal? MaximumTipCredit { get; set; }
 
+    /// <summary>Gets or sets the pay that states count differently, of every day.</summary>
+    public IReadOnlyList<PayCodeStateRule> StateRules { get; set; } = [];
+
     /// <summary>Gets or sets what was paid and taken before, from final statements.</summary>
     public PayAccumulators Accumulators { get; set; } = new();
 

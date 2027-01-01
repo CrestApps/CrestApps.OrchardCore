@@ -39,6 +39,9 @@ public sealed record PayrollTaxFormData
     /// <summary>Gets the jurisdictions of the people's work sites, by pay profile.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> WorkJurisdictions { get; init; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
+    /// <summary>Gets the pay that states count differently.</summary>
+    public IReadOnlyList<PayCodeStateRule> StateRules { get; init; } = [];
+
     /// <summary>
     /// Gets the pay profile of the person the statements are of, for a recipient field; <see langword="null"/> for a
     /// filing field or a person whose profile is gone.
@@ -62,7 +65,7 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
     public IEnumerable<ExpressionFunction> GetFunctions()
     {
         yield return Number("WAGES", "WAGES(category)", "The wages of a tax category, such as 'IncomeTax', 'SocialInsurance' or 'Unemployment', from the pay code lines: pre-tax deductions taken off as each pay code's tax treatment says, a voided statement taken off.", 1, 1,
-            (args, data) => PayrollFilingSums.Wages(data.Statements, data.Codes, TaxFormFunctions.Text(args[0])));
+            (args, data) => PayrollFilingSums.Wages(data.Statements, data.Codes, TaxFormFunctions.Text(args[0]), data.StateRules));
         yield return Number("TAX", "TAX(taxCode, ...)", "The amount of the taxes with these codes; * matches any characters, such as 'CA-*-PIT'.", 1, 50,
             (args, data) => PayrollFilingSums.Tax(data.Statements, Texts(args)));
         yield return Number("TAXABLE", "TAXABLE(taxCode, ...)", "The wages the taxes with these codes were worked out on; * matches any characters.", 1, 50,

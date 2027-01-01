@@ -139,9 +139,10 @@ public static class PayCodeTaxMatrix
     /// </summary>
     /// <param name="category">The tax category.</param>
     /// <param name="lines">The lines of the pay.</param>
+    /// <param name="stateRules">The rules of the states in effect on the day, for a category with a jurisdiction.</param>
     /// <returns>The wages.</returns>
-    public static decimal WagesFor(string category, IEnumerable<PayCodeAmount> lines)
-        => Math.Max(0, NetWagesFor(category, lines));
+    public static decimal WagesFor(string category, IEnumerable<PayCodeAmount> lines, IReadOnlyCollection<PayCodeStateRule> stateRules = null)
+        => Math.Max(0, NetWagesFor(category, lines, stateRules));
 
     /// <summary>
     /// Gets the wages of a tax category as <see cref="WagesFor"/> does, but below zero when deductions taken before the
@@ -149,8 +150,9 @@ public static class PayCodeTaxMatrix
     /// </summary>
     /// <param name="category">The tax category.</param>
     /// <param name="lines">The lines of the pay.</param>
+    /// <param name="stateRules">The rules of the states in effect on the day, for a category with a jurisdiction.</param>
     /// <returns>The wages, possibly below zero.</returns>
-    public static decimal NetWagesFor(string category, IEnumerable<PayCodeAmount> lines)
+    public static decimal NetWagesFor(string category, IEnumerable<PayCodeAmount> lines, IReadOnlyCollection<PayCodeStateRule> stateRules = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(category);
         ArgumentNullException.ThrowIfNull(lines);
@@ -159,7 +161,7 @@ public static class PayCodeTaxMatrix
 
         foreach (var line in lines)
         {
-            var treatment = line.Code.TreatmentFor(category);
+            var treatment = line.Code.TreatmentFor(category, stateRules);
 
             if (line.Code.Class == PayCodeClass.Deduction)
             {

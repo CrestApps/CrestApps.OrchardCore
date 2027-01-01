@@ -188,6 +188,9 @@ public sealed class PayrollFilingContext
     /// <summary>Gets the pay codes, by id.</summary>
     public required IReadOnlyDictionary<string, PayCode> Codes { get; init; }
 
+    /// <summary>Gets the pay that states count differently, of every day.</summary>
+    public IReadOnlyList<PayCodeStateRule> StateRules { get; init; } = [];
+
     /// <summary>Gets the pay profiles of the people in the statements, by id.</summary>
     public required IReadOnlyDictionary<string, EmployeePayProfile> Profiles { get; init; }
 

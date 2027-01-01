@@ -15,6 +15,7 @@ public sealed class PayrollFilingContextLoader
     private readonly PayStatementStore _statements;
     private readonly IPayProfileManager _profiles;
     private readonly IPayCodeManager _codes;
+    private readonly IPayCodeStateRuleManager _stateRules;
     private readonly ITaxDepositManager _deposits;
     private readonly IEmployerManager _employers;
     private readonly ITeamManager _teams;
@@ -25,6 +26,7 @@ public sealed class PayrollFilingContextLoader
     /// <param name="statements">The pay statements.</param>
     /// <param name="profiles">The pay profiles.</param>
     /// <param name="codes">The pay codes.</param>
+    /// <param name="stateRules">The pay that states count differently.</param>
     /// <param name="deposits">The deposits.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="teamsFeature">Says that work sites are teams, when the Teams feature is on.</param>
@@ -33,6 +35,7 @@ public sealed class PayrollFilingContextLoader
         PayStatementStore statements,
         IPayProfileManager profiles,
         IPayCodeManager codes,
+        IPayCodeStateRuleManager stateRules,
         ITaxDepositManager deposits,
         IEmployerManager employers,
         IEnumerable<PayrollTeamsFeature> teamsFeature,
@@ -41,6 +44,7 @@ public sealed class PayrollFilingContextLoader
         _statements = statements;
         _profiles = profiles;
         _codes = codes;
+        _stateRules = stateRules;
         _deposits = deposits;
         _employers = employers;
         _teams = teamsFeature.Any() ? teams.LastOrDefault() : null;
@@ -85,6 +89,7 @@ public sealed class PayrollFilingContextLoader
             Statements = statements,
             LaterStatements = later,
             Codes = (await _codes.GetAllAsync(cancellationToken)).ToDictionary(code => code.ItemId, StringComparer.Ordinal),
+            StateRules = await _stateRules.ListAsync(cancellationToken),
             Profiles = profiles,
             WorkJurisdictions = workJurisdictions,
             Deposits = await _deposits.ListAsync(employerId, from, to, cancellationToken),

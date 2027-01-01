@@ -977,8 +977,14 @@
               "Field": "14b"
             },
             {
-              "Condition": "FILINGYEAR() < 2026 OR OVERTIMERECORDED()",
+              "Condition": "FILINGYEAR() < 2026 OR OVERTIMERECORDED() OR NOT OVERTIMERULE()",
               "Note": "{0}: some overtime was paid before its federal part was recorded, so box 12 code TT is worked out from the hours and rates of each pay period. Check it, and type the right amount if it differs.",
+              "PerRecipient": true,
+              "Field": "12TT"
+            },
+            {
+              "Condition": "FILINGYEAR() < 2026 OR OVERTIMERECORDED() OR OVERTIMERULE()",
+              "Note": "{0}: some overtime was paid before its federal part was recorded, and no federal income tax rule of the year says which overtime is qualified, so box 12 code TT leaves it out. Run the recipe 'United States Income Tax: federal rules' of that year and prepare the filing again, or type the right amount.",
               "PerRecipient": true,
               "Field": "12TT"
             }

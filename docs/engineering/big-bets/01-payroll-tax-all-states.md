@@ -838,6 +838,7 @@ Rules for every item:
 - **01-P9-7 Pay code treatments, tipped occupations and new hires** (size M; needs 01-P9-1)
   - Build: records for the three lists.
   - Checks: the wage tests of California, New Jersey, Ohio and Pennsylvania; Form 1099-NEC and W-2 occupation codes.
+  - Built: `PayCodeStateRule` (7 records, `payroll-state-pay-rules-us.recipe.json`), `TippedOccupation` (72, `payroll-tipped-occupations-us.recipe.json`) and `NewHireReportingRule` (the 12 states and the country's 60 days away, `payroll-new-hire-rules-us.recipe.json`), written by script from the lists they replace. Whether a state rule is also for what the employer puts in is a field of the rule; the code had it for box 12 code W only. A tipped occupation has no first or last day.
 - **01-P9-8 File layouts and places** (size L; needs 01-P9-1)
   - Build: W-2, wage and IRIS layouts per year as records, and the places of local taxes as a data file a recipe imports.
   - Checks: every recorded sample file is the same byte for byte.

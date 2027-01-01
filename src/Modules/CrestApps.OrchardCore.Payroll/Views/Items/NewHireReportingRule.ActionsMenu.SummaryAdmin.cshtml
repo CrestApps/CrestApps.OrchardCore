@@ -1,0 +1,3 @@
+@model ShapeViewModel<NewHireReportingRule>
+
+<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the new hire rule? The new hires page then has no date for the state. When a rule changes, give it a last day and add the new one instead."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

@@ -1,0 +1,77 @@
+@model PayCodeStateRuleViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Jurisdiction">
+    <label asp-for="Jurisdiction" class="ocat-label">@T["State"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Jurisdiction" class="form-control" />
+        <span asp-validation-for="Jurisdiction" class="text-danger"></span>
+        <span class="hint">@T["The state's code, such as US-PA."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Category">
+    <label asp-for="Category" class="ocat-label">@T["Tax"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Category" class="form-select" asp-items="Model.Categories"></select>
+        <span asp-validation-for="Category" class="text-danger"></span>
+        <span class="hint">@T["The tax the pay counts differently for."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="FormBoxes">
+    <label asp-for="FormBoxes" class="ocat-label">@T["Form boxes"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FormBoxes" class="form-control" />
+        <span asp-validation-for="FormBoxes" class="text-danger"></span>
+        <span class="hint">@T["The boxes the pay codes report to, with commas between them, such as W2:12D, W2:12E. They are under 'Tax form fields' on a pay code."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Treatment">
+    <label asp-for="Treatment" class="ocat-label">@T["How the state counts it"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Treatment" class="form-select">
+            <option value="Taxed">@T["Taxed"]</option>
+            <option value="Exempt">@T["Not taxed"]</option>
+        </select>
+        <span asp-validation-for="Treatment" class="text-danger"></span>
+        <span class="hint">@T["Taxed adds the pay to the wages of the tax; not taxed leaves it out."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="EmployerContributions" class="form-check-input" />
+            <label asp-for="EmployerContributions" class="form-check-label">@T["Also what the employer puts in"]</label>
+            <span class="hint dashed">@T["Such as an employer's payments to a health savings account. Leave it clear for retirement plans."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="FirstDay">
+    <label asp-for="FirstDay" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FirstDay" class="form-control" type="date" />
+        <span asp-validation-for="FirstDay" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty when the rule always applied."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LastDay">
+    <label asp-for="LastDay" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LastDay" class="form-control" type="date" />
+        <span asp-validation-for="LastDay" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty while the rule applies."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Source">
+    <label asp-for="Source" class="ocat-label">@T["Official document"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Source" class="form-control" />
+        <span asp-validation-for="Source" class="text-danger"></span>
+        <span class="hint">@T["Its id in the source register."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SourcePage">
+    <label asp-for="SourcePage" class="ocat-label">@T["Page"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SourcePage" class="form-control" />
+        <span asp-validation-for="SourcePage" class="text-danger"></span>
+    </div>
+</div>

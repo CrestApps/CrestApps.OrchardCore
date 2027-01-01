@@ -30,7 +30,7 @@ public sealed class UnitedStatesTaxFormFunctions : ITaxFormFunctionProvider
             MaxArguments = 0,
             ReturnType = _ => DataFieldType.Text,
             Invoke = (_, expression) => TaxFormFormulaContext.DataOf<PayrollTaxFormData>(expression) is { } data
-                ? string.Join(", ", (data.Profile?.TippedOccupationCodes ?? []).Where(UnitedStatesTippedOccupations.IsCode).Take(UnitedStatesTippedOccupations.MaximumCodes))
+                ? string.Join(", ", (data.Profile?.TippedOccupationCodes ?? []).Where(TippedOccupationCodes.IsCode).Take(TippedOccupationCodes.Maximum))
                 : null,
         };
         yield return new ExpressionFunction
@@ -57,6 +57,19 @@ public sealed class UnitedStatesTaxFormFunctions : ITaxFormFunctionProvider
             ReturnType = _ => DataFieldType.Boolean,
             Invoke = (_, expression) => TaxFormFormulaContext.DataOf<PayrollTaxFormData>(expression) is { } data
                 ? QualifiedOvertime.IsRecorded(data.Statements, data.Codes, data.Profile)
+                : null,
+        };
+        yield return new ExpressionFunction
+        {
+            Name = "OVERTIMERULE",
+            Category = Category,
+            Signature = "OVERTIMERULE()",
+            Description = "True when a federal income tax rule in effect at the end of the filing's period says which overtime is qualified, so QUALIFIEDOVERTIME() can work out what was not recorded.",
+            MinArguments = 0,
+            MaxArguments = 0,
+            ReturnType = _ => DataFieldType.Boolean,
+            Invoke = (_, expression) => TaxFormFormulaContext.DataOf<PayrollTaxFormData>(expression) is { } data
+                ? QualifiedOvertime.RuleOn(data.Rules, data.To) is not null
                 : null,
         };
         yield return new ExpressionFunction

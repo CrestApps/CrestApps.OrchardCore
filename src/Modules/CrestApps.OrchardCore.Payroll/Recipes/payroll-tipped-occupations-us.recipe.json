@@ -1,0 +1,462 @@
+{
+  "name": "PayrollUnitedStatesTippedOccupations",
+  "displayName": "United States payroll: the tipped occupations",
+  "description": "The Treasury's list of the occupations that receive tips, whose codes Forms W-2 and 1099-NEC report with a person's tips. They are added when United States Payroll Filings is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "united states",
+    "payroll",
+    "tips"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "PayrollTippedOccupations",
+      "Occupations": [
+        {
+          "ItemId": "4fd6kxerff5e8bvvfjmh22a3jt",
+          "Code": "101",
+          "Title": "Bartenders",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "483sm4bmdtccqan2rfwj6kxf3c",
+          "Code": "102",
+          "Title": "Wait staff",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4w5fdrnphmbg1fw3eqses1j75y",
+          "Code": "103",
+          "Title": "Food or beverage servers, non-restaurant",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4ft24hyaa8m0q3jzqx33qmfzsh",
+          "Code": "104",
+          "Title": "Dining room and cafeteria attendants and bartender helpers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4636dnbghnahycagv85wp4azrw",
+          "Code": "105",
+          "Title": "Chefs and cooks",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4z6242qwkvfjzp4ttvczta6jex",
+          "Code": "106",
+          "Title": "Food preparation workers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "42910w3td2w3xhqncgvwmzeprd",
+          "Code": "107",
+          "Title": "Fast food and counter workers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "406rt8x7mk1epz5hvw19j8m8gp",
+          "Code": "108",
+          "Title": "Dishwashers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4yhmsvwj4120j50wwbz7swjhrn",
+          "Code": "109",
+          "Title": "Host staff, restaurant, lounge, and coffee shop",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4290e3q0vsxd80xdjmncs5p2et",
+          "Code": "110",
+          "Title": "Bakers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4q7289e9zgdax8gf32pts1n1vy",
+          "Code": "201",
+          "Title": "Gambling dealers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4wqph3k9sc3nz6ckh6cydmfxmn",
+          "Code": "202",
+          "Title": "Gambling change persons and booth cashiers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4e6b7amvy1qxsq90hcggkgq515",
+          "Code": "203",
+          "Title": "Gambling cage workers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4wq33f6he7t5tn9x2zq99jeqsn",
+          "Code": "204",
+          "Title": "Gambling and sports book writers and runners",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4pqcms2wprdtry3nhk8865sz7k",
+          "Code": "205",
+          "Title": "Dancers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "42sescn6014m1kkfgcbgaw0h9c",
+          "Code": "206",
+          "Title": "Musicians and singers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4msd2s47d1bj5gghhaebkxb08v",
+          "Code": "207",
+          "Title": "Disc jockeys, except radio",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4zcs80tm2enh7dvjq6zqp3aber",
+          "Code": "208",
+          "Title": "Entertainers and performers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4zhdwgd2fy534nsnk40k2qy2sb",
+          "Code": "209",
+          "Title": "Digital content creators",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4sq0045hrxqecv5nhwr60zzsds",
+          "Code": "210",
+          "Title": "Ushers, lobby attendants, and ticket takers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "431gtkwk53scqxcrwd8cm1mbmv",
+          "Code": "211",
+          "Title": "Locker room, coatroom, and dressing room attendants",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4n8zbyj34n55kgvsfczs1ah3zh",
+          "Code": "301",
+          "Title": "Baggage porters and bellhops",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "45v6wf9ebh05xjm4y5rzx8xy6q",
+          "Code": "302",
+          "Title": "Concierges",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4mb2bv4edhxt7x6cfdsgdgjgn3",
+          "Code": "303",
+          "Title": "Hotel, motel, and resort desk clerks",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4m98cd156hc9q58yd7kf2ff86k",
+          "Code": "304",
+          "Title": "Maids and housekeeping cleaners",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "43qwwzbyfp5xtah44dvh6mfns3",
+          "Code": "401",
+          "Title": "Home maintenance and repair workers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "43mt4sfwbaf55b35abmqa9a58m",
+          "Code": "402",
+          "Title": "Home landscaping and groundskeeping workers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4z4wvr638b1mj131jjjaabdxsw",
+          "Code": "403",
+          "Title": "Home electricians",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4k7zbfsvw310t0e3t0bkdkrc4t",
+          "Code": "404",
+          "Title": "Home plumbers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "43rycj3qk9anhfg499kbp8d07h",
+          "Code": "405",
+          "Title": "Home heating and air conditioning mechanics and installers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4a7v19t06byxrrqafzk5jpfwm7",
+          "Code": "406",
+          "Title": "Home appliance installers and repairers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4p3ev3srrgcyndytk7nw0zzv9z",
+          "Code": "407",
+          "Title": "Home cleaning service workers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4edtjjh3ck0hj68ptknptca3g3",
+          "Code": "408",
+          "Title": "Locksmiths",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4f37rghrvfy05rf9e3pw0y13wp",
+          "Code": "409",
+          "Title": "Roadside assistance workers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4rxv5apya46s4hv5faa642pr10",
+          "Code": "501",
+          "Title": "Personal care and service workers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4fp5g1dpcqkpb1ng0979gkkxnp",
+          "Code": "502",
+          "Title": "Private event planners",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "44pr223qhvw34t4mbtpcjyfg2p",
+          "Code": "503",
+          "Title": "Private event and portrait photographers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4shqty15c1gkv07dha2pmrpap6",
+          "Code": "504",
+          "Title": "Private event videographers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4k2cwefngx58qny3bfbknkyy5b",
+          "Code": "505",
+          "Title": "Event officiants",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4kcevgm83hkzrbrzmbcsr9npw1",
+          "Code": "506",
+          "Title": "Pet and show animal caretakers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4x49hc8zpp1vmjzy3vw94s8a4k",
+          "Code": "507",
+          "Title": "Tutors",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4g92fayhy74k5mnmnwcpdvdmj7",
+          "Code": "508",
+          "Title": "Nannies and babysitters",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4zxp5e3xzdbc3wxp500xgvgg65",
+          "Code": "509",
+          "Title": "Visual artists",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "41qdvxkkmqpbh9vfwrdf73ndvv",
+          "Code": "510",
+          "Title": "Floral designers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4x19fdesmma1h986eqgnm6h763",
+          "Code": "601",
+          "Title": "Skincare specialists",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4qgt5t1w5jpb1w4mczx2x4m7ks",
+          "Code": "602",
+          "Title": "Massage therapists",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4t14rhkdh15wttjpsabqgc9n2n",
+          "Code": "603",
+          "Title": "Barbers, hairdressers, hairstylists, and cosmetologists",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4ar2d7n0415tp1sysmhz2g0frc",
+          "Code": "604",
+          "Title": "Shampooers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4dv909t1twgxtpsd20qqy3ehs0",
+          "Code": "605",
+          "Title": "Manicurists and pedicurists",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4a7engphgdd29skm8pcfn0q6vn",
+          "Code": "606",
+          "Title": "Eyebrow and eyelash technicians",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4m19kteeb7c5t4v2nz7pr0ectg",
+          "Code": "607",
+          "Title": "Makeup artists",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4bmtgx1pqja9b3dcdd3v4g8xda",
+          "Code": "608",
+          "Title": "Exercise trainers and group fitness instructors",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4twcv34f6x6jx55dwbqvvypjrz",
+          "Code": "609",
+          "Title": "Tattoo artists and piercers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4h6ycdg87r0yrsyg61nh426cbc",
+          "Code": "610",
+          "Title": "Tailors",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4w3777ss7vvmpyv279081s7r2z",
+          "Code": "611",
+          "Title": "Shoe and leather workers and repairers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "48zrga4b9jsfp7nz3texxs4ra9",
+          "Code": "701",
+          "Title": "Golf caddies",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4bs5g7jwd73wbck35fm037bcv6",
+          "Code": "702",
+          "Title": "Self-enrichment teachers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4y29y8866nzytbhqfd8xyft0ns",
+          "Code": "703",
+          "Title": "Recreational and tour pilots",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4rr5xqwae57et8ex93tcvb4jeb",
+          "Code": "704",
+          "Title": "Tour guides",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4dgv83ea9dbazckn2wqj0yxyjc",
+          "Code": "705",
+          "Title": "Travel guides",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4gz0fejv9td3w7sw042944jr9f",
+          "Code": "706",
+          "Title": "Sports and recreation instructors",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "42763mgfyybzg0ca69a7rymh8g",
+          "Code": "801",
+          "Title": "Parking and valet attendants",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4eqxchbkyz0kcxk2fb5vgx6p3x",
+          "Code": "802",
+          "Title": "Taxi and rideshare drivers and chauffeurs",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4h6p5k571jz3jyc6c3hx0yapbb",
+          "Code": "803",
+          "Title": "Shuttle drivers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "489wxq4ar2gtj65e8dscmzw5rq",
+          "Code": "804",
+          "Title": "Goods delivery people",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4dpjb87ehs42g8jjxdcr4dvfb3",
+          "Code": "805",
+          "Title": "Personal vehicle and equipment cleaners",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4dbjk2w55p3f2t2gdvwgkd22w6",
+          "Code": "806",
+          "Title": "Private and charter bus drivers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4wbnq1e7e2q0k49s9f0xy3r5mg",
+          "Code": "807",
+          "Title": "Water taxi operators and charter boat workers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4m461ephx36cd7v5d1t2xqb7zf",
+          "Code": "808",
+          "Title": "Rickshaw, pedicab, and carriage drivers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4ek2ebvky9k4zgdmjmpbtyxfps",
+          "Code": "809",
+          "Title": "Home movers",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4xj1hq18gv97f0cy85n98v3yyg",
+          "Code": "810",
+          "Title": "Gas pump attendant",
+          "Source": "tipped-occupations"
+        },
+        {
+          "ItemId": "4j5epxb33a3917pqk1ztkbbmcf",
+          "Code": "000",
+          "Title": "Not on the list: the tips don't qualify",
+          "Source": "tipped-occupations"
+        }
+      ]
+    }
+  ]
+}

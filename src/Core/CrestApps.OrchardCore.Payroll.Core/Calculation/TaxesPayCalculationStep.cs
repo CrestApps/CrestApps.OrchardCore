@@ -199,9 +199,11 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             .Where(pair => pair.Code is not null && pair.Year != 0)
             .ToList();
 
+        var stateRules = StateRulesOf(context);
+
         // A category alone, and with each jurisdiction one of the codes counts differently in (IncomeTax@US-PA).
         var categories = _categories.Categories.Select(category => category.Name)
-            .Concat(amounts.Select(pair => pair.Code).Concat(year.Select(pair => pair.Code)).SelectMany(code => code.TreatmentKeys()))
+            .Concat(amounts.Select(pair => pair.Code).Concat(year.Select(pair => pair.Code)).SelectMany(code => code.TreatmentKeys(stateRules)))
             .Distinct(StringComparer.Ordinal)
             .ToList();
         var request = new IncomeTaxRequest
@@ -273,19 +275,19 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         // Deductions taken before tax lower regular wages first; what regular wages can't absorb lowers supplemental ones.
         foreach (var category in categories)
         {
-            var net = PayCodeTaxMatrix.NetWagesFor(category, regular);
-            var yearNet = PayCodeTaxMatrix.NetWagesFor(category, yearRegular);
+            var net = PayCodeTaxMatrix.NetWagesFor(category, regular, stateRules);
+            var yearNet = PayCodeTaxMatrix.NetWagesFor(category, yearRegular, stateRules);
 
             request.Income[category] = Math.Max(0, net);
-            request.SupplementalIncome[category] = Math.Max(0, PayCodeTaxMatrix.WagesFor(category, supplemental) + Math.Min(0, net));
-            request.YearSupplementalIncome[category] = Math.Max(0, PayCodeTaxMatrix.WagesFor(category, yearSupplemental) + Math.Min(0, yearNet));
+            request.SupplementalIncome[category] = Math.Max(0, PayCodeTaxMatrix.WagesFor(category, supplemental, stateRules) + Math.Min(0, net));
+            request.YearSupplementalIncome[category] = Math.Max(0, PayCodeTaxMatrix.WagesFor(category, yearSupplemental, stateRules) + Math.Min(0, yearNet));
             request.YearIncome[category] = Math.Max(0, yearNet) + request.YearSupplementalIncome[category];
         }
 
         // The kinds of supplemental pay a state may tax at a rate of their own (a bonus, a commission).
         foreach (var kind in supplemental.Where(amount => !string.IsNullOrEmpty(amount.Code.Kind)).GroupBy(amount => amount.Code.Kind, StringComparer.OrdinalIgnoreCase))
         {
-            request.SupplementalIncomeByKind[kind.Key] = categories.ToDictionary(category => category, category => PayCodeTaxMatrix.WagesFor(category, kind), StringComparer.Ordinal);
+            request.SupplementalIncomeByKind[kind.Key] = categories.ToDictionary(category => category, category => PayCodeTaxMatrix.WagesFor(category, kind, stateRules), StringComparer.Ordinal);
         }
 
         // A bonus paid alone with a period of regular pay that is known took no extra withholding: it is for the regular one.
@@ -305,6 +307,9 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         return request;
     }
 
+    private static List<PayCodeStateRule> StateRulesOf(PayCalculationContext context)
+        => [.. (context.StateRules ?? []).Where(rule => rule.AppliesOn(context.PayDate))];
+
     /// <summary>
     /// Gets a period of a person's regular pay, by tax category: the regular earnings of their latest earlier statement
     /// that has any, else their salary over the periods of a year.
@@ -317,6 +322,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         ArgumentNullException.ThrowIfNull(context);
 
         var result = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        var stateRules = StateRulesOf(context);
         var latest = context.History
             .Where(statement => statement.VoidOf is null && string.IsNullOrEmpty(statement.VoidedBy) && statement.PayDate <= context.PayDate)
             .OrderByDescending(statement => statement.PayDate)
@@ -331,7 +337,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         {
             foreach (var category in categories)
             {
-                result[category] = Math.Max(0, PayCodeTaxMatrix.NetWagesFor(category, latest));
+                result[category] = Math.Max(0, PayCodeTaxMatrix.NetWagesFor(category, latest, stateRules));
             }
 
             return result;

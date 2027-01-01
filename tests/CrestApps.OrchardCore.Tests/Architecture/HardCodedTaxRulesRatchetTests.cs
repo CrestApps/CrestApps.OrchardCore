@@ -22,7 +22,6 @@ public sealed partial class HardCodedTaxRulesRatchetTests
 
     private static readonly Dictionary<string, int> _allowed = new(StringComparer.Ordinal)
     {
-        ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Models/PayCodeStateTreatment.cs"] = 1, // 01-P9-7.
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/SalariedHours.cs"] = 1, // A full-time week, when a contract says no hours: not a tax figure.
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/UnitedStates/WageFiles/StateWageSums.cs"] = 1, // 01-P9-8.
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayCodeSeeder.cs"] = 1, // The multipliers a new pay code starts with: not a tax figure, and a person edits them.

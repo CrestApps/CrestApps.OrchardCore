@@ -39,7 +39,7 @@ public sealed class W2TipsJourneyTests
 
         // Act: the filing asks for the occupation.
         await PayrollJourney.OpenAsync(page, $"Admin/payroll/filings/{filingId}", "w2-tips-missing-occupation");
-        await Assertions.Expect(page.Page.GetByText("tipped occupation", new() { Exact = false }).First).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.GetByText("has no tipped occupation", new() { Exact = false }).First).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.GetByText("Check 14b")).ToBeVisibleAsync();
 
         // The profile gets it.

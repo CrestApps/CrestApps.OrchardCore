@@ -14,6 +14,7 @@ namespace CrestApps.OrchardCore.Payroll.Core.Services;
 public sealed class NewHireService : INewHireService
 {
     private readonly IPayProfileManager _profiles;
+    private readonly INewHireReportingRuleManager _rules;
     private readonly IStaffDirectory _staff;
     private readonly IStaffHistoryService _history;
     private readonly ILocalClock _localClock;
@@ -25,6 +26,7 @@ public sealed class NewHireService : INewHireService
     /// Initializes a new instance of the <see cref="NewHireService"/> class.
     /// </summary>
     /// <param name="profiles">The pay profiles.</param>
+    /// <param name="rules">The days each state gives to report a hire.</param>
     /// <param name="staff">The staff directory.</param>
     /// <param name="history">The employment history.</param>
     /// <param name="localClock">The site's clock.</param>
@@ -32,9 +34,10 @@ public sealed class NewHireService : INewHireService
     /// <param name="teams">The teams, when that feature is on.</param>
     /// <param name="activities">Tells who marked a report.</param>
     /// <param name="clock">The clock.</param>
-    public NewHireService(IPayProfileManager profiles, IStaffDirectory staff, IStaffHistoryService history, ILocalClock localClock, IEnumerable<PayrollTeamsFeature> teamsFeature, IEnumerable<ITeamManager> teams, PayrollActivities activities, IClock clock)
+    public NewHireService(IPayProfileManager profiles, INewHireReportingRuleManager rules, IStaffDirectory staff, IStaffHistoryService history, ILocalClock localClock, IEnumerable<PayrollTeamsFeature> teamsFeature, IEnumerable<ITeamManager> teams, PayrollActivities activities, IClock clock)
     {
         _profiles = profiles;
+        _rules = rules;
         _staff = staff;
         _history = history;
         _localClock = localClock;
@@ -52,6 +55,7 @@ public sealed class NewHireService : INewHireService
             .Where(profile => profile.WorkerType == PayWorkerType.Employee && !string.IsNullOrEmpty(profile.StaffMemberId))
             .ToList();
         var staff = await _staff.GetAsync(profiles.Select(profile => profile.StaffMemberId), cancellationToken);
+        var rules = await _rules.ListAsync(cancellationToken);
         var hires = new List<NewHire>();
         var withoutHireDate = 0;
 
@@ -70,7 +74,7 @@ public sealed class NewHireService : INewHireService
                 days[changed] = DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(changed, DateTimeKind.Utc)))).DateTime);
             }
 
-            var found = UnitedStatesNewHires.FindHires(person, history, changed => days[changed]).Where(hire => hire.HiredOn >= from && hire.HiredOn <= to).ToList();
+            var found = UnitedStatesNewHires.FindHires(rules, person, history, changed => days[changed]).Where(hire => hire.HiredOn >= from && hire.HiredOn <= to).ToList();
 
             if (found.Count == 0 && person.HireDate is not null)
             {
@@ -101,7 +105,7 @@ public sealed class NewHireService : INewHireService
                     HiredOn = hire.HiredOn,
                     LeftOn = hire.LeftOn,
                     Jurisdiction = state,
-                    DueDate = UnitedStatesNewHires.DueDate(state, hire.HiredOn),
+                    DueDate = UnitedStatesNewHires.DueDate(rules, state, hire.HiredOn),
                     Report = (profile.NewHireReports ?? []).FirstOrDefault(report => report.HiredOn == hire.HiredOn && report.RemovedUtc is null),
                 });
             }

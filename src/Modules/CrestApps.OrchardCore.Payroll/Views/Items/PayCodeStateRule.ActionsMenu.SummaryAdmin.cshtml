@@ -1,0 +1,3 @@
+@model ShapeViewModel<PayCodeStateRule>
+
+<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the state pay rule? The pay then counts in the state as it does for the federal tax. When a rule ends, give it a last day instead."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

@@ -24,6 +24,9 @@ Figures decide people's pay. Every one comes from the agency's own document, and
 | Shipped rules (generated, never edited by hand) | `src/Modules/CrestApps.OrchardCore.Taxation/Recipes/income-tax-us-xx-<year>.recipe.json` |
 | Who a tax is paid to, deposit due dates and limits | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-tax-agencies-us.recipe.json` |
 | Garnishment limits | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-garnishment-limits-us.recipe.json` |
+| Pay a state counts differently | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-state-pay-rules-us.recipe.json` |
+| Days to report a new hire | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-new-hire-rules-us.recipe.json` |
+| Tipped occupations | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-tipped-occupations-us.recipe.json` |
 | Certificate fields of each state | `src/Modules/CrestApps.OrchardCore.Taxation/Recipes/payroll-tax-certificates-us.recipe.json` |
 | The state formula's steps and their names | `UnitedStatesStateFormulaKeys` |
 | Taxes a site is expected to have | `src/Modules/CrestApps.OrchardCore.Taxation/Recipes/payroll-tax-expected-us.recipe.json`, with a first day for a tax that starts later |

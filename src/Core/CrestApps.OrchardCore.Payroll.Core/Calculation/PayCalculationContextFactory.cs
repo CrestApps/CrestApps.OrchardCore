@@ -79,6 +79,7 @@ public sealed class PayCalculationContextFactory
     private readonly IServiceProvider _services;
 
     private IReadOnlyList<IncomeTaxRule> _federalRules;
+    private IReadOnlyList<PayCodeStateRule> _stateRules;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PayCalculationContextFactory"/> class.
@@ -174,6 +175,7 @@ public sealed class PayCalculationContextFactory
             Accumulators = Corrected(await _accumulators.GetAsync(profile.StaffMemberId, profile.EmployerId, request.PayDate, request.PeriodStart, request.PeriodEnd, cancellationToken), inputs, request.PayDate.Year),
             SupplementalMethod = request.SupplementalMethod,
             QualifiedOvertime = QualifiedOvertime.RuleOn(await FederalRulesAsync(cancellationToken), request.PayDate),
+            StateRules = _stateRules ??= await _services.GetRequiredService<IPayCodeStateRuleManager>().ListAsync(cancellationToken),
             MinimumNet = settings?.MinimumNetPay ?? 0,
             HomeJurisdictions = await HomeAsync(profile, request.PayDate, cancellationToken),
             WorkJurisdictions = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken),

@@ -12,6 +12,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
@@ -33,6 +34,8 @@ internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IPayCodeManager _codes;
+    private readonly IPayCodeStateRuleManager _stateRules;
+    private readonly ILocalClock _localClock;
     private readonly IncomeTaxCategoryOptions _categories;
     private readonly PayrollFormBoxOptions _formBoxes;
     private readonly ITaxFormManager _taxForms;
@@ -44,6 +47,8 @@ internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
         IPayCodeManager codes,
+        IPayCodeStateRuleManager stateRules,
+        ILocalClock localClock,
         IOptions<IncomeTaxCategoryOptions> categories,
         IOptions<PayrollFormBoxOptions> formBoxes,
         ITaxFormManager taxForms,
@@ -53,6 +58,8 @@ internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _codes = codes;
+        _stateRules = stateRules;
+        _localClock = localClock;
         _categories = categories.Value;
         _formBoxes = formBoxes.Value;
         _taxForms = taxForms;
@@ -203,9 +210,13 @@ internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
                     .Select(other => new SelectListItem($"{other.Code} · {other.Name}", other.ItemId, model.BaseCodeIds.Contains(other.ItemId)))];
             }).Location(l => l.Zone("Content", "6").Card(_calculationSource, "60"))
             .RenderWhen(() => CanManageAsync()),
-            Initialize<PayrollPayCodeViewModel>("PayrollPayCodeTaxes_Edit", model =>
+            Initialize<PayrollPayCodeViewModel>("PayrollPayCodeTaxes_Edit", async model =>
             {
                 Populate(code, typed, model);
+
+                var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+
+                model.ShippedStateTreatments = await _stateRules.FindForAsync(code, today);
                 model.ClassDefault = PayrollPayCodeSettingsExtensions.DefaultTreatment(code.Class).ToString();
                 model.Categories = [.. _categories.Categories.Select(category => new SelectListItem(_localizerFactory.Localize(category.DisplayName).Value, category.Name))];
             }).Location(l => l.Zone("Content", "6").Card(_taxesSource, "61"))
@@ -243,7 +254,6 @@ internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
             .Where(pair => pair.Key.Contains('@', StringComparison.Ordinal))
             .OrderBy(pair => pair.Key, StringComparer.Ordinal)
             .Select(pair => new PayCodeStateTreatmentViewModel { Category = pair.Key.Split('@')[0], Jurisdiction = pair.Key.Split('@')[1], Treatment = pair.Value.ToString() })];
-        model.ShippedStateTreatments = [.. PayCodeStateTreatment.For(code).Where(difference => !settings.TaxTreatment.ContainsKey(difference.Key))];
 
         for (var i = 0; i < BlankStateRows; i++)
         {

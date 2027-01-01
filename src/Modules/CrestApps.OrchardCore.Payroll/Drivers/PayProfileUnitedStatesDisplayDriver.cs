@@ -1,5 +1,6 @@
-using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
+using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -18,22 +19,26 @@ internal sealed class PayProfileUnitedStatesDisplayDriver : DisplayDriver<Employ
 {
     private static readonly LocalizationSource _unitedStatesSource = LocalizationSource.Create<PayProfileUnitedStatesDisplayDriver>("United States tax forms");
 
-    private readonly IStringLocalizerFactory _localizerFactory;
+    // The list is the Treasury's: 72 codes, of three digits.
+    private const int MaximumOccupations = 1000;
+
+    private readonly ITippedOccupationManager _occupations;
 
     internal readonly IStringLocalizer S;
 
-    public PayProfileUnitedStatesDisplayDriver(IStringLocalizerFactory localizerFactory, IStringLocalizer<PayProfileUnitedStatesDisplayDriver> stringLocalizer)
+    public PayProfileUnitedStatesDisplayDriver(ITippedOccupationManager occupations, IStringLocalizer<PayProfileUnitedStatesDisplayDriver> stringLocalizer)
     {
-        _localizerFactory = localizerFactory;
+        _occupations = occupations;
         S = stringLocalizer;
     }
 
     public override IDisplayResult Edit(EmployeePayProfile profile, BuildEditorContext context)
         => context.GroupId == PayrollConstants.MyPayEditorGroup
             ? null
-            : Initialize<PayProfileUnitedStatesViewModel>("PayProfileUnitedStates_Edit", model =>
+            : Initialize<PayProfileUnitedStatesViewModel>("PayProfileUnitedStates_Edit", async model =>
             {
                 var codes = profile.TippedOccupationCodes ?? [];
+                var occupations = (await _occupations.PageAsync(1, MaximumOccupations, new QueryContext())).Entries.OrderBy(occupation => occupation.Code, StringComparer.Ordinal).ToList();
 
                 model.TippedOccupation = codes.ElementAtOrDefault(0);
                 model.SecondTippedOccupation = codes.ElementAtOrDefault(1);
@@ -43,8 +48,8 @@ internal sealed class PayProfileUnitedStatesDisplayDriver : DisplayDriver<Employ
                 // A code the list no longer has is still offered, so saving the page doesn't lose it.
                 model.Occupations =
                 [
-                    .. UnitedStatesTippedOccupations.All.Select(occupation => new SelectListItem($"{occupation.Code} - {_localizerFactory.Localize(occupation.Title).Value}", occupation.Code)),
-                    .. codes.Where(code => !UnitedStatesTippedOccupations.All.Any(occupation => occupation.Code == code)).Select(code => new SelectListItem(code, code)),
+                    .. occupations.Select(occupation => new SelectListItem($"{occupation.Code} - {occupation.Title}", occupation.Code)),
+                    .. codes.Where(code => !occupations.Exists(occupation => occupation.Code == code)).Select(code => new SelectListItem(code, code)),
                 ];
             }).Location(l => l.Zone("Content", "4").Card(_unitedStatesSource, "45"));
 

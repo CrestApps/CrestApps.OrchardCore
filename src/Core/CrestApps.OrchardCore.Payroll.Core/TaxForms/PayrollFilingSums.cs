@@ -34,8 +34,9 @@ public static class PayrollFilingSums
     /// <param name="statements">The statements.</param>
     /// <param name="codes">The pay codes.</param>
     /// <param name="category">The tax category, such as IncomeTax.</param>
+    /// <param name="stateRules">The pay that states count differently, for a category with a jurisdiction.</param>
     /// <returns>The wages.</returns>
-    public static decimal Wages(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, string category)
+    public static decimal Wages(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, string category, IReadOnlyCollection<PayCodeStateRule> stateRules = null)
     {
         ArgumentNullException.ThrowIfNull(statements);
         ArgumentNullException.ThrowIfNull(codes);
@@ -47,7 +48,7 @@ public static class PayrollFilingSums
 
             return sign * PayCodeTaxMatrix.WagesFor(category, statement.Lines
                 .Where(line => line.Type != PayLineType.Tax && line.PayCodeId is not null && codes.ContainsKey(line.PayCodeId))
-                .Select(line => new PayCodeAmount(codes[line.PayCodeId], sign * line.Amount)));
+                .Select(line => new PayCodeAmount(codes[line.PayCodeId], sign * line.Amount)), [.. (stateRules ?? []).Where(rule => rule.AppliesOn(statement.PayDate))]);
         });
     }
 

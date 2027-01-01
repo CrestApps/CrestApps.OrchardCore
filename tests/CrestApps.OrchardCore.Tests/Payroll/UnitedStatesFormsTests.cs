@@ -135,6 +135,13 @@ public sealed class UnitedStatesFormsTests
         Assert.Equal(["12TT"], kim.ToCheck);
         Assert.Single(filing.Notes, note => note.StartsWith("Kim Ross", StringComparison.Ordinal) && note.Contains("code TT", StringComparison.Ordinal));
 
+        // With no federal rule of the year nothing is worked out, and the note says so instead.
+        var withoutRule = PayrollTaxFormRecipes.Prepare(w2, statements, _codes, 2026, profiles: Profiles(("lee", []), ("kim", [])));
+
+        Assert.Equal(0m, withoutRule.People[0].Boxes.GetValueOrDefault("12TT"));
+        Assert.Equal(["12TT"], withoutRule.People[0].ToCheck);
+        Assert.Contains("no federal income tax rule", Assert.Single(withoutRule.Notes, note => note.Contains("code TT", StringComparison.Ordinal)), StringComparison.Ordinal);
+
         // Codes TP and TT began in 2026.
         var before = PayrollTaxFormRecipes.Prepare(w2, [Statement("kim", "Kim Ross", new DateOnly(2025, 11, 21), Regular(), Overtime(null), Earn(100, "tips"))], _codes, 2025, profiles: Profiles(("kim", [])));
 
@@ -352,7 +359,7 @@ public sealed class UnitedStatesFormsTests
         Assert.Contains(w2.Fields, field => field.Number == "14a");
         Assert.Equal(["12T", "12TA", "12TP", "12TT", "12V"], w2.Fields.Select(field => field.Number).SkipWhile(number => number != "12T").Take(5));
         Assert.True(w2.Fields.Single(field => field.Number == "14b").IsText);
-        Assert.Equal(["14b", "12TT"], w2.Checks.Select(check => check.Field));
+        Assert.Equal(["14b", "12TT", "12TT"], w2.Checks.Select(check => check.Field));
         Assert.NotNull(w2.FilingInstructions);
     }
 

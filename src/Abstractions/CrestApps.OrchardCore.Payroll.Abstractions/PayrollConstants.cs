@@ -117,6 +117,21 @@ public static class PayrollConstants
     public const string GarnishmentLimitsRecipeStepName = "PayrollGarnishmentLimits";
 
     /// <summary>
+    /// The recipe step that imports the pay a state counts differently.
+    /// </summary>
+    public const string PayCodeStateRulesRecipeStepName = "PayrollPayCodeStateRules";
+
+    /// <summary>
+    /// The recipe step that imports the occupations whose tips qualify.
+    /// </summary>
+    public const string TippedOccupationsRecipeStepName = "PayrollTippedOccupations";
+
+    /// <summary>
+    /// The recipe step that imports the days to report a new hire.
+    /// </summary>
+    public const string NewHireReportingRulesRecipeStepName = "PayrollNewHireRules";
+
+    /// <summary>
     /// The recipe step that imports the legal holidays that move a tax deposit.
     /// </summary>
     public const string TaxHolidaysRecipeStepName = "PayrollTaxHolidays";

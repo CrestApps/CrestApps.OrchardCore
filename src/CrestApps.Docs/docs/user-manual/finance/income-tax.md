@@ -124,7 +124,7 @@ A pay run stops when a tax the company may owe wasn't calculated. If an outside 
 
 #### Pay that a state counts differently
 
-Some states tax what the federal government doesn't, such as a 401(k) deferral in Pennsylvania or a health savings account in California. The site knows this from the W-2 box chosen on the pay code. For anything else, such as health premiums of a cafeteria plan in New Jersey, open the pay code and add the state under **States that differ**.
+Some states tax what the federal government doesn't, such as a 401(k) deferral in Pennsylvania or a health savings account in California. The site knows this from the W-2 box chosen on the pay code and the rules under **Payroll** → **Management** → **State pay rules**. When a state changes its law, give the rule a **Last day** there, or add one. For anything else, such as health premiums of a cafeteria plan in New Jersey, open the pay code and add the state under **States that differ**.
 
 The federal returns and W-2s come with **United States Payroll Filings**: see [Liabilities and filings](./payroll-filings.md).
 

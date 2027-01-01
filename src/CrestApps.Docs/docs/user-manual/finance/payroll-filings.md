@@ -98,7 +98,7 @@ A typed amount is kept when you prepare the draft again, and an amendment starts
 
 From 2026, a W-2 reports the cash tips an employee told you about in box 12 with code **TP**, and the occupation they were received in as a code in box **14b**. Tips are the amounts of pay codes that pay for **Tips**, both charged and cash tips. They are still part of boxes 1, 5 and 7.
 
-Choose the occupation on the pay profile, under **United States tax forms**: **Tipped occupation**, and **Second tipped occupation** for someone who had tips in two. The list is the Treasury's. If any of the tips were in an occupation that is not on the list, one of the two codes must be **000**. A person with tips and no occupation is noted on the filing and marked *Check 14b*.
+Choose the occupation on the pay profile, under **United States tax forms**: **Tipped occupation**, and **Second tipped occupation** for someone who had tips in two. The list is the Treasury's, kept under **Payroll** → **Management** → **Tipped occupations**. If any of the tips were in an occupation that is not on the list, one of the two codes must be **000**. A person with tips and no occupation is noted on the filing and marked *Check 14b*.
 
 Contributions to a Trump account are box 12 code **TA**: tick *Forms W-2 and W-3: 12 Code TA* under **Tax form fields** on their pay code.
 
@@ -239,7 +239,7 @@ When someone adds or changes an income tax rule for pay that went out already, *
 
 Employers in the United States report each new employee to the state, and each one who comes back after 60 days or more.
 
-1. Open **Payroll** → **Liabilities and filings** → **New hires**. It lists the people hired in the last 90 days, the ones still to report first, with the day the state wants each report by. A late one says **Late**. For a state whose day isn't on the site, it says **Ask the state for the date**.
+1. Open **Payroll** → **Liabilities and filings** → **New hires**. It lists the people hired in the last 90 days, the ones still to report first, with the day the state wants each report by. A late one says **Late**. For a state whose day isn't on the site, it says **Ask the state for the date**. Once you know the days it gives, add them under **Payroll** → **Management** → **New hire rules**.
 2. Open a person to see what the state's form asks for: their name, address, Social Security number and hire date, and your company's name, address and employer identification number. Something that is missing says where to add it. The Social Security number shows its last digits, and **Show the full number**, to people who may view tax IDs; each view is recorded.
 3. Report the hire on the state's site. Then enter **Reported on** and the **Confirmation number**, and choose **Mark as reported**. Nothing is sent from this page. **Not reported yet** takes the mark back.
 

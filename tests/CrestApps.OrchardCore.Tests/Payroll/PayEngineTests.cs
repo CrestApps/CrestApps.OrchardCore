@@ -393,8 +393,9 @@ public sealed class PayEngineTests
                 await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxCertificateIndexSchema.CreateAsync(schemaBuilder);
+                await CrestApps.OrchardCore.Payroll.Core.Indexes.PayCodeStateRuleIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider()]);
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayCodeStateRuleIndexProvider()]);
 
     private sealed class FixedInputs : IPayInputService
     {

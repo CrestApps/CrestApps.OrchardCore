@@ -82,7 +82,7 @@ public sealed class NewHireTests
     [InlineData("US-TX", null)]
     [InlineData(null, null)]
     public void TheDayToReport_IsTheStates(string state, string due)
-        => Assert.Equal(due is null ? null : DateOnly.Parse(due, System.Globalization.CultureInfo.InvariantCulture), UnitedStatesNewHires.DueDate(state, new DateOnly(2026, 11, 16)));
+        => Assert.Equal(due is null ? null : DateOnly.Parse(due, System.Globalization.CultureInfo.InvariantCulture), UnitedStatesNewHires.DueDate(ShippedPayrollRules.NewHireRules(), state, new DateOnly(2026, 11, 16)));
 
     [Fact]
     public void EveryState_NamesAnOfficialDocumentOfTheRegister()
@@ -90,9 +90,11 @@ public sealed class NewHireTests
         using var register = JsonDocument.Parse(File.ReadAllText(Path.Combine(ShippedTaxRules.Root(), "tests", "fixtures", "tax", "sources.json")));
         var sources = register.RootElement.GetProperty("sources").EnumerateArray().Select(source => source.GetProperty("id").GetString()).ToHashSet(StringComparer.Ordinal);
 
-        Assert.NotEmpty(UnitedStatesNewHires.Rules);
-        Assert.All(UnitedStatesNewHires.Rules, rule => Assert.True(sources.Contains(rule.Source), rule.Jurisdiction + " " + rule.Source));
-        Assert.Equal(UnitedStatesNewHires.Rules.Count, UnitedStatesNewHires.Rules.Select(rule => rule.Jurisdiction).Distinct().Count());
+        var rules = ShippedPayrollRules.NewHireRules();
+
+        Assert.Equal(13, rules.Count);
+        Assert.All(rules, rule => Assert.True(sources.Contains(rule.Source), rule.Jurisdiction + " " + rule.Source));
+        Assert.Equal(rules.Count, rules.Select(rule => rule.Jurisdiction).Distinct().Count());
     }
 
     [Fact]
@@ -273,7 +275,7 @@ public sealed class NewHireTests
     }
 
     private static IReadOnlyList<(DateOnly HiredOn, DateOnly? LeftOn)> Find(DateOnly? hireDate, params StaffHistoryEntry[] history)
-        => UnitedStatesNewHires.FindHires(new StaffMember { HireDate = hireDate }, history, utc => DateOnly.FromDateTime(utc.AddHours(-5)));
+        => UnitedStatesNewHires.FindHires(ShippedPayrollRules.NewHireRules(), new StaffMember { HireDate = hireDate }, history, utc => DateOnly.FromDateTime(utc.AddHours(-5)));
 
     private static StaffHistoryEntry Entry(string field, string from, string to, DateTime changedUtc)
         => new() { Field = field, From = from, To = to, ChangedUtc = changedUtc };

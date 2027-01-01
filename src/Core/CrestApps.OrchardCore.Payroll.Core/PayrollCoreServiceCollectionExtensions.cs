@@ -39,6 +39,12 @@ public static class PayrollCoreServiceCollectionExtensions
         services.TryAddScoped<IPayrollScopeService, PayrollScopeService>();
         services.TryAddScoped<IPayrollCompanyService, PayrollCompanyService>();
         services.AddSensitiveValueProtector();
+        services.TryAddScoped<PayCodeStateRuleStore>();
+        services.TryAddScoped<IPayCodeStateRuleManager, PayCodeStateRuleManager>();
+        services.TryAddScoped<ICatalogManager<PayCodeStateRule>>(serviceProvider => serviceProvider.GetRequiredService<IPayCodeStateRuleManager>());
+        services.TryAddScoped<NewHireReportingRuleStore>();
+        services.TryAddScoped<INewHireReportingRuleManager, NewHireReportingRuleManager>();
+        services.TryAddScoped<ICatalogManager<NewHireReportingRule>>(serviceProvider => serviceProvider.GetRequiredService<INewHireReportingRuleManager>());
         services.TryAddScoped<PayProfileStore>();
         services.TryAddScoped<PayItemStore>();
         services.TryAddScoped<IPayProfileManager, PayProfileManager>();

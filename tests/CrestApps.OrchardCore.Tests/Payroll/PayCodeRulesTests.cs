@@ -285,8 +285,8 @@ public sealed class PayCodeRulesTests
         var deferral = Deferral(box);
 
         Assert.Equal(PayCodeTaxTreatment.Exempt, deferral.TreatmentFor(IncomeTaxCategories.IncomeTax));
-        Assert.Equal(expected, deferral.TreatmentFor($"{IncomeTaxCategories.IncomeTax}@{state}"));
-        Assert.Equal(expected == PayCodeTaxTreatment.Taxed, deferral.TreatmentKeys().Contains($"{IncomeTaxCategories.IncomeTax}@{state}"));
+        Assert.Equal(expected, deferral.TreatmentFor($"{IncomeTaxCategories.IncomeTax}@{state}", ShippedPayrollRules.StateRules()));
+        Assert.Equal(expected == PayCodeTaxTreatment.Taxed, deferral.TreatmentKeys(ShippedPayrollRules.StateRules()).Contains($"{IncomeTaxCategories.IncomeTax}@{state}"));
     }
 
     [Fact]
@@ -298,7 +298,7 @@ public sealed class PayCodeRulesTests
         settings.TaxTreatment["IncomeTax@US-PA"] = PayCodeTaxTreatment.Exempt;
         deferral.Put(settings);
 
-        Assert.Equal(PayCodeTaxTreatment.Exempt, deferral.TreatmentFor("IncomeTax@US-PA"));
+        Assert.Equal(PayCodeTaxTreatment.Exempt, deferral.TreatmentFor("IncomeTax@US-PA", ShippedPayrollRules.StateRules()));
     }
 
     [Fact]
@@ -307,10 +307,10 @@ public sealed class PayCodeRulesTests
         var register = CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Root();
         var sources = File.ReadAllText(Path.Combine(register, "tests", "fixtures", "tax", "sources.json"));
 
-        Assert.All(PayCodeStateTreatment.All, difference =>
+        Assert.All(ShippedPayrollRules.StateRules(), rule =>
         {
-            Assert.Contains($"\"id\": \"{difference.SourceId}\"", sources, StringComparison.Ordinal);
-            Assert.False(string.IsNullOrEmpty(difference.SourcePage));
+            Assert.Contains($"\"id\": \"{rule.Source}\"", sources, StringComparison.Ordinal);
+            Assert.False(string.IsNullOrEmpty(rule.SourcePage));
         });
     }
 
@@ -356,6 +356,8 @@ public sealed class PayCodeRulesTests
             new HttpContextAccessor(),
             Mock.Of<IAuthorizationService>(),
             Mock.Of<IPayCodeManager>(),
+            Mock.Of<IPayCodeStateRuleManager>(),
+            Mock.Of<global::OrchardCore.Modules.ILocalClock>(),
             Options.Create(categories),
             Options.Create(new PayrollFormBoxOptions()),
             Mock.Of<CrestApps.OrchardCore.Taxation.Services.ITaxFormManager>(),

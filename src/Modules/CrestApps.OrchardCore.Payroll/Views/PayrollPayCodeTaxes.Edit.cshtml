@@ -39,7 +39,7 @@
     <div class="ocat-end">
         @foreach (var difference in Model.ShippedStateTreatments)
         {
-            <div class="small" data-shipped-state-treatment="@difference.Key">
+            <div class="small" data-shipped-state-treatment="@difference.TreatmentKey()">
                 <i class="fa-solid fa-circle-info text-info me-1" aria-hidden="true"></i>@(difference.Treatment == PayCodeTaxTreatment.Taxed ? T["{0} taxes it ({1}).", difference.Jurisdiction, Model.CategoryName(difference.Category)] : T["{0} doesn't tax it ({1}).", difference.Jurisdiction, Model.CategoryName(difference.Category)])
             </div>
         }

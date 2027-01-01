@@ -175,6 +175,7 @@ The chapter shows these functions in Form 941:
 | `ACCOUNT(jurisdiction)` | The account number on the employer's registration in a jurisdiction | `ACCOUNT('CA-QC')` |
 | `QUALIFIEDOVERTIME()` | With United States Payroll Filings: the part of the person's overtime pay federal law requires above the regular rate, half the rate for each hour over 40 in a week | `QUALIFIEDOVERTIME()`: W-2 box 12, code TT |
 | `OVERTIMERECORDED()` | With United States Payroll Filings: true when none of it was worked out after the pay | A check of the W-2 |
+| `OVERTIMERULE()` | With United States Payroll Filings: true when a federal income tax rule of the year says which overtime is qualified. Without one, overtime that was not recorded is left out | A check of the W-2 |
 | `FUTAWAGES(quarter)` | With United States Payroll Filings: the federal unemployment wages of a quarter, each person's wages counted up to the wage base in the order they were paid | `ROUND(FUTAWAGES(1) * 0.006, 2)` |
 | `CREDITREDUCTION()` | With United States Payroll Filings: the credit reduction of Form 940's Schedule A, from the form's yearly values such as `CreditReduction.CA` | `CREDITREDUCTION()`: Form 940 line 11 |
 | `CREDITREDUCTIONRATES()` | With United States Payroll Filings: true when the form has a credit reduction value for the filing's own year | A check of Form 940 |

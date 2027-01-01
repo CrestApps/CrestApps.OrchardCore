@@ -1,53 +1,38 @@
 using System.Globalization;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Staff.Models;
 
 namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 
 /// <summary>
 /// What the United States ask of an employer who hires: who is a new hire, and how many days each state gives to report
-/// one. The days ship with the module, each from an official document of the state; a state that isn't in the data has no
-/// due date here.
+/// one. Both are <see cref="NewHireReportingRule"/> records, each from an official document; a state without one has no due
+/// date here.
 /// </summary>
 public static class UnitedStatesNewHires
 {
-    /// <summary>
-    /// The days a person must have been gone for to be a new hire again (Publication 15, "New hire reporting").
-    /// </summary>
-    public const int DaysAway = 60;
-
-    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
-    {
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-
-    private static readonly Lazy<IReadOnlyList<NewHireReportingRule>> _rules = new(Read);
-
-    /// <summary>
-    /// Gets the rules of the states.
-    /// </summary>
-    public static IReadOnlyList<NewHireReportingRule> Rules
-        => _rules.Value;
+    private const string Country = "US";
 
     /// <summary>
     /// Gets the last day to report a hire.
     /// </summary>
+    /// <param name="rules">The rules on record.</param>
     /// <param name="jurisdiction">The state, such as US-CA.</param>
     /// <param name="hiredOn">The day the person was hired.</param>
-    /// <returns>The day, or <see langword="null"/> when the state's rule isn't in the data.</returns>
-    public static DateOnly? DueDate(string jurisdiction, DateOnly hiredOn)
-        => Rules.FirstOrDefault(rule => string.Equals(rule.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)) is { } found ? hiredOn.AddDays(found.Days) : null;
+    /// <returns>The day, or <see langword="null"/> when the state has no rule on record for the day.</returns>
+    public static DateOnly? DueDate(IEnumerable<NewHireReportingRule> rules, string jurisdiction, DateOnly hiredOn)
+        => Find(rules, jurisdiction, hiredOn)?.Days is { } days ? hiredOn.AddDays(days) : null;
 
     /// <summary>
-    /// Finds the days a staff member became a new hire: the first hire, and each return after at least
-    /// <see cref="DaysAway"/> days.
+    /// Finds the days a staff member became a new hire: the first hire, and each return after at
+    /// least the days away the country's rule says. With no such rule, each return is one, so none is left out.
     /// </summary>
+    /// <param name="rules">The rules on record.</param>
     /// <param name="staffMember">The staff member.</param>
     /// <param name="history">Their employment history, in any order.</param>
     /// <param name="toLocalDay">Gets the day of a recorded change where the site is.</param>
     /// <returns>Each hire, with the last day of the employment before for a return.</returns>
-    public static IReadOnlyList<(DateOnly HiredOn, DateOnly? LeftOn)> FindHires(StaffMember staffMember, IEnumerable<StaffHistoryEntry> history, Func<DateTime, DateOnly> toLocalDay)
+    public static IReadOnlyList<(DateOnly HiredOn, DateOnly? LeftOn)> FindHires(IEnumerable<NewHireReportingRule> rules, StaffMember staffMember, IEnumerable<StaffHistoryEntry> history, Func<DateTime, DateOnly> toLocalDay)
     {
         ArgumentNullException.ThrowIfNull(staffMember);
         ArgumentNullException.ThrowIfNull(history);
@@ -106,16 +91,18 @@ public static class UnitedStatesNewHires
         }
 
         hires.AddRange(returns
-            .Where(item => item.HiredOn.DayNumber - item.LeftOn.DayNumber >= DaysAway)
+            .Where(item => item.HiredOn.DayNumber - item.LeftOn.DayNumber >= (Find(rules, Country, item.HiredOn)?.DaysAway ?? 0))
             .Select(item => (item.HiredOn, (DateOnly?)item.LeftOn)));
 
         return hires;
     }
 
-    private static List<NewHireReportingRule> Read()
+    private static NewHireReportingRule Find(IEnumerable<NewHireReportingRule> rules, string jurisdiction, DateOnly day)
     {
-        using var stream = typeof(UnitedStatesNewHires).Assembly.GetManifestResourceStream("CrestApps.OrchardCore.Payroll.Core.UnitedStates.new-hire-reporting.json");
+        ArgumentNullException.ThrowIfNull(rules);
 
-        return JsonSerializer.Deserialize<List<NewHireReportingRule>>(stream, _json);
+        return rules
+            .Where(rule => string.Equals(rule.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase) && rule.AppliesOn(day))
+            .MaxBy(rule => rule.FirstDay ?? DateOnly.MinValue);
     }
 }

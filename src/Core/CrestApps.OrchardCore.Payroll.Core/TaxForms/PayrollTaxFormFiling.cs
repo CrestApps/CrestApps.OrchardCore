@@ -309,6 +309,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             Statements = statements,
             LaterStatements = later,
             Codes = context.Codes,
+            StateRules = context.StateRules,
             Deposits = context.Deposits,
             Rules = rules ?? [],
             Employer = context.Employer,

@@ -430,7 +430,7 @@ public class PayrollPayCodeViewModel
     public IList<PayCodeStateTreatmentViewModel> StateTreatments { get; set; } = [];
 
     [BindNever]
-    public IReadOnlyList<PayCodeStateTreatment> ShippedStateTreatments { get; set; } = [];
+    public IReadOnlyList<PayCodeStateRule> ShippedStateTreatments { get; set; } = [];
 
     [BindNever]
     public string ClassDefault { get; set; }

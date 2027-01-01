@@ -1,0 +1,25 @@
+@model ShapeViewModel<PayCodeStateRule>
+@using System.Globalization
+@using CrestApps.OrchardCore.Taxation.Services
+@using Microsoft.Extensions.Localization
+@using Microsoft.Extensions.Options
+@using OrchardCore.Localization
+@inject IOptions<IncomeTaxCategoryOptions> CategoryOptions
+@inject IStringLocalizerFactory LocalizerFactory
+
+@{
+    var rule = Model.Value;
+    var category = CategoryOptions.Value.Categories.FirstOrDefault(entry => entry.Name == rule.Category);
+}
+
+<span class="badge ta-badge fw-normal">@(category is null ? rule.Category : LocalizerFactory.Localize(category.DisplayName).Value)</span>
+<span class="badge ta-badge fw-normal">@(rule.Treatment == PayCodeTaxTreatment.Taxed ? T["Taxed"] : T["Not taxed"])</span>
+<span class="badge ta-badge fw-normal">@string.Join(", ", rule.FormBoxes ?? [])</span>
+@if (rule.FirstDay is { } first)
+{
+    <span class="badge ta-badge fw-normal">@T["From {0}", first.ToString("d", CultureInfo.CurrentCulture)]</span>
+}
+@if (rule.LastDay is { } last)
+{
+    <span class="badge ta-badge fw-normal">@T["To {0}", last.ToString("d", CultureInfo.CurrentCulture)]</span>
+}

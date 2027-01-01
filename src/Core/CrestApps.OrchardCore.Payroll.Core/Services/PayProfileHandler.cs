@@ -108,12 +108,12 @@ public sealed class PayProfileHandler : CatalogEntryHandlerBase<EmployeePayProfi
 
         item.TippedOccupationCodes = [.. (item.TippedOccupationCodes ?? []).Where(code => !string.IsNullOrWhiteSpace(code)).Select(code => code.Trim()).Distinct(StringComparer.Ordinal)];
 
-        if (item.TippedOccupationCodes.Count > UnitedStatesTippedOccupations.MaximumCodes)
+        if (item.TippedOccupationCodes.Count > TippedOccupationCodes.Maximum)
         {
             context.Result.Fail(new ValidationResult(S["A person has at most two tipped occupations: choose any two of them, 000 being one when any tips were in an occupation that is not on the list."], [nameof(EmployeePayProfile.TippedOccupationCodes)]));
         }
 
-        if (item.TippedOccupationCodes.Any(code => !UnitedStatesTippedOccupations.IsCode(code)))
+        if (item.TippedOccupationCodes.Any(code => !TippedOccupationCodes.IsCode(code)))
         {
             context.Result.Fail(new ValidationResult(S["A tipped occupation code has three digits, such as 102."], [nameof(EmployeePayProfile.TippedOccupationCodes)]));
         }
