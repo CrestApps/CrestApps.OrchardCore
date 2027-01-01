@@ -66,9 +66,9 @@ public sealed class DraftOrderAccountTests
             Lines = [new OrderLine { LineId = "saved", ContentItemId = "blanket", Quantity = 1 }],
         };
         var carts = new Mock<ICartService>();
-        carts.Setup(service => service.PriceAsync(It.IsAny<Cart>(), It.IsAny<CancellationToken>())).ReturnsAsync(new CartPricing
+        carts.Setup(service => service.PriceAsync(It.IsAny<Cart>(), It.IsAny<CancellationToken>())).ReturnsAsync((Cart cart, CancellationToken _) => new CartPricing
         {
-            Cart = new Cart { ItemId = "cart-1", UserId = customerId },
+            Cart = cart,
             Currency = "USD",
             Lines = [new CartLinePricing { Line = new CartLine { LineId = "saved", ContentItemId = "blanket", Quantity = 1 }, Price = new PriceResult(20m, "USD", 1), UnitPrice = 20m }],
         });
@@ -76,6 +76,9 @@ public sealed class DraftOrderAccountTests
         var clock = new StubClock(new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc));
         var orders = new OrderService(Mock.Of<IOrderStore>(), [], new InMemoryNumberSequence(), new InMemoryTimelineService(), clock, NullLogger<OrderService>.Instance);
         var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
+        var signedUp = customerId is null ? null : Mock.Of<IUser>();
+        users.Setup(manager => manager.FindByEmailAsync(email)).ReturnsAsync(signedUp);
+        users.Setup(manager => manager.GetUserIdAsync(signedUp)).ReturnsAsync(customerId);
         users.Setup(manager => manager.FindByIdAsync("ana")).ReturnsAsync(isGone ? null : Mock.Of<IUser>());
         var accounts = new Mock<IB2BAccountStore>();
         var first = TestB2BAccounts.Create(id: "account-1", configure: part => part.BillingEmail = "ap@fabrikam.example", members: [new AccountMember { UserId = "ana", Role = AccountMemberRole.Member }, new AccountMember { UserId = "a-colleague", Email = "colleague@fabrikam.example", Role = AccountMemberRole.Member }]);
@@ -99,6 +102,7 @@ public sealed class DraftOrderAccountTests
 
         // Assert
         Assert.Empty(problems);
+        carts.Verify(service => service.PriceAsync(It.Is<Cart>(cart => cart.UserId == saved.UserId), It.IsAny<CancellationToken>()), Times.AtLeastOnce);
         Assert.Equal(email == "ana@old.example" && !isGone ? "ana" : customerId, saved.UserId);
         Assert.Equal(expected, saved.AccountId);
         Assert.Equal(expected == "account-1" && email != "colleague@fabrikam.example", saved.Approval is not null);

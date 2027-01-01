@@ -75,7 +75,6 @@ public sealed class DraftOrderService
     /// </summary>
     public async Task<CartPricing> PriceAsync(DraftOrderInput input, string cartId, string currency, Order existing, CancellationToken cancellationToken = default)
     {
-        var user = await FindUserAsync(input.CustomerEmail);
         var now = _clock.UtcNow;
         var kept = (existing?.Lines ?? []).Where(line => !string.IsNullOrEmpty(line.LineId)).ToDictionary(line => line.LineId, StringComparer.Ordinal);
 
@@ -86,7 +85,7 @@ public sealed class DraftOrderService
         {
             // An order's own id when it has no cart, such as a quote, so what it holds, such as a booking's dates, counts as its own.
             ItemId = cartId ?? existing?.ItemId ?? UniqueId.GenerateId(),
-            UserId = user is null ? null : await _userManager.GetUserIdAsync(user),
+            UserId = await GetUserIdAsync(input.CustomerEmail, existing),
             Lines = input.Lines
                 .Where(line => line.Quantity > 0 && !string.IsNullOrEmpty(line.ContentItemId))
                 .Select(line => new CartLine
@@ -260,17 +259,10 @@ public sealed class DraftOrderService
         var previousUserId = order.UserId;
         var isSameEmail = string.Equals(previousEmail, order.CustomerEmail, StringComparison.OrdinalIgnoreCase);
 
-        // Staff left the customer as it was, also one who signs in with another email by now. Without a user, or when theirs is
-        // gone, whoever signed up with the email since gets it.
-        if (isSameEmail && (userId is null || (previousUserId is not null && await _userManager.FindByIdAsync(previousUserId) is not null)))
-        {
-            return;
-        }
-
         order.UserId = userId;
 
         // Without a user, the email alone says who it is for.
-        if (userId is not null && string.Equals(previousUserId, userId, StringComparison.Ordinal))
+        if (string.Equals(previousUserId, userId, StringComparison.Ordinal) && (userId is not null || isSameEmail))
         {
             return;
         }
@@ -517,6 +509,20 @@ public sealed class DraftOrderService
             .Append(_encoder.Encode(pay)).Append("</a></p></div>");
 
         return (subject, text.ToString(), html.ToString());
+    }
+
+    // Who the draft is for. Staff who leave the customer's email as it was keep the customer, also one who signs in with another
+    // email by now. When their user is gone, whoever signed up with the email since gets it.
+    private async Task<string> GetUserIdAsync(string email, Order existing)
+    {
+        var keptId = string.Equals(existing?.CustomerEmail, email?.Trim(), StringComparison.OrdinalIgnoreCase) ? existing?.UserId : null;
+
+        if (keptId is not null && await _userManager.FindByIdAsync(keptId) is not null)
+        {
+            return keptId;
+        }
+
+        return await FindUserAsync(email) is { } user ? await _userManager.GetUserIdAsync(user) : keptId;
     }
 
     private async Task<IUser> FindUserAsync(string email)

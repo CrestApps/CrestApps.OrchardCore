@@ -71,7 +71,9 @@ public sealed class BusinessAccountController : Controller
         {
             model.Account = account;
             model.Buyer = buyer;
-            model.Orders = orders;
+
+            // Someone else's order that a buyer only began to pay isn't the account's. One it was asked to approve is listed.
+            model.Orders = [.. orders.Where(order => !order.IsHeldForPayer() || order.Approval is not null)];
             model.Owed = owed;
             model.Currency = currency;
             model.Approvals = approvals;
