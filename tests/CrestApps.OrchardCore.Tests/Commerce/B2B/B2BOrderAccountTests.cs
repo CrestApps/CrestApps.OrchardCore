@@ -856,6 +856,29 @@ public sealed class B2BOrderAccountTests
     }
 
     [Fact]
+    public async Task ANumberThePayerRemoves_IsntPutOnTheOrderTheyPay()
+    {
+        // Arrange: the order has a number of who it was for, which the step starts with.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "stranger", 60m, payerId: "buyer-a");
+        var order = harness.Order("order-a");
+
+        order.AccountId = null;
+        order.PurchaseOrderNumber = "Q-9";
+        await harness.ActivateAsync(session);
+
+        // Act
+        var given = B2BCheckoutStepService.GetPurchaseOrderNumber(session);
+        await harness.Step.SaveAsync(session, null, TestContext.Current.CancellationToken);
+        await harness.BeginPaymentAsync(session);
+
+        // Assert
+        Assert.Equal("Q-9", given);
+        Assert.Null(order.PurchaseOrderNumber);
+        Assert.Equal("Q-9", order.PayersAccount.PurchaseOrderNumber);
+    }
+
+    [Fact]
     public void ANumberAnotherAccountGave_IsntShownAsTheOrdersOwn()
     {
         // Arrange: another account began to pay the order before its buyer bought for this one.

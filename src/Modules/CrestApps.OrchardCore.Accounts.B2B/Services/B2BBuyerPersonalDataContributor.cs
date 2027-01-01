@@ -7,9 +7,9 @@ using CrestApps.OrchardCore.PersonalData;
 namespace CrestApps.OrchardCore.Accounts.B2B.Services;
 
 /// <summary>
-/// Exports and anonymizes what business buying keeps about a person who buys for an account: their spending limit and
-/// whether punchout carts sign in as them. Erasing removes their spending limit, turns off a punchout that signs in as them, and
-/// takes them off the approvals they asked for that wait for an admin. Their membership itself belongs to the account's members, which the Accounts module manages.
+/// Exports and anonymizes what business buying keeps about a person who buys for an account: their spending limit, whether
+/// punchout carts sign in as them, and the approvals they asked for. Erasing removes their spending limit, turns off a punchout that signs in as them, and
+/// takes them off those approvals. Their membership itself belongs to the account's members, which the Accounts module manages.
 /// </summary>
 public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
 {
@@ -18,8 +18,6 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
 
     /// <summary>The record kind of an approval they asked for.</summary>
     public const string ApprovalKind = "B2BApproval";
-
-    private const int BatchSize = 200;
 
     private readonly IB2BAccountStore _accounts;
     private readonly IOrderStore _orders;
@@ -42,6 +40,15 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
 
         foreach (var userId in context.Subject.UserIds)
         {
+            foreach (var order in await ListAskedAsync(userId, cancellationToken))
+            {
+                var approval = context.Add(ApprovalKind, order.ItemId, order.OrderNumber);
+
+                approval.Fields[nameof(OrderApproval.RequestedBy)] = order.Approval.RequestedBy;
+                approval.Fields[nameof(OrderApproval.RequestedUtc)] = order.Approval.RequestedUtc.ToString("O", CultureInfo.InvariantCulture);
+                approval.Fields[nameof(OrderApproval.Status)] = order.Approval.Status.ToString();
+            }
+
             if (await _accounts.FindByBuyerAsync(userId, cancellationToken) is not { } account)
             {
                 continue;
@@ -97,29 +104,21 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
     // account since.
     private async Task ForgetWhoAskedAsync(string userId, PersonalDataAnonymizeContext context, CancellationToken cancellationToken)
     {
-        // Only the orders an approval was asked for, or whose payment began, whenever that was: also those that were paid or
-        // canceled before an admin decided.
-        var query = new OrderQuery { BudgetCommittedOnOrAfter = DateTime.UnixEpoch };
-        var asked = new List<Order>();
-
-        for (var skip = 0; ; skip += BatchSize)
-        {
-            var (_, orders) = await _orders.PageAsync(query, skip, BatchSize, cancellationToken);
-
-            asked.AddRange(orders.Where(order => order.Approval is not null && string.Equals(order.Approval.RequestedByUserId, userId, StringComparison.Ordinal)));
-
-            if (orders.Count < BatchSize)
-            {
-                break;
-            }
-        }
-
-        foreach (var order in asked)
+        foreach (var order in await ListAskedAsync(userId, cancellationToken))
         {
             order.ForgetWhoAsked();
             await _orders.UpdateAsync(order, cancellationToken);
             context.Result.Count(ApprovalKind);
         }
+    }
+
+    // Only the orders an approval was asked for, or whose payment began, are read, whenever that was: also those that were paid
+    // or canceled before an admin decided.
+    private async Task<IReadOnlyList<Order>> ListAskedAsync(string userId, CancellationToken cancellationToken)
+    {
+        var (_, orders) = await _orders.PageAsync(new OrderQuery { BudgetCommittedOnOrAfter = DateTime.UnixEpoch }, 0, int.MaxValue, cancellationToken);
+
+        return [.. (orders ?? []).Where(order => order.Approval is not null && string.Equals(order.Approval.RequestedByUserId, userId, StringComparison.Ordinal))];
     }
 
     private static bool IsPunchoutUser(B2BAccount account, string userId)

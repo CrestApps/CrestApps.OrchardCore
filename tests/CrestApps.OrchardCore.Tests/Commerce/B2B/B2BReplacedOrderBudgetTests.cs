@@ -293,10 +293,11 @@ public sealed class B2BReplacedOrderBudgetTests
     }
 
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(40, 40)]
-    [InlineData(100, 100)]
-    public async Task ACanceledOrderPaidByAnInstallmentPlan_CountsForWhatThePlanCollected(int collected, int kept)
+    [InlineData(0, 0, 0)]
+    [InlineData(40, 0, 40)]
+    [InlineData(100, 0, 100)]
+    [InlineData(100, 30, 70)]
+    public async Task ACanceledOrderPaidByAnInstallmentPlan_CountsForWhatThePlanCollected(int collected, int refunded, int kept)
     {
         // Arrange: a plan replaced what the order owed on the account's terms.
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
@@ -313,7 +314,7 @@ public sealed class B2BReplacedOrderBudgetTests
         });
         harness.Cancel("plan", OrderCancelReason.CanceledByStore);
         harness.Transactions.Add(new Transaction { ReferenceId = "plan", TotalAmount = 100m, Status = TransactionStatus.Canceled });
-        harness.Transactions.Add(new Transaction { ReferenceId = "plan-1", ParentReferenceId = "plan", TotalAmount = 50m, AmountPaid = Math.Min(collected, 50) });
+        harness.Transactions.Add(new Transaction { ReferenceId = "plan-1", ParentReferenceId = "plan", TotalAmount = 50m, AmountPaid = Math.Min(collected, 50), AmountRefunded = refunded });
         harness.Transactions.Add(new Transaction { ReferenceId = "plan-1", ParentReferenceId = "plan", TotalAmount = 50m, AmountPaid = Math.Max(0, collected - 50) });
 
         // Act

@@ -139,7 +139,10 @@ public sealed class ModulePersonalDataContributorTests
         await contributor.AnonymizeAsync(new PersonalDataAnonymizeContext(subject, null, result), TestContext.Current.CancellationToken);
 
         // Assert
-        var record = Assert.Single(export.Records);
+        var approval = Assert.Single(export.Records, entry => entry.Kind == B2BBuyerPersonalDataContributor.ApprovalKind);
+        Assert.Equal(("order-1", "ann"), (approval.Id, approval.Fields[nameof(OrderApproval.RequestedBy)]));
+
+        var record = Assert.Single(export.Records, entry => entry.Kind == B2BBuyerPersonalDataContributor.BuyerKind);
         Assert.Equal("500", record.Fields[nameof(AccountBuyer.OrderLimit)]);
         Assert.Equal("True", record.Fields["PunchoutUser"]);
 

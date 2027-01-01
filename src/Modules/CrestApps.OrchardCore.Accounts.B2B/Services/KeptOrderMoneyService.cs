@@ -105,9 +105,10 @@ public sealed class KeptOrderMoneyService
         return kept - gone - (unpaid > 0m ? Math.Max(0m, unpaid - await GetPaidByPlansAsync(order, cancellationToken)) : 0m);
     }
 
-    // What came in through an installment plan that replaced what the order owed: its payments name the order they are for.
+    // What came in through an installment plan that replaced what the order owed, and wasn't given back: its payments name the
+    // order they are for.
     private async Task<decimal> GetPaidByPlansAsync(Order order, CancellationToken cancellationToken)
-        => (await _transactions.GetByParentReferenceAsync(CheckoutReferenceTypes.Order, order.ItemId, cancellationToken) ?? []).Sum(payment => payment.AmountPaid);
+        => (await _transactions.GetByParentReferenceAsync(CheckoutReferenceTypes.Order, order.ItemId, cancellationToken) ?? []).Sum(payment => Math.Max(0m, payment.AmountPaid - payment.AmountRefunded));
 
     // What refunds put back on what is owed later, rather than on a gift card or a card: what the checkout put there less what
     // is left of it.

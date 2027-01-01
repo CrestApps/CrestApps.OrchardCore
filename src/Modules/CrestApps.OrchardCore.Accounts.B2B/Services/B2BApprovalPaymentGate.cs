@@ -137,7 +137,8 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
         }
     }
 
-    // An order that is its payer's account's from now on gets the number the payer gave it in the step.
+    // An order that is its payer's account's from now on gets the number the payer gave it in the step, or none when they
+    // removed the one it had.
     private async Task<bool> AssignAsync(Order order, B2BAccount account, CheckoutSession session, CancellationToken cancellationToken)
     {
         var isChanged = await _accounts.AssignAsync(order, account, cancellationToken);
@@ -148,9 +149,14 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             isChanged = true;
         }
 
-        if (!order.IsHeldForPayer() ||
-            B2BCheckoutStepService.GetPurchaseOrderNumber(session) is not { Length: > 0 } number ||
-            string.Equals(order.PurchaseOrderNumber, number, StringComparison.Ordinal))
+        if (!order.IsHeldForPayer() || session.SavedSteps?[B2BCheckoutStepService.StepKey] is null)
+        {
+            return isChanged;
+        }
+
+        var number = B2BCheckoutStepService.GetPurchaseOrderNumber(session);
+
+        if (string.Equals(order.PurchaseOrderNumber, number, StringComparison.Ordinal))
         {
             return isChanged;
         }
