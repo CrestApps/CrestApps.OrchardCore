@@ -47,7 +47,7 @@
      data-translations="@JsonSerializer.Serialize(Orchard.GetJSLocalizations("media-field"))">
 </div>
 <noscript>
-    <input class="form-control" name="@Model.Name" value="@Model.Path" />
+    <input class="form-control" name="@Model.Name" value="@Model.Path" aria-labelledby="@(Model.Id)_label" />
 </noscript>
 
 <script asp-name="media-picker" at="Foot"></script>
