@@ -23,7 +23,9 @@ public sealed class DraftOrderAccountTests
     [Theory]
     [InlineData("ana", "account-1")]
     [InlineData("bob", null)]
-    [InlineData(null, null)]
+
+    // An email nobody signs in with, such as the account's billing address.
+    [InlineData(null, "account-1")]
     public async Task ADraftForSomeoneElse_IsntTheFirstBuyersAccounts(string customerId, string expected)
     {
         // Arrange
@@ -66,7 +68,7 @@ public sealed class DraftOrderAccountTests
         Assert.Equal(customerId, saved.UserId);
         Assert.Equal(expected, saved.AccountId);
         Assert.Equal(expected is not null, saved.Approval is not null);
-        Assert.Equal("PO-7", saved.PurchaseOrderNumber);
+        Assert.Equal(expected is not null ? "PO-7" : null, saved.PurchaseOrderNumber);
     }
 
     [Theory]

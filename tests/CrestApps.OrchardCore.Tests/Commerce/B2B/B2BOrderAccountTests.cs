@@ -556,6 +556,7 @@ public sealed class B2BOrderAccountTests
         Assert.NotEqual(OrderStatus.Canceled, order.Status);
         Assert.Null(order.AccountId);
         Assert.Null(order.Approval);
+        Assert.Null(order.Invoice);
     }
 
     [Fact]
@@ -573,9 +574,9 @@ public sealed class B2BOrderAccountTests
         // Act
         var refused = await harness.BeginPaymentAsync(session);
 
-        // Assert
+        // Assert: and a payment that was refused takes it from nobody.
         Assert.True(refused.IsRefused);
-        Assert.Null(order.Approval);
+        Assert.Equal(("account-2", OrderApprovalStatus.Approved), (order.AccountId, order.Approval.Status));
     }
 
     /// <summary>

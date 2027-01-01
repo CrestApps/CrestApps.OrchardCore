@@ -375,6 +375,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     public sealed class OrderPayersAccount
     {
         public OrderPayersAccount() { }
+        public bool AddedInvoice { get; set; }
         public string PurchaseOrderNumber { get; set; }
     }
     public sealed class OrderPaymentRisk

@@ -5,6 +5,8 @@ using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
@@ -121,7 +123,13 @@ public sealed class ModulePersonalDataContributorTests
         var accounts = new Mock<IB2BAccountStore>();
         accounts.Setup(store => store.FindByBuyerAsync(UserId, It.IsAny<CancellationToken>())).ReturnsAsync(account);
 
-        var contributor = new B2BBuyerPersonalDataContributor(accounts.Object);
+        // A colleague's order they asked to have approved, and one someone else asked for.
+        var asked = new Order { ItemId = "order-1", UserId = "user-2", Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedBy = "ann", RequestedByUserId = UserId } };
+        var other = new Order { ItemId = "order-2", UserId = "user-2", Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedBy = "bo", RequestedByUserId = "user-2" } };
+        var orders = new Mock<IOrderStore>();
+        orders.Setup(store => store.PageAsync(It.Is<OrderQuery>(query => query.AccountId == account.AccountId), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync((2, (IReadOnlyList<Order>)[asked, other]));
+
+        var contributor = new B2BBuyerPersonalDataContributor(accounts.Object, orders.Object);
         var subject = new PersonalDataSubject(userId: UserId);
 
         // Act
@@ -141,5 +149,8 @@ public sealed class ModulePersonalDataContributorTests
         Assert.Null(account.Part.Punchout.UserId);
         Assert.Null(account.Part.Punchout.KeyHash);
         accounts.Verify(store => store.SaveAsync(account), Times.Once);
+        Assert.Equal((null, null), (asked.Approval.RequestedBy, asked.Approval.RequestedByUserId));
+        Assert.Equal(("bo", "user-2"), (other.Approval.RequestedBy, other.Approval.RequestedByUserId));
+        orders.Verify(store => store.UpdateAsync(asked, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

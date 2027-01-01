@@ -30,7 +30,8 @@ public sealed class OrderApproval
     public string RequestedBy { get; set; }
 
     /// <summary>
-    /// Gets or sets the user id of who asked, when they buy for the account: told the decision of an order that isn't theirs.
+    /// Gets or sets the user id of who asked, when they buy for the account, until it is decided: they are told the decision of
+    /// an order that isn't theirs.
     /// </summary>
     public string RequestedByUserId { get; set; }
 

@@ -1,13 +1,15 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Accounts.B2B.Controllers;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.PersonalData;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.Services;
 
 /// <summary>
 /// Exports and anonymizes what business buying keeps about a person who buys for an account: their spending limit and
-/// whether punchout carts sign in as them. Erasing removes their spending limit and turns off a punchout that signs in as
-/// them. Their membership itself belongs to the account's members, which the Accounts module manages.
+/// whether punchout carts sign in as them. Erasing removes their spending limit, turns off a punchout that signs in as them, and
+/// takes them off the approvals they asked for that wait for an admin. Their membership itself belongs to the account's members, which the Accounts module manages.
 /// </summary>
 public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
 {
@@ -15,14 +17,17 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
     public const string BuyerKind = "B2BBuyer";
 
     private readonly IB2BAccountStore _accounts;
+    private readonly IOrderStore _orders;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="B2BBuyerPersonalDataContributor"/> class.
     /// </summary>
     /// <param name="accounts">The business account store.</param>
-    public B2BBuyerPersonalDataContributor(IB2BAccountStore accounts)
+    /// <param name="orders">The order store.</param>
+    public B2BBuyerPersonalDataContributor(IB2BAccountStore accounts, IOrderStore orders)
     {
         _accounts = accounts;
+        _orders = orders;
     }
 
     /// <inheritdoc/>
@@ -71,13 +76,25 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
                 changed = true;
             }
 
-            if (!changed)
+            if (changed)
             {
-                continue;
+                await _accounts.SaveAsync(account);
             }
 
-            await _accounts.SaveAsync(account);
-            context.Result.Count(BuyerKind);
+            // They can have asked for a colleague's order, or someone else's, which isn't erased with their own.
+            foreach (var order in (await BusinessAccountController.ListApprovalsAsync(_orders, account.AccountId, cancellationToken))
+                .Where(order => string.Equals(order.Approval.RequestedByUserId, userId, StringComparison.Ordinal)))
+            {
+                order.Approval.RequestedBy = null;
+                order.Approval.RequestedByUserId = null;
+                await _orders.UpdateAsync(order, cancellationToken);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                context.Result.Count(BuyerKind);
+            }
         }
     }
 

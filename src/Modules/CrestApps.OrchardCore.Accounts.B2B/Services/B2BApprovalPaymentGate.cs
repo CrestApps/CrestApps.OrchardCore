@@ -73,15 +73,15 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
         var account = await _step.GetB2BAccountAsync(session, cancellationToken);
 
-        // Another account's buyer began to pay it, and didn't: that payment can't take money any more, as the order's own gate
-        // made sure. What hears of this payment then finds the order without that account.
-        if (B2BAccountService.Release(order, account))
-        {
-            await _orders.UpdateAsync(order, cancellationToken);
-        }
-
         if (account is null)
         {
+            // Another account's buyer began to pay it, and didn't: that payment can't take money any more, as the order's own
+            // gate made sure. What hears of this payment then finds the order without that account.
+            if (B2BAccountService.Release(order, account: null))
+            {
+                await _orders.UpdateAsync(order, cancellationToken);
+            }
+
             return;
         }
 

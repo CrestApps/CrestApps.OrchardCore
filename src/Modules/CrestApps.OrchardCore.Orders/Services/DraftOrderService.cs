@@ -223,8 +223,9 @@ public sealed class DraftOrderService
         order.CustomerEmail = email;
         order.CustomerName = string.IsNullOrWhiteSpace(input.CustomerName) ? order.CustomerName ?? email : input.CustomerName.Trim();
 
-        // An order for someone else isn't the account's it was placed for. Their own account is found as they pay it.
-        if (existing is not null && !string.Equals(order.UserId, pricing.Cart.UserId, StringComparison.Ordinal))
+        // An order for another user isn't the account's it was placed for. Their own account is found as they pay it. An email
+        // nobody signs in with, such as the account's billing address, leaves it where it is.
+        if (existing is not null && pricing.Cart.UserId is not null && !string.Equals(order.UserId, pricing.Cart.UserId, StringComparison.Ordinal))
         {
             order.LeaveAccount();
         }

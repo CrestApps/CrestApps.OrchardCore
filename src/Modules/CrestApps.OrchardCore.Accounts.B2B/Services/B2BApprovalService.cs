@@ -354,7 +354,12 @@ public sealed class B2BApprovalService
         };
 
         // An order to pay, so it's kept when its checkout ends, and paid from the buyer's orders once approved.
-        order.Invoice ??= new OrderInvoice { CreatedBy = buyerName };
+        if (order.Invoice is null)
+        {
+            order.Invoice = new OrderInvoice { CreatedBy = buyerName };
+            order.PayersAccount?.AddedInvoice = true;
+        }
+
         order.ModifiedUtc = _clock.UtcNow;
 
         await _orderService.AddNoteAsync(order, S["{0} asked {1} to approve the order: {2}.", buyerName, account.Name, reason], OrderNoteKind.Event, buyerName, cancellationToken);
@@ -390,8 +395,13 @@ public sealed class B2BApprovalService
 
         await _orderService.AddNoteAsync(order, approve ? S["{0} approved the order.", adminName] : S["{0} rejected the order.", adminName], OrderNoteKind.Event, adminName, cancellationToken);
 
-        // Who asked to pay someone else's order pays it from its link, like someone without an account.
+        // Who asked to pay someone else's order pays it from its link, like someone without an account. They are told here, and
+        // the order doesn't keep who they are after that.
         var isForPayersAccount = order.IsHeldForPayer();
+        var isAskersOwn = !isForPayersAccount && string.Equals(approval.RequestedByUserId, order.UserId, StringComparison.Ordinal);
+        var asked = account?.FindBuyer(approval.RequestedByUserId)?.Email;
+
+        approval.RequestedByUserId = null;
 
         if (approve || isForPayersAccount)
         {
@@ -410,9 +420,7 @@ public sealed class B2BApprovalService
         }
 
         // The order's buyer is told, unless one of this account's buyers only meant to pay it, and so is the buyer who asked for
-        // an order that isn't theirs. They pay it from its link, like someone without an account.
-        var asked = account?.FindBuyer(approval.RequestedByUserId)?.Email;
-        var isAskersOwn = !isForPayersAccount && string.Equals(approval.RequestedByUserId, order.UserId, StringComparison.Ordinal);
+        // an order that isn't theirs.
         var customer = isForPayersAccount ? null : string.IsNullOrWhiteSpace(order.CustomerEmail) ? account?.FindBuyer(order.UserId)?.Email : order.CustomerEmail;
 
         await EmailDecisionAsync(order, approval, customer, paysFromOrders: !string.IsNullOrEmpty(order.UserId), approval.HidesReasonFromBuyer, cancellationToken);

@@ -23,7 +23,7 @@
                     <div class="d-flex flex-wrap justify-content-between gap-2">
                         <div>
                             <div class="fw-semibold">@T["Order {0}", waiting.OrderNumber] &middot; @ProductPriceFormatter.Format(waiting.Approval.Amount, waiting.Approval.Currency)</div>
-                            <div class="small text-body-secondary">@T["{0} asked {1}: {2}.", waiting.Approval.RequestedBy, await DateAsync(waiting.Approval.RequestedUtc), waiting.Approval.Reason]</div>
+                            <div class="small text-body-secondary">@T["{0} asked {1}: {2}.", waiting.Approval.RequestedBy ?? T["A buyer"].Value, await DateAsync(waiting.Approval.RequestedUtc), waiting.Approval.Reason]</div>
                             <div class="small">@string.Join(", ", waiting.Lines.Select(line => $"{line.Quantity} × {line.Title}"))</div>
                         </div>
                         <form method="post" action="@Url.RouteUrl("BusinessAccountDecide", new { orderId = waiting.ItemId })" class="d-flex flex-wrap align-items-start gap-2 no-multisubmit">
