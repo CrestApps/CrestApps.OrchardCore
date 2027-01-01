@@ -71,6 +71,10 @@ public sealed class EFilingViewComponent : ViewComponent
         var options = _eFiling.GetOptions(target);
         var canFile = _targets.FirstOrDefault(provider => provider.TargetType == target.Type) is { } provider && await provider.CanFileAsync(UserClaimsPrincipal, target);
 
+        var request = new EFileSubmissionRequest { Target = target };
+
+        EFilingChoices.Restore(TempData, request);
+
         return View(new EFilingViewModel
         {
             Target = target,
@@ -85,7 +89,7 @@ public sealed class EFilingViewComponent : ViewComponent
 
             // The submit form is built from drivers, so a pack adds the choices its format or channel needs.
             SubmitEditor = canFile && string.IsNullOrEmpty(target.NotFileableReason) && options.Count > 0
-                ? await _requestDisplayManager.BuildEditorAsync(new EFileSubmissionRequest { Target = target }, _updateModelAccessor.ModelUpdater, isNew: true)
+                ? await _requestDisplayManager.BuildEditorAsync(request, _updateModelAccessor.ModelUpdater, isNew: true)
                 : null,
         });
     }

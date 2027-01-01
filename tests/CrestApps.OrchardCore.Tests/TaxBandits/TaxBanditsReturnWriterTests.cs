@@ -187,9 +187,11 @@ public sealed class TaxBanditsReturnWriterTests
     [InlineData("US-W2", null, 2026, true)]
     [InlineData("US-W2", "another-filing", 2026, false)]
     [InlineData("US-SD-21", null, 2026, false)]
-    [InlineData("US-941", "original", 2026, false)]
+    [InlineData("US-941", "original", 2026, true)]
+    [InlineData("US-941", "original", 2023, false)]
+    [InlineData("US-940", "original", 2026, false)]
     [InlineData("US-941", null, 2023, false)]
-    public void OnlyOriginalReturnsOfItsForms_GoThroughTaxBandits(string form, string amends, int year, bool expected)
+    public void OnlyItsFormsAndTheCorrectionsItTakes_GoThroughTaxBandits(string form, string amends, int year, bool expected)
         => Assert.Equal(expected, TaxBanditsForms.CanFile(new PayrollFiling { Form = form, AmendsId = amends, Year = year }));
 
     internal static Employer Employer()

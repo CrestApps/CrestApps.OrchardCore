@@ -20,6 +20,11 @@ internal static class TaxBanditsForms
     /// </summary>
     public const string FormW2 = "FormW2";
 
+    /// <summary>
+    /// The correction of Form 941.
+    /// </summary>
+    public const string Form941X = "Form941X";
+
     private static readonly Dictionary<string, string> _stateForms = new(StringComparer.Ordinal)
     {
         ["AL"] = "US-AL-A3",
@@ -61,6 +66,16 @@ internal static class TaxBanditsForms
         };
 
     /// <summary>
+    /// Gets the form a filing goes on, as TaxBandits names it. An amended filing goes on the form that corrects.
+    /// </summary>
+    /// <param name="filing">The filing.</param>
+    /// <returns>The name, or <see langword="null"/> when TaxBandits doesn't file it.</returns>
+    public static string NameOf(PayrollFiling filing)
+        => string.IsNullOrEmpty(filing.AmendsId)
+            ? NameOf(filing.Form)
+            : string.Equals(filing.Form, UnitedStatesTaxForms.Form941, StringComparison.OrdinalIgnoreCase) ? Form941X : null;
+
+    /// <summary>
     /// Gets the state whose yearly reconciliation a form is, when TaxBandits files it together with the state's copies of
     /// Forms W-2.
     /// </summary>
@@ -83,7 +98,7 @@ internal static class TaxBanditsForms
     /// <param name="filing">The filing.</param>
     /// <returns>The states' two letters, or none when the filing isn't the year's Forms W-2.</returns>
     public static IReadOnlyList<string> StatesOf(PayrollFiling filing)
-        => !string.Equals(filing?.Form, UnitedStatesTaxForms.FormW2, StringComparison.OrdinalIgnoreCase) || !CanFile(filing)
+        => !string.Equals(filing?.Form, UnitedStatesTaxForms.FormW2, StringComparison.OrdinalIgnoreCase) || !string.IsNullOrEmpty(filing.AmendsId) || !CanFile(filing)
             ? []
             : [.. filing.People
                 .SelectMany(person => person.JurisdictionAmounts)
@@ -120,13 +135,13 @@ internal static class TaxBanditsForms
         => formName == Form1099Nec ? "Form1099Records" : $"{formName}Records";
 
     /// <summary>
-    /// Gets whether a filing can go through TaxBandits: one of its forms, and not an amendment, which has a form of its
-    /// own.
+    /// Gets whether a filing can go through TaxBandits: one of its forms, or an amendment of one whose correction
+    /// it takes.
     /// </summary>
     /// <param name="filing">The filing.</param>
     /// <returns><see langword="true"/> when it can.</returns>
     public static bool CanFile(PayrollFiling filing)
-        => filing is not null && NameOf(filing.Form) is not null && string.IsNullOrEmpty(filing.AmendsId) && filing.Year >= FirstYear;
+        => filing is not null && NameOf(filing) is not null && filing.Year >= FirstYear;
 
     /// <summary>
     /// Gets the lines with the balance due and the overpayment of a form.

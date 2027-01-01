@@ -39,6 +39,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<TaxBanditsClient>();
         services.AddScoped<TaxBanditsRecipientReader>();
         services.AddScoped<TaxBanditsStatementSender>();
+        services.AddScoped<TaxBanditsCorrectionReader>();
         services.AddEFileFormat<TaxBanditsEFileFormat>();
         services.AddEFileTransport<TaxBanditsEFileTransport>();
         services.AddTaxBanditsStateCopies();
@@ -48,6 +49,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Employer, TaxBanditsEmployerDisplayDriver>();
         services.AddDisplayDriver<PayrollFiling, TaxBanditsStateCopiesDisplayDriver>();
         services.AddDisplayDriver<EFileSubmissionRequest, TaxBanditsSubmissionDisplayDriver>();
+        services.AddDisplayDriver<EFileSubmissionRequest, TaxBanditsCorrectionDisplayDriver>();
         services.AddPermissionProvider<TaxBanditsPermissionProvider>();
         services.AddNavigationProvider<TaxBanditsAdminMenu>();
     }

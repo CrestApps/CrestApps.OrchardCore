@@ -154,39 +154,21 @@ public sealed class FederalCorrections : IPayrollFilingContributor
         ArgumentNullException.ThrowIfNull(filed);
         ArgumentNullException.ThrowIfNull(amended);
 
-        decimal Rate(string name)
-            => TaxFormFormulaContext.ValueFor(form, name, amended.Year) ?? 0;
-
-        // Each line of Form 941-X, the line of Form 941 it corrects and what its difference is multiplied by.
-        (string Line, string Label, string Of, decimal? Rate)[] lines =
-        [
-            ("6", S["6 Wages, tips, and other compensation"], "2", null),
-            ("7", S["7 Federal income tax withheld"], "3", 1),
-            ("8", S["8 Taxable social security wages"], "5a", Rate("SocialSecurityRate")),
-            ("11", S["11 Taxable social security tips"], "5b", Rate("SocialSecurityRate")),
-            ("12", S["12 Taxable Medicare wages and tips"], "5c", Rate("MedicareRate")),
-            ("13", S["13 Taxable wages and tips subject to Additional Medicare Tax withholding"], "5d", Rate("AdditionalMedicareRate")),
-            ("15", S["15 Tax adjustments (Form 941, lines 7 to 9)"], "7", 1),
-        ];
-
-        var rows = new List<PayrollFilingScheduleRow>();
-        var total = 0m;
-
-        foreach (var (_, label, of, rate) in lines)
+        var labels = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            var before = filed.Boxes.GetValueOrDefault(of);
-            var now = amended.Boxes.GetValueOrDefault(of);
-
-            if (before == now)
-            {
-                continue;
-            }
-
-            var correction = rate is { } factor ? Math.Round((now - before) * factor, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
-
-            total += correction ?? 0;
-            rows.Add(new PayrollFilingScheduleRow { Label = label, Amounts = [Amount(now), Amount(before), Amount(now - before), correction is { } tax ? Amount(tax) : string.Empty] });
-        }
+            ["6"] = S["6 Wages, tips, and other compensation"],
+            ["7"] = S["7 Federal income tax withheld"],
+            ["8"] = S["8 Taxable social security wages"],
+            ["11"] = S["11 Taxable social security tips"],
+            ["12"] = S["12 Taxable Medicare wages and tips"],
+            ["13"] = S["13 Taxable wages and tips subject to Additional Medicare Tax withholding"],
+            ["15"] = S["15 Tax adjustments (Form 941, lines 7 to 9)"],
+        };
+        var lines = Form941XLines.List(form, filed, amended);
+        var total = lines.Sum(line => line.Tax ?? 0);
+        var rows = lines
+            .Select(line => new PayrollFilingScheduleRow { Label = labels[line.Line], Amounts = [Amount(line.Now), Amount(line.Before), Amount(line.Difference), line.Tax is { } tax ? Amount(tax) : string.Empty] })
+            .ToList();
 
         if (rows.Count == 0)
         {

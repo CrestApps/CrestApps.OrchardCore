@@ -103,8 +103,42 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(page.Page.GetByText("The employer has no contact name.").First).ToBeVisibleAsync();
         await page.CheckAsync("taxbandits-filing-missing");
 
-        // A form TaxBandits isn't sent, such as a correction, says so.
-        var notSentId = await AmendAsync(filingId);
+        // A correction of the quarter goes on Form 941-X, which asks what the filing doesn't say.
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + await AmendAsync(filingId));
+        await card.GetByLabel("File as").SelectOptionAsync(await option.GetAttributeAsync("value"));
+        await card.GetByLabel("Tax reported too high").SelectOptionAsync("CLAIM");
+        await card.GetByLabel("Employees' share of it").SelectOptionAsync("REPAID");
+        await card.GetByLabel("What was wrong").FillAsync("The income tax withheld was typed wrong.");
+        await card.ScrollIntoViewIfNeededAsync();
+        await page.CheckAsync("taxbandits-correction");
+        await card.GetByRole(AriaRole.Button, new() { Name = "File electronically" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("Confirm that the Forms W-2 or W-2c with the right amounts were filed").First).ToBeVisibleAsync();
+
+        // What was typed is still there.
+        await Assertions.Expect(card.GetByLabel("What was wrong")).ToHaveValueAsync("The income tax withheld was typed wrong.");
+        await Assertions.Expect(card.GetByLabel("Tax reported too high")).ToHaveValueAsync("CLAIM");
+        await page.CheckAsync("taxbandits-correction-missing");
+
+        // A form TaxBandits isn't sent, such as a correction of Form 940, says so.
+        var notSentId = await _payroll.InTenantAsync(async services =>
+        {
+            var filings = services.GetRequiredService<IPayrollFilingManager>();
+            var original = await filings.NewAsync();
+            var correction = await filings.NewAsync();
+
+            original.Status = PayrollFilingStatus.Filed;
+            correction.AmendsId = original.ItemId;
+
+            foreach (var filing in new[] { original, correction })
+            {
+                filing.EmployerId = _payroll.EmployerId;
+                filing.Form = UnitedStatesTaxForms.Form940;
+                filing.Year = year;
+                await filings.CreateAsync(filing);
+            }
+
+            return correction.ItemId;
+        });
 
         await page.GotoPrivateAsync("Admin/payroll/filings/" + notSentId);
         await Assertions.Expect(card.Locator("[data-not-sent-from-here]")).ToBeVisibleAsync();
@@ -159,6 +193,10 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
                 var amended = await filings.AmendAsync(filed.Filing, null);
 
                 Assert.True(amended.Succeeded, string.Join(" ", amended.Errors));
+
+                // Less income tax was withheld than the filed form says.
+                amended.Filing.Boxes["3"] = amended.Filing.Boxes.GetValueOrDefault("3") - 50;
+                await services.GetRequiredService<IPayrollFilingManager>().UpdateAsync(amended.Filing);
 
                 return amended.Filing.ItemId;
             });

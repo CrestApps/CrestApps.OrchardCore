@@ -40,26 +40,7 @@ internal sealed class TaxBanditsReturnWriter
     public JsonObject Write(Employer employer, TaxBanditsEmployerSettings settings)
     {
         var formName = TaxBanditsForms.NameOf(_filing.Form);
-        var header = new JsonObject
-        {
-            ["ReturnType"] = formName.ToUpperInvariant(),
-            ["TaxYr"] = _filing.Year.ToString(CultureInfo.InvariantCulture),
-        };
-
-        if (_filing.Quarter > 0)
-        {
-            header["Qtr"] = $"Q{_filing.Quarter}";
-        }
-
-        header["Business"] = new TaxBanditsBusinessWriter(_problems, S).WriteSigner(employer, settings);
-        header["IsThirdPartyDesignee"] = false;
-        header["ThirdPartyDesignee"] = null;
-        header["SignatureDetails"] = new JsonObject
-        {
-            ["SignatureType"] = settings.SignatureMethod == TaxBanditsSignatureMethod.ReportingAgent ? "REPORTING_AGENT" : "ONLINE_SIGN_PIN",
-            ["OnlineSignaturePIN"] = null,
-            ["ReportingAgentPIN"] = null,
-        };
+        var header = TaxBanditsReturnHeader.Write(formName, _filing, employer, settings, _problems, S);
 
         if (formName != "Form940")
         {

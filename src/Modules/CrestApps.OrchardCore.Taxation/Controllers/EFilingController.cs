@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
+using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
@@ -82,6 +83,7 @@ public sealed class EFilingController : Controller
         if (!ModelState.IsValid)
         {
             await _notifier.ErrorAsync(H["{0}", string.Join(" ", ModelState.Values.SelectMany(value => value.Errors).Select(error => error.ErrorMessage))]);
+            EFilingChoices.Keep(TempData, request);
 
             return BackTo(target);
         }
@@ -91,6 +93,7 @@ public sealed class EFilingController : Controller
         if (!result.Succeeded)
         {
             await _notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);
+            EFilingChoices.Keep(TempData, request);
         }
         else if (result.Submission.IsTest)
         {

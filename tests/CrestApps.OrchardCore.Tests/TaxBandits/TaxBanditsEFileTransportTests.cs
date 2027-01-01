@@ -245,7 +245,7 @@ public sealed class TaxBanditsEFileTransportTests
             return submission;
         });
 
-    private static async Task<string> PrepareAsync(CalendarTestHarness harness, bool hasPin = true)
+    internal static async Task<string> PrepareAsync(CalendarTestHarness harness, bool hasPin = true)
     {
         var employerId = (await PayrollFilingsTests.SeedAsync(harness)).Setup.EmployerId;
 
@@ -291,6 +291,7 @@ public sealed class TaxBanditsEFileTransportTests
             services.AddScoped<TaxBanditsClient>();
             services.AddScoped<TaxBanditsRecipientReader>();
             services.AddScoped<TaxBanditsStatementSender>();
+            services.AddScoped<TaxBanditsCorrectionReader>();
             services.AddEFileFormat<TaxBanditsEFileFormat>();
             services.AddEFileTransport<TaxBanditsEFileTransport>();
             services.AddTaxBanditsStateCopies();

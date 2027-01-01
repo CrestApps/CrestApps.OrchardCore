@@ -1,0 +1,60 @@
+@model TaxBanditsCorrectionViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted">@T["Only used when the correction goes through TaxBandits, as Form 941-X."]</p>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="FoundOn" class="ocat-label">@T["Mistake found on"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FoundOn" type="date" class="form-control" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Explanation" class="ocat-label">@T["What was wrong"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Explanation" rows="4" maxlength="5000" class="form-control"></textarea>
+        <span class="hint">@T["Line 43: the mistake, and how you found the right amounts. The agency reads it, so leave out tax IDs."]</span>
+    </div>
+</div>
+@if (Model.OverpaidTaxes.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="OverpaidTax" class="ocat-label">@T["Tax reported too high"]</label>
+        <div class="ocat-end">
+            <select asp-for="OverpaidTax" asp-items="Model.OverpaidTaxes" class="form-select"></select>
+        </div>
+    </div>
+    <div class="ocat-wrapper">
+        <label asp-for="EmployeeShare" class="ocat-label">@T["Employees' share of it"]</label>
+        <div class="ocat-end">
+            <select asp-for="EmployeeShare" asp-items="Model.EmployeeShares" class="form-select">
+                <option value="">@T["Not chosen"]</option>
+            </select>
+            <span class="hint">@T["Lines 4 and 5. A form that corrects only the employer's share is filed on the agency's own site."]</span>
+        </div>
+    </div>
+}
+@if (Model.BalancePayments.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="BalancePayment" class="ocat-label">@T["Tax due is paid by"]</label>
+        <div class="ocat-end">
+            <select asp-for="BalancePayment" asp-items="Model.BalancePayments" class="form-select"></select>
+            <span class="hint">@T["Filing doesn't pay it: make the payment yourself."]</span>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="NetsBoth" class="form-check-input" />
+            <label asp-for="NetsBoth" class="form-check-label">@T["A line adds up amounts reported too low and too high (line 41)"]</label>
+        </div>
+        <div class="form-check">
+            <input asp-for="WageStatementsFiled" class="form-check-input" />
+            <label asp-for="WageStatementsFiled" class="form-check-label">@T["The Forms W-2 or W-2c with the right amounts were filed or will be (line 3)"]</label>
+        </div>
+    </div>
+</div>

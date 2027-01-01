@@ -16,4 +16,22 @@ public static class TaxBanditsOptions
 
     /// <summary>Why payments are exempt from FUTA tax, on Form 940: the names of the form's boxes, separated by commas.</summary>
     public const string ExemptPayments = "TaxBandits.ExemptPayments";
+
+    /// <summary>The day the mistake was found, on Form 941-X, such as <c>2026-12-15</c>.</summary>
+    public const string FoundOn = "TaxBandits.FoundOn";
+
+    /// <summary>Why the amounts change, on line 43 of Form 941-X.</summary>
+    public const string Explanation = "TaxBandits.Explanation";
+
+    /// <summary>Whether the Forms W-2 or W-2c were filed or will be, on line 3 of Form 941-X.</summary>
+    public const string WageStatementsFiled = "TaxBandits.WageStatementsFiled";
+
+    /// <summary>Whether a line of Form 941-X nets an amount reported too low with one too high (line 41).</summary>
+    public const string NetsBoth = "TaxBandits.NetsBoth";
+
+    /// <summary>What becomes of tax reported too high, on Form 941-X: <c>ADJUSTED</c> or <c>CLAIM</c>.</summary>
+    public const string OverpaidTax = "TaxBandits.OverpaidTax";
+
+    /// <summary>What happened with the employees' share of it: <c>REPAID</c>, <c>CONSENT</c> or <c>NOTWITHHELD</c>.</summary>
+    public const string EmployeeShare = "TaxBandits.EmployeeShare";
 }

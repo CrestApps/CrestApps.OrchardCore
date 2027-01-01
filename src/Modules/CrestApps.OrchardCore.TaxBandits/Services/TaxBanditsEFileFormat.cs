@@ -12,7 +12,7 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
 /// <summary>
-/// Writes Forms 940, 941, 943, 944, 945, 1099-NEC and W-2, and a state's copies of Forms W-2, as TaxBandits takes them. The file kept with a submission has no PIN
+/// Writes Forms 940, 941, 941-X, 943, 944, 945, 1099-NEC and W-2, and a state's copies of Forms W-2, as TaxBandits takes them. The file kept with a submission has no PIN
 /// and no full tax id of a person.
 /// </summary>
 public sealed class TaxBanditsEFileFormat : IEFileFormat
@@ -30,6 +30,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
     private readonly TaxBanditsRecipientReader _recipients;
     private readonly IPayrollFilingManager _filings;
     private readonly ITaxDepositManager _deposits;
+    private readonly TaxBanditsCorrectionReader _corrections;
 
     internal readonly IStringLocalizer S;
 
@@ -42,8 +43,9 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
     /// <param name="recipients">Reads the people a form is for.</param>
     /// <param name="filings">The filings, for the year's Forms W-2 a state gets copies of.</param>
     /// <param name="deposits">The deposits, which Alabama asks for by month.</param>
+    /// <param name="corrections">Reads what an amended Form 941 corrects.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxBanditsEFileFormat(IEmployerManager employers, TaxBanditsKeysReader keys, ITaxAgencyManager agencies, TaxBanditsRecipientReader recipients, IPayrollFilingManager filings, ITaxDepositManager deposits, IStringLocalizer<TaxBanditsEFileFormat> stringLocalizer)
+    public TaxBanditsEFileFormat(IEmployerManager employers, TaxBanditsKeysReader keys, ITaxAgencyManager agencies, TaxBanditsRecipientReader recipients, IPayrollFilingManager filings, ITaxDepositManager deposits, TaxBanditsCorrectionReader corrections, IStringLocalizer<TaxBanditsEFileFormat> stringLocalizer)
     {
         _employers = employers;
         _keys = keys;
@@ -51,6 +53,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
         _recipients = recipients;
         _filings = filings;
         _deposits = deposits;
+        _corrections = corrections;
         S = stringLocalizer;
     }
 
@@ -97,7 +100,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
 
         payload.FileName = $"{filing.Form}-{filing.Year}{(filing.Quarter == 0 ? string.Empty : $"-Q{filing.Quarter}")}{(copies is null ? string.Empty : $"-{copies.State}")}-TaxBandits.json";
 
-        if (TaxBanditsForms.IsStatements(TaxBanditsForms.NameOf(filing.Form)))
+        if (TaxBanditsForms.IsStatements(TaxBanditsForms.NameOf(filing)))
         {
             var wages = filing;
             TaxBanditsStatementWriter writer;
@@ -141,6 +144,17 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
             }
 
             payload.Content = JsonSerializer.SerializeToUtf8Bytes(writer.Write(employer, recipients), _options);
+
+            return payload;
+        }
+
+        if (TaxBanditsForms.NameOf(filing) == TaxBanditsForms.Form941X)
+        {
+            var lines = await _corrections.ListLinesAsync(filing, cancellationToken);
+            var correction = new TaxBanditsCorrectionWriter(filing, lines, submission.Options, payload.Problems, S).Write(employer, employer.GetTaxBanditsSettings());
+
+            payload.FileName = $"{filing.Form}X-{filing.Year}-Q{filing.Quarter}-TaxBandits.json";
+            payload.Content = JsonSerializer.SerializeToUtf8Bytes(correction, _options);
 
             return payload;
         }

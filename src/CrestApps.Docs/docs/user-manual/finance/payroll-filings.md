@@ -218,13 +218,22 @@ Then, for each form:
 
 Sending a state its copies doesn't mark the filing as filed: the Social Security Administration gets Forms W-2 from the filing's own page. A company without TaxBandits can [send the copies with the state's file](#send-forms-w-2-to-a-state).
 
+**To correct a filed Form 941**, choose **Amend** and check the **Form 941-X** the page shows. Then file the amendment like any other form, and answer these questions on the **Electronic filing** card:
+
+1. **Mistake found on**: the day you found it, after the quarter ended.
+2. **What was wrong**: the mistake and how you found the right amounts.
+3. **Tax reported too high**, only shown when a tax goes down: credit it, or claim a refund. Then choose what happened with the **Employees' share of it**: repay them before you ask for a credit.
+4. Mark that the Forms W-2 or W-2c with the right amounts were filed or will be.
+
+If something is missing, the page says what and keeps what you typed.
+
 If you change a form the agency already accepted, filing again doesn't send the change. That person needs a corrected form, filed on the TaxBandits site.
 
 :::warning
 Filing a form doesn't pay it. Make the deposit or payment yourself.
 :::
 
-If the page says TaxBandits didn't confirm that it sent the form, don't file it another way: wait for the answer. Amended forms, a final return and a refund by direct deposit aren't covered; file those on the TaxBandits site or on paper.
+If the page says TaxBandits didn't confirm that it sent the form, don't file it another way: wait for the answer. Other amended forms, a final return and a refund by direct deposit aren't covered; file those on the TaxBandits site or on paper.
 
 Every other form is filed outside this site for now. [Which forms can be e-filed](../../modules/taxbandits.md#which-forms-can-be-e-filed) lists each payroll form: what the site files, what TaxBandits takes but the site doesn't send yet, and what has to be filed on the agency's own site.
 

@@ -17,6 +17,21 @@ public static class TaxBanditsChoices
     /// <summary>An overpayment is refunded by check.</summary>
     public const string Refund = "REFUND";
 
+    /// <summary>Form 941-X credits the tax reported too high, or has tax due.</summary>
+    public const string Adjust = "ADJUSTED";
+
+    /// <summary>Form 941-X claims the tax reported too high back.</summary>
+    public const string Claim = "CLAIM";
+
+    /// <summary>The employees got their share of the tax back.</summary>
+    public const string Repaid = "REPAID";
+
+    /// <summary>The employees agreed in writing that the employer claims their share.</summary>
+    public const string Consent = "CONSENT";
+
+    /// <summary>The tax was never withheld from the employees.</summary>
+    public const string NotWithheld = "NOTWITHHELD";
+
     /// <summary>Lines 4a to 4e of Form 940: why payments are exempt from FUTA tax.</summary>
     public static readonly IReadOnlyList<string> ExemptPayments = ["IsFringeBenfs", "IsGrpTermLifeIns", "IsRetrmntOrPension", "IsDepCare", "IsOtherExempt"];
 

@@ -97,6 +97,16 @@ Every other state with an income tax, except California and New York, gets its c
 
 For developers: `TaxBanditsStateCopiesTargetProvider` gives each state its own kind of document, such as `TaxBanditsStateCopies-NJ`, and `PayrollFiling` shapes of the `DetailAdmin` display type show on a filing's page, so another module can add a card with a display driver.
 
+## Corrections of Form 941
+
+An amended Form 941 goes to TaxBandits as Form 941-X, for quarters of 2024 and later.
+
+- Only the lines that changed are sent: the right amount, the one reported, the difference and the tax on it. They are worked out as on the form that the filing's page shows.
+- The **Electronic filing** card asks what the filing doesn't say: when the mistake was found, what was wrong, how tax due is paid, and that Forms W-2 or W-2c were filed or will be.
+- When a tax was reported too high, it also asks whether to credit it or claim a refund, and what happened with the employees' share.
+
+For developers: `Form941XLines` in `CrestApps.OrchardCore.Payroll.Core` works out the lines.
+
 ## Which forms can be e-filed
 
 These tables list every payroll form this software makes, compared with [TaxBandits' API documentation](https://developer.taxbandits.com/supported-forms) on December 31, 2026. "TaxBandits takes it" is what that documentation says. Only the forms of the first table were sent to its sandbox.
@@ -109,7 +119,7 @@ The **Electronic filing** card of a filing says so when no connected service sen
 | --- | --- | --- |
 | `US-1099NEC` | Forms 1099-NEC and 1096 (nonemployee compensation) | Filed in the TaxBandits sandbox: accepted, accepted with errors, and rejected and sent again. Form 1096 is only for paper. The state copies and the corrections aren't sent |
 | `US-940` | Form 940 (annual federal unemployment return) | Filed and accepted in the TaxBandits sandbox |
-| `US-941` | Form 941 (quarterly federal return) | Filed and accepted in the TaxBandits sandbox |
+| `US-941` | Form 941 (quarterly federal return) | Filed and accepted in the TaxBandits sandbox. Its correction, Form 941-X, was taken and sent there for quarters of 2025 and 2026 on January 1, 2027. The sandbox had not answered those yet |
 | `US-943` | Form 943 (annual federal return for farm workers) | Filed and accepted in the TaxBandits sandbox |
 | `US-944` | Form 944 (annual federal return of a small employer) | Filed and accepted in the TaxBandits sandbox |
 | `US-945` | Form 945 (annual return of withheld federal income tax) | Taken and sent in the TaxBandits sandbox on January 1, 2027, by month, by day and below $2,500. The sandbox had not answered any return that day, a Form 941 included |
@@ -149,8 +159,6 @@ File these on the agency's site, on the TaxBandits site, or with the file Payrol
 | `US-VA-VA5` | Virginia Form VA-5 | Form VA-5Q |
 | `US-VT-C101` | Vermont Form C-101 | Form C-101 |
 | `US-VT-WHT436` | Vermont Form WHT-436 | Form WHT-436 |
-
-TaxBandits also takes Form 941-X, the correction of Form 941. One of its pages says only for quarters of 2024, and another shows a 2026 return, so it has to be tried in the sandbox.
 
 ### Not clear from TaxBandits' documentation
 
@@ -209,7 +217,8 @@ File these on the agency's own site. The filing in Payroll has the amount of eac
 
 ## What isn't covered
 
-- Amended returns, such as Form 941-X, and corrections of Forms 1099-NEC and W-2.
+- Amended returns other than Form 941, and corrections of Forms 1099-NEC and W-2.
+- On Form 941-X: a correction of the employer's share alone (lines 4b and 5c), reclassified workers, an amended Schedule B, changed tax adjustments (line 15) below zero, and a form that lowers one tax but has tax due in total. TaxBandits refuses the last two.
 - The states' copies of Forms 1099-NEC, and of Forms W-2 but for the five states above. A person with an address outside the United States isn't covered either. Send any other state its Forms W-2 with [the state's file](../user-manual/finance/payroll-filings.md#send-forms-w-2-to-a-state).
 - A final return, a business that was sold, and a seasonal employer.
 - Payment by debit from a bank account, and an overpayment refunded by direct deposit. Filing a return doesn't pay it.

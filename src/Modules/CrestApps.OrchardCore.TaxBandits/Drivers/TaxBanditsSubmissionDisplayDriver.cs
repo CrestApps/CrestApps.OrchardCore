@@ -116,7 +116,7 @@ internal sealed class TaxBanditsSubmissionDisplayDriver : DisplayDriver<EFileSub
     }
 
     private static bool Asks(PayrollFiling filing)
-        => TaxBanditsForms.BalanceOf(filing) is not (<= 0, <= 0) || AsksState(filing) || AsksExempt(filing);
+        => string.IsNullOrEmpty(filing.AmendsId) && (TaxBanditsForms.BalanceOf(filing) is not (<= 0, <= 0) || AsksState(filing) || AsksExempt(filing));
 
     // Schedule A lists the states of an employer that needs one.
     private static bool AsksState(PayrollFiling filing)
