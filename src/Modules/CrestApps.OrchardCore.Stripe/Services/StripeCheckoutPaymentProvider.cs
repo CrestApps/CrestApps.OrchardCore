@@ -336,6 +336,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
                 return new PaymentVerificationResult
                 {
                     Status = PaymentStatus.Failed,
+                    EndedWithoutDecline = true,
                     FailureKind = PaymentFailureKinds.Retryable,
                     FailureReason = S["Stripe never answered this charge and has no payment for it a day later, so no money was taken."].Value,
                 };
@@ -415,13 +416,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
                 };
 
             case "canceled":
-                return new PaymentVerificationResult
-                {
-                    Status = PaymentStatus.Failed,
-                    TransactionId = intent.Id,
-                    Currency = intent.Currency,
-                    GatewayMode = gatewayMode,
-                };
+                return EndedWithoutDecline(intent.Id, intent.Currency, gatewayMode);
 
             case "processing" when attempt.IsOffSession:
                 // Accepted, and nobody has anything left to do: Stripe settles it, which takes days for a bank debit.
@@ -450,6 +445,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
                 return new PaymentVerificationResult
                 {
                     Status = PaymentStatus.Unknown,
+                    AwaitsPayer = AwaitsPayer(intent),
                     Currency = intent.Currency,
                     GatewayMode = gatewayMode,
                 };
@@ -933,13 +929,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
         {
             case "canceled":
             case "incomplete_expired":
-                return new PaymentVerificationResult
-                {
-                    Status = PaymentStatus.Failed,
-                    TransactionId = subscription.Id,
-                    Currency = currency,
-                    GatewayMode = gatewayMode,
-                };
+                return EndedWithoutDecline(subscription.Id, currency, gatewayMode);
 
             default:
                 // incomplete, past_due, unpaid, or paid-status not yet reported: the first cycle has not
@@ -947,6 +937,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
                 return new PaymentVerificationResult
                 {
                     Status = PaymentStatus.Unknown,
+                    AwaitsPayer = await AwaitsPayerAsync(subscription),
                     Currency = currency,
                     GatewayMode = gatewayMode,
                 };

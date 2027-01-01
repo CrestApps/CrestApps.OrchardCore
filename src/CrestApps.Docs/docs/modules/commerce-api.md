@@ -209,6 +209,7 @@ A conflict:
 | `not-available` | The change isn't possible now, such as a product no longer sold, an order that can't be refunded, or a return already received. | Show `detail`. |
 | `invoice-changed` | The total changed since the buyer last saw it. | Get the checkout again, show the new total, and ask the buyer to pay again. |
 | `payment-in-progress` | A change to the checkout (shipping, contact, a code, a balance, an account payment) came while a payment begun for it was already taken, or the provider would not cancel it. | Wait for the payment to finish, get the checkout again, and don't change it while it is being paid. |
+| `payment-method-unavailable` | The same change came while a payment begun with a payment method the store has since turned off is open. It can't be canceled until the method is back, and may still take the money. | Show `detail`, and let the buyer try again later or contact the store. |
 | `concurrency` | Somebody else changed the same thing at the same moment. | Read it again, and retry. |
 | `unsupported` | This checkout doesn't take that, such as a code on a checkout that refuses discounts, or a gift card on a subscription. | Hide that option. |
 | `idempotency-in-progress` | A request with the same idempotency key is still running. | Wait a moment, and send it again. |
@@ -517,8 +518,8 @@ POST checkout/9f3c2a7d/complete
 | `completed` | Paid, and the order is placed. Show the thank-you screen. |
 | `alreadyCompleted` | It was completed before, such as by an earlier try. Treat it as `completed`. |
 | `pending` | The provider hasn't confirmed the money yet. Ask again in a couple of seconds. |
-| `blocked` | A step isn't done. `blockingStep` says which. |
-| `failed` | The payment didn't go through. `error` says why. Let the buyer try another way. |
+| `blocked` | A step isn't done. `blockingStep` says which. `Payment` with an `error` means that the payment was declined and the checkout is still open: show `error`, and let the buyer pay again. |
+| `failed` | The payment didn't go through and the checkout is over. `error` says why. Start a new checkout to try another way. |
 | `canceled` | The checkout was canceled. |
 
 Show the buyer `orderNumber`: it's the number on their confirmation email, which they get the same as after the checkout page. Completing is safe to call again as often as needed: a checkout already completed answers `alreadyCompleted`.
