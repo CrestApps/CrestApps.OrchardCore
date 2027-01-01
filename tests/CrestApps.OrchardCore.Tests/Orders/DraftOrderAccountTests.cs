@@ -38,7 +38,10 @@ public sealed class DraftOrderAccountTests
     // The email it had, which Ana doesn't sign in with any more.
     [InlineData(null, "ana@old.example", "account-1")]
     [InlineData("bob", "ana@old.example", "account-1")]
-    public async Task ADraftForSomeoneElse_IsTheirAccounts(string customerId, string email, string expected)
+
+    // And when Ana's user is gone.
+    [InlineData("bob", "ana@old.example", null, true)]
+    public async Task ADraftForSomeoneElse_IsTheirAccounts(string customerId, string email, string expected, bool isGone = false)
     {
         // Arrange
         var order = new Order
@@ -67,6 +70,7 @@ public sealed class DraftOrderAccountTests
         var clock = new StubClock(new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc));
         var orders = new OrderService(Mock.Of<IOrderStore>(), [], new InMemoryNumberSequence(), new InMemoryTimelineService(), clock, NullLogger<OrderService>.Instance);
         var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
+        users.Setup(manager => manager.FindByIdAsync("ana")).ReturnsAsync(isGone ? null : Mock.Of<IUser>());
         var accounts = new Mock<IB2BAccountStore>();
         var first = TestB2BAccounts.Create(id: "account-1", configure: part => part.BillingEmail = "ap@fabrikam.example", members: [new AccountMember { UserId = "ana", Role = AccountMemberRole.Member }, new AccountMember { UserId = "a-colleague", Role = AccountMemberRole.Member }]);
         var second = TestB2BAccounts.Create(id: "account-2", members: [new AccountMember { UserId = "of-another-account", Role = AccountMemberRole.Member }]);
@@ -89,7 +93,7 @@ public sealed class DraftOrderAccountTests
 
         // Assert
         Assert.Empty(problems);
-        Assert.Equal(email == "ana@old.example" ? "ana" : customerId, saved.UserId);
+        Assert.Equal(email == "ana@old.example" && !isGone ? "ana" : customerId, saved.UserId);
         Assert.Equal(expected, saved.AccountId);
         Assert.Equal(expected == "account-1" && customerId != "a-colleague", saved.Approval is not null);
         Assert.Equal(email == "AP@fabrikam.example", saved.Approval?.HidesReasonFromBuyer == true);

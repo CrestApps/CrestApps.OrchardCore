@@ -260,9 +260,9 @@ public sealed class DraftOrderService
         var previousUserId = order.UserId;
         var isSameEmail = string.Equals(previousEmail, order.CustomerEmail, StringComparison.OrdinalIgnoreCase);
 
-        // Staff left the customer as it was, also one who signs in with another email by now. Without a user, whoever signed up
-        // with the email since gets it.
-        if (isSameEmail && (userId is null || previousUserId is not null))
+        // Staff left the customer as it was, also one who signs in with another email by now. Without a user, or when theirs is
+        // gone, whoever signed up with the email since gets it.
+        if (isSameEmail && (userId is null || (previousUserId is not null && await _userManager.FindByIdAsync(previousUserId) is not null)))
         {
             return;
         }

@@ -835,8 +835,12 @@ public sealed class B2BOrderAccountTests
         Assert.Null(order.Approval);
     }
 
-    [Fact]
-    public async Task SomeoneElsesCheckout_StaysTheirs_WhenThePayersAccountRejectsIt()
+    [Theory]
+    [InlineData(OrderStatus.AwaitingPayment, false)]
+
+    // Their checkout ended meanwhile: the order is still among theirs, to open and to pay.
+    [InlineData(OrderStatus.Draft, true)]
+    public async Task SomeoneElsesCheckout_StaysTheirs_WhenThePayersAccountRejectsIt(OrderStatus status, bool isOpen)
     {
         // Arrange: a customer placed it, and a buyer of the account opened it.
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
@@ -846,18 +850,16 @@ public sealed class B2BOrderAccountTests
         order.AccountId = null;
         await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
 
-        // Their checkout can end meanwhile, and the order is still among theirs.
-        order.Status = OrderStatus.Draft;
-        var isOpen = order.IsOpenToBuyer();
+        order.Status = status;
 
         // Act
         await harness.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
 
         // Assert
         harness.OrderService.Verify(service => service.CancelAsync(order, It.IsAny<OrderCancelReason>(), It.IsAny<CancellationToken>()), Times.Never);
-        Assert.True(isOpen);
         Assert.Null(order.AccountId);
-        Assert.Null(order.Invoice);
+        Assert.Equal(isOpen, order.Invoice is not null);
+        Assert.Equal(isOpen, order.IsOpenToBuyer());
     }
 
     [Fact]

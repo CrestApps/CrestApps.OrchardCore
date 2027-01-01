@@ -449,9 +449,10 @@ public sealed class B2BApprovalService
             B2BAccountService.Release(order, account: null);
         }
 
-        if (!isMadeByStore)
+        if (!isMadeByStore && order.Status != OrderStatus.Draft)
         {
-            // Without the invoice that came with asking, it ends with its checkout again when it isn't paid.
+            // Without the invoice that came with asking, it ends with its checkout again when it isn't paid. One whose checkout
+            // ended keeps it, so that it stays open to who placed it.
             order.Invoice = null;
         }
 
