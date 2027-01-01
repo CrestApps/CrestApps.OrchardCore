@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Accounts.B2B.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.Handlers;
@@ -33,19 +34,22 @@ public sealed class B2BOrderHandler : OrderEventHandlerBase
         ArgumentNullException.ThrowIfNull(context);
 
         var order = context.Order;
+        var account = await _accounts.GetForUserAsync(order.UserId, cancellationToken);
 
-        // An email nobody signs in with can still be the account's, such as its billing address. Whoever reads it isn't told what
-        // the account said about the order.
-        if (string.IsNullOrEmpty(order.UserId) && !order.IsHeldForPayer() &&
-            (await _accounts.GetForOrderAsync(order, payerId: null, cancellationToken)).Account is { } placedFor &&
-            placedFor.Buyers.Select(buyer => buyer.Email).Append(placedFor.BillingEmail).Any(email => !string.IsNullOrEmpty(email) && string.Equals(email.Trim(), order.CustomerEmail, StringComparison.OrdinalIgnoreCase)))
+        // The account of who only pays the order, and its approval, don't depend on who it is for.
+        if (account is null && order.IsHeldForPayer())
+        {
+            return;
+        }
+
+        // Someone who doesn't buy for the account can still have one of its emails, such as its billing address. They aren't told
+        // what the account said about the order.
+        if (account is null && await IsForAccountAsync(order, cancellationToken))
         {
             order.Approval?.HidesReasonFromBuyer = true;
 
             return;
         }
-
-        var account = await _accounts.GetForUserAsync(order.UserId, cancellationToken);
 
         if (!string.IsNullOrEmpty(order.AccountId) && !B2BAccountService.IsOf(order, account))
         {
@@ -59,4 +63,10 @@ public sealed class B2BOrderHandler : OrderEventHandlerBase
         order.Approval = null;
         order.BudgetHold = null;
     }
+
+    private async Task<bool> IsForAccountAsync(Order order, CancellationToken cancellationToken)
+        => (await _accounts.GetForOrderAsync(order, payerId: null, cancellationToken)).Account is { } account &&
+            account.Buyers.Select(buyer => buyer.Email)
+                .Append(account.BillingEmail)
+                .Any(email => !string.IsNullOrEmpty(email) && string.Equals(email.Trim(), order.CustomerEmail, StringComparison.OrdinalIgnoreCase));
 }

@@ -35,6 +35,9 @@ public sealed class DraftOrderAccountTests
     [InlineData(null, "AP@fabrikam.example", "account-1")]
     [InlineData(null, "jane@example.com", null)]
 
+    // The billing address again, whose clerk has a login but doesn't buy for the account.
+    [InlineData("clerk", "AP@fabrikam.example", "account-1")]
+
     // The email it had, which Ana doesn't sign in with any more.
     [InlineData(null, "ana@old.example", "account-1")]
     [InlineData("bob", "ana@old.example", "account-1")]
@@ -98,6 +101,32 @@ public sealed class DraftOrderAccountTests
         Assert.Equal(expected == "account-1" && customerId != "a-colleague", saved.Approval is not null);
         Assert.Equal(email == "AP@fabrikam.example", saved.Approval?.HidesReasonFromBuyer == true);
         Assert.Equal(expected == "account-1" ? "PO-7" : null, saved.PurchaseOrderNumber);
+    }
+
+    [Theory]
+    [InlineData("bob", false)]
+    [InlineData(null, false)]
+    [InlineData("of-another-account", true)]
+    public async Task AnOrderAnAccountMeansToPay_KeepsItsApproval_WhoeverStaffGiveItTo(string userId, bool isTheirAccounts)
+    {
+        // Arrange
+        var accounts = new Mock<IB2BAccountStore>();
+        accounts.Setup(store => store.FindByBuyerAsync("of-another-account", It.IsAny<CancellationToken>())).ReturnsAsync(TestB2BAccounts.Create(id: "account-2"));
+
+        var order = new Order
+        {
+            UserId = userId,
+            CustomerEmail = "jane@example.com",
+            AccountId = "account-1",
+            PayersAccount = new OrderPayersAccount(),
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
+        };
+
+        // Act
+        await new B2BOrderHandler(new B2BAccountService(accounts.Object, new HttpContextAccessor())).UserChangedAsync(new OrderUserChangedContext(order, previousUserId: null), TestContext.Current.CancellationToken);
+
+        // Assert: a buyer of another account has that account's limits.
+        Assert.Equal((isTheirAccounts ? "account-2" : "account-1", !isTheirAccounts, !isTheirAccounts), (order.AccountId, order.PayersAccount is not null, order.Approval is not null));
     }
 
     [Theory]
