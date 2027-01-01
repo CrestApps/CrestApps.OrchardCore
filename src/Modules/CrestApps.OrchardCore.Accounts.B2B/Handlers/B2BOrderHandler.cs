@@ -54,5 +54,6 @@ public sealed class B2BOrderHandler : OrderEventHandlerBase
 
         order.AccountId = account?.AccountId;
         order.PayersAccount = null;
+        order.Approval?.HidesReasonFromBuyer = false;
     }
 }

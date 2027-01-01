@@ -590,9 +590,10 @@ public sealed class B2BOrderAccountTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ACheckoutOfThePayersOwn_IsCanceled_WhenTheirAccountRejectsIt_UnlessStaffSentItSince(bool isSent)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ACheckoutOfThePayersOwn_IsCanceled_WhenTheirAccountRejectsIt_UnlessItWasSentOrMayBePaid(bool isSent, bool isBeingPaid)
     {
         // Arrange: the store sent this order to nobody.
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
@@ -607,11 +608,22 @@ public sealed class B2BOrderAccountTests
             order.Invoice.SentUtc = DateTime.UtcNow;
         }
 
+        if (isBeingPaid)
+        {
+            var paying = harness.CheckoutAgain("order-a", 160m, payerId: null);
+
+            await harness.BeginPaymentAsync(paying);
+            order.Put(new CheckoutPaymentHold { SessionId = paying.SessionId, HeldUtc = DateTime.UtcNow });
+            await harness.AddAttemptAsync(paying, PaymentAttemptState.Pending);
+        }
+
         // Act
         await harness.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
 
         // Assert
-        harness.OrderService.Verify(service => service.CancelAsync(order, OrderCancelReason.Rejected, It.IsAny<CancellationToken>()), isSent ? Times.Never : Times.Once);
+        harness.OrderService.Verify(service => service.CancelAsync(order, OrderCancelReason.Rejected, It.IsAny<CancellationToken>()), isSent || isBeingPaid ? Times.Never : Times.Once);
+        Assert.Equal(isBeingPaid ? AccountId : null, isSent || isBeingPaid ? order.AccountId : null);
+        Assert.Equal(isSent, order.Invoice?.SentUtc is not null);
     }
 
     [Theory]
@@ -854,18 +866,22 @@ public sealed class B2BOrderAccountTests
         Assert.Equal(payerId, harness.Order("order-a").Approval.RequestedByUserId);
     }
 
-    [Fact]
-    public void AnAnonymizedOrder_DoesntSayWhoAskedForItsApproval()
+    [Theory]
+    [InlineData("buyer-a", OrderApprovalStatus.Pending, false)]
+    [InlineData("someone", OrderApprovalStatus.Approved, false)]
+
+    // Someone else who waits for the decision is still told it.
+    [InlineData("someone", OrderApprovalStatus.Pending, true)]
+    public void AnAnonymizedOrder_DoesntSayWhoAskedForItsApproval(string userId, OrderApprovalStatus status, bool isKept)
     {
         // Arrange
-        var order = new Order { Approval = new OrderApproval { RequestedBy = "ana", RequestedByUserId = "buyer-a", Reason = "it's over ana's order limit" } };
+        var order = new Order { UserId = userId, Approval = new OrderApproval { Status = status, RequestedBy = "ana", RequestedByUserId = "buyer-a", Reason = "it's over ana's order limit" } };
 
         // Act
         order.Anonymize(DateTime.UtcNow);
 
         // Assert
-        Assert.Null(order.Approval.RequestedBy);
-        Assert.Null(order.Approval.RequestedByUserId);
+        Assert.Equal(isKept ? ("ana", "buyer-a") : default, (order.Approval.RequestedBy, order.Approval.RequestedByUserId));
         Assert.Null(order.Approval.Reason);
     }
 

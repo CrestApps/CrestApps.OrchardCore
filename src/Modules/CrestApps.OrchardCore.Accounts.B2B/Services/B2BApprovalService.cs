@@ -354,12 +354,7 @@ public sealed class B2BApprovalService
         };
 
         // An order to pay, so it's kept when its checkout ends, and paid from the buyer's orders once approved.
-        if (order.Invoice is null)
-        {
-            order.Invoice = new OrderInvoice { CreatedBy = buyerName };
-            order.PayersAccount?.IsOnlyACheckout = true;
-        }
-
+        order.Invoice ??= new OrderInvoice { CreatedBy = buyerName };
         order.ModifiedUtc = _clock.UtcNow;
 
         await _orderService.AddNoteAsync(order, S["{0} asked {1} to approve the order: {2}.", buyerName, account.Name, reason], OrderNoteKind.Event, buyerName, cancellationToken);
@@ -404,23 +399,14 @@ public sealed class B2BApprovalService
 
         approval.RequestedByUserId = null;
 
-        // Staff can have sent it since, and it is then for who they sent it to.
-        var isSent = isForPayersAccount && (!order.PayersAccount.IsOnlyACheckout || order.Invoice?.SentUtc is not null);
-
-        if (approve || isSent)
+        if (approve)
         {
-            // A payment they began before they asked still counts for their account.
-            if (!approve && !await MayBePaidElsewhereAsync(order, cancellationToken: cancellationToken))
-            {
-                B2BAccountService.Release(order, account: null);
-            }
-
             order.ModifiedUtc = _clock.UtcNow;
             await _orders.UpdateAsync(order, cancellationToken);
         }
         else
         {
-            await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
+            await RejectAsync(order, isForPayersAccount, cancellationToken);
         }
 
         // The order's buyer is told, unless one of this account's buyers only meant to pay it, and so is the buyer who asked for
@@ -435,6 +421,34 @@ public sealed class B2BApprovalService
         }
 
         return true;
+    }
+
+    // A rejected order is canceled. One that the account's buyer only meant to pay stays when the store sent it to someone else,
+    // or when someone may have paid it already: that payment isn't the account's to refuse.
+    private async Task RejectAsync(Order order, bool isForPayersAccount, CancellationToken cancellationToken)
+    {
+        var isSent = order.Invoice?.SentUtc is not null || order.Quote is not null;
+        var isBeingPaid = isForPayersAccount && await MayBePaidElsewhereAsync(order, cancellationToken: cancellationToken);
+
+        if (!isForPayersAccount || (!isSent && !isBeingPaid))
+        {
+            await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
+
+            return;
+        }
+
+        if (!isBeingPaid)
+        {
+            B2BAccountService.Release(order, account: null);
+        }
+        else if (!isSent)
+        {
+            // Without the invoice that came with asking, it ends with its checkout when that payment doesn't complete.
+            order.Invoice = null;
+        }
+
+        order.ModifiedUtc = _clock.UtcNow;
+        await _orders.UpdateAsync(order, cancellationToken);
     }
 
     // A buyer the account doesn't have isn't told who decided, or their note, as on the order's page. Who asked for an order that

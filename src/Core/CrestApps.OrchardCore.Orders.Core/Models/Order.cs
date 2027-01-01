@@ -333,8 +333,12 @@ public sealed class Order : CatalogItem
 
         if (Approval is not null)
         {
-            Approval.RequestedBy = null;
-            Approval.RequestedByUserId = null;
+            // Someone else who asked for it is still told the decision.
+            if (Approval.Status != OrderApprovalStatus.Pending || Approval.RequestedByUserId is null || Approval.RequestedByUserId == UserId)
+            {
+                Approval.RequestedBy = null;
+                Approval.RequestedByUserId = null;
+            }
 
             // It can name the buyer whose limit the order is over.
             Approval.Reason = null;

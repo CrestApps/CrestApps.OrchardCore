@@ -48,7 +48,7 @@ public sealed class DraftOrderAccountTests
             AccountId = "account-1",
             PurchaseOrderNumber = "PO-7",
             Invoice = new OrderInvoice(),
-            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, HidesReasonFromBuyer = customerId == "a-colleague" },
             Lines = [new OrderLine { LineId = "saved", ContentItemId = "blanket", Quantity = 1 }],
         };
         var carts = new Mock<ICartService>();
