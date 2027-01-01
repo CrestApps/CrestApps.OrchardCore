@@ -1,0 +1,180 @@
+using Microsoft.Extensions.Http;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Email;
+using OrchardCore.Infrastructure;
+using OrchardCore.Notifications;
+using OrchardCore.Sms;
+using OrchardCore.Users;
+
+namespace CrestApps.OrchardCore.Testing.Simulation;
+
+/// <summary>
+/// The email provider of every name, which only records.
+/// </summary>
+internal sealed class RecordingEmailProvider : IEmailProvider, IEmailProviderResolver
+{
+    private readonly OutboundRecorder _recorder;
+
+    public RecordingEmailProvider(OutboundRecorder recorder)
+    {
+        _recorder = recorder;
+    }
+
+    public ValueTask<IEmailProvider> GetAsync(string providerName = null)
+        => ValueTask.FromResult<IEmailProvider>(this);
+
+    public Task<Result> SendAsync(MailMessage message, CancellationToken cancellationToken = default)
+    {
+#pragma warning disable CS0618 // A sender that still sets the old body is recorded too.
+        var body = message.Body;
+        var isHtml = message.IsHtmlBody;
+#pragma warning restore CS0618
+
+        _recorder.Add(new RecordedEmail
+        {
+            To = message.To,
+            Cc = message.Cc,
+            Bcc = message.Bcc,
+            From = message.From,
+            Subject = message.Subject,
+            HtmlBody = message.HtmlBody ?? (isHtml ? body : null),
+            TextBody = message.TextBody ?? (isHtml ? null : body),
+            Attachments = [.. message.Attachments.Select(attachment => attachment.Filename)],
+        });
+
+        return Task.FromResult(Result.Success());
+    }
+}
+
+/// <summary>
+/// The text message provider of every name, which only records.
+/// </summary>
+internal sealed class RecordingSmsProviderResolver : ISmsProviderResolver
+{
+    private readonly OutboundRecorder _recorder;
+
+    public RecordingSmsProviderResolver(OutboundRecorder recorder)
+    {
+        _recorder = recorder;
+    }
+
+    public Task<ISmsProvider> GetAsync(string name = null)
+        => Task.FromResult<ISmsProvider>(new RecordingSmsProvider(_recorder, name));
+
+    private sealed class RecordingSmsProvider : ISmsProvider
+    {
+        private readonly OutboundRecorder _recorder;
+        private readonly string _name;
+
+        public RecordingSmsProvider(OutboundRecorder recorder, string name)
+        {
+            _recorder = recorder;
+            _name = name;
+        }
+
+        public LocalizedString Name => new("Recorder", "Recorder");
+
+        public Task<Result> SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
+        {
+            _recorder.Add(new RecordedText(message.To, message.From, message.Body, _name));
+
+            return Task.FromResult(Result.Success());
+        }
+    }
+}
+
+/// <summary>
+/// Notes each notification once, whatever ways its user picked to receive them.
+/// </summary>
+internal sealed class RecordingNotificationEvents : INotificationEvents
+{
+    private readonly OutboundRecorder _recorder;
+
+    public RecordingNotificationEvents(OutboundRecorder recorder)
+    {
+        _recorder = recorder;
+    }
+
+    public Task CreatedAsync(NotificationContext context, CancellationToken cancellationToken = default)
+    {
+        var message = context.NotificationMessage;
+
+        _recorder.Add(new RecordedNotification(
+            (context.Notify as IUser)?.UserName ?? context.Notify.ToString(),
+            message.Subject,
+            FirstOf(message.TextBody, message.HtmlBody, message.Summary),
+            message.Type,
+            message.ReferenceId));
+
+        return Task.CompletedTask;
+    }
+
+    public Task CreatingAsync(NotificationContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task SendingAsync(INotificationMethodProvider provider, NotificationContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task SentAsync(INotificationMethodProvider provider, NotificationContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task FailedAsync(INotificationMethodProvider provider, NotificationContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task SendingAsync(NotificationContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task SentAsync(NotificationContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    private static string FirstOf(params string[] values)
+        => values.FirstOrDefault(value => !string.IsNullOrEmpty(value));
+}
+
+/// <summary>
+/// Puts the recorder in place of the connection of every HTTP client, so the client's own handlers still run: a signature a
+/// webhook's handler adds is there, and nothing leaves the machine except to an allowed host.
+/// </summary>
+internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
+{
+    private readonly OutboundRecorder _recorder;
+
+    public RecordingHttpFilter(OutboundRecorder recorder)
+    {
+        _recorder = recorder;
+    }
+
+    public Action<HttpMessageHandlerBuilder> Configure(Action<HttpMessageHandlerBuilder> next)
+        => builder =>
+        {
+            next(builder);
+            builder.PrimaryHandler = new RecordingHandler(_recorder, builder.Name, builder.PrimaryHandler);
+        };
+
+    private sealed class RecordingHandler : DelegatingHandler
+    {
+        private readonly OutboundRecorder _recorder;
+        private readonly string _clientName;
+
+        public RecordingHandler(OutboundRecorder recorder, string clientName, HttpMessageHandler connection)
+            : base(connection)
+        {
+            _recorder = recorder;
+            _clientName = clientName;
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (_recorder.IsAllowed(request.RequestUri))
+            {
+                return await base.SendAsync(request, cancellationToken);
+            }
+
+            var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            var response = _recorder.Add(new RecordedRequest(_clientName, request.Method.Method, request.RequestUri, body));
+            response.RequestMessage ??= request;
+
+            return response;
+        }
+    }
+}

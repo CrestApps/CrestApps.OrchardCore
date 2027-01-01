@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Testing.Simulation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -156,6 +157,7 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         }
 
         var orchardCore = builder.Services.AddOrchardCms();
+        AddSimulation(orchardCore, options);
         options.ConfigureOrchard?.Invoke(orchardCore);
         options.ConfigureServices?.Invoke(builder.Services);
         builder.Services.Configure<ShellOptions>(shellOptions => shellOptions.ShellsApplicationDataPath = applicationDataPath);
@@ -180,6 +182,24 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         }
 
         return application;
+    }
+
+    /// <summary>
+    /// Adds the clock and the recorder of the options to every tenant, after the services of its features.
+    /// </summary>
+    /// <param name="orchardCore">The Orchard Core builder.</param>
+    /// <param name="options">The host's options.</param>
+    private static void AddSimulation(OrchardCoreBuilder orchardCore, OrchardTestHostOptions options)
+    {
+        if (options.Clock is not null)
+        {
+            orchardCore.ConfigureServices(services => services.AddSimulationClock(options.Clock), order: int.MaxValue);
+        }
+
+        if (options.Outbound is not null)
+        {
+            orchardCore.ConfigureServices(services => services.AddOutboundRecorder(options.Outbound), order: int.MaxValue);
+        }
     }
 
     /// <summary>
