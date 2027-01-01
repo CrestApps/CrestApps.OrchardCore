@@ -1,0 +1,186 @@
+using System.Globalization;
+using CrestApps.OrchardCore.ContentTransfer.Ledger;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Records;
+using OrchardCore.ContentManagement;
+
+namespace CrestApps.OrchardCore.Learning.Moodle.Moves.Courses;
+
+/// <summary>
+/// Publishes the courses at the end of a run, with their items, once everything about them is there.
+/// </summary>
+internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
+{
+    private const int PageSize = 500;
+
+    private readonly IContentManager _contentManager;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MoodleCoursePublisher"/> class.
+    /// </summary>
+    /// <param name="contentManager">The content manager.</param>
+    public MoodleCoursePublisher(IContentManager contentManager)
+    {
+        _contentManager = contentManager;
+    }
+
+    /// <inheritdoc />
+    public string Kind => MoodleLedgerKinds.PublishedCourses;
+
+    /// <inheritdoc />
+    public int Order => MoodleStageOrder.PublishedCourses;
+
+    /// <inheritdoc />
+    public int BatchSize => 1;
+
+    /// <inheritdoc />
+    public bool CanRead(IMoodleRecordSource source)
+        => source.Tables.Contains(MoodleTables.Courses);
+
+    /// <inheritdoc />
+    public IAsyncEnumerable<MoodleRecord> ReadAsync(MoodleCarryContext context, CancellationToken cancellationToken = default)
+        => context.Source.ReadAsync(MoodleTables.Courses, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MoodleCarryPlan>> PlanAsync(MoodleCarryContext context, IReadOnlyList<MoodleRecord> records, CancellationToken cancellationToken = default)
+    {
+        var courses = await context.FindTargetsAsync(MoodleTables.Courses, records.Select(record => record.Id), cancellationToken);
+        var plans = new List<MoodleCarryPlan>();
+
+        foreach (var record in records)
+        {
+            var plan = new MoodleCarryPlan(record) { Label = record.Get("fullname") ?? record.Get("shortname") };
+
+            plans.Add(plan);
+
+            if (!MoodleCarryContext.HasParent(plan, courses, record.Id, MoodleReasons.ParentNotBrought, out var course))
+            {
+                continue;
+            }
+
+            await PlanAsync(context, plan, course.Id, cancellationToken);
+        }
+
+        return plans;
+    }
+
+    /// <inheritdoc />
+    public async Task CarryAsync(MoodleCarryContext context, IReadOnlyList<MoodleCarryPlan> plans, CancellationToken cancellationToken = default)
+    {
+        foreach (var plan in plans.Where(plan => plan.IsWrite))
+        {
+            var course = await _contentManager.GetAsync(plan.Target.Id, VersionOptions.Latest);
+
+            // The items first, so nobody sees a course with items that are not there yet.
+            foreach (var itemId in (IReadOnlyList<string>)plan.State)
+            {
+                if (await _contentManager.GetAsync(itemId, VersionOptions.Latest) is { Published: false } item)
+                {
+                    await _contentManager.PublishAsync(item);
+                }
+            }
+
+            await _contentManager.PublishAsync(course);
+        }
+    }
+
+    private async Task PlanAsync(MoodleCarryContext context, MoodleCarryPlan plan, string courseId, CancellationToken cancellationToken)
+    {
+        var answer = context.Answers.Get(MoodleCourseAnswers.Publish, MoodleCourseAnswers.Complete);
+        var activities = await GetActivitiesAsync(context, plan.Record.Id, cancellationToken);
+
+        if (answer == MoodleCourseAnswers.None)
+        {
+            plan.Skip(MoodleReasons.ChosenNot);
+
+            return;
+        }
+
+        if (plan.Record.Get("visible") == "0")
+        {
+            plan.Skip(MoodleReasons.HiddenInMoodle);
+
+            return;
+        }
+
+        var types = await GetTypesAsync(context.Source);
+        var missing = activities.Count(activity => activity.Value is null && !context.Answers.Is(MoodleCourseAnswers.ActivityPrefix + types.GetValueOrDefault(activity.Key), MoodleCourseAnswers.Leave));
+
+        if (answer == MoodleCourseAnswers.Complete && missing > 0)
+        {
+            plan.Skip(MoodleReasons.PartsMissing, missing.ToString(CultureInfo.InvariantCulture));
+
+            return;
+        }
+
+        if (courseId is null)
+        {
+            plan.Settle(ImportOutcome.Created);
+
+            return;
+        }
+
+        var course = await _contentManager.GetAsync(courseId, VersionOptions.Latest);
+
+        if (course is null)
+        {
+            plan.Skip(MoodleReasons.DeletedHere);
+
+            return;
+        }
+
+        plan.Target = new RecordRef(RecordKinds.ContentItem, courseId);
+        plan.GroupId = plan.Record.Id;
+
+        // An activity that is hidden in Moodle stays a draft.
+        var hidden = await GetHiddenActivitiesAsync(context.Source);
+
+        plan.State = (IReadOnlyList<string>)[.. activities.Where(activity => activity.Value is not null && !hidden.Contains(activity.Key)).Select(activity => activity.Value)];
+        plan.Settle(course.Published ? ImportOutcome.Unchanged : ImportOutcome.Created);
+    }
+
+    // What each activity of the course became, or null for one that did not come along.
+    private static async Task<Dictionary<string, string>> GetActivitiesAsync(MoodleCarryContext context, string courseId, CancellationToken cancellationToken)
+    {
+        var activities = new Dictionary<string, string>(StringComparer.Ordinal);
+        var modules = new List<string>();
+
+        await foreach (var module in context.Source.ReadAsync(MoodleTables.CourseModules, cancellationToken))
+        {
+            if (module.Get("course") == courseId)
+            {
+                modules.Add(module.Id);
+            }
+        }
+
+        foreach (var batch in modules.Chunk(PageSize))
+        {
+            foreach (var (id, entry) in await context.FindAsync(MoodleTables.CourseModules, batch, cancellationToken))
+            {
+                activities[id] = entry.Outcome is ImportOutcome.NotCarried or ImportOutcome.Failed ? null : entry.Target.Id ?? string.Empty;
+            }
+        }
+
+        return activities;
+    }
+
+    private static Task<Dictionary<string, string>> GetTypesAsync(IMoodleRecordSource source)
+        => source.RememberAsync("activity-types", async source => await source.ReadAsync(MoodleTables.CourseModules).ToDictionaryAsync(module => module.Id, module => module.Get("modulename"), StringComparer.Ordinal));
+
+    private static Task<HashSet<string>> GetHiddenActivitiesAsync(IMoodleRecordSource source)
+        => source.RememberAsync("hidden-activities", async source =>
+        {
+            var hidden = new HashSet<string>(StringComparer.Ordinal);
+
+            await foreach (var module in source.ReadAsync(MoodleTables.CourseModules))
+            {
+                if (module.Get("visible") == "0")
+                {
+                    hidden.Add(module.Id);
+                }
+            }
+
+            return hidden;
+        });
+}

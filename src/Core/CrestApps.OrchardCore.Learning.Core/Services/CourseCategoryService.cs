@@ -120,9 +120,7 @@ public sealed class CourseCategoryService
             return null;
         }
 
-        var termType = ((JsonObject)latest.Content)["TaxonomyPart"]?["TermContentType"]?.GetValue<string>();
-        termType = string.IsNullOrEmpty(termType) ? LearningConstants.CourseCategories.TermContentType : termType;
-
+        var termType = GetTermType(latest);
         var id = CourseCategoryTerms.FindOrAdd(latest, names, termType, out var added);
 
         if (!added)
@@ -138,6 +136,30 @@ public sealed class CourseCategoryService
 
         return id;
     }
+
+    /// <summary>
+    /// Adds a category, also when another one has the same name.
+    /// </summary>
+    /// <param name="parentId">The category it goes under, or <see langword="null"/> for the top level.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The id of the category, or <see langword="null"/> when courses have no categories or the parent does not exist.</returns>
+    public async Task<string> AddAsync(string parentId, string name)
+    {
+        string id = null;
+
+        await ChangeAsync(parentId, taxonomy => (id = CourseCategoryTerms.Add(taxonomy, parentId, name, GetTermType(taxonomy))) is not null);
+
+        return id;
+    }
+
+    /// <summary>
+    /// Gives a category another name.
+    /// </summary>
+    /// <param name="categoryId">The category.</param>
+    /// <param name="name">The name.</param>
+    /// <returns><see langword="true"/> when the category exists.</returns>
+    public Task<bool> RenameAsync(string categoryId, string name)
+        => ChangeAsync(categoryId, taxonomy => CourseCategoryTerms.Rename(taxonomy, categoryId, name));
 
     /// <summary>
     /// Gets the categories of a course.
@@ -185,5 +207,32 @@ public sealed class CourseCategoryService
             ["TaxonomyContentItemId"] = field.TaxonomyId,
             ["TermContentItemIds"] = new JsonArray([.. (categoryIds ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).Select(id => (JsonNode)id)]),
         };
+    }
+
+    private static string GetTermType(ContentItem taxonomy)
+        => ((JsonObject)taxonomy.Content)["TaxonomyPart"]?["TermContentType"]?.GetValue<string>() is { Length: > 0 } type
+            ? type
+            : LearningConstants.CourseCategories.TermContentType;
+
+    // A category is published with the taxonomy, so its page and its route exist as for a term added by hand.
+    private async Task<bool> ChangeAsync(string categoryId, Func<ContentItem, bool> change)
+    {
+        if (await GetTaxonomyIdAsync() is not { } taxonomyId ||
+            (!string.IsNullOrEmpty(categoryId) && (await GetTreeAsync()).Find(categoryId) is null))
+        {
+            return false;
+        }
+
+        var draft = await _contentManager.GetAsync(taxonomyId, VersionOptions.DraftRequired);
+
+        if (draft is null || !change(draft))
+        {
+            return false;
+        }
+
+        await _contentManager.PublishAsync(draft);
+        _tree = null;
+
+        return true;
     }
 }

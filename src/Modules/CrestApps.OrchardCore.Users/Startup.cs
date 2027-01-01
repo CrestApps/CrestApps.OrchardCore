@@ -221,6 +221,7 @@ public sealed class AvatarStartup : StartupBase
         services.AddContentPart<UserAvatarPart>();
         services.AddScoped<IDisplayDriver<User>, UserAvatarPartDisplayDriver>();
         services.AddScoped<IUserAvatarProvider, UserAvatarProvider>();
+        services.AddScoped<IUserAvatarWriter, UserAvatarWriter>();
         services.AddResourceConfiguration<AvatarResourceManagementOptionsConfiguration>();
         services.Configure<MvcOptions>(options =>
         {

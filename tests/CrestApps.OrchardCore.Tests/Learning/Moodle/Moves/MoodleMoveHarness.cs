@@ -6,7 +6,9 @@ using CrestApps.OrchardCore.ContentTransfer.Services;
 using CrestApps.OrchardCore.Learning.Moodle;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Learning.Moodle.Migrations;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
@@ -18,6 +20,8 @@ using OrchardCore.FileStorage;
 using OrchardCore.FileStorage.FileSystem;
 using OrchardCore.Modules;
 using YesSql;
+using YesSql.Indexes;
+using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Tests.Learning.Moodle.Moves;
 
@@ -38,7 +42,7 @@ internal sealed class MoodleMoveHarness : IAsyncDisposable
 
     public TestClock Clock { get; }
 
-    public static async Task<MoodleMoveHarness> CreateAsync(IEnumerable<StubCarrierScript> scripts = null, Action<IServiceCollection> configure = null, Action<MoodleMoveOptions> options = null)
+    public static async Task<MoodleMoveHarness> CreateAsync(IEnumerable<StubCarrierScript> scripts = null, Action<IServiceCollection> configure = null, Action<MoodleMoveOptions> options = null, Func<ISchemaBuilder, Task> createSchema = null, IIndexProvider[] indexProviders = null, string[] collections = null)
     {
         var folder = new TempFolder();
         var clock = new TestClock(new DateTime(2027, 1, 1, 8, 0, 0, DateTimeKind.Utc));
@@ -69,6 +73,11 @@ internal sealed class MoodleMoveHarness : IAsyncDisposable
             {
                 await new ImportLedgerMigrations(StoreOf(schema)) { SchemaBuilder = schema }.CreateAsync();
                 await new MoodleMoveMigrations { SchemaBuilder = schema }.CreateAsync();
+
+                if (createSchema is not null)
+                {
+                    await createSchema(schema);
+                }
             },
             [
                 new ImportLedgerEntryIndexProvider(),
@@ -76,8 +85,9 @@ internal sealed class MoodleMoveHarness : IAsyncDisposable
                 new MoodleSourceIndexProvider(),
                 new MoodleMappingIndexProvider(),
                 new LeasedWorkItemIndexProvider<MoodleRun>(MoodleConstants.MoveCollectionName),
+                .. indexProviders ?? [],
             ],
-            [ImportLedgerConstants.CollectionName, MoodleConstants.MoveCollectionName]);
+            [ImportLedgerConstants.CollectionName, MoodleConstants.MoveCollectionName, .. collections ?? []]);
 
         return new MoodleMoveHarness(harness, folder, clock);
     }
@@ -138,6 +148,34 @@ internal sealed class MoodleMoveHarness : IAsyncDisposable
                 .ThenBy(entry => int.Parse(entry.SourceId, CultureInfo.InvariantCulture))
                 .Select(entry => $"{entry.SourceKind}{entry.SourceId}:{entry.Outcome}:{entry.Reason?.Code}")
                 .ToList();
+        });
+
+    /// <summary>
+    /// Carries all records of one kind in one batch, as a run does, and gives their outcomes.
+    /// </summary>
+    public Task<IReadOnlyList<string>> CarryAsync(string kind, IMoodleRecordSource source, IDictionary<string, string> answers = null, bool isDryRun = false, IEnumerable<string> only = null)
+        => RunAsync(services => MoodleCarrying.CarryAsync(services, kind, source, answers, isDryRun, only));
+
+    /// <summary>
+    /// Finds what records became here.
+    /// </summary>
+    public Task<IReadOnlyDictionary<string, RecordRef>> FindTargetsAsync(IMoodleRecordSource source, string kind, params string[] ids)
+        => RunAsync(services => new MoodleCarryContext(new ImportRun { ItemId = "look", SourceSystem = source.SiteKey }, source, null, services.GetRequiredService<IImportLedger>()).FindTargetsAsync(kind, ids, TestContext.Current.CancellationToken));
+
+    /// <summary>
+    /// Empties the ledger, as when the site stopped before it was written.
+    /// </summary>
+    public Task ForgetLedgerAsync()
+        => RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+
+            foreach (var entry in await session.Query<ImportLedgerEntry>(collection: ImportLedgerConstants.CollectionName).ListAsync(TestContext.Current.CancellationToken))
+            {
+                session.Delete(entry, ImportLedgerConstants.CollectionName);
+            }
+
+            return true;
         });
 
     public async Task<IReadOnlyList<string>> TargetsAsync()

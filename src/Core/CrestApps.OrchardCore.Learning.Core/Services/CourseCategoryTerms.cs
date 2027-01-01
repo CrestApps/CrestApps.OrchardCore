@@ -68,6 +68,71 @@ public static class CourseCategoryTerms
     }
 
     /// <summary>
+    /// Adds a category, also when another one has the same name.
+    /// </summary>
+    /// <param name="taxonomy">The taxonomy; its JSON changes.</param>
+    /// <param name="parentId">The category it goes under, or <see langword="null"/> for the top level.</param>
+    /// <param name="name">The name.</param>
+    /// <param name="termContentType">The content type of a term.</param>
+    /// <returns>The id of the category, or <see langword="null"/> when the parent does not exist.</returns>
+    public static string Add(ContentItem taxonomy, string parentId, string name, string termContentType)
+    {
+        ArgumentNullException.ThrowIfNull(taxonomy);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        var level = RootTerms(taxonomy);
+
+        if (!string.IsNullOrEmpty(parentId))
+        {
+            if (TaxonomyTermTree.From(taxonomy).Find(parentId) is not { } parent)
+            {
+                return null;
+            }
+
+            if (parent.Content["Terms"] is not JsonArray children)
+            {
+                children = [];
+                parent.Content["Terms"] = children;
+            }
+
+            level = children;
+        }
+
+        var id = IdGenerator.GenerateId();
+
+        level.Add(Term(id, name.Trim(), termContentType));
+
+        return id;
+    }
+
+    /// <summary>
+    /// Gives a category another name.
+    /// </summary>
+    /// <param name="taxonomy">The taxonomy; its JSON changes.</param>
+    /// <param name="categoryId">The category.</param>
+    /// <param name="name">The name.</param>
+    /// <returns><see langword="true"/> when the category exists.</returns>
+    public static bool Rename(ContentItem taxonomy, string categoryId, string name)
+    {
+        ArgumentNullException.ThrowIfNull(taxonomy);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        if (TaxonomyTermTree.From(taxonomy).Find(categoryId) is not { } category)
+        {
+            return false;
+        }
+
+        category.Content["DisplayText"] = name.Trim();
+
+        if (category.Content["TitlePart"] is JsonObject title)
+        {
+            title["Title"] = name.Trim();
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Gets a category and every category under it, so choosing a category lists the courses of its sub-categories too.
     /// </summary>
     /// <param name="tree">The categories.</param>

@@ -76,6 +76,11 @@ public static class MoodleStageOrder
     public const int Competencies = 1300;
 
     /// <summary>
+    /// Courses are published once everything about them is there.
+    /// </summary>
+    public const int PublishedCourses = 1350;
+
+    /// <summary>
     /// What is kept as a read-only archive.
     /// </summary>
     public const int Archive = 1400;

@@ -17,6 +17,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.Learning.IntegrationTests" />
     <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
   </ItemGroup>
 
@@ -60,6 +61,7 @@
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Learning.Core\CrestApps.OrchardCore.Learning.Core.csproj" />
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Learning.Moodle.Core\CrestApps.OrchardCore.Learning.Moodle.Core.csproj" />
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Learning.Packages.Core\CrestApps.OrchardCore.Learning.Packages.Core.csproj" />
+    <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Users.Core\CrestApps.OrchardCore.Users.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Learning.Assessments\CrestApps.OrchardCore.Learning.Assessments.csproj" PrivateAssets="none" />
   </ItemGroup>
 

@@ -68,6 +68,12 @@ public sealed class MoodleCarryPlan
     public object State { get; set; }
 
     /// <summary>
+    /// Gets what belongs to the record and is carried along with it, such as the activities of a course. The ledger gets
+    /// an outcome for each.
+    /// </summary>
+    public IList<MoodleCarryPart> Parts { get; } = [];
+
+    /// <summary>
     /// Gets whether something has to be written for the record.
     /// </summary>
     public bool IsWrite

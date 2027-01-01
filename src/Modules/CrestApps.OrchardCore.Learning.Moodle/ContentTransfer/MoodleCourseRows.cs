@@ -83,6 +83,17 @@ internal static class MoodleCourseRows
     /// kind when <see langword="null"/>.</param>
     /// <returns>The rows.</returns>
     public static IReadOnlyList<string[]> Write(MoodleBackup backup, string token, IStringLocalizer S, Func<string, bool> hasKind = null)
+        => [.. Describe(backup, token, S, hasKind).Select(row => row.Cells)];
+
+    /// <summary>
+    /// Writes the rows of a backup, each with what it is about.
+    /// </summary>
+    /// <param name="backup">The backup.</param>
+    /// <param name="token">The token of the extracted backup, or <see langword="null"/> when nothing is imported.</param>
+    /// <param name="S">The localizer of the reasons.</param>
+    /// <param name="hasKind">Tells whether a course item kind is registered; every kind when <see langword="null"/>.</param>
+    /// <returns>The rows.</returns>
+    public static IReadOnlyList<MoodleCourseRow> Describe(MoodleBackup backup, string token, IStringLocalizer S, Func<string, bool> hasKind = null)
     {
         ArgumentNullException.ThrowIfNull(backup);
         ArgumentNullException.ThrowIfNull(S);
@@ -91,16 +102,28 @@ internal static class MoodleCourseRows
 
         var course = backup.Course;
         var title = string.IsNullOrWhiteSpace(course.FullName) ? course.ShortName : course.FullName;
-        var rows = new List<string[]>
+        var rows = new List<MoodleCourseRow>
         {
-            Row(LearningConstants.ContentTypes.Course, title, backup.CourseSource, token),
+            Item(LearningConstants.ContentTypes.Course, title, backup.CourseSource, null),
         };
 
+        MoodleCourseRow Item(string contentType, string name, string source, string moduleId)
+            => new(Row(contentType, name, source, token), moduleId, MoodleCourseRowKind.Item);
+
         void NotImported(string message)
-            => rows.Add(Failed(title, message, S["Not imported from Moodle"]));
+            => rows.Add(new MoodleCourseRow(Failed(title, message, S["Not imported from Moodle"]), null, MoodleCourseRowKind.NotImported));
+
+        void Skipped(MoodleActivity activity, string message)
+            => rows.Add(new MoodleCourseRow(Failed(title, message, S["Not imported from Moodle"]), activity.ModuleId, MoodleCourseRowKind.SkippedActivity));
 
         void Attention(string message)
-            => rows.Add(Failed(title, message, S["Needs attention after the Moodle import"]));
+            => AddNotice(message, MoodleCourseRowKind.NeedsAttention);
+
+        void Hidden(string message)
+            => AddNotice(message, MoodleCourseRowKind.Hidden);
+
+        void AddNotice(string message, MoodleCourseRowKind noticeKind)
+            => rows.Add(new MoodleCourseRow(Failed(title, message, S["Needs attention after the Moodle import"]), null, noticeKind));
 
         // The course: enrolment, completion and visibility the site does not keep as Moodle does.
         foreach (var enrolment in course.Enrolments.Where(enrolment => enrolment.Enabled))
@@ -136,7 +159,7 @@ internal static class MoodleCourseRows
 
         foreach (var cohortSync in course.Enrolments.Where(enrolment => enrolment.Enabled && enrolment.Method == "cohort"))
         {
-            rows.Add(Row(LearningConstants.ContentTypes.Course, title, CohortSource(backup, cohortIndex++), token));
+            rows.Add(Item(LearningConstants.ContentTypes.Course, title, CohortSource(backup, cohortIndex++), null));
         }
 
         ReportCompletion(course, title, S, NotImported, Attention);
@@ -148,7 +171,7 @@ internal static class MoodleCourseRows
 
         if (!course.Visible)
         {
-            Attention(S["{0}: the course is hidden in Moodle. Unpublish it if it should stay hidden.", title]);
+            Hidden(S["{0}: the course is hidden in Moodle. Unpublish it if it should stay hidden.", title]);
         }
 
         var reported = new HashSet<string>(StringComparer.Ordinal);
@@ -159,33 +182,33 @@ internal static class MoodleCourseRows
             var kind = Kind(activity.ModuleName, S);
 
             // A question bank comes with the quizzes that use it, and a subsection is a section of the outline.
-            if (activity.ModuleName is "qbank" or "subsection")
+            if (IsPartOfCourse(activity.ModuleName))
             {
                 continue;
             }
 
             if (!ItemTypes.TryGetValue(activity.ModuleName, out var contentType))
             {
-                NotImported(S["{0}: the {1} \"{2}\" (activity {3}) was not imported: the site has no {1} activity yet.", title, kind, name, activity.ModuleId]);
+                Skipped(activity, S["{0}: the {1} \"{2}\" (activity {3}) was not imported: the site has no {1} activity yet.", title, kind, name, activity.ModuleId]);
 
                 continue;
             }
 
             if (!hasKind(ItemKinds[activity.ModuleName]))
             {
-                NotImported(S["{0}: the {1} \"{2}\" (activity {3}) was not imported: turn on the feature of its item ({4}) and import the backup again.", title, kind, name, activity.ModuleId, FeatureName(activity.ModuleName, S)]);
+                Skipped(activity, S["{0}: the {1} \"{2}\" (activity {3}) was not imported: turn on the feature of its item ({4}) and import the backup again.", title, kind, name, activity.ModuleId, FeatureName(activity.ModuleName, S)]);
 
                 continue;
             }
 
-            if (!CanImport(backup, activity, title, name, S, reported, NotImported, Attention))
+            if (!CanImport(backup, activity, title, name, S, reported, message => Skipped(activity, message), NotImported, Attention))
             {
                 continue;
             }
 
             if (!activity.Visible)
             {
-                Attention(S["{0}: the {1} \"{2}\" is hidden in Moodle. It is imported as optional, so it holds back no completion; unpublish it if it should stay hidden.", title, kind, name]);
+                Hidden(S["{0}: the {1} \"{2}\" is hidden in Moodle. It is imported as optional, so it holds back no completion; unpublish it if it should stay hidden.", title, kind, name]);
             }
 
             var restriction = MoodleRestrictions.Read(activity.Availability);
@@ -195,28 +218,28 @@ internal static class MoodleCourseRows
                 Attention(S["{0}: the {1} \"{2}\" is restricted in Moodle by {3}, which is not imported; restrict it here to an audience if it must stay restricted.", title, kind, name, string.Join(", ", restriction.Unsupported.Distinct(StringComparer.Ordinal))]);
             }
 
-            rows.Add(Row(contentType, name, backup.ActivitySource(activity.ModuleId), token));
+            rows.Add(Item(contentType, name, backup.ActivitySource(activity.ModuleId), activity.ModuleId));
         }
 
         return rows;
     }
 
     // Whether the backup has what an activity needs, and what of it the site does not keep.
-    private static bool CanImport(MoodleBackup backup, MoodleActivity activity, string title, string name, IStringLocalizer S, HashSet<string> reported, Action<string> notImported, Action<string> attention)
+    private static bool CanImport(MoodleBackup backup, MoodleActivity activity, string title, string name, IStringLocalizer S, HashSet<string> reported, Action<string> skip, Action<string> notImported, Action<string> attention)
     {
         switch (activity.ModuleName)
         {
             case "scorm":
                 if (activity.Get("scormtype") is { } scormType && scormType != "local")
                 {
-                    notImported(S["{0}: the SCORM package \"{1}\" (activity {2}) was not imported: it is kept outside the backup ({3}).", title, name, activity.ModuleId, scormType]);
+                    skip(S["{0}: the SCORM package \"{1}\" (activity {2}) was not imported: it is kept outside the backup ({3}).", title, name, activity.ModuleId, scormType]);
 
                     return false;
                 }
 
                 if (PackageFile(backup, activity) is null)
                 {
-                    notImported(S["{0}: the SCORM package \"{1}\" (activity {2}) was not imported: the backup has no package file for it.", title, name, activity.ModuleId]);
+                    skip(S["{0}: the SCORM package \"{1}\" (activity {2}) was not imported: the backup has no package file for it.", title, name, activity.ModuleId]);
 
                     return false;
                 }
@@ -226,7 +249,7 @@ internal static class MoodleCourseRows
             case "imscp":
                 if (ImsFiles(backup, activity).Count == 0)
                 {
-                    notImported(S["{0}: the IMS content package \"{1}\" (activity {2}) was not imported: the backup has no file for it.", title, name, activity.ModuleId]);
+                    skip(S["{0}: the IMS content package \"{1}\" (activity {2}) was not imported: the backup has no file for it.", title, name, activity.ModuleId]);
 
                     return false;
                 }
@@ -252,7 +275,7 @@ internal static class MoodleCourseRows
             case "resource":
                 if (ResourceFiles(backup, activity).Count == 0)
                 {
-                    notImported(S["{0}: the file \"{1}\" (activity {2}) was not imported: the backup has no file for it.", title, name, activity.ModuleId]);
+                    skip(S["{0}: the file \"{1}\" (activity {2}) was not imported: the backup has no file for it.", title, name, activity.ModuleId]);
 
                     return false;
                 }
@@ -262,7 +285,7 @@ internal static class MoodleCourseRows
             case "url":
                 if (!IsWebAddress(activity.Get("externalurl")))
                 {
-                    notImported(S["{0}: the link \"{1}\" (activity {2}) was not imported: \"{3}\" is not a web address.", title, name, activity.ModuleId, activity.Get("externalurl")]);
+                    skip(S["{0}: the link \"{1}\" (activity {2}) was not imported: \"{3}\" is not a web address.", title, name, activity.ModuleId, activity.Get("externalurl")]);
 
                     return false;
                 }
@@ -504,7 +527,22 @@ internal static class MoodleCourseRows
             _ => type ?? "?",
         };
 
-    private static string Kind(string module, IStringLocalizer S)
+    /// <summary>
+    /// Gets whether an activity is no item of its own: a question bank comes with the quizzes that use it, and a
+    /// subsection is a section of the outline.
+    /// </summary>
+    /// <param name="module">The kind of activity in Moodle.</param>
+    /// <returns><see langword="true"/> if it is part of the course.</returns>
+    public static bool IsPartOfCourse(string module)
+        => module is "qbank" or "subsection";
+
+    /// <summary>
+    /// Gets what a kind of activity is called.
+    /// </summary>
+    /// <param name="module">The kind of activity in Moodle.</param>
+    /// <param name="S">The localizer.</param>
+    /// <returns>The name, in the middle of a sentence.</returns>
+    public static string Kind(string module, IStringLocalizer S)
         => module switch
         {
             "assign" => S["assignment"],
@@ -534,7 +572,13 @@ internal static class MoodleCourseRows
             _ => module,
         };
 
-    private static string FeatureName(string module, IStringLocalizer S)
+    /// <summary>
+    /// Gets the name of the feature that has the item of a kind of activity.
+    /// </summary>
+    /// <param name="module">The kind of activity in Moodle.</param>
+    /// <param name="S">The localizer.</param>
+    /// <returns>The name.</returns>
+    public static string FeatureName(string module, IStringLocalizer S)
         => module switch
         {
             "assign" => S["Learning coursework"],

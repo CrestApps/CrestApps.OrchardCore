@@ -36,6 +36,8 @@
     <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/MoodleBackupBuilder.cs" Link="Moodle/MoodleBackupBuilder.cs" />
     <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/MoodleLabBackups.cs" Link="Moodle/MoodleLabBackups.cs" />
     <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/TempFolder.cs" Link="Moodle/TempFolder.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/Moves/MoodleCarrying.cs" Link="Moodle/MoodleCarrying.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/Moves/StubRecordSource.cs" Link="Moodle/StubRecordSource.cs" />
   </ItemGroup>
 
   <ItemGroup>

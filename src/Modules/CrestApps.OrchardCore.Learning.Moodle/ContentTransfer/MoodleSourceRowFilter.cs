@@ -2,9 +2,6 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Core.Services;
-using CrestApps.OrchardCore.Learning.Moodle.Core;
-using CrestApps.OrchardCore.Learning.Services;
-using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +32,7 @@ internal sealed class MoodleSourceRowFilter : IContentImportRowFilter
     private readonly IEnumerable<IContentTransferFileFormatProvider> _formats;
     private readonly IServiceProvider _services;
     private readonly MoodleWorkspaces _workspaces;
+    private readonly MoodleCohortLinks _cohorts;
 
     private ContentTransferEntry _entry;
     private ClaimsPrincipal _importer;
@@ -47,6 +45,7 @@ internal sealed class MoodleSourceRowFilter : IContentImportRowFilter
         IEnumerable<IContentTransferFileFormatProvider> formats,
         IServiceProvider services,
         MoodleWorkspaces workspaces,
+        MoodleCohortLinks cohorts,
         IStringLocalizer<MoodleSourceRowFilter> stringLocalizer)
     {
         _session = session;
@@ -55,6 +54,7 @@ internal sealed class MoodleSourceRowFilter : IContentImportRowFilter
         _formats = formats;
         _services = services;
         _workspaces = workspaces;
+        _cohorts = cohorts;
         S = stringLocalizer;
     }
 
@@ -123,22 +123,7 @@ internal sealed class MoodleSourceRowFilter : IContentImportRowFilter
             return false;
         }
 
-        var backup = workspace.Backup;
-        var title = string.IsNullOrWhiteSpace(backup.Course.FullName) ? backup.Course.ShortName : backup.Course.FullName;
-        var name = MoodleCourseRows.CohortName(cohortSync, S);
-
-        if (_services.GetService<ICohortService>() is not { } cohorts || !_services.GetServices<ICohortLearningTarget>().Any())
-        {
-            context.SkipReason = S["{0}: Moodle enrols learners by the cohort \"{1}\"; turn on 'Cohorts' and 'Enrollment by cohort' and import the backup again.", title, name];
-        }
-        else if (await ImporterAsync() is not { } importer ||
-            !await _authorizationService.AuthorizeAsync(importer, LearningPermissions.ManageEnrollments) ||
-            MoodleCohorts.Match(cohortSync, (await cohorts.ListAsync(10_000)).Select(cohort => (cohort.CohortId, cohort.Name))) is null)
-        {
-            // One message whether the cohort exists or the importer may not link it: the report never tells which
-            // cohorts the site has to someone who may not manage enrollments.
-            context.SkipReason = S["{0}: Moodle enrols learners by the cohort \"{1}\"; it is not linked to the course. A cohort is linked only when the site has a cohort of the same ID number or name ('Content' > 'Cohorts') and the person importing may manage enrollments; then import the backup again.", title, name];
-        }
+        context.SkipReason = await _cohorts.FindProblemAsync(workspace.Backup, cohortSync, await ImporterAsync());
 
         if (context.SkipReason is not null)
         {

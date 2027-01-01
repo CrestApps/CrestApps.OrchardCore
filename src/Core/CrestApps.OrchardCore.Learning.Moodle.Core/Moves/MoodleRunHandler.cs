@@ -215,7 +215,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
             }
 
             var carrier = services.GetServices<IMoodleRecordCarrier>().First(carrier => carrier.Kind == stage.Kind);
-            var context = new MoodleCarryContext(run, source, work.Answers, services.GetRequiredService<IImportLedger>());
+            var context = new MoodleCarryContext(run, source, work.Answers, services.GetRequiredService<IImportLedger>()) { SourceId = work.SourceId };
             var plans = await carrier.PlanAsync(context, batch, cancellationToken);
 
             if (plans.Count != batch.Length)
@@ -232,7 +232,11 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
                 return;
             }
 
-            await carrier.CarryAsync(context, plans, cancellationToken);
+            await using (new MoodleRunLease(_scopes, _clock, _logger, work, _options.Lease))
+            {
+                await carrier.CarryAsync(context, plans, cancellationToken);
+            }
+
             saved = await WriteAsync(services, work, stage, run, plans);
         });
 
@@ -259,7 +263,10 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     // Writes the outcomes and how far the run is in the session of the scope.
     private async Task<MoodleRun> WriteAsync(IServiceProvider services, MoodleRun work, MoodleRunStage stage, ImportRun run, IReadOnlyList<MoodleCarryPlan> plans)
     {
-        await services.GetRequiredService<IImportLedger>().RecordAsync(run, [.. plans.Select(plan => plan.ToResult(run, stage.Kind))], CancellationToken.None);
+        await services.GetRequiredService<IImportLedger>().RecordAsync(
+            run,
+            [.. plans.SelectMany(plan => plan.Parts.Select(part => part.Plan.ToResult(run, part.Kind)).Prepend(plan.ToResult(run, stage.Kind)))],
+            CancellationToken.None);
 
         var saved = await ChangeStageAsync(services, work, stage, changed =>
         {

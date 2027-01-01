@@ -273,10 +273,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
             };
         }
 
-        if (!string.IsNullOrWhiteSpace(moodle.CategoryName) && await _categories.FindOrAddAsync([moodle.CategoryName]) is { } categoryId)
-        {
-            await _categories.SetCategoriesAsync(course, [categoryId]);
-        }
+        await MoodleCourseCategory.ApplyAsync(_categories, context.Entry, course, moodle);
 
         // The sections, in order, with the items of this backup imported before placed in them, and the items the
         // course has from elsewhere kept in their section.

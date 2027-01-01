@@ -44,6 +44,11 @@ public sealed class MoodleCarryContext
     public IMoodleRecordSource Source { get; }
 
     /// <summary>
+    /// Gets the id of the <see cref="MoodleSource"/> the records are read from.
+    /// </summary>
+    public string SourceId { get; init; }
+
+    /// <summary>
     /// Gets the answers the run uses.
     /// </summary>
     public MoodleAnswers Answers { get; }
@@ -91,4 +96,29 @@ public sealed class MoodleCarryContext
         => (await FindAsync(kind, ids, cancellationToken))
             .Where(pair => pair.Value.Outcome.IsCarried())
             .ToDictionary(pair => pair.Key, pair => pair.Value.Target, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Says on a plan that what its record belongs to was not brought, when it was not.
+    /// </summary>
+    /// <param name="plan">The plan.</param>
+    /// <param name="parents">What the parents became, as <see cref="FindTargetsAsync"/> gives it.</param>
+    /// <param name="parentId">The id of the parent in Moodle.</param>
+    /// <param name="reason">The reason to give.</param>
+    /// <param name="target">What the parent became. It is empty in a dry run that would make it.</param>
+    /// <returns><see langword="true"/> when the parent was brought.</returns>
+    public static bool HasParent(MoodleCarryPlan plan, IReadOnlyDictionary<string, RecordRef> parents, string parentId, string reason, out RecordRef target)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(parents);
+
+        if (!string.IsNullOrEmpty(parentId) && parents.TryGetValue(parentId, out target))
+        {
+            return true;
+        }
+
+        target = default;
+        plan.Skip(reason);
+
+        return false;
+    }
 }

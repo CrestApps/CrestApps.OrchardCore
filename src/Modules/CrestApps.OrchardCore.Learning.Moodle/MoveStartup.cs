@@ -2,6 +2,8 @@ using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Drivers;
 using CrestApps.OrchardCore.Learning.Moodle.Migrations;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Courses;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.People;
 using CrestApps.OrchardCore.Learning.Moodle.Services;
 using CrestApps.OrchardCore.Learning.Moodle.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,5 +52,8 @@ public sealed class MoveStartup : StartupBase
         services.AddDisplayDriver<MoodleFileRow, MoodleFileRowDisplayDriver>();
         services.AddDisplayDriver<MoodleRunRow, MoodleRunRowDisplayDriver>();
         services.AddDisplayDriver<MoodleQuestionnaire, MoodleQuestionnaireDisplayDriver>();
+
+        services.AddMoodlePeople();
+        services.AddMoodleCourses();
     }
 }

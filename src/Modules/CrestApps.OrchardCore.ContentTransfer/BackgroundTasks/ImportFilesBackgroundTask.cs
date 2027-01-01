@@ -127,7 +127,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
             return;
         }
 
-        foreach (var entry in entries)
+        foreach (var entry in entries.Where(entry => entryId is not null || !entry.Has<DrivenImportPart>()))
         {
             if (cancellationToken.IsCancellationRequested)
             {

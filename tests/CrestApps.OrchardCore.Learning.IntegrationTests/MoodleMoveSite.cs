@@ -1,0 +1,151 @@
+using System.Globalization;
+using CrestApps.OrchardCore.ContentTransfer.Ledger;
+using CrestApps.OrchardCore.Learning.Moodle;
+using CrestApps.OrchardCore.Learning.Moodle.Core;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Tests.Learning.Moodle;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Users;
+
+namespace CrestApps.OrchardCore.Learning.IntegrationTests;
+
+/// <summary>
+/// A site of its own with everything a move from Moodle can use, to move whole lab sites to.
+/// </summary>
+internal sealed class MoodleMoveSite : IAsyncDisposable
+{
+    private static readonly string[] _features =
+    [
+        MoodleConstants.MoveFeature,
+        LearningConstants.Features.CourseCategories,
+        LearningConstants.Features.Cohorts,
+        LearningConstants.Features.LearnerPages,
+        "CrestApps.OrchardCore.Learning.Assessments",
+        "CrestApps.OrchardCore.Learning.Assessments.Gradebook",
+        CrestApps.OrchardCore.Learning.Coursework.CourseworkConstants.Feature,
+        CrestApps.OrchardCore.Learning.Surveys.LearningSurveysConstants.Feature,
+        CrestApps.OrchardCore.Learning.Packages.PackagesConstants.Features.Scorm,
+        CrestApps.OrchardCore.Users.UsersConstants.Feature.Cohorts,
+    ];
+
+    private readonly OrchardTestHost _host;
+
+    private MoodleMoveSite(OrchardTestHost host)
+    {
+        _host = host;
+    }
+
+    public string AdminId { get; private set; }
+
+    public static async Task<MoodleMoveSite> StartAsync(string name)
+    {
+        var host = await OrchardTestHost.StartAsync(new OrchardTestHostOptions
+        {
+            ApplicationAssembly = typeof(MoodleMoveSite).Assembly,
+            Name = name,
+        });
+        await host.SetupTenantAsync(ShellSettings.DefaultShellName, "Blank", _features);
+
+        var site = new MoodleMoveSite(host);
+        site.AdminId = await site.RunAsync(async services =>
+        {
+            var users = services.GetRequiredService<UserManager<IUser>>();
+
+            return await users.GetUserIdAsync(await users.FindByNameAsync("admin"));
+        });
+
+        return site;
+    }
+
+    public ValueTask DisposeAsync()
+        => _host.DisposeAsync();
+
+    public async Task<T> RunAsync<T>(Func<IServiceProvider, Task<T>> work)
+    {
+        T result = default;
+        await _host.InTenantAsync(ShellSettings.DefaultShellName, async services => result = await work(services));
+
+        return result;
+    }
+
+    /// <summary>
+    /// Makes a source with courses of the lab.
+    /// </summary>
+    public async Task<MoodleSource> AddSourceAsync(string version, params string[] courses)
+    {
+        var source = await RunAsync(services => services.GetRequiredService<IMoodleSourceService>().CreateAsync(null, AdminId, TestContext.Current.CancellationToken));
+
+        foreach (var course in courses)
+        {
+            var added = await RunAsync(async services =>
+            {
+                await using var stream = File.OpenRead(MoodleLabBackups.PathOf(version, course));
+
+                return await services.GetRequiredService<IMoodleSourceService>().AddFileAsync(source.ItemId, course + ".mbz", stream, TestContext.Current.CancellationToken);
+            });
+
+            Assert.True(added.Succeeded, added.Error);
+        }
+
+        return await RunAsync(services => services.GetRequiredService<IMoodleSourceStore>().FindByIdAsync(source.ItemId, TestContext.Current.CancellationToken).AsTask());
+    }
+
+    /// <summary>
+    /// Saves answers over the suggested ones.
+    /// </summary>
+    public Task AnswerAsync(MoodleSource source, IReadOnlyDictionary<string, string> answers)
+        => RunAsync(services => services.GetRequiredService<IMoodleMappingService>().SaveAsync(source.SiteKey, answers, AdminId, TestContext.Current.CancellationToken));
+
+    /// <summary>
+    /// Gets the questions without an answer.
+    /// </summary>
+    public Task<List<string>> GetUnansweredAsync(MoodleSource source)
+        => RunAsync(async services =>
+        {
+            await using var records = (await services.GetRequiredService<MoodleSourceWorkspaces>().OpenAsync(source, TestContext.Current.CancellationToken)).Source;
+            var resolved = await services.GetRequiredService<IMoodleMappingService>().ResolveAsync(records, TestContext.Current.CancellationToken);
+
+            return resolved.Unanswered.Select(question => question.Key).ToList();
+        });
+
+    /// <summary>
+    /// Runs a move to its end and gives its outcomes, as "kind id: outcome reason".
+    /// </summary>
+    public async Task<IReadOnlyList<ImportLedgerEntry>> MoveAsync(MoodleSource source, bool isDryRun = false, Func<string, string> answerWith = null)
+    {
+        if (answerWith is not null)
+        {
+            await AnswerAsync(source, (await GetUnansweredAsync(source)).ToDictionary(key => key, answerWith));
+        }
+
+        var started = await RunAsync(services => services.GetRequiredService<IMoodleRunService>().StartAsync(source.ItemId, isDryRun, AdminId, TestContext.Current.CancellationToken));
+
+        Assert.True(started.Succeeded, $"{started.Error} {started.ErrorDetail}");
+
+        var run = started.Run;
+
+        for (var turn = 0; turn < 20 && run.Status is ImportRunStatus.Waiting or ImportRunStatus.Running; turn++)
+        {
+            await RunAsync(services => services.GetRequiredService<LeasedWorkRunner<MoodleRun>>().RunDueAsync(TestContext.Current.CancellationToken));
+            run = await RunAsync(async services => await services.GetRequiredService<IImportRunStore>().FindByIdAsync(run.ItemId, TestContext.Current.CancellationToken));
+        }
+
+        Assert.Equal((ImportRunStatus.Completed, null), (run.Status, run.StatusReason?.Code));
+
+        return await RunAsync(async services => (await services.GetRequiredService<IImportLedger>()
+            .PageAsync(new ImportLedgerQuery { RunId = run.ItemId }, 0, 5000, TestContext.Current.CancellationToken)).Items);
+    }
+
+    public static IEnumerable<string> Describe(IEnumerable<ImportLedgerEntry> entries, params string[] kinds)
+        => entries
+            .Where(entry => kinds.Length == 0 || kinds.Contains(entry.SourceKind))
+            .OrderBy(entry => entry.SourceKind, StringComparer.Ordinal)
+            .ThenBy(entry => entry.SourceId.Length)
+            .ThenBy(entry => entry.SourceId, StringComparer.Ordinal)
+            .Select(entry => $"{entry.SourceKind} {entry.SourceId}: {entry.Outcome} {entry.Reason?.Code} {string.Join('|', entry.Reason?.Values ?? [])}".TrimEnd());
+}

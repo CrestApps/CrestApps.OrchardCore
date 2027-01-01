@@ -29,4 +29,119 @@ public static class MoodleReasons
     /// The run stopped because the source was deleted or can't be read. The value is why.
     /// </summary>
     public const string SourceUnreadable = "SourceUnreadable";
+
+    /// <summary>
+    /// The question about it has no answer yet, so a dry run can't say what would become of it.
+    /// </summary>
+    public const string Unanswered = "Unanswered";
+
+    /// <summary>
+    /// It is the account Moodle gives its visitors, which is nobody's.
+    /// </summary>
+    public const string SystemAccount = "SystemAccount";
+
+    /// <summary>
+    /// It was deleted in Moodle.
+    /// </summary>
+    public const string DeletedInMoodle = "DeletedInMoodle";
+
+    /// <summary>
+    /// The person has no email, or one nobody can have.
+    /// </summary>
+    public const string NoEmail = "NoEmail";
+
+    /// <summary>
+    /// Another account has the same email, and that one was chosen.
+    /// </summary>
+    public const string SharedEmail = "SharedEmail";
+
+    /// <summary>
+    /// It is the same person as another account with the same email, so the records of both go to one user.
+    /// </summary>
+    public const string SamePerson = "SamePerson";
+
+    /// <summary>
+    /// It is the same person as another account with the same email, and that one could not be brought.
+    /// </summary>
+    public const string SamePersonNotBrought = "SamePersonNotBrought";
+
+    /// <summary>
+    /// The person has a user here, and the answer was to leave such people out.
+    /// </summary>
+    public const string ExistsHere = "ExistsHere";
+
+    /// <summary>
+    /// A user here has the same email but never proved that it is theirs.
+    /// </summary>
+    public const string ExistsHereUnconfirmed = "ExistsHereUnconfirmed";
+
+    /// <summary>
+    /// Several users here have the same email.
+    /// </summary>
+    public const string SeveralHere = "SeveralHere";
+
+    /// <summary>
+    /// The email changed in Moodle to one another user here has.
+    /// </summary>
+    public const string EmailTakenHere = "EmailTakenHere";
+
+    /// <summary>
+    /// The site refused the user. The value has the codes of what is wrong.
+    /// </summary>
+    public const string UserRefused = "UserRefused";
+
+    /// <summary>
+    /// The person it is about was not brought.
+    /// </summary>
+    public const string PersonNotBrought = "PersonNotBrought";
+
+    /// <summary>
+    /// What it belongs to, such as its course or cohort, was not brought.
+    /// </summary>
+    public const string ParentNotBrought = "ParentNotBrought";
+
+    /// <summary>
+    /// The answer to the question about it was to leave it out.
+    /// </summary>
+    public const string ChosenNot = "ChosenNot";
+
+    /// <summary>
+    /// The feature that keeps such records is off. The value has its id.
+    /// </summary>
+    public const string FeatureOff = "FeatureOff";
+
+    /// <summary>
+    /// The site refused it. The value says why.
+    /// </summary>
+    public const string Refused = "Refused";
+
+    /// <summary>
+    /// The import of the course was stopped before its end.
+    /// </summary>
+    public const string CourseNotFinished = "CourseNotFinished";
+
+    /// <summary>
+    /// The course importer does not bring it. The value says why.
+    /// </summary>
+    public const string NotImported = "NotImported";
+
+    /// <summary>
+    /// It needs a look after the move. The value says what.
+    /// </summary>
+    public const string NeedsAttention = "NeedsAttention";
+
+    /// <summary>
+    /// It is hidden in Moodle, so it stays a draft.
+    /// </summary>
+    public const string HiddenInMoodle = "HiddenInMoodle";
+
+    /// <summary>
+    /// Parts of it did not come along, so it stays a draft. The value has the number.
+    /// </summary>
+    public const string PartsMissing = "PartsMissing";
+
+    /// <summary>
+    /// The activity is no item of its own here: what it holds is in the course.
+    /// </summary>
+    public const string PartOfCourse = "PartOfCourse";
 }
