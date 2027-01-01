@@ -107,7 +107,7 @@ An admin approves or rejects it from the **Business account** page of their own 
 - **Approved**: the order shows *... approved this order. Pay it to place it.*, with the admin's note, and **Pay now**. **Pay now** opens the checkout at the **Business account** step again, where the buyer enters the purchase order number once more.
 - **Rejected**: the order is canceled.
 
-An order that grows past the total that was approved, such as with more items, needs approval again. One of the account's buyers asks for it: someone who opens the pay link can't. The admin's **Business account** page also shows the monthly budget and what's been spent or committed.
+An order that grows past the total that was approved, such as with more items, needs approval again. One of the account's buyers asks for it, signed in: someone else who opens the pay link can't. The admin's **Business account** page also shows the monthly budget and what's been spent or committed.
 
 ## Quotes
 

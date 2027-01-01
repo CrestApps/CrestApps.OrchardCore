@@ -369,7 +369,7 @@ public sealed class B2BCheckoutStepService
         }
 
         return !IsPaidByABuyer(account, session) && B2BAccountService.GetApproval(order, account)?.Status == OrderApprovalStatus.Approved
-            ? S["An account admin approved this order for another total. Go back to what was approved, or have a buyer of {0} ask for the new total.", account.Name]
+            ? S["An account admin approved this order for another total. Go back to what was approved, or sign in as a buyer of {0} to ask for the new total.", account.Name]
             : null;
     }
 

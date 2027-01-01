@@ -156,7 +156,7 @@ public sealed class BusinessOrderCheckoutJourneyTests
         await CheckAsync(guest, "business-pay-link-approved-for-less");
 
         await ContinueAsync(guest);
-        await Expect(guest.Page.Locator("main")).ToContainTextAsync("have a buyer of Fabrikam Ltd ask for the new total");
+        await Expect(guest.Page.Locator("main")).ToContainTextAsync("sign in as a buyer of Fabrikam Ltd to ask for the new total");
         Assert.Equal((OrderApprovalStatus.Approved, 600m), ((await FindOrderAsync(order.ItemId)).Approval.Status, (await FindOrderAsync(order.ItemId)).Approval.Amount));
     }
 
