@@ -30,7 +30,7 @@ public sealed partial class AgenticCheckoutTests
     {
         // Arrange
         using var agent = await CreatePlatformAsync();
-        var sku = await FindItemIdAsync();
+        var sku = await FindStockedItemIdAsync();
         var held = await CountHeldUnitsAsync(sku);
         var orders = await ListAgentOrdersAsync();
 
@@ -45,7 +45,7 @@ public sealed partial class AgenticCheckoutTests
         Assert.Equal((OrderStatus.Canceled, OrderCancelReason.CheckoutCanceled), (refused.Status, refused.CancelReason));
 
         // Act 2: the agent asks again.
-        var id = await CreateReadyCheckoutAsync(agent);
+        var id = await CreateReadyCheckoutAsync(agent, sku);
 
         // Assert 2: one checkout holds the stock, once, and can be paid.
         Assert.Equal(held + 1, await CountHeldUnitsAsync(sku));
@@ -65,7 +65,7 @@ public sealed partial class AgenticCheckoutTests
     {
         // Arrange
         using var agent = await CreatePlatformAsync();
-        var sku = await FindItemIdAsync();
+        var sku = await FindStockedItemIdAsync();
         var held = await CountHeldUnitsAsync(sku);
         var orders = await ListAgentOrdersAsync();
 
@@ -97,7 +97,7 @@ public sealed partial class AgenticCheckoutTests
     {
         // Arrange
         using var agent = await CreatePlatformAsync();
-        var sku = await FindItemIdAsync();
+        var sku = await FindStockedItemIdAsync();
         var held = await CountHeldUnitsAsync(sku);
         var orders = await ListAgentOrdersAsync();
 
@@ -141,7 +141,7 @@ public sealed partial class AgenticCheckoutTests
     {
         // Arrange: the allowance's lock can't be taken, and then asking for any other fails.
         using var agent = await CreatePlatformAsync();
-        var sku = await FindItemIdAsync();
+        var sku = await FindStockedItemIdAsync();
         var held = await CountHeldUnitsAsync(sku);
         var orders = await ListAgentOrdersAsync();
         var isRefused = false;
@@ -172,7 +172,7 @@ public sealed partial class AgenticCheckoutTests
     {
         // Arrange
         using var agent = await CreatePlatformAsync();
-        var sku = await FindItemIdAsync();
+        var sku = await FindStockedItemIdAsync();
         var held = await CountHeldUnitsAsync(sku);
         var orders = await ListAgentOrdersAsync();
 
@@ -189,7 +189,7 @@ public sealed partial class AgenticCheckoutTests
     {
         // Arrange
         using var agent = await CreatePlatformAsync();
-        var sku = await FindItemIdAsync();
+        var sku = await FindStockedItemIdAsync();
         var held = await CountHeldUnitsAsync(sku);
         var orders = await ListAgentOrdersAsync();
 
@@ -210,7 +210,7 @@ public sealed partial class AgenticCheckoutTests
     {
         // Arrange: asking for the lock it is counted under fails.
         using var agent = await CreatePlatformAsync();
-        var sku = await FindItemIdAsync();
+        var sku = await FindStockedItemIdAsync();
         var held = await CountHeldUnitsAsync(sku);
         var orders = await ListAgentOrdersAsync();
 
@@ -228,7 +228,7 @@ public sealed partial class AgenticCheckoutTests
     {
         // Arrange
         using var agent = await CreatePlatformAsync();
-        var sku = await FindItemIdAsync();
+        var sku = await FindStockedItemIdAsync();
         ApiResponse busy;
         _fixture.CanceledOrders.Fails = true;
 
