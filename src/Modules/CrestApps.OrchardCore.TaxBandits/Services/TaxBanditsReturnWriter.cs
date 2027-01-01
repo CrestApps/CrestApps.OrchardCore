@@ -51,7 +51,7 @@ internal sealed class TaxBanditsReturnWriter
             header["Qtr"] = $"Q{_filing.Quarter}";
         }
 
-        header["Business"] = Business(employer, settings);
+        header["Business"] = new TaxBanditsBusinessWriter(_problems, S).WriteSigner(employer, settings);
         header["IsThirdPartyDesignee"] = false;
         header["ThirdPartyDesignee"] = null;
         header["SignatureDetails"] = new JsonObject
@@ -88,68 +88,6 @@ internal sealed class TaxBanditsReturnWriter
                     _ => Form945(),
                 },
             }),
-        };
-    }
-
-    private JsonObject Business(Employer employer, TaxBanditsEmployerSettings settings)
-    {
-        var ein = Digits(string.IsNullOrWhiteSpace(employer.TaxId)
-            ? employer.Registrations.FirstOrDefault(registration => string.Equals(registration.Jurisdiction, UnitedStatesTaxForms.Jurisdiction, StringComparison.OrdinalIgnoreCase))?.AccountId
-            : employer.TaxId);
-        var phone = Digits(employer.ContactPhone);
-        var address = employer.Address;
-        var state = address?.Region?.Trim().ToUpperInvariant();
-
-        state = state?.StartsWith("US-", StringComparison.Ordinal) == true ? state[3..] : state;
-
-        // A number with the country's code.
-        phone = phone.Length == 11 && phone[0] == '1' ? phone[1..] : phone;
-
-        Require(ein.Length == 9, S["The employer's tax ID is not an employer identification number of nine digits."]);
-        Require(phone.Length == 10, S["The employer's contact phone is not a United States number of ten digits."]);
-        Require(!string.IsNullOrWhiteSpace(employer.ContactName), S["The employer has no contact name."]);
-        Require(!string.IsNullOrWhiteSpace(employer.ContactEmail), S["The employer has no contact email."]);
-        Require(!string.IsNullOrWhiteSpace(employer.SignatoryName), S["The employer has no name of the person who signs."]);
-        Require(TaxBanditsBusinessTypes.Allows(settings.BusinessType, settings.SignerTitle), S["Choose the kind of business and the title of the person who signs on the employer's 'TaxBandits' card."]);
-        Require(settings.StoredPin.IsSet, S["The employer has no signature PIN on its 'TaxBandits' card."]);
-        Require(
-            address is not null
-                && (string.IsNullOrWhiteSpace(address.Country) || string.Equals(address.Country, UnitedStatesTaxForms.Jurisdiction, StringComparison.OrdinalIgnoreCase))
-                && !string.IsNullOrWhiteSpace(address.AddressLine1) && !string.IsNullOrWhiteSpace(address.City) && state is { Length: 2 } && Digits(address.PostalCode).Length is 5 or 9,
-            S["The employer's address is not a complete address in the United States, with a two-letter state and a ZIP code."]);
-
-        var tradeName = !string.IsNullOrWhiteSpace(employer.LegalName) && !string.Equals(employer.LegalName.Trim(), employer.Name?.Trim(), StringComparison.OrdinalIgnoreCase) ? employer.Name : null;
-
-        return new JsonObject
-        {
-            ["BusinessId"] = null,
-            ["BusinessNm"] = Fit(employer.PrintedName, 75),
-            ["TradeNm"] = Fit(tradeName, 75),
-            // TaxBandits ties a reference to the first EIN it came with for good, so a corrected EIN would be refused.
-            ["PayerRef"] = null,
-            ["IsEIN"] = true,
-            ["EINorSSN"] = ein,
-            ["Email"] = Fit(employer.ContactEmail, 100),
-            ["ContactNm"] = Fit(employer.ContactName, 27),
-            ["Phone"] = phone,
-            ["BusinessType"] = settings.BusinessType,
-            ["SigningAuthority"] = new JsonObject
-            {
-                ["Name"] = Fit(employer.SignatoryName, 35),
-                ["Phone"] = phone,
-                ["BusinessMemberType"] = settings.SignerTitle,
-            },
-            ["IsBusinessTerminated"] = false,
-            ["IsForeign"] = false,
-            ["USAddress"] = new JsonObject
-            {
-                ["Address1"] = Fit(address?.AddressLine1, 46),
-                ["Address2"] = Fit(address?.AddressLine2, 46),
-                ["City"] = Fit(address?.City, 50),
-                ["State"] = state,
-                ["ZipCd"] = address?.PostalCode?.Trim(),
-            },
-            ["ForeignAddress"] = null,
         };
     }
 
@@ -446,10 +384,4 @@ internal sealed class TaxBanditsReturnWriter
 
     private static string StateCode(string state)
         => state?.StartsWith("US-", StringComparison.OrdinalIgnoreCase) == true ? state[3..] : state;
-
-    private static string Fit(string value, int length)
-        => string.IsNullOrWhiteSpace(value) ? null : value.Trim() is var text && text.Length > length ? text[..length].TrimEnd() : text;
-
-    private static string Digits(string value)
-        => new([.. (value ?? string.Empty).Where(char.IsAsciiDigit)]);
 }

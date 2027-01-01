@@ -32,9 +32,32 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
     /// </summary>
     /// <returns>The errors, each with the field it is about or the rule it broke.</returns>
     public IReadOnlyList<string> ListErrors()
+        => ListErrors(Body, First("ErrorRecords"), Record);
+
+    /// <summary>
+    /// Lists the records of a set of statements, each with its own answer.
+    /// </summary>
+    /// <returns>The records.</returns>
+    public IReadOnlyList<TaxBanditsStatement> ListStatements()
         =>
         [
-            .. new[] { Body, First("ErrorRecords"), Record }
+            .. new[] { "SuccessRecords", "ErrorRecords" }
+                .SelectMany(list => (Body?[TaxBanditsForms.RecordsOf(FormName)] as JsonObject)?[list] as JsonArray ?? [])
+                .OfType<JsonObject>()
+                .Select(record => new TaxBanditsStatement(
+                    Text(record, "SequenceId"),
+                    Text(record, "RecordId"),
+                    (Text(record["FederalReturn"] as JsonObject, "Status") ?? Text(record, "Status"))?.ToUpperInvariant(),
+                    ListErrors(record, record["FederalReturn"] as JsonObject))),
+        ];
+
+    internal static string Text(JsonObject node, string name)
+        => node?[name] is JsonValue value && value.ToString() is { Length: > 0 } text ? text : null;
+
+    private static IReadOnlyList<string> ListErrors(params JsonObject[] parts)
+        =>
+        [
+            .. parts
                 .Where(part => part is not null)
                 .SelectMany(part => part["Errors"] as JsonArray ?? [])
                 .OfType<JsonObject>()
@@ -44,13 +67,10 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
                 .Distinct(StringComparer.Ordinal),
         ];
 
-    internal static string Text(JsonObject node, string name)
-        => node?[name] is JsonValue value && value.ToString() is { Length: > 0 } text ? text : null;
-
     // A return the Internal Revenue Service rejected has no field to name, only the number of the rule it broke.
     private static string NameOf(JsonObject error)
         => Text(error, "Name") is { } name && name != "Rejected Record" ? name : Text(error, "Id");
 
     private JsonObject First(string list)
-        => (Body?[$"{FormName}Records"] as JsonObject)?[list] is JsonArray { Count: > 0 } records ? records[0] as JsonObject : null;
+        => (Body?[TaxBanditsForms.RecordsOf(FormName)] as JsonObject)?[list] is JsonArray { Count: > 0 } records ? records[0] as JsonObject : null;
 }

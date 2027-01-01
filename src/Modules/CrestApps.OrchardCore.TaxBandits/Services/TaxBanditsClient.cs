@@ -108,7 +108,24 @@ public sealed class TaxBanditsClient
     {
         ArgumentNullException.ThrowIfNull(id);
 
-        return SendAsync(keys, HttpMethod.Post, formName, "Transmit", new JsonObject { ["SubmissionId"] = id.SubmissionId, ["RecordIds"] = new JsonArray(id.RecordId) }, cancellationToken);
+        return TransmitAsync(keys, formName, id, [id.RecordId], cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends a saved return to the Internal Revenue Service.
+    /// </summary>
+    /// <param name="keys">The keys.</param>
+    /// <param name="formName">The form.</param>
+    /// <param name="id">The return.</param>
+    /// <param name="recordIds">The records to send.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The answer.</returns>
+    public Task<TaxBanditsAnswer> TransmitAsync(TaxBanditsKeys keys, string formName, TaxBanditsReturnId id, IReadOnlyList<string> recordIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(recordIds);
+
+        return SendAsync(keys, HttpMethod.Post, formName, "Transmit", new JsonObject { ["SubmissionId"] = id.SubmissionId, ["RecordIds"] = new JsonArray([.. recordIds.Select(recordId => (JsonNode)recordId)]) }, cancellationToken);
     }
 
     /// <summary>
@@ -123,7 +140,7 @@ public sealed class TaxBanditsClient
     {
         ArgumentNullException.ThrowIfNull(id);
 
-        return SendAsync(keys, HttpMethod.Get, formName, $"Status?SubmissionId={Uri.EscapeDataString(id.SubmissionId)}&RecordIds={Uri.EscapeDataString(id.RecordId)}", null, cancellationToken);
+        return SendAsync(keys, HttpMethod.Get, formName, $"Status?SubmissionId={Uri.EscapeDataString(id.SubmissionId)}{(id.RecordId is null ? string.Empty : $"&RecordIds={Uri.EscapeDataString(id.RecordId)}")}", null, cancellationToken);
     }
 
     /// <summary>

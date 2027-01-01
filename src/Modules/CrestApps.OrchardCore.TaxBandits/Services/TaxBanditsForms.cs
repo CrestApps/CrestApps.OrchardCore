@@ -8,6 +8,11 @@ namespace CrestApps.OrchardCore.TaxBandits.Services;
 /// </summary>
 internal static class TaxBanditsForms
 {
+    /// <summary>
+    /// The form of each contractor.
+    /// </summary>
+    public const string Form1099Nec = "Form1099NEC";
+
     // The API's oldest year.
     private const int FirstYear = 2024;
 
@@ -24,8 +29,26 @@ internal static class TaxBanditsForms
             UnitedStatesTaxForms.Form943 => "Form943",
             UnitedStatesTaxForms.Form944 => "Form944",
             UnitedStatesTaxForms.Form945 => "Form945",
+            UnitedStatesTaxForms.Form1099Nec => Form1099Nec,
             _ => null,
         };
+
+    /// <summary>
+    /// Gets whether a form is a set of statements, one for each person. Nobody signs them, and each has an answer of its
+    /// own.
+    /// </summary>
+    /// <param name="formName">The form as TaxBandits names it.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    public static bool IsStatements(string formName)
+        => formName == Form1099Nec;
+
+    /// <summary>
+    /// Gets what TaxBandits calls the list of records in its answers.
+    /// </summary>
+    /// <param name="formName">The form as TaxBandits names it.</param>
+    /// <returns>The name.</returns>
+    public static string RecordsOf(string formName)
+        => formName == Form1099Nec ? "Form1099Records" : $"{formName}Records";
 
     /// <summary>
     /// Gets whether a filing can go through TaxBandits: one of its forms, and not an amendment, which has a form of its

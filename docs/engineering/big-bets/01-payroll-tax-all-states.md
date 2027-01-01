@@ -867,6 +867,7 @@ Rules for every item:
 - **01-P10-3 Form 1099-NEC** (size L; needs 01-P10-1)
   - Build: the form with its state copies, and its corrections. The answer comes for each contractor, federal and state apart.
   - Checks: accepted, rejected for a wrong tax id, and accepted by the IRS but rejected by a state.
+  - Built: the federal form, with its answer for each contractor. The sandbox accepted it, accepted it with errors, and rejected it and took it again. Still open: the state copies, which need state amounts on the form, and the corrections.
 - **01-P10-4 Forms W-2 and W-3** (size L; needs 01-P10-1)
   - Build: the form with its state records, and the reconciliation TaxBandits files with them (Alabama, Connecticut, Idaho, Maryland, West Virginia). The unclear forms are asked of TaxBandits.
   - Checks: as 01-P10-3, with an employee in two states.

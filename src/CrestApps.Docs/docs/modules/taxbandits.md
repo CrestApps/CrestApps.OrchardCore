@@ -1,12 +1,12 @@
 ---
 sidebar_label: TaxBandits
 title: TaxBandits
-description: "File Forms 940, 941, 943, 944 and 945 with the IRS through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
+description: "File Forms 940, 941, 943, 944, 945 and 1099-NEC with the IRS through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
 user_manual:
   - user-manual/finance/payroll-filings
 ---
 
-The **TaxBandits** module files the federal payroll returns of [Payroll](payroll.md) with the Internal Revenue Service, through the site's own [TaxBandits](https://www.taxbandits.com) account. It adds a format and a channel to [Tax E-Filing](taxation.md#e-filing); Payroll and Taxation never name it, and a second provider is another module with its own `IEFileFormat` and `IEFileTransport`.
+The **TaxBandits** module files the federal payroll returns and the Forms 1099-NEC of [Payroll](payroll.md) with the Internal Revenue Service, through the site's own [TaxBandits](https://www.taxbandits.com) account. It adds a format and a channel to [Tax E-Filing](taxation.md#e-filing); Payroll and Taxation never name it, and a second provider is another module with its own `IEFileFormat` and `IEFileTransport`.
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
@@ -46,11 +46,20 @@ The settings can go in a recipe without the keys themselves, naming the secrets 
 3. The **Tax e-filing acknowledgements** background task asks for the answer (`Status`) every 15 minutes. An accepted return marks the filing as filed, with the agency's reference number when TaxBandits gives one, or else TaxBandits' record ID.
 4. A rejected return shows the agency's reasons. After the draft is corrected, filing it again replaces the same return at TaxBandits (`Update`) instead of making another.
 
+Forms 1099-NEC differ, because nobody signs them and the agency answers for each contractor:
+
+- `TaxBanditsStatementSender` adds the full tax ids on the way, like the PIN. The file kept with the submission has none, and each read is recorded on the pay profile like any other.
+- A tax id has to be typed with its dashes, because the form asks which kind it is. A contractor with none on file is reported without one.
+- Nothing is sent until TaxBandits has taken every form. When it refuses one, the page names the contractor.
+- The answer counts once no form is waiting. When the agency rejects one, the page names the contractor and why, and filing again sends only the rejected forms.
+- A form accepted with errors counts as filed, and the page says that the agency expects a correction.
+- One filing has at most 250 forms. The state copies aren't sent, because the form has no state amounts.
+
 When sending gets no clear answer, the submission counts as sent and is asked about later, so a return is never sent twice. If TaxBandits says an hour or more later that it never sent it, the submission fails and can be filed again.
 
 Test submissions go to the sandbox only, with the sandbox's keys. A test that is accepted leaves the filing a draft.
 
-The last digits of the employer's identification number choose the sandbox's answer, which comes a minute or two after the return is sent: `200` accepts Form 941, `201` Form 940, `202` Form 943, `203` Form 944 and `204` Form 945, and `303` or `306` rejects any of them. Use a made-up employer for it. TaxBandits lists every number under [Form status simulation](https://developer.taxbandits.com/docs/Simulation/FormStatusSimulation).
+The last digits of the employer's identification number choose the sandbox's answer, which comes a minute or two after the return is sent: `200` accepts Form 941, `201` Form 940, `202` Form 943, `203` Form 944 and `204` Form 945, and `303` or `306` rejects any of them. For Forms 1099-NEC, `200` accepts, `400` rejects and `414` accepts with errors. Use a made-up employer for it. TaxBandits lists every number under [Form status simulation](https://developer.taxbandits.com/docs/Simulation/FormStatusSimulation).
 
 TaxBandits knows an employer by its identification number alone. The site sends no reference of its own (`PayerRef`), because TaxBandits ties one to the first number it came with, and would refuse the employer's returns after that number is corrected.
 
@@ -66,6 +75,7 @@ The **Electronic filing** card of a filing says so when no connected service sen
 
 | Form | Name | How it was checked |
 | --- | --- | --- |
+| `US-1099NEC` | Forms 1099-NEC and 1096 (nonemployee compensation) | Filed in the TaxBandits sandbox: accepted, accepted with errors, and rejected and sent again. Form 1096 is only for paper. The state copies and the corrections aren't sent |
 | `US-940` | Form 940 (annual federal unemployment return) | Filed and accepted in the TaxBandits sandbox |
 | `US-941` | Form 941 (quarterly federal return) | Filed and accepted in the TaxBandits sandbox |
 | `US-943` | Form 943 (annual federal return for farm workers) | Filed and accepted in the TaxBandits sandbox |
@@ -78,7 +88,6 @@ File these on the agency's site, on the TaxBandits site, or with the file Payrol
 
 | Form | Name | What TaxBandits files |
 | --- | --- | --- |
-| `US-1099NEC` | Forms 1099-NEC and 1096 (nonemployee compensation) | Form 1099-NEC, its corrections and its state copies. TaxBandits makes Form 1096 itself |
 | `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Forms W-2 and W-3 with the Social Security Administration, the corrections on Form W-2c, and the W-2 records of the states that take them |
 | `US-AK-TQ01C` | Alaska Form TQ01C | Quarterly contribution report |
 | `US-AL-A1` | Alabama Form A-1 | Form A-1 |
@@ -168,7 +177,8 @@ File these on the agency's own site. The filing in Payroll has the amount of eac
 
 ## What isn't covered
 
-- Amended returns, such as Form 941-X.
+- Amended returns, such as Form 941-X, and corrections of Forms 1099-NEC.
+- The state copies of Forms 1099-NEC, and a contractor with an address outside the United States.
 - A final return, a business that was sold, and a seasonal employer.
 - Payment by debit from a bank account, and an overpayment refunded by direct deposit. Filing a return doesn't pay it.
 - An employer with an address outside the United States.

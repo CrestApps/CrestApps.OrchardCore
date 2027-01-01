@@ -190,7 +190,7 @@ The file needs the account ID of the employer's registration with the agency: wi
 
 ### File a federal form through TaxBandits
 
-With **TaxBandits Payroll Filing** turned on, Forms 940, 941, 943, 944 and 945 go to the Internal Revenue Service from the filing's page, through your business's TaxBandits account. TaxBandits charges your account for each return.
+With **TaxBandits Payroll Filing** turned on, Forms 940, 941, 943, 944, 945 and 1099-NEC go to the Internal Revenue Service from the filing's page, through your business's TaxBandits account. TaxBandits charges your account for each form.
 
 Set it up once:
 
@@ -203,6 +203,8 @@ Then, for each form:
 2. To try it first, mark **Test submission**: it goes to the TaxBandits sandbox, needs the sandbox's keys, and files nothing.
 3. Choose **File electronically**. The page shows the form as submitted. The answer usually comes later: the site asks for it every 15 minutes.
 4. An accepted form is marked as filed with its confirmation number. A rejected one shows why: correct the draft and file it again.
+
+**Forms 1099-NEC** need no PIN. Each contractor's pay profile needs a complete address and a tax id typed with its dashes. If the agency rejects some of the forms, the page names the contractors: correct their profiles and file again, and only those forms are sent. Your state may ask for its own copy, which isn't sent.
 
 :::warning
 Filing a form doesn't pay it. Make the deposit or payment yourself.
@@ -382,7 +384,7 @@ Here is how contractors are paid and reported:
 
 ### Send Forms 1099-NEC to the IRS
 
-The Internal Revenue Service takes Forms 1099-NEC on its [IRIS Taxpayer Portal](https://www.irs.gov/filing/e-file-information-returns-with-iris), typed or as a CSV file of up to 250 forms. Signing in there needs a Transmitter Control Code, which the IRS says can take up to 45 days, so apply early.
+With TaxBandits connected, [file them from the filing's page](#file-a-federal-form-through-taxbandits). Otherwise, the Internal Revenue Service takes Forms 1099-NEC on its [IRIS Taxpayer Portal](https://www.irs.gov/filing/e-file-information-returns-with-iris), typed or as a CSV file of up to 250 forms. Signing in there needs a Transmitter Control Code, which the IRS says can take up to 45 days, so apply early.
 
 1. Prepare the year's **1099-NEC** filing under **Payroll** → **Filings**.
 2. Run **United States Payroll: Forms 1099-NEC as an IRIS Taxpayer Portal CSV file** from **Tools** → **Recipes**.

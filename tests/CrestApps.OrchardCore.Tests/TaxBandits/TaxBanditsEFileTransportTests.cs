@@ -221,7 +221,7 @@ public sealed class TaxBanditsEFileTransportTests
     private static string Answer(string status, string errors = "null", string reference = "null")
         => $$"""{ "StatusCode": 200, "StatusName": "Ok", "SubmissionId": "sub-1", "Form941Records": { "SuccessRecords": [{ "SequenceId": "1", "RecordId": "rec-1", "RecordStatus": "{{status}}", "FilingReference": {{reference}}, "Errors": {{errors}} }], "ErrorRecords": null }, "Errors": null }""";
 
-    private static Task<EFilingResult> SubmitAsync(CalendarTestHarness harness, string filingId, bool isTest = false)
+    internal static Task<EFilingResult> SubmitAsync(CalendarTestHarness harness, string filingId, bool isTest = false)
         => harness.RunAsync(async services =>
         {
             var eFiling = services.GetRequiredService<IEFilingService>();
@@ -235,7 +235,7 @@ public sealed class TaxBanditsEFileTransportTests
             }, _filer);
         });
 
-    private static Task<EFileSubmission> CheckAsync(CalendarTestHarness harness, string submissionId)
+    internal static Task<EFileSubmission> CheckAsync(CalendarTestHarness harness, string submissionId)
         => harness.RunAsync(async services =>
         {
             var submission = await services.GetRequiredService<IEFileSubmissionManager>().FindByIdAsync(submissionId);
@@ -268,10 +268,10 @@ public sealed class TaxBanditsEFileTransportTests
         });
     }
 
-    private static string Protect(IServiceProvider services, string value)
+    internal static string Protect(IServiceProvider services, string value)
         => services.GetRequiredService<IDataProtectionProvider>().CreateProtector(TaxBanditsConstants.ProtectionPurpose).Protect(value);
 
-    private static async Task<CalendarTestHarness> CreateHarnessAsync(FakePlaidHandler handler, bool hasKeys = true, Func<DateTime> now = null)
+    internal static async Task<CalendarTestHarness> CreateHarnessAsync(FakePlaidHandler handler, bool hasKeys = true, Func<DateTime> now = null)
         => await PayrollFilingsTests.CreateHarnessAsync(services =>
         {
             var clock = new Mock<IClock>();
@@ -289,6 +289,8 @@ public sealed class TaxBanditsEFileTransportTests
             services.AddSingleton<IHttpClientFactory>(new FakeHttpClientFactory(handler));
             services.AddScoped<TaxBanditsKeysReader>();
             services.AddScoped<TaxBanditsClient>();
+            services.AddScoped<TaxBanditsRecipientReader>();
+            services.AddScoped<TaxBanditsStatementSender>();
             services.AddEFileFormat<TaxBanditsEFileFormat>();
             services.AddEFileTransport<TaxBanditsEFileTransport>();
             services.AddSingleton(provider =>

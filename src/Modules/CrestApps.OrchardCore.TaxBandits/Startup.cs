@@ -37,6 +37,8 @@ public sealed class Startup : StartupBase
         services.AddMemoryCache();
         services.AddScoped<TaxBanditsKeysReader>();
         services.AddScoped<TaxBanditsClient>();
+        services.AddScoped<TaxBanditsRecipientReader>();
+        services.AddScoped<TaxBanditsStatementSender>();
         services.AddEFileFormat<TaxBanditsEFileFormat>();
         services.AddEFileTransport<TaxBanditsEFileTransport>();
 
