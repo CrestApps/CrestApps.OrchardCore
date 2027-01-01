@@ -69,7 +69,9 @@ public sealed class Startup : StartupBase
         // Orders live in their own YesSql collection, which has to be declared for its documents to be stored.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(OrderConstants.CollectionName));
         services.AddDataMigration<OrderMigrations>()
-            .AddIndexProvider<OrderIndexProvider>();
+            .AddDataMigration<UnpaidOrderBudgetsMigrations>()
+            .AddIndexProvider<OrderIndexProvider>()
+            .AddResumableStep<UnpaidOrderBudgetsStep>();
 
         services.AddScoped<IOrderStore, OrderStore>();
         services.AddRecordSource<OrderRecordSource>();

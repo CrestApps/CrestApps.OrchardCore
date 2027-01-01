@@ -123,7 +123,9 @@ public sealed class TaxInclusiveMarketUpdateTests : IAsyncLifetime
         Assert.Contains("EUR 100.00", checkoutPage, StringComparison.Ordinal);
         Assert.Contains("€100", WebUtility.HtmlDecode(buyerPage), StringComparison.Ordinal);
         Assert.Contains("€100", WebUtility.HtmlDecode(staffPage), StringComparison.Ordinal);
-        Assert.All([checkoutPage, buyerPage, staffPage], page => Assert.DoesNotContain("119", page.Replace(orderId, string.Empty, StringComparison.Ordinal).Replace(sessionId, string.Empty, StringComparison.Ordinal), StringComparison.Ordinal));
+
+        // The amount, not the digits alone: a page's links have a port and a token, which can have them too.
+        Assert.All([checkoutPage, buyerPage, staffPage], page => Assert.DoesNotMatch(@"(€|¤|EUR )119|119\.00", WebUtility.HtmlDecode(page)));
 
         // Act 2
         await PayAsync(sessionId);

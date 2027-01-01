@@ -173,29 +173,12 @@ public sealed class FileSizeRatchetTests
         // Arrange
         // A ratchet nobody prunes becomes a list of files that were long in 2026. When one is split or deleted,
         // its entry has to go, or the limit quietly stops applying to that path forever.
-        var repositoryRoot = FindRepositoryRoot();
-        var actual = EnumerateSourceFiles(repositoryRoot).ToDictionary(file => file.RelativePath, file => file.Lines, StringComparer.OrdinalIgnoreCase);
-        var stale = new List<string>();
+        var overTheLine = EnumerateSourceFiles(FindRepositoryRoot())
+            .Where(file => file.Lines > MaximumLines)
+            .ToDictionary(file => file.RelativePath, file => file.Lines, StringComparer.OrdinalIgnoreCase);
 
-        // Act
-        foreach (var (relativePath, recorded) in _existing)
-        {
-            if (!actual.TryGetValue(relativePath, out var lines))
-            {
-                stale.Add($"{relativePath} no longer exists; remove it from the ratchet.");
-            }
-            else if (lines <= MaximumLines)
-            {
-                stale.Add($"{relativePath} is now {lines} lines and no longer needs an exception; remove it from the ratchet.");
-            }
-            else if (lines < recorded)
-            {
-                stale.Add($"{relativePath} shrank from {recorded} to {lines} lines; lower its recorded size so the gain is locked in.");
-            }
-        }
-
-        // Assert
-        Assert.True(stale.Count == 0, BuildMessage(stale));
+        // Act and assert
+        Ratchet.AssertNothingStale(overTheLine, _existing, $"{nameof(FileSizeRatchetTests)}.{nameof(_existing)}");
     }
 
     private static string BuildMessage(IReadOnlyList<string> lines)

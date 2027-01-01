@@ -747,6 +747,11 @@ public sealed class FeatureStartup : StartupBase
 - Mock interfaces with test implementations (e.g., `TestCatalogEntryHandler<T>`)
 - Use Func<> delegates for flexible test behavior
 
+### Ratchets
+- A ratchet test records today's offenders with a number each (lines, copies, parameters) and fails when one grows or a new one appears. Never add an entry or raise a number to get green.
+- When your change makes an offender shrink, run `./tests/lower-ratchets.ps1` and commit the lower numbers. What happens when you don't is one switch for every ratchet, `whenAnOffenderShrinks` in `tests/ratchets.json`: `Warn` passes with a warning, `Fail` fails everywhere, `FailOnMain` fails in the build of main. Until the numbers are lowered, the offender may grow back to the old one without a failure.
+- A new ratchet keeps its numbers in a `_known...` dictionary and reports what shrank with `Ratchet.AssertNothingStale`, or in JavaScript with `exceptionsNotNeeded` or `dropsThatFail` of `tests/js/lint/ratchet-policy.js`, so the switch and the script cover it. `RatchetTests` and `ratchet-policy.test.js` check that.
+
 ### Site and Browser Tests
 - A test that needs a running site hosts it with `OrchardTestHost` from `tests/CrestApps.OrchardCore.Testing`: tenants set up from a setup recipe (on SQLite, or SQL Server when `CRESTAPPS_TEST_SQLSERVER_CONNECTION` is set), code run inside a tenant, recipes run from JSON, users, and a cookie HTTP client that signs in. Never write another `WebApplication` host, setup call or antiforgery-token reader in a test project; add what is missing to `OrchardTestHost`.
 - A browser test uses `tests/CrestApps.OrchardCore.Testing.Playwright`: `BrowserPool` (Chromium installed once; tests skip without a browser unless `CRESTAPPS_PLAYWRIGHT_REQUIRED=true`, which CI sets), `SitePage` (a page at a `Viewport` that records console errors, script errors, and failed requests and 4xx/5xx responses from the site itself; other hosts are ignored), `AccessibilityChecker`, `UxChecker` and `ScreenshotArtifacts`.
@@ -964,6 +969,7 @@ services.AddScoped<IEventHandler, MyEventHandler>();
 ```csharp
 services.AddDataMigration<MyMigrations>();
 ```
+Data work that visits stored records goes in a resumable step (`IResumableStep`) that the migration asks for with `ResumableSteps.RequestAtActivationAsync`, never in `ShellScope.AddDeferredTask`: a restart loses a deferred task's work for good. (A task that only runs a step the migration also asked for loses nothing.) The step's first batch runs before the site answers, as a deferred task's work did; the background task does the rest.
 
 A migration never creates or publishes content items. The migrations of all features enabled together share one transaction, and the content handlers of a feature whose tables don't exist yet fail in it: Orchard Core only logs that, and the tables of every feature are rolled back. Ask for an `IResumableStep` instead (`AddResumableStep<T>()`, `ResumableSteps.RequestAsync(name)`), and check in it that the items were really saved. When people expect the content at once, also run the step from a deferred task, as `CountrySeedMigrations` does; the pending step is what runs it again after a failure.
 
