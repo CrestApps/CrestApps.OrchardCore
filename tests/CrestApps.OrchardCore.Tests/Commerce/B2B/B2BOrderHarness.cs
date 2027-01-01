@@ -127,7 +127,7 @@ internal sealed class B2BOrderHarness
             .AddSingleton(currency.Object)
             .AddSingleton(Mock.Of<IHttpContextAccessor>())
             .AddSingleton(Mock.Of<LinkGenerator>())
-            .AddSingleton(Mock.Of<global::YesSql.ISession>())
+            .AddSingleton(Session.Object)
             .AddSingleton<IDistributedLock>(_lock)
             .AddSingleton(transactions.Object)
             .AddSingleton<IPaymentAttemptStore>(_attempts)
@@ -162,6 +162,8 @@ internal sealed class B2BOrderHarness
     public List<Transaction> Transactions { get; } = [];
 
     public Mock<IOrderService> OrderService { get; } = new();
+
+    public Mock<global::YesSql.ISession> Session { get; } = new();
 
     /// <summary>
     /// Gets what the checkouts took off balances, such as the account's terms and gift cards.

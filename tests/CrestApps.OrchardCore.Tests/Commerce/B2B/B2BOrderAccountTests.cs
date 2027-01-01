@@ -882,6 +882,31 @@ public sealed class B2BOrderAccountTests
         Assert.Equal((null, "As we talked about"), (order.AccountId, order.Invoice?.Note));
     }
 
+    /// <summary>
+    /// What the gate changes of the order is saved before the payment provider is asked, whoever pays it.
+    /// </summary>
+    [Theory]
+    [InlineData("buyer-a", 100)]
+    [InlineData("buyer-a", null)]
+    [InlineData("stranger", null)]
+    public async Task WhoseAccountAnOrderIs_IsCommitted_BeforeItsPaymentIsMade(string payerId, int? budget)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = budget);
+        var session = harness.CheckoutBy("order-a", "stranger", 60m, payerId);
+        var order = harness.Order("order-a");
+
+        order.AccountId = payerId == "stranger" ? AccountId : null;
+        order.PayersAccount = payerId == "stranger" ? new OrderPayersAccount() : null;
+
+        // Act
+        await harness.BeginPaymentAsync(session);
+
+        // Assert
+        Assert.Equal(payerId == "stranger", order.PayersAccount.IsPaidByAnother);
+        harness.Session.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact]
     public async Task ANumberThePayerRemoves_IsntPutOnTheOrderTheyPay()
     {

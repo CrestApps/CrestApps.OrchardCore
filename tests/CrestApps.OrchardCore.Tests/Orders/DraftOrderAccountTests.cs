@@ -61,7 +61,7 @@ public sealed class DraftOrderAccountTests
             CustomerEmail = "ana@old.example",
             AccountId = "account-1",
             PurchaseOrderNumber = "PO-7",
-            Invoice = new OrderInvoice(),
+            Invoice = new OrderInvoice { IsForApproval = true },
             Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
             Lines = [new OrderLine { LineId = "saved", ContentItemId = "blanket", Quantity = 1 }],
         };
@@ -102,6 +102,8 @@ public sealed class DraftOrderAccountTests
 
         // Assert
         Assert.Empty(problems);
+        Assert.Equal(saved.UserId is not null, saved.Invoice.IsForApproval);
+        Assert.Equal(saved.UserId is null ? "staff" : null, saved.Invoice.CreatedBy);
         carts.Verify(service => service.PriceAsync(It.Is<Cart>(cart => cart.UserId == saved.UserId), It.IsAny<CancellationToken>()), Times.AtLeastOnce);
         Assert.Equal(email == "ana@old.example" && !isGone ? "ana" : customerId, saved.UserId);
         Assert.Equal(expected, saved.AccountId);

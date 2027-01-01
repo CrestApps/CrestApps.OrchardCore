@@ -80,7 +80,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             if (order.IsHeldForPayer() && !order.PayersAccount.IsPaidByAnother)
             {
                 order.PayersAccount.IsPaidByAnother = true;
-                await _orders.UpdateAsync(order, cancellationToken);
+                await CommitAsync(order, cancellationToken);
             }
 
             return;
@@ -105,7 +105,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
         {
             if (!await RefuseWithoutApprovalAsync(context, session, account, order, invoice, cancellationToken) && await AssignAsync(order, account, session, cancellationToken))
             {
-                await _orders.UpdateAsync(order, cancellationToken);
+                await CommitAsync(order, cancellationToken);
             }
 
             return;
@@ -135,6 +135,13 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             // Committed while the lock is held, so the account's next payment counts this order.
             await _session.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    // Before the provider is asked: an order that someone else saved meanwhile refuses the payment here, and not once it is made.
+    private async Task CommitAsync(Order order, CancellationToken cancellationToken)
+    {
+        await _orders.UpdateAsync(order, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
     }
 
     // An order that is its payer's account's from now on gets the number the payer gave it in the step, or none when they

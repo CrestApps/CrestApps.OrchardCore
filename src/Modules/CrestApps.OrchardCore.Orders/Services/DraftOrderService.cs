@@ -228,8 +228,8 @@ public sealed class DraftOrderService
         order.Invoice.Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
         order.Invoice.DueUtc = input.DueUtc;
 
-        // An order kept for an approval is the store's from now on.
-        if (order.Invoice.IsForApproval)
+        // An order kept for an approval is the store's from now on, unless a user placed it, who still finds it among theirs.
+        if (order.Invoice.IsForApproval && order.UserId is null)
         {
             order.Invoice.IsForApproval = false;
             order.Invoice.CreatedBy = actorName;
