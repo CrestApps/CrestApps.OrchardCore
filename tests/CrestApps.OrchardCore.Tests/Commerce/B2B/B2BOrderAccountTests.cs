@@ -367,13 +367,15 @@ public sealed class B2BOrderAccountTests
 
         await harness.LoadAsync(session);
 
-        // Act
+        // Act: a second tab still shows the payment page when the first one was refused.
         var refused = await harness.BeginPaymentAsync(session);
+        var refusedAgain = await harness.BeginPaymentAsync(session);
         await harness.Step.SaveAsync(session, "PO-1", TestContext.Current.CancellationToken);
         var accepted = await harness.BeginPaymentAsync(session);
 
         // Assert: it couldn't complete without the step, so no payment was begun.
         Assert.True(refused.IsRefused);
+        Assert.True(refusedAgain.IsRefused);
         Assert.True(refused.InvoiceChanged);
         Assert.False(accepted.IsRefused);
     }
@@ -418,5 +420,42 @@ public sealed class B2BOrderAccountTests
         // Assert
         Assert.Equal(offered ? AccountId : null, account?.AccountId);
         Assert.Equal(offered ? 60m : 0m, amount);
+    }
+
+    [Fact]
+    public async Task ACheckoutThatIsBeingPaid_GetsNoStep_WhenAnotherPaymentOfItIsRefused()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.Checkout("order-a", "buyer-a", 160m);
+
+        session.Status = CheckoutSessionStatus.AwaitingProvider;
+
+        // Act
+        var refused = await harness.BeginPaymentAsync(session);
+
+        // Assert: a step to fill in would keep the payment under way from completing.
+        Assert.True(refused.IsRefused);
+        Assert.Empty(session.Steps);
+    }
+
+    [Fact]
+    public async Task ANumberTypedWhileAskingForApproval_IsntTakenForTheBuyers()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "buyer-a", 160m, payerId: null);
+
+        // Act
+        await harness.Step.SaveAsync(session, "PO-118", requestApproval: true, TestContext.Current.CancellationToken);
+        harness.Order("order-a").Approval.Status = OrderApprovalStatus.Approved;
+
+        var asked = harness.Order("order-a").PurchaseOrderNumber;
+        var problems = await harness.Step.SaveAsync(session, "PO-181", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(asked);
+        Assert.Empty(problems);
+        Assert.Equal("PO-181", harness.Order("order-a").PurchaseOrderNumber);
     }
 }

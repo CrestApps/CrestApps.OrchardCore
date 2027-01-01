@@ -27,9 +27,6 @@ public sealed class B2BCheckoutStepService
     private readonly IOrderStore _orders;
     private readonly B2BApprovalService _approvals;
 
-    // The checkouts that got the step as this request loaded them, so nobody was asked to fill it in yet.
-    private readonly HashSet<string> _added = new(StringComparer.Ordinal);
-
     internal readonly IStringLocalizer S;
 
     public B2BCheckoutStepService(B2BAccountService accounts, IOrderStore orders, B2BApprovalService approvals, IStringLocalizer<B2BCheckoutStepService> stringLocalizer)
@@ -157,11 +154,11 @@ public sealed class B2BCheckoutStepService
             ? await FindReasonAsync(account, buyer, session, order, invoice, cancellationToken)
             : null;
 
-        // Someone else who pays the order can give the number it lacks, once the step is done or the approval asked for, and
-        // correct their own. They never change the one its buyer gave.
+        // Someone else who pays the order can give the number it lacks, once the step is done, and correct their own. They
+        // never change the one its buyer gave.
         var keepsNumber = !isBuyer && IsGivenByBuyer(order, session);
 
-        if (order is not null && (isBuyer || reason is null || requestApproval))
+        if (order is not null && (isBuyer || reason is null))
         {
             order.PurchaseOrderNumber = keepsNumber ? order.PurchaseOrderNumber : number;
             order.AccountId ??= account.AccountId;
@@ -170,7 +167,11 @@ public sealed class B2BCheckoutStepService
 
         if (reason is not null)
         {
-            if (order.Approval?.Status == OrderApprovalStatus.Pending)
+            if (order.Status == OrderStatus.Canceled)
+            {
+                problems["approval"] = DescribeReplaced();
+            }
+            else if (order.Approval?.Status == OrderApprovalStatus.Pending)
             {
                 problems["approval"] = isBuyer
                     ? S["This order is waiting for approval. We'll email you when it's decided; pay it from your orders then."]
@@ -206,8 +207,7 @@ public sealed class B2BCheckoutStepService
     /// <param name="session">The checkout.</param>
     /// <param name="account">The account its order belongs to.</param>
     /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
-    /// <param name="onLoad">Whether it is added as the checkout is loaded, so its buyer wasn't asked to fill it in yet.</param>
-    public bool AddStep(ICheckoutFlowSession session, B2BAccount account, Order order, bool onLoad = false)
+    public bool AddStep(ICheckoutFlowSession session, B2BAccount account, Order order)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(account);
@@ -241,24 +241,18 @@ public sealed class B2BCheckoutStepService
             }
         }
 
-        if (onLoad)
-        {
-            _added.Add(session.SessionId);
-        }
-
         return true;
     }
 
     /// <summary>
-    /// Returns whether a checkout got the step as this request loaded it and it isn't filled in, so its payment can't begin:
-    /// it couldn't complete.
+    /// Returns whether a checkout has the step and it isn't filled in, so a payment of it couldn't complete.
     /// </summary>
     /// <param name="session">The checkout.</param>
-    public bool IsJustAddedAndUnfinished(CheckoutSession session)
+    public static bool IsUnfinished(CheckoutSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
 
-        return _added.Contains(session.SessionId) && session.SavedSteps[StepKey] is null;
+        return session.Steps.Any(step => step.Key == StepKey) && session.SavedSteps[StepKey] is null;
     }
 
     /// <summary>
@@ -269,6 +263,13 @@ public sealed class B2BCheckoutStepService
     public static bool IsGivenByBuyer(Order order, ICheckoutFlowSession session)
         => !string.IsNullOrEmpty(order?.PurchaseOrderNumber) &&
             !string.Equals(order.PurchaseOrderNumber, GetPurchaseOrderNumber(session), StringComparison.Ordinal);
+
+    /// <summary>
+    /// Returns what to tell who pays an order that a newer one replaced and that needs an approval: no admin is asked to
+    /// approve it any more.
+    /// </summary>
+    public string DescribeReplaced()
+        => S["This order was replaced when its cart was checked out again, and it would need an approval now. Pay the newer order instead."];
 
     private async Task<(B2BAccount Account, AccountBuyer Buyer)> GetAccountAndBuyerAsync(CheckoutSession session, Order order, CancellationToken cancellationToken)
     {
@@ -282,9 +283,14 @@ public sealed class B2BCheckoutStepService
     }
 
     private async Task<string> FindReasonAsync(B2BAccount account, AccountBuyer buyer, CheckoutSession session, Order order, CheckoutInvoice invoice, CancellationToken cancellationToken)
-        => account is null || order is null || invoice is null || order.Approval?.Covers(invoice.GrandTotal, invoice.Currency) == true
+        => account is null || order is null || invoice is null || IsApproved(order, invoice)
             ? null
             : await _approvals.GetReasonAsync(account, buyer, invoice.GrandTotal, invoice.Currency, order.ItemId, IsPayer(buyer, session), cancellationToken);
+
+    // An approval counts against the budget until its order is paid or canceled. One that was replaced no longer does, so
+    // paying it is checked like any other order.
+    private static bool IsApproved(Order order, CheckoutInvoice invoice)
+        => order.Status != OrderStatus.Canceled && order.Approval?.Covers(invoice.GrandTotal, invoice.Currency) == true;
 
     private static bool IsPayer(AccountBuyer buyer, CheckoutSession session)
         => buyer is not null && string.Equals(buyer.UserId, session.OwnerId, StringComparison.Ordinal);

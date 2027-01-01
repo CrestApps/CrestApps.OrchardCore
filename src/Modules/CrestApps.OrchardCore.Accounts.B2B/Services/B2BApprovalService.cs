@@ -293,7 +293,10 @@ public sealed class B2BApprovalService
         var gone = returned.Where(payment => !ledger.Exists(transaction => transaction.Events.Any(entry => entry.PaymentAttemptId == payment.Key))).Sum(payment => payment.Value);
         var owed = ledger.Count == 0 && !order.IsPaymentCollected ? promised : ledger.Sum(transaction => transaction.OutstandingAmount);
 
-        return total - order.RefundedAmount - gone - Math.Min(owed, atRisk - gone);
+        // What the store waived or wrote off never came in either. A refund can be recorded that way too, and counts once.
+        var waived = Math.Max(0m, ledger.Sum(transaction => transaction.AmountAdjusted) - order.RefundedAmount);
+
+        return total - order.RefundedAmount - gone - Math.Min(owed + waived, atRisk - gone);
     }
 
     private static bool IsTerms(OrderTender tender)

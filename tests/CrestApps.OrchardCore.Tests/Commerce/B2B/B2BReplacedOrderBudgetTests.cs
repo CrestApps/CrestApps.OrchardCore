@@ -153,6 +153,10 @@ public sealed class B2BReplacedOrderBudgetTests
     // 60 on terms, which a refund of 60 took off the invoice: the other 40 was kept.
     [InlineData(60, 0, 60, 60, 40)]
 
+    // All of it on terms, and the store waived the invoice, or part of it after a part was paid.
+    [InlineData(100, 0, 100, 0, 0)]
+    [InlineData(100, 30, 70, 0, 30)]
+
     // Everything given back, whether it was paid or still owed.
     [InlineData(80, 0, 80, 100, 0)]
     public async Task ACanceledOrderOnTheAccountsTerms_CountsForWhatWasPaidAndKept(int onTerms, int paidOnTerms, int takenOffTheInvoice, int refunded, int kept)
@@ -234,5 +238,28 @@ public sealed class B2BReplacedOrderBudgetTests
 
         // Assert
         Assert.Equal(40m, spent.Amount);
+    }
+
+    [Fact]
+    public async Task AnApprovedOrderThatWasReplaced_IsCheckedAgainWhenItIsPaid()
+    {
+        // Arrange: an order past the budget was approved, and then its cart was checked out again with less in it.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var approved = harness.Checkout("order-a", "buyer-a", 150m);
+
+        harness.Order("order-a").Approval = new OrderApproval { Status = OrderApprovalStatus.Approved, Amount = 150m, Currency = "USD", RequestedUtc = DateTime.UtcNow };
+        harness.Cancel("order-a", OrderCancelReason.Replaced);
+
+        // Act
+        var newer = await harness.BeginPaymentAsync(harness.Checkout("order-b", "buyer-a", 60m));
+        var replaced = await harness.BeginPaymentAsync(approved);
+        var problems = await harness.Step.SaveAsync(approved, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Assert: nobody is asked to approve an order that was replaced.
+        Assert.False(newer.IsRefused);
+        Assert.True(replaced.IsRefused);
+        Assert.Contains("Pay the newer order instead", replaced.ErrorMessage);
+        Assert.Contains("Pay the newer order instead", problems["approval"]);
+        Assert.Equal(OrderApprovalStatus.Approved, harness.Order("order-a").Approval.Status);
     }
 }

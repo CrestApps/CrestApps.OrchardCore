@@ -59,8 +59,9 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return;
         }
 
-        // The checkout is saved with the step, and its page shown again with it.
-        if (_step.IsJustAddedAndUnfinished(session))
+        // The buyer would be charged for a checkout that can't complete. It may have got the step since its page was shown, so
+        // it is saved with the step and the page shown again.
+        if (B2BCheckoutStepService.IsUnfinished(session))
         {
             context.InvoiceChanged = true;
             context.Refuse(S["This order is for your business account. Fill in the 'Business account' step, then pay."]);
@@ -108,8 +109,18 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return false;
         }
 
-        // A checkout opened before its order was the account's, or by someone who signed in since, may not have the step yet.
-        if (await _step.GetB2BAccountAsync(session, cancellationToken) is { } account && _step.AddStep(session, account, order))
+        if (order.Status == OrderStatus.Canceled)
+        {
+            context.Refuse(_step.DescribeReplaced());
+
+            return true;
+        }
+
+        // Someone else's checkout, opened before its order was the account's, may not have the step to ask in yet. It starts
+        // done for them, so it keeps no payment from completing. A buyer's checkout gets it as it is loaded.
+        if (await _step.GetB2BAccountAsync(session, cancellationToken) is { } account &&
+            !B2BCheckoutStepService.IsPaidByABuyer(account, session) &&
+            _step.AddStep(session, account, order))
         {
             context.InvoiceChanged = true;
         }

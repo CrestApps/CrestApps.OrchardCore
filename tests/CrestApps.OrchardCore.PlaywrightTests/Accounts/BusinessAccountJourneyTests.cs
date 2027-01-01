@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Accounts.B2B;
+using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
@@ -179,6 +180,11 @@ public sealed class BusinessAccountJourneyTests
                 ReferenceId = order.ItemId,
                 OwnerId = account.BuyerId,
             }, cancellationToken);
+
+            // The buyer went past the 'Business account' step, which a payment waits for.
+            Assert.Empty(await services.GetRequiredService<B2BCheckoutStepService>().SaveAsync(session, null, cancellationToken));
+            await services.GetRequiredService<ICheckoutSessionStore>().SaveAsync(session, cancellationToken);
+
             var outcome = await engine.BeginPaymentAsync(session.SessionId, new BeginPaymentOptions { ProviderKey = "test" }, cancellationToken);
 
             Assert.True(outcome.Declined, $"The payment was not declined: {outcome.ErrorMessage}");
