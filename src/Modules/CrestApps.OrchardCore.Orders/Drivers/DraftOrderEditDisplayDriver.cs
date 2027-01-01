@@ -40,7 +40,7 @@ internal sealed class DraftOrderEditDisplayDriver : DisplayDriver<DraftOrderEdit
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(DraftOrderEditViewModel model, UpdateEditorContext context)
     {
-        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.CustomerEmail, m => m.CustomerName, m => m.Lines, m => m.AddProductIds, m => m.Note, m => m.DueDate);
+        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.CustomerEmail, m => m.CustomerName, m => m.ShownCurrency, m => m.Lines, m => m.AddProductIds, m => m.Note, m => m.DueDate);
 
         return Edit(model, context);
     }

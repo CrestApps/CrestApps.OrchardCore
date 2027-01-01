@@ -31,7 +31,8 @@ public sealed class AgentCheckoutContext
     public IReadOnlyCollection<string> AllowedPaymentHandlers { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the user a linked account belongs to, when the agent buys as a signed-in buyer.
+    /// Gets or sets the user a linked account belongs to, when the agent buys as a signed-in buyer, or the person signed in
+    /// to the store page whose in-page assistant asks.
     /// </summary>
     public string UserId { get; set; }
 
@@ -51,11 +52,21 @@ public sealed class AgentCheckoutContext
     /// Gets or sets a value indicating whether the request does nothing but this agent call, so the checkout service may
     /// commit its unit of work: true for the protocol endpoints. A new checkout is then counted and made under the
     /// platform's lock and committed before the lock is let go, so parallel requests can't open more than the platform
-    /// may. A caller in the middle of a unit of work of its own, such as the store assistant's tool, leaves it false: the
-    /// checkout joins that unit of work, since a commit would detach what the caller loaded, and only the count before
-    /// the pricing holds it to the allowance.
+    /// may. A caller in the middle of a unit of work of its own, such as the store assistant's tool in a chat, leaves it
+    /// false: the checkout joins that unit of work, since a commit would detach what the caller loaded, and only the count
+    /// before the pricing holds it to the allowance.
     /// </summary>
     public bool OwnsUnitOfWork { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the request comes from the buyer's own browser: a store page whose in-page
+    /// assistant asks (WebMCP). A guest's store checkout started by it is that browser's from the start, and the hand-off
+    /// link offers it to no other; a signed-in person's is theirs by <see cref="UserId"/>. Any other request (a platform's,
+    /// an MCP client's, a chat connection's, a text provider's, an embedded checkout page's) only speaks for the buyer: the
+    /// checkout it starts belongs to the buyer of the one it replaces, or to nobody until the buyer opens the link. Only
+    /// server code decides this value, never the request's content.
+    /// </summary>
+    public bool IsBuyersBrowser { get; set; }
 
     /// <summary>
     /// Gets or sets protocol data kept with a new checkout, such as where a UCP platform's order updates go.

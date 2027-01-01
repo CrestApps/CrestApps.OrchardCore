@@ -46,11 +46,13 @@ public sealed class OrderDocumentsTests
         var sent = await OnBridgeAsync(harness, bridge => bridge.SendInvoiceAsync(order, TestContext.Current.CancellationToken));
         var invoice = await OnBridgeAsync(harness, bridge => bridge.FindInvoiceAsync(order.ItemId, TestContext.Current.CancellationToken));
         var payUrl = await harness.InScopeAsync(async services => await services.GetRequiredService<ITransactionPayLinkService>().CreatePayUrlAsync(await harness.FindTransactionAsync(invoice.TransactionId), TestContext.Current.CancellationToken));
+        var currency = await GetCurrencyAsync(harness, order);
 
         await PayOrderAsync(harness, order, 100m);
 
         // Assert
         Assert.True(sent.Sent, string.Join(" ", sent.Errors));
+        Assert.Equal(("USD", "USD"), (invoice.Currency, currency));
         Assert.Equal((true, invoice.Number), (sent.Emailed, sent.DocumentNumber));
         Assert.Equal((InvoiceStatus.Open, InvoicingConstants.OrderReferenceType, "1042", 100m), (invoice.Status, invoice.SourceType, invoice.Reference, invoice.Totals.Total));
         Assert.Equal(PayUrlPrefix + order.ItemId, payUrl);
@@ -343,6 +345,7 @@ public sealed class OrderDocumentsTests
         order.Quote.Status = OrderQuoteStatus.Sent;
 
         var estimate = await OnBridgeAsync(harness, bridge => bridge.FindEstimateAsync(order, TestContext.Current.CancellationToken));
+        var currency = await GetCurrencyAsync(harness, order);
         var accepted = await harness.InScopeAsync(services => services.GetRequiredService<IEstimateCommandService>().AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest { Name = "Pat Doe", Today = DateOnly.FromDateTime(InvoicingTestHarness.Now) }, TestContext.Current.CancellationToken));
         var payUrl = await harness.InScopeAsync(services => services.GetServices<IEstimatePayLinkProvider>().Single().GetPayUrlAsync(accepted.Estimate, TestContext.Current.CancellationToken));
 
@@ -351,6 +354,7 @@ public sealed class OrderDocumentsTests
         // Assert: made but not e-mailed, as e-mail isn't set up.
         Assert.True(sent.Sent, string.Join(" ", sent.Errors));
         Assert.Equal((false, estimate.Number), (sent.Emailed, sent.DocumentNumber));
+        Assert.Equal(("USD", "USD"), (estimate.Currency, currency));
         Assert.Equal((EstimateConversion.None, 100m), (estimate.OnAcceptance, estimate.Totals.Total));
         Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
         Assert.Equal(OrderQuoteStatus.Accepted, order.Quote.Status);
@@ -387,6 +391,52 @@ public sealed class OrderDocumentsTests
         Assert.Empty(await DebtsAsync(harness));
     }
 
+    /// <summary>
+    /// An invoice that waits for approval is issued as it was made, so the order can't move to another currency meanwhile.
+    /// </summary>
+    [Fact]
+    public async Task ADraftInvoice_HoldsTheOrderToItsCurrency()
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync(settings: new InvoicingSettings { ApprovalThreshold = 50m });
+        var order = NewDraftOrder();
+
+        // Act
+        var sent = await OnBridgeAsync(harness, bridge => bridge.SendInvoiceAsync(order, TestContext.Current.CancellationToken));
+        var invoice = await OnBridgeAsync(harness, bridge => bridge.FindInvoiceAsync(order.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.False(sent.Sent);
+        Assert.Equal((InvoiceStatus.Draft, "USD"), (invoice.Status, await GetCurrencyAsync(harness, order)));
+    }
+
+    /// <summary>
+    /// Estimates have a table of their own, which a site that never turned them on doesn't have.
+    /// </summary>
+    [Fact]
+    public async Task WithInvoicingEstimatesOff_NoEstimateIsLookedUpForTheOrdersCurrency()
+    {
+        // Arrange: a quote sent as an estimate.
+        await using var harness = await CreateHarnessAsync();
+        harness.CanSendEmail = false;
+        var order = NewDraftOrder();
+        order.Quote = new OrderQuote { RequestedUtc = InvoicingTestHarness.Now, Status = OrderQuoteStatus.Requested };
+        await OnBridgeAsync(harness, bridge => bridge.SendEstimateAsync(order, TestContext.Current.CancellationToken));
+
+        // Act
+        var withEstimates = await GetCurrencyAsync(harness, order);
+        var withoutEstimates = await harness.InScopeAsync(services =>
+        {
+            var hidden = new WithoutService<IEstimateCommandService>(services);
+            var bridge = ActivatorUtilities.CreateInstance<OrderDocumentBridge>(hidden, (IServiceProvider)hidden);
+
+            return new InvoicingOrderDocumentSender(bridge).GetCurrencyAsync(order, TestContext.Current.CancellationToken);
+        });
+
+        // Assert
+        Assert.Equal(("USD", null), (withEstimates, withoutEstimates));
+    }
+
     [Fact]
     public async Task CancelingTheOrder_VoidsItsUnpaidInvoice()
     {
@@ -395,6 +445,7 @@ public sealed class OrderDocumentsTests
         var order = NewDraftOrder();
         harness.Orders.Setup(store => store.FindByIdAsync(order.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(order);
         await OnBridgeAsync(harness, bridge => bridge.SendInvoiceAsync(order, TestContext.Current.CancellationToken));
+        var heldTo = await GetCurrencyAsync(harness, order);
 
         // Act
         order.Status = OrderStatus.Canceled;
@@ -411,6 +462,7 @@ public sealed class OrderDocumentsTests
         // Assert
         Assert.Null(await OnBridgeAsync(harness, bridge => bridge.FindInvoiceAsync(order.ItemId, TestContext.Current.CancellationToken)));
         Assert.All(await DebtsAsync(harness), debt => Assert.Equal(TransactionStatus.Canceled, debt.Status));
+        Assert.Equal(("USD", null), (heldTo, await GetCurrencyAsync(harness, order)));
     }
 
     private static Order NewDraftOrder()
@@ -477,6 +529,10 @@ public sealed class OrderDocumentsTests
                 new OrderDocumentsStartup().ConfigureServices(services);
             }
         });
+
+    // The currency a document made for the order holds it to.
+    private static Task<string> GetCurrencyAsync(InvoicingTestHarness harness, Order order)
+        => harness.InScopeAsync(services => services.GetServices<IOrderDocumentSender>().Single().GetCurrencyAsync(order, TestContext.Current.CancellationToken));
 
     private static Task<T> OnBridgeAsync<T>(InvoicingTestHarness harness, Func<OrderDocumentBridge, Task<T>> work)
         => harness.InScopeAsync(services => work(services.GetRequiredService<OrderDocumentBridge>()));

@@ -98,6 +98,10 @@
                 </span>
                 <span class="d-block small text-body-secondary">@T["Send it to the buyer yourself, such as in a chat, if you don't email the invoice."]</span>
             }
+            else if (Model.WaitsForStore)
+            {
+                <span class="d-block small mt-1">@(order.Status == OrderStatus.Draft ? T["This order has no currency, so the buyer can't pay it. Edit it, check its prices and save it."] : T["This order has no currency, so the buyer can't pay it. You can edit it once the buyer's checkout has ended, or cancel it and make a new one."])</span>
+            }
         </span>
         @if (Model.CanManage)
         {

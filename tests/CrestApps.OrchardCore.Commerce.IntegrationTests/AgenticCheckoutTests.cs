@@ -5,12 +5,20 @@ using CrestApps.OrchardCore.AgenticCommerce;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Orders.Services;
+using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
+using OrchardCore.ContentManagement;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
@@ -232,6 +240,24 @@ public sealed partial class AgenticCheckoutTests
     }
 
     /// <summary>
+    /// An order an earlier version stored without a currency gets the one its product is priced in when it's paid, also before
+    /// the update reached it.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderWhoseCurrencyIsOnRecord_IsPaid()
+    {
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        await RemoveCurrencyAsync(id, isOnRecord: true);
+
+        var completed = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+
+        Assert.Equal("completed", completed.Json["status"].GetValue<string>());
+
+        await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
     /// Issue 1794: the buyer's payment succeeded and the server stopped before the checkout completed. The agent can't cancel it
     /// then, so nothing is listed for a refund, and the money pays for the order once the checkout completes.
     /// </summary>
@@ -260,6 +286,244 @@ public sealed partial class AgenticCheckoutTests
         Assert.Equal("completed", later.Json["status"].GetValue<string>());
 
         await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
+    /// When the order may be priced in another currency than the store's, no payment begins for it, since its amounts would be
+    /// charged as the same number of the store's. The agent gets a new store checkout to pay.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderWithoutACurrency_IsNotCharged()
+    {
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        await RemoveCurrencyAsync(id);
+
+        var completed = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+
+        Assert.NotEqual("completed", completed.Json?["status"]?.GetValue<string>());
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(id);
+
+            Assert.DoesNotContain(await services.GetRequiredService<IPaymentAttemptStore>().GetBySessionAsync(checkout.CheckoutSessionId), attempt => attempt.State == PaymentAttemptState.Succeeded);
+            Assert.NotEqual(OrderStatus.Paid, (await services.GetRequiredService<IOrderStore>().FindByIdAsync(checkout.OrderId)).Status);
+        });
+
+        // The items were priced again, so the agent pays the total it sees now.
+        Assert.Contains("The total changed", completed.ToString(), StringComparison.Ordinal);
+
+        var again = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+
+        Assert.Equal("completed", again.Json["status"].GetValue<string>());
+
+        await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
+    /// The agent stops waiting while its items are priced again. However it asks again, it's told first that the total changed, and
+    /// pays once it has seen the new one.
+    /// </summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public async Task AnAgentThatStoppedWaiting_IsToldThatTheTotalChanged_WhenItAsksAgain(bool overUcp, bool withTheSameKey)
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync(overUcp ? AgenticCommerceConstants.Protocols.Ucp : AgenticCommerceConstants.Protocols.Acp);
+        var id = overUcp ? await CreateReadyUcpCheckoutAsync(agent) : await CreateReadyCheckoutAsync(agent);
+        var path = (overUcp ? "checkout-sessions/" : "checkout_sessions/") + id + "/complete";
+        var payment = overUcp ? UcpPayment("tok_test_success") : Payment("tok_test_success");
+        await RemoveCurrencyAsync(id);
+
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _fixture.CanceledCheckouts.Once = () =>
+        {
+            var request = ShellScope.Services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+            request.Response.OnCompleted(() =>
+            {
+                ended.TrySetResult();
+
+                return Task.CompletedTask;
+            });
+            request.Abort();
+
+            Assert.True(request.RequestAborted.WaitHandle.WaitOne(TimeSpan.FromSeconds(30)));
+
+            return Task.CompletedTask;
+        };
+
+        var key = Guid.NewGuid().ToString();
+        await Assert.ThrowsAsync<HttpRequestException>(() => agent.SendAsync(path, payment, key));
+        await ended.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+
+        // Act
+        var again = await agent.SendAsync(path, payment, withTheSameKey ? key : null);
+        var paid = await agent.SendAsync(path, payment);
+
+        // Assert
+        Assert.Null(_fixture.CanceledCheckouts.Once);
+        Assert.NotEqual("completed", again.Json?["status"]?.GetValue<string>());
+        Assert.Contains("The total changed", again.ToString(), StringComparison.Ordinal);
+        Assert.Equal("completed", paid.Json["status"].GetValue<string>());
+        await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
+    /// The items can't be bought for a moment when they are priced again, so there is no new total yet. The agent is shown it once
+    /// there is one, whether it completes or updates the checkout, and pays after that.
+    /// </summary>
+    [Theory]
+    [InlineData("/complete")]
+    [InlineData("")]
+    public async Task ATotalThatCouldNotBeShown_IsShownBeforeItIsPaid(string request)
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        var productId = await _fixture.InTenantAsync(async services => (await services.GetRequiredService<IOrderStore>().FindByIdAsync(
+            (await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(id)).OrderId)).Lines[0].ContentItemId);
+        await RemoveCurrencyAsync(id);
+
+        // Act
+        ApiResponse closed;
+        _fixture.CanceledCheckouts.Once = () => SellAsync(productId, isSold: false);
+
+        try
+        {
+            closed = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+        }
+        finally
+        {
+            await SellAsync(productId, isSold: true);
+        }
+
+        var asked = await agent.SendAsync("checkout_sessions/" + id + request, request.Length == 0 ? new { buyer = new { email = "agent.buyer@example.com", first_name = "Agent", last_name = "Shopper" } } : Payment("tok_test_success"));
+        var paid = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+
+        // Assert
+        Assert.Equal("not_ready_for_payment", closed.Json["status"].GetValue<string>());
+        Assert.Equal("ready_for_payment", asked.Json["status"].GetValue<string>());
+        Assert.Contains("The total changed", asked.ToString(), StringComparison.Ordinal);
+        Assert.Equal("completed", paid.Json["status"].GetValue<string>());
+        await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
+    /// An agent that names a payment handler the store doesn't have is told that, also when the update hasn't reached its order
+    /// yet. It keeps its store checkout, and pays that one with the right handler.
+    /// </summary>
+    [Fact]
+    public async Task AWrongPaymentHandler_KeepsTheCheckoutOfAnOrderTheUpdateHasNotReached()
+    {
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        await RemoveCurrencyAsync(id, isOnRecord: true);
+        var before = await GetStoreCheckoutAsync(id);
+
+        var refused = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success", handler: "unknown"));
+
+        Assert.Contains("take payments through that payment handler", refused.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("The total changed", refused.ToString(), StringComparison.Ordinal);
+        Assert.Equal(before, await GetStoreCheckoutAsync(id));
+
+        var completed = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+
+        Assert.Equal("completed", completed.Json["status"].GetValue<string>());
+        Assert.Equal(before, await GetStoreCheckoutAsync(id));
+
+        await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
+    /// A payment that is at its provider when the store is updated completes its order, which gets the payment's currency.
+    /// </summary>
+    [Fact]
+    public async Task APaymentUnderWay_CompletesAnOrderWithoutACurrency()
+    {
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+
+        await BeginPaymentAsync(id);
+        await RemoveCurrencyAsync(id);
+
+        // The next read asks the provider, which took the money meanwhile.
+        var read = await agent.GetAsync("checkout_sessions/" + id);
+
+        Assert.Equal("completed", read.Json["status"].GetValue<string>());
+
+        await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
+    /// Staff can't edit an order while its buyer has a checkout open. Canceling it is their way out: it closes the checkout and
+    /// what was listed about the order.
+    /// </summary>
+    [Fact]
+    public async Task CancelingAnOrderWithoutACurrency_ClosesItsCheckout_AndItsIssue()
+    {
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        await BeginPaymentAsync(id);
+        await RemoveCurrencyAsync(id);
+        await _fixture.InTenantAsync(async services => await services.GetRequiredService<OrderCurrencyIssues>().ReportUnpayableAsync(
+            await services.GetRequiredService<IOrderStore>().FindByIdAsync((await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(id)).OrderId)));
+
+        var listed = await FindOrderIssueAsync(id);
+        await CancelOrderAsync(id);
+        var settled = await FindOrderIssueAsync(id);
+
+        Assert.Equal((PaymentIssueKinds.OrderWithoutCurrency, PaymentIssueStatus.Open), (listed.Kind, listed.Status));
+        Assert.Equal((PaymentIssueStatus.Resolved, "The order was canceled."), (settled.Status, settled.ResolutionNote));
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(id);
+
+            // The payment the buyer had opened is closed at the provider too.
+            Assert.Equal(PaymentAttemptState.Canceled, Assert.Single(await services.GetRequiredService<IPaymentAttemptStore>().GetBySessionAsync(checkout.CheckoutSessionId)).State);
+            Assert.Equal(CheckoutSessionStatus.Canceled, (await services.GetRequiredService<ICheckoutSessionStore>().GetAsync(checkout.CheckoutSessionId)).Status);
+            Assert.Equal(OrderStatus.Canceled, (await services.GetRequiredService<IOrderStore>().FindByIdAsync(checkout.OrderId)).Status);
+        });
+    }
+
+    /// <summary>
+    /// Canceling an order cancels the payment opened for it too. One that goes through in between, once the order is canceled and
+    /// before its checkout is, is listed for a refund, also when the order had no currency.
+    /// </summary>
+    [Fact]
+    public async Task APaymentThatArrivesForACanceledOrderWithoutACurrency_IsListedForARefund()
+    {
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        await BeginPaymentAsync(id);
+        await RemoveCurrencyAsync(id);
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(id);
+            var order = await services.GetRequiredService<IOrderStore>().FindByIdAsync(checkout.OrderId);
+
+            Assert.True(await services.GetRequiredService<IOrderService>().CancelAsync(order, OrderCancelReason.CanceledByStore));
+        });
+
+        // The next read asks the provider, which took the money.
+        await agent.GetAsync("checkout_sessions/" + id);
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(id);
+            var taken = Assert.Single(await services.GetRequiredService<IPaymentAttemptStore>().GetBySessionAsync(checkout.CheckoutSessionId));
+            var issues = await services.GetRequiredService<IPaymentIssueStore>().PageAsync(1, 100, PaymentIssueStatus.Open);
+            var issue = Assert.Single(issues.Entries, entry => entry.ReferenceId == checkout.CheckoutSessionId);
+
+            Assert.Equal(PaymentAttemptState.Succeeded, taken.State);
+            Assert.Equal((PaymentIssueKinds.PaymentNotApplied, taken.ExpectedAmount + taken.ExpectedTaxAmount, taken.Currency), (issue.Kind, issue.Amount, issue.Currency));
+            Assert.Equal(OrderStatus.Canceled, (await services.GetRequiredService<IOrderStore>().FindByIdAsync(checkout.OrderId)).Status);
+        });
     }
 
     /// <summary>
@@ -304,12 +568,12 @@ public sealed partial class AgenticCheckoutTests
         Assert.Equal(200, (await owner.GetAsync("checkout_sessions/" + id)).Status);
     }
 
-    private static object Payment(string token)
+    private static object Payment(string token, string handler = "test")
         => new
         {
             payment_data = new
             {
-                handler_id = "test",
+                handler_id = handler,
                 instrument = new
                 {
                     type = "card",
@@ -388,6 +652,91 @@ public sealed partial class AgenticCheckoutTests
         return created.Json["id"].GetValue<string>();
     }
 
+    // Opens a payment at the test provider, as the store's checkout does, without asking yet whether it went through.
+    private Task BeginPaymentAsync(string checkoutId)
+        => _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(checkoutId);
+            var begun = await services.GetRequiredService<ICheckoutEngine>().BeginPaymentAsync(checkout.CheckoutSessionId, new BeginPaymentOptions { ProviderKey = "test" });
+
+            Assert.True(begun.Succeeded, begun.ErrorMessage);
+            Assert.Contains(await services.GetRequiredService<IPaymentAttemptStore>().GetBySessionAsync(checkout.CheckoutSessionId), attempt => attempt.State == PaymentAttemptState.Pending);
+        });
+
+    // What staff do with Cancel order on the order's page.
+    private Task CancelOrderAsync(string checkoutId)
+        => _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(checkoutId);
+            var order = await services.GetRequiredService<IOrderStore>().FindByIdAsync(checkout.OrderId);
+            var result = await services.GetRequiredService<OrderOperationsService>().CancelAsync(order, note: null, refund: false, restock: false, "admin");
+
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        });
+
+    // The issue about the checkout's order, which has the order's id.
+    private Task<PaymentIssue> FindOrderIssueAsync(string checkoutId)
+        => _fixture.InTenantAsync(async services => await services.GetRequiredService<IPaymentIssueStore>().FindByIdAsync(
+            (await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(checkoutId)).OrderId));
+
+    // Makes the order one for a product priced in euros that is changed since, in a store that sells in dollars.
+    private static async Task SellInEurosAsync(IServiceProvider services, Order order)
+    {
+        var contentManager = services.GetRequiredService<IContentManager>();
+        var product = await contentManager.NewAsync((await contentManager.GetAsync(order.Lines[0].ContentItemId)).ContentType);
+
+        product.DisplayText = "Wool blanket";
+        product.Alter<ProductPart>(part =>
+        {
+            part.Currency = "EUR";
+            part.Price = order.Lines[0].UnitPrice;
+        });
+
+        // Not published, so the store's lists don't show it to the other tests.
+        await contentManager.CreateAsync(product, VersionOptions.Draft);
+
+        order.Lines[0].ContentItemId = product.ContentItemId;
+        order.Lines[0].ContentItemVersionId = null;
+    }
+
+    private Task SellAsync(string productId, bool isSold)
+        => _fixture.InTenantAsync(async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var product = await contentManager.GetAsync(productId, VersionOptions.Latest);
+
+            await (isSold ? contentManager.PublishAsync(product) : contentManager.UnpublishAsync(product));
+        });
+
+    private async Task<string> GetStoreCheckoutAsync(string checkoutId)
+    {
+        string sessionId = null;
+
+        await _fixture.InTenantAsync(async services => sessionId = (await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(checkoutId)).CheckoutSessionId);
+
+        Assert.NotNull(sessionId);
+
+        return sessionId;
+    }
+
+    // Stores the checkout's order the way versions that kept no currency did: with its currency on record, or in doubt.
+    private Task RemoveCurrencyAsync(string checkoutId, bool isOnRecord = false)
+        => _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(checkoutId);
+            var orders = services.GetRequiredService<IOrderStore>();
+            var order = await orders.FindByIdAsync(checkout.OrderId);
+
+            order.Currency = null;
+
+            if (!isOnRecord)
+            {
+                await SellInEurosAsync(services, order);
+            }
+
+            await orders.UpdateAsync(order);
+        });
+
     private async Task<object> NewCheckoutAsync()
         => new
         {
@@ -427,6 +776,10 @@ public sealed partial class AgenticCheckoutTests
 
             Assert.NotNull(order);
             Assert.Equal(order.Total ?? 0m, succeeded[0].ExpectedAmount + succeeded[0].ExpectedTaxAmount);
+
+            // The order is in the currency that was paid; it used to be stored without one.
+            Assert.NotNull(order.Currency);
+            Assert.Equal(succeeded[0].Currency, order.Currency);
         });
     }
 

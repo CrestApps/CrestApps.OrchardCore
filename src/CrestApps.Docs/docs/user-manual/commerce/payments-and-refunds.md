@@ -61,7 +61,7 @@ The buttons on the right:
 
 ## Handle payment issues
 
-**Commerce** → **Payment issues** lists what went wrong with money and needs a person, open ones first. Do what the row says, then click **Mark resolved**. These issues are about payments that are decided late:
+**Commerce** → **Payment issues** lists what went wrong with money and needs a person, open ones first. Do what the row says, then click **Mark resolved**. These issues are about payments that are decided late, and about the currency of older orders:
 
 | Issue | What to do |
 | --- | --- |
@@ -72,6 +72,8 @@ The buttons on the right:
 | **Nobody was told about a payment** | A reminder, an invoice or a receipt was for an account that has no billing contact. Give the account a member who manages its billing, or a billing e-mail address, and tell them about this payment yourself. Later notices go to them. It is recorded once per transaction. |
 | **A refund failed** | A checkout could not be completed, and giving the money back failed, or a sale on a card reader was voided when its card had been charged already. Refund the payment in the provider's dashboard. |
 | **A paid order was not fully delivered** | An order paid later was paid, and something it held back until then, such as a download or a membership, was not handed over. Give what is missing to the buyer by hand. |
+| **An order has no currency** | An order from before an update was saved without its currency, and something on it is priced in another currency than your store's. Your site can't tell which one its prices are in, so its buyer can't pay it. Open the order, choose **Edit**, check its prices and save it. The issue closes by itself. When an invoice or estimate was made for the order in another currency than its products are priced in, void the invoice or cancel the estimate first. While it's still a draft, delete it instead; an invoice that waits for approval becomes a draft again when it's rejected. When the issue says to ask the buyer to order again, the order came from their own checkout and can't be edited: cancel it. While the buyer has a checkout open, **Edit** isn't shown: wait until it has ended, normally a day after they last used it, or cancel the order, which closes the checkout and this issue, and make a new one. It can't be canceled while a payment is being processed. When the issue says that the order is paid, there is nothing to edit: look up how it was paid, then click **Mark resolved**. |
+| **An order was charged in another currency than its prices** | An order from before an update was charged the number of its prices in your store's currency, such as USD 20.00 for a product that costs €20. Compare the two amounts, then refund the buyer or ask for the difference. |
 
 ## Refund a payment
 

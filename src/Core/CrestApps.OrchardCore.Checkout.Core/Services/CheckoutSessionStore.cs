@@ -327,7 +327,14 @@ public sealed class CheckoutSessionStore : ICheckoutSessionStore
             // A background task's stand-in request (a scheduled charge) has no remote address or browser.
             checkoutSession.IPAddress = (await _clientIPAddressAccessor.GetIPAddressAsync())?.ToString();
             checkoutSession.AgentInfo = httpContext.Request?.Headers.UserAgent;
-            checkoutSession.GuestTokenHash = _guestTokenManager.Issue(GuestTokenScope, checkoutSession.SessionId);
+
+            // The token travels in a cookie or header of this response. One that has started, such as a chat connection's
+            // or an MCP stream's, can't carry it any more: the checkout then has no token, so it belongs to nobody until
+            // the caller gives it to a browser, as an agent's hand-off link does.
+            if (!httpContext.Response.HasStarted)
+            {
+                checkoutSession.GuestTokenHash = _guestTokenManager.Issue(GuestTokenScope, checkoutSession.SessionId);
+            }
         }
 
         return checkoutSession;

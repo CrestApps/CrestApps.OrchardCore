@@ -189,6 +189,33 @@ public sealed class CartServiceTests
         Assert.Equal(3, result.Cart.Lines.Single(line => line.AddOns["name"] == "Sam").Quantity);
     }
 
+    /// <summary>
+    /// A product in dollars that lists its price in euros is sold in euros, and so are its add-ons, at the market's rate.
+    /// </summary>
+    [Theory]
+    [InlineData(2.25, null, 22.25)]
+    [InlineData(null, "mug can't be bought with these options, because they have no price in EUR.", 20)]
+    public async Task AnAddOn_IsPricedInTheCurrencyItsProductIsSoldIn_OrRefused(double? converted, string problem, double unitPrice)
+    {
+        // Arrange
+        WithAddOns(_harness.AddProduct("mug", unitPrice: 22m, price: new ProductPrice { PriceId = "listed", Amount = 20m, Currency = "EUR" }));
+
+        var market = new Mock<IShopperCurrency>();
+        market
+            .Setup(value => value.ConvertAsync(2.5m, "USD", "EUR", false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((decimal?)converted);
+        _harness.ShopperCurrency = market.Object;
+
+        var line = new CartLine { LineId = "line-mug", ContentItemId = "mug", Quantity = 1, AddOns = new() { ["wrap"] = "true" } };
+
+        // Act
+        var pricing = await _harness.NewRequest().PriceAsync(new Cart { ItemId = "put-together", Lines = [line] }, TestContext.Current.CancellationToken);
+
+        // Assert
+        var priced = Assert.Single(pricing.Lines);
+        Assert.Equal((problem, (decimal)unitPrice), (priced.Problem?.Value, priced.UnitPrice));
+    }
+
     [Fact]
     public async Task ALineHandler_KeepsItsDetails_PricesThem_AndAddOnsArePricedPerPersonOrAsAShare()
     {
@@ -353,6 +380,100 @@ public sealed class CartServiceTests
         Assert.Single(result.Cart.Lines);
     }
 
+    /// <summary>
+    /// An order the store makes for a buyer is priced as a cart put together from its products, which nothing was added to, so
+    /// it had no currency: the order was stored without one and its amounts were shown with a generic currency sign.
+    /// </summary>
+    [Fact]
+    public async Task PricingACartPutTogetherFromProducts_IsInTheCurrencyOfItsFirstPrice()
+    {
+        // Arrange
+        _harness.AddProduct("gone", unitPrice: 1m);
+        _harness.AddProduct("tea", unitPrice: 8m, currency: "EUR");
+        _harness.AddProduct("mug", unitPrice: 12.5m, currency: "EUR");
+        _harness.Remove("gone");
+
+        // Act
+        var pricing = await _harness.NewRequest().PriceAsync(PutTogether("gone", "tea", "mug"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("EUR", pricing.Currency);
+        Assert.Equal("EUR", pricing.Cart.Currency);
+        Assert.Equal(20.5m, pricing.Subtotal);
+        Assert.All(pricing.Lines.Skip(1), line => Assert.True(line.IsAvailable, line.Problem?.Value));
+    }
+
+    /// <summary>
+    /// A line that can't be bought doesn't decide the currency, which would refuse one that can. With nothing else on the cart,
+    /// its amounts are still shown in its price's currency.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "EUR")]
+    [InlineData(false, "USD")]
+    public async Task PricingACartPutTogetherFromProducts_TakesTheCurrencyOfALineThatCanBeBought(bool withAnother, string expected)
+    {
+        // Arrange: the mug is sold out.
+        _harness.AddProduct("mug", unitPrice: 12.5m);
+        _harness.AddProduct("tea", unitPrice: 8m, currency: "EUR");
+        _harness.Stock["mug"] = new ProductAvailability(0, AllowBackorder: false, LowStockThreshold: 5);
+
+        // Act
+        var pricing = await _harness.NewRequest().PriceAsync(withAnother ? PutTogether("mug", "tea") : PutTogether("mug"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, pricing.Currency);
+        Assert.False(pricing.Lines[0].IsAvailable);
+        Assert.Equal(withAnother ? 8m : 0m, pricing.Subtotal);
+    }
+
+    /// <summary>
+    /// A shopper's cart follows the market they buy in. One put together to price a saved order keeps the order's currency.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "EUR")]
+    [InlineData(true, "USD")]
+    public async Task PricingACart_FollowsTheShoppersMarket_UnlessItKeepsItsCurrency(bool keepsCurrency, string expected)
+    {
+        // Arrange
+        _harness.AddProduct("mug", unitPrice: 12.5m);
+
+        var market = new Mock<IShopperCurrency>();
+        market.Setup(shopper => shopper.GetCurrencyAsync(It.IsAny<CancellationToken>())).ReturnsAsync("EUR");
+        _harness.ShopperCurrency = market.Object;
+
+        var cart = PutTogether("mug");
+        cart.Currency = "USD";
+        cart.KeepsCurrency = keepsCurrency;
+
+        // Act
+        var pricing = await _harness.NewRequest().PriceAsync(cart, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, pricing.Currency);
+    }
+
+    /// <summary>
+    /// Without a currency of its own, a cart put together from products in two currencies added their amounts up as if they
+    /// were in one.
+    /// </summary>
+    [Fact]
+    public async Task PricingACartPutTogetherFromProductsInTwoCurrencies_RefusesTheSecondCurrency()
+    {
+        // Arrange
+        _harness.AddProduct("mug", unitPrice: 12.5m);
+        _harness.AddProduct("tea", unitPrice: 8m, currency: "EUR");
+
+        // Act
+        var pricing = await _harness.NewRequest().PriceAsync(PutTogether("mug", "tea"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("USD", pricing.Currency);
+        Assert.False(pricing.CanCheckout);
+        Assert.True(pricing.Lines[0].IsAvailable);
+        Assert.Equal("tea is priced in EUR, and this order is in USD.", pricing.Lines[1].Problem?.Value);
+        Assert.Equal(12.5m, pricing.Subtotal);
+    }
+
     [Fact]
     public async Task SettingAQuantityBelowOne_RemovesTheLine()
     {
@@ -438,6 +559,15 @@ public sealed class CartServiceTests
         Assert.Null(await _harness.NextRequest().GetCurrentAsync(TestContext.Current.CancellationToken));
     }
 
+    // A cart a module makes to price products it chose, such as an order's or a register sale's: nothing was added to it, so
+    // it has no currency.
+    private static Cart PutTogether(params string[] productIds)
+        => new()
+        {
+            ItemId = "put-together",
+            Lines = [.. productIds.Select(id => new CartLine { LineId = "line-" + id, ContentItemId = id, Quantity = 1 })],
+        };
+
     private sealed class Harness
     {
         private readonly IDataProtectionProvider _protection = new EphemeralDataProtectionProvider();
@@ -457,6 +587,11 @@ public sealed class CartServiceTests
         public DateTime Now { get; set; } = new(2026, 10, 13, 12, 0, 0, DateTimeKind.Utc);
 
         public List<ICartLineHandler> LineHandlers { get; } = [];
+
+        /// <summary>
+        /// Gets or sets the currency of the market the shopper buys in, or <see langword="null"/> without markets.
+        /// </summary>
+        public IShopperCurrency ShopperCurrency { get; set; }
 
         public ContentItem AddProduct(string id, decimal unitPrice, string currency = "USD", bool sellable = true, ProductPrice price = null)
         {
@@ -539,7 +674,7 @@ public sealed class CartServiceTests
             var clock = new Mock<IClock>();
             clock.Setup(c => c.UtcNow).Returns(() => Now);
 
-            if (LineHandlers.Count > 0)
+            if (LineHandlers.Count > 0 || ShopperCurrency is not null)
             {
                 return new CartService(
                     Store,
@@ -554,7 +689,7 @@ public sealed class CartServiceTests
                     Options.Create(new CartOptions()),
                     NullLogger<CartService>.Instance,
                     new PassThroughStringLocalizer<CartService>(),
-                    shopperCurrency: null,
+                    ShopperCurrency,
                     restrictions: [],
                     LineHandlers);
             }

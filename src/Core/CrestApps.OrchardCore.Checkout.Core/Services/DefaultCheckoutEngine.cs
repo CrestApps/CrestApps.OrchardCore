@@ -261,8 +261,8 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             if (gate.IsRefused)
             {
                 var refused = PaymentBeginOutcome.Failure(gate.ErrorMessage);
-
                 refused.InvoiceChanged = gate.InvoiceChanged;
+                refused.RequiresNewCheckout = gate.RequiresNewCheckout;
 
                 return Refused(telemetry, provider, "gate_refused", refused);
             }

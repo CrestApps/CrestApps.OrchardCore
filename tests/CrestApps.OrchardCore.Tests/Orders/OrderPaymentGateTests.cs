@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -11,6 +12,7 @@ using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Entities;
 using OrchardCore.Locking;
 using Xunit;
 using ISession = YesSql.ISession;
@@ -25,13 +27,23 @@ public sealed class OrderPaymentGateTests
 {
     private static readonly DateTime _now = new(2026, 1, 5, 12, 0, 0, DateTimeKind.Utc);
 
-    private readonly Order _order = new() { ItemId = "order-1", Status = OrderStatus.AwaitingPayment };
-    private readonly InMemoryCheckoutSessionStore _sessions = new();
-    private readonly InMemoryPaymentAttemptStore _attempts = new();
+    private readonly Order _order = new()
+    {
+        ItemId = "order-1",
+        Status = OrderStatus.AwaitingPayment,
+        Currency = "USD",
+        CreatedUtc = OrderCurrencyFixture.OrderedUtc,
+        Lines = [OrderCurrencyFixture.NewLine("changed")],
+    };
+    private readonly OrderCurrencyFixture _currencies = new();
+    private readonly InMemoryCheckoutSessionStore _sessions;
+    private readonly InMemoryPaymentAttemptStore _attempts;
     private readonly TestClock _clock = new(_now);
 
     public OrderPaymentGateTests()
     {
+        _sessions = _currencies.Checkouts;
+        _attempts = _currencies.Payments;
         _sessions.Seed(Session("session-a"));
         _sessions.Seed(Session("session-b"));
     }
@@ -118,6 +130,147 @@ public sealed class OrderPaymentGateTests
         Assert.False(again.IsRefused);
     }
 
+    /// <summary>
+    /// The amounts of an order without a currency would be charged as the same number of the store's. Its buyer reads what to
+    /// do, and staff find it under Payment issues when they can do something about it.
+    /// </summary>
+    [Theory]
+    [InlineData("sent by the store", "Contact the store", false, 1)]
+    [InlineData("the buyer's own", "Check out again", true, 1)]
+    [InlineData("an agent's", "Check out again", true, 1)]
+    [InlineData("a register's", "ring it up again", false, 0)]
+    public async Task AnOrderWithoutACurrency_IsNotCharged(string kind, string refusal, bool requiresNewCheckout, int issues)
+    {
+        // Arrange
+        _order.Currency = null;
+        _order.Invoice = kind == "sent by the store" ? new OrderInvoice() : null;
+        _order.Channel = kind switch { "an agent's" => OrderChannels.Agent, "a register's" => OrderChannels.PointOfSale, _ => null };
+        var gate = CreateGate();
+        var context = await ContextAsync("session-a");
+
+        // Act
+        await gate.BeginningAsync(context, TestContext.Current.CancellationToken);
+        await gate.BeginningAsync(await ContextAsync("session-b"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains(refusal, context.ErrorMessage, StringComparison.Ordinal);
+        Assert.Equal(requiresNewCheckout, context.RequiresNewCheckout);
+        Assert.Equal(issues, _currencies.Issues.Count);
+    }
+
+    /// <summary>
+    /// A buyer who pays before the update reached their order isn't turned away when its currency is on record and the
+    /// checkout bills it. One that bills another tells them to open the order again.
+    /// </summary>
+    [Theory]
+    [InlineData("EUR", null)]
+    [InlineData("CAD", "Open the order again")]
+    public async Task AnOrderWhoseCurrencyIsOnRecord_GetsItBeforeItIsPaid(string billed, string refusal)
+    {
+        // Arrange
+        _order.Currency = null;
+        _order.Invoice = new OrderInvoice();
+        _order.Lines = [OrderCurrencyFixture.NewLine("blanket")];
+        _currencies.AddCheckout(billed, "opened-before");
+        var context = await ContextAsync("opened-before");
+
+        // Act
+        await CreateGate().BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("EUR", _order.Currency);
+        Assert.Equal(refusal is not null, context.IsRefused);
+        Assert.Contains(refusal ?? string.Empty, context.ErrorMessage ?? string.Empty, StringComparison.Ordinal);
+        Assert.Empty(_currencies.Issues);
+    }
+
+    /// <summary>
+    /// A payment page opened before the update bills the store's currency, while the order now has its products'.
+    /// </summary>
+    [Theory]
+    [InlineData("USD", false)]
+    [InlineData("usd", false)]
+    [InlineData("CAD", true)]
+    public async Task ACheckout_ThatBillsAnotherCurrencyThanTheOrders_IsRefused(string billed, bool isRefused)
+    {
+        // Arrange
+        _currencies.AddCheckout(billed, "opened-before");
+        var context = await ContextAsync("opened-before");
+
+        // Act
+        await CreateGate().BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((isRefused, isRefused), (context.IsRefused, context.RequiresNewCheckout));
+        Assert.Empty(_currencies.Issues);
+    }
+
+    /// <summary>
+    /// A register sale the buyer already handed cash or a gift card over for is finished in what its till showed. Online, a
+    /// gift card is only chosen until the order is paid, so nothing was taken.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderChannels.PointOfSale, 5, false)]
+    [InlineData(OrderChannels.PointOfSale, 0, true)]
+    [InlineData(OrderChannels.Draft, 5, true)]
+    public async Task ARegisterSaleWithoutACurrency_IsFinished_OnceSomethingWasTakenForIt(string channel, int taken, bool isRefused)
+    {
+        // Arrange
+        _order.Currency = null;
+        _order.Channel = channel;
+        _currencies.AddCheckout("CAD", "rung-up").Put(new CheckoutInvoice { Currency = "CAD", Tenders = [new TenderLine { ProviderKey = "cash", Amount = taken }] });
+        var context = await ContextAsync("rung-up");
+
+        // Act
+        await CreateGate().BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(isRefused, context.IsRefused);
+    }
+
+    /// <summary>
+    /// A payment on its way in another checkout gives the order its currency, so there is nothing for staff to check.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderBeingPaidInAnotherCheckout_IsNotListed()
+    {
+        // Arrange
+        _order.Currency = null;
+        _order.Invoice = new OrderInvoice();
+        await _currencies.AddPaymentAsync("CAD", sessionId: "session-a", isSettling: true);
+        var context = await ContextAsync("session-b");
+
+        // Act
+        await CreateGate().BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("already started on another page", context.ErrorMessage, StringComparison.Ordinal);
+        Assert.False(context.RequiresNewCheckout);
+        Assert.Empty(_currencies.Issues);
+    }
+
+    /// <summary>
+    /// A payment that may take the money when the update runs is finished in the checkout it began in. A card form the buyer
+    /// only opened, and left, lets no new payment begin there.
+    /// </summary>
+    [Theory]
+    [InlineData(true, PaymentAttemptState.Pending, false)]
+    [InlineData(false, PaymentAttemptState.Pending, true)]
+    [InlineData(false, PaymentAttemptState.Failed, true)]
+    public async Task APaymentInFlight_IsFinished_WhateverTheOrdersCurrency(bool isSettling, PaymentAttemptState state, bool isRefused)
+    {
+        // Arrange
+        _order.Currency = null;
+        await _currencies.AddPaymentAsync("CAD", state, "session-a", isSettling);
+        var context = await ContextAsync("session-a");
+
+        // Act
+        await CreateGate().BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(isRefused, context.IsRefused);
+    }
+
     private OrderPaymentGate CreateGate()
     {
         var orders = new Mock<IOrderStore>();
@@ -126,7 +279,7 @@ public sealed class OrderPaymentGateTests
         var distributedLock = new LocalLock(NullLogger<LocalLock>.Instance);
         var holds = new CheckoutPaymentHoldService(_attempts, _sessions, Mock.Of<ICheckoutPaymentReleaseService>(), distributedLock, _clock);
 
-        return new OrderPaymentGate(orders.Object, holds, distributedLock, Mock.Of<ISession>(), new PassThroughStringLocalizer<OrderPaymentGate>());
+        return new OrderPaymentGate(orders.Object, holds, distributedLock, Mock.Of<ISession>(), _currencies.Create(), _currencies.CreateIssues(), new PassThroughStringLocalizer<OrderPaymentGate>());
     }
 
     private async Task<CheckoutPaymentBeginningContext> ContextAsync(string sessionId)

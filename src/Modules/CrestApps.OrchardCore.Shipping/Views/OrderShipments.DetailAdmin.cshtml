@@ -139,7 +139,7 @@
     @if (Model.Remaining.Count > 0)
     {
         <div class="card-body border-top">
-            <h6>@(isPickup ? T["Set aside for pickup"] : T["New shipment"])</h6>
+            <h2 class="h6">@(isPickup ? T["Set aside for pickup"] : T["New shipment"])</h2>
             <form asp-controller="ShipmentsAdmin" asp-action="Create" asp-area="@ShippingConstants.Features.Shipping" asp-route-orderId="@Model.Order.ItemId" method="post" class="no-multisubmit">
                 <table class="table table-sm align-middle mb-2">
                     <thead>
