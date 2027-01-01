@@ -60,6 +60,8 @@ public sealed partial class AgentCheckoutService
             return false;
         }
 
+        await NoteBuyerAsync(checkout, session, cancellationToken);
+
         checkout.CheckoutSessionId = null;
         checkout.OrderId = null;
         checkout.AppliedLines = null;

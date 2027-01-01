@@ -101,7 +101,7 @@ public sealed class BookingPagesController : Controller
     /// <param name="slug">The page's address.</param>
     /// <param name="model">The booking.</param>
     /// <returns>The confirmation, or the page with errors.</returns>
-    [HttpPost("book/{slug}")]
+    [HttpPost("book/{slug}", Name = "SchedulingBookPost")]
     [ValidateAntiForgeryToken]
     [RateLimitGroup(SchedulingConstants.RateLimitGroups.Booking)]
     public async Task<IActionResult> BookPost(string slug, NewAppointmentViewModel model)
@@ -233,8 +233,9 @@ public sealed class BookingPagesController : Controller
     /// <param name="operation">Cancel or Reschedule.</param>
     /// <param name="start">The new start, for a move.</param>
     /// <returns>A redirect to the manage page.</returns>
-    [HttpPost("book/manage/{id}/{token}")]
+    [HttpPost("book/manage/{id}/{token}", Name = "SchedulingManagePost")]
     [ValidateAntiForgeryToken]
+    [RateLimitGroup(SchedulingConstants.RateLimitGroups.ManageBooking)]
     public async Task<IActionResult> ManagePost(string id, string token, string operation, string start)
     {
         var appointment = await FindAppointmentAsync(id, token);
@@ -282,8 +283,9 @@ public sealed class BookingPagesController : Controller
     /// <param name="id">The appointment's id.</param>
     /// <param name="token">The signed token in the e-mailed link.</param>
     /// <returns>A redirect to the manage page.</returns>
-    [HttpPost("book/confirm/{id}/{token}")]
+    [HttpPost("book/confirm/{id}/{token}", Name = "SchedulingConfirmBookingPost")]
     [ValidateAntiForgeryToken]
+    [RateLimitGroup(SchedulingConstants.RateLimitGroups.ManageBooking)]
     public async Task<IActionResult> ConfirmPost(string id, string token)
     {
         var (appointment, _) = await FindHeldAsync(id, token);

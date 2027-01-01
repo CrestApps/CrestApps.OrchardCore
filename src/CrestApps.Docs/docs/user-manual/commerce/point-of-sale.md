@@ -51,7 +51,7 @@ Staff sign in with their own accounts, so every shift, sale and cash movement sa
 | **Name** | What staff see when they pick a register, such as *Downtown till 1*. Required. |
 | **Store location** | The inventory location its sales take stock from. Required. |
 | **Store address** | The store's street address, city and two-letter country code, such as *US*. Sales at the register are taxed by this address, and its receipts show it. Required. |
-| **Currency** | The currency its drawer holds, such as *USD*. Leave it blank to sell in the products' own currency. |
+| **Currency** | The currency its drawer holds, such as *USD*. Leave it blank to sell in your store's currency. A product priced in another currency can't be sold at the register, unless one of your [markets](markets.md) is in that currency, which converts it. |
 | **Who may sell here** | Tick roles to let only their staff sell at this register. None ticked lets anyone with **Sell at a register**. Staff with **Manage registers and shifts** may sell at every register. |
 | **On** | A register that's off can't open a shift or ring up a sale. |
 | **Department keys** | The keys on its keypad that ring an amount up in a department. See [Program the department keys](#program-the-department-keys). |
