@@ -77,6 +77,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<OrderNotesUpgrade>();
         services.AddResumableStep<OrderNotesStep>();
+        services.AddResumableStep<OrderCurrencyStep>();
         services.AddTimelineAccessProvider<OrderTimelineAccess>();
         services.AddScoped<IStoreSetupStep, TestOrderSetupStep>();
 
@@ -89,17 +90,30 @@ public sealed class Startup : StartupBase
         // An order opened from its pay link on two devices is paid by one checkout only.
         services.AddScoped<ICheckoutPaymentGate, OrderPaymentGate>();
 
+        // An order stored without a currency gets the one on record, before the handlers after it read it. No payment begins
+        // for one that has none.
+        services.AddScoped<OrderLineCurrencies>();
+        services.AddScoped<OrderCurrencyIssues>();
+        services.AddScoped<OrderCurrencyService>();
+        services.AddScoped(serviceProvider => new Lazy<OrderCurrencyService>(serviceProvider.GetRequiredService<OrderCurrencyService>));
+        services.AddScoped(serviceProvider => new Lazy<IEnumerable<IOrderDocumentSender>>(serviceProvider.GetServices<IOrderDocumentSender>));
+        services.AddScoped<IOrderEventHandler, OrderCurrencyEventHandler>();
+
         // Wrong gift card codes, order lookups and accounts made from an order are limited per network (and per e-mail).
 
         services
 
             .AddAttemptPolicy(OrderConstants.AttemptPolicies.GiftCardCode, 5, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(30))
 
+            .AddSharedNetworkAttemptPolicy(OrderConstants.AttemptPolicies.GiftCardCodeProxy, OrderConstants.AttemptPolicies.GiftCardCode, 50, TimeSpan.FromMinutes(30), countsFailures: true)
+
             .AddAttemptPolicy(OrderConstants.AttemptPolicies.OrderLookupNetwork, 10, TimeSpan.FromMinutes(10))
 
             .AddAttemptPolicy(OrderConstants.AttemptPolicies.OrderLookupEmail, 5, TimeSpan.FromHours(1))
 
-            .AddAttemptPolicy(OrderConstants.AttemptPolicies.OrderCreateAccount, 5, TimeSpan.FromHours(1));
+            .AddAttemptPolicy(OrderConstants.AttemptPolicies.OrderCreateAccount, 5, TimeSpan.FromHours(1))
+
+            .AddSharedNetworkAttemptPolicy(OrderConstants.AttemptPolicies.OrderCreateAccountProxy, OrderConstants.AttemptPolicies.OrderCreateAccount, 120, TimeSpan.FromHours(1));
 
 
         // An order paid later delivers what it held back once its transaction is paid, or once the installment plan that
@@ -161,6 +175,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<OrderConfirmationSender>();
         services.AddScoped<OrderOperationsService>();
         services.AddScoped<OrderPayments>();
+        services.AddScoped<OrderOpenCheckouts>();
         services.AddScoped<IOrderOperationsService>(sp => sp.GetRequiredService<OrderOperationsService>());
         services.AddScoped<IOrderRefunder, OrderRefunder>();
         services.AddScoped<IOrderRequestService, OrderRequestService>();
@@ -281,6 +296,7 @@ public sealed class ReturnsStartup : StartupBase
     {
         services.AddDataMigration<OrderReturnMigrations>()
             .AddIndexProvider<OrderReturnIndexProvider>();
+        services.AddResumableStep<OrderReturnCurrencyStep>();
         services.AddScoped<IOrderReturnStore, OrderReturnStore>();
         services.AddScoped<OrderReturnService>();
         services.AddScoped<OrderReturnEmailSender>();

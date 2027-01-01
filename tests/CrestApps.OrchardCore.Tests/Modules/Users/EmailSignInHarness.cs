@@ -1,15 +1,18 @@
 using System.Net;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Users.Controllers;
 using CrestApps.OrchardCore.Users.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -101,6 +104,31 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
     /// from the external cookie, with the account id the challenge was bound to; or <see langword="null"/>.
     /// </summary>
     public (ExternalLoginInfo Info, string BoundTo)? ExternalLogin { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the sessions of the signed-in requests outlive the browser ('Remember me').
+    /// </summary>
+    public bool SessionIsPersistent { get; set; }
+
+    /// <summary>
+    /// Gets or sets the site's settings, as the controllers read them.
+    /// </summary>
+    public ISiteService SiteService { get; set; } = CreateSiteService();
+
+    /// <summary>
+    /// Gets or sets the address of Orchard Core's page to ask for a password reset, which is there while its feature is on.
+    /// </summary>
+    public string ForgotPasswordUrl { get; set; }
+
+    /// <summary>
+    /// Gets the site's external providers.
+    /// </summary>
+    public List<AuthenticationScheme> ExternalProviders { get; } = [];
+
+    /// <summary>
+    /// Gets the messages the controllers show the user.
+    /// </summary>
+    public Doubles.RecordingNotifier Notifier { get; } = new();
 
     private string ConnectionString => $"Data Source={_databasePath};Pooling=False";
 
@@ -244,14 +272,14 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
             CreateSignInManager(manager),
             CreateCodes(),
             Sender,
-            CreateSiteService(),
+            SiteService,
             loginFormEvents ?? [],
             CreateProof(requestServices),
-            Mock.Of<global::OrchardCore.DisplayManagement.Notify.INotifier>(),
+            Notifier,
             new EmailSignInEligibility(manager, SystemRoles(), Options.Create(new EmailSignInOptions())),
             NullLogger<EmailSignInController>.Instance,
             new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<EmailSignInController>(),
-            Mock.Of<Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<EmailSignInController>>());
+            new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughHtmlLocalizer<EmailSignInController>());
 
         return Prepare(controller, requestServices, signedInUserId: null);
     }
@@ -271,12 +299,12 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
             Sender,
             CreateProof(requestServices),
             new EmailSignInEligibility(manager, SystemRoles(), Options.Create(new EmailSignInOptions())),
-            CreateSiteService(),
+            SiteService,
             loginFormEvents ?? [],
-            Mock.Of<global::OrchardCore.DisplayManagement.Notify.INotifier>(),
+            Notifier,
             NullLogger<EmailOwnershipController>.Instance,
             new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<EmailOwnershipController>(),
-            Mock.Of<Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<EmailOwnershipController>>());
+            new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughHtmlLocalizer<EmailOwnershipController>());
 
         return Prepare(controller, requestServices, userId, signInClaims);
     }
@@ -299,11 +327,13 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
     {
         var signInManager = new Mock<SignInManager<IUser>>(manager, Mock.Of<IHttpContextAccessor>(), Mock.Of<IUserClaimsPrincipalFactory<IUser>>(), null, null, null, null);
         signInManager.Setup(s => s.SignInAsync(It.IsAny<IUser>(), It.IsAny<bool>(), It.IsAny<string>()))
-            .Callback((IUser user, bool _, string method) => SignIns.Add(new SignIn(user, method is null ? [] : [new Claim(ClaimTypes.AuthenticationMethod, method)])))
+            .Callback((IUser user, bool isPersistent, string method) => SignIns.Add(new SignIn(user, method is null ? [] : [new Claim(ClaimTypes.AuthenticationMethod, method)], isPersistent)))
             .Returns(Task.CompletedTask);
         signInManager.Setup(s => s.SignInWithClaimsAsync(It.IsAny<IUser>(), It.IsAny<bool>(), It.IsAny<IEnumerable<Claim>>()))
-            .Callback((IUser user, bool _, IEnumerable<Claim> claims) => SignIns.Add(new SignIn(user, [.. claims])))
+            .Callback((IUser user, bool isPersistent, IEnumerable<Claim> claims) => SignIns.Add(new SignIn(user, [.. claims], isPersistent)))
             .Returns(Task.CompletedTask);
+
+        signInManager.Setup(s => s.GetExternalAuthenticationSchemesAsync()).ReturnsAsync(ExternalProviders);
 
         // Identity refuses an external cookie whose challenge was bound to another account (its XSRF check).
         signInManager.Setup(s => s.GetExternalLoginInfoAsync(It.IsAny<string>()))
@@ -329,6 +359,44 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
         return siteService.Object;
     }
 
+    /// <summary>
+    /// The link to Orchard Core's password reset page, on a site without external providers whose reset feature is off.
+    /// </summary>
+    /// <param name="siteService">The site's settings.</param>
+    /// <param name="links">The site's links, or <see langword="null"/> for a site where the page's feature is off.</param>
+    public static PasswordResetPage CreatePasswordResetPage(ISiteService siteService, LinkGenerator links = null)
+    {
+        var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
+        var signInManager = new Mock<SignInManager<IUser>>(users.Object, Mock.Of<IHttpContextAccessor>(), Mock.Of<IUserClaimsPrincipalFactory<IUser>>(), null, null, null, null);
+
+        return new PasswordResetPage(
+            siteService,
+            signInManager.Object,
+            new CrestApps.OrchardCore.Tests.Telephony.Doubles.TestOptionsMonitor<ExternalLoginOptions>(new ExternalLoginOptions()),
+            links ?? Mock.Of<LinkGenerator>(),
+            new PasskeySecondFactor(users.Object, Options.Create(new TwoFactorOptions())));
+    }
+
+    // Orchard Core maps the route in the area of its own module, and only while its reset feature is on.
+    private PasswordResetPage CreatePasswordResetPage(IServiceProvider requestServices)
+    {
+        var manager = requestServices.GetRequiredService<UserManager<IUser>>();
+
+        return new PasswordResetPage(
+            SiteService,
+            CreateSignInManager(manager),
+            requestServices.GetRequiredService<IOptionsMonitor<ExternalLoginOptions>>(),
+            new TemplateLinkGenerator((name, values) => name == PasswordResetPage.RouteName && (string)values["area"] == "OrchardCore.Users" ? ForgotPasswordUrl : null),
+            new PasskeySecondFactor(manager, requestServices.GetRequiredService<IOptions<TwoFactorOptions>>()));
+    }
+
+    /// <summary>
+    /// A sign-in manager that knows no external login of the request.
+    /// </summary>
+    /// <param name="users">The user manager.</param>
+    public static SignInManager<IUser> CreateSignInManagerWithoutExternalLogin(UserManager<IUser> users)
+        => new Mock<SignInManager<IUser>>(users, Mock.Of<IHttpContextAccessor>(), Mock.Of<IUserClaimsPrincipalFactory<IUser>>(), null, null, null, null).Object;
+
     private T Prepare<T>(T controller, IServiceProvider requestServices, string signedInUserId, params Claim[] signInClaims)
         where T : Controller
     {
@@ -349,6 +417,19 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
         controller.Url = url.Object;
 
         return controller;
+    }
+
+    // Reads the application cookie of a signed-in request, as ASP.NET Core's cookie handler does.
+    private IAuthenticationService CreateAuthenticationService()
+    {
+        var authentication = new Mock<IAuthenticationService>();
+
+        authentication.Setup(service => service.AuthenticateAsync(It.IsAny<HttpContext>(), IdentityConstants.ApplicationScheme))
+            .ReturnsAsync((HttpContext httpContext, string scheme) => httpContext.User.Identity?.IsAuthenticated == true
+                ? AuthenticateResult.Success(new AuthenticationTicket(httpContext.User, new AuthenticationProperties { IsPersistent = SessionIsPersistent }, scheme))
+                : AuthenticateResult.NoResult());
+
+        return authentication.Object;
     }
 
     private IClock CreateClock()
@@ -400,7 +481,7 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
         services.AddHttpContextAccessor();
 
         // The confirmation page signs out of the external cookie after a fresh sign-in through a login (K5).
-        services.AddSingleton(Mock.Of<Microsoft.AspNetCore.Authentication.IAuthenticationService>());
+        services.AddSingleton(CreateAuthenticationService());
         services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
         services.AddIdentityCore<IUser>();
 
@@ -408,6 +489,7 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
         services.AddScoped<IUserClaimsPrincipalFactory<IUser>, DefaultUserClaimsPrincipalProviderFactory>();
         services.AddSingleton(CreateClock());
         services.AddScoped(_ => Store.CreateSession());
+        services.AddScoped(CreatePasswordResetPage);
 
         // The feature's resets and claims refreshes, over the harness's cache, as CredentialsResets reads them. The
         // feature's startup registers the service itself; this is what it needs.
@@ -435,7 +517,7 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
 
     public sealed record SentCode(string UserName, string Email, string Code);
 
-    public sealed record SignIn(IUser User, IReadOnlyList<Claim> Claims);
+    public sealed record SignIn(IUser User, IReadOnlyList<Claim> Claims, bool IsPersistent);
 
     private sealed class RecordingRevocation : IUserSignInRevocation
     {

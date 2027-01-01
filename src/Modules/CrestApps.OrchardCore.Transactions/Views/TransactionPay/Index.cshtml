@@ -1,10 +1,12 @@
 @using Microsoft.AspNetCore.Html
+@using Microsoft.AspNetCore.Mvc.Localization
 @using OrchardCore.DisplayManagement
 @using OrchardCore.DisplayManagement.Html
 @model IShape
 
 @{
-    var transaction = ((TransactionPayViewModel)Model).Transaction;
+    var page = (TransactionPayViewModel)Model;
+    var transaction = page.Transaction;
     var title = string.IsNullOrEmpty(transaction.Title) ? T["Your payment"] : (IHtmlContent)new HtmlContentString(transaction.Title);
 }
 
@@ -22,6 +24,13 @@
 
 <div class="container my-4" style="max-width: 860px;">
     <h1 class="h3 mb-3 no-print">@title</h1>
+
+    @if (page.MinutesToWait is { } minutes)
+    {
+        <div class="alert alert-danger no-print" role="alert">
+            @T.Plural(minutes, "Your payment isn't started: too many checkouts were started in a short time. Try again in 1 minute.", "Your payment isn't started: too many checkouts were started in a short time. Try again in {0} minutes.")
+        </div>
+    }
 
     @await DisplayAsync(Model)
 </div>

@@ -61,7 +61,7 @@
             <span class="hint">@T["The Mailchimp merge field each member's {0} is written to, for your Mailchimp e-mails to use. Leave it empty to not send it. The audience must have the field.", row.DisplayName]</span>
             @if (canAct && !string.IsNullOrWhiteSpace(row.Tag))
             {
-                <button class="btn btn-sm btn-secondary mt-2" type="submit" formaction="@Url.Action("CreateMergeField", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, field = row.Field, returnUrl })">@T["Create the merge field in Mailchimp"]</button>
+                <button class="btn btn-sm btn-secondary mt-2" type="submit" form="mailchimp-list-actions" formaction="@Url.Action("CreateMergeField", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, field = row.Field, returnUrl })">@T["Create the merge field in Mailchimp"]</button>
             }
         </div>
     </div>
@@ -113,7 +113,16 @@
         <span class="hint">@T["Mailchimp must reach this site from the internet over HTTPS, at the site's base URL ('Settings' > 'General'). Save the list before you register the webhook."]</span>
         @if (canAct)
         {
-            <button class="btn btn-sm btn-secondary mt-2" type="submit" formaction="@Url.Action("RegisterWebhook", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, returnUrl })">@(Model.WebhookRegistered ? T["Register the webhook again"] : T["Register the webhook"])</button>
+            <button class="btn btn-sm btn-secondary mt-2" type="submit" form="mailchimp-list-actions" formaction="@Url.Action("RegisterWebhook", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, returnUrl })">@(Model.WebhookRegistered ? T["Register the webhook again"] : T["Register the webhook"])</button>
         }
     </div>
 </div>
+
+@if (canAct)
+{
+    @* The page is the mailing list's, so the form these buttons submit goes in the layout's footer. As submit buttons of the list's
+       form they would come before Save, and Enter in a field would press the first one. *@
+    <zone Name="Footer">
+        <form method="post" id="mailchimp-list-actions" class="no-multisubmit"></form>
+    </zone>
+}

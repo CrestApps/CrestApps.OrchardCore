@@ -20,6 +20,7 @@ using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using YesSql;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Shipping.AI;
@@ -105,6 +106,92 @@ public sealed class ShippingToolTests
         Assert.Empty(_shipmentService.Invocations);
     }
 
+    /// <summary>
+    /// Removing a shipment removes the label that was paid for it, which only a person on the order's page decides.
+    /// </summary>
+    [Fact]
+    public async Task DeleteShipment_ThatHasALabel_IsLeftToAPerson()
+    {
+        // Arrange
+        _shipmentService.Setup(service => service.DeleteAsync(_shipment, false, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Fail(ShipmentError.HasLabel));
+
+        // Act
+        var result = await InvokeAsync(DeleteShipmentTool.TheName, Build(), new() { ["shipmentId"] = "shipment-1" });
+
+        // Assert
+        Assert.StartsWith("Nothing was done: the shipment has a label that was paid for", result, StringComparison.Ordinal);
+        _shipmentService.Verify(service => service.DeleteAsync(It.IsAny<Shipment>(), true, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// A shipment with a label isn't quoted or sold another, and the answer says where the label it has is printed.
+    /// </summary>
+    /// <param name="labelUrl">The label's link, if it has one.</param>
+    /// <param name="where">Where it is printed.</param>
+    [Theory]
+    [InlineData("https://labels.example.com/1.pdf", "Print it from the shipment.")]
+    [InlineData(null, "Print it in the carrier account.")]
+    public async Task AShipmentWithALabel_IsNotSoldAnother_AndTheAnswerSaysWhereToPrint(string labelUrl, string where)
+    {
+        // Arrange
+        var services = await BuildWithQuoteAsync();
+
+        _shipment.LabelUrl = labelUrl;
+        _shipment.LabelCost = 7.5m;
+
+        // Act
+        var rates = await InvokeAsync(GetShipmentLabelRatesTool.TheName, services, new() { ["shipmentId"] = "shipment-1", ["weight"] = 2m });
+        var purchase = await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m));
+
+        // Assert
+        Assert.Equal($"Nothing was quoted: shipment 1 already has its label. {where}", rates);
+        Assert.Equal($"Nothing was bought: shipment 1 already has its label. {where}", purchase);
+        _carrier.Verify(carrier => carrier.BuyLabelAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteShipment_RefusesWhileALabelIsBeingBought()
+    {
+        // Arrange
+        _locks.Available = false;
+
+        // Act
+        var result = await InvokeAsync(DeleteShipmentTool.TheName, Build(), new() { ["shipmentId"] = "shipment-1" });
+
+        // Assert
+        Assert.StartsWith("Nothing was done: a label is being bought for shipment 1 right now.", result, StringComparison.Ordinal);
+        Assert.Empty(_shipmentService.Invocations);
+    }
+
+    /// <summary>
+    /// A chat message makes its tool calls with one session. YesSql cancels it when a commit fails and then drops every save without
+    /// a word, so a call after one that collided said that it was done, or bought a label, and nothing was saved.
+    /// </summary>
+    [Fact]
+    public async Task ACallAfterOneThatCollided_ChangesAndBuysNothing()
+    {
+        // Arrange
+        var session = new Mock<YesSqlSession>();
+        session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new ConcurrencyException(new Document()));
+
+        var services = Build(configure: collection => collection.AddSingleton(session.Object));
+
+        await KeepQuoteAsync(services);
+        _shipment.Status = ShipmentStatus.Shipped;
+        _shipmentService.Setup(service => service.DeliverAsync(_shipment, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Success(_shipment));
+
+        // Act
+        var collided = await InvokeAsync(UpdateShipmentStatusTool.TheName, services, new() { ["shipmentId"] = "shipment-1", ["status"] = "delivered" });
+        var change = await InvokeAsync(UpdateShipmentStatusTool.TheName, services, new() { ["shipmentId"] = "shipment-1", ["status"] = "delivered" });
+        var purchase = await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m));
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the order or the shipment changed at the same moment.", collided, StringComparison.Ordinal);
+        Assert.All([change, purchase], answer => Assert.StartsWith("Nothing was done: an earlier change in this message was refused", answer, StringComparison.Ordinal));
+        _shipmentService.Verify(service => service.DeliverAsync(_shipment, It.IsAny<CancellationToken>()), Times.Once);
+        _carrier.Verify(carrier => carrier.BuyLabelAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public async Task BuyShipmentLabel_RefusesARateThatWasNotQuoted_OrAnotherPrice()
     {
@@ -141,6 +228,58 @@ public sealed class ShippingToolTests
         Assert.Equal("Nothing was bought: shipment 1 already has its label. Print it from the shipment.", again);
         _shipments.Verify(store => store.UpdateAsync(_shipment, It.IsAny<CancellationToken>()), Times.Once);
         _carrier.Verify(carrier => carrier.BuyLabelAsync("quote-1", "rate-1", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task BuyShipmentLabel_WhenShippingStopsWithAnError_KeepsTheLabelAndItsTracking_AndSaysItDidntShip()
+    {
+        // Arrange: what was committed before shipping is what stays.
+        var services = await BuildWithQuoteAsync();
+        (string LabelUrl, string TrackingNumber)? committed = null;
+        Mock.Get(services.GetRequiredService<YesSqlSession>())
+            .Setup(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => committed = (_shipment.LabelUrl, _shipment.TrackingNumber))
+            .Returns(Task.CompletedTask);
+        _shipmentService.Setup(service => service.ShipAsync(It.IsAny<Shipment>(), It.IsAny<ShipmentDetails>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("A handler of the shipment failed."));
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m)));
+
+        // Assert
+        Assert.Equal(("https://labels.example.com/1.pdf", "1Z999"), committed);
+        Assert.True(result.GetProperty("bought").GetBoolean());
+        Assert.False(result.GetProperty("shipmentShipped").GetBoolean());
+        Assert.Contains("could not be marked shipped", result.GetProperty("message").GetString(), StringComparison.Ordinal);
+
+        // The tool calls of a message share a session that may save nothing more, so the next step waits for the next message.
+        Assert.Contains("in your next message", result.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A shipment whose label was bought, but that couldn't be marked shipped, has its carrier and tracking number. The chat
+    /// then ships it by its id alone, which cleared them: the buyer got an email with no tracking.
+    /// </summary>
+    [Theory]
+    [InlineData(null, null, "UPS", "1Z999")]
+    [InlineData(null, "94001", null, "94001")]
+    [InlineData("DHL", null, "DHL", null)]
+    [InlineData("DHL", "JD0042", "DHL", "JD0042")]
+    public async Task ShipShipment_KeepsTheTrackingTheShipmentHas_UnlessItIsGiven(string carrier, string number, string expectedCarrier, string expectedNumber)
+    {
+        // Arrange
+        _shipment.Carrier = "UPS";
+        _shipment.TrackingNumber = "1Z999";
+        _shipment.Note = "Fragile";
+        ShipmentDetails details = null;
+        _shipmentService.Setup(service => service.ShipAsync(_shipment, It.IsAny<ShipmentDetails>(), It.IsAny<CancellationToken>()))
+            .Callback((Shipment _, ShipmentDetails given, CancellationToken _) => details = given)
+            .ReturnsAsync(ShipmentResult.Success(_shipment));
+
+        // Act
+        await InvokeAsync(ShipShipmentTool.TheName, Build(), new() { ["shipmentId"] = "shipment-1", ["carrier"] = carrier, ["trackingNumber"] = number });
+
+        // Assert
+        Assert.Equal((expectedCarrier, expectedNumber, "Fragile"), (details.Carrier, details.TrackingNumber, details.Note));
     }
 
     [Fact]
@@ -291,12 +430,15 @@ public sealed class ShippingToolTests
             ["idempotencyKey"] = key ?? $"label-{quoteId}-{amount}",
         };
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, Action<IServiceCollection> configure = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
         services.AddSingleton(_shipments.Object);
         services.AddSingleton(_shipmentService.Object);
+        services.AddSingleton(Mock.Of<global::YesSql.IStore>());
+        services.AddSingleton<ShipmentSaver>();
+        services.AddSingleton<ShipmentLabelRecorder>();
         services.AddSingleton(_orders.Object);
         services.AddSingleton(_carriers.Object);
         services.AddSingleton<ICountryService, DefaultCountryService>();
@@ -305,6 +447,7 @@ public sealed class ShippingToolTests
         services.AddSingleton(new SignedTokenService(new EphemeralDataProtectionProvider(), Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc))));
         services.AddSingleton(CreateSiteService());
         services.AddSingleton<IDistributedCache>(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
+        configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

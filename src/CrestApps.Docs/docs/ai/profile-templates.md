@@ -106,6 +106,26 @@ What to expect:
 
 Choose a chat model that is good at long jobs with many tool calls. The template sets no temperature, because some reasoning models refuse a request that has one.
 
+### The office assistant
+
+The Orchard Core AI Agent module ships **Office assistant** (`CrestApps.OrchardCore.AI.Agent/Templates/Profiles/office-assistant.md`), a **Chat** profile in the category **Office work** for the staff who run the business. It needs `CrestApps.OrchardCore.AI.Agent` and `CrestApps.OrchardCore.AI.Chat`.
+
+It does the work through the agents the features bring, listed in `AgentNames`, and ticks no tool of its own:
+
+| Work | Agents |
+| --- | --- |
+| Billing and payments | `invoicing-agent`, `transactions-agent`, `payments-agent`, `subscriptions-agent` |
+| Orders, products and stock | `orders-agent`, `fulfillment-agent`, `bookings-agent`, `catalog-agent`, `inventory-agent` |
+| Customers | `customer-agent`, `account-agent`, `crm-agent`, `customer-service-agent` (tickets and the messaging inbox) |
+| Appointments and field work | `calendar-agent`, `work-orders-agent`, `dispatch-agent` |
+| People and time | `workforce-scheduling-agent`, `workforce-requests-agent`, `time-and-attendance-agent`, `staff-agent`, `skills-agent` |
+| Reports | `reports-agent`, `report-builder-agent` |
+| Approvals, messages to staff and links to admin pages | `admin-inbox-agent` |
+
+A new profile gets the agents whose features are on. A notice in the editor names the others: turn a feature on and tick its agent on the **Capabilities** tab to add it. The access rule of each agent and tool is checked for the person who chats, so one assistant can serve the whole office. Being allowed to chat with it gives nobody its agents: a role needs `AccessAIAgent_{name}` for each agent it may use (or `AccessAnyAIAgent`), besides the permissions of the work itself. Without one, the model is offered no agent for that person. A person who may not pick one of the agents can't create the profile from this starting point.
+
+Its instructions are general on purpose: look before a change, change only what was asked, delete only what was named exactly, report item by item, and never invent a result. They also give today's date, which no model knows by itself. The agents that set features up, run the site or the contact center, do marketing, or serve visitors or one person's own data are not on it. `OfficeAssistantTemplateTests` lists every agent left out with the reason, so a new agent of a feature has to be added to the template or to that list.
+
 ### Agent starting points for running the site
 
 The Orchard Core AI Agent and Calendars modules ship **Agent** templates that each own one part of the site. Their cards are greyed out until the features they need are enabled.
@@ -190,7 +210,7 @@ internal sealed class MyTemplateApplicationHandler : IAIProfileTemplateApplicati
 }
 ```
 
-Register it with `services.AddScoped<IAIProfileTemplateApplicationHandler, MyTemplateApplicationHandler>()`. The AI Profile Documents feature uses this hook to replace the template's document references with copies scoped to the new profile.
+Register it with `services.AddScoped<IAIProfileTemplateApplicationHandler, MyTemplateApplicationHandler>()`. The AI Profile Documents feature uses this hook to replace the template's document references with copies scoped to the new profile, and the AI Chat feature to turn on **Show on admin menu** for a new chat profile whose template doesn't say. `context.IsNew` is `false` when the `CreateAIProfileFromTemplate` recipe step updates an existing profile.
 
 ## What can be templated in Orchard
 

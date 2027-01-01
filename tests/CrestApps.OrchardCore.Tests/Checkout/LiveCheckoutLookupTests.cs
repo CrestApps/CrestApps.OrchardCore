@@ -63,6 +63,48 @@ public sealed class LiveCheckoutLookupTests
         }
     }
 
+    /// <summary>
+    /// Issue 1798: a business account's budget asks which checkouts of its held orders ended. There can be more of them than
+    /// a database takes as parameters of one query.
+    /// </summary>
+    [Fact]
+    public async Task ListsWhichCheckoutsEndedWithoutCompleting_HoweverManyAreAsked()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"crestapps-ended-checkouts-{Guid.NewGuid():N}.db");
+        var store = await CreateStoreAsync(path);
+
+        try
+        {
+            // Arrange
+            await using (var session = store.CreateSession())
+            {
+                foreach (var status in Enum.GetValues<CheckoutSessionStatus>())
+                {
+                    await session.SaveAsync(Checkout(status.ToString(), "203.0.113.7", status), cancellationToken: TestContext.Current.CancellationToken);
+                }
+
+                await session.SaveAsync(Checkout("not-asked", "203.0.113.7", CheckoutSessionStatus.Expired), cancellationToken: TestContext.Current.CancellationToken);
+                await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+
+            await using var reader = store.CreateSession();
+            var lookup = new LiveCheckoutLookup(reader);
+            var asked = Enumerable.Range(0, 1200).Select(i => "unknown-" + i).Concat(Enum.GetNames<CheckoutSessionStatus>()).Concat([null, string.Empty]);
+
+            // Act
+            var ended = await lookup.ListEndedSessionIdsAsync(asked, TestContext.Current.CancellationToken);
+            var none = await lookup.ListEndedSessionIdsAsync([], TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(["Canceled", "Expired", "Failed"], ended.Order(StringComparer.Ordinal));
+            Assert.Empty(none);
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, path);
+        }
+    }
+
     [Fact]
     public void TheIndex_NeverHoldsTheAddress()
     {

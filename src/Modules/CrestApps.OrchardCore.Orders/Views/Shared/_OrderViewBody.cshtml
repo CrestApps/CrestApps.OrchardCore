@@ -122,6 +122,10 @@
         <a class="btn btn-primary btn-sm" href="@Model.PayUrl">@T["Pay now"]</a>
     </div>
 }
+else if (Model.WaitsForStore)
+{
+    <div class="alert alert-info" role="status">@T["The store has to check this order before you can pay it. Contact the store if you have a question."]</div>
+}
 
 <div class="card mb-3">
     <div class="table-responsive">

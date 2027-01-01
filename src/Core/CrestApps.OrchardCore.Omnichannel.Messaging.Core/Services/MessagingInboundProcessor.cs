@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Notifications;
 using Microsoft.Extensions.Compliance.Redaction;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Locking.Distributed;
@@ -66,7 +67,7 @@ public sealed class MessagingInboundProcessor : IMessagingInboundProcessor
         IOptions<MessagingWorkspaceOptions> options,
         ISession session,
         IClock clock,
-        IRedactorProvider redactorProvider,
+        [FromKeyedServices(LogDataClassifications.RedactorProviderKey)] IRedactorProvider redactorProvider,
         ILogger<MessagingInboundProcessor> logger)
     {
         _channelResolver = channelResolver;

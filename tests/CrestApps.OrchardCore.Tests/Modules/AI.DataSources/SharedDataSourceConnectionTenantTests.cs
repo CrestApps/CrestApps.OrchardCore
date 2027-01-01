@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Models;
 using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Services;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Services;
+using CrestApps.OrchardCore.Tests.DataConnectors;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -129,6 +130,7 @@ public sealed class SharedDataSourceConnectionTenantTests
             SecretServices.Create(new EphemeralDataProtectionProvider()),
             Options.Create(new PostgreSQLDataSourceOptions { ConnectionString = "Host=db.example.com;Database=shared;Username=reader;Password=secret" }),
             NullLogger<PostgreSQLAIDataSourceSourceHandler>.Instance,
+            new PostgreSQLConnectionPools(new FixedClock()),
             new PostgreSQLConnectionGuard(
                 new ShellSettings { Name = tenant },
                 Options.Create(new PostgreSQLSharedConnectionOptions { SharedConnectionTables = [.. approved] })));

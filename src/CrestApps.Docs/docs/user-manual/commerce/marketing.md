@@ -62,7 +62,7 @@ Click **Save**. The segment shows how many customers are in it, and how many of 
 | `{{ Recipient.Name }}` and `{{ Recipient.Email }}` | The name and address the e-mail goes to, for a segment and for a mailing list. |
 
 4. To check it in your inbox, click **Send a test**, enter your address, and click **Send test**. It's filled in as the segment's first customer would get it, and goes out from the campaign's address.
-5. Click **Send**. Fill in **Send at** first to send it later, in your site's time zone. **Save draft** keeps it to finish later.
+5. Click **Send**. Fill in **Send at** first to send it later, in your site's time zone. **Save draft** keeps it to finish later. Pressing Enter in a field saves the draft too, and in the test's address it sends the test. It never sends the campaign.
 
 A campaign to a mailing list goes to the list's subscribed members, except people who stopped all marketing e-mail. A member of a list isn't a customer: `{{ Customer.FirstName }}` and `{{ Customer.Name }}` show the name they gave, which may be empty, and their orders aren't known. Its unsubscribe link removes the person from that list. Only lists with **Offer the list to people** on can be chosen. See [Mailing Lists](../mailing-lists/index.md).
 

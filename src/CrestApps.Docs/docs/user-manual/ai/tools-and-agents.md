@@ -145,7 +145,7 @@ To try an agent on its own, use **Invoke profile** from its **Actions** menu (se
 
 <YouTube video="ai-agents" title="Video of the agents that come with the site's features" start={140} end={181} />
 
-Each feature brings its own tools and agents. They are there only while the **Orchard Core AI Agent** feature and that feature are both on; for example, the content tools and the **Content agent** need Orchard Core AI Agent and Contents. Its agents are listed under **Agents** on the **Capabilities** tab of every AI profile, profile template and chat interaction. They start unticked, and an assistant only uses the ones you tick. Turn the feature off and its agents disappear.
+Each feature brings its own tools and agents. They are there only while the **Orchard Core AI Agent** feature and that feature are both on; for example, the content tools and the **Content agent** need Orchard Core AI Agent and Contents. Its agents are listed under **Agents** on the **Capabilities** tab of every AI profile, profile template and chat interaction. They start unticked, and an assistant only uses the ones you tick. Turn the feature off and its agents disappear. The **Office assistant** starting point makes an assistant with the agents for daily office work already ticked: see [Create a profile](profiles.md#create-a-profile).
 
 Each of these agents looks after one part of the site and carries at most 20 tools, so it always sees all of them. An agent only has the tools whose features are on: for example, the **Content agent** gets the tools for widgets in a Flow or Bag only when Flows is on. You cannot change their instructions or tools; for an agent of your own, create an **Agent** profile as described above.
 

@@ -72,6 +72,20 @@ public sealed class PaymentVerificationResult
     public bool CouldNotCheck { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether a <see cref="PaymentStatus.Unknown"/> payment only waits for the payer, such as
+    /// for another card, so nothing is taken until they do something. Leave it unset when the provider can't tell: the
+    /// payment may then be on its way, and nobody is asked to pay for something else of the same checkout meanwhile.
+    /// </summary>
+    public bool AwaitsPayer { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a <see cref="PaymentStatus.Failed"/> payment ended without a card being
+    /// declined: it was canceled, it ran out of time, or the provider never answered it and has no payment for it. Nobody
+    /// tried a card that was refused, so the card-testing protection doesn't count it.
+    /// </summary>
+    public bool EndedWithoutDecline { get; set; }
+
+    /// <summary>
     /// Gets or sets why the payment failed, in the provider's words, when <see cref="Status"/> is
     /// <see cref="PaymentStatus.Failed"/>.
     /// </summary>

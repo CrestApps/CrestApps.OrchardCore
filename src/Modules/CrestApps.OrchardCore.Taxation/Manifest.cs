@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Taxation;
 using OrchardCore.Modules.Manifest;
 
@@ -23,6 +24,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Commerce",
     Dependencies =
     [
+        ResourcesConstants.Feature.Area,
         TaxationConstants.Feature.Tables,
     ]
 )]
@@ -45,6 +47,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Finance",
     Dependencies =
     [
+        ResourcesConstants.Feature.Area,
         TaxationConstants.Feature.Tables,
     ]
 )]
@@ -98,5 +101,9 @@ using OrchardCore.Modules.Manifest;
     Id = TaxationConstants.Feature.TaxForms,
     Name = "Tax Forms",
     Description = "Tax forms made of fields (their boxes and lines) worked out by formulas, with yearly values, checks and how a recipient's statement is printed, edited under Taxation > Tax Forms and carried by recipes. A module such as Payroll prepares and files them from its own records.",
-    Category = "Finance"
+    Category = "Finance",
+    Dependencies =
+    [
+        ResourcesConstants.Feature.Area,
+    ]
 )]

@@ -45,6 +45,25 @@ public sealed class HandMadeSiteLinkTests
         Assert.Equal("id-bluebird", entitlement.Data[SubscriptionConstants.EntitlementData.TenantId]);
     }
 
+    /// <summary>
+    /// The store answers on more hosts than the one staff work on, and so does a site without a host of its own.
+    /// </summary>
+    [Theory]
+    [InlineData("https://www.store.example/bluebird", HandMadeSiteLink.Linked)]
+    [InlineData("https://shop.example/bluebird", HandMadeSiteLink.Linked)]
+    [InlineData("https://elsewhere.example/bluebird", HandMadeSiteLink.SiteNotFound)]
+    public async Task ASiteWithoutAHost_IsFoundOnEveryHostOfTheStore(string siteUrl, HandMadeSiteLink expected)
+    {
+        // Arrange
+        _job.SiteUrl = siteUrl;
+
+        // Act
+        var link = await LinkAsync([Tenant(ShellSettings.DefaultShellName, prefix: null, "store.example,www.store.example"), Tenant("bluebird", "bluebird")]);
+
+        // Assert
+        Assert.Equal(expected, link);
+    }
+
     [Fact]
     public async Task ASiteCreatedUnderAnotherName_IsLinkedUnderThatName()
     {
@@ -78,13 +97,26 @@ public sealed class HandMadeSiteLinkTests
         Assert.Empty(_subscription.Entitlements);
     }
 
+    /// <summary>
+    /// The site of another purchase isn't linked. When it is disabled, staff aren't told to enable it either: billing can have
+    /// suspended it.
+    /// </summary>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ASiteOfAnotherPurchase_IsNeverLinked(bool savedByTheOtherJob)
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, true)]
+    public async Task ASiteOfAnotherPurchase_IsNeverLinked(bool savedByTheOtherJob, bool hasSubscription, bool isDisabled)
     {
         // Arrange
         var tenant = Tenant("bluebird", "bluebird");
+
+        if (isDisabled)
+        {
+            tenant.AsDisabled();
+        }
+
         TenantProvisioningJob[] others = [];
 
         if (savedByTheOtherJob)
@@ -97,16 +129,50 @@ public sealed class HandMadeSiteLinkTests
         }
 
         // Act
-        var link = await LinkAsync([tenant], others);
+        var link = await LinkAsync([tenant], others, hasSubscription);
 
         // Assert
-        Assert.Equal(HandMadeSiteLink.SiteNotFound, link);
+        Assert.Equal(hasSubscription ? HandMadeSiteLink.SiteNotFound : HandMadeSiteLink.NoSubscription, link);
         Assert.Empty(_subscription.Entitlements);
     }
 
     [Fact]
     public async Task ASiteSoldWithoutASubscription_HasNothingToLink()
         => Assert.Equal(HandMadeSiteLink.NoSubscription, await LinkAsync([Tenant("bluebird", "bluebird")], hasSubscription: false));
+
+    /// <summary>
+    /// Staff may leave the address empty for the site the job saved itself. The customer gets one to open it all the same: the
+    /// one the site has now, also when it was bought with another.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "bluebird", null, "/bluebird")]
+    [InlineData(false, "bluebird", null, "/bluebird")]
+    [InlineData(true, "bakery", null, "/bakery")]
+    [InlineData(false, null, "bakery.example", "https://bakery.example")]
+    public async Task TheJobsOwnSite_GetsItsAddress_WhenNoneWasTyped(bool hasSubscription, string prefix, string host, string expected)
+    {
+        // Arrange
+        _job.SiteUrl = null;
+        _job.Prefix = "bluebird";
+        var tenant = Tenant("bluebird", prefix, host);
+        tenant[SubscriptionConstants.ProvisioningJobSetting] = _job.ItemId;
+
+        // Act
+        var link = await LinkAsync([tenant], hasSubscription: hasSubscription);
+
+        // Assert
+        Assert.Equal(hasSubscription ? HandMadeSiteLink.Linked : HandMadeSiteLink.NoSubscription, link);
+        Assert.Equal(expected, _job.SiteUrl);
+    }
+
+    /// <summary>
+    /// The customer sees the site as ready, so staff are told that it is off, whether it has a subscription or not.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASiteThatIsDisabled_IsReportedSo(bool hasSubscription)
+        => Assert.Equal(HandMadeSiteLink.SiteDisabled, await LinkAsync([Tenant("bluebird", "bluebird").AsDisabled()], hasSubscription: hasSubscription));
 
     private static ShellSettings Tenant(string name, string prefix, string host = null)
     {
@@ -136,9 +202,12 @@ public sealed class HandMadeSiteLinkTests
             subscriptions.Object,
             new InMemoryTenantProvisioningJobStore([_job, .. otherJobs ?? []]),
             shellHost.Object,
+            Mock.Of<IShellSettingsManager>(),
             Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 28, 0, 0, 0, DateTimeKind.Utc)),
             [],
             [],
+            null,
+            TestSiteSettings.WithBaseUrl("https://shop.example/"),
             NullLogger<TenantProvisioningFollowUp>.Instance);
 
         return followUp.GrantHandMadeEntitlementAsync(_job, StoreHost, TestContext.Current.CancellationToken);

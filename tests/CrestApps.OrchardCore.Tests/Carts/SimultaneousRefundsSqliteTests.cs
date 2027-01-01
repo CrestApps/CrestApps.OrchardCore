@@ -72,7 +72,7 @@ public sealed class SimultaneousRefundsSqliteTests : IAsyncLifetime
             var schemaBuilder = new SchemaBuilder(_store.Configuration, transaction);
 
             await new OrderMigrations(steps: null) { SchemaBuilder = schemaBuilder }.CreateAsync();
-            await new OrderReturnMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await new OrderReturnMigrations(steps: null) { SchemaBuilder = schemaBuilder }.CreateAsync();
             await CheckoutMigrationTestHelper.Create(schemaBuilder).CreateAsync();
             await transaction.CommitAsync(cancellationToken);
         }

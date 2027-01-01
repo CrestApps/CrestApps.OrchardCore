@@ -105,6 +105,8 @@ public sealed class SearchForContentsTool : AIFunction
             .Take(pagerOptions.PageSize)
             .ListAsync(contentManager);
         var contentItems = await CallerContentsListQuery.WithoutHiddenDraftsAsync(arguments.Services, listed, cancellationToken);
+        var note = await CallerContentsListQuery.GetNoteAsync(arguments.Services, cancellationToken);
+        var noteProperty = note is null ? string.Empty : $",\n\"note\": {JsonSerializer.Serialize(note)}";
 
         var found = new JsonArray();
 
@@ -127,7 +129,7 @@ public sealed class SearchForContentsTool : AIFunction
 "contentItems": {{found.ToJsonString(options.SerializerOptions)}},
 "contentItemsCount": {{contentItemsCount}},
 "totalPages": {{Math.Ceiling((double)contentItemsCount / pagerOptions.PageSize)}},
-"pageSize": {{pagerOptions.PageSize}}
+"pageSize": {{pagerOptions.PageSize}}{{noteProperty}}
 }
 """;
     }

@@ -103,9 +103,9 @@ internal sealed class GiftCardCheckoutFlowDisplayDriver : CheckoutFlowDisplayDri
             return await EditStepAsync(flow, context);
         }
 
-        var address = ClientNetworkKey.NetworkOnly(_httpContextAccessor.HttpContext);
+        var client = ClientNetworkKey.ForShopperOrSharedNetwork(_httpContextAccessor.HttpContext, ClientNetworkKey.ForCheckoutId(flow.Session.SessionId));
 
-        if (await _giftCards.ApplyAsync(flow, model.GiftCardCode, address) is { } error)
+        if (await _giftCards.ApplyAsync(flow, model.GiftCardCode, client) is { } error)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.GiftCardCode), error);
         }

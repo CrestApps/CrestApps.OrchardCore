@@ -59,6 +59,7 @@ The site comes with these starting points (some only when their feature is on):
 | Category | Starting points |
 | --- | --- |
 | **Talk to people** | **Website assistant** (a friendly assistant for your site's visitors), **Answers from your docs** (answers from documents you upload), **Guided intake** (collects details from a visitor step by step) |
+| **Office work** | **Office assistant** (does daily office work, such as invoices, orders, stock, customers, tickets, appointments and reports, for your staff) |
 | **Do work in the background** | **Background summarizer** (a utility profile) |
 | **Text messaging** | **Qualify leads by text**, **Customer care by text** |
 | **Phone calls** | **Answer calls at the front desk**, **Qualify leads by phone**, **Confirm appointments by phone** |
@@ -82,7 +83,10 @@ After you create one of these, finish it in the editor:
 
 - **Answers from your docs**: upload your documents on the **Knowledge** tab.
 - **Guided intake**: choose the details it collects under **Enable data extraction** on the **Data processing and metrics** tab.
+- **Office assistant**: check the **Agents** on the **Capabilities** tab. It gets the agents of the features that are on, and a notice names the ones it left out; when you turn one of their features on later, tick its agent here. Untick the agents for work it should not do. Your staff open it under **Artificial intelligence** in the admin menu. **Give their roles the agents they may use**: each agent needs **Access AI agent - *agent name*** under **Access control** → **Roles**, besides the permissions for the work itself, such as viewing invoices. Without it the assistant can't help them. See [Who can use agents](tools-and-agents.md#who-can-use-agents).
 - **Text messaging** and **Phone calls** starting points: add your business name to the **Opening message**, and fill in the **About the business** part of the **System instructions**. Until you do, the assistant treats anything in square brackets as unknown and offers a follow-up from your team instead of guessing. Then choose the profile where the conversations start, as described in [Automated AI SMS and Voice](../automated-ai.md).
+
+![The office assistant in five steps: its card in the picker, the setup step, its agents on the Capabilities tab, the chat with an answer about overdue invoices, and the same chat on a phone](/img/docs/ai-office-assistant.png)
 
 ## Edit, clone and delete
 
@@ -129,7 +133,7 @@ When the **Orchestrator** is GitHub Copilot or Claude, a configuration block app
 | **Model parameters** | Options the chosen model supports, such as reasoning effort. **Use deployment default** keeps the model's own setting. |
 | **Chat mode** | Chat only. **Text only** (typing), **Audio input** (adds a microphone to dictate) or **Conversation** (adds spoken back-and-forth). Shown only after the profile is saved as a chat profile and the site has a speech model. |
 | **Conversation deployment** | Chat only. The voice model that carries the profile's spoken conversations: in the chat when the chat mode is **Conversation**, and on every phone call the profile answers or places. Leave it empty to use the site's default realtime deployment. |
-| **Voice** | Chat only. The voice the assistant speaks with, in the chat's **Conversation** mode and on phone calls. **Default voice** uses the site's default. |
+| **Voice** | Chat only. The voice the assistant speaks with, in the chat's **Conversation** mode and on phone calls. **Default voice** uses the site's default. When the list of voices can't be loaded, the voice the profile has stays selected. |
 | **Enable text-to-speech playback** | Adds a **Read aloud** button to every answer. |
 | **Utility deployment** | A smaller, cheaper model for side jobs, such as planning and working out what the user wants. Leave it on the default unless told otherwise. |
 

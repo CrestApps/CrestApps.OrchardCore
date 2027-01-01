@@ -409,7 +409,44 @@
             calculatedList.appendChild(item);
         });
 
-        if (query.dataSets.length) {
+        // A field the server didn't describe has no type to drag, but it has to be found here to correct or delete it. It is
+        // broken only where the server checked it: a data set that can't be read says nothing about the formulas.
+        var checked = designer.checksCalculatedFields(app.plan.fields);
+        var reason = checked
+            ? app.t('This field can\'t be calculated. Correct its formula or delete it.')
+            : app.t('This field is checked once every data set of the report can be read.');
+        var undescribed = designer.undescribedCalculatedFields(query, app.plan.fields).filter(function (definition) {
+            return (app.plannedFields || []).indexOf(definition.name) >= 0 && matches({ label: definition.label || definition.name, key: definition.name });
+        });
+
+        undescribed.forEach(function (definition) {
+            var title = definition.label || definition.name;
+
+            calculatedList.appendChild(h('li', { className: 'list-group-item report-designer-field is-undescribed d-flex align-items-center gap-1 py-1', title: reason },
+                h('span', { className: checked ? 'text-danger' : 'text-body-secondary' }, ui.icon(checked ? 'fa-triangle-exclamation' : 'fa-hourglass-half')),
+                h('span', { className: 'flex-grow-1 text-truncate' }, title, h('span', { className: 'visually-hidden' }, ' ' + reason)),
+                h('button', {
+                    type: 'button',
+                    className: 'btn btn-link btn-sm p-0 report-designer-field-action',
+                    title: app.t('Edit formula'),
+                    'aria-label': app.t('Edit formula') + ': ' + title,
+                    onclick: function () {
+                        app.openFormula(definition);
+                    }
+                }, ui.icon('fa-pen')),
+                h('button', {
+                    type: 'button',
+                    className: 'btn btn-link btn-sm p-0 text-danger report-designer-field-action',
+                    title: app.t('Delete calculated field'),
+                    'aria-label': app.t('Delete calculated field') + ': ' + title,
+                    onclick: function () {
+                        designer.removeCalculatedField(app.design, definition.name);
+                        app.changed();
+                    }
+                }, ui.icon('fa-trash'))));
+        });
+
+        if (query.dataSets.length || undescribed.length) {
             pane.appendChild(collapsible('calculated', [
                 h('span', { className: 'fw-semibold flex-grow-1' }, app.t('Calculated fields')),
                 h('button', { type: 'button', className: 'btn btn-sm btn-link p-0', onclick: function () {
@@ -770,9 +807,7 @@
                 h('div', { className: 'small fw-semibold' }, app.t('Fields')), fieldList,
                 h('div', { className: 'small fw-semibold mt-2' }, app.t('Functions')), functionSearch, functionList)), [
             existing ? h('button', { type: 'button', className: 'btn btn-outline-danger me-auto', onclick: function () {
-                query.calculatedFields = query.calculatedFields.filter(function (other) {
-                    return other.name !== existing.name;
-                });
+                designer.removeCalculatedField(app.design, existing.name);
                 modal.close();
                 app.changed();
             } }, app.t('Delete')) : null,

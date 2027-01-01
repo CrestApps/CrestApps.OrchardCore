@@ -340,6 +340,7 @@ public sealed class TransactionPayLinkDoublePaymentTests
                     providerResolver,
                     distributedLock,
                     Mock.Of<ISession>(),
+                    Clock,
                     NullLogger<CheckoutPaymentReleaseService>.Instance))
                 .AddSingleton<ICheckoutPaymentHoldService, CheckoutPaymentHoldService>()
                 .AddSingleton(Mock.Of<ISession>())

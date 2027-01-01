@@ -84,6 +84,57 @@ public sealed class AccessibilityCheckerTests
     }
 
     [Fact]
+    public async Task AnOpenDialog_StaysOpen_WhileTheFocusOfItsControlsIsChecked()
+    {
+        // Arrange: a click beside the dialog closes it, as Bootstrap's do, and the dialog's button hides its focus.
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync("""
+            <!DOCTYPE html>
+            <html lang="en"><head><title>Dialog</title></head><body style="margin: 0; height: 400px">
+            <h1>Dialog</h1>
+            <div class="modal show" role="dialog" aria-label="Pick one" style="margin: 100px; padding: 10px">
+              <button type="button" style="width: 60px; height: 30px; outline: none">Start</button>
+            </div>
+            <script>
+              document.addEventListener('click', event => event.target.closest('.modal') ?? document.querySelector('.modal').remove());
+            </script>
+            </body></html>
+            """);
+
+        // Act
+        var findings = await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 1);
+
+        // Assert
+        Assert.Equal(["focus-visible: button \"Start\": no outline or shadow when focused"], findings);
+        Assert.Equal(1, await page.Page.Locator(".modal.show").CountAsync());
+    }
+
+    [Fact]
+    public async Task ACardsStretchedLink_ShowsTheFocusOnTheCard_AndOneThatDrawsNothingIsStillFound()
+    {
+        // Arrange
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync("""
+            <!DOCTYPE html>
+            <html lang="en">
+              <head><title>Cards</title><style>
+                div { position: relative; padding: 20px; }
+                a:focus-visible { outline: none; }
+                a::after { position: absolute; inset: 0; content: ""; }
+                a.ring:focus-visible::after { outline: 2px solid blue; }
+              </style></head>
+              <body><h1>Cards</h1><div><a class="ring" href="#lamp">Lamp</a></div><div><a href="#tent">Tent</a></div></body>
+            </html>
+            """);
+
+        // Act
+        var findings = await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 2);
+
+        // Assert
+        Assert.Equal(["focus-visible: a \"Tent\": no outline or shadow when focused"], findings);
+    }
+
+    [Fact]
     public async Task TheCloseButtonOfOrchardCoresNotification_IsUpstream_AndASmallOneOfOursIsNot()
     {
         // Arrange: the notification of an Orchard Core theme, and a toast and an alert as this repository makes them.

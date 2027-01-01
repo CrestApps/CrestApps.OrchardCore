@@ -84,4 +84,20 @@ describe('views', () => {
 
         expect([...tags(text, 'th')].filter(({ tag }) => !/\sscope=/.test(tag)).map(({ tag, line }) => `${line}: ${tag}`)).toEqual([]);
     });
+
+    // A row of header cells only names the columns below it. Marked as row headers, "Required?" and "Description" were
+    // read out as the names of their own row, and the cells below had no column name. A total is not such a row: it is in
+    // the footer, or its label spans columns.
+    it('mark a row of header cells only as column headers', () => {
+        const body = text => text.replace(/<tfoot\b[\s\S]*?<\/tfoot>/g, footer => footer.replace(/[^\n]/g, ' '));
+        const offenders = all.flatMap(view => [...body(view.text).matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)]
+            .filter(([, cells]) => {
+                const headers = [...tags(cells, 'th')];
+
+                return !/<td\b|\scolspan=/.test(cells) && headers.length > 1 && headers.every(({ tag }) => /\sscope="row"/.test(tag));
+            })
+            .map(row => `${view.name}:${view.text.slice(0, row.index).split('\n').length}`));
+
+        expect(offenders).toEqual([]);
+    });
 });

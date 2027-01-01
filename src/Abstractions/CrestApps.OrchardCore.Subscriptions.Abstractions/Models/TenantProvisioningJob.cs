@@ -107,7 +107,7 @@ public sealed class TenantProvisioningJob : CatalogItem, ITimestampedModel
 
     /// <summary>
     /// Gets or sets the UTC time the job may next be attempted. It backs off after each failure so a
-    /// persistent fault does not spin.
+    /// persistent fault does not spin. A finished job has one only until its workflow event was raised.
     /// </summary>
     public DateTime? NextAttemptUtc { get; set; }
 
@@ -117,17 +117,53 @@ public sealed class TenantProvisioningJob : CatalogItem, ITimestampedModel
     public string LastError { get; set; }
 
     /// <summary>
+    /// Gets or sets since when the job waits for a person, in UTC: its site was refused before anything was set up, for a
+    /// reason only a person can change. <see langword="null"/> when it doesn't wait.
+    /// </summary>
+    public DateTime? WaitingForPersonSinceUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether workflows were told that the job waits for a person. They are told once for each wait, however
+    /// often the job is refused meanwhile.
+    /// </summary>
+    public bool IsWaitAnnounced { get; set; }
+
+    /// <summary>
+    /// Gets or sets the refusal that began the wait for a person, which workflows were told of. <see cref="LastError"/> names what
+    /// the last check found.
+    /// </summary>
+    public string WaitReason { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the site was refused the last time that was known. A check that ends in an error keeps it, so staff still
+    /// see what to correct.
+    /// </summary>
+    public string LastRefusal { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether staff tried the waiting job again since its last refusal. When it is refused for
+    /// another reason than <see cref="WaitReason"/> then, a new wait begins.
+    /// </summary>
+    public bool IsWaitRetried { get; set; }
+
+    /// <summary>
     /// Gets or sets the URL the customer reaches their new site at, once it exists.
     /// </summary>
     public string SiteUrl { get; set; }
 
     /// <summary>
-    /// Gets or sets the version the site's tenant settings had right after billing disabled it; <see langword="null"/> while
-    /// billing has not disabled it.
+    /// Gets or sets a value indicating whether staff closed the job without its site being found here. The job stands for no tenant
+    /// then, also when one has its name, now or later.
+    /// </summary>
+    public bool IsSiteUnlinked { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version the site's tenant settings had right after an earlier build disabled it for billing;
+    /// <see langword="null"/> for every other site.
     /// </summary>
     /// <remarks>
-    /// Orchard Core gives a tenant's settings a new version on every change, so billing switches the site back on only
-    /// while the version is still this one. A site an operator switched on and disabled again since stays disabled.
+    /// Only read, to switch such a site back on. The version is now kept in the tenant's own settings, saved together with
+    /// the disable: this record is saved later, and a save that failed left the site disabled for good.
     /// </remarks>
     public string SuspendedTenantVersionId { get; set; }
 
@@ -151,6 +187,26 @@ public sealed class TenantProvisioningJob : CatalogItem, ITimestampedModel
     /// </summary>
     public bool IsTerminal
         => Status is TenantProvisioningStatus.Succeeded or TenantProvisioningStatus.Abandoned;
+
+    /// <summary>
+    /// Gets a value indicating whether the job was refused and waits for a person. It is checked again every hour, which
+    /// helps only once somebody changed the reason.
+    /// </summary>
+    public bool IsWaitingForPerson
+        => Status == TenantProvisioningStatus.Failed && WaitingForPersonSinceUtc is not null;
+
+    /// <summary>
+    /// Ends the wait for a person: the site was set up or tried, or the job was closed. The next wait is a new one, which
+    /// workflows are told of again.
+    /// </summary>
+    public void EndWait()
+    {
+        WaitingForPersonSinceUtc = null;
+        IsWaitAnnounced = false;
+        WaitReason = null;
+        LastRefusal = null;
+        IsWaitRetried = false;
+    }
 }
 
 /// <summary>

@@ -105,12 +105,14 @@ public sealed class AccountOrdersController : Controller
 
         var sections = await displayManager.BuildDisplayAsync(order, updateModelAccessor.ModelUpdater, OrderConstants.DisplayTypes.Detail);
         var payUrl = await _payLinks.GetPayUrlAsync(order, Url.RouteUrl("AccountOrderPay", new { orderId = order.ItemId }));
+        var waitsForStore = await _payLinks.WaitsForStoreAsync(order);
 
         return View(await _shapeFactory.CreateAsync<OrderViewViewModel>("AccountOrder", model =>
         {
             model.Order = order;
             model.Sections = sections;
             model.PayUrl = payUrl;
+            model.WaitsForStore = waitsForStore;
             model.InAccount = true;
             model.DeclineQuoteUrl = QuoteService.CanDecline(order) ? Url.RouteUrl("AccountQuoteDecline", new { orderId = order.ItemId }) : null;
             model.InvoiceUrl = Url.RouteUrl("AccountOrderInvoice", new { orderId = order.ItemId });

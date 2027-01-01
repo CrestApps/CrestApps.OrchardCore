@@ -1083,6 +1083,43 @@
         }
     };
 
+    // Whether the server got as far as the calculated fields. It stops at the data sets while one of them can't be read, and
+    // describes the row count, which every report has, only after them.
+    designer.checksCalculatedFields = function (described) {
+        return (described || []).some(function (field) {
+            return field.key === designer.ROW_COUNT_FIELD;
+        });
+    };
+
+    // The calculated fields the server did not describe. Where it checked them, they can't be calculated, such as one that
+    // reads a removed data set: they stay in the design so their formulas aren't lost, and keep it from being published
+    // until they are corrected or deleted.
+    designer.undescribedCalculatedFields = function (query, described) {
+        return (query.calculatedFields || []).filter(function (field) {
+            return !(described || []).some(function (candidate) {
+                return candidate.key === field.name;
+            });
+        });
+    };
+
+    // Deletes a calculated field with everything that shows, filters or sorts by it.
+    designer.removeCalculatedField = function (design, name) {
+        var query = design.query;
+
+        query.calculatedFields = (query.calculatedFields || []).filter(function (field) {
+            return field.name !== name;
+        });
+        query.filters = (query.filters || []).filter(function (filter) {
+            return filter.stage === 'Result' || filter.field !== name;
+        });
+
+        (query.columns || []).filter(function (column) {
+            return column.field === name;
+        }).forEach(function (column) {
+            designer.removeColumn(design, column.id);
+        });
+    };
+
     function words(text) {
         return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
     }

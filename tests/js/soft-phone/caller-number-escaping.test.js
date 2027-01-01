@@ -71,11 +71,10 @@ describe('the telephony client escapeHtml', () => {
     });
 });
 
-// The agent bar and the activity query builder carried their own copy of the textContent trick as a fallback. They
-// now take the one shared helper, so there is no second implementation to disagree with it.
+// The agent bar carried its own copy of the textContent trick as a fallback. It now takes the one shared helper, so
+// there is no second implementation to disagree with it.
 describe.each([
     'src/Modules/CrestApps.OrchardCore.ContactCenter/Assets/js/contact-center-agent-bar.js',
-    'src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Assets/js/activity-query-builder.js',
 ])('%s', source => {
     it('escapes with the shared helper instead of its own copy', () => {
         const code = readFileSync(source, 'utf8');

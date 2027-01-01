@@ -129,7 +129,8 @@ public sealed class SurveyRunnerShapes
                 canCheck: definition.Scoring?.FeedbackMode == FeedbackMode.Immediate && !checkedAnswer,
                 culture: response.Culture,
                 feedback: checkedAnswer ? CheckedFeedback(survey, definition, response, hiddenChoicesState, question, answer, now) : null,
-                locked: checkedAnswer));
+                locked: checkedAnswer,
+                withheld: page.WithheldQuestionIds.Contains(view.Id)));
         }
 
         var shape = await _shapeFactory.CreateAsync<SurveyPageRespondViewModel>("SurveyPage_Respond", model =>
@@ -262,7 +263,7 @@ public sealed class SurveyRunnerShapes
 
         var during = _reviewPolicy?.GetAllowedFor(survey, definition, response, question.Id, now) ?? definition.Review?.During ?? ReviewShows.None;
 
-        return SurveyFeedbackFilter.ForCheckedAnswer(scorer.GetFeedback(question, answer, SurveyScoringEngine.CreateContext(definition, question, response, state)), during);
+        return SurveyFeedbackFilter.ForCheckedAnswer(scorer.GetFeedback(question, answer, SurveyScoringEngine.CreateContext(definition, question, response, state)), during, SurveyScoringKeys.MarksAnswers(definition, question, scorer));
     }
 
     private SurveyAnswerFeedback Feedback(SurveyDefinition definition, SurveyResponse response, SurveyLogicState state, SurveyQuestion question, SurveyAnswer answer, ReviewShows shows)
@@ -281,12 +282,15 @@ public sealed class SurveyRunnerShapes
             return null;
         }
 
+        // A scorer finds an answer wrong when nothing says what is right, so only an answer that can be right is marked.
+        var marked = SurveyScoringKeys.MarksAnswers(definition, question, scorer);
+
         return new SurveyAnswerFeedback
         {
-            Correct = (shows & (ReviewShows.RightAnswers | ReviewShows.Feedback)) != 0 ? feedback.Correct : null,
+            Correct = marked && (shows & (ReviewShows.RightAnswers | ReviewShows.Feedback)) != 0 ? feedback.Correct : null,
             RightAnswer = (shows & ReviewShows.RightAnswers) != 0 ? feedback.RightAnswer : null,
             CorrectChoiceIds = (shows & ReviewShows.RightAnswers) != 0 ? feedback.CorrectChoiceIds : [],
-            Feedback = (shows & ReviewShows.Feedback) != 0 ? feedback.Feedback : null,
+            Feedback = marked && (shows & ReviewShows.Feedback) != 0 ? feedback.Feedback : null,
             ChoiceFeedback = (shows & ReviewShows.Feedback) != 0 ? feedback.ChoiceFeedback : [],
             GeneralFeedback = (shows & ReviewShows.GeneralFeedback) != 0 ? feedback.GeneralFeedback : null,
         };
@@ -306,7 +310,8 @@ public sealed class SurveyRunnerShapes
         string culture,
         SurveyAnswerFeedback feedback = null,
         string answerText = null,
-        bool locked = false)
+        bool locked = false,
+        bool withheld = false)
     {
         var control = await _shapeFactory.CreateAsync<SurveyControlViewModel>(SurveyControlShapes.Control, model =>
         {
@@ -355,6 +360,7 @@ public sealed class SurveyRunnerShapes
             model.Hidden = hidden;
             model.CanCheck = canCheck;
             model.Locked = locked;
+            model.Withheld = withheld;
             model.Answerable = descriptor?.Has(SurveyControlCapabilities.Answerable) ?? true;
             model.DisplayType = displayType;
         });

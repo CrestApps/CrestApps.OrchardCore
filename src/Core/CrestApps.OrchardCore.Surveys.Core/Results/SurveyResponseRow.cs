@@ -16,6 +16,11 @@ public sealed class SurveyResponseRow
     public string Status { get; set; }
 
     /// <summary>
+    /// Gets or sets whether it is a test response, such as a preview.
+    /// </summary>
+    public bool IsTest { get; set; }
+
+    /// <summary>
     /// Gets or sets the id of the user, or <see langword="null"/>.
     /// </summary>
     public string UserId { get; set; }

@@ -25,7 +25,9 @@
     <div class="ocat-wrapper">
         <label asp-for="TestEmail" class="ocat-label">@T["Send a test to"]</label>
         <div class="ocat-end">
-            <div class="input-group">
+            @* Enter in the address sends the test, not the draft's Save (data-enter-box, the crestapps-browser helpers). *@
+            <script asp-name="crestapps-browser" at="Foot"></script>
+            <div class="input-group" data-enter-box>
                 <input asp-for="TestEmail" type="email" class="form-control" autocomplete="off" />
                 <button type="submit" name="submit" value="test" class="btn btn-outline-secondary">@T["Send test"]</button>
             </div>

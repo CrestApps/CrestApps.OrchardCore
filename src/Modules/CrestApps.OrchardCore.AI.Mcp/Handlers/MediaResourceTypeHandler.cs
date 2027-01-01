@@ -1,5 +1,6 @@
 ﻿using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.Support;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Logging;
@@ -60,7 +61,7 @@ public sealed class MediaResourceTypeHandler : McpResourceTypeHandlerBase
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Reading media resource from: {MediaPath}", mediaPath);
+            _logger.LogDebug("Reading media resource from: {MediaPath}", mediaPath.SanitizeLogValue());
         }
 
         // The file is read by the path that was checked, so both must mean the same file.

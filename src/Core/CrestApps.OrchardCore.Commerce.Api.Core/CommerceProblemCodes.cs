@@ -26,4 +26,10 @@ public static class CommerceProblemCodes
     /// the change that would alter the total is refused.
     /// </summary>
     public const string PaymentInProgress = "payment-in-progress";
+
+    /// <summary>
+    /// A payment was begun with a payment method the store has since turned off, so it can't be canceled and the change
+    /// that would alter the total is refused until the method is back.
+    /// </summary>
+    public const string PaymentMethodUnavailable = "payment-method-unavailable";
 }

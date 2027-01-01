@@ -128,6 +128,9 @@ public sealed class StripeSubscriptionVerificationTests
 
         // Assert
         Assert.Equal(PaymentStatus.Failed, result.Status);
+
+        // Issue 1798, item 4: it ended, but no card was declined.
+        Assert.True(result.EndedWithoutDecline);
     }
 
     /// <summary>
@@ -219,6 +222,66 @@ public sealed class StripeSubscriptionVerificationTests
         // Assert
         Assert.Equal(closes, result.Succeeded);
         subscriptions.Verify(service => service.CancelAsync(It.IsAny<CancelSubscriptionRequest>()), cancels ? Times.Once() : Times.Never());
+    }
+
+    /// <summary>
+    /// Issue 1798, item 11: "cancel only if unpaid" of a subscription read the subscription but not its first payment, so
+    /// one the buyer was approving at their bank (3-D Secure), or that was processing, was canceled under them. Only a first
+    /// payment that waits for another card is canceled.
+    /// </summary>
+    [Theory]
+    [InlineData("requires_payment_method", true)]
+    [InlineData("requires_action", false)]
+    [InlineData("processing", false)]
+    [InlineData("requires_capture", false)]
+    [InlineData("succeeded", false)]
+    [InlineData(null, true)]
+    public async Task CancelAsync_OnlyIfUnpaid_ReadsTheFirstPaymentOfTheAgreement(string payment, bool cancels)
+    {
+        // Arrange: no payment stands for a first invoice Stripe made no payment for yet.
+        var subscriptions = new Mock<IStripeSubscriptionService>();
+        subscriptions
+            .Setup(service => service.GetAsync("sub_1"))
+            .ReturnsAsync(new SubscriptionDetails { Id = "sub_1", Status = "incomplete", Currency = "USD", LatestPaymentId = payment is null ? "in_1" : "pi_1" });
+        subscriptions.Setup(service => service.CancelAsync(It.IsAny<CancelSubscriptionRequest>())).ReturnsAsync(new SubscriptionDetails { Id = "sub_1" });
+
+        var payments = new Mock<IStripePaymentIntentService>();
+        payments.Setup(service => service.RetrieveAsync(It.IsAny<RetrievePaymentIntentRequest>())).ReturnsAsync(new PaymentIntentDetails { Id = "pi_1", Status = payment });
+
+        // Act
+        var result = await CreateProvider(subscriptions.Object, payments.Object).CancelAsync(new CancelPaymentContext { Attempt = CreateAttempt(), VoidOnly = true, OnlyIfUnpaid = true }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(cancels, result.Succeeded);
+        subscriptions.Verify(service => service.CancelAsync(It.IsAny<CancelSubscriptionRequest>()), cancels ? Times.Once() : Times.Never());
+    }
+
+    /// <summary>
+    /// Issue 1798, item 1: a buyer whose one-time payment was declined is asked to pay again while the plan beside it only
+    /// waits for their card too. Stripe shows that on the plan's first payment, not on the subscription.
+    /// </summary>
+    [Theory]
+    [InlineData("requires_payment_method", true)]
+    [InlineData("requires_confirmation", true)]
+    [InlineData("requires_action", false)]
+    [InlineData("processing", false)]
+    [InlineData(null, false)]
+    public async Task VerifyAsync_OfAnUnpaidAgreement_SaysWhetherItOnlyWaitsForThePayer(string payment, bool awaitsPayer)
+    {
+        // Arrange
+        var subscriptions = new Mock<IStripeSubscriptionService>();
+        subscriptions
+            .Setup(service => service.GetAsync("sub_1"))
+            .ReturnsAsync(new SubscriptionDetails { Id = "sub_1", Status = "incomplete", Currency = "USD", LatestPaymentId = payment is null ? null : "pi_1" });
+
+        var payments = new Mock<IStripePaymentIntentService>();
+        payments.Setup(service => service.RetrieveAsync(It.IsAny<RetrievePaymentIntentRequest>())).ReturnsAsync(new PaymentIntentDetails { Id = "pi_1", Status = payment });
+
+        // Act
+        var result = await CreateProvider(subscriptions.Object, payments.Object).VerifyAsync(new VerifyPaymentContext { Attempt = CreateAttempt() }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((PaymentStatus.Unknown, awaitsPayer), (result.Status, result.AwaitsPayer));
     }
 
     private static PaymentAttempt CreateAttempt()

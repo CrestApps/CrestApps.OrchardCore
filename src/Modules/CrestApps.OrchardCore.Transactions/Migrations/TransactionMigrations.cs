@@ -62,8 +62,9 @@ internal sealed class TransactionMigrations : DataMigration
         await CreatePendingCreditColumnAsync();
         await CreateAutoChargeColumnAsync();
         await CreatePartyCollectionSettingsIndexAsync();
+        await CreateUpdatedIndexAsync();
 
-        return 6;
+        return 7;
     }
 
     /// <summary>
@@ -129,6 +130,27 @@ internal sealed class TransactionMigrations : DataMigration
         await CreatePartyCollectionSettingsIndexAsync();
 
         return 6;
+    }
+
+    /// <summary>
+    /// Adds the index the transactions of one kind of record that changed lately are found through, such as the paid
+    /// balances of orders the Orders sweep looks at.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom6Async()
+    {
+        await CreateUpdatedIndexAsync();
+
+        return 7;
+    }
+
+    private Task<bool> CreateUpdatedIndexAsync()
+    {
+        return IndexTableIndexCreation.CreateIfMissingAsync<TransactionIndex>(
+            SchemaBuilder,
+            "IDX_TransactionIndex_Updated",
+            TransactionsConstants.CollectionName,
+            "ReferenceType", "UpdatedUtc");
     }
 
     private async Task CreatePartyCollectionSettingsIndexAsync()

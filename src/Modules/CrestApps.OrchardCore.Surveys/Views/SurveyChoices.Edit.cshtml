@@ -6,7 +6,7 @@
     var rulesPrefix = Html.NameFor(m => m.ChoiceRules).ToString();
 }
 
-<div data-rule-sources="@Model.Sources" data-repeater data-repeater-prefix="@prefix" data-repeater-also="@rulesPrefix">
+<div data-rule-sources="@Model.Sources" data-repeater data-part-label="@T["Choice {0}"].Value" data-repeater-prefix="@prefix" data-repeater-also="@rulesPrefix">
     <div data-repeater-items data-repeater-sortable>
         @for (var i = 0; i < Model.Choices.Count; i++)
         {

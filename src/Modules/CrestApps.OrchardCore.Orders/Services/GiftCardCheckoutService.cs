@@ -71,7 +71,8 @@ public sealed class GiftCardCheckoutService
         // A gift card code is money, so wrong codes from one network are limited; a network that tried too many is refused
         // before the code is even looked up.
         // The check, the lookup and the count run under one lock per network, so parallel tries can't all pass the check
-        // before any wrong code is counted.
+        // before any wrong code is counted. On a network every visitor may share, the shopper counts by themselves, and the
+        // network against a much higher limit.
         var network = ClientNetworkKey.FromAddress(clientAddress);
         var (locker, locked) = await _distributedLock.TryAcquireAttemptLockAsync(OrderConstants.AttemptPolicies.GiftCardCode, network);
 
@@ -84,7 +85,7 @@ public sealed class GiftCardCheckoutService
 
         await using (locker)
         {
-            if (!(await _limiter.PeekAsync(OrderConstants.AttemptPolicies.GiftCardCode, network)).Allowed)
+            if (!(await _limiter.PeekForShopperAndSharedNetworkAsync(OrderConstants.AttemptPolicies.GiftCardCode, OrderConstants.AttemptPolicies.GiftCardCodeProxy, network)).Allowed)
             {
                 return S["Too many codes were tried. Wait a few minutes, then try again."];
             }
@@ -93,7 +94,7 @@ public sealed class GiftCardCheckoutService
 
             if (card is null)
             {
-                await _limiter.RecordFailureAsync(OrderConstants.AttemptPolicies.GiftCardCode, network);
+                await _limiter.RecordFailureForShopperAndSharedNetworkAsync(OrderConstants.AttemptPolicies.GiftCardCode, OrderConstants.AttemptPolicies.GiftCardCodeProxy, network);
 
                 return S["That gift card code is not recognized."];
             }

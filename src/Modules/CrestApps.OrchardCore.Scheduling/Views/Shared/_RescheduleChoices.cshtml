@@ -1,11 +1,24 @@
 @model AppointmentDetailViewModel
+@{
+    // Where the new time is posted to: the page itself, unless it names another address.
+    var moveUrl = ViewData["MoveUrl"] as string;
+}
+
+@*
+    The day and the time each have a form of their own. Enter in the day shows its times, also without scripts, and Enter on
+    a time moves the appointment to it. In one form with other buttons, Enter would press the first of those.
+*@
 
 @if (Model.Appointment.Status is AppointmentStatus.Held or AppointmentStatus.Requested or AppointmentStatus.Confirmed)
 {
     <div class="card text-bg-theme mb-3">
         <div class="card-header d-flex align-items-center gap-2 flex-wrap">
             <span class="me-auto">@T["Move to another time on {0}", Model.Date]</span>
-            <input type="date" class="form-control form-control-sm w-auto" value="@Model.Date" onchange="window.location.search = '?date=' + this.value" aria-label="@T["Day"]" />
+            <form method="get">
+                <input type="date" name="date" class="form-control form-control-sm w-auto" value="@Model.Date" onchange="window.location.search = '?date=' + this.value" aria-label="@T["Day"]" />
+                @* A date field submits nothing on Enter in a form without a button. *@
+                <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">@T["Show times"]</button>
+            </form>
         </div>
         <div class="card-body">
             @if (Model.Slots.Count == 0)
@@ -14,14 +27,16 @@
             }
             else
             {
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    @foreach (var slot in Model.Slots)
-                    {
-                        <input type="radio" class="btn-check" name="start" id="move-@slot.Key" value="@slot.Key" autocomplete="off" />
-                        <label class="btn btn-outline-primary" for="move-@slot.Key">@slot.Value</label>
-                    }
-                </div>
-                <button type="submit" name="operation" value="Reschedule" class="btn btn-primary">@T["Move"]</button>
+                <form method="post" action="@moveUrl" asp-antiforgery="true" class="no-multisubmit">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach (var slot in Model.Slots)
+                        {
+                            <input type="radio" class="btn-check" name="start" id="move-@slot.Key" value="@slot.Key" autocomplete="off" />
+                            <label class="btn btn-outline-primary" for="move-@slot.Key">@slot.Value</label>
+                        }
+                    </div>
+                    <button type="submit" name="operation" value="Reschedule" class="btn btn-primary">@T["Move"]</button>
+                </form>
             }
         </div>
     </div>

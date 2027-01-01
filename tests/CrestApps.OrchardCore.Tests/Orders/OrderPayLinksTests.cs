@@ -19,33 +19,34 @@ public sealed class OrderPayLinksTests
     [InlineData(OrderStatus.AwaitingPayment, true)]
     [InlineData(OrderStatus.Paid, false)]
     [InlineData(OrderStatus.Canceled, false)]
-    public void AnInvoicedOrder_IsPaidByLink_UntilItIsPaidOrCanceled(OrderStatus status, bool expected)
+    public async Task AnInvoicedOrder_IsPaidByLink_UntilItIsPaidOrCanceled(OrderStatus status, bool expected)
     {
         // Arrange
-        var order = new Order { Status = status, Invoice = new OrderInvoice() };
+        var order = new Order { Status = status, Currency = "USD", Invoice = new OrderInvoice() };
 
         // Act
-        var canPay = Create().CanPayByLink(order);
+        var canPay = await Create().CanPayByLinkAsync(order);
 
         // Assert
         Assert.Equal(expected, canPay);
     }
 
     [Fact]
-    public void AnOrderWithoutAnInvoice_OrWithAnExpiredQuote_IsNotPaidByLink()
+    public async Task AnOrderWithoutAnInvoice_OrWithAnExpiredQuote_IsNotPaidByLink()
     {
         // Arrange
         var links = Create();
         var expired = new Order
         {
             Status = OrderStatus.Draft,
+            Currency = "USD",
             Invoice = new OrderInvoice(),
             Quote = new OrderQuote { Status = OrderQuoteStatus.Sent, ExpiresUtc = _now.AddDays(-1) },
         };
 
         // Act
-        var withoutInvoice = links.CanPayByLink(new Order { Status = OrderStatus.Draft });
-        var withExpiredQuote = links.CanPayByLink(expired);
+        var withoutInvoice = await links.CanPayByLinkAsync(new Order { Status = OrderStatus.Draft });
+        var withExpiredQuote = await links.CanPayByLinkAsync(expired);
 
         // Assert
         Assert.False(withoutInvoice);
@@ -56,7 +57,7 @@ public sealed class OrderPayLinksTests
     public async Task AnInvoicedOrder_IsPaidFromItsOwnPayPage()
     {
         // Arrange
-        var order = new Order { ItemId = "order-1", Status = OrderStatus.AwaitingPayment, Invoice = new OrderInvoice() };
+        var order = new Order { ItemId = "order-1", Status = OrderStatus.AwaitingPayment, Currency = "USD", Invoice = new OrderInvoice() };
 
         // Act
         var url = await Create().GetPayUrlAsync(order, OrderPayUrl);
@@ -70,7 +71,7 @@ public sealed class OrderPayLinksTests
     {
         // Arrange
         var links = Create();
-        var canceled = new Order { ItemId = "order-1", Status = OrderStatus.Canceled, Invoice = new OrderInvoice() };
+        var canceled = new Order { ItemId = "order-1", Status = OrderStatus.Canceled, Currency = "USD", Invoice = new OrderInvoice() };
         var placed = new Order { ItemId = "order-2", Status = OrderStatus.Paid };
 
         // Act
@@ -82,6 +83,27 @@ public sealed class OrderPayLinksTests
         Assert.Null(placedUrl);
     }
 
+    /// <summary>
+    /// An order stored without a currency is paid by its link when the currency is on record, also before the update reached
+    /// it. Showing the link changes nothing of the order.
+    /// </summary>
+    [Theory]
+    [InlineData("blanket", true)]
+    [InlineData("changed", false)]
+    public async Task AnOrderWithoutACurrency_IsPaidByLink_WhenItsCurrencyIsOnRecord(string product, bool expected)
+    {
+        // Arrange
+        var order = OrderCurrencyFixture.NewOrder(product: product);
+
+        // Act
+        var canPay = await Create().CanPayByLinkAsync(order);
+        var waitsForStore = await Create().WaitsForStoreAsync(order);
+
+        // Assert
+        Assert.Equal((expected, !expected), (canPay, waitsForStore));
+        Assert.Null(order.Currency);
+    }
+
     private static OrderPayLinks Create()
-        => new(new ServiceCollection().BuildServiceProvider(), new TestClock(_now));
+        => new(new ServiceCollection().AddSingleton(new OrderCurrencyFixture().Create()).BuildServiceProvider(), new TestClock(_now));
 }

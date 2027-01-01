@@ -109,7 +109,7 @@ public sealed class AppearanceAndStylingJourneyTests
         await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
         await Expect(admin.Page.Locator("#modalAddThemeProfileItem.show [data-appearance-source]")).ToHaveCountAsync(4);
         await WaitForDialogAsync(admin);
-        await CheckAsync(admin, "appearance-add-dialog", isDialog: true);
+        await CheckAsync(admin, "appearance-add-dialog");
         await admin.Page.Locator("#modalAddThemeProfileItem").GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Expect(admin.Page.Locator("#modalAddThemeProfileItem")).ToBeHiddenAsync();
         await AddAsync(admin, "Stylesheet");
@@ -292,7 +292,7 @@ public sealed class AppearanceAndStylingJourneyTests
         await Expect(dialog.Locator("img").First).ToHaveJSPropertyAsync("complete", true);
         Assert.All(await dialog.Locator("img").EvaluateAllAsync<int[]>("images => images.map(image => image.naturalWidth)"), width => Assert.True(width > 0, "A picture of a design is missing."));
         await WaitForDialogAsync(admin);
-        await CheckAsync(admin, "appearance-starter-dialog", isDialog: true);
+        await CheckAsync(admin, "appearance-starter-dialog");
         await dialog.GetByRole(AriaRole.Link, new() { Name = "Add Meridian", Exact = true }).ClickAsync();
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await CheckAsync(admin, "appearance-starter-add");
@@ -893,11 +893,10 @@ public sealed class AppearanceAndStylingJourneyTests
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
-    // The check of the focus clicks in the corner of the page first, which closes a dialog.
-    private static async Task CheckAsync(SitePage page, string screenshot, string[] upstream = null, bool isDialog = false)
+    private static async Task CheckAsync(SitePage page, string screenshot, string[] upstream = null)
     {
         await page.ScreenshotAsync(screenshot);
-        PageAssert.NoFindings(screenshot, page, await (isDialog ? AccessibilityChecker.CheckAsync(page.Page, tabPresses: 0) : page.CheckAccessibilityAsync()), await page.CheckUxAsync(), upstream);
+        PageAssert.NoFindings(screenshot, page, await page.CheckAccessibilityAsync(), await page.CheckUxAsync(), upstream);
     }
 
     private static ILocatorAssertions Expect(ILocator locator)

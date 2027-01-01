@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Addresses;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Payroll;
+using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Taxation;
 using OrchardCore.Modules.Manifest;
@@ -18,7 +19,11 @@ using OrchardCore.Modules.Manifest;
     Id = PayrollConstants.Features.PaySetup,
     Name = "Pay Setup",
     Description = "Pay schedules (how often people are paid, the overtime week and each period's pay date) and pay codes (earnings, deductions, contributions and the rest, by kind), shared by Workforce's time clock and by Payroll.",
-    Category = "Payroll"
+    Category = "Payroll",
+    Dependencies =
+    [
+        ResourcesConstants.Feature.Area,
+    ]
 )]
 
 [assembly: Feature(

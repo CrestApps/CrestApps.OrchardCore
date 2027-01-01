@@ -43,7 +43,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Find the agreement with listSubscriptions and read it with getSubscription before you pause, resume or cancel it. Resuming bills the customer again; cancelSubscription can't be undone and never refunds.
                 - Read the plan with getInstallmentPlan before you charge or cancel it. chargeInstallmentPayment takes the payment number with its amount and currency from the plan's schedule and a new idempotency key.
                 - createInstallmentPlan needs the customer's user id and only makes a draft; give the link it returns, where staff take the first payment by card.
-                - Find sites that were paid for but not created with listSiteProvisioningJobs (status Abandoned). resolveSiteProvisioningJob retries one, or marks it created with the site's URL when it was made by hand.
+                - Find sites that were paid for but not created with listSiteProvisioningJobs: status abandoned, and status failed with needsAttentionSince set, which the store refused until a person acts. resolveSiteProvisioningJob retries one that isn't abandoned, or marks either created with the site's URL when it was made by hand.
                 - Find the membership with listMemberships before endMembership; ending one removes the member from its roles and refunds nothing.
                 """;
 

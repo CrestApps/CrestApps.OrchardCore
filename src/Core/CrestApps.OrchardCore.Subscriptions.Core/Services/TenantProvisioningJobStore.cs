@@ -40,29 +40,35 @@ public sealed class TenantProvisioningJobStore : DocumentCatalog<TenantProvision
     }
 
     /// <inheritdoc/>
-    public Task<TenantProvisioningJob> GetByTenantNameAsync(string tenantName, CancellationToken cancellationToken = default)
+    public async Task<TenantProvisioningJob> GetByTenantNameAsync(string tenantName, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(tenantName);
 
         // Only a job that succeeded created the tenant: a failed "name in use" job for the same name belongs to another
         // buyer, and taking the first match, unordered, could resolve a legacy entitlement to the wrong subscription.
-        return Session
+        // A name is sold a few times at most.
+        var jobs = await Session
             .Query<TenantProvisioningJob, TenantProvisioningJobIndex>(x => x.TenantName == tenantName && x.Status == TenantProvisioningStatus.Succeeded, collection: CollectionName)
             .OrderByDescending(x => x.CreatedUtc)
-            .FirstOrDefaultAsync(cancellationToken);
+            .ListAsync(cancellationToken);
+
+        return jobs.FirstOrDefault(job => !job.IsSiteUnlinked);
     }
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<TenantProvisioningJob>> GetDueAsync(DateTime asOfUtc, CancellationToken cancellationToken = default)
     {
         // A job left Running by a process that died is picked up again once its back-off passes. Without
-        // that, a restart mid-setup would strand a paid-for site forever.
+        // that, a restart mid-setup would strand a paid-for site forever. A finished job has a next time only until its
+        // workflow event was raised.
         var records = await Session
             .Query<TenantProvisioningJob, TenantProvisioningJobIndex>(
-                x => (x.Status == TenantProvisioningStatus.Pending ||
+                x => ((x.Status == TenantProvisioningStatus.Pending ||
                         x.Status == TenantProvisioningStatus.Failed ||
                         x.Status == TenantProvisioningStatus.Running) &&
-                    (x.NextAttemptUtc == null || x.NextAttemptUtc <= asOfUtc),
+                    (x.NextAttemptUtc == null || x.NextAttemptUtc <= asOfUtc)) ||
+                    ((x.Status == TenantProvisioningStatus.Succeeded || x.Status == TenantProvisioningStatus.Abandoned) &&
+                    x.NextAttemptUtc <= asOfUtc),
                 collection: CollectionName)
             .OrderBy(x => x.CreatedUtc)
             .ListAsync(cancellationToken);

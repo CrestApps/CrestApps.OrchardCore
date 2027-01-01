@@ -280,9 +280,11 @@ public sealed class OrdersAdminController : Controller
                 !string.IsNullOrWhiteSpace(order.CustomerEmail) &&
                 HttpContext.RequestServices.GetRequiredService<OrderConfirmationSender>().CanSend;
 
+            model.WaitsForStore = await payLinks.WaitsForStoreAsync(order);
+
             // An order the store made for a buyer can be paid from this link, emailed or not, such as sent by hand; a
             // quote, once it's sent.
-            if (payLinks.CanPayByLink(order) &&
+            if (await payLinks.CanPayByLinkAsync(order) &&
                 await HttpContext.RequestServices.GetRequiredService<IOrderLinkService>().CreatePayUrlAsync(order) is { } payUrl)
             {
                 model.PayUrl = payUrl;

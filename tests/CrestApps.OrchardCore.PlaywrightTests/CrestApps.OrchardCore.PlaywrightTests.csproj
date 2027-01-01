@@ -38,6 +38,8 @@
   <ItemGroup>
     <!-- The bank files with returns, built once for every suite. -->
     <Compile Include="../CrestApps.OrchardCore.Tests/AchOrigination/AchReturnFiles.cs" Link="Banking/AchReturnFiles.cs" />
+    <!-- The store that sells sites, as the site tests set it up. -->
+    <Compile Include="../CrestApps.OrchardCore.Commerce.IntegrationTests/SoldSiteStore.cs" Link="Subscriptions/SoldSiteStore.cs" />
   </ItemGroup>
 
   <ItemGroup>

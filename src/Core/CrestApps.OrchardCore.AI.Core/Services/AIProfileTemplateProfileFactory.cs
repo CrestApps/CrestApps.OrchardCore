@@ -67,13 +67,36 @@ public sealed class AIProfileTemplateProfileFactory
             return null;
         }
 
-        AIProfileTemplateApplicator.Apply(profile, template);
-
-        await RemoveUnavailableAsync(profile, template);
+        await ApplyAsync(profile, template);
 
         PopulateDefaultParameters(profile);
 
         return profile;
+    }
+
+    /// <summary>
+    /// Copies the values of a template onto a profile, without the tools and agents this site doesn't have, such as the
+    /// ones of a feature that is off.
+    /// </summary>
+    /// <param name="profile">The profile to fill: a new one, or a copy of a stored one.</param>
+    /// <param name="template">The template to copy from.</param>
+    /// <returns>A task.</returns>
+    /// <remarks>
+    /// Nobody can be given access to a tool or agent the site doesn't have, so nobody could create the profile with it;
+    /// and a name kept in the profile would become a tool nobody picked once its feature is turned on. A name the profile
+    /// had before stays, because the template didn't add it.
+    /// </remarks>
+    public async Task ApplyAsync(AIProfile profile, AIProfileTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(template);
+
+        var toolsBefore = GetToolNames(profile);
+        var agentsBefore = GetAgentNames(profile);
+
+        AIProfileTemplateApplicator.Apply(profile, template);
+
+        await RemoveUnavailableAsync(profile, template, toolsBefore, agentsBefore);
     }
 
     /// <summary>
@@ -97,7 +120,7 @@ public sealed class AIProfileTemplateProfileFactory
     /// Gets the tools and agents a template names that a profile built from it doesn't have, because this site doesn't
     /// have them now. The ones that join it later are in its <see cref="LaterAgentsMetadata"/>.
     /// </summary>
-    /// <param name="profile">A profile returned by <see cref="NewFromTemplateAsync"/>.</param>
+    /// <param name="profile">A profile returned by <see cref="NewFromTemplateAsync"/> or filled by <see cref="ApplyAsync"/>.</param>
     /// <param name="template">The template the profile was built from.</param>
     /// <returns>The names, in order.</returns>
     public static string[] GetLeftOut(AIProfile profile, AIProfileTemplate template)
@@ -107,23 +130,21 @@ public sealed class AIProfileTemplateProfileFactory
 
         var metadata = template.GetOrCreate<ProfileTemplateMetadata>();
 
-        return [.. (metadata.ToolNames ?? []).Except(profile.GetOrCreate<FunctionInvocationMetadata>().Names ?? [], StringComparer.OrdinalIgnoreCase)
-            .Concat((metadata.AgentNames ?? []).Except(profile.GetOrCreate<AgentInvocationMetadata>().Names ?? [], StringComparer.OrdinalIgnoreCase))
+        return [.. (metadata.ToolNames ?? []).Except(GetToolNames(profile), StringComparer.OrdinalIgnoreCase)
+            .Concat((metadata.AgentNames ?? []).Except(GetAgentNames(profile), StringComparer.OrdinalIgnoreCase))
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Order(StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>
-    /// Leaves out the tools and agents this site doesn't have, such as the tools of a feature that is off. Nobody can be
-    /// given access to them, so nobody could create the profile with them; and a name kept in the profile would become a
-    /// tool nobody picked once its feature is turned on. The agents the template announces for later are kept apart until
-    /// <see cref="LaterAgentsFeatureHandler"/> adds them.
+    /// Leaves out the tools and agents a template added and this site doesn't have. The agents the template announces for
+    /// later are kept apart until <see cref="LaterAgentsFeatureHandler"/> adds them.
     /// </summary>
-    private async Task RemoveUnavailableAsync(AIProfile profile, AIProfileTemplate template)
+    private async Task RemoveUnavailableAsync(AIProfile profile, AIProfileTemplate template, string[] toolsBefore, string[] agentsBefore)
     {
         if (profile.TryGet<FunctionInvocationMetadata>(out var tools) && tools.Names is { Length: > 0 })
         {
-            tools.Names = [.. tools.Names.Where(name => !string.IsNullOrEmpty(name) && _toolDefinitions.TryGetTool(_toolDefinitions.ResolveToolName(name), out _))];
+            tools.Names = [.. tools.Names.Where(name => IsKept(name, toolsBefore) || (!string.IsNullOrEmpty(name) && _toolDefinitions.TryGetTool(_toolDefinitions.ResolveToolName(name), out _)))];
             profile.Put(tools);
         }
 
@@ -136,7 +157,7 @@ public sealed class AIProfileTemplateProfileFactory
         {
             var known = (await _profileManager.GetAsync(AIProfileType.Agent) ?? []).Select(agent => agent.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            agents.Names = [.. (agents.Names ?? []).Union(laterNames, StringComparer.OrdinalIgnoreCase).Where(name => !string.IsNullOrEmpty(name) && known.Contains(name))];
+            agents.Names = [.. (agents.Names ?? []).Union(laterNames, StringComparer.OrdinalIgnoreCase).Where(name => IsKept(name, agentsBefore) || (!string.IsNullOrEmpty(name) && known.Contains(name)))];
             profile.Put(agents);
 
             if (laterNames.Where(name => !known.Contains(name)).ToArray() is { Length: > 0 } waiting)
@@ -145,6 +166,15 @@ public sealed class AIProfileTemplateProfileFactory
             }
         }
     }
+
+    private static bool IsKept(string name, string[] before)
+        => before.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private static string[] GetToolNames(AIProfile profile)
+        => profile.TryGet<FunctionInvocationMetadata>(out var tools) ? tools.Names ?? [] : [];
+
+    private static string[] GetAgentNames(AIProfile profile)
+        => profile.TryGet<AgentInvocationMetadata>(out var agents) ? agents.Names ?? [] : [];
 
     /// <summary>
     /// Fills the model parameters the template leaves empty with the configured defaults.

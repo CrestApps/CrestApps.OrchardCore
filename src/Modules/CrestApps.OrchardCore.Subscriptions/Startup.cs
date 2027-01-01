@@ -88,6 +88,7 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<SubscriptionSummaryPartDisplayDriver>();
 
         services.AddScoped<IContentTypePartDefinitionDisplayDriver, SubscriptionPartSettingsDisplayDriver>();
+        services.AddResourceConfiguration<SubscriptionResourceManagementOptionsConfiguration>();
 
         services.AddScoped<IAuthorizationHandler, SubscriptionsPermissionsHandler>();
 
@@ -281,6 +282,7 @@ public sealed class TenantProvisioningStartup : StartupBase
 
         // A site bought with a promise to pay is created once its transaction is paid.
         services.AddScoped<TenantProvisioningPaymentRelease>();
+        services.AddScoped<SoldSitePayments>();
         services.AddScoped<ITransactionEventHandler, TenantProvisioningPaymentReceivedHandler>();
 
         // One whose subscription ended first is given up, which frees the name, prefix and hosts held for it.

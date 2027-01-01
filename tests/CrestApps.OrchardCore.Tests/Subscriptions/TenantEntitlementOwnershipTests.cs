@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
@@ -8,6 +9,7 @@ using OrchardCore.Environment.Extensions;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Builders;
 using OrchardCore.Environment.Shell.Models;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Subscriptions;
 
@@ -180,6 +182,85 @@ public sealed class TenantEntitlementOwnershipTests
         Assert.Equal(TenantState.Disabled, after.State);
     }
 
+    /// <summary>
+    /// Billing kept the version it disabled a site with on the site's job, and marked the site "true", before the version
+    /// moved into the mark. Such a site still comes back when its subscription does, and only while nobody changed it.
+    /// </summary>
+    [Theory]
+    [InlineData(false, TenantState.Running)]
+    [InlineData(true, TenantState.Disabled)]
+    public async Task ApplyAsync_ASiteDisabledWhileTheVersionWasKeptOnItsJob_RunsAgainUnlessItWasChanged(bool changedByTheOperator, TenantState expected)
+    {
+        // Arrange
+        var job = new TenantProvisioningJob { ItemId = "job-1", TenantName = "Shop1", SubscriptionId = "sub-1", Status = TenantProvisioningStatus.Succeeded, CreatedUtc = _now };
+        var host = await Host.CreateAsync(TenantState.Disabled, suspendedByBilling: true, job);
+        Assert.True(host.Shells.TryGetSettings("Shop1", out var disabled));
+        job.SuspendedTenantVersionId = disabled.VersionId;
+
+        if (changedByTheOperator)
+        {
+            await host.Shells.UpdateShellSettingsAsync(disabled.AsRunning());
+            Assert.True(host.Shells.TryGetSettings("Shop1", out var enabled));
+            await host.Shells.UpdateShellSettingsAsync(enabled.AsDisabled());
+        }
+
+        // Act
+        await host.Applier.ApplyAsync(Context("sub-1", "job-1", tenantId: null));
+
+        // Assert
+        Assert.True(host.Shells.TryGetSettings("Shop1", out var site));
+        Assert.Equal(expected, site.State);
+    }
+
+    /// <summary>
+    /// A site can run for a while before its job is recorded as created, and its subscription can stop being current
+    /// meanwhile. Billing leaves the site alone until then. Told about the subscription again once the job is recorded, it
+    /// disables and marks the site like any other, and a payment brings it back.
+    /// </summary>
+    [Theory]
+    [InlineData(SubscriptionStatus.PastDue)]
+    [InlineData(SubscriptionStatus.Canceled)]
+    [InlineData(SubscriptionStatus.Expired)]
+    public async Task ChangedAsync_ASiteWhoseJobWasRecordedLate_IsDisabledWithItsSubscription_AndComesBackWithIt(SubscriptionStatus endedStatus)
+    {
+        // Arrange: the grace period and the paid period are over, and the job isn't recorded as created yet.
+        var job = new TenantProvisioningJob { ItemId = "job-1", TenantName = "Shop1", SubscriptionId = "sub-1", Status = TenantProvisioningStatus.Failed, CreatedUtc = _now };
+        var host = await Host.CreateAsync(TenantState.Running, job);
+        var subscription = new Subscription
+        {
+            ItemId = "sub-1",
+            Status = endedStatus,
+            GraceEndsUtc = _now.AddDays(-1),
+            CurrentPeriodEndUtc = _now.AddDays(-8),
+            Entitlements = [Context("sub-1", "job-1", tenantId: null).Entitlement],
+        };
+        var billing = new EntitlementSubscriptionLifecycleHandler([host.Applier], Mock.Of<IClock>(clock => clock.UtcNow == _now), NullLogger<EntitlementSubscriptionLifecycleHandler>.Instance);
+
+        await billing.ChangedAsync(new SubscriptionLifecycleContext(subscription, subscription.Status));
+        AssertSite(TenantState.Running, isMarked: false);
+
+        // Act 1
+        job.Status = TenantProvisioningStatus.Succeeded;
+        await billing.ChangedAsync(new SubscriptionLifecycleContext(subscription, subscription.Status));
+
+        // Assert 1
+        AssertSite(TenantState.Disabled, isMarked: true);
+
+        // Act 2
+        subscription.Status = SubscriptionStatus.Active;
+        await billing.ChangedAsync(new SubscriptionLifecycleContext(subscription, endedStatus));
+
+        // Assert 2
+        AssertSite(TenantState.Running, isMarked: false);
+
+        void AssertSite(TenantState state, bool isMarked)
+        {
+            Assert.True(host.Shells.TryGetSettings("Shop1", out var site));
+            Assert.Equal(state, site.State);
+            Assert.Equal(isMarked ? site.VersionId : null, site[SubscriptionConstants.SuspendedBySubscriptionSetting]);
+        }
+    }
+
     private static SubscriptionEntitlementContext Context(string subscriptionId, string jobId, string tenantId, string tenantName = "Shop1")
     {
         var data = new Dictionary<string, string>();
@@ -224,6 +305,7 @@ public sealed class TenantEntitlementOwnershipTests
 
             var applier = new TenantSubscriptionEntitlementApplier(
                 shells,
+                settingsManager,
                 new ShellSettings { Name = ShellSettings.DefaultShellName },
                 new InMemoryTenantProvisioningJobStore(jobs),
                 NullLogger<TenantSubscriptionEntitlementApplier>.Instance);

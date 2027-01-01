@@ -8,6 +8,7 @@ using System.Text;
 using CrestApps.Core.AI.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Http;
+using CrestApps.OrchardCore.Tests.Modules.ContactCenter.Integration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -166,14 +167,42 @@ public sealed class AIEgressMtlsTokenTests
         Assert.Equal(2, server.Requests.Length);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{\"access_token\":")]
+    public async Task AnMtlsTokenRequest_ToAServerThatStopsAnswering_TimesOut(string answer)
+    {
+        // Arrange: the server takes the request and then sends nothing, or only the start of its answer.
+        using var server = new TokenServer(_ => answer, stall: true);
+        var time = new ManualTimeProvider(new TestClock());
+        using var services = CreateServices(allowPrivateNetwork: true, time);
+        using var scope = services.CreateScope();
+        var tokens = scope.ServiceProvider.GetRequiredService<IOAuth2TokenService>();
+
+        // Act
+        var request = tokens.AcquireTokenWithMtlsAsync(
+            $"http://127.0.0.1:{server.Port}/token",
+            "client",
+            CreateCertificate(),
+            cancellationToken: TestContext.Current.CancellationToken);
+        await server.Answered.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        var timersWhileWaiting = time.PendingTimers;
+        await time.AdvanceAsync(TimeSpan.FromSeconds(100), () => Task.CompletedTask);
+
+        // Assert: it ends as a timeout of the shared HTTP clients does, not as a call its caller cancelled.
+        var exception = await Assert.ThrowsAsync<TaskCanceledException>(() => request.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        Assert.IsType<TimeoutException>(exception.InnerException);
+        Assert.Equal(1, timersWhileWaiting);
+    }
+
     // The package registers its token service with TryAdd; the AI features then add their guards.
-    private static ServiceProvider CreateServices(bool allowPrivateNetwork)
+    private static ServiceProvider CreateServices(bool allowPrivateNetwork, TimeProvider timeProvider = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddOptions();
         services.AddMemoryCache();
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(timeProvider ?? TimeProvider.System);
         services.Configure<AIEgressOptions>(options => options.AllowPrivateNetwork = allowPrivateNetwork);
         services.TryAddScoped<IOAuth2TokenService, DefaultOAuth2TokenService>();
 
@@ -202,9 +231,13 @@ public sealed class AIEgressMtlsTokenTests
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private readonly CancellationTokenSource _stop = new();
         private readonly ConcurrentQueue<string> _requests = new();
+        private readonly TaskCompletionSource _answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly bool _stall;
 
-        public TokenServer(Func<string, string> respond = null)
+        public TokenServer(Func<string, string> respond = null, bool stall = false)
         {
+            _stall = stall;
+
             const string Token = "{\"access_token\":\"issued-token\",\"expires_in\":3600}";
 
             respond ??= _ => $"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {Token.Length}\r\nConnection: close\r\n\r\n{Token}";
@@ -215,6 +248,9 @@ public sealed class AIEgressMtlsTokenTests
         public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
         public string[] Requests => _requests.ToArray();
+
+        // Completes when the first request was read and what the server has to say was sent.
+        public Task Answered => _answered.Task;
 
         public void Dispose()
         {
@@ -270,6 +306,15 @@ public sealed class AIEgressMtlsTokenTests
 
                         var response = Encoding.ASCII.GetBytes(respond(received.ToString()));
                         await stream.WriteAsync(response, _stop.Token);
+                        _answered.TrySetResult();
+
+                        if (_stall)
+                        {
+                            // The client sends nothing more, so this ends when it gives up or the server stops.
+                            while (await stream.ReadAsync(buffer, _stop.Token) > 0)
+                            {
+                            }
+                        }
                     }
                     catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException)
                     {

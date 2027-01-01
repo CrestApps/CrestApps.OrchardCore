@@ -86,9 +86,9 @@ internal sealed class GetShipmentLabelRatesTool : ShippingAIToolBase
             return $"Nothing was quoted: shipment {shipment.Number} has already left.";
         }
 
-        if (!string.IsNullOrEmpty(shipment.LabelUrl))
+        if (shipment.HasLabel)
         {
-            return $"Nothing was quoted: shipment {shipment.Number} already has its label. Print it from the shipment.";
+            return $"Nothing was quoted: shipment {shipment.Number} already has its label. {ShipmentLabels.DescribeWhereToPrint(shipment)}";
         }
 
         var order = await services.GetRequiredService<IOrderStore>().FindByIdAsync(shipment.OrderId, cancellationToken);

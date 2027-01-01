@@ -209,6 +209,7 @@ A conflict:
 | `not-available` | The change isn't possible now, such as a product no longer sold, an order that can't be refunded, or a return already received. | Show `detail`. |
 | `invoice-changed` | The total changed since the buyer last saw it. | Get the checkout again, show the new total, and ask the buyer to pay again. |
 | `payment-in-progress` | A change to the checkout (shipping, contact, a code, a balance, an account payment) came while a payment begun for it was already taken, or the provider would not cancel it. | Wait for the payment to finish, get the checkout again, and don't change it while it is being paid. |
+| `payment-method-unavailable` | The same change came while a payment begun with a payment method the store has since turned off is open. It can't be canceled until the method is back, and may still take the money. | Show `detail`, and let the buyer try again later or contact the store. |
 | `concurrency` | Somebody else changed the same thing at the same moment. | Read it again, and retry. |
 | `unsupported` | This checkout doesn't take that, such as a code on a checkout that refuses discounts, or a gift card on a subscription. | Hide that option. |
 | `idempotency-in-progress` | A request with the same idempotency key is still running. | Wait a moment, and send it again. |
@@ -229,8 +230,8 @@ The same request with the same key within 24 hours gets the first answer back, a
 
 - Make a **new key for each new action**, and reuse a key only to send the very same request again.
 - The endpoints that take a key (`WithIdempotency`) are those that place, pay, refund or move something: starting a checkout, beginning a payment, asking for a return, refunding and canceling an order, packing a shipment, creating a coupon, receiving, adjusting and moving stock, and the point of sale's shifts, cash movements, sales, payments and returns. Other endpoints ignore the header. Completing a checkout needs no key: it's safe to call again as it is.
-- Only a final answer is kept, an error such as a `400` too. After changing a request to fix it, send it with a new key.
-- An answer that may turn out differently a moment later isn't kept, so the same key tries the work again: a server error (`500` and up), `429`, and a `409` with the code `concurrency` or `idempotency-in-progress`.
+- Only a final answer is kept. A request refused with a `400` isn't, so the corrected request may come with the same key or a new one.
+- An answer that may turn out differently a moment later isn't kept, so the same key tries the work again: a server error (`500` and up), `429`, a `409` with the code `concurrency` or `idempotency-in-progress`, and any other `409` that says when to try again in a `Retry-After` header.
 
 ### Guest cart and checkout tokens
 
@@ -517,8 +518,8 @@ POST checkout/9f3c2a7d/complete
 | `completed` | Paid, and the order is placed. Show the thank-you screen. |
 | `alreadyCompleted` | It was completed before, such as by an earlier try. Treat it as `completed`. |
 | `pending` | The provider hasn't confirmed the money yet. Ask again in a couple of seconds. |
-| `blocked` | A step isn't done. `blockingStep` says which. |
-| `failed` | The payment didn't go through. `error` says why. Let the buyer try another way. |
+| `blocked` | A step isn't done. `blockingStep` says which. `Payment` with an `error` means that the payment was declined and the checkout is still open: show `error`, and let the buyer pay again. |
+| `failed` | The payment didn't go through and the checkout is over. `error` says why. Start a new checkout to try another way. |
 | `canceled` | The checkout was canceled. |
 
 Show the buyer `orderNumber`: it's the number on their confirmation email, which they get the same as after the checkout page. Completing is safe to call again as often as needed: a checkout already completed answers `alreadyCompleted`.
@@ -635,8 +636,10 @@ A refund or a cancel answers with the amount given back, what happened (`message
 | --- | --- | --- | --- |
 | `GET` | `orders/{orderId}/shipments` | **Ship orders and update their shipments** | Lists the order's shipments, and how many of each line are still to ship. |
 | `POST` | `orders/{orderId}/shipments` | **Ship orders and update their shipments** | Packs lines of a paid order into a shipment: `lines` (each `lineId` and `quantity`; none packs everything left), `ship` (shipped now, the default, or kept to ship later), `carrier`, `trackingNumber`, `trackingUrl`, `note`. Takes an idempotency key. |
-| `POST` | `shipments/{shipmentId}/ship` | **Ship orders and update their shipments** | Marks a kept shipment shipped, with its carrier and tracking. The buyer is emailed. |
+| `POST` | `shipments/{shipmentId}/ship` | **Ship orders and update their shipments** | Marks a kept shipment shipped, with its carrier and tracking. A request without a `carrier` and a `trackingNumber` keeps those the shipment has, a bought label's tracking is replaced only by another `trackingNumber`, and a request without a `note` keeps its note. The buyer is emailed. |
 | `POST` | `shipments/{shipmentId}/deliver` | **Ship orders and update their shipments** | Marks a shipment delivered. |
+
+A change that collides with another change to the same shipment or order answers `409` with the code `concurrency`: read it again and retry.
 
 These need the **Shipping API**.
 
