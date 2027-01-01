@@ -50,6 +50,7 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
         ArgumentNullException.ThrowIfNull(context);
 
         if (context.Flow.Session is not CheckoutSession { Status: CheckoutSessionStatus.Pending or CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending } session ||
+            !string.Equals(session.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal) ||
             B2BCheckoutStepService.HasStep(session) ||
             !await _step.BuysForAnAccountAsync(session.OwnerId) ||
             (await _attempts.GetBySessionAsync(session.SessionId)).Any(attempt => attempt.State is PaymentAttemptState.Created or PaymentAttemptState.Pending or PaymentAttemptState.Succeeded) ||

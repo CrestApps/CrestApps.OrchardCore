@@ -1,13 +1,16 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Accounts.B2B.Handlers;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Orders.Api;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Moq;
 using OrchardCore.Entities;
 
@@ -340,6 +343,24 @@ public sealed class B2BOrderAccountTests
         Assert.False(accepted.IsRefused);
         Assert.Equal(AccountId, harness.Order("order-a").AccountId);
         Assert.True(next.IsRefused);
+    }
+
+    [Fact]
+    public async Task ACheckoutThatIsNotOfAnOrder_GetsNoStep_WithoutReadingItsPayments()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.Checkout("order-a", "buyer-a", 60m);
+        var attempts = new Mock<IPaymentAttemptStore>(MockBehavior.Strict);
+
+        session.ReferenceType = "Booking";
+
+        // Act
+        await new B2BCheckoutHandler(harness.Step, Mock.Of<IOrderStore>(), attempts.Object).InitializingAsync(new CheckoutFlowInitializingContext(new CheckoutFlow(session)));
+
+        // Assert
+        Assert.Empty(session.Steps);
+        attempts.VerifyNoOtherCalls();
     }
 
     [Theory]
