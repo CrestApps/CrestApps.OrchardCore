@@ -1,14 +1,14 @@
-key,order,status,requestedAt,closedAt,resolution,comment,message,refund
-r01,o10019,Completed,2026-06-26 18:37,2026-06-28 18:37,Refund,,,line
-r02,o10050,Rejected,2026-08-24 10:09,2026-08-26 10:09,Refund,,The packaging was opened and the item was used.,
-r03,o10080,Completed,2026-09-10 08:12,2026-09-12 08:12,Refund,,,line
-r04,o10111,Canceled,2026-10-04 12:51,2026-10-06 12:51,Refund,Found it useful after all.,,
-r05,o10159,Completed,2026-11-22 18:08,2026-11-24 18:08,Refund,,,line
-r06,o10151,Received,2026-11-19 15:19,2026-11-21 15:19,Refund,,,
-r07,o10140,Received,2026-11-04 13:35,2026-11-06 13:35,Refund,,,
-r08,o10145,Approved,2026-11-08 14:53,2026-11-10 14:53,Refund,,,
-r09,o10168,Approved,2026-12-02 15:08,2026-12-04 15:08,Refund,Two of the four chairs came with a cracked base.,,
-r10,o10149,Approved,2026-11-11 17:57,2026-11-13 17:57,Exchange,Would like the larger size.,,
-r11,o10160,Requested,2026-12-02 12:14,,Refund,It does not hold a charge.,,
-r12,o10152,Requested,2026-11-15 17:32,,Refund,,,
-r13,o10154,Requested,2026-11-16 10:57,,Refund,,,
+key,order,status,requestedAt,closedAt,resolution,comment,message
+r01,o10019,Completed,2026-06-26 18:37,2026-06-28 18:37,Refund,,
+r02,o10050,Rejected,2026-08-24 10:09,2026-08-26 10:09,Refund,,The packaging was opened and the item was used.
+r03,o10080,Completed,2026-09-10 08:12,2026-09-12 08:12,Refund,,
+r04,o10111,Canceled,2026-10-04 12:51,2026-10-06 12:51,Refund,Found it useful after all.,
+r05,o10159,Completed,2026-11-22 18:08,2026-11-24 18:08,Refund,,
+r06,o10151,Received,2026-11-19 15:19,2026-11-21 15:19,Refund,,
+r07,o10140,Received,2026-11-04 13:35,2026-11-06 13:35,Refund,,
+r08,o10145,Approved,2026-11-08 14:53,2026-11-10 14:53,Refund,,
+r09,o10168,Approved,2026-12-02 15:08,2026-12-04 15:08,Refund,Two of the four chairs came with a cracked base.,
+r10,o10149,Approved,2026-11-11 17:57,2026-11-13 17:57,Exchange,Would like the larger size.,
+r11,o10160,Requested,2026-12-02 12:14,,Refund,It does not hold a charge.,
+r12,o10152,Requested,2026-11-15 17:32,,Refund,,
+r13,o10154,Requested,2026-11-16 10:57,,Refund,,

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Invoicing;
+using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Simulation;
 using Microsoft.AspNetCore.Authentication;
@@ -37,6 +38,7 @@ public sealed class SimulationSiteFixture : IAsyncLifetime
         "OrchardCore.Notifications",
         "OrchardCore.Notifications.Email",
         "OrchardCore.Workflows.Http",
+        MessagingConstants.Feature.Email,
         "OrchardCore.OpenId.Management",
         "OrchardCore.OpenId.Server",
         "OrchardCore.OpenId.Validation",

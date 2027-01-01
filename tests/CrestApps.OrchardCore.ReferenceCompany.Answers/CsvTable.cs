@@ -48,6 +48,7 @@ public static class CsvTable
         var line = new List<string>();
         var value = new StringBuilder();
         var quoted = false;
+        var closed = false;
 
         for (var i = 0; i < text.Length; i++)
         {
@@ -67,10 +68,18 @@ public static class CsvTable
                 else
                 {
                     quoted = false;
+                    closed = true;
                 }
 
                 continue;
             }
+
+            if (closed && character is not (',' or '\n'))
+            {
+                throw new InvalidOperationException($"The table '{name}' has text after a value in quotes: {value}.");
+            }
+
+            closed = false;
 
             switch (character)
             {

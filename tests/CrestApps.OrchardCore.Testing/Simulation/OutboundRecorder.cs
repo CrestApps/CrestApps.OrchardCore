@@ -8,9 +8,10 @@ namespace CrestApps.OrchardCore.Testing.Simulation;
 /// requests to other servers. Give it to a host with <see cref="OrchardTestHostOptions.Outbound"/>.
 /// </summary>
 /// <remarks>
-/// An email address that sends through an SMTP server of its own can't send: that transport is taken out. Two admin actions
-/// open a connection of their own and are not caught, so a test doesn't use them: testing the mail server of an email
-/// address, and connecting a Stripe account.
+/// An email address that sends through an SMTP server of its own can't send: that transport is taken out. What opens a
+/// connection of its own is not caught, so a test doesn't use it: testing the mail server of an email address, connecting,
+/// disconnecting or setting up the domain of a Stripe account, and the web sockets of a custom voice model and of an Asterisk
+/// telephone system.
 /// </remarks>
 public sealed class OutboundRecorder
 {

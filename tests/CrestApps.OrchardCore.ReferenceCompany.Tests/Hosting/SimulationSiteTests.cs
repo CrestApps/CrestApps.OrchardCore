@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -140,6 +141,15 @@ public sealed class SimulationSiteTests : IClassFixture<SimulationSiteFixture>
         Assert.Equal("https://hooks.example.com/orders", request.Url.AbsoluteUri);
         Assert.Equal("POST", request.Method);
         Assert.Equal("{\"order\":1042}", request.Body);
+    }
+
+    [Fact]
+    public async Task EmailTransports_HaveNoneThatOpensAMailServerItself()
+    {
+        var transports = await _site.InTenantAsync(services => Task.FromResult(services.GetServices<IEmailTransport>().Select(transport => transport.GetType()).ToList()));
+
+        // The names are the code's, so a rename or another transport that connects by itself fails here.
+        Assert.Equal([typeof(OrchardCoreEmailTransport)], transports);
     }
 
     [Fact]

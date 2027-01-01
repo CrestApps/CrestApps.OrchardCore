@@ -7,7 +7,7 @@
   "order-lines.csv": "938cdf989b0fbe05f1629a8a13785a4e2804e0e4dbd0fda3fd29a11219079a9c",
   "order-refunds.csv": "b267b4c21aa32b554b2f1409bf180cef314f60ed45f2bce633704b3eaccb1b92",
   "order-return-lines.csv": "191d50bf56b35b183a66483e8859f1c6dc95ce3de0ac01d6ffd8e305642683df",
-  "order-returns.csv": "64e28cc8be3233761e33237957a0405305f3355f127d0798f826e36a395aa5a5",
+  "order-returns.csv": "7d35795e805b3d7373893b7d5158d16e025c9e77e3f1b84bfd78cebd5ed15ea4",
   "orders.csv": "c06e4602bb5bb00a407e8f4c34ff6a1076a050e065f299bf0fc7e0dca133e5a3",
   "products.csv": "49a03639b519a6b8cd39160295d206be5524824a8450809769717d6bb97dbd4d",
   "purchase-order-lines.csv": "719ba00d283cfff6eeff50df947a313bc83560f8036bd28f7c7b6eb090e86d35",
@@ -17,5 +17,5 @@
   "stock-locations.csv": "9c832cb91cf546bd5b23b9907c4ff0192de50cd2ddc22fbe5d2f64ef85a516a2",
   "suppliers.csv": "a55c07bccbee6772bd45071fdbeef5a0963af821cd7b4614fd8e17f93e726ad2",
   "teams.csv": "17484cecfc2394929f4c223856e386e5ceeeffed17f7471767201b237b7742d8",
-  "traps.csv": "dad7c27ac3037a6b61b3552c0f3c30477a096973d84133793c8f27b31080eb68"
+  "traps.csv": "796544efec270910427ee80f58d7212d57de52746bd46fb831386bb2c8ff9ef9"
 }

@@ -12,12 +12,14 @@ public sealed class ReferenceAnswers
     /// Initializes a new instance of the <see cref="ReferenceAnswers"/> class.
     /// </summary>
     /// <param name="tables">The source tables.</param>
-    /// <param name="moment">The local time the answers are for, or <see langword="null"/> for the company's usual moment.</param>
+    /// <param name="moment">The local time the answers are for, or <see langword="null"/> for the company's usual moment. It can't be earlier: the tables tell everything that happened until then.</param>
     public ReferenceAnswers(ReferenceTables tables, DateTime? moment = null)
     {
         ArgumentNullException.ThrowIfNull(tables);
 
         Moment = moment ?? ReferenceCompanyOptions.DefaultMoment;
+        ArgumentOutOfRangeException.ThrowIfLessThan(Moment, ReferenceCompanyOptions.DefaultMoment, nameof(moment));
+
         _sales = new Lazy<SalesAnswers>(() => new SalesAnswers(tables, Moment));
     }
 

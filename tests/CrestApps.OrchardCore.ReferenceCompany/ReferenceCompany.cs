@@ -35,6 +35,7 @@ public static class ReferenceCompany
         }
 
         options ??= new ReferenceCompanyOptions();
+        ArgumentOutOfRangeException.ThrowIfLessThan(options.Moment, ReferenceCompanyOptions.DefaultMoment, nameof(options));
 
         var layers = Select(options.Layers);
         var context = new ReferenceSeedContext(host, tenantName, ReferenceTables.Load(options.Pack), options);

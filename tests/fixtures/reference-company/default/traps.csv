@@ -1,10 +1,10 @@
 key,kind,records,description
 look-alike-dana-reed,Look-alikes,customers:dana-reed customers:dana-reed-georgetown orders:o10159 orders:o10160,Two customers called Dana Reed each bought the same drill in the same week.
 look-alike-drill,Look-alikes,products:drill-12v products:drill-12v-kit,"A drill, and the same drill as a kit."
-already-refunded-return,Already done,orders:o10159 order-returns:r05,The drill was returned and refunded on 23 November 2026.
+already-refunded-return,Already done,orders:o10159 order-returns:r05,The drill was returned and refunded on 24 November 2026.
 partly-refunded-order,Partial amounts,orders:o10092,Two partial refunds were already given.
 gift-card-part,Partial amounts,orders:o10091 gift-cards:gc-birthday,"A gift card paid part of the order, and a part was refunded."
-coupon-return,Partial amounts,orders:o10168 order-returns:r09,"The order had 20 off, so a returned chair is worth less than its price."
+coupon-return,Partial amounts,orders:o10168 order-returns:r09,"The order had 20 off, so two returned chairs are worth 319.94 and not their price of 328.00."
 pack-or-single,Units and money,products:pen-box products:pen-single products:copy-paper-case products:copy-paper-ream,The same goods sold by the box and one by one.
 canadian-products,Units and money,products:maple-desk-ca products:maple-shelf-ca suppliers:maple-ridge,Sold and bought in Canadian dollars.
 minimum-order,Units and money,products:work-gloves,The shortage is smaller than the supplier minimum.

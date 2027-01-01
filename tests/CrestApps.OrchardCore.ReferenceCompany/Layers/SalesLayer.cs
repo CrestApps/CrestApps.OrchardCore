@@ -370,7 +370,8 @@ internal sealed class SalesLayer : ReferenceLayer
 
             if (row["receivedOn"] is not null)
             {
-                yield return (At(row, "receivedOn", 7), services => ReceivePurchaseOrderAsync(services, tables, row));
+                // Early in the morning, or later in the day it was ordered.
+                yield return (At(row, "receivedOn", row["receivedOn"] == row["orderedOn"] ? 16 : 7), services => ReceivePurchaseOrderAsync(services, tables, row));
             }
         }
 
@@ -467,10 +468,10 @@ internal sealed class SalesLayer : ReferenceLayer
     {
         var order = await services.GetRequiredService<IPurchaseOrderStore>().FindByIdAsync(ReferenceId.For("purchase-order", row.Key));
 
-        await services.GetRequiredService<PurchaseOrderReceiver>().ReceiveAsync(
-            order,
-            tables["purchase-order-lines"].Where(line => line["purchaseOrder"] == row.Key).ToDictionary(line => ReferenceId.For("purchase-order-line", line.Key), line => line.Integer("received")),
-            new StockActor(null, "Derek Sullivan"));
+        var quantities = tables["purchase-order-lines"].Where(line => line["purchaseOrder"] == row.Key).ToDictionary(line => ReferenceId.For("purchase-order-line", line.Key), line => line.Integer("received"));
+        var received = await services.GetRequiredService<PurchaseOrderReceiver>().ReceiveAsync(order, quantities, new StockActor(null, "Derek Sullivan"));
+
+        Check(row, received == quantities.Values.Sum() ? null : $"{received} units were received.");
     }
 
     private static async Task PlaceOrderAsync(IServiceProvider services, ReferenceTables tables, ReferenceRow row)
@@ -580,11 +581,19 @@ internal sealed class SalesLayer : ReferenceLayer
         if (row["status"] == "Canceled")
         {
             // The buyer left the checkout.
-            await services.GetRequiredService<ICheckoutEngine>().CancelAsync(
-                (await services.GetRequiredService<ICheckoutSessionStore>().ListByReferenceAsync(CheckoutReferenceTypes.Order, order.ItemId, 0, 1)).Single().SessionId,
-                "The buyer canceled.");
+            var sessions = services.GetRequiredService<ICheckoutSessionStore>();
+            var sessionId = (await FindSessionAsync()).SessionId;
+
+            await services.GetRequiredService<ICheckoutEngine>().CancelAsync(sessionId, "The buyer canceled.");
+
+            var canceled = await FindSessionAsync();
+
+            Check(row, canceled.Status == CheckoutSessionStatus.Canceled ? null : $"The checkout is {canceled.Status}.");
 
             return;
+
+            async Task<CheckoutSession> FindSessionAsync()
+                => (await sessions.ListByReferenceAsync(CheckoutReferenceTypes.Order, order.ItemId, 0, 1)).Single();
         }
 
         var result = await services.GetRequiredService<IOrderOperationsService>().CancelAsync(order, row["note"], refund: true, restock: true, Actor);
@@ -618,35 +627,41 @@ internal sealed class SalesLayer : ReferenceLayer
     private static async Task HandleReturnAsync(IServiceProvider services, ReferenceTables tables, ReferenceRow row)
     {
         var returns = services.GetRequiredService<OrderReturnService>();
-        var orderReturn = (await services.GetRequiredService<IOrderReturnStore>().ListByOrderAsync(ReferenceId.For("order", row["order"]))).Single();
+        var orderReturn = (await services.GetRequiredService<IOrderReturnStore>().ListByOrderAsync(ReferenceId.For("order", row["order"])))
+            .Single(entry => entry.CreatedUtc == ReferenceSeedContext.ToUtc(row.Time("requestedAt").Value));
         var lines = tables["order-return-lines"].Where(line => line["return"] == row.Key).ToList();
 
         switch (row["status"])
         {
             case "Canceled":
-                await returns.WithdrawAsync(orderReturn);
+                Check(row, Describe(await returns.WithdrawAsync(orderReturn)));
                 break;
 
             case "Rejected":
-                await returns.RejectAsync(orderReturn, row["message"], Actor);
+                Check(row, Describe(await returns.RejectAsync(orderReturn, row["message"], Actor)));
                 break;
 
             case "Approved":
-                await returns.ApproveAsync(orderReturn, row["message"], Actor);
+                Check(row, Describe(await returns.ApproveAsync(orderReturn, row["message"], Actor)));
                 break;
 
             case "Received":
             case "Completed":
-                await returns.ApproveAsync(orderReturn, row["message"], Actor);
-                await returns.ReceiveAsync(orderReturn, [.. lines.Where(line => line.Flag("restocked")).Select(line => ReferenceId.For("order-line", line["orderLine"]))], GetLocationId("main"), actorId: null, Actor);
+                Check(row, Describe(await returns.ApproveAsync(orderReturn, row["message"], Actor)));
+                Check(row, Describe(await returns.ReceiveAsync(orderReturn, [.. lines.Where(line => line.Flag("restocked")).Select(line => ReferenceId.For("order-line", line["orderLine"]))], GetLocationId("main"), actorId: null, Actor)));
 
                 if (row["status"] == "Completed")
                 {
-                    Check(row, string.Join(" ", await returns.RefundAsync(orderReturn, orderReturn.Lines.Sum(line => line.UnitPrice * line.Quantity), Actor)));
+                    Check(row, row["resolution"] == "Exchange"
+                        ? Describe(await returns.CompleteExchangeAsync(orderReturn, row["message"], Actor))
+                        : string.Join(" ", await returns.RefundAsync(orderReturn, orderReturn.Lines.Sum(line => line.UnitPrice * line.Quantity), Actor)));
                 }
 
                 break;
         }
+
+        static string Describe(bool done)
+            => done ? null : "The return was not in a state that allows it.";
     }
 
     private static async Task<Order> FindOrderAsync(IServiceProvider services, string key)

@@ -83,6 +83,7 @@ public sealed partial class ReferenceTablesTests
     [Theory]
     [InlineData("key,text\na,half \"open")]
     [InlineData("key,text\na,\"never closed\n")]
+    [InlineData("key,text\na,\"closed\"early\n")]
     public void CsvTable_RefusesAQuoteOutOfPlace(string text)
         => Assert.Throws<InvalidOperationException>(() => CsvTable.Parse("test", text));
 

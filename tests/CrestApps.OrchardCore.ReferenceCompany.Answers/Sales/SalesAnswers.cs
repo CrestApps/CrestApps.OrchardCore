@@ -15,6 +15,8 @@ public sealed class SalesAnswers
     private readonly ReferenceTables _tables;
     private readonly DateTime _moment;
     private readonly Dictionary<string, decimal> _giftCards;
+    private readonly Dictionary<string, decimal> _returnValues = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _restockedOrders = new(StringComparer.Ordinal);
 
     internal SalesAnswers(ReferenceTables tables, DateTime moment)
     {
@@ -48,45 +50,108 @@ public sealed class SalesAnswers
     /// </summary>
     public IReadOnlyDictionary<string, decimal> GiftCardBalances => _giftCards;
 
+    /// <summary>
+    /// Gets what the buyer paid for the units of each return, by the return's key: what a refund of it gives back. A coupon
+    /// of the order makes it less than the price of the units.
+    /// </summary>
+    public IReadOnlyDictionary<string, decimal> ReturnValues => _returnValues;
+
     private Dictionary<string, OrderAnswer> ReadOrders()
     {
         var prices = _tables["products"].ToDictionary(row => row.Key, row => row.Number("price"), StringComparer.Ordinal);
         var lines = _tables["order-lines"].ToLookup(row => row["order"], StringComparer.Ordinal);
-        var refunds = _tables["order-refunds"].ToLookup(row => row["order"], StringComparer.Ordinal);
-        var returns = _tables["order-returns"].Where(row => row["refund"] == "line").ToLookup(row => row["order"], StringComparer.Ordinal);
-        var returnLines = _tables["order-return-lines"].ToLookup(row => row["return"], StringComparer.Ordinal);
-        var orderLines = _tables["order-lines"].ToDictionary(row => row.Key, StringComparer.Ordinal);
         var orders = new Dictionary<string, OrderAnswer>(StringComparer.Ordinal);
 
         foreach (var row in _tables["orders"])
         {
             var subtotal = lines[row.Key].Sum(line => prices[line["product"]] * line.Integer("quantity"));
             var discount = GetDiscount(row["coupon"], subtotal);
-            var total = subtotal - discount;
-            var paid = row["status"] is "Paid" or "CanceledByStore";
-            var byGiftCard = 0m;
 
-            if (paid && row["giftCard"] is { } card)
+            orders[row.Key] = new OrderAnswer(row.Key, row["number"], row["currency"], subtotal, discount, subtotal - discount, row["status"] is "Paid" or "CanceledByStore", 0m, 0m);
+        }
+
+        // What moved money, in the order it happened: a gift card that got money back can pay a later order with it. A stable
+        // sort, so what happened at the same minute stays in the order of the tables.
+        var events = new List<(DateTime Time, Action Apply)>();
+
+        foreach (var row in _tables["orders"].Where(row => orders[row.Key].IsPaid))
+        {
+            events.Add((row.Time("placedAt").Value, () => PayByGiftCard(row)));
+
+            if (row["status"] == "CanceledByStore")
             {
-                byGiftCard = Math.Min(total, _giftCards[card]);
-                _giftCards[card] -= byGiftCard;
+                events.Add((row.Time("placedAt").Value.AddHours(2), () => Refund(row.Key, orders[row.Key].Refundable)));
             }
+        }
 
-            var refunded = row["status"] == "CanceledByStore" ? total : 0m;
-
-            foreach (var refund in refunds[row.Key])
+        foreach (var row in _tables["order-refunds"])
+        {
+            events.Add((row.Time("refundedAt").Value, () =>
             {
-                refunded += refund["amount"] == "all" ? total - refunded : refund.Number("amount");
-            }
+                Refund(row["order"], row["amount"] == "all" ? orders[row["order"]].Refundable : row.Number("amount"));
 
-            refunded += returns[row.Key]
-                .SelectMany(entry => returnLines[entry.Key])
-                .Sum(line => prices[orderLines[line["orderLine"]]["product"]] * line.Integer("quantity"));
+                // What was sold goes back on the shelf once everything is refunded.
+                if (row.Flag("restock") && orders[row["order"]].Refundable == 0m)
+                {
+                    _restockedOrders.Add(row["order"]);
+                }
+            }));
+        }
 
-            orders[row.Key] = new OrderAnswer(row.Key, row["number"], row["currency"], subtotal, discount, total, paid, byGiftCard, refunded);
+        // A return is refunded when it is completed; one that is exchanged moves goods, not money.
+        foreach (var row in _tables["order-returns"].Where(row => row["status"] == "Completed" && row["resolution"] == "Refund"))
+        {
+            events.Add((row.Time("closedAt").Value, () => Refund(row["order"], GetReturnValue(row, orders[row["order"]], prices))));
+        }
+
+        foreach (var (_, apply) in events.OrderBy(entry => entry.Time))
+        {
+            apply();
+        }
+
+        foreach (var row in _tables["order-returns"])
+        {
+            _returnValues[row.Key] = GetReturnValue(row, orders[row["order"]], prices);
         }
 
         return orders;
+
+        void PayByGiftCard(ReferenceRow row)
+        {
+            if (row["giftCard"] is { } card)
+            {
+                var order = orders[row.Key];
+                var amount = Math.Min(order.Total, _giftCards[card]);
+
+                _giftCards[card] -= amount;
+                orders[row.Key] = order with { PaidByGiftCard = amount };
+            }
+        }
+
+        // The card payment is refunded first. What is left of the refund goes back on the gift card.
+        void Refund(string key, decimal amount)
+        {
+            var order = orders[key];
+            var byCard = order.Total - order.PaidByGiftCard;
+            var toGiftCard = Math.Max(0m, order.Refunded + amount - byCard) - Math.Max(0m, order.Refunded - byCard);
+
+            if (toGiftCard > 0m)
+            {
+                _giftCards[_tables.Find("orders", key)["giftCard"]] += toGiftCard;
+            }
+
+            orders[key] = order with { Refunded = order.Refunded + amount };
+        }
+    }
+
+    // What the buyer paid for the returned units: their price less their part of the order's discount.
+    private decimal GetReturnValue(ReferenceRow orderReturn, OrderAnswer order, Dictionary<string, decimal> prices)
+    {
+        var listed = _tables["order-return-lines"]
+            .Where(line => line["return"] == orderReturn.Key)
+            .Sum(line => prices[_tables.Find("order-lines", line["orderLine"])["product"]] * line.Integer("quantity"));
+
+        return Math.Round(listed * order.Total / order.Subtotal, 2, MidpointRounding.AwayFromZero);
     }
 
     private decimal GetDiscount(string couponKey, decimal subtotal)
@@ -107,8 +172,7 @@ public sealed class SalesAnswers
     {
         var lines = _tables["order-lines"].ToLookup(row => row["product"], StringComparer.Ordinal);
         var orders = _tables["orders"].ToDictionary(row => row.Key, StringComparer.Ordinal);
-        var restockedOrders = _tables["order-refunds"].Where(row => row["amount"] == "all" && row.Flag("restock")).Select(row => row["order"]).ToHashSet(StringComparer.Ordinal);
-        var returned = _tables["order-return-lines"].Where(row => row.Flag("restocked")).ToDictionary(row => row["orderLine"], row => row.Integer("quantity"), StringComparer.Ordinal);
+        var returned = _tables["order-return-lines"].Where(row => row.Flag("restocked")).ToLookup(row => row["orderLine"], row => row.Integer("quantity"), StringComparer.Ordinal);
         var purchaseLines = _tables["purchase-order-lines"].ToLookup(row => row["product"], StringComparer.Ordinal);
         var stock = new Dictionary<string, StockAnswer>(StringComparer.Ordinal);
 
@@ -123,8 +187,8 @@ public sealed class SalesAnswers
 
                 switch (order["status"])
                 {
-                    case "Paid" when !restockedOrders.Contains(order.Key):
-                        onHand -= line.Integer("quantity") - returned.GetValueOrDefault(line.Key);
+                    case "Paid" when !_restockedOrders.Contains(order.Key):
+                        onHand -= line.Integer("quantity") - returned[line.Key].Sum();
                         break;
 
                     // A checkout that was not finished holds its goods for an hour.
@@ -157,8 +221,9 @@ public sealed class SalesAnswers
             return null;
         }
 
-        var pack = product.Integer("supplierPack");
-        var quantity = Math.Max(RoundUp(missing), RoundUp(product.Integer("supplierMinimum")));
+        // A supplier without a pack size or a minimum sells single units.
+        var pack = (int)(product.NumberOrNull("supplierPack") ?? 1m);
+        var quantity = Math.Max(RoundUp(missing), RoundUp((int)(product.NumberOrNull("supplierMinimum") ?? 0m)));
 
         return new ReorderAnswer(stock.Product, product["supplier"], quantity, product.Number("cost"), _tables.Find("suppliers", product["supplier"])["currency"]);
 

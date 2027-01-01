@@ -32,7 +32,8 @@ public sealed class ReferenceCompanyOptions
     public string Pack { get; set; } = DefaultPack;
 
     /// <summary>
-    /// Gets or sets the moment the site's clock shows when the company is set up, in the company's time zone.
+    /// Gets or sets the moment the site's clock shows when the company is set up, in the company's time zone. It can't be
+    /// earlier than <see cref="DefaultMoment"/>: the tables tell everything that happened until then.
     /// </summary>
     public DateTime Moment { get; set; } = DefaultMoment;
 
