@@ -1,0 +1,34 @@
+@model CourseCatalogRowViewModel
+
+@* A course on the catalog and on a page with a course list. *@
+
+<article class="card h-100" data-course-id="@Model.ContentItemId">
+    <partial name="~/Areas/CrestApps.OrchardCore.Learning/Views/Shared/_CourseCover.cshtml" model='(Model.ContentItemId, Model.Title, Model.CoverUrl, "8rem")' />
+    <div class="card-body">
+        <h2 class="h6 card-title">
+            @if (Model.DisplayRouteValues is not null)
+            {
+                <a href="@Url.RouteUrl(Model.DisplayRouteValues)" class="stretched-link text-reset">@Model.Title</a>
+            }
+            else
+            {
+                @Model.Title
+            }
+        </h2>
+        <div class="d-flex flex-wrap gap-1 mb-2">
+            @if (!string.IsNullOrEmpty(Model.Code))
+            {
+                <span class="badge bg-light text-dark border">@Model.Code</span>
+            }
+            @foreach (var path in Model.Categories)
+            {
+                <span class="badge bg-light text-dark border" data-course-category><i class="fa-regular fa-folder me-1" aria-hidden="true"></i>@path</span>
+            }
+            <partial name="~/Areas/CrestApps.OrchardCore.Learning/Views/Shared/_CourseDates.cshtml" model="(Model.StartsUtc, Model.EndsUtc, Model.Schedule)" />
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Summary))
+        {
+            <p class="card-text small mb-0">@Model.Summary</p>
+        }
+    </div>
+</article>

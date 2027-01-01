@@ -22,6 +22,12 @@ public sealed class OrchardTestHostOptions
     public string Name { get; set; } = "site";
 
     /// <summary>
+    /// Gets or sets the database the host's tenants run on, or <see langword="null"/> to follow the variables of
+    /// <see cref="TestDatabase"/>, which is SQLite when none is set.
+    /// </summary>
+    public TestDatabaseKind? Database { get; set; }
+
+    /// <summary>
     /// Gets or sets the time zone tenants are set up in, an IANA id such as <c>America/Los_Angeles</c>, or
     /// <see langword="null"/> for the machine's. A browser suite sets one other than UTC, so a time shown without
     /// conversion is wrong on every machine, CI runners included, and its "UTC" label is never right.

@@ -1,0 +1,28 @@
+@model CourseListPartViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="Heading" class="ocat-label">@T["Heading over the courses"]</label>
+    <div class="ocat-end">
+        <input asp-for="Heading" class="form-control" maxlength="255" />
+    </div>
+</div>
+
+@if (Model.Categories.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="CategoryId" class="ocat-label">@T["Category"]</label>
+        <div class="ocat-end">
+            <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select"></select>
+            <span class="hint">@T["The courses of the category and of the categories under it."]</span>
+        </div>
+    </div>
+}
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Count">
+    <label asp-for="Count" class="ocat-label">@T["Courses to show"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Count" type="number" min="1" max="@CourseListPart.MaximumCount" class="form-control" />
+        <span asp-validation-for="Count"></span>
+        <span class="hint">@T["When there are more, a link opens the whole catalog."]</span>
+    </div>
+</div>

@@ -137,6 +137,9 @@ public sealed class LearnerPagesStartup : StartupBase
         services.AddScoped<CourseItemConditionText>();
         services.AddScoped<LearningTimeText>();
         services.AddScoped<CourseCatalogService>();
+        services.AddDataMigration<CourseListMigrations>();
+        services.AddContentPart<CourseListPart>()
+            .UseDisplayDriver<CourseListPartDisplayDriver>();
         services.AddContentPart<CoursePart>()
             .UseDisplayDriver<CourseLearnerDisplayDriver>();
         services.AddContentPart<VideoLessonPart>()
@@ -268,6 +271,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IContentSchemaDefinition, CourseItemPartSchemaDefinition>();
         services.AddScoped<IContentSchemaDefinition, AcknowledgementPartSchemaDefinition>();
         services.AddScoped<IContentSchemaDefinition, VideoLessonPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, CourseListPartSchemaDefinition>();
     }
 }
 
