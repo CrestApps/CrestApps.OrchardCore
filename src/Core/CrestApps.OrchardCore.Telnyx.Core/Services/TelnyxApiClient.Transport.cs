@@ -149,7 +149,7 @@ public sealed partial class TelnyxApiClient
                     _logger.LogError(ex, "The Telnyx request {Method} {Path} could not be completed.", method, path.SanitizeLogValue());
                 }
 
-                return (TelnyxApiResult.Failure(null, ex.Message), null);
+                return (TelnyxApiResult.WithoutAnswer(ex), null);
             }
         }
     }

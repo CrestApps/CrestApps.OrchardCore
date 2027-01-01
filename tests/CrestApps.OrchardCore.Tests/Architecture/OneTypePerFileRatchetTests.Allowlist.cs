@@ -450,7 +450,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Quality/AIConversationCopilotTools.cs"] = 4,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Quality/AIQualityCopilotTools.cs"] = 4,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Services/ContentMetadataService.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Startup.cs"] = 16,
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Startup.cs"] = 15,
         ["src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/Controllers/ProfileBuilderController.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/Models/ProfileBuilderFeedback.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/Models/ProfileBuilderReplay.cs"] = 3,

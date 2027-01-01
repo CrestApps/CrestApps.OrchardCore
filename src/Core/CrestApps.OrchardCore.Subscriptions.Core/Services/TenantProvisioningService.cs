@@ -155,7 +155,16 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             telemetry.Fail(exception);
             _logger.LogError(exception, "Failed to provision the tenant '{TenantName}' for job '{JobId}'.", job.TenantName, job.ItemId);
 
-            failure = exception.Message;
+            // The log has an error nobody expected. The job tells staff, the assistant and workflows where to find it.
+            failure = exception is SiteSetupException ? exception.Message : $"An unexpected error stopped the setup. The log has it, with the job's id '{jobId}'.";
+
+            if (IsWaiting(job))
+            {
+                // The rules could not be read, such as when the database didn't answer. The site was refused before, so it goes on
+                // waiting for a person, who still sees what to correct. It can be corrected by now, so they are told of the error too.
+                failure = $"This site was refused before: {job.LastRefusal} Checking it again failed. The log has that error, with the job's id '{jobId}'.";
+                next = ProvisioningNext.KeepWaiting;
+            }
         }
 
         var outcome = await _recorder.RecordAsync(new ProvisioningResult(jobId, job.AttemptCount, job.FeatureProfile, failure, next));
@@ -196,10 +205,10 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 return (null, ProvisioningNext.SiteExists);
 
             case SoldSiteState.Disabled:
-                return (UnrecordedSites.GetDisabledError(job.TenantName), ProvisioningNext.SiteExists);
+                return (UnrecordedSites.GetDisabledError(job.TenantName), IsWaiting(job) ? ProvisioningNext.WaitForPerson : ProvisioningNext.SiteExists);
 
             case SoldSiteState.Unproven:
-                return ($"The site '{job.TenantName}' is set up, but nothing shows that this job finished it. Check the site under Tenants. If it is this customer's site, use 'Mark as created' once the job is abandoned. If it isn't, remove it, then retry, or create the site by hand once the job is abandoned.", ProvisioningNext.SiteExists);
+                return SiteUnproven(job);
         }
 
         // A name taken between checkout and provisioning is the one collision that survives the pre-payment
@@ -214,10 +223,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         if (_shellHost.TryGetSettings(job.TenantName, out var existing) &&
             (!existing.IsUninitialized() || !string.Equals(existing[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal)))
         {
-            // A leftover waits for a person too, which the caller tells from the tenant itself.
-            return (existing.IsUninitialized()
-                ? $"The site name '{job.TenantName}' is already in use by a tenant this job didn't create. If it is left over from another purchase, remove it under Tenants, then retry."
-                : $"The site name '{job.TenantName}' is already in use.", ProvisioningNext.Retry);
+            return NameTaken(job, existing);
         }
 
         // A sold site without a feature profile lets its buyer enable any feature the host has, including the ones
@@ -287,6 +293,9 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             return ("The site's feature profile isn't the one its plan named, or the plan's can't be read from the checkout, so the site was not created.", ProvisioningNext.WaitForPerson);
         }
 
+        // Every rule allows the site, so whatever fails from here on isn't a refusal.
+        job.EndWait();
+
         // Recorded only now that it is known to exist: a job without one waits for a person and is never abandoned.
         job.FeatureProfile = requestedProfile;
 
@@ -336,6 +345,35 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         return (setupContext.Errors.Count == 0
             ? null
             : string.Join("; ", setupContext.Errors.Select(error => $"{error.Key}: {error.Value}")), ProvisioningNext.Retry);
+    }
+
+    // Whether the job waited for a person before this attempt. Staff can create its site by hand meanwhile, and it goes on waiting
+    // for them to close it then: retried like any other job, it couldn't be closed before its last attempt.
+    private static bool IsWaiting(TenantProvisioningJob job)
+        => job.WaitingForPersonSinceUtc is not null;
+
+    // What becomes of a job whose site was finished by somebody.
+    private static (string Error, ProvisioningNext Next) SiteUnproven(TenantProvisioningJob job)
+    {
+        var found = $"The site '{job.TenantName}' is set up, but nothing shows that this job finished it. Check the site under Tenants.";
+
+        return IsWaiting(job)
+            ? ($"{found} If it is this customer's site, use 'Mark as created'. If it isn't, remove it, then retry.", ProvisioningNext.WaitForPerson)
+            : ($"{found} If it is this customer's site, use 'Mark as created' once the job is abandoned. If it isn't, remove it, then retry, or create the site by hand once the job is abandoned.", ProvisioningNext.SiteExists);
+    }
+
+    // What becomes of a job whose site name another tenant has.
+    private static (string Error, ProvisioningNext Next) NameTaken(TenantProvisioningJob job, ShellSettings existing)
+    {
+        if (existing.IsUninitialized())
+        {
+            return ($"The site name '{job.TenantName}' is already in use by a tenant this job didn't create. If it is left over from another purchase, remove it under Tenants, then retry.", ProvisioningNext.WaitForPerson);
+        }
+
+        // One without a feature profile is never abandoned, so a person has to look at it too.
+        return IsWaiting(job) || string.IsNullOrWhiteSpace(job.FeatureProfile)
+            ? ($"The site name '{job.TenantName}' is already in use. If you created this customer's site by hand, use 'Mark as created'.", ProvisioningNext.WaitForPerson)
+            : ($"The site name '{job.TenantName}' is already in use.", ProvisioningNext.Retry);
     }
 
     // The profile the tenant gets is the plan's, read from the checkout as the recipe is, never the job's alone; and it is
@@ -420,7 +458,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     {
         if (string.IsNullOrEmpty(job.ProtectedAdminPassword))
         {
-            throw new InvalidOperationException("The provisioning job did not capture an administrator password.");
+            throw new SiteSetupException("The provisioning job did not capture an administrator password.");
         }
 
         try
@@ -429,7 +467,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
         catch (CryptographicException exception)
         {
-            throw new InvalidOperationException("The administrator password could not be unprotected. The site was not created.", exception);
+            throw new SiteSetupException("The administrator password could not be unprotected. The site was not created.", exception);
         }
     }
 
@@ -441,7 +479,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
         catch (CryptographicException exception)
         {
-            throw new InvalidOperationException("The connection string for new sites could not be read. Enter it again, or choose its secret again, under the tenant onboarding settings. The site was not created.", exception);
+            throw new SiteSetupException("The connection string for new sites could not be read. Enter it again, or choose its secret again, under the tenant onboarding settings. The site was not created.", exception);
         }
     }
 }

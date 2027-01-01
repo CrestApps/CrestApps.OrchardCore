@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Payments.Models;
 using CrestApps.OrchardCore.Tests.Checkout.Fakes;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,6 +23,8 @@ namespace CrestApps.OrchardCore.Tests.Checkout;
 public sealed class CheckoutPaymentReleaseServiceTests
 {
     private const string ProviderKey = "test-provider";
+
+    private static readonly DateTime _now = new(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public async Task ReleaseAsync_WithALivePayment_CancelsItAtTheProviderAndSetsItAside()
@@ -83,6 +86,22 @@ public sealed class CheckoutPaymentReleaseServiceTests
         Assert.Equal(PaymentAttemptState.Pending, attempt.State);
     }
 
+    /// <summary>
+    /// A provider that doesn't answer in time leaves the payment where it is, and the edit is refused like for any other
+    /// payment that can't be canceled. Its time-out looks like a request that ended, which it isn't.
+    /// </summary>
+    [Fact]
+    public async Task ReleaseAsync_WhenTheProviderTimesOut_RefusesTheEdit()
+    {
+        var (service, attempts, provider) = Create(PaymentStatus.Unknown);
+        provider.OnCancel = _ => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.");
+
+        var result = await service.ReleaseAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(CheckoutPaymentReleaseResult.PaymentInProgress, result);
+        Assert.False(Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).IsSuperseded);
+    }
+
     [Fact]
     public async Task ReleaseAsync_WithNoLivePayment_DoesNothing()
     {
@@ -113,13 +132,15 @@ public sealed class CheckoutPaymentReleaseServiceTests
     /// SEC-C1 (review): the plan's "an edit while the provider refuses to cancel answers 409", through the endpoint filter
     /// every tender and shipping route carries.
     /// </summary>
-    [Fact]
-    public async Task TheEndpointFilter_WhenThePaymentCantBeSetAside_Answers409_AndSkipsTheEdit()
+    [Theory]
+    [InlineData(CheckoutPaymentReleaseResult.PaymentInProgress, "payment-in-progress")]
+    [InlineData(CheckoutPaymentReleaseResult.ProviderUnavailable, "payment-method-unavailable")]
+    public async Task TheEndpointFilter_WhenThePaymentCantBeSetAside_Answers409_AndSkipsTheEdit(CheckoutPaymentReleaseResult release, string code)
     {
         var sessions = new InMemoryCheckoutSessionStore();
         sessions.Seed(new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending, Currency = "USD" });
 
-        var releaser = FakePaymentEdit.Releaser(new FakePaymentEdit(CheckoutPaymentReleaseResult.PaymentInProgress));
+        var releaser = FakePaymentEdit.Releaser(new FakePaymentEdit(release));
 
         var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
         {
@@ -142,7 +163,95 @@ public sealed class CheckoutPaymentReleaseServiceTests
 
         Assert.False(edited);
         Assert.Equal(409, Assert.IsAssignableFrom<Microsoft.AspNetCore.Http.IStatusCodeHttpResult>(result).StatusCode);
+        Assert.Equal(code, Assert.IsType<Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult>(result).ProblemDetails.Extensions["code"]);
     }
+
+    /// <summary>
+    /// Issue 1798, item 8: a payment whose method the store turned off since can't be checked or canceled, and answered
+    /// "a payment is in progress, wait for it to finish", though nothing was going to finish it. The edit is still refused,
+    /// because the old payment page may take the money, but it says why.
+    /// </summary>
+    [Fact]
+    public async Task ReleaseAsync_WhenThePaymentsProviderIsGone_SaysSo_AndRefusesTheEdit()
+    {
+        // Arrange
+        var (service, attempts, _) = Create();
+        var attempt = Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.ProviderKey = "turned-off";
+
+        // Act
+        var result = await service.ReleaseAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutPaymentReleaseResult.ProviderUnavailable, result);
+        Assert.Equal((PaymentAttemptState.Pending, false), (attempt.State, attempt.IsSuperseded));
+    }
+
+    /// <summary>
+    /// A payment that never reached its provider before it was turned off holds nothing there, so it is set aside.
+    /// </summary>
+    [Fact]
+    public async Task ReleaseAsync_WhenThePaymentNeverReachedItsGoneProvider_SetsItAside()
+    {
+        // Arrange
+        var (service, attempts, _) = Create(attemptState: PaymentAttemptState.Created);
+        var attempt = Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.ProviderKey = "turned-off";
+        attempt.ProviderReference = null;
+
+        // Act
+        var result = await service.ReleaseAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutPaymentReleaseResult.Released, result);
+        Assert.Equal((PaymentAttemptState.Canceled, true), (attempt.State, attempt.IsSuperseded));
+    }
+
+    /// <summary>
+    /// A payment just begun, with no answer from its provider, may have reached it all the same: a time-out says nothing. For
+    /// two minutes it is left alone, as when the buyer pays another way, so they aren't charged for it and the new total.
+    /// </summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public async Task ReleaseAsync_WhenAPaymentGotNoAnswerFromItsGoneProvider_WaitsTwoMinutes(int minutesAgo, bool setAside)
+    {
+        // Arrange
+        var (service, attempts, _) = Create(attemptState: PaymentAttemptState.Created);
+        var attempt = Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.ProviderKey = "turned-off";
+        attempt.ProviderReference = null;
+        attempt.CreatedUtc = _now.AddMinutes(-minutesAgo);
+
+        // Act
+        var result = await service.ReleaseAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(setAside ? CheckoutPaymentReleaseResult.Released : CheckoutPaymentReleaseResult.PaymentInProgress, result);
+        Assert.Equal(setAside, attempt.IsSuperseded);
+    }
+
+    /// <summary>
+    /// A charge that was sent and never answered may have been taken, whatever became of its provider since.
+    /// </summary>
+    [Fact]
+    public async Task ReleaseAsync_WhenAnUnansweredChargesProviderIsGone_LeavesItAlone()
+    {
+        // Arrange
+        var (service, attempts, _) = Create(attemptState: PaymentAttemptState.Created);
+        var attempt = Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.ProviderKey = "turned-off";
+        attempt.ProviderReference = null;
+        attempt.IsUnanswered = true;
+
+        // Act
+        var result = await service.ReleaseAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutPaymentReleaseResult.PaymentInProgress, result);
+        Assert.False(attempt.IsSuperseded);
+    }
+
     private static (CheckoutPaymentReleaseService Service, InMemoryPaymentAttemptStore Attempts, CancelRecordingProvider Provider) Create(
         PaymentStatus verification = PaymentStatus.Unknown,
         bool cancelSucceeds = true,
@@ -184,6 +293,7 @@ public sealed class CheckoutPaymentReleaseServiceTests
             resolver.Object,
             distributedLock.Object,
             new Mock<ISession>().Object,
+            new TestClock(_now),
             NullLogger<CheckoutPaymentReleaseService>.Instance);
 
         return (service, attempts, provider);

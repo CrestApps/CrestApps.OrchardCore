@@ -2,12 +2,18 @@
 
 @model ShapeViewModel<TenantProvisioningJob>
 
+@{
+    var confirm = Model.Value.IsWaitingForPerson
+        ? T["Give up the site {0}? It is not created. Nothing is refunded by itself: refund its customer if they paid anything, and cancel the subscription it was sold with, if any.", Model.Value.TenantName]
+        : T["Give up the site {0}? It is not created even if its payment arrives later, and its name is free for another purchase. A site that is already paid for is created instead.", Model.Value.TenantName];
+}
+
 @* The list is rendered outside the page's filter form, so this form is not nested in another. *@
 <form asp-action="Abandon" asp-route-itemId="@Model.Value.ItemId" method="post" class="d-inline">
     <button type="submit" class="btn btn-danger btn-sm"
             data-url-af="RemoveUrl"
             data-title="@T["Abandon site"]"
-            data-confirm="@T["Give up the site {0}? It is not created even if its payment arrives later, and its name is free for another purchase.", Model.Value.TenantName]"
+            data-confirm="@confirm"
             data-ok-text="@T["Abandon site"]"
             data-cancel-text="@T["Cancel"]">
         @T["Abandon site"]

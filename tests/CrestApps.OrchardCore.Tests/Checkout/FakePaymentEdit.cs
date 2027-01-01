@@ -35,6 +35,19 @@ internal sealed class FakePaymentEdit : ICheckoutPaymentEdit
         return Task.FromResult(Result);
     }
 
+    /// <summary>
+    /// Gets a value indicating whether a payment was set aside and that was saved on its own, before the edit.
+    /// </summary>
+    public bool ReleaseSaved { get; private set; }
+
+    public Task<bool> SaveReleaseAsync(CancellationToken cancellationToken = default)
+    {
+        var saved = ReleaseCalls > 0 && Result == CheckoutPaymentReleaseResult.Released && !ReleaseSaved;
+        ReleaseSaved |= saved;
+
+        return Task.FromResult(saved);
+    }
+
     public Task CommitAsync(CancellationToken cancellationToken = default)
     {
         CommitCalls++;

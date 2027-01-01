@@ -97,6 +97,12 @@
 				payload
 			};
 		}
+		function showPageAgain(message) {
+			try {
+				window.sessionStorage.setItem(noticeKey, message || "");
+			} catch (e) {}
+			window.location.assign(window.location.pathname + window.location.search);
+		}
 		async function pollUntilSettled() {
 			for (var attempt = 0; attempt < config.maxStatusAttempts; attempt++) {
 				var result = await postJson(config.statusEndpoint, {});
@@ -120,7 +126,7 @@
 					return false;
 				}
 				if (payload.status === "Blocked") {
-					window.location.reload();
+					showPageAgain(payload.errorMessage);
 					return true;
 				}
 				await new Promise(function(resolve) {
@@ -161,10 +167,7 @@
 				});
 				if (!begun.ok) {
 					if (begun.payload && begun.payload.invoiceChanged) {
-						try {
-							window.sessionStorage.setItem(noticeKey, begun.payload.errorMessage || "");
-						} catch (e) {}
-						window.location.assign(window.location.href);
+						showPageAgain(begun.payload.errorMessage);
 						return false;
 					}
 					showError(begun.payload && begun.payload.errorMessage);

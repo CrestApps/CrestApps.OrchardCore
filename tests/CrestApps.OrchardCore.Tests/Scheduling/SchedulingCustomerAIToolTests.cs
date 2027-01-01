@@ -296,6 +296,70 @@ public sealed class SchedulingCustomerAIToolTests
         Assert.Equal(120, await RemainingAsync(harness, SchedulingConstants.AttemptPolicies.BookingProxy, ClientNetworkKey.Unknown));
     }
 
+    /// <summary>
+    /// A site that stores the address as plain text keeps no hash of it. The chats whose page went away count by the network
+    /// of that address then, as with a hash, and not together.
+    /// </summary>
+    [Fact]
+    public async Task BookAppointment_InAChatThatKeepsThePlainAddress_WhoseRequestEnded_CountsByItsNetwork()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var type = await AddOnlineTypeAsync(harness);
+
+        // Act
+        foreach (var address in new[] { "203.0.113.7", "203.0.113.7", "203.0.113.8", "2001:db8:1:2::3", "2001:db8:1:2::4" })
+        {
+            using var invocation = AIInvocationScope.Begin();
+            invocation.Context.ChatSession = new AIChatSession { SessionId = "session-" + address, RemoteAddress = address };
+
+            await harness.RunAsync(async services =>
+            {
+                services.GetRequiredService<TestHttpContextAccessor>().HttpContext = null;
+                services.GetRequiredService<TestUserAccessor>().User = _visitor;
+
+                return await new BookAppointmentTool().InvokeAsync(new AIFunctionArguments(Booking(type, Day.AddYears(-1))) { Services = services }, TestContext.Current.CancellationToken);
+            });
+        }
+
+        // Assert
+        Assert.Equal(8, await RemainingAsync(harness, SchedulingConstants.AttemptPolicies.BookingNetwork, "chat:203.0.113.7"));
+        Assert.Equal(9, await RemainingAsync(harness, SchedulingConstants.AttemptPolicies.BookingNetwork, "chat:203.0.113.8"));
+        Assert.Equal(8, await RemainingAsync(harness, SchedulingConstants.AttemptPolicies.BookingNetwork, "chat:" + ClientNetworkKey.FromAddress("2001:db8:1:2::3")));
+        Assert.Equal(10, await RemainingAsync(harness, SchedulingConstants.AttemptPolicies.BookingNetwork, "chat:" + ClientNetworkKey.Unknown));
+    }
+
+    /// <summary>
+    /// A site can store neither the address nor a hash of it. The chats whose page went away have one number together then,
+    /// that of a network, and take nothing from the number of the requests without an address.
+    /// </summary>
+    [Fact]
+    public async Task BookAppointment_InAChatWithoutANetwork_WhoseRequestEnded_CountsWithTheOthers()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var type = await AddOnlineTypeAsync(harness);
+
+        // Act
+        foreach (var session in new[] { "session-1", "session-2" })
+        {
+            using var invocation = AIInvocationScope.Begin();
+            invocation.Context.ChatSession = new AIChatSession { SessionId = session };
+
+            await harness.RunAsync(async services =>
+            {
+                services.GetRequiredService<TestHttpContextAccessor>().HttpContext = null;
+                services.GetRequiredService<TestUserAccessor>().User = _visitor;
+
+                return await new BookAppointmentTool().InvokeAsync(new AIFunctionArguments(Booking(type, Day.AddYears(-1))) { Services = services }, TestContext.Current.CancellationToken);
+            });
+        }
+
+        // Assert
+        Assert.Equal(8, await RemainingAsync(harness, SchedulingConstants.AttemptPolicies.BookingNetwork, "chat:" + ClientNetworkKey.Unknown));
+        Assert.Equal(120, await RemainingAsync(harness, SchedulingConstants.AttemptPolicies.BookingProxy, ClientNetworkKey.Unknown));
+    }
+
     [Fact]
     public async Task BookAppointment_InAServersChatWhoseRequestEnded_CountsAsAClient()
     {

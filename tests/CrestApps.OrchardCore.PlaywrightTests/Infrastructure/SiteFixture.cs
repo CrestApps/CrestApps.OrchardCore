@@ -4,7 +4,9 @@ using CrestApps.OrchardCore.Geo.Services;
 using CrestApps.OrchardCore.PlaywrightTests.Banking;
 using CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.PlaywrightTests.Marketplace;
 using CrestApps.OrchardCore.PlaywrightTests.Orders;
+using CrestApps.OrchardCore.PlaywrightTests.Shipping;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,6 +76,8 @@ public sealed class SiteFixture : IAsyncLifetime
     [
         services => services.AddJourneyFollowUps(),
         services => services.AddAchFileTransport<JourneyBankConnection>(),
+        services => services.AddJourneyShipping(),
+        services => services.AddJourneyVendorPayouts(),
         services => services.AddInterruptedCheckouts(),
         services => services.AddJourneyProviders(),
     ];

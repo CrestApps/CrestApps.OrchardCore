@@ -60,6 +60,16 @@ public sealed class TransactionQuery
     public string CheckoutSessionId { get; set; }
 
     /// <summary>
+    /// Gets or sets the UTC time from which a transaction must have last been updated.
+    /// </summary>
+    public DateTime? UpdatedFromUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the UTC time before which a transaction must have last been updated.
+    /// </summary>
+    public DateTime? UpdatedBeforeUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets a case-insensitive title search term.
     /// </summary>
     public string Search { get; set; }

@@ -13,6 +13,7 @@ using OrchardCore.Users;
 using OrchardCore.Users.Controllers;
 using OrchardCore.Users.Events;
 using OrchardCore.Users.Models;
+using OrchardCore.Users.ViewModels;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Users;
 
@@ -24,6 +25,10 @@ namespace CrestApps.OrchardCore.Tests.Modules.Users;
 public sealed class LinkExternalLoginPolicyFilterTests
 {
     private const string Email = "victim@example.test";
+
+    private const string Password = "the-password";
+
+    private LinkExternalLoginViewModel _form;
 
     private readonly User _account = new() { UserId = "user-1", UserName = "victim", Email = Email };
 
@@ -46,6 +51,42 @@ public sealed class LinkExternalLoginPolicyFilterTests
     {
         // Act: some providers name the claim "email", which Orchard Core reads too.
         var (result, ran) = await PostAsync(ProviderLogin("email", Email), new ForbidResult());
+
+        // Assert
+        Assert.IsType<ForbidResult>(result);
+        Assert.False(ran);
+    }
+
+    [Fact]
+    public async Task TheLoginPolicies_AreAskedOnceThePasswordIsRight()
+    {
+        // Act: the action itself refuses a wrong password, and counts it toward the lockout.
+        var (result, ran) = await PostAsync(ProviderLogin(ClaimTypes.Email, Email), new ForbidResult(), "not-the-password");
+
+        // Assert
+        Assert.Null(result);
+        Assert.True(ran);
+    }
+
+    // The action checks the password it is given once more, so the first answer decides.
+    [Theory]
+    [InlineData("not-the-password", "")]
+    [InlineData(Password, Password)]
+    public async Task TheAction_IsGivenThePassword_OnlyWhenItIsRight(string typed, string given)
+    {
+        // Act
+        var (_, ran) = await PostAsync(ProviderLogin(ClaimTypes.Email, Email), refusal: null, typed);
+
+        // Assert
+        Assert.True(ran);
+        Assert.Equal(given, _form.Password);
+    }
+
+    [Fact]
+    public async Task AFormTheFilterCannotRead_IsRefusedAsBefore()
+    {
+        // Act
+        var (result, ran) = await PostAsync(ProviderLogin(ClaimTypes.Email, Email), new ForbidResult(), password: null, bindForm: false);
 
         // Assert
         Assert.IsType<ForbidResult>(result);
@@ -104,13 +145,15 @@ public sealed class LinkExternalLoginPolicyFilterTests
     private static ExternalLoginInfo ProviderLogin(string claimType, string email)
         => new(new ClaimsPrincipal(new ClaimsIdentity([new Claim(claimType, email)], "Provider")), "Provider", "provider-key", "Provider");
 
-    private async Task<(IActionResult Result, bool Ran)> PostAsync(ExternalLoginInfo login, IActionResult refusal)
+    private async Task<(IActionResult Result, bool Ran)> PostAsync(ExternalLoginInfo login, IActionResult refusal, string password = Password, bool bindForm = true)
     {
         var userManager = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
         userManager.Setup(manager => manager.FindByEmailAsync(Email)).ReturnsAsync(_account);
 
         var signInManager = new Mock<SignInManager<IUser>>(userManager.Object, Mock.Of<IHttpContextAccessor>(), Mock.Of<IUserClaimsPrincipalFactory<IUser>>(), null, null, null, null);
         signInManager.Setup(manager => manager.GetExternalLoginInfoAsync(null)).ReturnsAsync(login);
+        signInManager.Setup(manager => manager.CheckPasswordSignInAsync(_account, It.IsAny<string>(), false))
+            .ReturnsAsync((IUser _, string typed, bool _) => typed == Password ? Microsoft.AspNetCore.Identity.SignInResult.Success : Microsoft.AspNetCore.Identity.SignInResult.Failed);
 
         var allows = new Mock<ILoginFormEvent>();
         var decides = new Mock<ILoginFormEvent>();
@@ -118,6 +161,12 @@ public sealed class LinkExternalLoginPolicyFilterTests
 
         var actionContext = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor());
         var context = new ActionExecutingContext(actionContext, [], new Dictionary<string, object>(StringComparer.Ordinal), controller: null);
+
+        if (bindForm)
+        {
+            context.ActionArguments["model"] = _form = new LinkExternalLoginViewModel { Password = password };
+        }
+
         var ran = false;
 
         await new LinkExternalLoginPolicyFilter(signInManager.Object, userManager.Object, [allows.Object, decides.Object]).OnActionExecutionAsync(context, () =>

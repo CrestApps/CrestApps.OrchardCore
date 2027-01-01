@@ -150,7 +150,8 @@ public sealed partial class DefaultCheckoutEngine
         return current;
     }
 
-    private static bool ReachedProvider(PaymentAttempt attempt)
+    // Whether the provider was asked for the payment and named it, so it may hold something there.
+    internal static bool ReachedProvider(PaymentAttempt attempt)
         => !string.IsNullOrEmpty(attempt.ProviderReference) || !string.IsNullOrEmpty(attempt.TransactionId);
 
     private bool HasWaitedTooLong(CheckoutSession session, PaymentAttempt attempt, TimeSpan limit)

@@ -14,7 +14,8 @@ namespace CrestApps.OrchardCore.Orders.Core.Services;
 /// <remarks>
 /// An order can owe more than one balance. Two paid at the same moment are recorded in two units of work, neither of
 /// which sees the other's payment, so each leaves the order to the other. Each looks again after its own commit, and
-/// the later of the two sees both. The order's lock and the settled time saved on it keep the release to one.
+/// the later of the two sees both. The order's lock and the settled time saved on it keep the release to one. The look is
+/// kept in memory until then, so one lost with the process is made up for by <see cref="OrderSettlementSweeper"/>.
 /// </remarks>
 public sealed class OrderSettlementRecheck
 {
@@ -66,17 +67,20 @@ public sealed class OrderSettlementRecheck
         ShellScope.AddDeferredTask(_ => RunAsync(orderId, checkoutSessionId));
     }
 
-    // Each try has a scope of its own: a unit of work that failed on an order somebody saved meanwhile can't be used again.
-    private static async Task RunAsync(string orderId, string checkoutSessionId)
+    // Each try has a scope of its own: a unit of work that failed on an order somebody saved meanwhile can't be used again. It
+    // takes no cancellation token: what a delivery told the buyer, such as a gift card's code, is only true once it is saved.
+    internal static async Task<bool> RunAsync(string orderId, string checkoutSessionId)
     {
         for (var tries = 1; ; tries++)
         {
             try
             {
-                await ShellScope.UsingChildScopeAsync(scope =>
-                    scope.ServiceProvider.GetRequiredService<OrderSettlementRecheck>().CheckAsync(orderId, checkoutSessionId));
+                var released = false;
 
-                return;
+                await ShellScope.UsingChildScopeAsync(async scope =>
+                    released = await scope.ServiceProvider.GetRequiredService<OrderSettlementRecheck>().CheckAsync(orderId, checkoutSessionId));
+
+                return released;
             }
             catch (ConcurrencyException) when (tries < MaxTries)
             {
@@ -100,7 +104,8 @@ public sealed class OrderSettlementRecheck
 
         if (!locked)
         {
-            _logger.LogError("Order '{OrderId}' could not be looked at again after a payment, because its lock was busy. If all its balances are paid, deliver what it held back by hand.", orderId);
+            // Often the request that holds it is delivering this very order, so there is nothing to tell staff.
+            _logger.LogWarning("Order '{OrderId}' could not be looked at again after a payment, because its lock was busy. The sweep looks at it again.", orderId);
 
             return false;
         }

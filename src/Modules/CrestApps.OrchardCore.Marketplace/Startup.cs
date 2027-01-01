@@ -58,6 +58,7 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<VendorPartDisplayDriver>();
         services.AddProtectedPartHandler<Handlers.VendorPartHandler>();
         services.AddDisplayDriver<Vendor, VendorDisplayDriver>();
+        services.AddDisplayDriver<VendorPayout, VendorPayoutDisplayDriver>();
         services.AddDisplayDriver<VendorEditViewModel, VendorEditDisplayDriver>();
         services.AddSiteDisplayDriver<MarketplaceSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(MarketplaceConstants.SettingsGroupId, MarketplacePermissions.ManageMarketplace);

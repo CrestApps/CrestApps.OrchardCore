@@ -542,6 +542,7 @@ namespace CrestApps.OrchardCore.Orders.Core
         public const string ReturnsSettingsGroupId = "returns";
         public const string SettingsGroupId = "orders";
         public const string StoreCreditRefundPrefix = "store-credit:";
+        public const string UnpaidOrderBudgetsStepName = "Orders.UnpaidOrderBudgets";
         public static class AttemptPolicies
         {
             public const string GiftCardCode = "gift-card-code";
@@ -1004,9 +1005,14 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public System.Threading.Tasks.Task<bool> CheckAsync(string orderId, string checkoutSessionId, System.Threading.CancellationToken cancellationToken = default) { }
         public static void Schedule(string orderId, string checkoutSessionId) { }
     }
+    public sealed class OrderSettlementSweeper
+    {
+        public OrderSettlementSweeper(CrestApps.OrchardCore.Transactions.Services.ITransactionStore transactionStore, CrestApps.OrchardCore.Orders.Core.Services.IOrderStore orderStore, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Orders.Core.Services.OrderSettlementSweeper> logger) { }
+        public System.Threading.Tasks.Task<int> SweepAsync(System.Threading.CancellationToken cancellationToken = default) { }
+    }
     public sealed class OrderStore : CrestApps.OrchardCore.YesSql.Core.Services.DocumentCatalog<CrestApps.OrchardCore.Orders.Core.Models.Order, CrestApps.OrchardCore.Orders.Core.Indexes.OrderIndex>, CrestApps.OrchardCore.Orders.Core.Services.IOrderStore
     {
-        public OrderStore(YesSql.ISession session, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.PhoneNumbers.IPhoneNumberService> phoneNumberServices = null) { }
+        public OrderStore(YesSql.ISession session, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.PhoneNumbers.IPhoneNumberService> phoneNumberServices = null, CrestApps.OrchardCore.YesSql.Core.Upgrades.ResumableSteps steps = null) { }
         protected override bool CheckConcurrency { get; }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Orders.Core.Models.Order> FindByNumberAsync(string orderNumber, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Orders.Core.Models.Order>> ListUnpaidByCartAsync(string cartId, System.Threading.CancellationToken cancellationToken = default) { }

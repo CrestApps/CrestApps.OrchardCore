@@ -131,6 +131,17 @@
 	function escapeHtml(value) {
 		return String(value === void 0 || value === null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 	}
+	function groupedOptions(items, groupOf) {
+		const groups = /* @__PURE__ */ new Map();
+		items.forEach((item) => {
+			const group = groupOf(item);
+			groups.set(group, [...groups.get(group) || [], item]);
+		});
+		return [...groups.keys()].sort().map((group) => {
+			const options = groups.get(group).map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name || item.id)}</option>`);
+			return `<optgroup label="${escapeHtml(group)}">${options.join("")}</optgroup>`;
+		}).join("");
+	}
 	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/http.js
 	var safeMethods = [
 		"GET",
@@ -214,7 +225,10 @@
 		"use strict";
 		if (window.crestapps && window.crestapps.http) return;
 		window.crestapps = Object.assign(window.crestapps || {}, {
-			html: { escape: escapeHtml },
+			html: {
+				escape: escapeHtml,
+				groupedOptions
+			},
 			text: {
 				format,
 				slug

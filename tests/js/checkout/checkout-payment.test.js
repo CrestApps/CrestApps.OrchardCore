@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Just enough of the DOM for the payment step's method switch: elements with attributes, text, a class list and change
 // listeners, found by the selectors the script uses.
@@ -84,5 +84,65 @@ describe('checkout payment method switch', () => {
 
         expect(page.submitLabel.textContent).toBe('Pay now');
         expect(page.dueLabel.textContent).toBe('Due now');
+    });
+});
+
+// Issue 1798, item 1: a payment can be declined after it was begun, and the checkout then stays open. The status poll says so,
+// and the page is shown again to pay another way; it used to come back without a word about the decline.
+describe('checkout payment poll of a checkout that stays open', () => {
+    let page;
+    let storage;
+    let loaded;
+
+    beforeEach(async () => {
+        page = createPage();
+        storage = new Map();
+        loaded = [];
+        vi.stubGlobal('sessionStorage', {
+            getItem: key => storage.get(key) ?? null,
+            setItem: (key, value) => storage.set(key, value),
+            removeItem: key => storage.delete(key),
+        });
+        // The buyer used the theme's skip link. Loading this address as it is would only scroll to the fragment.
+        vi.stubGlobal('location', {
+            href: 'https://shop.test/Checkout/1/Payment?from=link#main-content',
+            pathname: '/Checkout/1/Payment',
+            search: '?from=link',
+            hash: '#main-content',
+            assign: url => loaded.push(url),
+        });
+
+        await import('../../../src/Modules/CrestApps.OrchardCore.Checkout/Assets/js/checkout-payment.js');
+        page.card.checked = true;
+        globalThis.checkoutPayment.initialize({ beginEndpoint: '/begin', statusEndpoint: '/status' });
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    function answerStatusWith(payload) {
+        vi.stubGlobal('fetch', async url => ({
+            ok: true,
+            status: 200,
+            headers: { get: () => null },
+            json: async () => (url === '/begin' ? { steps: [] } : payload),
+        }));
+    }
+
+    it('shows the page again with why the payment did not go through', async () => {
+        answerStatusWith({ status: 'Blocked', completed: false, blockingStepKey: 'Payment', errorMessage: 'The payment was declined.' });
+
+        await globalThis.checkoutPayment.submit('stripe');
+
+        expect(loaded).toEqual(['/Checkout/1/Payment?from=link']);
+        expect([...storage.values()]).toEqual(['The payment was declined.']);
+    });
+
+    it('shows the page again without a message when a step was missed', async () => {
+        answerStatusWith({ status: 'Blocked', completed: false, blockingStepKey: 'Contact', errorMessage: null });
+
+        await globalThis.checkoutPayment.submit('stripe');
+
+        expect(loaded).toHaveLength(1);
+        expect([...storage.values()]).toEqual(['']);
     });
 });
