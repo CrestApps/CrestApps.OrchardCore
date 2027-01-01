@@ -99,8 +99,11 @@ public static class UnitedStatesEfw2
         ("12H", 331, 205),
     ];
 
-    /// <summary>The box 12 codes of retirement plan contributions, any of which sets the retirement plan indicator.</summary>
-    public static readonly IReadOnlyList<string> RetirementPlanCodes = ["12D", "12E", "12F", "12G", "12H", "12S"];
+    /// <summary>
+    /// The box 12 codes of retirement plan contributions, any of which sets the retirement plan indicator (box 13). Those of a
+    /// section 457(b) plan, G and EE, don't: the instructions of Form W-2 say not to check the box for one.
+    /// </summary>
+    public static readonly IReadOnlyList<string> RetirementPlanCodes = ["12D", "12E", "12F", "12H", "12S", "12AA", "12BB"];
 
     /// <summary>
     /// Gets the boxes of a person with an amount the file doesn't write: box 12 codes other than D to H, such as TA, TP

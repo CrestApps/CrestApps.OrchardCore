@@ -59,7 +59,7 @@ Of Forms W-2:
 
 - TaxBandits makes Form W-3, the totals, from the forms.
 - Each state's wages and tax are on the form, with the account ID of the employer's registration with the state. TaxBandits refuses a form that lacks it or has it in another format than the state's.
-- The retirement plan box is checked when box 12 has an amount of such a plan. The boxes for statutory employees and third-party sick pay are never checked.
+- The retirement plan box is checked when box 12 has an amount of such a plan: code D, E, F, H, S, AA or BB. A section 457(b) plan (G or EE) doesn't count. The boxes for statutory employees and third-party sick pay are never checked.
 - A filing with an amount in box 11 isn't sent, because TaxBandits asks which kind of plan it is from and Payroll doesn't know.
 
 When sending gets no clear answer, the submission counts as sent and is asked about later, so a return is never sent twice. If TaxBandits says an hour or more later that it never sent it, the submission fails and can be filed again.
