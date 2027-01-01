@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using CrestApps.OrchardCore.Products.Core.Listing;
 using CrestApps.OrchardCore.Products.Indexes;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Dapper;
 using YesSql;
 
@@ -166,7 +167,7 @@ public sealed class SqlProductSearchService : IProductSearchService
         if (types.Length > 0)
         {
             parameters.Add("contentTypes", types);
-            conditions.Add($"p.{sql.Column(nameof(ProductSearchIndex.ContentType))} IN @contentTypes");
+            conditions.Add(sql.InList($"p.{sql.Column(nameof(ProductSearchIndex.ContentType))}", "@contentTypes"));
         }
 
         // A localized product shows in its own culture; a product that is not localized shows in every culture.
@@ -238,7 +239,7 @@ public sealed class SqlProductSearchService : IProductSearchService
                 }
 
                 parameters.Add($"{name}values", values);
-                match.Add($"a.{sql.Column(nameof(ProductAttributeIndex.TextValue))} IN @{name}values");
+                match.Add(sql.InList($"a.{sql.Column(nameof(ProductAttributeIndex.TextValue))}", $"@{name}values"));
             }
 
             parameters.Add($"{name}key", filter.AttributeKey);
@@ -383,6 +384,9 @@ public sealed class SqlProductSearchService : IProductSearchService
 
         public string Column(string name)
             => _dialect.QuoteForColumnName(name);
+
+        public string InList(string column, string parameter)
+            => _dialect.InList(column, parameter);
 
         /// <summary>
         /// The condition that a column of content item ids holds none of those in a parameter, a JSON array. Each database

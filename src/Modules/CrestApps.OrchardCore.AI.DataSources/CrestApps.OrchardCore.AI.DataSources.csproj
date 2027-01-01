@@ -38,6 +38,7 @@
     <ProjectReference Include="../../Abstractions/CrestApps.OrchardCore.Abstractions/CrestApps.OrchardCore.Abstractions.csproj" />
     <PackageReference Include="CrestApps.Core.Support" />
     <ProjectReference Include="../../Core/CrestApps.OrchardCore.AI.Core/CrestApps.OrchardCore.AI.Core.csproj" />
+    <ProjectReference Include="../../Core/CrestApps.OrchardCore.YesSql.Core/CrestApps.OrchardCore.YesSql.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(LocalOrchardCoreRepo)' != '' and Exists('$(LocalOrchardCoreRepo)\\src\\OrchardCore\\OrchardCore.Indexing.Abstractions\\OrchardCore.Indexing.Abstractions.csproj')">

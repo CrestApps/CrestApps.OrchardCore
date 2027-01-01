@@ -273,7 +273,7 @@ public sealed class SurveyAnswerAggregates : ISurveyAnswerAggregates
 
         if (filter.VersionNumbers is { Count: > 0 })
         {
-            builder.WhereAnd($"{_sql.Column(nameof(SurveyResponseIndex.VersionNumber))} IN @VersionNumbers");
+            builder.WhereAnd(_sql.InList(_sql.Column(nameof(SurveyResponseIndex.VersionNumber)), "@VersionNumbers"));
             parameters.Add("VersionNumbers", filter.VersionNumbers.ToArray());
         }
 
@@ -309,7 +309,7 @@ public sealed class SurveyAnswerAggregates : ISurveyAnswerAggregates
 
         if (chunk is not null)
         {
-            builder.WhereAnd($"{_sql.Column(nameof(SurveyResponseIndex.ItemId))} IN @ResponseIds");
+            builder.WhereAnd(_sql.InList(_sql.Column(nameof(SurveyResponseIndex.ItemId)), "@ResponseIds"));
             parameters.Add("ResponseIds", chunk.ToArray());
         }
     }

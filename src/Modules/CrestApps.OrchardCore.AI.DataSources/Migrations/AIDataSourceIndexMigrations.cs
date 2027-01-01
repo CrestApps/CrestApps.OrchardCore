@@ -5,6 +5,7 @@ using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes.DataSources;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Migrations;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -80,7 +81,7 @@ internal sealed class AIDataSourceIndexMigrations : DataMigration
         var command = $"""
             SELECT {quotedIdColumnName}, {quotedContentColumnName}
             FROM {quotedTableName}
-            WHERE {quotedTypeColumnName} IN @LegacyDocumentTypes
+            WHERE {dialect.InList(quotedTypeColumnName, "@LegacyDocumentTypes")}
             """;
 
         var documents = await connection.QueryAsync<Document>(command, new
