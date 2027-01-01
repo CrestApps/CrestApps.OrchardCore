@@ -23,6 +23,7 @@ internal static class TaxBanditsForms
             UnitedStatesTaxForms.Form941 => "Form941",
             UnitedStatesTaxForms.Form943 => "Form943",
             UnitedStatesTaxForms.Form944 => "Form944",
+            UnitedStatesTaxForms.Form945 => "Form945",
             _ => null,
         };
 
@@ -46,6 +47,7 @@ internal static class TaxBanditsForms
         {
             "Form943" => ("15", "16a"),
             "Form944" => ("11", "12a"),
+            "Form945" => ("5", "6"),
             _ => ("14", "15"),
         };
 

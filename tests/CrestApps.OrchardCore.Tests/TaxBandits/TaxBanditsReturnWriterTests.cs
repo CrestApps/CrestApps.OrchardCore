@@ -11,7 +11,7 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Tests.TaxBandits;
 
 /// <summary>
-/// The four federal payroll returns as the TaxBandits API 1.7.3 documents them: the lines, who signs, and when the taxes
+/// The five federal payroll returns as the TaxBandits API 1.7.3 documents them: the lines, who signs, and when the taxes
 /// were owed.
 /// </summary>
 public sealed class TaxBanditsReturnWriterTests
@@ -97,6 +97,30 @@ public sealed class TaxBanditsReturnWriterTests
     }
 
     [Fact]
+    public void Form945_HasTheBackupWithholding_ItsBalanceAndEachDay()
+    {
+        var monthly = Write(Filing(UnitedStatesTaxForms.Form945, 0, new() { ["2"] = 4800, ["3"] = 4800, ["4"] = 4000, ["5"] = 800 }, "Monthly", ("3", "2400.00"), ("9", "2400.00")));
+        var daily = Write(Filing(UnitedStatesTaxForms.Form945, 0, new() { ["2"] = 4800, ["3"] = 4800, ["4"] = 5000, ["6"] = 200 }, "945-A", ("2026-03-06", "2400.00"), ("2026-09-18", "2400.00")));
+        var small = Write(Filing(UnitedStatesTaxForms.Form945, 0, new() { ["2"] = 240, ["3"] = 240, ["5"] = 240 }));
+
+        Assert.Empty(monthly.Problems);
+        Assert.Empty(daily.Problems);
+        Assert.Empty(small.Problems);
+
+        var form = monthly.Record["ReturnData"]["Form945"];
+        var days = daily.Record["ReturnData"]["DepositScheduleType"];
+
+        Assert.Equal("FORM945", (string)monthly.Record["ReturnHeader"]["ReturnType"]);
+        Assert.Equal((0m, 4800m, 4800m, 4000m, 800m), ((decimal)form["FedIncomeTaxWHAmt"], (decimal)form["BackUpWHAmt"], (decimal)form["TotTax"], (decimal)form["TotTaxDepositAmt"], (decimal)form["BalanceDueAmt"]));
+        Assert.Equal(("EFTPS", 2400m), ((string)monthly.Record["ReturnData"]["IRSPaymentType"], (decimal)monthly.Record["ReturnData"]["DepositScheduleType"]["MonthlyDepositor"]["SepTaxLiability"]));
+        Assert.Equal((200m, "APPLYTORETURN"), ((decimal)daily.Record["ReturnData"]["Form945"]["OverpaidAmt"], (string)daily.Record["ReturnData"]["Form945"]["OverPaymentRecoveryType"]));
+        Assert.Equal(("6", 2400m, 4800m), ((string)days["SemiWeeklyDepositor"]["Form945AMarMonthAmt"][0]["Day"], (decimal)days["SemiWeeklyDepositor"]["Form945AMarMonthTotAmt"], (decimal)days["TotalTaxLiabilityWholeYearAmt"]));
+
+        // TaxBandits refuses a deposit schedule on a Form 945 below the limit.
+        Assert.Null(small.Record["ReturnData"]["DepositScheduleType"]);
+    }
+
+    [Fact]
     public void Form940_ListsTheStatesOfScheduleA_WithTheirReductions()
     {
         var filing = Filing(UnitedStatesTaxForms.Form940, 0, new() { ["3"] = 21000, ["7"] = 21000, ["8"] = 126, ["11"] = 105, ["12"] = 231, ["13"] = 231 });
@@ -159,11 +183,11 @@ public sealed class TaxBanditsReturnWriterTests
     [Theory]
     [InlineData("US-941", null, 2026, true)]
     [InlineData("us-944", null, 2026, true)]
-    [InlineData("US-945", null, 2026, false)]
+    [InlineData("US-945", null, 2026, true)]
     [InlineData("US-W2", null, 2026, false)]
     [InlineData("US-941", "original", 2026, false)]
     [InlineData("US-941", null, 2023, false)]
-    public void OnlyOriginalReturnsOfTheFourForms_GoThroughTaxBandits(string form, string amends, int year, bool expected)
+    public void OnlyOriginalReturnsOfItsForms_GoThroughTaxBandits(string form, string amends, int year, bool expected)
         => Assert.Equal(expected, TaxBanditsForms.CanFile(new PayrollFiling { Form = form, AmendsId = amends, Year = year }));
 
     internal static Employer Employer()

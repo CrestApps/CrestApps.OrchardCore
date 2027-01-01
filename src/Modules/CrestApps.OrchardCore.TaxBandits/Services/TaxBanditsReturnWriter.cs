@@ -84,7 +84,8 @@ internal sealed class TaxBanditsReturnWriter
                     "Form940" => Form940(),
                     "Form941" => Form941(),
                     "Form943" => Form943(),
-                    _ => Form944(),
+                    "Form944" => Form944(),
+                    _ => Form945(),
                 },
             }),
         };
@@ -215,6 +216,23 @@ internal sealed class TaxBanditsReturnWriter
         return WithDeposits("Form943", form, "13", () => YearlyDeposits("Form943A", day => day.ToString(CultureInfo.InvariantCulture), "TotalTaxLiabilityWholeYearAmt"));
     }
 
+    private JsonObject Form945()
+    {
+        var (due, overpaid) = TaxBanditsForms.BalanceOf(_filing);
+
+        return WithDeposits("Form945", new JsonObject
+        {
+            ["IsAddDiffFromPriorYear"] = false,
+            ["FedIncomeTaxWHAmt"] = Box("1"),
+            ["BackUpWHAmt"] = Box("2"),
+            ["TotTax"] = Box("3"),
+            ["TotTaxDepositAmt"] = Box("4"),
+            ["BalanceDueAmt"] = due,
+            ["OverpaidAmt"] = overpaid,
+            ["OverPaymentRecoveryType"] = Overpayment(),
+        }, "3", () => YearlyDeposits("Form945A", day => day.ToString(CultureInfo.InvariantCulture), "TotalTaxLiabilityWholeYearAmt"));
+    }
+
     private JsonObject Form940()
     {
         var states = _filing.Schedules.FirstOrDefault(schedule => schedule.Name == FutaCreditReductionSchedule.ScheduleName)?.Rows ?? [];
@@ -316,9 +334,12 @@ internal sealed class TaxBanditsReturnWriter
             [formName] = form,
             ["IRSPaymentType"] = Payment(),
             ["IRSPayment"] = null,
-            ["DepositScheduleType"] = isSmall
-                ? new JsonObject { ["DepositorType"] = "MINTAXLIABILITY", ["MonthlyDepositor"] = null, ["SemiWeeklyDepositor"] = null }
-                : deposits(),
+            // The other forms say that the total is small; Form 945 is refused unless it says nothing.
+            ["DepositScheduleType"] = !isSmall
+                ? deposits()
+                : formName == "Form945"
+                    ? null
+                    : new JsonObject { ["DepositorType"] = "MINTAXLIABILITY", ["MonthlyDepositor"] = null, ["SemiWeeklyDepositor"] = null },
         };
     }
 

@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Payroll;
 
 /// <summary>
 /// Setting up TaxBandits and filing Form 941 with it: the keys are entered, the employer says who signs, and the filing's
-/// page offers it and lists what is missing. Nothing is sent: a test never calls TaxBandits.
+/// page offers it and lists what is missing. A form TaxBandits doesn't take says to file it with the agency. Nothing is sent: a test never calls TaxBandits.
 /// </summary>
 public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
 {
@@ -56,15 +56,10 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
             Amount = 400,
         });
 
-        var filingId = await _payroll.InTenantAsync(async services =>
-        {
-            var employer = await services.GetRequiredService<IEmployerManager>().FindByIdAsync(_payroll.EmployerId);
-            var result = await services.GetRequiredService<IPayrollFilingService>().PrepareAsync(employer, UnitedStatesTaxForms.Form941, year, quarter, null);
+        var filingId = await PrepareAsync(UnitedStatesTaxForms.Form941, quarter);
 
-            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
-
-            return result.Filing.ItemId;
-        });
+        // Forms W-2 cover the year, so both widths open the same filing's page.
+        var notSentId = await PrepareAsync(UnitedStatesTaxForms.FormW2, 0);
 
         // Act: the live account's keys are saved, and never shown again.
         await page.GotoPrivateAsync("Admin/Settings/taxbandits");
@@ -107,5 +102,21 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         // Assert
         await Assertions.Expect(page.Page.GetByText("The employer has no contact name.").First).ToBeVisibleAsync();
         await page.CheckAsync("taxbandits-filing-missing");
+
+        // A form TaxBandits isn't sent says so.
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + notSentId);
+        await Assertions.Expect(card.Locator("[data-not-sent-from-here]")).ToBeVisibleAsync();
+        await page.CheckAsync("taxbandits-filing-not-sent");
+
+        Task<string> PrepareAsync(string form, int period)
+            => _payroll.InTenantAsync(async services =>
+            {
+                var employer = await services.GetRequiredService<IEmployerManager>().FindByIdAsync(_payroll.EmployerId);
+                var result = await services.GetRequiredService<IPayrollFilingService>().PrepareAsync(employer, form, year, period, null);
+
+                Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+                return result.Filing.ItemId;
+            });
     }
 }

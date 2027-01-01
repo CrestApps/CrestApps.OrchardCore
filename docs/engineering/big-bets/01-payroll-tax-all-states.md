@@ -846,7 +846,7 @@ Rules for every item:
 - **01-P9-9 Delivery and upgrade, rehearsed** (size M; needs 01-P9-2 to 01-P9-8)
   - Build: **Payroll tax updates** offers all of these records with their differences. `new-tax-year.md` says which recipe holds what.
   - Checks: a site made with the version before the update, with an employer, elections, an order and a finished pay run, is updated and pays the next period with the same amounts. An edited record stays. Journey: `Payroll/AddNewYear`.
-  - Built: `IShippedTaxRecordSource`, registered with `AddShippedTaxRecords`, offers 14 lists on Payroll tax updates. The records a migration adds now keep the recipe's id, which the comparison and a second run of the recipe need. The upgrade of an older site is still to be rehearsed.
+  - Built: `IShippedTaxRecordSource`, registered with `AddShippedTaxRecords`, offers 14 lists on Payroll tax updates. The records a migration adds now keep the recipe's id, which the comparison and a second run of the recipe need. The upgrade was rehearsed on a site from before phase 9, with an employer, elections, two garnishment orders and a paid run: the next period pays the same line by line, and an edited record stays and shows as different. SQL Server was not tried.
 
 ### Phase 10: e-file every form a partner takes
 
@@ -860,9 +860,10 @@ Rules for every item:
 - **01-P10-1 The list of what can be e-filed** (size S)
   - Build: the tables in the docs, a test that fails when a shipped form isn't in them or when the first table differs from what the module files, and the same answer on the filing's page: e-file it here, or a link to the agency's site.
   - Checks: a form added without a row fails the test. Journey: `Payroll/TaxBanditsJourney`.
-  - Built so far: the tables and the test.
+  - Built: the tables, the test, and a line on the **Electronic filing** card when no connected service sends the form. The link to the agency is on the card above it.
 - **01-P10-2 Form 945** (size S; needs 01-P10-1)
   - Checks: accepted and rejected in the sandbox.
+  - Built: the return by month, by day and below the deposit limit. The sandbox takes and sends all three. Its answers, accepted and rejected, are still to be seen: on January 1, 2027 it answered no return, a Form 941 included.
 - **01-P10-3 Form 1099-NEC** (size L; needs 01-P10-1)
   - Build: the form with its state copies, and its corrections. The answer comes for each contractor, federal and state apart.
   - Checks: accepted, rejected for a wrong tax id, and accepted by the IRS but rejected by a state.

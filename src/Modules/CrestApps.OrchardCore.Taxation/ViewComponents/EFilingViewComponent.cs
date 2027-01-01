@@ -81,6 +81,7 @@ public sealed class EFilingViewComponent : ViewComponent
                 .ToDictionary(transport => transport.Name, transport => _localizerFactory.Localize(transport.DisplayName).Value),
             Today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime),
             CanFile = canFile,
+            CanSend = options.Any(option => !option.Transport.IsManual),
 
             // The submit form is built from drivers, so a pack adds the choices its format or channel needs.
             SubmitEditor = canFile && string.IsNullOrEmpty(target.NotFileableReason) && options.Count > 0

@@ -173,6 +173,12 @@ public class EFilingViewModel
     public bool CanFile { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether a connected service sends the document to the agency. Without one, people
+    /// file it on the agency's own site.
+    /// </summary>
+    public bool CanSend { get; set; }
+
+    /// <summary>
     /// Gets or sets the submit form, built from the drivers of <see cref="EFileSubmissionRequest"/>, or
     /// <see langword="null"/> when the document can't be filed now.
     /// </summary>

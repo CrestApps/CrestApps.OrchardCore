@@ -180,7 +180,7 @@ For the Social Security Administration's wage report, run **United States Payrol
 
 ### File a form through electronic filing
 
-With **Tax E-Filing** turned on, a filing's page has an **Electronic filing** card. It keeps the file you filed, the agency's answer and the confirmation number with the form.
+With **Tax E-Filing** turned on, a filing's page has an **Electronic filing** card. It keeps the file you filed, the agency's answer and the confirmation number with the form. When no service connected to the site sends the form, the card says so: file it on the agency's own site.
 
 1. Open the draft once its period is over. In the **Electronic filing** card, choose how to file it in **File as**, then choose **File electronically**. The manual channel sends nothing: it writes the file for you.
 2. Choose **Download** and file the form on the agency's site, such as with the figures in the file. The file has the boxes of the form and how many people it covers, not their names or tax IDs.
@@ -190,7 +190,7 @@ The file needs the account ID of the employer's registration with the agency: wi
 
 ### File a federal form through TaxBandits
 
-With **TaxBandits Payroll Filing** turned on, Forms 940, 941, 943 and 944 go to the Internal Revenue Service from the filing's page, through your business's TaxBandits account. TaxBandits charges your account for each return.
+With **TaxBandits Payroll Filing** turned on, Forms 940, 941, 943, 944 and 945 go to the Internal Revenue Service from the filing's page, through your business's TaxBandits account. TaxBandits charges your account for each return.
 
 Set it up once:
 

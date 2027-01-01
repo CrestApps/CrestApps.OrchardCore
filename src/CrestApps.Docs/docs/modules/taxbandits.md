@@ -1,7 +1,7 @@
 ---
 sidebar_label: TaxBandits
 title: TaxBandits
-description: "File Forms 940, 941, 943 and 944 with the IRS through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
+description: "File Forms 940, 941, 943, 944 and 945 with the IRS through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
 user_manual:
   - user-manual/finance/payroll-filings
 ---
@@ -50,7 +50,7 @@ When sending gets no clear answer, the submission counts as sent and is asked ab
 
 Test submissions go to the sandbox only, with the sandbox's keys. A test that is accepted leaves the filing a draft.
 
-The last digits of the employer's identification number choose the sandbox's answer, which comes a minute or two after the return is sent: `200` accepts Form 941, `201` Form 940, `202` Form 943 and `203` Form 944, and `303` or `306` rejects any of them. Use a made-up employer for it. TaxBandits lists every number under [Form status simulation](https://developer.taxbandits.com/docs/Simulation/FormStatusSimulation).
+The last digits of the employer's identification number choose the sandbox's answer, which comes a minute or two after the return is sent: `200` accepts Form 941, `201` Form 940, `202` Form 943, `203` Form 944 and `204` Form 945, and `303` or `306` rejects any of them. Use a made-up employer for it. TaxBandits lists every number under [Form status simulation](https://developer.taxbandits.com/docs/Simulation/FormStatusSimulation).
 
 TaxBandits knows an employer by its identification number alone. The site sends no reference of its own (`PayerRef`), because TaxBandits ties one to the first number it came with, and would refuse the employer's returns after that number is corrected.
 
@@ -58,7 +58,9 @@ The return isn't offered to **Download and file by hand** (`IEFileFormat.CanFile
 
 ## Which forms can be e-filed
 
-These tables list every payroll form this software makes, compared with [TaxBandits' API documentation](https://developer.taxbandits.com/supported-forms) on December 31, 2026. "TaxBandits takes it" is what that documentation says. Only the forms of the first table were filed in its sandbox.
+These tables list every payroll form this software makes, compared with [TaxBandits' API documentation](https://developer.taxbandits.com/supported-forms) on December 31, 2026. "TaxBandits takes it" is what that documentation says. Only the forms of the first table were sent to its sandbox.
+
+The **Electronic filing** card of a filing says so when no connected service sends its form.
 
 ### Filed from this software
 
@@ -68,6 +70,7 @@ These tables list every payroll form this software makes, compared with [TaxBand
 | `US-941` | Form 941 (quarterly federal return) | Filed and accepted in the TaxBandits sandbox |
 | `US-943` | Form 943 (annual federal return for farm workers) | Filed and accepted in the TaxBandits sandbox |
 | `US-944` | Form 944 (annual federal return of a small employer) | Filed and accepted in the TaxBandits sandbox |
+| `US-945` | Form 945 (annual return of withheld federal income tax) | Taken and sent in the TaxBandits sandbox on January 1, 2027, by month, by day and below $2,500. The sandbox had not answered any return that day, a Form 941 included |
 
 ### TaxBandits takes it, but this software doesn't send it yet
 
@@ -76,7 +79,6 @@ File these on the agency's site, on the TaxBandits site, or with the file Payrol
 | Form | Name | What TaxBandits files |
 | --- | --- | --- |
 | `US-1099NEC` | Forms 1099-NEC and 1096 (nonemployee compensation) | Form 1099-NEC, its corrections and its state copies. TaxBandits makes Form 1096 itself |
-| `US-945` | Form 945 (annual return of withheld federal income tax) | Form 945 |
 | `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Forms W-2 and W-3 with the Social Security Administration, the corrections on Form W-2c, and the W-2 records of the states that take them |
 | `US-AK-TQ01C` | Alaska Form TQ01C | Quarterly contribution report |
 | `US-AL-A1` | Alabama Form A-1 | Form A-1 |

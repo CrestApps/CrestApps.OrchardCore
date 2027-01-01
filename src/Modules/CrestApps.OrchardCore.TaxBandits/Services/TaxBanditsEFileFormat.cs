@@ -11,7 +11,7 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
 /// <summary>
-/// Writes Forms 940, 941, 943 and 944 as TaxBandits takes them. The file kept with a submission has no PIN.
+/// Writes Forms 940, 941, 943, 944 and 945 as TaxBandits takes them. The file kept with a submission has no PIN.
 /// </summary>
 public sealed class TaxBanditsEFileFormat : IEFileFormat
 {

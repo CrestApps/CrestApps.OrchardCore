@@ -108,6 +108,11 @@
             </div>
         }
 
+        @if (!Model.CanSend)
+        {
+            <p class="hint" data-not-sent-from-here>@T["No service connected to this site sends this form to the agency. File it on the agency's own site, then record its answer here or mark it as filed."]</p>
+        }
+
         @if (!string.IsNullOrEmpty(Model.Target.NotFileableReason))
         {
             <p class="hint mb-0">@Model.Target.NotFileableReason</p>
