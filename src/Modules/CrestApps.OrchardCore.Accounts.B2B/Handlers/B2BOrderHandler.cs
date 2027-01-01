@@ -54,6 +54,9 @@ public sealed class B2BOrderHandler : OrderEventHandlerBase
 
         order.AccountId = account?.AccountId;
         order.PayersAccount = null;
-        order.Approval?.HidesReasonFromBuyer = false;
+
+        // An approval is for the buyer whose limit the order was over. A colleague has limits of their own.
+        order.Approval = null;
+        order.BudgetHold = null;
     }
 }

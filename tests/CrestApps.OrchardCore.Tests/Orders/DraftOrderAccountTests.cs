@@ -52,7 +52,7 @@ public sealed class DraftOrderAccountTests
             AccountId = "account-1",
             PurchaseOrderNumber = "PO-7",
             Invoice = new OrderInvoice(),
-            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, HidesReasonFromBuyer = customerId == "a-colleague" },
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
             Lines = [new OrderLine { LineId = "saved", ContentItemId = "blanket", Quantity = 1 }],
         };
         var carts = new Mock<ICartService>();
@@ -90,7 +90,7 @@ public sealed class DraftOrderAccountTests
         Assert.Empty(problems);
         Assert.Equal(email == "ana@old.example" ? "ana" : customerId, saved.UserId);
         Assert.Equal(expected, saved.AccountId);
-        Assert.Equal(expected == "account-1", saved.Approval is not null);
+        Assert.Equal(expected == "account-1" && customerId != "a-colleague", saved.Approval is not null);
         Assert.Equal(email == "AP@fabrikam.example", saved.Approval?.HidesReasonFromBuyer == true);
         Assert.Equal(expected == "account-1" ? "PO-7" : null, saved.PurchaseOrderNumber);
     }
