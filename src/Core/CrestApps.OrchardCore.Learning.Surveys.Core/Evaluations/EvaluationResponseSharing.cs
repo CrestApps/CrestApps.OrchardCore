@@ -21,6 +21,7 @@ public sealed class EvaluationResponseSharing : ISurveyResponseReader, ICourseCo
     private readonly ICatalog<EvaluationRule> _rules;
     private readonly EnrollmentStore _enrollments;
     private readonly ISurveyResponseQueries _responses;
+    private readonly ICourseStructureService _courses;
 
     internal readonly IStringLocalizer S;
 
@@ -30,21 +31,24 @@ public sealed class EvaluationResponseSharing : ISurveyResponseReader, ICourseCo
     /// <param name="rules">The rules.</param>
     /// <param name="enrollments">The enrollments.</param>
     /// <param name="responses">The survey responses.</param>
+    /// <param name="courses">The courses.</param>
     /// <param name="stringLocalizer">The localizer.</param>
     public EvaluationResponseSharing(
         ICatalog<EvaluationRule> rules,
         EnrollmentStore enrollments,
         ISurveyResponseQueries responses,
+        ICourseStructureService courses,
         IStringLocalizer<EvaluationResponseSharing> stringLocalizer)
     {
         _rules = rules;
         _enrollments = enrollments;
         _responses = responses;
+        _courses = courses;
         S = stringLocalizer;
     }
 
     /// <inheritdoc />
-    public async Task<bool> CanReadAsync(ClaimsPrincipal user, Survey survey, SurveyResponse response, CancellationToken cancellationToken = default)
+    public async Task<SurveyResponseReading> ReadAsync(ClaimsPrincipal user, Survey survey, SurveyResponse response, CancellationToken cancellationToken = default)
     {
         var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -52,10 +56,22 @@ public sealed class EvaluationResponseSharing : ISurveyResponseReader, ICourseCo
             || LearningSurveyContexts.EvaluatedEnrollmentIdOf(response) is not { Length: > 0 } enrollmentId
             || !await IsSharedAsync(response, cancellationToken))
         {
-            return false;
+            return null;
         }
 
-        return (await _enrollments.FindByIdAsync(enrollmentId, cancellationToken))?.UserId == userId;
+        if (await _enrollments.FindByIdAsync(enrollmentId, cancellationToken) is not { } enrollment || enrollment.UserId != userId)
+        {
+            return null;
+        }
+
+        var course = (await _courses.GetCourseAsync(enrollment.CourseId))?.DisplayText ?? enrollment.Completion?.CourseTitle;
+
+        return new SurveyResponseReading
+        {
+            Description = S["What your manager answered about {0}.", course],
+            ReturnUrl = $"~/learning/courses/{Uri.EscapeDataString(enrollment.CourseId)}/completed",
+            ReturnText = S["Back to the course"],
+        };
     }
 
     /// <inheritdoc />

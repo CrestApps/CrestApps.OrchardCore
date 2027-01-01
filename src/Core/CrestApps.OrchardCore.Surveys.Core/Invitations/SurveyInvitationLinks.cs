@@ -49,7 +49,7 @@ public sealed class SurveyInvitationLinks
         var request = _httpContextAccessor.HttpContext?.Request;
 
         return request is null || !request.Host.HasValue || string.IsNullOrEmpty(request.Scheme)
-            ? path
+            ? $"{request?.PathBase}{path}"
             : $"{request.Scheme}://{request.Host}{request.PathBase}{path}";
     }
 }

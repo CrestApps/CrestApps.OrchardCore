@@ -12,7 +12,7 @@
 <div class="ocat-wrapper">
     <label asp-for="Name" class="ocat-label">@T["Technical name"]</label>
     <div class="ocat-end">
-        <input asp-for="Name" class="form-control" pattern="[a-z0-9-]+" required />
+        <input asp-for="Name" class="form-control" pattern="[a-z0-9\-]+" required />
         <span asp-validation-for="Name" class="text-danger"></span>
         <span class="hint">@T["Used by recipes and the survey shortcode."]</span>
     </div>

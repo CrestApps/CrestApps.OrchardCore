@@ -245,6 +245,7 @@ public sealed class CourseEvaluationTests : IAsyncLifetime
 
         // Assert
         Assert.Contains("Training evaluation", enrollmentPage, StringComparison.Ordinal);
+        Assert.Contains($"Invited to a survey: {people.ManagerName}.", enrollmentPage, StringComparison.Ordinal);
         Assert.Contains("Workplace Safety", html, StringComparison.Ordinal);
         Assert.Contains(shared ? $"{people.LearnerName} can read your answers." : $"{people.LearnerName} does not see your answers.", html, StringComparison.Ordinal);
         Assert.Equal(shared ? HttpStatusCode.OK : HttpStatusCode.NotFound, ofLearner.StatusCode);

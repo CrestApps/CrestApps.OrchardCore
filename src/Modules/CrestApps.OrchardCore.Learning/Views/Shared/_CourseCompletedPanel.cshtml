@@ -18,7 +18,15 @@
                 <i class="fa-solid fa-trophy fa-lg"></i>
             </span>
             <div class="flex-grow-1">
-                <h2 class="h4 mb-1" id="learning-completed-@Model.CourseId">@T["You completed this course"]</h2>
+                @* In the player the panel is the whole page; on the course page the course's title comes first. *@
+                @if (Model.InPlayer)
+                {
+                    <h1 class="h4 mb-1" id="learning-completed-@Model.CourseId">@T["You completed this course"]</h1>
+                }
+                else
+                {
+                    <h2 class="h4 mb-1" id="learning-completed-@Model.CourseId">@T["You completed this course"]</h2>
+                }
                 <p class="mb-0 text-body-secondary">
                     @T["Completed on"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(completedUtc, DateTimeKind.Utc), Format: "D"))
                     @if (enrollment.Grade is { } grade)

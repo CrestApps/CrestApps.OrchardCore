@@ -29,6 +29,11 @@ public class SurveyReviewViewModel
     public ReviewShows Shows { get; set; }
 
     /// <summary>
+    /// Gets or sets what someone other than the respondent is reading, or <see langword="null"/> for the respondent.
+    /// </summary>
+    public SurveyResponseReading Reading { get; set; }
+
+    /// <summary>
     /// Gets or sets the question shapes, in the order the respondent saw them.
     /// </summary>
     public IList<IShape> Questions { get; set; } = [];

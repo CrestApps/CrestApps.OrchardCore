@@ -12,12 +12,12 @@ namespace CrestApps.OrchardCore.Surveys.Services;
 public interface ISurveyResponseReader
 {
     /// <summary>
-    /// Gets whether a person may read the answers of a response.
+    /// Lets a person read the answers of a response, or not.
     /// </summary>
     /// <param name="user">The person.</param>
     /// <param name="survey">The survey.</param>
     /// <param name="response">The completed response.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see langword="true"/> when they may.</returns>
-    Task<bool> CanReadAsync(ClaimsPrincipal user, Survey survey, SurveyResponse response, CancellationToken cancellationToken = default);
+    /// <returns>What the page says about the answers, or <see langword="null"/> when they may not read them.</returns>
+    Task<SurveyResponseReading> ReadAsync(ClaimsPrincipal user, Survey survey, SurveyResponse response, CancellationToken cancellationToken = default);
 }

@@ -68,7 +68,7 @@ public sealed class SharedSurveyResponseController : Controller
             || response.Status != SurveyResponseStatus.Completed
             || response.IsTest
             || SurveyAnonymity.IsAnonymous(survey)
-            || !await CanReadAsync(survey, response)
+            || await ReadAsync(survey, response) is not { } reading
             || await _versions.GetAsync(survey, response) is not { Definition: not null } version)
         {
             return NotFound();
@@ -79,21 +79,22 @@ public sealed class SharedSurveyResponseController : Controller
             Survey = survey,
             Title = string.IsNullOrWhiteSpace(version.Definition.Title) ? survey.Title : version.Definition.Title,
             Response = response,
+            Reading = reading,
             Shows = ReviewShows.Responses,
             Questions = await _shapes.BuildReviewAsync(survey, version, response, ReviewShows.Responses, forRespondent: true),
         });
     }
 
-    private async Task<bool> CanReadAsync(Survey survey, SurveyResponse response)
+    private async Task<SurveyResponseReading> ReadAsync(Survey survey, SurveyResponse response)
     {
         foreach (var reader in _readers)
         {
-            if (await reader.CanReadAsync(User, survey, response, HttpContext.RequestAborted))
+            if (await reader.ReadAsync(User, survey, response, HttpContext.RequestAborted) is { } reading)
             {
-                return true;
+                return reading;
             }
         }
 
-        return false;
+        return null;
     }
 }

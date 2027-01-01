@@ -96,12 +96,12 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
             return FollowUpStepResult.Stop(S["The learner's account no longer exists or is turned off."]);
         }
 
-        var invited = 0;
+        var invited = new List<string>();
         string skipped = null;
 
         foreach (var ruleId in RulesOf(context))
         {
-            var (error, reason) = await InviteAsync(ruleId, enrollment, learner, cancellationToken);
+            var (error, reason, respondent) = await InviteAsync(ruleId, enrollment, learner, cancellationToken);
 
             if (error == SurveyErrorCode.Busy)
             {
@@ -111,7 +111,7 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
 
             if (reason is null)
             {
-                invited++;
+                invited.Add(respondent);
             }
             else
             {
@@ -119,8 +119,8 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
             }
         }
 
-        return invited > 0
-            ? FollowUpStepResult.Sent(S.Plural(invited, "1 survey invitation.", "{0} survey invitations."))
+        return invited.Count > 0
+            ? FollowUpStepResult.Sent(S["Invited to a survey: {0}.", string.Join(", ", invited.Distinct(StringComparer.Ordinal))])
             : FollowUpStepResult.Skipped(skipped ?? S["No rule asks on this day any more."]);
     }
 
@@ -131,35 +131,35 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
         return context.FollowUp.Data?.Where(pair => pair.Value == days).Select(pair => pair.Key).ToArray() ?? [];
     }
 
-    // Returns why nobody was invited, or null when someone was.
-    private async Task<(SurveyErrorCode Error, string Reason)> InviteAsync(string ruleId, Enrollment enrollment, UserSearchResult learner, CancellationToken cancellationToken)
+    // Returns who was invited, or why nobody was.
+    private async Task<(SurveyErrorCode Error, string Reason, string Respondent)> InviteAsync(string ruleId, Enrollment enrollment, UserSearchResult learner, CancellationToken cancellationToken)
     {
         var rule = await _rules.FindByIdAsync(ruleId, cancellationToken);
 
         if (rule is not { Enabled: true })
         {
-            return (SurveyErrorCode.None, S["The rule was deleted or turned off."]);
+            return (SurveyErrorCode.None, S["The rule was deleted or turned off."], null);
         }
 
         var survey = string.IsNullOrEmpty(rule.SurveyId) ? null : await _surveys.FindByIdAsync(rule.SurveyId, cancellationToken);
 
         if (survey is not { Status: SurveyStatus.Open, DeletingUtc: null })
         {
-            return (SurveyErrorCode.None, S["The survey of '{0}' is not open.", rule.DisplayText]);
+            return (SurveyErrorCode.None, S["The survey of '{0}' is not open.", rule.DisplayText], null);
         }
 
         var respondent = rule.Who == EvaluationRespondent.Manager ? await FindManagerAsync(learner.UserId, cancellationToken) : learner;
 
         if (respondent is null)
         {
-            return (SurveyErrorCode.None, S["The learner has no manager who can answer."]);
+            return (SurveyErrorCode.None, S["The learner has no manager who can answer."], null);
         }
 
         var collector = await _invitationService.EnsureCollectorAsync(survey, cancellationToken);
 
         if (await WasAskedAsync(rule, collector.ItemId, respondent.UserId, enrollment, cancellationToken))
         {
-            return (SurveyErrorCode.None, S["'{0}' asked this person already.", rule.DisplayText]);
+            return (SurveyErrorCode.None, S["'{0}' asked this person already.", rule.DisplayText], null);
         }
 
         var course = (await _courses.GetCourseAsync(enrollment.CourseId))?.DisplayText ?? enrollment.Completion?.CourseTitle;
@@ -168,8 +168,8 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
             cancellationToken);
 
         return result.Succeeded
-            ? (SurveyErrorCode.None, null)
-            : (result.Error, S["The invitation of '{0}' could not be created ({1}).", rule.DisplayText, result.Error]);
+            ? (SurveyErrorCode.None, null, NameOf(respondent))
+            : (result.Error, S["The invitation of '{0}' could not be created ({1}).", rule.DisplayText, result.Error], null);
     }
 
     private SurveyInvitationRequest CreateRequest(EvaluationRule rule, Survey survey, string collectorId, Enrollment enrollment, string course, UserSearchResult learner, UserSearchResult respondent)

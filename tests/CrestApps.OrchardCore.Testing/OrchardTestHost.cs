@@ -427,6 +427,12 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         var accessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
         accessor.HttpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
 
+        // Orchard Core gives a background task the tenant's path, so a link made there opens on this tenant.
+        if (settings.RequestUrlPrefix?.Trim('/') is { Length: > 0 } prefix)
+        {
+            accessor.HttpContext.Request.PathBase = "/" + prefix;
+        }
+
         try
         {
             await scope.UsingAsync(async shellScope =>
