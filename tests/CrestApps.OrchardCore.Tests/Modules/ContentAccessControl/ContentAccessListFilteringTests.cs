@@ -19,6 +19,7 @@ using GraphQL.Execution;
 using GraphQL.Resolvers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore;
@@ -27,6 +28,7 @@ using OrchardCore.ContentFields.ViewModels;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.GraphQL.Queries;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.Data;
 using OrchardCore.DisplayManagement;
@@ -650,6 +652,65 @@ public sealed class ContentAccessListFilteringTests
     private static RestrictedItemsIndexer Indexer(IServiceProvider services)
         => ActivatorUtilities.CreateInstance<RestrictedItemsIndexer>(services);
 
+    // Every published item of a type, in one go.
+    private static Task<(ReindexProgress Progress, bool Done)> IndexItemsAsync(IServiceProvider services, string contentType, Func<ContentTypeDefinition, ContentItem, Task<bool>> include = null)
+        => Indexer(services).IndexBatchesAsync([contentType], include, from: default, maxBatches: int.MaxValue);
+
+    // The runs of a step, one after another, each from where the last one got to, until no item is left; returns how many it took.
+    private static async Task<int> IndexInRunsAsync(CalendarTestHarness harness, int maxRuns)
+    {
+        var progress = default(ReindexProgress);
+
+        for (var run = 1; run <= maxRuns; run++)
+        {
+            (progress, var done) = await harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, progress, maxBatches: int.MaxValue), commit: false);
+
+            if (done)
+            {
+                return run;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>
+    /// The stores that copy the search indexes, such as an AI knowledge base, leave a published item out until its roles are
+    /// indexed, as lists do. An item nobody picked a role for is then for everyone.
+    /// </summary>
+    [Fact]
+    public async Task ACopyOfTheSearchIndex_LeavesOutAnItemWhoseRolesArentIndexedYet()
+    {
+        // Arrange
+        await using var harness = await CreateSavedItemsHarnessAsync(("staff", ["Member"]), ("open", []));
+
+        // Act
+        var before = await ForEveryoneAsync("staff", "open", "not-an-item");
+        await harness.RunAsync(services => IndexItemsAsync(services, Restricted), commit: false);
+        var after = await ForEveryoneAsync("staff", "open", "not-an-item");
+
+        // Assert
+        Assert.Equal([false, false, true], before);
+        Assert.Equal([false, true, true], after);
+
+        Task<bool[]> ForEveryoneAsync(params string[] ids)
+            => harness.RunAsync(
+                async services =>
+                {
+                    var session = services.GetRequiredService<ISession>();
+                    var visibility = new ContentAccessIndexedDocumentVisibility(session, new ContentAccessQueryFilter(services.GetRequiredService<IContentDefinitionManager>(), Mock.Of<IHttpContextAccessor>(), session));
+                    var forEveryone = new List<bool>();
+
+                    foreach (var id in ids)
+                    {
+                        forEveryone.Add(await visibility.IsForEveryoneAsync(id, TestContext.Current.CancellationToken));
+                    }
+
+                    return forEveryone.ToArray();
+                },
+                commit: false);
+    }
+
     /// <summary>
     /// A large site is indexed a few batches at a time, each run going on from where the last one got to.
     /// </summary>
@@ -660,14 +721,14 @@ public sealed class ContentAccessListFilteringTests
         await using var harness = await CreateReIndexHarnessAsync();
 
         // Act
-        var first = await harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, afterId: 0, maxBatches: 1), commit: false);
-        var second = await harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, first.LastId, maxBatches: 1), commit: false);
+        var first = await harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, from: default, maxBatches: 1), commit: false);
+        var second = await harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, first.Progress, maxBatches: 1), commit: false);
 
         // Assert
         var (_, rows) = await harness.RunAsync(PublishedAndRowsAsync, commit: false);
         Assert.False(first.Done);
         Assert.True(second.Done);
-        Assert.Equal(first.LastId, second.LastId);
+        Assert.Equal(first.Progress, second.Progress);
         Assert.Equal(["a", "b"], rows);
     }
 
@@ -679,7 +740,7 @@ public sealed class ContentAccessListFilteringTests
         var deleted = false;
 
         // Act
-        await harness.RunAsync(services => Indexer(services).IndexItemsAsync([Restricted], include: async (_, item) =>
+        await harness.RunAsync(services => IndexItemsAsync(services, Restricted, include: async (_, item) =>
         {
             if (item.ContentItemId == "a" && !deleted)
             {
@@ -704,7 +765,7 @@ public sealed class ContentAccessListFilteringTests
         var edits = 0;
 
         // Act
-        await harness.RunAsync(services => Indexer(services).IndexItemsAsync([Restricted], include: async (_, item) =>
+        await harness.RunAsync(services => IndexItemsAsync(services, Restricted, include: async (_, item) =>
         {
             if (item.ContentItemId == "a")
             {
@@ -722,20 +783,186 @@ public sealed class ContentAccessListFilteringTests
         Assert.Equal(["a", "b"], rows);
     }
 
+    /// <summary>
+    /// #1800: one item that can't be saved, because an index provider fails on it, stopped the reindex at its batch for good. It
+    /// is skipped once five runs could not index it.
+    /// </summary>
+    [Fact]
+    public async Task ReIndexing_SkipsAnItemThatCantBeSaved_AndIndexesTheOthers()
+    {
+        // Arrange: 150 items in two batches, one of the first batch with a value an index can't hold.
+        var logger = new WarningLogger();
+        await using var harness = await CreateSavedItemsHarnessAsync([.. Enumerable.Range(1, 150).Select(number => ($"i{number:000}", (string[])["Member"]))], services => services
+            .AddSingleton<ILogger<RestrictedItemsIndexer>>(logger)
+            .AddScoped<IScopedIndexProvider>(_ => new FailingIndexProvider(item => item.ContentItemId == "i042")));
+
+        // Act
+        var runs = await IndexInRunsAsync(harness, maxRuns: 10);
+
+        // Assert
+        var (published, rows) = await harness.RunAsync(PublishedAndRowsAsync, commit: false);
+        Assert.Equal(RestrictedItemsIndexer.MaxFailedRuns, runs);
+        Assert.Equal(150, published.Count);
+        Assert.Equal(149, rows.Count);
+        Assert.DoesNotContain("i042", rows);
+        Assert.Equal("Content Access Control could not index the roles of the content item 'i042' and skipped it; it is indexed when next saved.", logger.Warnings[^1]);
+    }
+
+    /// <summary>
+    /// An item whose stored document can't be read fails the read of its whole batch.
+    /// </summary>
+    [Fact]
+    public async Task ReIndexing_SkipsAnItemThatCantBeRead_AndIndexesTheOthers()
+    {
+        // Arrange
+        await using var harness = await CreateSavedItemsHarnessAsync([.. Enumerable.Range(1, 12).Select(number => ($"i{number:000}", (string[])["Member"]))]);
+        await harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+            var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
+            await using var command = transaction.Connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "UPDATE Document SET Content = '{ not json' WHERE Id = (SELECT DocumentId FROM ContentItemIndex WHERE ContentItemId = 'i005')";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
+        });
+
+        // Act
+        var runs = await IndexInRunsAsync(harness, maxRuns: 10);
+
+        // Assert
+        var rows = await harness.RunAsync(
+            async services => (await services.GetRequiredService<ISession>().QueryIndex<global::CrestApps.OrchardCore.Roles.Core.Indexes.ContentAccessRoleIndex>().ListAsync(TestContext.Current.CancellationToken)).Select(row => row.ContentItemId).ToList(),
+            commit: false);
+        Assert.Equal(RestrictedItemsIndexer.MaxFailedRuns, runs);
+        Assert.Equal(11, rows.Count);
+        Assert.DoesNotContain("i005", rows);
+    }
+
+    /// <summary>
+    /// When every item fails, it isn't the items: skipping them would leave the whole type hidden. The step stays where it is
+    /// and runs again.
+    /// </summary>
+    /// <param name="count">How many items there are.</param>
+    [Theory]
+    [InlineData(20)]
+    [InlineData(6)]
+    [InlineData(1)]
+    public async Task ReIndexing_WhenEveryItemFails_SkipsNothing(int count)
+    {
+        // Arrange
+        await using var harness = await CreateSavedItemsHarnessAsync([.. Enumerable.Range(1, count).Select(number => ($"i{number:000}", (string[])["Member"]))], services => services
+            .AddScoped<IScopedIndexProvider>(_ => new FailingIndexProvider(_ => true)));
+
+        // Act and assert: the last run fails instead of skipping, and so does each one after it from the same place.
+        var last = new ReindexProgress(0, RestrictedItemsIndexer.MaxFailedRuns - 1);
+        var (progress, done) = await harness.RunAsync(services => IndexItemsAsync(services, Restricted), commit: false);
+        Assert.Equal(new ReindexProgress(0, 1), progress);
+        Assert.False(done);
+        await Assert.ThrowsAnyAsync<Exception>(() => harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, last, maxBatches: int.MaxValue), commit: false));
+    }
+
+    /// <summary>
+    /// A database that is busy, or an index table that is missing for a while, isn't the items' fault, however few they are.
+    /// </summary>
+    [Fact]
+    public async Task ReIndexing_WhenItemsFailForAWhile_IndexesThemLater()
+    {
+        // Arrange: six items, which can't be saved in the first two runs.
+        var works = false;
+        await using var harness = await CreateSavedItemsHarnessAsync([.. Enumerable.Range(1, 6).Select(number => ($"i{number:000}", (string[])["Member"]))], services => services
+            .AddScoped<IScopedIndexProvider>(_ => new FailingIndexProvider(_ => !works)));
+
+        // Act
+        var first = await harness.RunAsync(services => IndexItemsAsync(services, Restricted), commit: false);
+        var second = await harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, first.Progress, maxBatches: int.MaxValue), commit: false);
+        works = true;
+        var third = await harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, second.Progress, maxBatches: int.MaxValue), commit: false);
+
+        // Assert
+        var (_, rows) = await harness.RunAsync(PublishedAndRowsAsync, commit: false);
+        Assert.Equal((new ReindexProgress(0, 2), false), second);
+        Assert.True(third.Done);
+        Assert.Equal(0, third.Progress.FailedRuns);
+        Assert.Equal(6, rows.Count);
+    }
+
+    [Theory]
+    [InlineData(null, 0, 0)]
+    [InlineData("0", 0, 0)]
+    [InlineData("1234", 1234, 0)]
+    [InlineData("1234|3", 1234, 3)]
+    public void ReindexProgress_IsKeptAsText(string text, long lastId, int failedRuns)
+    {
+        // Act
+        var progress = ReindexProgress.Parse(text);
+
+        // Assert
+        Assert.Equal(new ReindexProgress(lastId, failedRuns), progress);
+        Assert.Equal(text ?? "0", progress.ToString());
+    }
+
+    private sealed class WarningLogger : ILogger<RestrictedItemsIndexer>
+    {
+        public List<string> Warnings { get; } = [];
+
+        public IDisposable BeginScope<TState>(TState state)
+            => null;
+
+        public bool IsEnabled(LogLevel logLevel)
+            => logLevel == LogLevel.Warning;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+        {
+            if (IsEnabled(logLevel))
+            {
+                Warnings.Add(formatter(state, exception));
+            }
+        }
+    }
+
+    // An index of another module that fails on some items once they are saved again.
+    private sealed class FailingIndexProvider : IndexProvider<ContentItem>, IScopedIndexProvider
+    {
+        private readonly Func<ContentItem, bool> _fails;
+
+        public FailingIndexProvider(Func<ContentItem, bool> fails)
+        {
+            _fails = fails;
+        }
+
+        public override void Describe(DescribeContext<ContentItem> context)
+            => context.For<FailingIndex>()
+                .When(_fails)
+                .Map(FailingIndex (item) => throw new InvalidOperationException($"'{item.ContentItemId}' has a value the index can't hold."));
+    }
+
+    private sealed class FailingIndex : MapIndex
+    {
+        public string ContentItemId { get; set; }
+    }
+
     private static Task<CalendarTestHarness> CreateReIndexHarnessAsync()
         => CreateSavedItemsHarnessAsync(("a", ["Member"]), ("b", ["Member"]));
 
     // Items of the restricted type saved before their roles were indexed: no role rows yet.
-    private static async Task<CalendarTestHarness> CreateSavedItemsHarnessAsync(params (string Id, string[] Roles)[] items)
+    private static Task<CalendarTestHarness> CreateSavedItemsHarnessAsync(params (string Id, string[] Roles)[] items)
+        => CreateSavedItemsHarnessAsync(items, configureServices: null);
+
+    private static async Task<CalendarTestHarness> CreateSavedItemsHarnessAsync((string Id, string[] Roles)[] items, Action<IServiceCollection> configureServices)
     {
         var harness = await CalendarTestHarness.CreateAsync(
-            services => services
-                .AddSingleton(Definitions(new HashSet<string>(StringComparer.Ordinal) { Restricted }))
-                .AddScoped<IScopedIndexProvider>(provider => new ContentAccessRoleIndexProvider(provider)),
+            services =>
+            {
+                services
+                    .AddSingleton(Definitions(new HashSet<string>(StringComparer.Ordinal) { Restricted }))
+                    .AddScoped<IScopedIndexProvider>(provider => new ContentAccessRoleIndexProvider(provider));
+                configureServices?.Invoke(services);
+            },
             async schema =>
             {
                 await ContentAccessControlMigrations.CreateRoleIndexTableAsync(schema);
                 await CreateContentItemIndexAsync(schema);
+                await schema.CreateMapIndexTableAsync<FailingIndex>(table => table.Column<string>(nameof(FailingIndex.ContentItemId), column => column.WithLength(26)));
             },
             [new ContentItemIndexProvider()]);
 
@@ -889,11 +1116,11 @@ public sealed class ContentAccessListFilteringTests
 
         // Act
         restrictedTypes.Add(Open);
-        await harness.RunAsync(services => Indexer(services).IndexItemsAsync([Open]), commit: false);
+        await harness.RunAsync(services => IndexItemsAsync(services, Open), commit: false);
         var on = await harness.RunAsync(RoleRowsAsync, commit: false);
 
         restrictedTypes.Clear();
-        await harness.RunAsync(services => Indexer(services).IndexItemsAsync([Open]), commit: false);
+        await harness.RunAsync(services => IndexItemsAsync(services, Open), commit: false);
         var off = await harness.RunAsync(RoleRowsAsync, commit: false);
 
         // Assert

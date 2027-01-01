@@ -196,6 +196,10 @@ public sealed class RefusedOrderPagesTests
             Mock.Of<ICheckoutSessionStore>(),
             authorization.Object,
             new OrderPayLinks(Mock.Of<IServiceProvider>(), Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 10, 20, 12, 0, 0, DateTimeKind.Utc))),
+            currencies: null,
+            issues: null,
+            openCheckouts: null,
+            session: null,
             RefusedAttempts.CreateLimiter(),
             new ModelShapeFactory());
 

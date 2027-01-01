@@ -13,6 +13,9 @@ public sealed class SitePage : IAsyncDisposable
     private readonly HashSet<string> _downloads = new(StringComparer.Ordinal);
     private readonly Uri _baseAddress;
 
+    // The page the test is leaving, while it does.
+    private volatile string _leftUrl;
+
     private SitePage(IBrowserContext context, IPage page, Uri baseAddress, Viewport viewport)
     {
         Context = context;
@@ -88,7 +91,7 @@ public sealed class SitePage : IAsyncDisposable
         page.PageError += (_, error) => sitePage.AddProblem($"script: {error}");
         page.RequestFailed += (_, request) =>
         {
-            if (sitePage.IsSite(request.Url) && !sitePage.IsExpectedDownload(request))
+            if (sitePage.IsSite(request.Url) && !sitePage.IsExpectedDownload(request) && !sitePage.IsDroppedByLeaving(request))
             {
                 sitePage.AddProblem($"request failed: {request.Method} {request.Url}: {request.Failure} ({request.ResourceType}, redirected from {request.RedirectedFrom?.Url ?? "nowhere"}, while the page was {page.Url})");
             }
@@ -113,7 +116,18 @@ public sealed class SitePage : IAsyncDisposable
     /// <returns>The main response.</returns>
     public async Task<IResponse> GotoAsync(string path, LoadState state = LoadState.NetworkIdle)
     {
-        var response = await Page.GotoAsync(path);
+        IResponse response;
+        _leftUrl = Page.Url;
+
+        try
+        {
+            response = await Page.GotoAsync(path);
+        }
+        finally
+        {
+            _leftUrl = null;
+        }
+
         await Page.WaitForLoadStateAsync(state);
 
         return response;
@@ -228,6 +242,11 @@ public sealed class SitePage : IAsyncDisposable
             return request.Method == "GET" && request.Failure == "net::ERR_ABORTED" && _downloads.Contains(request.Url);
         }
     }
+
+    // The test left a page that was still loading something with its script, such as the small cart. The browser drops that
+    // request, which says nothing about the site.
+    private bool IsDroppedByLeaving(IRequest request)
+        => _leftUrl is { } url && url == Page.Url && request.Failure == "net::ERR_ABORTED" && request.ResourceType is ("fetch" or "xhr");
 
     private void AddProblem(string problem)
     {

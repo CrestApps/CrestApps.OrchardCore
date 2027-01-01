@@ -31,7 +31,17 @@ public sealed class SelfServiceStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSignedLinks();
+        AddBookingLimits(services);
+    }
+
+    /// <summary>
+    /// Registers the attempt policies a customer's bookings count under, on the booking pages and through the AI tools, which
+    /// work without these pages.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    internal static void AddBookingLimits(IServiceCollection services)
+    {
         services.AddAttemptPolicy(SchedulingConstants.AttemptPolicies.BookingNetwork, BookingsPerNetwork, BookingWindow);
-        services.AddAttemptPolicy(SchedulingConstants.AttemptPolicies.BookingProxy, BookingsPerSharedNetwork, BookingWindow);
+        services.AddSharedNetworkAttemptPolicy(SchedulingConstants.AttemptPolicies.BookingProxy, SchedulingConstants.AttemptPolicies.BookingNetwork, BookingsPerSharedNetwork, BookingWindow);
     }
 }

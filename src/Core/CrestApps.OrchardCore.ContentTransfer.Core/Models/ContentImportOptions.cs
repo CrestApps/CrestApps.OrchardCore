@@ -64,15 +64,24 @@ public sealed class ContentImportOptions
     public TimeSpan TemporaryFileLifetime { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// The most columns an imported spreadsheet may have. A header cell beyond it fails the file before its rows are
-    /// read. Defaults to 1,000.
+    /// The most columns an imported file (CSV or spreadsheet) may have. A header with more fails the file before its rows
+    /// are read. The <c>Errors</c> columns that downloading the failed rows of a CSV file adds don't count, nor do its empty
+    /// columns at the end. Defaults to 1,000.
     /// </summary>
     public int MaxColumns { get; set; } = 1_000;
 
     /// <summary>
-    /// The most data rows an imported spreadsheet may have. Defaults to 1,048,576, Excel's own limit.
+    /// The most data rows an imported spreadsheet may have. Defaults to 1,048,576, Excel's own limit. A CSV file has a limit
+    /// of its own, <see cref="MaxCsvRows"/>.
     /// </summary>
     public int MaxRows { get; set; } = 1_048_576;
+
+    /// <summary>
+    /// The most data rows an imported CSV file may have. A file with more fails before its first row is imported. Defaults to
+    /// <c>0</c>, no limit: a CSV file is read a row at a time, so its size costs time and not memory, and files larger than a
+    /// spreadsheet can be are imported as CSV.
+    /// </summary>
+    public int MaxCsvRows { get; set; }
 
     /// <summary>
     /// The most characters a cell of an imported file (CSV or spreadsheet) may hold, which bounds the memory one cell

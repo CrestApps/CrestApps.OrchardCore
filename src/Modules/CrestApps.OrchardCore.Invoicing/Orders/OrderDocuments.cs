@@ -949,6 +949,21 @@ internal sealed class InvoicingOrderDocumentSender : IOrderDocumentSender
             : null;
     }
 
+    // An invoice still in draft, such as one waiting for approval, is issued as it is, so it counts. An estimate that ended is
+    // made again from the order when it's sent, in its currency.
+    public async Task<string> GetCurrencyAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        if (await _bridge.FindInvoiceAsync(order?.ItemId, cancellationToken) is { } invoice)
+        {
+            return invoice.Currency;
+        }
+
+        return order?.Quote is not null && _bridge.EstimatesEnabled && await _bridge.FindEstimateAsync(order, cancellationToken) is
+            { Status: not (EstimateStatus.Declined or EstimateStatus.Canceled or EstimateStatus.Expired) } estimate
+                ? estimate.Currency
+                : null;
+    }
+
     public async Task<OrderDocumentSendResult> SendAsync(Order order, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
@@ -960,33 +975,6 @@ internal sealed class InvoicingOrderDocumentSender : IOrderDocumentSender
         }
 
         return await _bridge.SendInvoiceAsync(order, cancellationToken);
-    }
-}
-
-/// <summary>
-/// Sends the payer of a draft order's invoice to the order's pay page, its one payment path.
-/// </summary>
-internal sealed class OrderInvoicePayUrlProvider : ITransactionPayUrlProvider
-{
-    private readonly IInvoiceStore _invoices;
-    private readonly OrderDocumentBridge _bridge;
-
-    public OrderInvoicePayUrlProvider(IInvoiceStore invoices, OrderDocumentBridge bridge)
-    {
-        _invoices = invoices;
-        _bridge = bridge;
-    }
-
-    public async Task<string> GetPayUrlAsync(Transaction transaction, CancellationToken cancellationToken = default)
-    {
-        if (!OrderDocumentBridge.IsPostedByInvoice(transaction) ||
-            await InvoiceTransactionLink.FindInvoiceAsync(_invoices, transaction, cancellationToken) is not { } invoice ||
-            !string.Equals(invoice.SourceType, InvoicingConstants.OrderReferenceType, StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        return await _bridge.GetOrderPayUrlAsync(invoice.SourceId, cancellationToken);
     }
 }
 

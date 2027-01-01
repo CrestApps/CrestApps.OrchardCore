@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.Calendars.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -39,7 +40,7 @@ public sealed class CalendarFeedTokenTests
             var match = await store.FindByFeedTokenAsync(token);
             var stored = await store.FindByIdAsync(calendar.ItemId);
 
-            return (match, JsonSerializer.Serialize(stored), CalendarFeedTokens.Read(stored, protection));
+            return (match, JsonSerializer.Serialize(stored), CalendarFeedTokens.Read(stored, protection).Value);
         }, commit: false);
 
         // Assert
@@ -60,5 +61,38 @@ public sealed class CalendarFeedTokenTests
 
         Assert.Equal(calendar.ItemId, found?.ItemId);
         Assert.Null(wrong);
+    }
+
+    // #1800: after a site lost its data protection keys, the calendar's page said it had no address and hid the button that
+    // removes it, while the address people subscribed to went on working.
+    [Fact]
+    public async Task AFeedSecretTheSiteCantReadAnyMore_IsNotTakenForNone_AndStillOpensTheFeed()
+    {
+        // Arrange
+        await using var harness = await CalendarTestHarness.CreateAsync();
+        var calendar = await harness.CreateCalendarAsync(CalendarTestHarness.General, "Planning");
+        var given = await harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<ICalendarStore>();
+            var stored = await store.FindByIdAsync(calendar.ItemId);
+            var issued = CalendarFeedTokens.Issue(stored, new EphemeralDataProtectionProvider());
+
+            await store.UpdateAsync(stored);
+
+            return issued;
+        });
+
+        // Act
+        var (found, shown) = await harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<ICalendarStore>();
+
+            return (await store.FindByFeedTokenAsync(given), CalendarFeedTokens.Read(await store.FindByIdAsync(calendar.ItemId), new EphemeralDataProtectionProvider()));
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(calendar.ItemId, found?.ItemId);
+        Assert.Equal(StoredTokenStatus.Unreadable, shown.Status);
+        Assert.Null(shown.Value);
     }
 }

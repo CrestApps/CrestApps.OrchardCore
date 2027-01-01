@@ -170,6 +170,12 @@ public sealed class CheckoutRecoveryService
             return false;
         }
 
+        // Its amounts can't be shown, and it can't be paid, until staff checked it.
+        if (OrderCurrencyService.IsOnHold(order))
+        {
+            return false;
+        }
+
         // Canceled only because the buyer left, failed to pay, or let the checkout expire; and left a while ago.
         if (order.Status == OrderStatus.Canceled && (order.CancelReason is not { } reason || !_leftReasons.Contains(reason) || order.CanceledUtc > leftBefore))
         {

@@ -174,6 +174,7 @@ public sealed class OrderService : IOrderService
         }
 
         var previous = order.Lines;
+        var previousCurrency = order.Currency;
 
         order.Lines = OrderLines.FromPricing(pricing);
         order.Currency = pricing.Currency;
@@ -189,6 +190,7 @@ public sealed class OrderService : IOrderService
         if (changed.Problems.Count > 0)
         {
             order.Lines = previous;
+            order.Currency = previousCurrency;
             order.Subtotal = previous.Sum(line => line.LineTotal);
 
             return changed.Problems;
