@@ -19,6 +19,9 @@ public static class IncomeTaxProblemCodes
     /// <summary>The tax goes by a local code on the person's certificate, such as a county's, and there is none or it isn't known.</summary>
     public const string NoLocalCode = "NoLocalCode";
 
+    /// <summary>The rule lacks a rate its method needs for the payment.</summary>
+    public const string NoParameter = "NoParameter";
+
     /// <summary>The rule takes the payer's own rate and the payer has none.</summary>
     public const string NoPayerValue = "NoPayerValue";
 

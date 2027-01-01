@@ -56,6 +56,114 @@ TaxBandits knows an employer by its identification number alone. The site sends 
 
 The return isn't offered to **Download and file by hand** (`IEFileFormat.CanFileByHand` is false): the file is only for TaxBandits.
 
+## Which forms can be e-filed
+
+These tables list every payroll form this software makes, compared with [TaxBandits' API documentation](https://developer.taxbandits.com/supported-forms) on December 31, 2026. "TaxBandits takes it" is what that documentation says. Only the forms of the first table were filed in its sandbox.
+
+### Filed from this software
+
+| Form | Name | How it was checked |
+| --- | --- | --- |
+| `US-940` | Form 940 (annual federal unemployment return) | Filed and accepted in the TaxBandits sandbox |
+| `US-941` | Form 941 (quarterly federal return) | Filed and accepted in the TaxBandits sandbox |
+| `US-943` | Form 943 (annual federal return for farm workers) | Filed and accepted in the TaxBandits sandbox |
+| `US-944` | Form 944 (annual federal return of a small employer) | Filed and accepted in the TaxBandits sandbox |
+
+### TaxBandits takes it, but this software doesn't send it yet
+
+File these on the agency's site, on the TaxBandits site, or with the file Payroll makes, until they are added here.
+
+| Form | Name | What TaxBandits files |
+| --- | --- | --- |
+| `US-1099NEC` | Forms 1099-NEC and 1096 (nonemployee compensation) | Form 1099-NEC, its corrections and its state copies. TaxBandits makes Form 1096 itself |
+| `US-945` | Form 945 (annual return of withheld federal income tax) | Form 945 |
+| `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Forms W-2 and W-3 with the Social Security Administration, the corrections on Form W-2c, and the W-2 records of the states that take them |
+| `US-AK-TQ01C` | Alaska Form TQ01C | Quarterly contribution report |
+| `US-AL-A1` | Alabama Form A-1 | Form A-1 |
+| `US-AL-A3` | Alabama Form A-3 | With the W-2 records of the state |
+| `US-AZ-A1QRT` | Arizona Form A1-QRT | Form A1-QRT |
+| `US-CA-DE9` | California Form DE 9 | Forms DE 9 and DE 9C |
+| `US-CT-CT941` | Connecticut Form CT-941 | Form CT-941 |
+| `US-CT-CTW3` | Connecticut Form CT-W3 | With the W-2 records of the state |
+| `US-DC-FR900Q` | District of Columbia Form FR-900Q | Form FR-900Q |
+| `US-FL-RT6` | Florida Form RT-6 | Form RT-6 |
+| `US-GA-G7` | Georgia Form G-7 | Form G-7 |
+| `US-IA-44095` | Iowa Form 44-095 | Form 44-095 |
+| `US-ID-967` | Idaho Form 967 | With the W-2 records of the state |
+| `US-IL-UI340` | Illinois Form UI-3/40 | Form UI-3/40 |
+| `US-MD-MW508` | Maryland Form MW508 | With the W-2 records of the state |
+| `US-ME-941ME` | Maine Form 941ME | Form 941ME |
+| `US-ME-UC1` | Maine Form ME UC-1 | Form ME UC-1 |
+| `US-MN-Quarter` | Minnesota withholding tax return | Quarterly withholding return |
+| `US-NC-NC3` | North Carolina Form NC-3 | Form NC-3 |
+| `US-NY-NYS45` | New York Form NYS-45 | Form NYS-45 |
+| `US-OK-Quarter` | Oklahoma withholding tax return | Form WTH10001 |
+| `US-PA-UC2` | Pennsylvania Form UC-2 | Forms UC-2 and UC-2A |
+| `US-PA-W3` | Pennsylvania Form PA W-3 | Form PA-W3 |
+| `US-SC-WH1605` | South Carolina Form WH-1605 | Form WH-1605 |
+| `US-SC-WH1606` | South Carolina Form WH-1606 | Form WH-1606 |
+| `US-VA-VA5` | Virginia Form VA-5 | Form VA-5Q |
+| `US-VT-C101` | Vermont Form C-101 | Form C-101 |
+| `US-VT-WHT436` | Vermont Form WHT-436 | Form WHT-436 |
+| `US-WV-IT103` | West Virginia Form WV/IT-103 | With the W-2 records of the state |
+
+TaxBandits also takes Form 941-X, the correction of Form 941. One of its pages says only for quarters of 2024, and another shows a 2026 return, so it has to be tried in the sandbox.
+
+### Not clear from TaxBandits' documentation
+
+Treat these as not e-filed until TaxBandits confirms them.
+
+| Form | Name | What its documentation says |
+| --- | --- | --- |
+| `US-AZ-A1R` | Arizona Form A1-R | It files the W-2 records, and names no owner for this form |
+| `US-IN-WH3` | Indiana Form WH-3 | It files the W-2 records, and names no owner for this form |
+| `US-KS-KW3` | Kansas Form KW-3 | It files the W-2 records, and names no owner for this form |
+| `US-LA-L3` | Louisiana Form L-3 | It files the W-2 records, and names no owner for this form |
+| `US-MT-MW3` | Montana Form MW-3 | It files the W-2 records, and names no owner for this form |
+| `US-NE-W3N` | Nebraska Form W-3N | It files the W-2 records, and names no owner for this form |
+| `US-NJ-NJW3M` | New Jersey Form NJ-W-3M | It files the W-2 records, and names no owner for this form |
+| `US-UT-33H` | Utah Form 33H | Its overview lists the return, but there is no page on how to send it |
+| `US-VA-VA6` | Virginia Form VA-6 | It files the W-2 records, and asks for this form only when a balance is due |
+
+### Can't be e-filed through TaxBandits
+
+File these on the agency's own site. The filing in Payroll has the amount of each line, and a link to the agency.
+
+| Form | Name | Why |
+| --- | --- | --- |
+| `CA-RL1` | RL-1 slips and RL-1 Summary (Revenu Québec) | Not a form of the United States. File it with Revenu Québec |
+| `CA-T4` | T4 slips and T4 Summary (remuneration paid) | Not a form of the United States. Upload the T4 file to the Canada Revenue Agency |
+| `US-AR-ARK209B` | Arkansas Form DWS-ARK-209B | Not in TaxBandits' documentation |
+| `US-CO-DR1093` | Colorado Form DR 1093 | It files the W-2 records and leaves this form to the employer |
+| `US-CO-DR1094` | Colorado Form DR 1094 | Not in TaxBandits' documentation |
+| `US-CT-PaidLeave` | Connecticut Paid Leave return | Not in TaxBandits' documentation |
+| `US-DC-FR900A` | District of Columbia Form FR-900A | Not in TaxBandits' documentation |
+| `US-DC-UC30` | District of Columbia Form DOES-UC30 | Not in TaxBandits' documentation |
+| `US-HI-HW14` | Hawaii Form HW-14 | Not in TaxBandits' documentation |
+| `US-HI-HW30` | Hawaii Form HW-30 | Not in TaxBandits' documentation |
+| `US-IL-IL941` | Illinois Form IL-941 | Not in TaxBandits' documentation |
+| `US-KY-K3` | Kentucky Form K-3 | Not in TaxBandits' documentation |
+| `US-LA-L1` | Louisiana Form L-1 | Not in TaxBandits' documentation |
+| `US-MN-Year` | Minnesota withholding tax return | Not in TaxBandits' documentation |
+| `US-MO-MO941` | Missouri Form MO-941 | Not in TaxBandits' documentation |
+| `US-MO-MODES4` | Missouri Form MODES-4 | Not in TaxBandits' documentation |
+| `US-MS-89140` | Mississippi Form 89-140 | It says the state needs no form when the W-2 records are filed electronically |
+| `US-MT-UI5` | Montana Form UI-5 | Not in TaxBandits' documentation |
+| `US-ND-306` | North Dakota Form 306 | Not in TaxBandits' documentation |
+| `US-NE-941N` | Nebraska Form 941N | Not in TaxBandits' documentation |
+| `US-NE-UI11T` | Nebraska Form UI-11T | Not in TaxBandits' documentation |
+| `US-NM-TRD41431` | New Mexico Form TRD-41431 | Not in TaxBandits' documentation |
+| `US-OH-IT501` | Ohio Form IT 501 | Not in TaxBandits' documentation |
+| `US-OH-IT941` | Ohio Form IT 941 | Not in TaxBandits' documentation |
+| `US-OR-OQ` | Oregon Form OQ | Not in TaxBandits' documentation |
+| `US-PA-REV1667` | Pennsylvania Form REV-1667 | It files the W-2 records and leaves this form to the employer |
+| `US-RI-941` | Rhode Island Form RI-941 | Not in TaxBandits' documentation |
+| `US-RI-W3` | Rhode Island Form RI W-3 | It files the W-2 records and leaves this form to the employer |
+| `US-SD-21` | South Dakota Form 21 | Not in TaxBandits' documentation |
+| `US-VA-VA16` | Virginia Form VA-16 | Not in TaxBandits' documentation |
+| `US-VT-WHT434` | Vermont Form WHT-434 | It files the W-2 records and leaves this form to the employer |
+| `US-WV-IT101Q` | West Virginia Form WV/IT-101Q | Not in TaxBandits' documentation |
+
 ## What isn't covered
 
 - Amended returns, such as Form 941-X.

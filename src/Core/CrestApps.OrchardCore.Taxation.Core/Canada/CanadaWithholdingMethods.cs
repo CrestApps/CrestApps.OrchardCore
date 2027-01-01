@@ -186,8 +186,8 @@ internal sealed class CanadaPay
         var request = context.Request;
         var quebec = WorksInQuebec(request);
         var periods = Math.Max(1, context.PeriodsPerYear);
-        var rate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.QppRate, 0.0630m) : context.Parameter(CanadaIncomeTax.Parameters.CppRate, 0.0595m);
-        var baseRate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.QppBaseRate, 0.0530m) : context.Parameter(CanadaIncomeTax.Parameters.CppBaseRate, 0.0495m);
+        var rate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.QppRate) : context.Parameter(CanadaIncomeTax.Parameters.CppRate);
+        var baseRate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.QppBaseRate) : context.Parameter(CanadaIncomeTax.Parameters.CppBaseRate);
         var contribution = context.OtherTax(quebec ? CanadaIncomeTax.TaxCodes.Qpp : CanadaIncomeTax.TaxCodes.Cpp);
         var second = context.OtherTax(quebec ? CanadaIncomeTax.TaxCodes.Qpp2 : CanadaIncomeTax.TaxCodes.Cpp2);
         var insurance = context.OtherTax(quebec ? CanadaIncomeTax.TaxCodes.EmploymentInsuranceQuebec : CanadaIncomeTax.TaxCodes.EmploymentInsurance);
@@ -349,8 +349,8 @@ internal sealed class CanadaPay
     {
         var share = baseRate / rate;
         var other = context.Request.ToDate(quebec ? CanadaIncomeTax.TaxCodes.Cpp : CanadaIncomeTax.TaxCodes.Qpp).YearTax;
-        var otherRate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.CppRate, 0.0595m) : context.Parameter(CanadaIncomeTax.Parameters.QppRate, 0.0630m);
-        var otherBaseRate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.CppBaseRate, 0.0495m) : context.Parameter(CanadaIncomeTax.Parameters.QppBaseRate, 0.0530m);
+        var otherRate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.CppRate) : context.Parameter(CanadaIncomeTax.Parameters.QppRate);
+        var otherBaseRate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.CppBaseRate) : context.Parameter(CanadaIncomeTax.Parameters.QppBaseRate);
 
         if (other <= 0 || otherRate <= 0 || maximum == decimal.MaxValue || (toDate + other + contribution) * share >= maximum - 0.01m)
         {
@@ -513,6 +513,10 @@ public sealed class CanadaFederalWithholdingMethod : IIncomeTaxWithholdingMethod
     public bool UsesOtherTaxes => true;
 
     /// <inheritdoc />
+    public IEnumerable<string> RequiredParameters(IncomeTaxRequest request)
+        => CanadaPensionRates.Required(request);
+
+    /// <inheritdoc />
     public async Task<decimal> CalculateAsync(IncomeTaxWithholdingContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -610,6 +614,10 @@ public sealed class CanadaProvincialWithholdingMethod : IIncomeTaxWithholdingMet
 
     /// <inheritdoc />
     public bool UsesOtherTaxes => true;
+
+    /// <inheritdoc />
+    public IEnumerable<string> RequiredParameters(IncomeTaxRequest request)
+        => CanadaPensionRates.Required(request);
 
     /// <inheritdoc />
     public async Task<decimal> CalculateAsync(IncomeTaxWithholdingContext context, CancellationToken cancellationToken = default)
@@ -717,6 +725,10 @@ public sealed class QuebecWithholdingMethod : IIncomeTaxWithholdingMethod
     public bool UsesOtherTaxes => true;
 
     /// <inheritdoc />
+    public IEnumerable<string> RequiredParameters(IncomeTaxRequest request)
+        => [CanadaIncomeTax.Parameters.QppRate, CanadaIncomeTax.Parameters.QppBaseRate];
+
+    /// <inheritdoc />
     public async Task<decimal> CalculateAsync(IncomeTaxWithholdingContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -726,8 +738,8 @@ public sealed class QuebecWithholdingMethod : IIncomeTaxWithholdingMethod
         var salary = context.Income;
         var lumpSum = context.SupplementalIncome;
         var earlierLumpSums = lumpSum > 0 && request.YearSupplementalIncome.TryGetValue(IncomeTaxCategories.IncomeTax, out var earlier) ? earlier : 0m;
-        var rate = context.Parameter(CanadaIncomeTax.Parameters.QppRate, 0.0630m);
-        var baseRate = context.Parameter(CanadaIncomeTax.Parameters.QppBaseRate, 0.0530m);
+        var rate = context.Parameter(CanadaIncomeTax.Parameters.QppRate);
+        var baseRate = context.Parameter(CanadaIncomeTax.Parameters.QppBaseRate);
 
         // CS = C × (0.01 ÷ 0.0630) + C2, split between periodic pay (CSA) and the lump sum (CSB) by pensionable salary.
         var enhancement = (rate > 0 ? context.OtherTax(CanadaIncomeTax.TaxCodes.Qpp) * ((rate - baseRate) / rate) : 0m) + context.OtherTax(CanadaIncomeTax.TaxCodes.Qpp2);

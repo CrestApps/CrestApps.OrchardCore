@@ -494,6 +494,11 @@ public sealed partial class IncomeTaxRulesProvider
             }
         }
 
+        if (withholding?.RequiredParameters(request).FirstOrDefault(key => rule.Parameters?.ContainsKey(key) != true) is { } parameter)
+        {
+            return new IncomeTaxProblem(IncomeTaxProblemCodes.NoParameter, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: its rule has no value for {2}. Add the shipped rule from 'Payroll tax updates', or enter the value on the rule.", rule.Name, rule.TaxCode, parameter]);
+        }
+
         if (IncomeTaxLocalCodes.IsRequired(rule) && CertificateOf(rule, request)?.Value(ExemptFieldName) != "true" && IncomeTaxLocalCodes.Missing(rule, CertificateOf(rule, request)) is { } missing)
         {
             return new IncomeTaxProblem(IncomeTaxProblemCodes.NoLocalCode, rule.TaxCode, rule.Jurisdiction, missing.Length == 0

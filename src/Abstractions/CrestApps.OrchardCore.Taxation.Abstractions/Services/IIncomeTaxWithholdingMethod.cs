@@ -67,6 +67,15 @@ public interface IIncomeTaxWithholdingMethod
     bool UsesOtherTaxes => false;
 
     /// <summary>
+    /// Gets the parameters a payment can't be worked out without. When the rule has no value for one, the tax is a problem
+    /// on the pay, in place of an amount worked out from a guess.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <returns>The parameter keys.</returns>
+    IEnumerable<string> RequiredParameters(IncomeTaxRequest request)
+        => [];
+
+    /// <summary>
     /// Works out the withholding of a period's income, before extra withholding (the provider adds it).
     /// </summary>
     /// <param name="context">The income, the election and the rule.</param>

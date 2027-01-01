@@ -727,7 +727,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P6-11 Forms 940, 941, 943 and 944 for the IRS e-file system** (size L; needs 01-P6-2, 01-P6-5, and question 2 in section 11 answered yes)
   - Build: XML from the IRS schemas for the tax year, business rule checks, and a channel with test mode.
   - Checks: the IRS assurance test scenarios for the year (Publication 5078), run by the enrolled person.
-  - Built through an IRS-authorized filing partner instead of the IRS's own schemas (question 2 in section 11): the TaxBandits module files the four forms through Tax E-Filing, in a feature of its own. Not tried against TaxBandits' sandbox yet, which needs an account. Amended and final returns aren't covered.
+  - Built through an IRS-authorized filing partner instead of the IRS's own schemas (question 2 in section 11): the TaxBandits module files the four forms through Tax E-Filing, in a feature of its own. All four were tried in TaxBandits' sandbox on 2026-12-31. Amended and final returns aren't covered; phase 10 has the other forms.
 - **01-P6-12 New hires list** (size S; needs nothing)
   - Build: a report of hires and rehires with the fields federal law asks for and a due date by state, marked as reported by hand.
   - Checks: a rehire after 60 days is listed; no tax id is shown without the permission.
@@ -814,6 +814,7 @@ Rules for every item:
 - **01-P9-1 The guard and the fallback rates** (size S)
   - Build: a missing rate stops the calculation with the name of the parameter, in place of the 2026 CPP and QPP fallbacks. A test reads the C# of the payroll and taxation projects and fails on a state or province list, or a rate, that isn't on its allowlist. The allowlist starts with the table above and only shrinks.
   - Checks: the Canadian tests give the same amounts; a planted list and a planted rate each fail the guard.
+  - Built: `HardCodedTaxRulesRatchetTests` and `CanadaPensionRates`. The guard goes by file, so a list that is still to be moved can get a line for a new state until its item is done. It doesn't see JSON built into an assembly.
 - **01-P9-2 Reciprocity agreements** (size M; needs 01-P9-1)
   - Build: a dated agreement record (home, work, certificate, first and last day). The provider reads records in place of `IncomeTaxReciprocityOptions`.
   - Checks: the 60 two-state cases; an agreement that ends on a day applies to a pay date of that day and not the next.
@@ -839,7 +840,36 @@ Rules for every item:
   - Build: **Payroll tax updates** offers all of these records with their differences. `new-tax-year.md` says which recipe holds what.
   - Checks: a site made with the version before the update, with an employer, elections, an order and a finished pay run, is updated and pays the next period with the same amounts. An edited record stays. Journey: `Payroll/AddNewYear`.
 
-**Count:** 86 items: 11 S, 39 M, 36 L. Phase 0: 14. Phase 1: 6. Phase 2: 10. Phase 3: 14. Phase 4: 5. Phase 5: 6. Phase 6: 12. Phase 7: 6. Phase 8: 4. Phase 9: 9.
+### Phase 10: e-file every form a partner takes
+
+- **Goal:** each payroll form this software makes is e-filed through TaxBandits where TaxBandits takes it, and the docs say plainly which ones aren't. The maintainer asked for it on 2026-12-31.
+- **Entry condition:** 01-P6-11. The sandbox keys are in the project's cloud environment.
+- **Exit check:** every form in the docs is either filed in the sandbox by this software or listed as not possible, with the reason.
+- **Where it stands:** of 76 forms, 4 are filed, 31 are taken by TaxBandits but not sent yet, 9 are unclear and 32 aren't in its documentation. The list is [Which forms can be e-filed](../../../src/CrestApps.Docs/docs/modules/taxbandits.md#which-forms-can-be-e-filed).
+- **Personal data:** Forms W-2 and 1099-NEC and the unemployment returns send names, addresses and Social Security numbers to TaxBandits. The file kept with a submission must not hold a full number, and the page says what is sent before a person sends it.
+- **API version:** the module uses 1.7.3. Several state returns are only documented for 2.0.0, so 01-P10-6 decides whether both are used or everything moves.
+
+- **01-P10-1 The list of what can be e-filed** (size S)
+  - Build: the tables in the docs, a test that fails when a shipped form isn't in them or when the first table differs from what the module files, and the same answer on the filing's page: e-file it here, or a link to the agency's site.
+  - Checks: a form added without a row fails the test. Journey: `Payroll/TaxBanditsJourney`.
+  - Built so far: the tables and the test.
+- **01-P10-2 Form 945** (size S; needs 01-P10-1)
+  - Checks: accepted and rejected in the sandbox.
+- **01-P10-3 Form 1099-NEC** (size L; needs 01-P10-1)
+  - Build: the form with its state copies, and its corrections. The answer comes for each contractor, federal and state apart.
+  - Checks: accepted, rejected for a wrong tax id, and accepted by the IRS but rejected by a state.
+- **01-P10-4 Forms W-2 and W-3** (size L; needs 01-P10-1)
+  - Build: the form with its state records, and the reconciliation TaxBandits files with them (Alabama, Connecticut, Idaho, Maryland, West Virginia). The unclear forms are asked of TaxBandits.
+  - Checks: as 01-P10-3, with an employee in two states.
+- **01-P10-5 Corrections: Forms 941-X and W-2c** (size L; needs 01-P10-4)
+  - Build: from the amended filing Payroll already makes. Try 941-X for 2025 and 2026 first, because TaxBandits' pages disagree on the years.
+- **01-P10-6 State withholding returns** (size L; needs 01-P10-1)
+  - Build: Alabama, Arizona, Connecticut, District of Columbia, Georgia, Iowa, Maine, Minnesota, North Carolina, Oklahoma, Pennsylvania, South Carolina, Vermont, Virginia, and New York's combined return.
+  - Checks: accepted, a wrong account number and a return already filed, for each.
+- **01-P10-7 State unemployment returns with wages** (size L; needs 01-P10-6)
+  - Build: Alaska, California (combined), Florida, Illinois, Maine, Pennsylvania and Vermont. Vermont needs the employer to approve TaxBandits first. TaxBandits also takes states whose form Payroll doesn't make yet; each is added with its form.
+
+**Count:** 93 items: 13 S, 39 M, 41 L. Phase 0: 14. Phase 1: 6. Phase 2: 10. Phase 3: 14. Phase 4: 5. Phase 5: 6. Phase 6: 12. Phase 7: 6. Phase 8: 4. Phase 9: 9. Phase 10: 7.
 
 ## 7. Tests
 
@@ -950,6 +980,7 @@ The maintainer answered the questions that were still open. Where an answer diff
 ### Answer of 2026-12-31
 
 - **Tax rules are data.** Nothing an agency decides stays hard-coded: it is replaced with recipes (phase 9).
+- **E-filing.** Every supported form is e-filed through TaxBandits where that is possible. The docs list what can and what can't be e-filed (phase 10).
 
 ## 12. Assumptions and what was not verified
 

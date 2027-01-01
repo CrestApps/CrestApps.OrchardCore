@@ -208,6 +208,8 @@ Filing a form doesn't pay it. Make the deposit or payment yourself.
 
 If the page says TaxBandits didn't confirm that it sent the form, don't file it another way: wait for the answer. Amended forms, a final return and a refund by direct deposit aren't covered; file those on the TaxBandits site or on paper.
 
+Every other form is filed outside this site for now. [Which forms can be e-filed](../../modules/taxbandits.md#which-forms-can-be-e-filed) lists each payroll form: what the site files, what TaxBandits takes but the site doesn't send yet, and what has to be filed on the agency's own site.
+
 ### A state's combined return
 
 Some states have one return for sales tax and the income tax you withhold. On the company, under **Tax registrations**, choose the state's sales tax registration in **Withholding return**. Its [tax return](tax-returns.md) then has a line with the wages and the tax withheld in the period. The choice is shown only when the site has a sales tax registration of a state. A payroll whose withholding has a return of its own keeps **Its own return**.
