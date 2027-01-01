@@ -33,6 +33,10 @@ internal sealed class EgressGuardedOAuth2TokenService : IOAuth2TokenService
     // The package's own expiry rules.
     private const int ExpirationBufferSeconds = 60;
 
+    // How long an HttpClient, which sends the other two grants, waits for an answer. The mTLS grant is sent without one, so
+    // a token server that stops answering would hold the request, and the chat turn behind it, forever.
+    private static readonly TimeSpan _mtlsTimeout = TimeSpan.FromSeconds(100);
+
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IOAuth2MtlsHandlerFactory _mtlsHandlerFactory;
     private readonly TimeProvider _timeProvider;
@@ -119,16 +123,7 @@ internal sealed class EgressGuardedOAuth2TokenService : IOAuth2TokenService
             Content = new FormUrlEncodedContent(parameters),
         };
 
-        using var response = await client.SendAsync(request, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            _logger.LogError("An OAuth2 mTLS token request failed with status {StatusCode}.", response.StatusCode);
-
-            throw new HttpRequestException($"OAuth2 token request failed with status {response.StatusCode}.");
-        }
-
-        var token = await response.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken);
+        var token = await SendMtlsRequestAsync(client, request, cancellationToken);
 
         if (string.IsNullOrEmpty(token?.AccessToken))
         {
@@ -142,6 +137,36 @@ internal sealed class EgressGuardedOAuth2TokenService : IOAuth2TokenService
         _cache.Set(cacheKey, token.AccessToken, lifetime);
 
         return token.AccessToken;
+    }
+
+    // Sends the request and reads its whole answer within the timeout. Running out of time ends as it does with an
+    // HttpClient: a cancelled task whose cause is a TimeoutException, which no caller takes for its own cancellation.
+    private async Task<TokenResponse> SendMtlsRequestAsync(HttpMessageInvoker client, HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        using var timeout = new CancellationTokenSource(_mtlsTimeout, _timeProvider);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+
+        try
+        {
+            using var response = await client.SendAsync(request, either.Token);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError("An OAuth2 mTLS token request failed with status {StatusCode}.", response.StatusCode);
+
+                throw new HttpRequestException($"OAuth2 token request failed with status {response.StatusCode}.");
+            }
+
+            return await response.Content.ReadFromJsonAsync<TokenResponse>(either.Token);
+        }
+        catch (OperationCanceledException exception) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogError("An OAuth2 mTLS token request got no answer within {Seconds} seconds.", _mtlsTimeout.TotalSeconds);
+
+            var message = $"The OAuth2 token request got no answer within {_mtlsTimeout.TotalSeconds} seconds.";
+
+            throw new TaskCanceledException(message, new TimeoutException(message, exception));
+        }
     }
 
     /// <summary>

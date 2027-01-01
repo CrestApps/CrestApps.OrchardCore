@@ -39,7 +39,9 @@ internal static class GetVoicesEndpoint
         [FromServices] ILocalizationService localizationService,
         [FromServices] ILogger<Startup> logger)
     {
-        if (!await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles))
+        // The AI settings page and the persona editor show the list, each with its own permission.
+        if (!await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles) &&
+            !await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.ManageAIPersonas))
         {
             return TypedResults.Forbid();
         }

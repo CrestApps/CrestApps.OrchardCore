@@ -46,7 +46,8 @@ internal static class ContentItemLookup
 
         options.FilterResult.MapTo(options);
 
-        var query = await CallerContentsListQuery.QueryAsync(services, options, CancellationToken.None);
+        // Only the first items are looked at, and nobody is told how many there are.
+        var query = await CallerContentsListQuery.QueryAsync(services, options, CancellationToken.None, keepUnchecked: true);
         var contentItems = await query
             .Take(MaxListed)
             .ListAsync(services.GetRequiredService<IContentManager>());

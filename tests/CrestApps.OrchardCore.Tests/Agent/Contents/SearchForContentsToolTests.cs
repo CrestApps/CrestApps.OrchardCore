@@ -1,7 +1,11 @@
+using System.Linq.Expressions;
+using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Agent.Contents;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Records;
 using OrchardCore.Contents.Services;
 using OrchardCore.Contents.ViewModels;
 using OrchardCore.DisplayManagement.ModelBinding;
@@ -69,6 +73,33 @@ public sealed class SearchForContentsToolTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InvokeAsync_HasANoteOnlyForACallerARestrictionAppliesTo(bool isRestricted)
+    {
+        // Arrange
+        var restriction = new Mock<IContentListRestriction>();
+        restriction
+            .Setup(value => value.GetReadablePredicateAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(isRestricted ? index => index.Published : null);
+        using var services = CreateServices(restriction.Object);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SearchForContentsTool(), services, new()
+        {
+            ["term"] = "spring",
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal(0, json.GetProperty("contentItemsCount").GetInt32());
+        Assert.True(json.TryGetProperty("pageSize", out _));
+        Assert.Equal(isRestricted, json.TryGetProperty("note", out var note));
+        Assert.Equal(isRestricted, isRestricted && note.GetString().Contains("1,000", StringComparison.Ordinal));
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("  ")]
     public async Task InvokeAsync_WithoutATerm_QueriesNothing(string term)
@@ -110,17 +141,27 @@ public sealed class SearchForContentsToolTests
     }
 
     private ServiceProvider CreateServices(params ContentItem[] contentItems)
+        => CreateServices(CreateParser(), restriction: null, contentItems);
+
+    private ServiceProvider CreateServices(IContentListRestriction restriction)
+        => CreateServices(CreateParser(), restriction);
+
+    private ServiceProvider CreateServices(IContentsAdminListFilterParser parser)
+        => CreateServices(parser, restriction: null);
+
+    // The parser of the admin Content Items page, built from Orchard Core's own filter provider.
+    private static DefaultContentsAdminListFilterParser CreateParser()
     {
-        // The parser of the admin Content Items page, built from Orchard Core's own filter provider.
         var builder = new QueryEngineBuilder<ContentItem>();
         new DefaultContentsAdminListFilterProvider().Build(builder);
 
-        return CreateServices(new DefaultContentsAdminListFilterParser(builder.Build()), contentItems);
+        return new DefaultContentsAdminListFilterParser(builder.Build());
     }
 
-    private ServiceProvider CreateServices(IContentsAdminListFilterParser parser, params ContentItem[] contentItems)
+    private ServiceProvider CreateServices(IContentsAdminListFilterParser parser, IContentListRestriction restriction, params ContentItem[] contentItems)
     {
-        var query = new Mock<IQuery<ContentItem>>();
+        var query = new Mock<IQuery<ContentItem, ContentItemIndex>>();
+        query.Setup(items => items.With(It.IsAny<Expression<Func<ContentItemIndex, bool>>>())).Returns(query.Object);
         query.Setup(items => items.Skip(It.IsAny<int>())).Returns(query.Object);
         query.Setup(items => items.Take(It.IsAny<int>())).Returns(query.Object);
         query.Setup(items => items.CountAsync(It.IsAny<CancellationToken>())).ReturnsAsync(contentItems.Length);
@@ -146,6 +187,11 @@ public sealed class SearchForContentsToolTests
         services.AddSingleton(contentManager.Object);
         services.AddSingleton(parser);
         services.AddSingleton(queryService.Object);
+
+        if (restriction is not null)
+        {
+            services.AddSingleton(restriction);
+        }
 
         return services.BuildServiceProvider();
     }

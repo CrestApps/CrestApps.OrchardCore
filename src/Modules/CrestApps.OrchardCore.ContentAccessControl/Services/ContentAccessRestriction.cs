@@ -20,6 +20,18 @@ internal static class ContentAccessRestriction
         => definition?.Parts.Any(IsRestricting) == true;
 
     /// <summary>
+    /// The names of the content types that restrict their items.
+    /// </summary>
+    /// <param name="contentDefinitionManager">The content definition manager.</param>
+    /// <returns>The names; empty when no type does.</returns>
+    public static async Task<string[]> GetRestrictedTypesAsync(IContentDefinitionManager contentDefinitionManager)
+    {
+        ArgumentNullException.ThrowIfNull(contentDefinitionManager);
+
+        return [.. (await contentDefinitionManager.ListTypeDefinitionsAsync()).Where(IsRestricted).Select(type => type.Name)];
+    }
+
+    /// <summary>
     /// The <see cref="RolePickerPart"/>s of a content type that have <c>Restrict content?</c> on. A Role Picker part is
     /// reusable, so a type can have several, each under its own name. Empty when the type restricts nothing.
     /// </summary>

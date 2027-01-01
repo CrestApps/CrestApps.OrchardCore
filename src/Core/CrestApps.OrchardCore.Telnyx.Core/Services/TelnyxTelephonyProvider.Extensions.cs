@@ -167,7 +167,7 @@ public sealed partial class TelnyxTelephonyProvider
                     response.StatusCode,
                     response.ErrorBody.SanitizeLogValue());
 
-                if (response.StatusCode is not null && TelephonyProviderResponse.IsAmbiguousStatusCode(response.StatusCode.Value))
+                if (IsOutcomeUnknown(response))
                 {
                     return TelephonyResult.Unknown(S["Telnyx did not confirm whether the extension was added."].Value);
                 }
