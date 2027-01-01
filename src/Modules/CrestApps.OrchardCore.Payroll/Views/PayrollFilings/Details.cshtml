@@ -260,7 +260,7 @@
 }
 
 @* What other modules add, from their display drivers. *@
-@await DisplayAsync(await FilingDisplay.BuildDisplayAsync(filing, UpdateModelAccessor.ModelUpdater, OrchardCoreConstants.DisplayType.DetailAdmin))
+@await DisplayAsync(await FilingDisplay.BuildDisplayAsync(filing, UpdateModelAccessor.ModelUpdater, OrchardCore.OrchardCoreConstants.DisplayType.DetailAdmin))
 
 @if (filing.Status == PayrollFilingStatus.Draft)
 {
