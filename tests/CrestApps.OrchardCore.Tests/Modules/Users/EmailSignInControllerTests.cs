@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Users.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -384,7 +385,10 @@ public sealed class EmailSignInControllerTests
             new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<EmailSignInController>(),
             Mock.Of<Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<EmailSignInController>>());
 
-        var httpContext = new DefaultHttpContext();
+        var httpContext = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddSingleton(EmailSignInHarness.CreatePasswordResetPage(CreateSiteService())).BuildServiceProvider(),
+        };
         httpContext.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.7");
 
         var url = new Mock<IUrlHelper>();
@@ -392,6 +396,7 @@ public sealed class EmailSignInControllerTests
         url.Setup(u => u.Content(It.IsAny<string>())).Returns("/");
 
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+        controller.TempData = new TempDataDictionary(httpContext, Mock.Of<ITempDataProvider>());
         controller.Url = url.Object;
 
         return controller;

@@ -271,7 +271,7 @@ public sealed class HeldSignInNoticeTests
             services.AddScoped<PasskeySecondFactor>();
             services.AddSingleton(users.Object);
             services.Configure<TwoFactorOptions>(options => options.Providers.Add(UserConstants.PasskeyTwoFactorProvider));
-            services.AddSingleton<LinkGenerator>(new TemplateLinkGenerator((name, _) => ResetFeature && name == "ForgotPassword" ? "/ForgotPassword" : null));
+            services.AddSingleton<LinkGenerator>(new TemplateLinkGenerator((name, values) => ResetFeature && name == "ForgotPassword" && (string)values["area"] == "OrchardCore.Users" ? "/ForgotPassword" : null));
 
             if (CodeFeature)
             {

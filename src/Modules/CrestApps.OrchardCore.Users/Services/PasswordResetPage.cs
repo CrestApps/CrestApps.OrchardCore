@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.Users.Services;
 public sealed class PasswordResetPage
 {
     /// <summary>
-    /// The route name of the page.
+    /// The route name of the page. It is found from a page of another module only with its area.
     /// </summary>
     public const string RouteName = "ForgotPassword";
 
@@ -82,7 +82,7 @@ public sealed class PasswordResetPage
             return null;
         }
 
-        return _linkGenerator.GetPathByRouteValues(httpContext, RouteName);
+        return _linkGenerator.GetPathByRouteValues(httpContext, RouteName, new { area = OrchardCoreFeatureIds.Users });
     }
 
     // The condition Orchard Core's login page has for its automatic redirect.
