@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Teams.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -304,15 +305,35 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
     // The certificates as the person sees them: without what the employer enters.
     private static ElectionFieldSet ForThePerson(ElectionFieldSet set)
+        => Only(set, field => !field.ByPayer);
+
+    private static ElectionFieldSet Only(ElectionFieldSet set, Func<ElectionField, bool> keep)
     {
         var own = new ElectionFieldSet { Jurisdiction = set.Jurisdiction, DisplayName = set.DisplayName, ExemptionEnds = set.ExemptionEnds };
 
-        foreach (var field in set.Fields.Where(field => !field.ByPayer))
+        foreach (var field in set.Fields.Where(keep))
         {
             own.Fields.Add(field);
         }
 
         return own;
+    }
+
+    // The certificates of states without an agreement on the site don't ask for a certificate of nonresidence. The one of any
+    // state (US-*) does, since an agreement can be added for it.
+    private async Task<IList<ElectionFieldSet>> WithAgreementsAsync(IList<ElectionFieldSet> sets)
+    {
+        if (_services.GetService<IIncomeTaxReciprocityManager>() is not { } manager || !sets.Any(set => set.Fields.Any(IsCertificate)))
+        {
+            return sets;
+        }
+
+        var states = (await manager.ListAsync()).Select(agreement => agreement.Work).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return [.. sets.Select(set => set.Jurisdiction.EndsWith('*') || states.Contains(set.Jurisdiction) ? set : Only(set, field => !IsCertificate(field)))];
+
+        static bool IsCertificate(ElectionField field)
+            => field.Name == IncomeTaxReciprocity.CertificateFieldName;
     }
 
     // Today in the site's or the user's time zone: the default first day of an election typed in My Pay.
@@ -589,6 +610,10 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             fieldSet = ForThePerson(fieldSet);
         }
 
+        var fieldSets = await WithAgreementsAsync(isOwn ? [.. _elections.FieldSets.Select(ForThePerson)] : _elections.FieldSets);
+
+        fieldSet = fieldSet is null ? null : (await WithAgreementsAsync([fieldSet]))[0];
+
         var today = await TodayAsync();
         var ending = EndingExemptions(profile, _elections, today);
 
@@ -605,7 +630,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
                 .Select(election => new PayProfileElectionRow(election, ElectionText(election)))];
             model.Jurisdictions = jurisdictions;
             model.Fields = fieldSet?.Fields ?? [];
-            model.FieldSets = isOwn ? [.. _elections.FieldSets.Select(ForThePerson)] : _elections.FieldSets;
+            model.FieldSets = fieldSets;
             model.EndingExemptions = ending;
         }
 

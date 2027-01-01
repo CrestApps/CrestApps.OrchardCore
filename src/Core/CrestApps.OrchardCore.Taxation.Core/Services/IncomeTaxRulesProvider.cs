@@ -56,7 +56,7 @@ public sealed partial class IncomeTaxRulesProvider : IIncomeTaxProvider
     private readonly IEnumerable<IIncomeTaxWithholdingMethod> _withholdingMethods;
     private readonly IncomeTaxCoverageOptions _coverage;
     private readonly IncomeTaxElectionOptions _elections;
-    private readonly IncomeTaxReciprocityOptions _reciprocity;
+    private readonly IIncomeTaxReciprocityManager _reciprocity;
 
     internal readonly IStringLocalizer S;
 
@@ -79,7 +79,7 @@ public sealed partial class IncomeTaxRulesProvider : IIncomeTaxProvider
         IStringLocalizer<IncomeTaxRulesProvider> stringLocalizer,
         IOptions<IncomeTaxCoverageOptions> coverage = null,
         IOptions<IncomeTaxElectionOptions> elections = null,
-        IOptions<IncomeTaxReciprocityOptions> reciprocity = null)
+        IIncomeTaxReciprocityManager reciprocity = null)
     {
         _rules = rules;
         _methods = methods;
@@ -87,7 +87,7 @@ public sealed partial class IncomeTaxRulesProvider : IIncomeTaxProvider
         _withholdingMethods = withholdingMethods;
         _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
         _elections = elections?.Value ?? new IncomeTaxElectionOptions();
-        _reciprocity = reciprocity?.Value ?? new IncomeTaxReciprocityOptions();
+        _reciprocity = reciprocity;
         S = stringLocalizer;
     }
 

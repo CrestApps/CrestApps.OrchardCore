@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
 using CrestApps.OrchardCore.Taxation.Core.Models;
@@ -45,6 +46,11 @@ public sealed class IncomeTaxStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleObserversHandler>());
         services.AddDataMigration<IncomeTaxMigrations>()
             .AddIndexProvider<IncomeTaxRuleIndexProvider>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxReciprocity>, IncomeTaxReciprocityHandler>());
+        services.AddDataMigration<IncomeTaxReciprocityMigrations>()
+            .AddIndexProvider<IncomeTaxReciprocityIndexProvider>();
+        services.AddDisplayDriver<IncomeTaxReciprocity, IncomeTaxReciprocityDisplayDriver>();
+        services.TryAddScoped<CatalogRecipeSeeder>();
         services.AddDisplayDriver<IncomeTaxRule, IncomeTaxRuleDisplayDriver>();
         services.AddDisplayDriver<IncomeTaxRule, IncomeTaxFlatRateDisplayDriver>();
         services.AddDisplayDriver<IncomeTaxRule, IncomeTaxShareOfTaxDisplayDriver>();
@@ -98,6 +104,7 @@ public sealed class IncomeTaxRecipesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddRecipeExecutionStep<IncomeTaxRulesRecipeStep>();
+        services.AddRecipeExecutionStep<IncomeTaxReciprocityRecipeStep>();
         services.AddScoped<IIncomeTaxRuleRecipeFinder, IncomeTaxRuleRecipeFinder>();
     }
 }
@@ -111,7 +118,10 @@ public sealed class IncomeTaxDeploymentStartup : StartupBase
 {
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddDeployment<IncomeTaxRulesDeploymentSource, IncomeTaxRulesDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxRulesDeploymentStep>>();
+    {
+        services.AddDeployment<IncomeTaxRulesDeploymentSource, IncomeTaxRulesDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxRulesDeploymentStep>>();
+        services.AddDeployment<IncomeTaxReciprocityDeploymentSource, IncomeTaxReciprocityDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxReciprocityDeploymentStep>>();
+    }
 }
 
 /// <summary>
@@ -125,6 +135,8 @@ public sealed class IncomeTaxRecipesSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, IncomeTaxRulesRecipeStepSchema>();
+        services.AddScoped<IRecipeStep, IncomeTaxReciprocityRecipeStepSchema>();
+        services.AddDeploymentStepSchema<IncomeTaxReciprocityDeploymentStepSchema>();
         services.AddDeploymentStepSchema<IncomeTaxRulesDeploymentStepSchema>();
     }
 }
@@ -161,6 +173,7 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
 
         // The states whose guide is a formula with its own steps: every amount of the year is data on the rule.
         services.AddUnitedStatesStateIncomeTax();
+        services.AddDataMigration<UnitedStatesReciprocityMigrations>();
         services.AddIncomeTaxRuleSource(
             UnitedStatesIncomeTax.StateFormulaMethod,
             global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("State income tax (state formula)"),
@@ -205,6 +218,11 @@ internal sealed class IncomeTaxAdminMenu : AdminNavigationProvider
             .Add(S["Income tax rules"], S["Income tax rules"].PrefixPosition(), rules => rules
                 .Id("taxationIncomeTaxRules")
                 .Action("Index", "IncomeTaxRules", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Reciprocity agreements"], S["Reciprocity agreements"].PrefixPosition(), agreements => agreements
+                .Id("taxationReciprocityAgreements")
+                .Action("Index", "IncomeTaxReciprocity", "CrestApps.OrchardCore.Taxation")
                 .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
                 .LocalNav())
             .Add(S["Payroll tax coverage"], S["Payroll tax coverage"].PrefixPosition(), coverage => coverage

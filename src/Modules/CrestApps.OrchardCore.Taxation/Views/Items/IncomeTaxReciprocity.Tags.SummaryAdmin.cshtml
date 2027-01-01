@@ -1,0 +1,24 @@
+@model ShapeViewModel<IncomeTaxReciprocity>
+@using System.Globalization
+@using CrestApps.OrchardCore.Taxation.Core.Services
+
+@{
+    var agreement = Model.Value;
+}
+
+@if (!string.IsNullOrEmpty(agreement.Certificate))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Certificate"]"><i class="fa-solid fa-file-signature text-secondary me-1" aria-hidden="true"></i>@agreement.Certificate</span>
+}
+@if (agreement.EffectiveFrom is { } from)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@T["From {0}", from.ToString("d", CultureInfo.CurrentCulture)]</span>
+}
+@if (agreement.EffectiveTo is { } to)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@T["To {0}", to.ToString("d", CultureInfo.CurrentCulture)]</span>
+}
+@if (IncomeTaxSources.Find(agreement.SourceId) is { } document)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@(string.IsNullOrEmpty(agreement.SourcePage) ? T["Read from {0}, {1}", document.Agency, document.Title] : T["Read from {0}, {1}, page {2}", document.Agency, document.Title, agreement.SourcePage])"><i class="fa-solid fa-file-lines text-secondary me-1" aria-hidden="true"></i>@T["From an official document"]</span>
+}

@@ -16,7 +16,7 @@ public sealed class IncomeTaxPlacesAndPayersTests
     {
         var data = new TheoryData<string, string>();
 
-        foreach (var agreement in UnitedStatesReciprocity.All)
+        foreach (var agreement in ShippedTaxRules.Agreements())
         {
             data.Add(agreement.Home, agreement.Work);
         }
@@ -35,7 +35,7 @@ public sealed class IncomeTaxPlacesAndPayersTests
         // Act
         var without = await rules.Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
 
-        request.Elections = [new IncomeTaxElection { Jurisdiction = work, Values = new(StringComparer.Ordinal) { [IncomeTaxReciprocityOptions.CertificateFieldName] = "true" } }];
+        request.Elections = [new IncomeTaxElection { Jurisdiction = work, Values = new(StringComparer.Ordinal) { [IncomeTaxReciprocity.CertificateFieldName] = "true" } }];
 
         var with = await rules.Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
 
@@ -59,7 +59,7 @@ public sealed class IncomeTaxPlacesAndPayersTests
     {
         var request = Request(home, work);
 
-        request.Elections = [new IncomeTaxElection { Jurisdiction = work, Values = new(StringComparer.Ordinal) { [IncomeTaxReciprocityOptions.CertificateFieldName] = "true" } }];
+        request.Elections = [new IncomeTaxElection { Jurisdiction = work, Values = new(StringComparer.Ordinal) { [IncomeTaxReciprocity.CertificateFieldName] = "true" } }];
 
         var result = await Rules(IncomeTax(home, 7m), IncomeTax(work, 5m)).Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
 
@@ -273,7 +273,7 @@ public sealed class IncomeTaxPlacesAndPayersTests
 
     [Fact]
     public void KentuckyAndMichigan_HaveAnAgreement_BothWays()
-        => Assert.Equal(2, UnitedStatesReciprocity.All.Count(agreement => (agreement.Home, agreement.Work) is ("US-KY", "US-MI") or ("US-MI", "US-KY")));
+        => Assert.Equal(2, ShippedTaxRules.Agreements().Count(agreement => (agreement.Home, agreement.Work) is ("US-KY", "US-MI") or ("US-MI", "US-KY")));
 
     [Fact]
     public async Task ExtraWithholding_IsKept_WhenTheCreditTakesTheHomeStatesTax()

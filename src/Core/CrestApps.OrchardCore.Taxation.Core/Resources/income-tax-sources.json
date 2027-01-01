@@ -238,6 +238,13 @@
     "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/tpg-211_1226.pdf"
   },
   {
+    "id": "us-dc-fr230-2018",
+    "agency": "District of Columbia Office of Tax and Revenue",
+    "title": "2018 FR-230, Income Tax Withholding Instructions and Tables (last edition found)",
+    "edition": "Rev. 11/17, 2018",
+    "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2018%20FR-230_12.13.17.pdf"
+  },
+  {
     "id": "us-dc-pfl-employers",
     "agency": "District of Columbia Department of Employment Services, Office of Paid Family Leave",
     "title": "Paid Family Leave: employer information",
@@ -343,6 +350,13 @@
     "url": "https://labor.hawaii.gov/ui/tax-rate-schedule-and-weekly-benefit-amount/"
   },
   {
+    "id": "us-ia-44-016",
+    "agency": "Iowa Department of Revenue",
+    "title": "Employee's Statement of Nonresidence in Iowa (44-016)",
+    "edition": "10/3/2024",
+    "url": "https://revenue.iowa.gov/media/2318/download?inline"
+  },
+  {
     "id": "us-ia-formula-2026",
     "agency": "Iowa Department of Revenue",
     "title": "Iowa Withholding Formula",
@@ -413,6 +427,13 @@
     "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/EA-50-2027.pdf"
   },
   {
+    "id": "us-il-pub130",
+    "agency": "Illinois Department of Revenue",
+    "title": "Publication 130, Who is Required to Withhold Illinois Income Tax",
+    "edition": "R-02/26",
+    "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/research/publications/pubs/documents/pub-130.pdf"
+  },
+  {
     "id": "us-in-dn1-2026-10",
     "agency": "Indiana Department of Revenue",
     "title": "Departmental Notice #1: How to Compute Withholding for State and County Income Tax",
@@ -427,6 +448,13 @@
     "url": "https://www.in.gov/dor/files/dn01.pdf"
   },
   {
+    "id": "us-in-ib33",
+    "agency": "Indiana Department of Revenue",
+    "title": "Income Tax Information Bulletin #33: Withholding Requirements for Nonresident Employees",
+    "edition": "December 2024",
+    "url": "https://www.in.gov/dor/files/ib33.pdf"
+  },
+  {
     "id": "us-in-rate",
     "agency": "Indiana Department of Workforce Development",
     "title": "Employer guide: rate computation",
@@ -439,6 +467,13 @@
     "title": "KW-100, Kansas Withholding Tax Guide",
     "edition": "Rev. 10-24, wages paid on or after July 1, 2024",
     "url": "https://www.ksrevenue.gov/pdf/kw100.pdf"
+  },
+  {
+    "id": "us-ky-42a003-2026-03",
+    "agency": "Kentucky Department of Revenue",
+    "title": "42A003, Withholding Kentucky Income Tax, Instructions for Employers",
+    "edition": "42A003 (3-26), revised March 2026",
+    "url": "https://revenue.ky.gov/Forms/42A003-March%202026.pdf"
   },
   {
     "id": "us-ky-adair-county-239-1309",
@@ -791,6 +826,13 @@
     "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/withholding-guide.pdf"
   },
   {
+    "id": "us-md-mw507-2027",
+    "agency": "Comptroller of Maryland",
+    "title": "Form MW507",
+    "edition": "2027 (COM/RAD-036 11/26)",
+    "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2027/mw507.pdf"
+  },
+  {
     "id": "us-md-ui-rate-2026",
     "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
     "title": "Tax rates and quarterly reporting",
@@ -924,6 +966,13 @@
     "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_2027.pdf"
   },
   {
+    "id": "us-mt-mw4-2027",
+    "agency": "Montana Department of Revenue",
+    "title": "2027 Montana Employee's Withholding and Exemption Certificate (Form MW-4)",
+    "edition": "V1 11/2026",
+    "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employee_Withholding_Allowance_and_Exemption_Certificate_Form_MW-4.pdf"
+  },
+  {
     "id": "us-mt-rates-2026",
     "agency": "Montana Department of Labor and Industry, Unemployment Insurance Division",
     "title": "Unemployment insurance contribution taxable wage base and rates for 2026",
@@ -950,6 +999,13 @@
     "title": "Tax Rate Information (web page)",
     "edition": "as fetched 2026-12-30, 2026 and 2027 figures",
     "url": "https://www.des.nc.gov/employers/tax-rate-information"
+  },
+  {
+    "id": "us-nd-guideline-2026",
+    "agency": "North Dakota Office of State Tax Commissioner",
+    "title": "Income Tax Withholding & Information Returns Guideline",
+    "edition": "PDF modified 2026-12-14",
+    "url": "https://www.tax.nd.gov/sites/www/files/documents/guidelines/business/it-withhold/income-tax-withholding-information-returns-guideline.pdf"
   },
   {
     "id": "us-nd-rates-2026",
@@ -1013,6 +1069,13 @@
     "title": "Newark Municipal Code chapter 10:21, Newark Payroll Tax",
     "edition": "as published 2026-12-30, last amended 8-8-2018 (Ord. 6PSF-F)",
     "url": "https://ecode360.com/36680222"
+  },
+  {
+    "id": "us-nj-njwt-2025",
+    "agency": "New Jersey Division of Taxation",
+    "title": "NJ-WT, New Jersey Income Tax Withholding Instructions",
+    "edition": "September 2025",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/njwt.pdf"
   },
   {
     "id": "us-nj-rates",
@@ -1125,6 +1188,13 @@
     "title": "NYS-50-T-Y Yonkers Withholding Tax Tables and Methods",
     "edition": "1/27",
     "url": "https://www.tax.ny.gov/forms/publications/wt/nys50-t-y.htm"
+  },
+  {
+    "id": "us-oh-it4",
+    "agency": "Ohio Department of Taxation",
+    "title": "IT 4, Employee's Withholding Exemption Certificate",
+    "edition": "Rev. 01/24",
+    "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/employer_withholding/generic/wth-it4-combined.pdf"
   },
   {
     "id": "us-oh-muni-rates",
@@ -1428,6 +1498,13 @@
     "url": "https://www.vec.virginia.gov/faqs?category=employers"
   },
   {
+    "id": "us-va-guide-2026",
+    "agency": "Virginia Department of Taxation",
+    "title": "Income Tax Withholding Guide for Employers",
+    "edition": "2614086 Rev. 10/26",
+    "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/employer-withholding-instructions.pdf"
+  },
+  {
     "id": "us-va-tables-2025-07",
     "agency": "Virginia Department of Taxation",
     "title": "Withholding Tables for Wages Paid after July 1, 2025",
@@ -1510,6 +1587,13 @@
     "title": "IT-100.2A, Tables for Percentage Method of Withholding",
     "edition": "March 2026",
     "url": "https://tax.wv.gov/Documents/Withholding/it100.2a.pdf"
+  },
+  {
+    "id": "us-wv-it104",
+    "agency": "West Virginia Tax Division",
+    "title": "WV IT-104, Employee's Withholding Exemption Certificate, with IT-104NR",
+    "edition": "Rev. 03/2023",
+    "url": "https://tax.wv.gov/Documents/Withholding/it104.pdf"
   },
   {
     "id": "us-wv-morgantown-letter",

@@ -252,10 +252,8 @@ public static class UnitedStatesStateCertificates
             set.Fields.Add(field);
         }
 
-        if (UnitedStatesReciprocity.All.Any(agreement => agreement.Work == set.Jurisdiction))
-        {
-            set.Fields.Add(new ElectionField(IncomeTaxReciprocityOptions.CertificateFieldName, LocalizationSource.Create("Certificate of nonresidence on file (lives in a state with an agreement)", typeof(UnitedStatesStateCertificates)), ElectionFieldKind.Boolean));
-        }
+        // Shown only for a state that has an agreement on the site.
+        set.Fields.Add(new ElectionField(IncomeTaxReciprocity.CertificateFieldName, LocalizationSource.Create("Certificate of nonresidence on file (lives in a state with an agreement)", typeof(UnitedStatesStateCertificates)), ElectionFieldKind.Boolean));
 
         set.Fields.Add(Amount(UnitedStatesStateCertificateFields.ExtraWithholding, LocalizationSource.Create("Extra withholding each pay period", typeof(UnitedStatesStateCertificates))));
         set.Fields.Add(new ElectionField(UnitedStatesStateCertificateFields.Exempt, LocalizationSource.Create("Exempt from withholding", typeof(UnitedStatesStateCertificates)), ElectionFieldKind.Boolean));

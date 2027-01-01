@@ -52,7 +52,8 @@ public sealed class ShippedTaxRuleSourceTests
     public void TheRulesThatShip_AreListedWithTheirDocuments()
     {
         var shown = JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedTaxRules.Root(), "src", "Core", "CrestApps.OrchardCore.Taxation.Core", "Resources", "income-tax-sources.json")))!.AsArray().Select(source => source!["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
-        var named = ShippedTaxRules.Names().SelectMany(name => ShippedTaxRules.Read(name).Rules).Select(rule => rule.SourceId).ToHashSet(StringComparer.Ordinal);
+        var named = ShippedTaxRules.Names().SelectMany(name => ShippedTaxRules.Read(name).Rules).Select(rule => rule.SourceId)
+            .Concat(ShippedTaxRules.Agreements().Select(agreement => agreement.SourceId).OfType<string>()).ToHashSet(StringComparer.Ordinal);
 
         Assert.True(named.SetEquals(shown), "Run utilities/payroll-tax/build_source_register.py.");
 

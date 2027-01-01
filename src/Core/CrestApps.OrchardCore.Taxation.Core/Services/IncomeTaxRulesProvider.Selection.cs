@@ -41,14 +41,15 @@ public sealed partial class IncomeTaxRulesProvider
             .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unplaced = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        var reciprocal = await ReciprocalStatesAsync(request, cancellationToken);
 
         // Whom each rule is for, whatever its dates: a rule that ended must leave a trace.
-        var candidates = all.Where(rule => rule.Enabled && IsFor(rule, request, registered, unplaced)).ToList();
+        var candidates = all.Where(rule => rule.Enabled && IsFor(rule, request, registered, unplaced, reciprocal)).ToList();
         var rules = candidates.Where(rule => rule.AppliesOn(request.PayDate)).ToList();
 
         // Before a group picks its winner, so a city's rule can't hide another one that ended.
         AddEnded(candidates, all, request, result);
-        AddMissing(all, request, registered, unplaced, result);
+        AddMissing(all, request, registered, unplaced, reciprocal, result);
 
         foreach (var place in unplaced)
         {
@@ -84,7 +85,7 @@ public sealed partial class IncomeTaxRulesProvider
 
     // Whether a rule is for the payer, the kind of income and the person, whatever its dates. A rule that would apply
     // but for not knowing where the person is adds its place to the unplaced ones.
-    private bool IsFor(IncomeTaxRule rule, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced)
+    private bool IsFor(IncomeTaxRule rule, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced, IReadOnlySet<string> reciprocal)
     {
         if (!registered.Contains(rule.CollectedBy ?? rule.Jurisdiction) || !rule.AppliesTo(request.IncomeKind) || !IsForPayer(rule, request))
         {
@@ -97,7 +98,7 @@ public sealed partial class IncomeTaxRulesProvider
             return string.Equals(StateOf(rule.Jurisdiction), StateOf(request.UnemploymentJurisdiction), StringComparison.OrdinalIgnoreCase);
         }
 
-        if (IsReciprocal(rule, request))
+        if (IsReciprocal(rule, reciprocal))
         {
             return false;
         }
@@ -187,20 +188,34 @@ public sealed partial class IncomeTaxRulesProvider
             && string.Equals(rule.Jurisdiction.Split('-')[0], request.UnemploymentJurisdiction.Split('-')[0], StringComparison.OrdinalIgnoreCase)
             && !string.Equals(rule.Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase);
 
-    // Whether the state a person works in leaves the tax to the state they live in: the two have an agreement and the
-    // person's certificate of nonresidence is on file.
-    private bool IsReciprocal(IncomeTaxRule rule, IncomeTaxRequest request)
+    // The states that leave the tax on these wages to the state the person lives in: the two have an agreement on the pay
+    // date and the person's certificate of nonresidence is on file. The agreements are only read for such a certificate.
+    private async Task<IReadOnlySet<string>> ReciprocalStatesAsync(IncomeTaxRequest request, CancellationToken cancellationToken)
     {
-        if (!string.Equals(rule.Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)
-            || rule.Jurisdiction.Split('-').Length != 2
-            || (request.HomeJurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase))
+        var homes = request.HomeJurisdictions ?? [];
+        var certificates = (request.Elections ?? [])
+            .Where(election => !string.IsNullOrEmpty(election?.Jurisdiction) && ReferenceEquals(election, ElectionFor(election.Jurisdiction, request)))
+            .Where(election => election.Value(IncomeTaxReciprocity.CertificateFieldName) == "true" && !homes.Contains(election.Jurisdiction, StringComparer.OrdinalIgnoreCase))
+            .Select(election => election.Jurisdiction)
+            .ToList();
+
+        if (_reciprocity is null || certificates.Count == 0)
         {
-            return false;
+            return new HashSet<string>();
         }
 
-        return (request.HomeJurisdictions ?? []).Any(home => _reciprocity.Find(home, rule.Jurisdiction, request.PayDate) is not null)
-            && ElectionFor(rule.Jurisdiction, request)?.Value(IncomeTaxReciprocityOptions.CertificateFieldName) == "true";
+        var agreements = await _reciprocity.ListAsync(cancellationToken);
+
+        return certificates
+            .Where(work => homes.Any(home => agreements.Any(agreement => agreement.Covers(home, work, request.PayDate))))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
+
+    // An agreement covers a state's income tax, not a county's or a city's.
+    private static bool IsReciprocal(IncomeTaxRule rule, IReadOnlySet<string> reciprocal)
+        => string.Equals(rule.Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)
+            && rule.Jurisdiction.Split('-').Length == 2
+            && reciprocal.Contains(rule.Jurisdiction);
 
     private static IncomeTaxElection ElectionFor(string jurisdiction, IncomeTaxRequest request)
         => (request.Elections ?? []).FirstOrDefault(candidate => string.Equals(candidate?.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase));
@@ -384,7 +399,7 @@ public sealed partial class IncomeTaxRulesProvider
     }
 
     // A tax a country pack ships rules for, with no rule here at all; and a registration nothing is known about.
-    private void AddMissing(IReadOnlyList<IncomeTaxRule> all, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced, IncomeTaxResult result)
+    private void AddMissing(IReadOnlyList<IncomeTaxRule> all, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced, IReadOnlySet<string> reciprocal, IncomeTaxResult result)
     {
         var codes = all.Select(rule => rule.TaxCode).Where(code => !string.IsNullOrEmpty(code)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var warned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -394,7 +409,7 @@ public sealed partial class IncomeTaxRulesProvider
         {
             var rule = tax.ToRule();
 
-            if (codes.Contains(tax.TaxCode) || !IsFor(rule, request, registered, unplaced))
+            if (codes.Contains(tax.TaxCode) || !IsFor(rule, request, registered, unplaced, reciprocal))
             {
                 continue;
             }

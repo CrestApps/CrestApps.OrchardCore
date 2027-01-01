@@ -1,0 +1,40 @@
+@model IncomeTaxReciprocityViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Work">
+    <label asp-for="Work" class="ocat-label ocat-label-required">@T["State of work"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Work" class="form-control text-uppercase" placeholder="US-NJ" />
+        <span asp-validation-for="Work" class="text-danger"></span>
+        <span class="hint">@T["The state that doesn't withhold its income tax from the residents of the other one."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Home">
+    <label asp-for="Home" class="ocat-label ocat-label-required">@T["State of residence"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Home" class="form-control text-uppercase" placeholder="US-PA" />
+        <span asp-validation-for="Home" class="text-danger"></span>
+        <span class="hint">@T["Add a second agreement for the other direction."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Certificate" class="ocat-label">@T["Certificate"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Certificate" class="form-control" placeholder="NJ-165" />
+        <span class="hint">@T["The form the person gives the employer. Without it on file, the state of work withholds."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveFrom">
+    <label asp-for="EffectiveFrom" class="ocat-label">@T["From"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffectiveFrom" type="date" class="form-control" />
+        <span asp-validation-for="EffectiveFrom" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveTo">
+    <label asp-for="EffectiveTo" class="ocat-label">@T["To"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffectiveTo" type="date" class="form-control" />
+        <span asp-validation-for="EffectiveTo" class="text-danger"></span>
+        <span class="hint">@T["By pay date. Leave both empty for an agreement with no first or last day. Give an agreement that ends a last day rather than deleting it."]</span>
+    </div>
+</div>

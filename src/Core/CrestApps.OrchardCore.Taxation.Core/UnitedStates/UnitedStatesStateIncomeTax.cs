@@ -21,7 +21,7 @@ public static class UnitedStatesStateIncomeTax
     ];
 
     /// <summary>
-    /// Registers the states' withholding method, certificates, agreements and coverage.
+    /// Registers the states' withholding method, certificates and coverage.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
@@ -30,7 +30,6 @@ public static class UnitedStatesStateIncomeTax
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddIncomeTaxWithholdingMethod<UnitedStatesStateFormulaWithholdingMethod>();
-        services.AddUnitedStatesReciprocity();
 
         foreach (var certificate in UnitedStatesStateCertificates.Create())
         {

@@ -107,6 +107,11 @@ public static class TaxationConstants
     public const string IncomeTaxRulesRecipeStepName = "IncomeTaxRules";
 
     /// <summary>
+    /// The recipe and deployment step of the agreements between states not to tax each other's residents.
+    /// </summary>
+    public const string IncomeTaxReciprocityRecipeStepName = "IncomeTaxReciprocity";
+
+    /// <summary>
     /// The notification type that tells who manages the income tax rules that some of them end soon.
     /// </summary>
     public const string TaxRulesEndingNotificationType = "TaxRulesEnding";

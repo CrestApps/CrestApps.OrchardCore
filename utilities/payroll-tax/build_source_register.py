@@ -56,6 +56,9 @@ def named():
     for path in RECIPES.glob("income-tax-*.recipe.json"):
         for step in json.loads(path.read_text(encoding="utf-8-sig"))["steps"]:
             ids.update(rule["SourceId"] for rule in step.get("Rules", []) if rule.get("SourceId"))
+    for path in RECIPES.glob("payroll-tax-*.recipe.json"):
+        for step in json.loads(path.read_text(encoding="utf-8-sig"))["steps"]:
+            ids.update(record["SourceId"] for records in step.values() if isinstance(records, list) for record in records if isinstance(record, dict) and record.get("SourceId"))
     return ids
 
 

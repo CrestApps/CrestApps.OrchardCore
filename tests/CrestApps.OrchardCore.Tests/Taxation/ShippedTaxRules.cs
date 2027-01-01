@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Taxation;
 using CrestApps.OrchardCore.Taxation.Core;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
@@ -70,6 +71,20 @@ internal sealed class ShippedTaxRules
             .Order(StringComparer.Ordinal);
 
     /// <summary>
+    /// Reads the shipped agreements between states, as the recipe writes them.
+    /// </summary>
+    /// <returns>The agreements.</returns>
+    public static IReadOnlyList<JsonObject> AgreementData()
+        => [.. CatalogRecipeSeeder.Entries(JsonNode.Parse(File.ReadAllText(Path.Combine(Directory(), "payroll-tax-reciprocity-us.recipe.json"))), TaxationConstants.IncomeTaxReciprocityRecipeStepName, "Agreements")];
+
+    /// <summary>
+    /// Reads the shipped agreements between states.
+    /// </summary>
+    /// <returns>The agreements.</returns>
+    public static IReadOnlyList<IncomeTaxReciprocity> Agreements()
+        => [.. AgreementData().Select(data => data.Deserialize<IncomeTaxReciprocity>(_options))];
+
+    /// <summary>
     /// Gets the repository's root folder.
     /// </summary>
     /// <returns>The folder.</returns>
@@ -117,6 +132,7 @@ internal sealed class ShippedTaxRules
         services.AddUnitedStatesLocalTaxCoverage();
         services.AddCanadaIncomeTax();
         services.AddScoped(_ => manager.Object);
+        services.AddScoped(_ => Mock.Of<IIncomeTaxReciprocityManager>(candidate => candidate.ListAsync(It.IsAny<CancellationToken>()) == Task.FromResult(Agreements())));
         services.AddSingleton<INamedCatalog<TaxTable>>(tables);
 
         return services.BuildServiceProvider().CreateScope().ServiceProvider.GetServices<IIncomeTaxProvider>().Single();

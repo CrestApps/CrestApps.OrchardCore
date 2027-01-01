@@ -38,7 +38,7 @@ public sealed class StateLocalTaxTests
     public async Task IndianasCounty_IsWithheldFromSomeoneOfAStateWithAnAgreement()
     {
         // Lives in Ohio with a certificate on file: no Indiana income tax, and the tax of the county of work.
-        var result = await CalculateAsync(ShippedTaxRules.Read("us-in-2027"), "US-IN", home: "US-OH", ("LocalCode", "02"), (IncomeTaxReciprocityOptions.CertificateFieldName, "true"));
+        var result = await CalculateAsync(ShippedTaxRules.Read("us-in-2027"), "US-IN", home: "US-OH", ("LocalCode", "02"), (IncomeTaxReciprocity.CertificateFieldName, "true"));
 
         Assert.DoesNotContain(result.Lines, line => line.TaxCode == "US-IN-SIT");
         Assert.Single(result.Lines, line => line.TaxCode == "US-IN-CIT");
