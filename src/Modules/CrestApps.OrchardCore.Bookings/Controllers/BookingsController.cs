@@ -1,3 +1,6 @@
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Throttling;
 using System.Globalization;
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Bookings.Services;
@@ -5,6 +8,7 @@ using CrestApps.OrchardCore.Bookings.ViewModels;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
@@ -28,12 +32,18 @@ public sealed class BookingsController : Controller
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
+    internal readonly IStringLocalizer S;
 
-    public BookingsController(IShapeFactory shapeFactory, INotifier notifier, IHtmlLocalizer<BookingsController> htmlLocalizer)
+    public BookingsController(
+        IShapeFactory shapeFactory,
+        INotifier notifier,
+        IHtmlLocalizer<BookingsController> htmlLocalizer,
+        IStringLocalizer<BookingsController> stringLocalizer)
     {
         _shapeFactory = shapeFactory;
         _notifier = notifier;
         H = htmlLocalizer;
+        S = stringLocalizer;
     }
 
     [HttpGet("bookings", Name = "BookingSearch")]
@@ -122,27 +132,44 @@ public sealed class BookingsController : Controller
     [HttpPost("bookings/request")]
     [ValidateAntiForgeryToken]
     [ActionName(nameof(RequestBooking))]
-    public async Task<IActionResult> RequestBookingPost(BookingRequestViewModel model, [FromServices] IOrderRequestService requests)
+    public async Task<IActionResult> RequestBookingPost(BookingRequestViewModel model, [FromServices] IOrderRequestService requests, [FromServices] IAttemptLimiter limiter)
     {
         if (User.Identity?.IsAuthenticated != true)
         {
             return Challenge();
         }
 
+        // Every request makes a record, so it is held to the store's limit on checkouts started per client.
+        if (await limiter.AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, HttpContext, signedInByUser: true, HttpContext.RequestAborted) is { Allowed: false } refused)
+        {
+            ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, refused.RetryAfter);
+
+            return await RequestFormAsync(model?.Message, [S.Plural(
+                ThrottlingServiceCollectionExtensions.GetMinutesToWait(refused.RetryAfter),
+                "Your request isn't sent: there were too many requests and checkouts in a short time. Try again in 1 minute.",
+                "Your request isn't sent: there were too many requests and checkouts in a short time. Try again in {0} minutes.")]);
+        }
+
         var (order, problems) = await requests.RequestAsync(User, model?.Message, HttpContext.RequestAborted);
 
         if (order is null)
         {
-            return View("Request", await _shapeFactory.CreateAsync<BookingRequestViewModel>("BookingRequest", form =>
-            {
-                form.Message = model?.Message;
-                form.Problems = problems;
-            }));
+            return await RequestFormAsync(model?.Message, problems);
         }
 
         await _notifier.SuccessAsync(H["Thanks: we've got your request, {0}. We'll email you when it's confirmed, with a link to pay.", order.OrderNumber]);
 
         return RedirectToRoute("AccountOrder", new { orderId = order.ItemId });
+    }
+
+    // The form again, with what the buyer typed and why it wasn't sent.
+    private async Task<ViewResult> RequestFormAsync(string message, IReadOnlyList<string> problems)
+    {
+        return View("Request", await _shapeFactory.CreateAsync<BookingRequestViewModel>("BookingRequest", form =>
+        {
+            form.Message = message;
+            form.Problems = problems;
+        }));
     }
 
     // The first date in the range with room for the people: a departure, a stay of the range's nights, or a time on the

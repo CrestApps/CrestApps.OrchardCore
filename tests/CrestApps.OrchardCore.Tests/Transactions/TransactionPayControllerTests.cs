@@ -2,13 +2,16 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Controllers;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using CrestApps.OrchardCore.Transactions.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -20,6 +23,8 @@ namespace CrestApps.OrchardCore.Tests.Transactions;
 /// </summary>
 public sealed class TransactionPayControllerTests
 {
+    private readonly IAttemptLimiter _limiter = Mock.Of<IAttemptLimiter>(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(AttemptLimitResult.Unlimited));
+
     [Fact]
     public async Task Pay_StartsTheCheckoutWithThePayLinkPageAsItsReturnUrl()
     {
@@ -35,7 +40,7 @@ public sealed class TransactionPayControllerTests
         var controller = CreateController(engine.Object);
 
         // Act
-        var result = await controller.Pay("token-1");
+        var result = await controller.Pay("token-1", _limiter);
 
         // Assert
         var redirect = Assert.IsType<RedirectToRouteResult>(result);
@@ -58,14 +63,62 @@ public sealed class TransactionPayControllerTests
         var controller = CreateController(engine.Object, new PaymentAttempt { ItemId = "attempt-1" });
 
         // Act
-        var result = await controller.Pay("token-1");
+        var result = await controller.Pay("token-1", _limiter);
 
         // Assert
         Assert.Equal(TransactionsConstants.RouteNames.Pay, Assert.IsType<RedirectToRouteResult>(result).RouteName);
         engine.Verify(e => e.StartAsync(It.IsAny<StartCheckoutRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    private static TransactionPayController CreateController(ICheckoutEngine engine, PaymentAttempt inFlight = null)
+    /// <summary>
+    /// #1801: over the limit on checkouts started, the payer read a JSON text in place of the page, and the amount they
+    /// typed was gone.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(20)]
+    public async Task Pay_OverTheLimit_ShowsThePageWithTheAmount_WithoutACheckout(int? amount)
+    {
+        // Arrange
+        var engine = new Mock<ICheckoutEngine>();
+        var controller = CreateController(engine.Object, isPartialPaymentAllowed: true);
+        controller.HttpContext.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.7");
+
+        // Act
+        var result = await controller.Pay("token-1", RefusedAttempts.CreateLimiter(), amount);
+
+        // Assert
+        var view = Assert.IsType<ViewResult>(result);
+        var page = Assert.IsAssignableFrom<TransactionPayViewModel>(view.Model);
+
+        RefusedAttempts.AssertRefused(controller.HttpContext);
+        Assert.Equal(nameof(TransactionPayController.Index), view.ViewName);
+        Assert.Equal("transaction-1", page.Transaction.ItemId);
+        Assert.Equal("token-1", page.Token);
+        Assert.True(page.CanPay);
+        Assert.Equal(RefusedAttempts.Minutes, page.MinutesToWait);
+        Assert.Equal((decimal?)amount, page.Amount);
+        engine.Verify(e => e.StartAsync(It.IsAny<StartCheckoutRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// A link that names no transaction shows nothing about one, whether or not the limit is reached.
+    /// </summary>
+    [Fact]
+    public async Task Pay_WithAnAlteredLink_OverTheLimit_ShowsThatTheLinkIsInvalid()
+    {
+        // Arrange
+        var controller = CreateController(Mock.Of<ICheckoutEngine>());
+
+        // Act
+        var result = await controller.Pay("altered", RefusedAttempts.CreateLimiter());
+
+        // Assert
+        Assert.Equal("Invalid", Assert.IsType<ViewResult>(result).ViewName);
+        Assert.Equal(StatusCodes.Status200OK, controller.HttpContext.Response.StatusCode);
+    }
+
+    private static TransactionPayController CreateController(ICheckoutEngine engine, PaymentAttempt inFlight = null, bool isPartialPaymentAllowed = false)
     {
         var payLinks = new Mock<ITransactionPayLinkService>();
         payLinks.Setup(service => service.GetTransactionId("token-1")).Returns("transaction-1");
@@ -78,6 +131,7 @@ public sealed class TransactionPayControllerTests
             Amount = 50m,
             TotalAmount = 50m,
             Status = TransactionStatus.Outstanding,
+            AllowPartialPayment = isPartialPaymentAllowed,
         });
 
         var services = new ServiceCollection();
@@ -103,6 +157,7 @@ public sealed class TransactionPayControllerTests
                 },
             },
             Url = urlHelper.Object,
+            TempData = Mock.Of<ITempDataDictionary>(),
         };
     }
 }

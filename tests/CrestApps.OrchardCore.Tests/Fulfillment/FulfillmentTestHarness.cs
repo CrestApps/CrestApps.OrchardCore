@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Shipping.Indexes;
 using CrestApps.OrchardCore.Shipping.Migrations;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -46,7 +47,14 @@ internal sealed class FulfillmentTestHarness : IAsyncDisposable
 
     public List<FulfillmentRequest> Attention { get; } = [];
 
+    public RecordingLogger<FulfillmentSender> Logger { get; } = new();
+
     public bool LockAvailable { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets whether someone else changes a shipment at the moment it is released, which cancels the session.
+    /// </summary>
+    public bool ReleaseCollides { get; set; }
 
     public TimeSpan SubmitTimeout { get; set; } = FulfillmentConstants.SubmitTimeout;
 
@@ -110,15 +118,34 @@ internal sealed class FulfillmentTestHarness : IAsyncDisposable
             Providers,
             new FulfillmentOrderBuilder(shipments),
             new FulfillmentLineAssigner(Providers, NullLogger<FulfillmentLineAssigner>.Instance),
-            shipments,
+            ReleaseCollides ? Colliding(shipments, session) : shipments,
             shipmentStore,
             [handler.Object],
             clock.Object,
             distributedLock.Object,
-            NullLogger<FulfillmentSender>.Instance)
+            Logger)
         {
             SubmitTimeout = SubmitTimeout,
         };
+    }
+
+    private static IShipmentService Colliding(DefaultShipmentService shipments, ISession session)
+    {
+        var service = new Mock<IShipmentService>();
+
+        service
+            .Setup(s => s.CreateAsync(It.IsAny<Order>(), It.IsAny<IEnumerable<ShipmentLineRequest>>(), It.IsAny<ShipmentDetails>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Returns((Order order, IEnumerable<ShipmentLineRequest> lines, ShipmentDetails details, bool ship, CancellationToken token) => shipments.CreateAsync(order, lines, details, ship, token));
+        service
+            .Setup(s => s.DeleteAsync(It.IsAny<Shipment>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                await session.CancelAsync();
+
+                throw new ConcurrencyException(new Document());
+            });
+
+        return service.Object;
     }
 
     public DefaultShipmentService Shipments(ISession session)

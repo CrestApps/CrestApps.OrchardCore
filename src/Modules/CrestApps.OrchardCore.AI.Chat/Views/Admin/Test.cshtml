@@ -39,7 +39,7 @@
     <div class="ai-chat-panel flex-grow-1 overflow-y-auto p-3 mb-3 border bg-theme" id="@chatContainerHtmlId">
         <div class="w-100 ai-chat-messages">
             <div id="@placeholderHtmlId" class="text-center p-3">
-                <h1 class="mb-3">@T["Invoke {0}", Model.Profile?.DisplayText ?? Model.Profile?.Name ?? "Profile"]</h1>
+                <h2 class="h1 mb-3">@T["Invoke {0}", Model.Profile?.DisplayText ?? Model.Profile?.Name ?? "Profile"]</h2>
                 <p class="text-muted">@T["Send a message to invoke this profile. Only the last response is shown."]</p>
             </div>
 
@@ -58,7 +58,7 @@
                       aria-describedby="@buttonHtmlId"></textarea>
 
             <div class="d-flex justify-content-end px-3 my-2">
-                <button class="btn btn-dark" type="button" id="@buttonHtmlId" disabled
+                <button class="btn btn-dark" type="button" id="@buttonHtmlId" aria-label="@T["Send"]" title="@T["Send"]" disabled
                         data-start-icon="<i class='fa-solid fa-arrow-up'></i>"
                         data-stop-icon="<i class='fa-solid fa-stop'></i>">
                     <i class="fa-solid fa-arrow-up"></i>
@@ -97,8 +97,14 @@
         width: 100%;
         min-height: 0;
     }
+    /* The panel around the message box shows its focus, on the inside because the page clips what is outside. The outline
+       is for high contrast modes, which draw no shadows. */
+    .ai-chat-prompt-container:has(.chat-user-prompt-input:focus) {
+        box-shadow: inset 0 0 0 2px var(--bs-primary);
+    }
     .chat-user-prompt-input:focus {
         border: none;
         box-shadow: none;
+        outline: 2px solid transparent;
     }
 </style>

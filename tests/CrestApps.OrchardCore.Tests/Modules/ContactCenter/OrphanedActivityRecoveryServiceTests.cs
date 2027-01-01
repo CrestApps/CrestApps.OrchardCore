@@ -302,6 +302,44 @@ public sealed class OrphanedActivityRecoveryServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(1, 1, false)]
+    [InlineData(2, 2, true)]
+    [InlineData(3, 2, true)]
+    public async Task FindAsync_OnTheStore_SaysWhetherEveryCandidateWasExamined(int maxToFind, int found, bool readAll)
+    {
+        // Arrange
+        var databasePath = Path.Combine(Path.GetTempPath(), $"cc-orphan-find-{Guid.NewGuid():N}.db");
+        var store = await CreateActivityStoreAsync(databasePath);
+
+        try
+        {
+            await using var querySession = store.CreateSession();
+            var harness = new Harness(querySession);
+
+            await using (var seedSession = store.CreateSession())
+            {
+                foreach (var id in new[] { "first", "second" })
+                {
+                    await seedSession.SaveAsync(harness.NewActivity(ActivityStatus.InProgress, itemId: id, campaignId: "campaign-1"), collection: OmnichannelConstants.CollectionName, cancellationToken: TestContext.Current.CancellationToken);
+                }
+
+                await seedSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+
+            // Act
+            var search = await harness.Service.FindAsync(TimeSpan.FromMinutes(5), maxToFind, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(found, search.Activities.Count);
+            Assert.Equal(readAll, search.ReadAll);
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, databasePath);
+        }
+    }
+
     private static async Task<IStore> CreateActivityStoreAsync(string databasePath)
     {
         var store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={databasePath};Pooling=False"));
@@ -311,8 +349,14 @@ public sealed class OrphanedActivityRecoveryServiceTests
 
         await using var session = store.CreateSession();
         var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        var schemaBuilder = new SchemaBuilder(store.Configuration, transaction);
-        await schemaBuilder.CreateMapIndexTableAsync<OmnichannelActivityIndex>(table => table
+        await CreateActivityIndexTableAsync(new SchemaBuilder(store.Configuration, transaction));
+        await transaction.CommitAsync(TestContext.Current.CancellationToken);
+
+        return store;
+    }
+
+    internal static Task CreateActivityIndexTableAsync(ISchemaBuilder schemaBuilder)
+        => schemaBuilder.CreateMapIndexTableAsync<OmnichannelActivityIndex>(table => table
             .Column<string>("ItemId", column => column.WithLength(26))
             .Column<ActivityKind>("Kind")
             .Column<string>("Source", column => column.WithLength(50))
@@ -343,10 +387,6 @@ public sealed class OrphanedActivityRecoveryServiceTests
             .Column<bool>("AiEscalated")
             .Column<string>("TerminalReasonCode", column => column.Nullable().WithLength(64)),
             collection: OmnichannelConstants.CollectionName);
-        await transaction.CommitAsync(TestContext.Current.CancellationToken);
-
-        return store;
-    }
 
     private sealed class Harness
     {

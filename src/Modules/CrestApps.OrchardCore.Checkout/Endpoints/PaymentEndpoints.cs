@@ -1,3 +1,6 @@
+using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Throttling;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -39,7 +42,7 @@ public static class PaymentEndpoints
             .AllowAnonymous()
             .WithName(CheckoutConstants.RouteNames.PaymentStatus)
             .DisableAntiforgery()
-            .WithMetadata(new RateLimitGroupAttribute(CheckoutConstants.RateLimitGroups.Payment));
+            .WithMetadata(new RateLimitGroupAttribute(CheckoutConstants.RateLimitGroups.PaymentStatus));
 
         return builder;
     }
@@ -50,7 +53,7 @@ public static class PaymentEndpoints
         HttpContext httpContext,
         ICheckoutSessionStore sessionStore,
         ICheckoutEngine engine,
-        IPaymentAttemptLimiter limiter,
+        IAttemptLimiter limiter,
         CancellationToken cancellationToken)
     {
         if (!IsSameOrigin(httpContext))
@@ -65,9 +68,9 @@ public static class PaymentEndpoints
             return Error("The payment request was incomplete.", StatusCodes.Status400BadRequest);
         }
 
-        if (!await limiter.AcquireAsync("checkout-begin", BuildDiscriminator(httpContext, sessionId)))
+        if (await AcquireBeginPaymentAsync(limiter, httpContext, sessionId, cancellationToken) is { Allowed: false } begun)
         {
-            return Error("Too many payment attempts. Please wait a moment and try again.", StatusCodes.Status429TooManyRequests);
+            return TooManyPayments(httpContext, begun.RetryAfter);
         }
 
         // Resolving through the ownership-checked lookup keeps one visitor from starting a payment on
@@ -90,6 +93,8 @@ public static class PaymentEndpoints
                 ReturnUrl = model.ReturnUrl,
                 CancelUrl = model.CancelUrl,
                 ProviderData = SanitizeProviderData(model.ProviderData),
+                ClientNetworkKey = GetBeginPaymentKey(httpContext),
+                ClientNetworkIsProxy = ClientNetworkKey.IsUnappliedPrivateProxy(httpContext),
             },
             cancellationToken);
 
@@ -119,7 +124,7 @@ public static class PaymentEndpoints
         HttpContext httpContext,
         ICheckoutEngine engine,
         ICheckoutSessionStore sessionStore,
-        IPaymentAttemptLimiter limiter,
+        IAttemptLimiter limiter,
         CancellationToken cancellationToken)
     {
         if (!IsSameOrigin(httpContext))
@@ -132,11 +137,11 @@ public static class PaymentEndpoints
             return Error("The payment request was incomplete.", StatusCodes.Status400BadRequest);
         }
 
-        // Polling is throttled too. Without a limit a stuck page could hammer the provider's API through the
-        // verification path for as long as the tab stayed open.
-        if (!await limiter.AcquireAsync("checkout-status", BuildDiscriminator(httpContext, sessionId)))
+        // Every poll counts against the caller's network first, whatever checkout it names, so made-up ids get no budget
+        // of their own. Behind a proxy no one applied, where every buyer shares the network, it counts against the checkout.
+        if (await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, ClientNetworkKey.ForCheckout(httpContext, sessionId), cancellationToken) is { Allowed: false } fromNetwork)
         {
-            return Error("Too many status checks. Please wait a moment and try again.", StatusCodes.Status429TooManyRequests);
+            return TooManyStatusChecks(httpContext, fromNetwork.RetryAfter);
         }
 
         // The store only returns a live checkout that belongs to this caller. Completing is idempotent, but
@@ -151,7 +156,14 @@ public static class PaymentEndpoints
             return TypedResults.NotFound();
         }
 
-        var result = await engine.TryCompleteAsync(sessionId, cancellationToken);
+        // Polling one's own checkout is throttled too. Without a limit a stuck page could hammer the provider's API
+        // through the verification path for as long as the tab stayed open.
+        if (await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentStatus, GetStatusKey(httpContext, sessionId), cancellationToken) is { Allowed: false } polled)
+        {
+            return TooManyStatusChecks(httpContext, polled.RetryAfter);
+        }
+
+        var result = await engine.TryCompleteForPollAsync(httpContext.RequestServices, sessionId, cancellationToken);
 
         if (result.Status == CheckoutCompletionStatus.NotFound)
         {
@@ -209,10 +221,56 @@ public static class PaymentEndpoints
         return sanitized.Count == 0 ? null : sanitized;
     }
 
-    // Combines the caller and the checkout so abuse is throttled per visitor per checkout, rather than one
-    // busy customer throttling everyone.
-    private static string BuildDiscriminator(HttpContext httpContext, string sessionId)
-        => $"{httpContext?.Connection?.RemoteIpAddress?.ToString() ?? "unknown"}:{sessionId}";
+    // Beginning a payment is counted per caller across every checkout. Counting it per checkout gave a card tester a
+    // fresh budget with each checkout they started, so they were never throttled.
+    internal static string GetBeginPaymentKey(HttpContext httpContext)
+        => ClientNetworkKey.NetworkOnly(httpContext);
+
+    // Beginning a payment is counted per network and, for IPv6, per site too: one holder of a /48 has 65,536 /64 networks,
+    // and rotating through them gave a fresh network budget with each. Behind a proxy whose forwarded address no one applied,
+    // every buyer shares the network, so the network's budget would let one visitor stop the store's payments: it is counted
+    // per checkout there, and PaymentVelocityGate counts the checkouts behind the proxy that begin a card payment.
+    internal static async Task<AttemptLimitResult> AcquireBeginPaymentAsync(IAttemptLimiter limiter, HttpContext httpContext, string checkoutId, CancellationToken cancellationToken)
+    {
+        if (ClientNetworkKey.IsUnappliedPrivateProxy(httpContext))
+        {
+            return await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, ClientNetworkKey.ForCheckout(httpContext, checkoutId), cancellationToken);
+        }
+
+        var network = GetBeginPaymentKey(httpContext);
+        var result = await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, network, cancellationToken);
+        var site = ClientNetworkKey.Site(httpContext);
+
+        if (!result.Allowed || string.Equals(site, network, StringComparison.Ordinal))
+        {
+            return result;
+        }
+
+        return await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginSite, site, cancellationToken);
+    }
+
+    // Tells the buyer's page when to try again.
+    private static JsonHttpResult<CheckoutErrorResponse> TooManyPayments(HttpContext httpContext, TimeSpan retryAfter)
+    {
+        SetRetryAfter(httpContext, retryAfter);
+
+        return Error("Too many payment attempts. Please wait a moment and try again.", StatusCodes.Status429TooManyRequests);
+    }
+
+    private static JsonHttpResult<CheckoutErrorResponse> TooManyStatusChecks(HttpContext httpContext, TimeSpan retryAfter)
+    {
+        SetRetryAfter(httpContext, retryAfter);
+
+        return Error("Too many status checks. Please wait a moment and try again.", StatusCodes.Status429TooManyRequests);
+    }
+
+    internal static void SetRetryAfter(HttpContext httpContext, TimeSpan retryAfter)
+        => httpContext.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // Polling a checkout the caller owns is counted per caller per checkout, so a buyer polling one checkout is never
+    // throttled by another; every poll also counts toward the network's own, larger budget.
+    internal static string GetStatusKey(HttpContext httpContext, string sessionId)
+        => $"{GetBeginPaymentKey(httpContext)}:{sessionId}";
 
     // A cross-site page can send a JSON POST without a preflight only in narrow cases, so this is defense in
     // depth rather than the only guard: the ownership check on the session is the primary one.

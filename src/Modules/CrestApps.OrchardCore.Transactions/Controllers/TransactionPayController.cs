@@ -1,10 +1,13 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Transactions.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using OrchardCore.RateLimits;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement;
@@ -48,6 +51,7 @@ public sealed class TransactionPayController : Controller
     /// </summary>
     /// <param name="token">The signed token from the link.</param>
     [HttpGet("transactions/pay/{token}", Name = TransactionsConstants.RouteNames.Pay)]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     public async Task<IActionResult> Index(string token, bool tooSmall = false)
     {
         var transaction = await FindAsync(token);
@@ -64,29 +68,19 @@ public sealed class TransactionPayController : Controller
             return Redirect(own);
         }
 
-        var invoiceBuilder = HttpContext.RequestServices.GetService<ITransactionInvoiceBuilder>();
-
-        var invoice = invoiceBuilder is null ? null : await invoiceBuilder.BuildAsync(transaction, HttpContext.RequestAborted);
-        var canPay = IsPayable(transaction) && HttpContext.RequestServices.GetService<ICheckoutEngine>() is not null;
-
-        // The page's content is the TransactionPay shape, so a theme can override it.
-        return View(await _shapeFactory.CreateAsync<TransactionPayViewModel>("TransactionPay", model =>
-        {
-            model.Token = token;
-            model.Transaction = transaction;
-            model.Invoice = invoice;
-            model.CanPay = canPay;
-            model.AmountTooSmall = tooSmall;
-        }));
+        return await PageAsync(token, transaction, model => model.AmountTooSmall = tooSmall);
     }
 
     /// <summary>
     /// Starts the checkout that pays the transaction a pay link names.
     /// </summary>
     /// <param name="token">The signed token from the link.</param>
+    /// <param name="limiter">The attempt limiter.</param>
+    /// <param name="amount">The part of the balance to pay, or <see langword="null"/> for all of it.</param>
     [HttpPost("transactions/pay/{token}")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Start)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Pay(string token, decimal? amount = null)
+    public async Task<IActionResult> Pay(string token, [FromServices] IAttemptLimiter limiter, decimal? amount = null)
     {
         var transaction = await FindAsync(token);
 
@@ -111,6 +105,18 @@ public sealed class TransactionPayController : Controller
             return RedirectToRoute(TransactionsConstants.RouteNames.Pay, new { token, tooSmall = true });
         }
 
+        // Every post starts a checkout, so it is held to the store's limit on checkouts started per client.
+        if (await limiter.AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, HttpContext, signedInByUser: true, HttpContext.RequestAborted) is { Allowed: false } refused)
+        {
+            ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, refused.RetryAfter);
+
+            return await PageAsync(token, transaction, model =>
+            {
+                model.MinutesToWait = ThrottlingServiceCollectionExtensions.GetMinutesToWait(refused.RetryAfter);
+                model.Amount = amount;
+            });
+        }
+
         // The checkout belongs to whoever opened the link, a guest browser included; the settlement handler applies
         // what it collects to this transaction, whoever paid.
         var session = await engine.StartAsync(new StartCheckoutRequest
@@ -133,6 +139,24 @@ public sealed class TransactionPayController : Controller
             sessionId = session.SessionId,
             step = session.CurrentStep,
         });
+    }
+
+    private async Task<ViewResult> PageAsync(string token, Transaction transaction, Action<TransactionPayViewModel> configure)
+    {
+        var invoiceBuilder = HttpContext.RequestServices.GetService<ITransactionInvoiceBuilder>();
+
+        var invoice = invoiceBuilder is null ? null : await invoiceBuilder.BuildAsync(transaction, HttpContext.RequestAborted);
+        var canPay = IsPayable(transaction) && HttpContext.RequestServices.GetService<ICheckoutEngine>() is not null;
+
+        // The page's content is the TransactionPay shape, so a theme can override it.
+        return View(nameof(Index), await _shapeFactory.CreateAsync<TransactionPayViewModel>("TransactionPay", model =>
+        {
+            model.Token = token;
+            model.Transaction = transaction;
+            model.Invoice = invoice;
+            model.CanPay = canPay;
+            configure(model);
+        }));
     }
 
     private async Task<Transaction> FindAsync(string token)

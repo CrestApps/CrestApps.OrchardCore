@@ -1,9 +1,13 @@
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Orders.ViewModels;
+using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 
@@ -21,14 +25,22 @@ public sealed class QuotesController : Controller
     private readonly IShapeFactory _shapeFactory;
 
     internal readonly IHtmlLocalizer H;
+    internal readonly IStringLocalizer S;
 
-    public QuotesController(QuoteService quotes, IOrderStore orders, INotifier notifier, IShapeFactory shapeFactory, IHtmlLocalizer<QuotesController> htmlLocalizer)
+    public QuotesController(
+        QuoteService quotes,
+        IOrderStore orders,
+        INotifier notifier,
+        IShapeFactory shapeFactory,
+        IHtmlLocalizer<QuotesController> htmlLocalizer,
+        IStringLocalizer<QuotesController> stringLocalizer)
     {
         _quotes = quotes;
         _orders = orders;
         _notifier = notifier;
         _shapeFactory = shapeFactory;
         H = htmlLocalizer;
+        S = stringLocalizer;
     }
 
     [HttpGet("cart/quote", Name = "QuoteRequest")]
@@ -46,23 +58,29 @@ public sealed class QuotesController : Controller
     [HttpPost("cart/quote")]
     [ValidateAntiForgeryToken]
     [ActionName("Request")]
-    public async Task<IActionResult> RequestQuotePost(QuoteRequestViewModel model)
+    public async Task<IActionResult> RequestQuotePost(QuoteRequestViewModel model, [FromServices] IAttemptLimiter limiter)
     {
         if (!await _quotes.CanRequestAsync(User))
         {
             return NotFound();
         }
 
+        // Every request makes a record, so it is held to the store's limit on checkouts started per client.
+        if (await limiter.AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, HttpContext, signedInByUser: true, HttpContext.RequestAborted) is { Allowed: false } refused)
+        {
+            ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, refused.RetryAfter);
+
+            return await RequestFormAsync(model, [S.Plural(
+                ThrottlingServiceCollectionExtensions.GetMinutesToWait(refused.RetryAfter),
+                "Your request isn't sent: there were too many requests and checkouts in a short time. Try again in 1 minute.",
+                "Your request isn't sent: there were too many requests and checkouts in a short time. Try again in {0} minutes.")]);
+        }
+
         var (quote, problems) = await _quotes.RequestAsync(User, model?.Message, model?.PurchaseOrderNumber, HttpContext.RequestAborted);
 
         if (quote is null)
         {
-            return View("Request", await _shapeFactory.CreateAsync<QuoteRequestViewModel>("QuoteRequest", form =>
-            {
-                form.Message = model?.Message;
-                form.PurchaseOrderNumber = model?.PurchaseOrderNumber;
-                form.Problems = problems;
-            }));
+            return await RequestFormAsync(model, problems);
         }
 
         await _notifier.SuccessAsync(H["Thanks: we've got your request, {0}. We'll email you the quote.", quote.OrderNumber]);
@@ -87,5 +105,16 @@ public sealed class QuotesController : Controller
         }
 
         return RedirectToRoute("AccountOrder", new { orderId });
+    }
+
+    // The form again, with what the buyer typed and why it wasn't sent.
+    private async Task<ViewResult> RequestFormAsync(QuoteRequestViewModel posted, IReadOnlyList<string> problems)
+    {
+        return View("Request", await _shapeFactory.CreateAsync<QuoteRequestViewModel>("QuoteRequest", form =>
+        {
+            form.Message = posted?.Message;
+            form.PurchaseOrderNumber = posted?.PurchaseOrderNumber;
+            form.Problems = problems;
+        }));
     }
 }

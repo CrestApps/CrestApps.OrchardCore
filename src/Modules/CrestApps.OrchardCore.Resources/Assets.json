@@ -32,6 +32,12 @@
   },
   {
     "action": "vite",
+    "name": "invalid-field.js",
+    "source": "Assets/js/invalid-field.js",
+    "dest": "wwwroot/scripts/invalid-field.js"
+  },
+  {
+    "action": "vite",
     "name": "tool-instance-parameters.js",
     "source": "Assets/js/tool-instance-parameters.js",
     "dest": "wwwroot/scripts/tool-instance-parameters.js"
@@ -435,5 +441,17 @@
     "name": "crestapps-map.js",
     "source": "Assets/js/crestapps-map.js",
     "dest": "wwwroot/scripts/crestapps-map.js"
+  },
+  {
+    "action": "vite",
+    "name": "crestapps-browser.js",
+    "source": "Assets/js/browser/index.js",
+    "dest": "wwwroot/scripts/crestapps-browser.js"
+  },
+  {
+    "action": "vite",
+    "name": "chat-output-guard.js",
+    "source": "Assets/js/chat-output-guard/index.js",
+    "dest": "wwwroot/scripts/chat-output-guard.js"
   }
 ]

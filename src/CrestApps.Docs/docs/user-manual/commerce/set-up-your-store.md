@@ -43,9 +43,10 @@ Open **Commerce** → **Set up your store**. The step to do next is open. Each s
 4. **Take bank transfers** (optional). Enter how customers pay you from their bank. Their order waits until you mark it paid.
 5. **Ship your products.** Enter one rate for every order, wherever it goes. You can add zones by country, rates by weight or free shipping later, under **Shipping zones**.
 6. **Charge tax.** Add a rule for each tax you charge. Skip it if you don't charge tax yet.
-7. **Add your first product.** Give it a name, a price and pictures, and publish it. It's on sale as soon as it's published.
-8. **Place a test order.** Open your store, add the product to the cart and check out. With Stripe in test mode, pay with the card 4242 4242 4242 4242, any date in the future and any three digits. No money is taken. Then refund or cancel the order under **Commerce** → **Orders**.
-9. **Add roles for your staff** (optional). See below.
+7. **Verify business tax numbers** (optional). A business customer is taxed as a consumer until you check their tax number and turn on **Tax ID verified** on their record. The step is open when a tax rule treats businesses and consumers differently and a business customer has no verified number.
+8. **Add your first product.** Give it a name, a price and pictures, and publish it. It's on sale as soon as it's published.
+9. **Place a test order.** Open your store, add the product to the cart and check out. With Stripe in test mode, pay with the card 4242 4242 4242 4242, any date in the future and any three digits. No money is taken. Then refund or cancel the order under **Commerce** → **Orders**.
+10. **Add roles for your staff** (optional). See below.
 
 Choose **Skip this step** for a step you don't need, such as shipping when you sell only services. **Do this step after all** brings it back. When every step is done or skipped, the guide says your store is set up.
 

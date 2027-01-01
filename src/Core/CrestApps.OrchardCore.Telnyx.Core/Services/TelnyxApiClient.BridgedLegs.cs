@@ -23,7 +23,7 @@ public sealed partial class TelnyxApiClient
             !root.TryGetProperty("data", out var data) ||
             data.ValueKind != JsonValueKind.Object)
         {
-            return new TelnyxCallStatus { Succeeded = result.Succeeded, StatusCode = result.StatusCode, ErrorBody = result.ErrorBody };
+            return new TelnyxCallStatus { Succeeded = result.Succeeded, StatusCode = result.StatusCode, ErrorBody = result.ErrorBody, Unanswered = result.Unanswered };
         }
 
         return new TelnyxCallStatus
@@ -103,6 +103,7 @@ public sealed partial class TelnyxApiClient
             Succeeded = result.Succeeded,
             StatusCode = result.StatusCode,
             ErrorBody = result.ErrorBody,
+            Unanswered = result.Unanswered,
             ConferenceId = ReadDataString(json, "id"),
         };
     }

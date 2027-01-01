@@ -136,7 +136,7 @@ If someone else took the time a moment before you, you're told so and can pick a
 - **Confirm** a requested appointment.
 - **Took place** or **No-show**, once the visit has happened. Both are offered for confirmed and requested appointments.
 - **Move to another time on** a day: choose the **Day**, pick an open time, and choose **Move**.
-- **Cancel appointment**, with an optional **Reason**.
+- **Cancel appointment**, with an optional **Reason**, which can have several lines.
 
 The page also shows **The customer's manage link**, which you can send to the customer.
 
@@ -211,4 +211,5 @@ A video shows what to check when times or booking pages don't appear:
 
 - **No times are offered.** Check that the appointment type has **Resources**, that **Takes appointments** is ticked on them, that their working hours cover the day, and that the day is within the **Minimum notice** and **Book up to** limits. Something busy on the resource's calendar, or on a staff member's own calendar, also closes those times.
 - **The booking page isn't found.** The appointment type needs **Can be booked**, **Customers can book it themselves** and a **Booking page address**, and the Scheduling Self-Service feature must be on.
+- **A customer reads that their time isn't booked because too many bookings were made.** The booking pages, and an assistant that books for customers in a chat, take 10 bookings an hour together from one address, so that a script can't fill your calendar. The page that comes back says when to try again and still has what the customer typed; choosing another day opens an empty form. If customers who booked nothing read it, your site is behind a proxy that hides their addresses: ask your administrator to turn on the **Reverse Proxy** feature and have it use the forwarded address, or to raise the limit (see the [Technical Manual](../../modules/scheduling.md#self-service)). You can always book the appointment for the customer yourself.
 - **A staff member with shifts is never offered.** Their **Shift calendars** must be chosen, and the **Shift** events there must name them as an attendee.

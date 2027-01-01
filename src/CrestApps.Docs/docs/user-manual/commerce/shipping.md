@@ -144,7 +144,7 @@ The buyer gets an email that the shipment is on its way, with what's in it and t
 
 When the carrier says it arrived, click **Delivered**. If it comes back, click **Returned**: its items count as not shipped, so they can be sent again. A shipment still being packed can be **Removed**, which puts its items back.
 
-Each shipment has a packing slip button, which prints the shipment's items and number to put in the box. See [Print an invoice or a packing slip](carts-and-orders.md#print-an-invoice-or-a-packing-slip). With [EasyPost](#carrier-rates-and-labels) set up, a shipment being packed also has **Buy label**.
+Each shipment has a packing slip button, which prints the shipment's items and number to put in the box. See [Print an invoice or a packing slip](carts-and-orders.md#print-an-invoice-or-a-packing-slip). With [EasyPost](#carrier-rates-and-labels) set up, a shipment being packed also has **Buy label**, until it has its label.
 
 The order shows how far it has gone: *Unfulfilled*, *Partially fulfilled* (some items have left) or *Fulfilled*, on its page and in the orders list.
 
@@ -195,11 +195,19 @@ Buyers choose among the services quoted for their address and order, such as *US
 
 Your EasyPost account is charged, the shipment is marked shipped with the carrier and tracking number, and the buyer is emailed the tracking number. The shipment's print button opens the label to print. Labels use your **Sending parcels** address and default box; the buyer's address is the order's.
 
+A shipment gets one label. Clicking **Buy label and ship** twice, or two people buying at the same moment, buys one: the second is told the shipment already has its label. Rates can be bought for an hour after you compare them, and only for the shipment they were compared for. If the order's address or your **Sending parcels** address changed in between, or the default carrier provider did, the page says the rates are out of date: click **Compare rates** again.
+
+If the label is bought but the shipment can't be marked shipped, the page warns you. The label is on the shipment with its carrier and tracking number, and **Buy label** is gone: print the label, then click **Mark shipped**. **Remove** asks first on a shipment with a label, because the label was paid for and goes with it. If you send the parcel with another carrier instead, enter that carrier and its tracking number before you click **Mark shipped**: the buyer is emailed the number it leaves with. Without a tracking number, the shipment keeps the label's.
+
+If someone marks the shipment shipped while its label is being bought, the shipment keeps the carrier and tracking number it left with. The label is kept too, and the page tells you its number: print it if you use it, or ask your carrier account for a refund.
+
+When the carrier account doesn't answer, such as when it times out, the page says the label may have been bought. Look in your EasyPost account before you buy another; if the label is there, print it from EasyPost and mark the shipment shipped with its tracking number.
+
 ### Follow the parcels
 
 Tracking updates set themselves up. When your site's **Base URL**, under **Settings** → **General**, is its public https address, saving the **EasyPost** tab registers a webhook with EasyPost for you, signed with a secret made for it; the tab then says *Registered with EasyPost at ...*. EasyPost can't reach a site on your own computer, so the tab says so until the Base URL is public. Rates and labels work either way.
 
-Once registered, the carrier's latest word, such as *In transit*, shows on the shipment, and the buyer's order page lists where the parcel has been. A parcel the carrier delivers is marked **Delivered** for you.
+Once registered, the carrier's latest word, such as *In transit*, shows on the shipment, and the buyer's order page lists where the parcel has been. A parcel the carrier delivers is marked **Delivered** for you, even when nobody marked it shipped.
 
 ## Try your rates
 

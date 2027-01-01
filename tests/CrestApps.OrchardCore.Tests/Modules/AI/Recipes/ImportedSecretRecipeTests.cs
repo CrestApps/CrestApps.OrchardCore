@@ -19,6 +19,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.A2A.Deployments;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.FileSources.Deployments;
 using CrestApps.OrchardCore.AI.FileSources.Recipes;
@@ -849,6 +850,7 @@ public sealed class ImportedSecretRecipeTests
             services.AddSingleton(Mock.Of<IAIDeploymentManager>());
             services.AddSingleton(Mock.Of<IAIDeploymentCapabilityService>());
             services.AddSingleton(Mock.Of<IAIToolAccessChangeSink>());
+            services.AddSingleton<IAIEndpointPolicy>(AIEndpointPolicies.PublicHosts);
             services.AddScoped<AIToolAccessChangeRecorder>();
 
             new FileSourcesStartup().ConfigureServices(services);

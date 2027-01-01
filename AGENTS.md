@@ -66,6 +66,7 @@ Take the first step that works, and say in the pull request which step you took:
 * CSV output escapes quotes, commas, `\r` and `\n` and guards against formula injection.
 * Every endpoint checks a permission, not only that the caller is signed in.
 * Requests never authorize against a capped list (`Take(1000)`); query the record by ID.
+* Never write another attempt counter or 429 response; register an attempt policy (`IAttemptLimiter`) or a group limit (`AddClientGroupRateLimit`). A route a guest or another site can call, or one that moves money or checks a secret, carries a rate limit group and a route name; `ClientNetworkKey` is the only place an address becomes a key. See `.agents/skills/crestapps-rate-limits`.
 
 ## Contact Center module (active, multi-phase project)
 
@@ -338,6 +339,7 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 * Mark destructive and rarely used buttons (**Delete**, **Preview**, a second "receive everything" action) with `action-bar-secondary`, so they move into the bar's ellipsis menu in the **Menu** actions layout (**Configuration → Settings → Admin → Actions layout**) and on small screens.
 * One bar per page. Hints or warnings that sat under the buttons go above the bar in their own `ocat-end-offset` row.
 * Modals, sub-forms inside a card or an accordion, list filters and row actions, and storefront/customer pages keep their buttons inline. A partial shared by a page and a modal renders the bar only on the page.
+* Enter in a field must press **Save**. A button in a card that posts to an address of its own submits an empty form of its own (`form="its-id"`), never the editor's form, where it would come first; `tests/js/lint/enter-presses-save.test.js` guards it.
 * `tests/js/lint/admin-forms-use-action-bar.test.js` guards the rule. Check the page in both actions layouts and at phone width before you hand it off.
 
 #### Front-End Pages (the CrestApps Theme)
@@ -345,10 +347,11 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 - Views use Bootstrap's classes and variables (`btn-primary`, `text-body-secondary`, `var(--bs-border-color)`), never fixed colors, so they follow the site's color scheme and both color modes and still work in other Bootstrap themes. Check a page in light and in dark mode.
 - A module never depends on the theme. The site's logo and name come from `IThemeBrandingService`, and the schemes from `IThemeSchemeService` (`CrestApps.OrchardCore.Theming.Abstractions`); don't add another logo or color setting for the site's header.
 - See `src/CrestApps.Docs/docs/modules/theming.md`.
+- A field with a submit button of its own inside a bigger form (a promotion code in the checkout) takes Enter for that button: `data-enter-box` on the element around both, and the `crestapps-browser` script. Otherwise Enter presses the form's first submit button, which pays. `tests/js/lint/enter-boxes-load-their-script.test.js` guards the pair.
 
 #### Quality Enforcement
 
-* Treat all warnings as errors and resolve every warning.
+* Treat all warnings as errors and resolve every warning. `Directory.Build.props` sets `TreatWarningsAsErrors`, so a local build fails on a warning just as CI does, and `src` projects run the banned-API analyzer (`BannedSymbols.txt`: inject `IClock`/`ILocalClock`, use `IHttpClientFactory`, convert with `CalendarTime`).
 * Continuously evolve and update this `AGENTS.md` file (and `docs/engineering/building-blocks.md` for building blocks) with newly established preferences and patterns.
 * Use ASD-STE100 Simplified Technical English for all responses.
 
@@ -535,6 +538,9 @@ runtime MCP skills shipped by the `CrestApps.OrchardCore.AI.Mcp` module (which c
   WebMCP: tools registered with the standard `document.modelContext.registerTool`, scripts and settings added through
   `IWebMcpClientConfigurationHandler`, the server-side checks every WebMCP list and call must keep, the chat bridge's
   limits and options, and the tests to add.
+- **Example**: `.agents/skills/crestapps-rate-limits` — how to limit a route with a request group of Orchard Core's Rate
+  Limits and its built-in limit, count payments, declines, codes or lookups with an `IAttemptLimiter` policy, key them
+  with `ClientNetworkKey`, and keep the architecture test that guards guest-reachable commerce endpoints green.
 
 ### Frontend Development
 - CSS/SCSS files are in individual module `Assets/` directories
@@ -957,6 +963,8 @@ services.AddScoped<IEventHandler, MyEventHandler>();
 ```csharp
 services.AddDataMigration<MyMigrations>();
 ```
+
+A migration never creates or publishes content items. The migrations of all features enabled together share one transaction, and the content handlers of a feature whose tables don't exist yet fail in it: Orchard Core only logs that, and the tables of every feature are rolled back. Ask for an `IResumableStep` instead (`AddResumableStep<T>()`, `ResumableSteps.RequestAsync(name)`), and check in it that the items were really saved. When people expect the content at once, also run the step from a deferred task, as `CountrySeedMigrations` does; the pending step is what runs it again after a failure.
 
 ### Navigation
 ```csharp

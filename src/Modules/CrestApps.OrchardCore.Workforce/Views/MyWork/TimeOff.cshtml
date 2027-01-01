@@ -81,7 +81,7 @@
         <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
             <div class="me-auto">
                 <strong>@type?.Name</strong> <span class="text-muted"><partial name="_TimeOffDates" model="request" /></span>
-                <div class="small"><partial name="_TimeOffStatus" model="request.Status" /> <partial name="_TimeOffAmount" model="(request.Amount, type?.Unit ?? TimeOffUnit.Hours)" />@if (!string.IsNullOrEmpty(request.DecisionNote)) {<span class="text-muted"> · @request.DecisionNote</span>}</div>
+                <div class="small"><partial name="_TimeOffStatus" model="request.Status" /> <partial name="_TimeOffAmount" model="(request.Amount, type?.Unit ?? TimeOffUnit.Hours)" />@if (!string.IsNullOrEmpty(request.DecisionNote)) {<span class="text-muted"> · <span style="white-space: pre-line">@request.DecisionNote</span></span>}</div>
             </div>
             @if (request.IsOpen || request.Status == TimeOffRequestStatus.Approved)
             {

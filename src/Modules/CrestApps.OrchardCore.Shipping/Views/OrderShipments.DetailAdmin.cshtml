@@ -74,8 +74,13 @@
                                 <span>· @shipment.TrackingStatus</span>
                             }
                         </div>
+                        @if (shipment.HasLabel && string.IsNullOrEmpty(shipment.LabelUrl))
+                        {
+                            @* The carrier gave no web address, so there is no print button. *@
+                            <div class="small">@T["Label bought. Print it in the carrier account."]</div>
+                        }
                     </div>
-                    <div class="text-nowrap d-flex gap-1">
+                    <div class="text-nowrap d-flex flex-wrap justify-content-end gap-1">
                         @* The shipment's packing slip: its lines and number, printed from the order. *@
                         <a class="btn btn-sm btn-outline-secondary"
                            href="@Url.Action("PackingSlip", "OrdersAdmin", new { area = "CrestApps.OrchardCore.Orders", orderId = Model.Order.ItemId, shipment = shipment.Number, lines = string.Join(",", shipment.Lines.Select(line => line.LineId + ":" + line.Quantity)) })"
@@ -88,7 +93,7 @@
                                 <i class="fa-solid fa-print" aria-hidden="true"></i><span class="visually-hidden">@T["Print the label of shipment {0}", shipment.Number]</span>
                             </a>
                         }
-                        @if (shipment.Status == ShipmentStatus.Pending && Model.CanBuyLabels && !isPickup)
+                        @if (shipment.Status == ShipmentStatus.Pending && Model.CanBuyLabels && !isPickup && !shipment.HasLabel)
                         {
                             <a class="btn btn-sm btn-primary" asp-controller="ShipmentLabelsAdmin" asp-action="Label" asp-area="@ShippingConstants.Features.Shipping" asp-route-shipmentId="@shipment.ItemId">@T["Buy label"]</a>
                         }
@@ -101,13 +106,22 @@
                         @if (shipment.Status is ShipmentStatus.Shipped or ShipmentStatus.Delivered)
                         {
                             <form asp-controller="ShipmentsAdmin" asp-action="Return" asp-area="@ShippingConstants.Features.Shipping" asp-route-shipmentId="@shipment.ItemId" method="post" class="no-multisubmit">
-                                <button type="submit" class="btn btn-sm btn-secondary" data-title="@T["Returned"]" data-message="@T["Mark this shipment as returned? Its items can then be shipped again."]" data-ok-text="@T["Mark returned"]" data-ok-class="btn-primary" data-url-af="RemoveUrl">@T["Returned"]</button>
+                                <button type="submit" class="btn btn-sm btn-secondary" data-url-af="RemoveUrl" data-title="@T["Returned"]" data-message="@T["Mark this shipment as returned? Its items can then be shipped again."]" data-ok-text="@T["Mark returned"]" data-ok-class="btn-primary">@T["Returned"]</button>
                             </form>
                         }
                         @if (shipment.Status == ShipmentStatus.Pending)
                         {
                             <form asp-controller="ShipmentsAdmin" asp-action="Delete" asp-area="@ShippingConstants.Features.Shipping" asp-route-shipmentId="@shipment.ItemId" method="post" class="no-multisubmit">
-                                <button type="submit" class="btn btn-sm btn-danger">@T["Remove"]</button>
+                                @if (!shipment.HasLabel)
+                                {
+                                    <button type="submit" class="btn btn-sm btn-danger">@T["Remove"]</button>
+                                }
+                                else
+                                {
+                                    @* The label was paid for and goes with the shipment. *@
+                                    <input type="hidden" name="withLabel" value="true" />
+                                    <button type="submit" class="btn btn-sm btn-danger" data-url-af="RemoveUrl" data-title="@T["Remove shipment"]" data-message="@T["This shipment has a label that was paid for: {0}, tracking number {1}. Removing the shipment removes the label from here, and doesn't refund it. Its items can then be shipped with another label.", shipment.Carrier, shipment.TrackingNumber]" data-ok-text="@T["Remove shipment"]" data-cancel-text="@T["Keep it"]">@T["Remove"]</button>
+                                }
                             </form>
                         }
                     </div>
@@ -139,7 +153,7 @@
     @if (Model.Remaining.Count > 0)
     {
         <div class="card-body border-top">
-            <h6>@(isPickup ? T["Set aside for pickup"] : T["New shipment"])</h6>
+            <h2 class="h6">@(isPickup ? T["Set aside for pickup"] : T["New shipment"])</h2>
             <form asp-controller="ShipmentsAdmin" asp-action="Create" asp-area="@ShippingConstants.Features.Shipping" asp-route-orderId="@Model.Order.ItemId" method="post" class="no-multisubmit">
                 <table class="table table-sm align-middle mb-2">
                     <thead>

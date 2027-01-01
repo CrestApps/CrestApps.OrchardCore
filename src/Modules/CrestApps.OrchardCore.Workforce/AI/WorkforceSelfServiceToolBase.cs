@@ -40,7 +40,7 @@ internal abstract class WorkforceSelfServiceToolBase : AIFunction
         // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
         var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
-        if (user?.Identity?.IsAuthenticated != true)
+        if (user is null)
         {
             return NoSignedInUserMessage;
         }

@@ -4,10 +4,13 @@ using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Services;
 using CrestApps.OrchardCore.AI.Core.Services;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
@@ -53,7 +56,7 @@ public sealed class AIChatAGUITests
         var provider = CreateContentItemProvider(contentItem);
         var context = CreateContext(new { area = "OrchardCore.Contents", controller = "Admin", action = "Edit", contentItemId = "item-1" });
 
-        await provider.PopulateAsync(context);
+        await provider.PopulateAsync(context, TestContext.Current.CancellationToken);
 
         var entry = Assert.Single(context.Entries);
         Assert.Equal("Content item being edited", entry.Description);
@@ -66,7 +69,7 @@ public sealed class AIChatAGUITests
         var provider = CreateContentItemProvider(contentItem: null);
         var context = CreateContext(new { area = "OrchardCore.Contents", controller = "Admin", action = "Create", id = "BlogPost" });
 
-        await provider.PopulateAsync(context);
+        await provider.PopulateAsync(context, TestContext.Current.CancellationToken);
 
         var entry = Assert.Single(context.Entries);
         Assert.Equal("Content item being created", entry.Description);
@@ -80,8 +83,8 @@ public sealed class AIChatAGUITests
         var otherPage = CreateContext(new { area = "OrchardCore.Users", controller = "Admin", action = "Edit", contentItemId = "item-1" });
         var missingItem = CreateContext(new { area = "OrchardCore.Contents", controller = "Admin", action = "Edit", contentItemId = "gone" });
 
-        await provider.PopulateAsync(otherPage);
-        await provider.PopulateAsync(missingItem);
+        await provider.PopulateAsync(otherPage, TestContext.Current.CancellationToken);
+        await provider.PopulateAsync(missingItem, TestContext.Current.CancellationToken);
 
         Assert.Empty(otherPage.Entries);
         Assert.Empty(missingItem.Entries);
@@ -191,7 +194,7 @@ public sealed class AIChatAGUITests
     }
 
     private static AIChatUIConfiguration CreateUIConfiguration()
-        => new(new ChatQueueTexts(new PassThroughLocalizer<ChatQueueTexts>()), new PassThroughLocalizer<AIChatUIConfiguration>());
+        => new(new HttpContextAccessor(), Mock.Of<IAntiforgery>(), new ChatImageContentSecurityPolicy(Options.Create(new ChatImageContentSecurityPolicyOptions()), NullLogger<ChatImageContentSecurityPolicy>.Instance), new ChatQueueTexts(new PassThroughLocalizer<ChatQueueTexts>()), new PassThroughLocalizer<AIChatUIConfiguration>());
 
     private sealed class PassThroughLocalizer<T> : IStringLocalizer<T>
     {

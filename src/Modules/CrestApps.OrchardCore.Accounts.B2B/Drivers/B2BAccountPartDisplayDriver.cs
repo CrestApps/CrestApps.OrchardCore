@@ -81,6 +81,7 @@ internal sealed class B2BAccountPartDisplayDriver : ContentPartDisplayDriver<B2B
             PriceListId = part.PriceListId,
             PunchoutEnabled = part.Punchout?.Enabled == true,
             PunchoutUserId = part.Punchout?.UserId,
+            PunchoutAllowLinkSignIn = part.Punchout?.AllowLinkSignIn == true,
             PunchoutKeyCreatedUtc = part.Punchout?.KeyCreatedUtc,
         };
 
@@ -137,6 +138,7 @@ internal sealed class B2BAccountPartDisplayDriver : ContentPartDisplayDriver<B2B
             model.Members = source.Members;
             model.PunchoutEnabled = source.PunchoutEnabled;
             model.PunchoutUserId = source.PunchoutUserId;
+            model.PunchoutAllowLinkSignIn = source.PunchoutAllowLinkSignIn;
             model.PunchoutKeyCreatedUtc = source.PunchoutKeyCreatedUtc;
             model.PunchoutUrl = source.PunchoutUrl;
             model.Prefix = Prefix;
@@ -201,7 +203,7 @@ internal sealed class B2BAccountPartDisplayDriver : ContentPartDisplayDriver<B2B
             PriceListId = model.PriceListId,
             OrderLimits = limits,
         });
-        B2BAccountSettingsRules.ApplyPunchout(part, model.PunchoutEnabled, punchoutUserId);
+        B2BAccountSettingsRules.ApplyPunchout(part, model.PunchoutEnabled, punchoutUserId, model.PunchoutAllowLinkSignIn);
 
         // A new key, asked for or the first; it's shown once.
         _newPunchoutKey = B2BAccountSettingsRules.IssuePunchoutKey(part, model.NewPunchoutKey, _clock.UtcNow);

@@ -3,6 +3,8 @@ using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Text;
 using CrestApps.Core;
+using CrestApps.Core.Support;
+using Microsoft.Extensions.Logging;
 using OrchardCore.DataSources;
 
 namespace CrestApps.OrchardCore.DataConnectors.Relational;
@@ -41,6 +43,12 @@ public sealed class RelationalDataSetSettings
 public abstract class RelationalDataConnector
 {
     private const string _derivedTableAlias = "q";
+
+    /// <summary>
+    /// Gets the logger the database's own messages go to. They can name tables, columns and logins, so the errors this
+    /// class throws, which are shown on pages and to AI tools, only say to look there. Nobody else logs them.
+    /// </summary>
+    protected abstract ILogger Logger { get; }
 
     /// <summary>
     /// Opens a connection to the database.
@@ -160,7 +168,7 @@ public abstract class RelationalDataConnector
         command.CommandText = ListResourcesSql;
         command.CommandTimeout = 60;
 
-        await using var reader = await ExecuteAsync(() => command.ExecuteReaderAsync(cancellationToken));
+        await using var reader = await ExecuteAsync(context, () => command.ExecuteReaderAsync(cancellationToken));
 
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -197,7 +205,7 @@ public abstract class RelationalDataConnector
 
         IReadOnlyList<DbColumn> columns;
 
-        await using (var reader = await ExecuteAsync(() => command.ExecuteReaderAsync(CommandBehavior.SchemaOnly | CommandBehavior.KeyInfo, cancellationToken)))
+        await using (var reader = await ExecuteAsync(context, () => command.ExecuteReaderAsync(CommandBehavior.SchemaOnly | CommandBehavior.KeyInfo, cancellationToken)))
         {
             columns = await reader.GetColumnSchemaAsync(cancellationToken);
         }
@@ -238,7 +246,7 @@ public abstract class RelationalDataConnector
         command.CommandText = BuildRead(context, settings, command);
         BindParameters(command, context.Parameters);
 
-        await using var reader = await ExecuteAsync(() => command.ExecuteReaderAsync(CommandBehavior.SequentialAccess, cancellationToken));
+        await using var reader = await ExecuteAsync(context, () => command.ExecuteReaderAsync(CommandBehavior.SequentialAccess, cancellationToken));
 
         var fields = Enumerable.Range(0, reader.FieldCount)
             .Select(index => new DataField(reader.GetName(index), reader.GetName(index), DataFieldType.Text))
@@ -246,7 +254,7 @@ public abstract class RelationalDataConnector
         var rows = new List<object[]>(batchSize);
         var any = false;
 
-        while (await ReadAsync(reader, cancellationToken))
+        while (await ReadAsync(context, reader, cancellationToken))
         {
             var row = new object[fields.Length];
 
@@ -351,8 +359,14 @@ public abstract class RelationalDataConnector
 
     /// <summary>
     /// Checks that a custom query is a single query expression that can run as a derived table: its parentheses
-    /// balance and it has no statement separator, outside of quoted text and comments. A trailing separator is removed.
+    /// balance, it has no statement separator outside of quoted text, and it has no comment. A trailing separator is
+    /// removed.
     /// </summary>
+    /// <remarks>
+    /// It reads quoted text the way T-SQL writes it: single quotes doubled inside a string, and bracketed or
+    /// double-quoted names. It is safe for SQL Server, the only relational connector today. A connector for another
+    /// dialect needs a check of its own: PostgreSQL dollar-quoted strings and MySQL backslash escapes would pass it.
+    /// </remarks>
     /// <param name="query">The query.</param>
     /// <returns>The query, ready to wrap.</returns>
     /// <exception cref="DataConnectorException">The query could close the derived table or start another statement.</exception>
@@ -388,19 +402,13 @@ public abstract class RelationalDataConnector
                     continue;
 
                 case '-' when index + 1 < text.Length && text[index + 1] == '-':
-                    throw new DataConnectorException("The query can't contain -- comments; use /* */ or remove them.");
+                    throw new DataConnectorException("The query can't contain -- comments; remove them.");
 
+                // SQL Server and PostgreSQL nest block comments, so a comment that looks closed here can still be open
+                // for the database, which would then run text this check took for comment as a statement. Comments are
+                // refused instead of parsed per dialect.
                 case '/' when index + 1 < text.Length && text[index + 1] == '*':
-                    var commentEnd = text.IndexOf("*/", index + 2, StringComparison.Ordinal);
-
-                    if (commentEnd < 0)
-                    {
-                        throw new DataConnectorException("The query has an unclosed comment.");
-                    }
-
-                    index = commentEnd + 1;
-                    code.Append(' ');
-                    continue;
+                    throw new DataConnectorException("The query can't contain /* */ comments; remove them.");
 
                 case '(':
                     depth++;
@@ -538,11 +546,11 @@ public abstract class RelationalDataConnector
         }
         catch (DbException exception)
         {
-            throw new DataConnectorException($"Couldn't connect to the database: {exception.Message}", exception) { IsTransient = IsTransient(exception) };
+            throw LogAndWrap(context, exception, "Couldn't connect to the database. See the site's log for the database's message.");
         }
     }
 
-    private async Task<T> ExecuteAsync<T>(Func<Task<T>> execute)
+    private async Task<T> ExecuteAsync<T>(DataConnectorContext context, Func<Task<T>> execute)
     {
         try
         {
@@ -550,11 +558,11 @@ public abstract class RelationalDataConnector
         }
         catch (DbException exception)
         {
-            throw new DataConnectorException($"The database refused the query: {exception.Message}", exception) { IsTransient = IsTransient(exception) };
+            throw LogAndWrap(context, exception, "The database refused the query. See the site's log for the database's message.");
         }
     }
 
-    private async Task<bool> ReadAsync(DbDataReader reader, CancellationToken cancellationToken)
+    private async Task<bool> ReadAsync(DataConnectorContext context, DbDataReader reader, CancellationToken cancellationToken)
     {
         try
         {
@@ -562,7 +570,18 @@ public abstract class RelationalDataConnector
         }
         catch (DbException exception)
         {
-            throw new DataConnectorException($"The database failed while reading: {exception.Message}", exception) { IsTransient = IsTransient(exception) };
+            throw LogAndWrap(context, exception, "The database failed while reading. See the site's log for the database's message.");
         }
+    }
+
+    // Logged here, where the message that sends the reader to the log is made, so it is there whoever shows that message.
+    private DataConnectorException LogAndWrap(DataConnectorContext context, DbException exception, string message)
+    {
+        if (Logger.IsEnabled(LogLevel.Warning))
+        {
+            Logger.LogWarning(exception, "The database of the data connection '{Connection}' returned an error.", context.Connection?.Name.SanitizeLogValue());
+        }
+
+        return new DataConnectorException(message, exception) { IsTransient = IsTransient(exception) };
     }
 }

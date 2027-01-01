@@ -230,7 +230,7 @@ internal sealed class GetOrderTool : OrdersAIToolBase
                     expires = await LocalTimeAsync(services, quote.ExpiresUtc),
                 }
                 : null,
-            hasPayLink = services.GetService<OrderPayLinks>()?.CanPayByLink(order) == true,
+            hasPayLink = services.GetService<OrderPayLinks>() is { } payLinks && await payLinks.CanPayByLinkAsync(order),
             notes,
             notesTruncated,
             notesMore = notesTruncated

@@ -42,7 +42,7 @@ internal sealed class SiteResourcesFilter : IAsyncResultFilter
         {
             // The theme the page is rendered with: the admin theme on admin pages, the site's theme elsewhere.
             var theme = await _themeManager.GetThemeAsync();
-            var entries = await _siteResourceService.GetPageResourcesAsync(AdminAttribute.IsApplied(context.HttpContext), theme?.Id);
+            var entries = await _siteResourceService.GetPageResourcesAsync(AdminAttribute.IsApplied(context.HttpContext), theme?.Id, context.HttpContext.RequestAborted);
 
             foreach (var entry in entries)
             {

@@ -25,7 +25,7 @@ public interface ITenantProvisioningJobStore : ICatalog<TenantProvisioningJob>
     Task<TenantProvisioningJob> GetByTenantNameAsync(string tenantName, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Returns the jobs that are ready to be attempted.
+    /// Returns the jobs that are ready to be attempted, and the finished ones whose workflow event is still to be raised.
     /// </summary>
     /// <param name="asOfUtc">The UTC time to evaluate the back-off against.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -37,4 +37,11 @@ public interface ITenantProvisioningJobStore : ICatalog<TenantProvisioningJob>
     /// <param name="ownerId">The owner identifier.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<IReadOnlyList<TenantProvisioningJob>> GetByOwnerAsync(string ownerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the jobs whose site is neither built nor given up: waiting for its payment, queued, running, or failed and
+    /// due to be retried. Their names, prefixes and hosts are held, so a later purchase can't take them first.
+    /// </summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<TenantProvisioningJob>> GetOpenAsync(CancellationToken cancellationToken = default);
 }

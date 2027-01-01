@@ -15,7 +15,7 @@ The **Payroll** module (`CrestApps.OrchardCore.Payroll`) runs payroll. Its first
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
-| `CrestApps.OrchardCore.Payroll.PaySetup` | Pay Setup | none (turned on by Workforce Time Clock or Payroll) |
+| `CrestApps.OrchardCore.Payroll.PaySetup` | Pay Setup | [CrestApps Resources](resources.md), for the script of its lists (turned on by Workforce Time Clock or Payroll) |
 | `CrestApps.OrchardCore.Payroll` | Payroll | Pay Setup, Staff, Staff Compensation, Approvals, Addresses, Taxation's Income Tax (uses Teams, Banking, Recipes, Deployment and CrestApps Recipes when they are on; reads teams only while the Teams feature is on) |
 | `CrestApps.OrchardCore.Payroll.MultipleEmployers` | Multiple Employers | Payroll |
 | `CrestApps.OrchardCore.Payroll.UnitedStates` | United States Payroll Filings | Payroll, Taxation's United States Income Tax |
@@ -109,7 +109,7 @@ The `PaySchedules` step (`Schedules`, matched by id then name) and the `PayCodes
 
 Workforce's `WorkforceTimeClock` step still reads its `PayPeriods` and `PayCodes` keys and saves them through these managers, so older recipes keep working. Its deployment step keeps exporting the pay schedules its policies name, and leaves pay codes to the `PayCodes` step.
 
-The **Payroll sample** recipe (`PayrollSample`, `payroll-sample.recipe.json`) sets up a payroll to try a pay run on. It turns on Payroll, United States Payroll Filings, Garnishments, My Pay and Banking's Bank Accounts, Checks, Disbursements and Direct Deposit, runs the **United States Income Tax: federal rules for 2026** recipe through Orchard's `Recipes` step, adds the income tax rule **Texas unemployment (SUI)** (`US-TX-SUI`: the employer, at the rate of its `US-TX` registration, on the first 9,000 of a year's wages), and then adds, with fixed ids so a second run updates instead of duplicating:
+The **Payroll sample** recipe (`PayrollSample`, `payroll-sample.recipe.json`) sets up a payroll to try a pay run on. It turns on Payroll, United States Payroll Filings, Garnishments, My Pay and Banking's Bank Accounts, Checks, Disbursements and Direct Deposit, runs the **United States Income Tax: federal rules for 2026** and **for 2027** recipes through Orchard's `Recipes` step, adds the income tax rule **Texas unemployment (SUI)** (`US-TX-SUI`: the employer, at the rate of its `US-TX` registration, on the first 9,000 of a year's wages), and then adds, with fixed ids so a second run updates instead of duplicating:
 
 - the employer **Contoso** in Austin, Texas, with its `US` and `US-TX` registrations and a 2.7% assigned rate for Texas unemployment (`US-TX-SUI`) and the funding account **Contoso operating account**, a business account with an [ACH originator](./ach-origination.md) of test values;
 - the check layout **Contoso paychecks** (blank stock, check on top, no check line until a font is uploaded);

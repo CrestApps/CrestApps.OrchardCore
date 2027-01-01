@@ -32,6 +32,11 @@ public sealed class UcpOperationResult
     public const string RateLimitedCode = "rate_limited";
 
     /// <summary>
+    /// The HTTP status of too many requests.
+    /// </summary>
+    public const int RateLimitedStatusCode = StatusCodes.Status429TooManyRequests;
+
+    /// <summary>
     /// Gets the HTTP status the REST binding answers with.
     /// </summary>
     public int StatusCode { get; init; } = StatusCodes.Status200OK;
@@ -68,7 +73,7 @@ public sealed class UcpOperationResult
     /// </summary>
     public bool IsFinal
         => StatusCode < StatusCodes.Status500InternalServerError &&
-            StatusCode != StatusCodes.Status429TooManyRequests &&
+            StatusCode != RateLimitedStatusCode &&
             ErrorCode != ConflictCode;
 
     /// <summary>

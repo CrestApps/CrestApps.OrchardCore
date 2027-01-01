@@ -13,6 +13,28 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 public sealed class AgentCheckout : CatalogItem, IModifiedUtcAwareModel
 {
     /// <summary>
+    /// The storage key of what kind of record this is, when it isn't a checkout, such as a UCP cart.
+    /// </summary>
+    public const string KindProperty = "ucp.kind";
+
+    /// <summary>
+    /// The <see cref="KindProperty"/> of a UCP cart: a list of items the agent keeps, not a checkout.
+    /// </summary>
+    public const string CartKind = "cart";
+
+    /// <summary>
+    /// The storage key of the address of the UCP profile the platform signed in with. An unregistered platform's share of
+    /// the allowance is counted by its origin (<see cref="Services.AgentPlatformAddress.GetOriginKey"/>).
+    /// </summary>
+    public const string ProfileUrlProperty = "ucp.profile_url";
+
+    /// <summary>
+    /// The value that holds the key of the shopper a checkout of the store's own assistant counts for, when they can be told
+    /// apart from the others (<see cref="Services.AgentCheckoutAllowance.GetShopperKey"/>).
+    /// </summary>
+    public const string ShopperProperty = "assistant.shopper";
+
+    /// <summary>
     /// Gets or sets the agent platform that made it.
     /// </summary>
     public string PlatformId { get; set; }
@@ -36,6 +58,18 @@ public sealed class AgentCheckout : CatalogItem, IModifiedUtcAwareModel
     /// Gets or sets the store checkout that holds it now.
     /// </summary>
     public string CheckoutSessionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the store checkout a platform's frame gave to a guest, if one did. Another load of the frame that started
+    /// in the same moment can still get it; a store checkout taken with Continue never goes to a frame.
+    /// </summary>
+    public string FramedCheckoutSessionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last store checkout that was a buyer's when another one replaced it, if there was one. The ones after
+    /// it belong to the same buyer: the user it was given to, or the guest whose browser has its token.
+    /// </summary>
+    public string BuyersCheckoutSessionId { get; set; }
 
     /// <summary>
     /// Gets or sets the order of the store checkout.
@@ -71,6 +105,12 @@ public sealed class AgentCheckout : CatalogItem, IModifiedUtcAwareModel
     /// Gets or sets the discount codes.
     /// </summary>
     public List<string> DiscountCodes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets which of <see cref="DiscountCodes"/> the store didn't recognize. They aren't looked up again until the
+    /// agent takes them off, since each lookup counts against the buyer's tries.
+    /// </summary>
+    public List<string> UnrecognizedDiscountCodes { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the billing address.

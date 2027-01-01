@@ -1,4 +1,3 @@
-using System.Globalization;
 using CrestApps.OrchardCore.Addresses;
 using CrestApps.OrchardCore.Marketplace.Models;
 using CrestApps.OrchardCore.Marketplace.Services;
@@ -26,6 +25,9 @@ namespace CrestApps.OrchardCore.Marketplace.Controllers;
 [Admin("vendors/{action}/{itemId?}", "Vendors{action}")]
 public sealed class VendorsAdminController : Controller
 {
+    // How many of a vendor's payouts its own page shows; the others are on the page that lists them all.
+    private const int LatestPayouts = 100;
+
     private readonly IVendorStore _vendors;
     private readonly IVendorEarningStore _earnings;
     private readonly IVendorPayoutStore _payouts;
@@ -159,7 +161,7 @@ public sealed class VendorsAdminController : Controller
             Name = vendor.Name,
             Email = vendor.Email,
             UserNames = string.Join(Environment.NewLine, vendor.UserNames),
-            CommissionPercent = vendor.CommissionPercent?.ToString(CultureInfo.InvariantCulture),
+            CommissionPercent = vendor.CommissionPercent,
             Country = vendor.Country,
             Status = vendor.Status,
         };
@@ -214,13 +216,15 @@ public sealed class VendorsAdminController : Controller
         }
 
         var earnings = await _earnings.ListByVendorAsync(vendor.ItemId, 500, HttpContext.RequestAborted);
+        var (payoutCount, payouts) = await _payouts.PageByVendorAsync(vendor.ItemId, 0, LatestPayouts, HttpContext.RequestAborted);
         var model = new VendorDashboardViewModel
         {
             Vendor = vendor,
             Earnings = [.. earnings],
-            Payouts = [.. await _payouts.ListByVendorAsync(vendor.ItemId, 100, HttpContext.RequestAborted)],
+            Payouts = [.. payouts],
             Totals = MarketplaceService.GetTotals(earnings),
             CanPayOut = _marketplace.CanPayOut && vendor.PayoutsEnabled && vendor.Status == VendorStatus.Active,
+            PayoutsToCheck = [.. await _marketplace.ListAwaitingReviewAsync(vendor, HttpContext.RequestAborted)],
         };
 
         // The same dashboard the vendor sees on its own page.
@@ -229,10 +233,44 @@ public sealed class VendorsAdminController : Controller
             dashboard.Vendor = model.Vendor;
             dashboard.Earnings = model.Earnings;
             dashboard.Payouts = model.Payouts;
+            dashboard.PayoutCount = payoutCount;
+            dashboard.AllPayoutsUrl = Url?.Action(nameof(Payouts), new { itemId = vendor.ItemId });
             dashboard.Totals = model.Totals;
         });
 
         return View(model);
+    }
+
+    /// <summary>
+    /// Lists every payout of a vendor, a page at a time, the latest first.
+    /// </summary>
+    /// <param name="itemId">The vendor.</param>
+    /// <param name="pagerParameters">The page to show.</param>
+    /// <param name="pagerOptions">The site's pager options.</param>
+    public async Task<IActionResult> Payouts(string itemId, PagerParameters pagerParameters, [FromServices] IOptions<PagerOptions> pagerOptions)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, MarketplacePermissions.ManageMarketplace))
+        {
+            return Forbid();
+        }
+
+        if (string.IsNullOrEmpty(itemId) || await _vendors.FindByIdAsync(itemId) is not { } vendor)
+        {
+            return NotFound();
+        }
+
+        var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var (count, payouts) = await _payouts.PageByVendorAsync(vendor.ItemId, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
+
+        return View(new VendorPayoutsViewModel
+        {
+            Vendor = vendor,
+            List = new AdminListContext<VendorPayout>
+            {
+                Source = payouts,
+                Pager = (IShape)await _shapeFactory.PagerAsync(pager, count),
+            },
+        });
     }
 
     [HttpPost]
@@ -278,6 +316,35 @@ public sealed class VendorsAdminController : Controller
         return RedirectToAction(nameof(Detail), new { itemId });
     }
 
+    /// <summary>
+    /// Records that staff checked the vendor's account at the payout provider and no transfer was made for a payout whose
+    /// transfer hasn't been found for the review time, so the next payout pays its earnings again under a new key.
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> ConfirmNoTransfer(string itemId, string payoutId)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, MarketplacePermissions.ManageMarketplace))
+        {
+            return Forbid();
+        }
+
+        if (await _vendors.FindByIdAsync(itemId) is not { } vendor)
+        {
+            return NotFound();
+        }
+
+        if (await _marketplace.ConfirmNoTransferAsync(vendor, payoutId, HttpContext.RequestAborted) is { } problem)
+        {
+            await _notifier.ErrorAsync(H["{0}", problem]);
+        }
+        else
+        {
+            await _notifier.SuccessAsync(H["The payout is marked as not made. The next payout pays its earnings again."]);
+        }
+
+        return RedirectToAction(nameof(Detail), new { itemId });
+    }
+
     private async Task<bool> ApplyAsync(VendorEditViewModel model, Vendor vendor)
     {
         if (string.IsNullOrWhiteSpace(model.Name))
@@ -285,18 +352,10 @@ public sealed class VendorsAdminController : Controller
             ModelState.AddModelError(nameof(model.Name), S["Enter the vendor's name."]);
         }
 
-        decimal? commission = null;
-
-        if (!string.IsNullOrWhiteSpace(model.CommissionPercent))
+        // A commission that can't be read is a model error from the binder, which keeps the vendor from being saved.
+        if (model.CommissionPercent is < 0m or > 100m)
         {
-            if (!decimal.TryParse(model.CommissionPercent.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) || parsed is < 0m or > 100m)
-            {
-                ModelState.AddModelError(nameof(model.CommissionPercent), S["Enter the commission as a percent from 0 to 100, or leave it empty for the store's."]);
-            }
-            else
-            {
-                commission = parsed;
-            }
+            ModelState.AddModelError(nameof(model.CommissionPercent), S["Enter the commission as a percent from 0 to 100, or leave it empty for the store's."]);
         }
 
         var userIds = new List<string>();
@@ -324,7 +383,7 @@ public sealed class VendorsAdminController : Controller
         vendor.Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim();
         vendor.UserIds = userIds;
         vendor.UserNames = userNames;
-        vendor.CommissionPercent = commission;
+        vendor.CommissionPercent = model.CommissionPercent;
         vendor.Country = CountryCodeUtility.IsCountryCode(model.Country) ? CountryCodeUtility.Normalize(model.Country) : null;
         vendor.Status = Enum.IsDefined(model.Status) ? model.Status : VendorStatus.Active;
         vendor.ModifiedUtc = _clock.UtcNow;

@@ -190,8 +190,14 @@ public sealed class DefaultPaymentResolutionService : IPaymentResolutionService
         if (attempt.IsOpen())
         {
             // The return came before the checkout heard that the payment cleared. It is settled or failed first, as the
-            // provider says; one that failed was never recorded as paid, so there is nothing to take back.
-            await CheckAsync(attempt.SessionId, cancellationToken);
+            // provider says; one that failed was never recorded as paid, so there is nothing to take back. That is done in a
+            // scope of its own, because a completion that is rolled back leaves its scope saving nothing any more, and the
+            // return has to be saved all the same: the sweep would complete the checkout later with money that is gone. What
+            // this scope has changed so far is saved first, as completing here would, so neither waits for the other.
+            await _session.SaveChangesAsync(cancellationToken);
+            await CheckoutScopes.RunAsync(
+                _serviceProvider,
+                services => services.GetRequiredService<IPaymentResolutionService>().CheckAsync(attempt.SessionId, cancellationToken));
         }
 
         var (locker, locked) = await _distributedLock.TryAcquireLockAsync(ReturnLockPrefix + attempt.ItemId, _lockTimeout, _lockExpiration);
@@ -238,6 +244,13 @@ public sealed class DefaultPaymentResolutionService : IPaymentResolutionService
         await _attemptStore.UpdateAsync(attempt, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
 
+        // A scope the caller had rolled back before saves nothing and doesn't say so. The return is reported again then, and
+        // nobody is told of one that isn't stored.
+        if (!await IsReturnStoredAsync(attempt.ItemId, cancellationToken))
+        {
+            return Result(PaymentResolutionStatus.TryAgain, attempt);
+        }
+
         await PostReturnAsync(attempt, cancellationToken);
 
         return Result(PaymentResolutionStatus.Applied, attempt);
@@ -249,6 +262,22 @@ public sealed class DefaultPaymentResolutionService : IPaymentResolutionService
         ArgumentException.ThrowIfNullOrEmpty(sessionId);
 
         var result = await _engine.TryCompleteAsync(sessionId, cancellationToken);
+
+        // The payment cleared and what was bought couldn't be delivered, so the engine rolled the completion back. This scope
+        // saves nothing any more: going on would tell the payer of a payment that isn't recorded, with every run again. The
+        // sweep completes the checkout later, or the hourly charge sweep records the payment.
+        if (result.Status == CheckoutCompletionStatus.Pending && !string.IsNullOrEmpty(result.ErrorMessage))
+        {
+            return result;
+        }
+
+        // What the handlers of a completed checkout wrote, such as the payment on its transaction, waits for the next save, and
+        // no later run completes the checkout again. So it is saved before anything that follows can fail or is canceled.
+        if (result.Status == CheckoutCompletionStatus.Completed)
+        {
+            await _session.SaveChangesAsync(CancellationToken.None);
+        }
+
         var attempts = (await _attemptStore.GetBySessionAsync(sessionId, cancellationToken) ?? []).ToArray();
 
         foreach (var attempt in attempts)
@@ -271,7 +300,11 @@ public sealed class DefaultPaymentResolutionService : IPaymentResolutionService
     {
         var posted = 0;
 
-        foreach (var waiting in await FindWaitingReturnsAsync(cancellationToken))
+        var waiting = await CheckoutScopes.RunAsync(
+            _serviceProvider,
+            services => FindWaitingReturnsAsync(services.GetRequiredService<IPaymentAttemptStore>(), cancellationToken));
+
+        foreach (var attemptId in waiting)
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -280,29 +313,43 @@ public sealed class DefaultPaymentResolutionService : IPaymentResolutionService
 
             try
             {
-                await ReturnedAsync(new PaymentResolutionContext { PaymentAttemptId = waiting.ItemId }, cancellationToken);
-                posted++;
+                // Each in a scope of its own, so one that can't be saved keeps none of the others from being posted.
+                var result = await CheckoutScopes.RunAsync(
+                    _serviceProvider,
+                    services => services.GetRequiredService<IPaymentResolutionService>().ReturnedAsync(new PaymentResolutionContext { PaymentAttemptId = attemptId }, cancellationToken));
+
+                // One that is being posted by someone else just now still waits, so the next sweep finds it again.
+                if (result.IsHandled)
+                {
+                    posted++;
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                _logger.LogError(exception, "The return of payment attempt '{AttemptId}' could not be posted. The next sweep tries again.", waiting.ItemId);
+                _logger.LogError(exception, "The return of payment attempt '{AttemptId}' could not be posted. The next sweep tries again.", attemptId);
             }
         }
 
         return posted;
     }
 
+    // Read in a scope of its own, which sees only what is stored.
+    private Task<bool> IsReturnStoredAsync(string attemptId, CancellationToken cancellationToken)
+        => CheckoutScopes.RunAsync(
+            _serviceProvider,
+            async services => (await services.GetRequiredService<IPaymentAttemptStore>().FindByIdAsync(attemptId, cancellationToken))?.State == PaymentAttemptState.Returned);
+
     // The latest changed come first, so the search ends at the returns that were all posted long ago.
-    private async Task<List<PaymentAttempt>> FindWaitingReturnsAsync(CancellationToken cancellationToken)
+    private async Task<List<string>> FindWaitingReturnsAsync(IPaymentAttemptStore attemptStore, CancellationToken cancellationToken)
     {
-        var waiting = new List<PaymentAttempt>();
+        var waiting = new List<string>();
         var oldestUtc = _clock.UtcNow - _returnSearchWindow;
 
         for (var page = 1; ; page++)
         {
-            var returned = (await _attemptStore.PageAsync(page, ReturnsPerPage, new PaymentAttemptQuery { State = PaymentAttemptState.Returned }, cancellationToken))?.Entries?.ToArray() ?? [];
+            var returned = (await attemptStore.PageAsync(page, ReturnsPerPage, new PaymentAttemptQuery { State = PaymentAttemptState.Returned }, cancellationToken))?.Entries?.ToArray() ?? [];
 
-            waiting.AddRange(returned.Where(attempt => attempt.ReturnPostedUtc is null));
+            waiting.AddRange(returned.Where(attempt => attempt.ReturnPostedUtc is null).Select(attempt => attempt.ItemId));
 
             if (returned.Length < ReturnsPerPage || returned[^1].UpdatedUtc < oldestUtc)
             {

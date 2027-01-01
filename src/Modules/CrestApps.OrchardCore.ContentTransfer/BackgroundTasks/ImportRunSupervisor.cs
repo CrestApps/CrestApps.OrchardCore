@@ -27,7 +27,10 @@ internal sealed record ImportRunLimits(
 /// <param name="StalledRowIndex">The row the run was stuck on when it was abandoned; 0 when it was between rows.</param>
 /// <param name="AbandonReason">Why the run was abandoned: <c>row_timeout</c>, <c>run_timeout</c> or <c>host_stopping</c>;
 /// <see langword="null"/> when it was not.</param>
-internal readonly record struct SupervisedImportRun<TResult>(bool Abandoned, TResult Result, int StalledRowIndex, string AbandonReason = null);
+/// <param name="Batch">The rows of the batch an abandoned run was working on, which is rolled back with it.</param>
+/// <param name="IsWholeBatch">Whether an abandoned run was stuck on the rows of its batch together, of which
+/// <paramref name="StalledRowIndex"/> is only the first.</param>
+internal readonly record struct SupervisedImportRun<TResult>(bool Abandoned, TResult Result, int StalledRowIndex, string AbandonReason = null, ImportRowRange Batch = default, bool IsWholeBatch = false);
 
 /// <summary>
 /// Runs an import under a watchdog, so a row that never finishes cannot keep the import lock forever.
@@ -84,7 +87,7 @@ internal static class ImportRunSupervisor
                 // The host is stopping and the run did not stop with it. It resumes from its saved row next time.
                 monitor.TryGetRowInFlight(out _, out var stoppingRowElapsed);
 
-                return Abandon(work, runCts, rowInFlight, logger, entryId, started, stalledRowIndex: 0, ContentTransferDiagnostics.ReasonHostStopping, stoppingRowElapsed);
+                return Abandon(work, monitor, runCts, rowInFlight, logger, entryId, started, stalledRowIndex: 0, ContentTransferDiagnostics.ReasonHostStopping, stoppingRowElapsed);
             }
 
             var hasRowInFlight = monitor.TryGetRowInFlight(out var rowIndex, out var rowElapsed);
@@ -100,7 +103,7 @@ internal static class ImportRunSupervisor
                         rowElapsed);
                 }
 
-                return Abandon(work, runCts, rowInFlight, logger, entryId, started, rowIndex, ContentTransferDiagnostics.ReasonRowTimeout, rowElapsed);
+                return Abandon(work, monitor, runCts, rowInFlight, logger, entryId, started, rowIndex, ContentTransferDiagnostics.ReasonRowTimeout, rowElapsed);
             }
 
             var runElapsed = Stopwatch.GetElapsedTime(started);
@@ -119,6 +122,7 @@ internal static class ImportRunSupervisor
 
                 return Abandon(
                     work,
+                    monitor,
                     runCts,
                     rowInFlight,
                     logger,
@@ -149,6 +153,7 @@ internal static class ImportRunSupervisor
 
     private static SupervisedImportRun<TResult> Abandon<TResult>(
         Task<TResult> work,
+        ImportRunMonitor monitor,
         CancellationTokenSource runCts,
         IDisposable rowInFlight,
         ILogger logger,
@@ -198,6 +203,6 @@ internal static class ImportRunSupervisor
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
 
-        return new SupervisedImportRun<TResult>(true, default, stalledRowIndex, reason);
+        return new SupervisedImportRun<TResult>(true, default, stalledRowIndex, reason, monitor.Batch, monitor.IsWholeBatch);
     }
 }

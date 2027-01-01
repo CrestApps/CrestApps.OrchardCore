@@ -39,11 +39,11 @@ internal sealed class ShipShipmentTool : ShippingAIToolBase
         },
         "carrier": {
           "type": "string",
-          "description": "The carrier, such as UPS."
+          "description": "The carrier, such as UPS. Leave out the carrier and the number to keep those a pending shipment has, such as its label's; to change them, give both."
         },
         "trackingNumber": {
           "type": "string",
-          "description": "The tracking number."
+          "description": "The tracking number, with its carrier."
         },
         "trackingUrl": {
           "type": "string",
@@ -63,6 +63,9 @@ internal sealed class ShipShipmentTool : ShippingAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
+
+    /// <inheritdoc/>
+    protected override bool ChangesShipments => true;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
@@ -92,7 +95,9 @@ internal sealed class ShipShipmentTool : ShippingAIToolBase
                 return $"Nothing was done: shipment {shipment.Number} has already left ({ToCamel(shipment.Status.ToString())}).";
             }
 
-            result = await shipmentService.ShipAsync(shipment, new ShipmentDetails(ReadString(arguments, "carrier"), ReadString(arguments, "trackingNumber"), ReadString(arguments, "trackingUrl"), shipment.Note), cancellationToken);
+            var details = ShipmentLabels.GetShipDetails(shipment, ReadString(arguments, "carrier"), ReadString(arguments, "trackingNumber"), ReadString(arguments, "trackingUrl"));
+
+            result = await shipmentService.ShipAsync(shipment, details, cancellationToken);
         }
         else
         {
@@ -116,7 +121,7 @@ internal sealed class ShipShipmentTool : ShippingAIToolBase
             return Explain(result.Error);
         }
 
-        if (await CommitAsync(services, cancellationToken) is { } commitError)
+        if (await CommitAsync(services, result.Shipment) is { } commitError)
         {
             return commitError;
         }

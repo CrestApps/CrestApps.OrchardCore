@@ -578,6 +578,8 @@ public sealed class WorkforceToolAccessTests
         scopeService.Setup(service => service.ManagesWorkerAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()))
             .Returns((ClaimsPrincipal _, StaffMember worker, CancellationToken _) => Task.FromResult(worker.TeamMemberships.Any(membership => scope.Covers(membership.TeamId))));
 
+        scopeService.Setup(service => service.CanDecideForWorkerAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
         services.AddSingleton(teamManager.Object);
         services.AddSingleton(staffManager.Object);
         services.AddSingleton(scopeService.Object);

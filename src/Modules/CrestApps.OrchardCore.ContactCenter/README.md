@@ -48,6 +48,12 @@ The module ships as feature-gated capabilities so a tenant enables only what it 
 
 > **Workflow automation** is not a separate feature either. The Contact Center domain-event activity and the workflow tasks activate automatically whenever `OrchardCore.Workflows` is enabled alongside Contact Center. Each task is additionally gated on the capability that owns its underlying service, so an activity only appears in the editor when its capability is enabled: the Enqueue Activity task requires Work Distribution, Schedule Callback requires the Outbound Dialer, Set Agent Presence requires Agents, and the recording tasks require Call Recording.
 
+### AI assistance
+
+| Feature | Feature ID | Purpose |
+| --- | --- | --- |
+| Contact Center AI Tools | `CrestApps.OrchardCore.ContactCenter.AITools` | Eight tools that change nothing in the AI tool picker (category **Contact Center**) that let a manager ask an AI profile why an agent is not getting calls, what is in a queue or campaign, why a record was not dialed, who is signed in and what is stuck. Requires the supervisor permission (queue settings and dialer profiles also the permission of their admin page), shows only the queues and campaigns the person oversees, and ships a **Contact center manager** profile template. Depends on Contact Center Work Distribution and the AI feature. |
+
 ## Installation
 
 Install the package into the web/startup project and enable the capabilities you need. Their administration screens are enabled with them. A minimal inbound-voice contact center, for example:
@@ -92,6 +98,10 @@ Because presence alone already gates routing, losing a connection does not sign 
 - `CrestApps.OrchardCore.Telephony` — for voice features
 - `CrestApps.OrchardCore.SignalR` — for real-time features
 - `OrchardCore.Workflows` — for the Workflows feature
+
+## Secure Data Capture and card-data scope
+
+The Secure Data Capture page collects card data in this application's own inputs, so a deployment that registers an `ISecureCaptureTokenSink` handles raw cardholder data and is in PCI-DSS scope for the capture path. Keep the sink a thin forwarder to a PCI-DSS-compliant vault, never log or store the raw values. The page runs no script, sends a strict Content Security Policy with a per-response style nonce, and uses the `cc-number`, `cc-exp` and `cc-csc` autocomplete tokens. See the agent desktop documentation for details.
 
 ## Documentation
 

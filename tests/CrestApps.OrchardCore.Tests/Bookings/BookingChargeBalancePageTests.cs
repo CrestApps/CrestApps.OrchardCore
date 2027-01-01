@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Locking;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Bookings;
@@ -123,6 +124,7 @@ public sealed class BookingChargeBalancePageTests
             balances.Object,
             bookings.Object,
             transactions.Object,
+            new LocalLock(NullLogger<LocalLock>.Instance),
             Mock.Of<IClock>(),
             NullLogger<BookingBalanceCharger>.Instance,
             new PassThroughStringLocalizer<BookingBalanceCharger>(),

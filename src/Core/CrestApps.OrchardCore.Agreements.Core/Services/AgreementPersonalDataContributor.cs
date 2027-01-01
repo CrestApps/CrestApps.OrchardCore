@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
@@ -97,8 +98,8 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
             var record = context.Add(AgreementsConstants.RecordKind, agreement.ItemId, agreement.Name, agreement.CreatedUtc);
             record.Fields[nameof(Agreement.Number)] = agreement.Number;
             record.Fields[nameof(Agreement.Status)] = agreement.Status.ToString();
-            record.Fields[nameof(Agreement.StartDate)] = agreement.StartDate.ToString("O");
-            record.Fields[nameof(Agreement.EndDate)] = agreement.EndDate?.ToString("O");
+            record.Fields[nameof(Agreement.StartDate)] = agreement.StartDate.ToString("O", CultureInfo.InvariantCulture);
+            record.Fields[nameof(Agreement.EndDate)] = agreement.EndDate?.ToString("O", CultureInfo.InvariantCulture);
 
             if (own.Contains(agreement.ItemId) || context.Subject.IsMentionedIn(agreement.Notes))
             {
@@ -112,7 +113,7 @@ internal sealed class AgreementPersonalDataContributor : IPersonalDataContributo
         {
             var record = context.Add(AmendmentRecordKind, amendment.ItemId, amendment.AgreementNumber, amendment.CreatedUtc);
             record.Fields[nameof(AgreementAmendment.Reason)] = amendment.Reason;
-            record.Fields[nameof(AgreementAmendment.EffectiveDate)] = amendment.EffectiveDate.ToString("O");
+            record.Fields[nameof(AgreementAmendment.EffectiveDate)] = amendment.EffectiveDate.ToString("O", CultureInfo.InvariantCulture);
 
             // The terms after it are the terms before the next one, or the agreement's own.
             _eraser.ForEachPart(PropertiesOf(Parse(amendment.Before)), context.Subject, (known, part) => known.Export(part, record), own.Contains(amendment.AgreementId));

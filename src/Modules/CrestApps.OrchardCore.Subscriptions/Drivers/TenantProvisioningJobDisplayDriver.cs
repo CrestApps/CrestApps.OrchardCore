@@ -50,14 +50,35 @@ public sealed class TenantProvisioningJobDisplayDriver : DisplayDriver<TenantPro
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Attempts:5"),
         };
 
+        if (job.IsWaitingForPerson)
+        {
+            results.Add(View("TenantProvisioningJob_Waiting_SummaryAdmin", job)
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Description:3")
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Title:3"));
+        }
+
         if (TenantProvisioningJobActions.CanRetry(job))
         {
             results.Add(View("TenantProvisioningJob_Retry_SummaryAdmin", job).Location("Actions:5"));
         }
 
+        if (TenantProvisioningJobActions.CanReleasePaid(job))
+        {
+            results.Add(View("TenantProvisioningJob_ReleasePaid_SummaryAdmin", job).Location("Actions:7"));
+        }
+
+        if (TenantProvisioningJobActions.CanAbandon(job))
+        {
+            results.Add(View("TenantProvisioningJob_Abandon_SummaryAdmin", job).Location("Actions:8"));
+        }
+
         if (TenantProvisioningJobActions.CanMarkCreated(job))
         {
-            results.Add(View("TenantProvisioningJob_MarkCreated_SummaryAdmin", job).Location("Actions:10"));
+            // Beside the other buttons of a job that needs attention, its text field would leave no room for the text of the
+            // row, and none for itself on a phone. It goes below them, or below the error in the Grid layout.
+            results.Add(View("TenantProvisioningJob_MarkCreated_SummaryAdmin", job)
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, job.IsWaitingForPerson ? "BelowActions:5" : "Actions:10")
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, job.IsWaitingForPerson ? "Title:10" : "Actions:10"));
         }
 
         return CombineAsync(results);

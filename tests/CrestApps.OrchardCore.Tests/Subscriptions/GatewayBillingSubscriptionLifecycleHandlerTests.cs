@@ -97,6 +97,24 @@ public sealed class GatewayBillingSubscriptionLifecycleHandlerTests
     }
 
     /// <summary>
+    /// Round 4 (High): a past-due agreement canceled at period end runs here only to its grace end. Asking the gateway to
+    /// cancel at its own period end kept it retrying the unpaid cycle, and its update webhook brought that cycle's end back.
+    /// </summary>
+    [Fact]
+    public async Task ChangedAsync_CancelingAPastDueSubscriptionAtPeriodEnd_CancelsAtTheGatewayNow()
+    {
+        var provider = new RecordingRecurringProvider();
+        var handler = CreateHandler(provider);
+
+        await handler.ChangedAsync(new SubscriptionLifecycleContext(
+            CreateSubscription(SubscriptionStatus.Canceled, cancelAtPeriodEnd: true),
+            SubscriptionStatus.PastDue,
+            source: "customer"));
+
+        Assert.False(Assert.Single(provider.Canceled).AtPeriodEnd);
+    }
+
+    /// <summary>
     /// The gateway reported the cancellation. Sending it back would ask Stripe to cancel an agreement it has
     /// already canceled.
     /// </summary>
@@ -184,14 +202,17 @@ public sealed class GatewayBillingSubscriptionLifecycleHandlerTests
     /// <summary>
     /// Resuming a suspended agreement puts it back on the gateway's schedule.
     /// </summary>
-    [Fact]
-    public async Task ChangedAsync_WhenResumedFromPaused_ResumesCollection()
+    /// <param name="status">What it was resumed to: active, or its trial while that still runs.</param>
+    [Theory]
+    [InlineData(SubscriptionStatus.Active)]
+    [InlineData(SubscriptionStatus.Trialing)]
+    public async Task ChangedAsync_WhenResumedFromPaused_ResumesCollection(SubscriptionStatus status)
     {
         var provider = new RecordingRecurringProvider();
         var handler = CreateHandler(provider);
 
         await handler.ChangedAsync(new SubscriptionLifecycleContext(
-            CreateSubscription(SubscriptionStatus.Active, cancelAtPeriodEnd: false),
+            CreateSubscription(status, cancelAtPeriodEnd: false),
             SubscriptionStatus.Paused));
 
         Assert.False(Assert.Single(provider.Collection).Paused);

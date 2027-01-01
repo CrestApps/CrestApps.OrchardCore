@@ -71,4 +71,15 @@ internal sealed class TeamLaborRulesPolicy : ManagedTeamsPolicy
             _ => "Nothing was decided: the current user does not manage the team of every predictability pay entry with these IDs. Use listPredictabilityPay with a team they manage to find the right ones.",
         };
     }
+
+    /// <inheritdoc/>
+    protected override async ValueTask<string> GetRecordRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        return context.ToolName switch
+        {
+            DecidePredictabilityPayTool.ToolName => await GetOwnRecordsRefusalAsync(context, "entryIds",
+                async id => (await context.Services.GetRequiredService<IPredictabilityPayService>().FindAsync(id, cancellationToken))?.WorkerId, cancellationToken),
+            _ => null,
+        };
+    }
 }

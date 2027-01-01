@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Checkout.Core;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
@@ -110,9 +111,9 @@ public sealed class CouponCheckoutFlowDisplayDriver : CheckoutFlowDisplayDriver
             return await EditStepAsync(flow, context);
         }
 
-        var address = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "unknown";
+        var client = ClientNetworkKey.ForShopperOrSharedNetwork(_httpContextAccessor.HttpContext, ClientNetworkKey.ForCheckoutId(flow.Session.SessionId));
 
-        if (await _coupons.ApplyAsync(flow, model.Code, address) is { } error)
+        if (await _coupons.ApplyAsync(flow, model.Code, client) is { } error)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Code), error);
         }

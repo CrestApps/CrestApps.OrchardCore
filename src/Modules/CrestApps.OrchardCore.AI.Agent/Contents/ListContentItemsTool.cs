@@ -223,7 +223,7 @@ public sealed class ListContentItemsTool : AIFunction
 
         options.FilterResult.MapTo(options);
 
-        var query = await CallerContentsListQuery.GetQueryService(services).QueryAsync(options, new NullModelUpdater());
+        var query = await CallerContentsListQuery.QueryAsync(services, options, cancellationToken);
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);
         var startIndex = (page - 1) * pageSize;
 
@@ -233,15 +233,12 @@ public sealed class ListContentItemsTool : AIFunction
             ? maxPagedCount
             : await query.CountAsync(cancellationToken);
 
-        var contentItems = await query
-            .Skip(startIndex)
-            .Take(pageSize)
-            .ListAsync(contentManager);
+        var contentItems = await query.Skip(startIndex).Take(pageSize).ListAsync(contentManager);
 
         var localClock = services.GetRequiredService<ILocalClock>();
         var items = new List<ContentItemSummary>();
 
-        foreach (var contentItem in contentItems)
+        foreach (var contentItem in await CallerContentsListQuery.WithoutHiddenDraftsAsync(services, contentItems, cancellationToken))
         {
             items.Add(await ContentItemSummary.CreateAsync(contentItem, localClock));
         }
@@ -262,6 +259,7 @@ public sealed class ListContentItemsTool : AIFunction
             page,
             pageSize,
             filter = filterText,
+            note = await CallerContentsListQuery.GetNoteAsync(services, cancellationToken),
             timeZone = await AgentToolResults.GetTimeZoneIdAsync(localClock),
         });
     }

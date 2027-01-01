@@ -57,6 +57,11 @@ public sealed class StaffPayHistoryAccessTests
         Assert.Contains(all, row => row.Field == StaffHistoryFields.Pay && row.To.Contains("27", StringComparison.Ordinal));
         Assert.Contains(limited, row => row.Field == StaffHistoryFields.JobTitle);
         Assert.DoesNotContain(limited, row => row.Field == StaffHistoryFields.Pay);
+
+        // Grouping in the database reads every row, so a data set that gives each reader their own leaves it to the reader's rows.
+        Assert.Null(await harness.RunAsync(
+            async services => await ActivatorUtilities.CreateInstance<StaffHistoryReportDataSet>(services).AggregateAsync(new DataAggregateQuery { DataSet = StaffHistoryReportDataSet.DataSetName }, TestContext.Current.CancellationToken),
+            commit: false));
         Assert.Equal(all.Count(row => row.Field != StaffHistoryFields.Pay), limited.Count);
     }
 

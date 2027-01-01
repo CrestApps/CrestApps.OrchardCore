@@ -154,7 +154,7 @@ internal sealed class AuthoringSurveyHarness : IAsyncDisposable
             versionStore,
             collectorStore,
             queries,
-            [templates],
+            new SurveyDefinitionBuilder([templates], registry),
             [],
             siteService.Object,
             new CrestApps.OrchardCore.Surveys.Core.Access.SurveyAnonymitySecrets(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), surveyStore, NullLogger<CrestApps.OrchardCore.Surveys.Core.Access.SurveyAnonymitySecrets>.Instance),
@@ -173,6 +173,7 @@ internal sealed class AuthoringSurveyHarness : IAsyncDisposable
             new SurveyDefinitionDiffer(),
             new SurveyBankDrawResolver(bankQuestionStore, new AuthoringLocalizer<SurveyBankDrawResolver>()),
             observers ?? [],
+            registry,
             clock.Object,
             session);
 

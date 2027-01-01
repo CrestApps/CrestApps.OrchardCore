@@ -16,7 +16,7 @@
     };
 }
 
-<div data-repeater data-repeater-prefix="@prefix">
+<div data-repeater data-part-label="@T["Rule {0}"].Value" data-repeater-prefix="@prefix">
     <div data-repeater-items>
         @for (var i = 0; i < Model.ValidationRules.Count; i++)
         {

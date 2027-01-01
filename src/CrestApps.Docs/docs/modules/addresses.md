@@ -127,16 +127,23 @@ The Addresses feature maps two anonymous endpoints, at the tenant's root:
 
 | Method | Path | Answers |
 | --- | --- | --- |
-| `GET` | `addresses/suggest?q=&country=&session=` | JSON `[{ "id": "...", "text": "..." }]`. `q` shorter than 3 or longer than 120 characters (trimmed) answers `[]` without asking the provider. `country` is used when it's two letters. |
-| `GET` | `addresses/resolve?id=&session=` | JSON `{ addressLine1, addressLine2, dependentLocality, city, region, postalCode, country }`. `404` for a missing id, one over 512 characters, or a suggestion the provider can't find. |
+| `GET` | `addresses/suggest/{token}?q=&country=&session=` | JSON `[{ "id": "...", "text": "..." }]`. `q` shorter than 3 or longer than 120 characters (trimmed) answers `[]` without asking the provider. `country` is used when it's two letters. |
+| `GET` | `addresses/resolve/{token}?id=&session=` | JSON `{ addressLine1, addressLine2, dependentLocality, city, region, postalCode, country }`. `404` for a missing id, one over 512 characters, or a suggestion the provider can't find. |
 
-Both answer `404` when no provider is available, and `429` when the visitor is over a rate limit. A `session` value is passed on only when it's up to 64 letters, digits and hyphens.
+Both answer `404` when no provider is available, and `429` when the visitor is over a limit. A `session` value is passed on only when it's up to 64 letters, digits and hyphens.
 
-Each call can cost the store money, so both endpoints are in the `address-autocomplete` rate-limit group (`AddressConstants.AutocompleteRateLimitGroup`). With Orchard Core's **Rate limits** feature (`OrchardCore.RateLimits`) on, the Addresses feature registers a built-in limit for the group: each visitor (`HttpContext.Connection.RemoteIpAddress`) may make 60 calls a minute across both endpoints (`AddressAutocompleteEndpoints.RequestsPerMinute`, a fixed window). It shows read-only under **Tools** → **Rate limits**, where a `Group` policy on `address-autocomplete` can add stricter limits. Without the Rate Limits feature the endpoints aren't limited, so turn it on wherever a paid provider is set up. Behind a reverse proxy, turn on Orchard Core's **Reverse Proxy Configuration** feature, so the visitor's address is counted rather than the proxy's.
+Each call can cost the store money, so the endpoints are guarded four ways:
+
+- **Editor token.** `{token}` is a short-lived token (two hours) from `SignedTokenService` that `AddressEditor.cshtml` puts in the addresses it renders. A missing, altered or expired token answers `404` before anything else, so only a page that shows the address editor can ask.
+- **A minute per network, always.** The attempt policy `address-suggestions-network` holds each network (an IPv4 address, or an IPv6 /64) to 60 calls a minute across both endpoints (`AddressAutocompleteEndpoints.RequestsPerMinute`), whether or not Orchard Core's **Rate Limits** feature is on. The 61st call gets `429` with a `Retry-After` header.
+- **A share of the day per network.** The attempt policy `address-suggestions-network-daily` holds each network to `NetworkDailyRequestLimit` calls a day (default 500, enough for a few dozen addresses), so one network can't spend the site's day. Set it under `CrestApps_Addresses:Autocomplete:NetworkDailyRequestLimit`; zero or less turns suggestions off. The editor token isn't tied to a visitor: a visitor without an account has nothing steadier than their network to tie it to, and a script can fetch a page for a new token from each network anyway, so the network is what's counted.
+- **A day for the whole site.** The attempt policy `address-suggestions-daily` stops calls to the provider once the site has made `DailyRequestLimit` of them in a day (default 10,000). Set it in the tenant's configuration, under `CrestApps_Addresses:Autocomplete:DailyRequestLimit`. The limit fails closed: zero or less turns suggestions off rather than lifting the cap, and the limiter refuses when its counter can't be reached. Over the cap, both endpoints answer `429` and the editor simply offers no suggestions.
+
+Both endpoints are also in the `address-autocomplete` rate-limit group (`AddressConstants.AutocompleteRateLimitGroup`). With **Rate limits** (`OrchardCore.RateLimits`) on, the Addresses feature registers a built-in limit for the group, 60 calls a minute per network (a fixed window). It shows read-only under **Tools** → **Rate limits**, where a `Group` policy on `address-autocomplete` can add stricter limits. Behind a reverse proxy, turn on Orchard Core's **Reverse Proxy Configuration** feature, so the visitor's address is counted rather than the proxy's. On a site with more than one node, give the tenant a shared cache and lock (Orchard Core's Redis features) so the attempt policies count across nodes.
 
 ### The editor
 
-`AddressEditor.cshtml` sets `data-suggest-url` and `data-resolve-url` on the editor only when a provider is available, so with none the script offers no suggestions and calls nothing. The script (`address-editor.js`):
+`AddressEditor.cshtml` sets `data-suggest-url` and `data-resolve-url` on the editor, each with the editor token in it, only when a provider is available, so with none the script offers no suggestions and calls nothing. The script (`address-editor.js`):
 
 - asks `addresses/suggest` after the street field has 3 characters, after a short pause, with the editor's country and a session token, and shows only the latest answer;
 - lists the suggestions under the street field (`role="listbox"`, labelled *Suggested addresses*); arrow keys move, **Enter** picks, **Escape** closes;
@@ -154,13 +161,27 @@ The key is set under **Settings** → **Address suggestions** (settings group `a
 
 ## Country lists
 
-`ICountryService.GetCountriesAsync()` lists the countries a site offers. With only the Addresses feature it returns the ISO list from the .NET runtime. With **Address Countries** enabled it returns the published `Country` content items instead, falling back to the ISO list while there are none, so a store can offer only the countries it serves or rename one.
+`ICountryService.GetCountriesAsync()` lists the countries a site offers. With only the Addresses feature it returns the ISO list from the .NET runtime. With **Address Countries** enabled it returns the published `Country` content items instead, falling back to the ISO list while there are none, so a store can offer only the countries it serves or rename one. Countries that are still [to be seeded](#how-the-countries-are-seeded) come from the ISO list as well.
 
 | Content type | Purpose |
 | --- | --- |
-| **Country** | A country with its ISO 3166-1 alpha-2 code in `CountryPart`'s `Code` field, read and written with the `GetCountryCode()` and `SetCountryCode()` content item extensions. The ISO list is seeded when the feature is enabled, and no two countries may share a code. `CountryCodeUtility` (in `CrestApps.OrchardCore.Addresses.Abstractions`) normalizes a code and checks it is two letters. |
+| **Country** | A country with its ISO 3166-1 alpha-2 code in `CountryPart`'s `Code` field, read and written with the `GetCountryCode()` and `SetCountryCode()` content item extensions. The ISO list is seeded once, when the feature is enabled (see [below](#how-the-countries-are-seeded)), and no two countries may share a code. `CountryCodeUtility` (in `CrestApps.OrchardCore.Addresses.Abstractions`) normalizes a code and checks it is two letters. |
 
 Countries are indexed by `CountryIndex` (content item id, code, display text, published and latest flags), so the list never loads whole content items. The address formats always come from the shipped data: managed countries decide which countries are offered and what they are called, not how their addresses are written.
+
+### How the countries are seeded
+
+Enabling **Address Countries** asks for the `Addresses.CountrySeed` step. It runs right after the migrations of the features enabled together are committed, as part of the tenant's activation, and creates and publishes one `Country` item for each country of the ISO list, saving each on its own.
+
+- A country whose code the site already has is left as it is, whether it is published, unpublished or only a draft, so a run that was interrupted adds no second one. So is a country the site had and removed: it isn't added again.
+- A country a content handler of the site refuses (`context.Cancel`) is left out, and a warning is logged.
+- When a content handler fails for a country, the error is logged and the run stops. The **Resumable upgrade steps** background task goes on with the rest a minute later and tries that country again last. Once every country left has failed, it waits twice as long before each next try, up to an hour.
+- On a very slow database the run stops after about ten seconds, so the tenant can start, and the background task seeds the rest.
+- One run at a time seeds a tenant. Like every lock of the platform, its lock is held in memory by the running tenant, unless a distributed lock shares it, such as Orchard Core's **Redis Lock** feature (`OrchardCore.Redis.Lock`). A tenant that runs on several instances needs one.
+- Someone who adds a country at the same moment as the background task seeds it can end up with two of them, as two editors can who save the same code at once. Address forms offer the code once; delete one of the two.
+- Until a country is seeded, `GetCountriesAsync()` still returns it from the ISO list, so an address form never offers a partial list.
+
+The countries aren't created in the feature's migration on purpose. The migrations of all features enabled together share one transaction, and creating content calls the content handlers of features whose tables don't exist yet; one failing query there rolls back the tables of all of them.
 
 ## Money safety
 

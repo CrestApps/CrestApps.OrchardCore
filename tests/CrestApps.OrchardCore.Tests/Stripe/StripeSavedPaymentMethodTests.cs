@@ -457,6 +457,69 @@ public sealed class StripeSavedPaymentMethodTests
         Assert.Equal(expected, result.Status);
     }
 
+    /// <summary>
+    /// Issue 1798, item 4: Stripe says a payment was canceled in the same words whoever canceled it, and no card was
+    /// declined for it. One made without the payer that still wants a payment method was refused, which is a decline.
+    /// </summary>
+    [Theory]
+    [InlineData("canceled", false, true)]
+    [InlineData("requires_payment_method", true, false)]
+    public async Task VerifyAsync_OfAPaymentThatFailed_SaysWhetherACardWasDeclined(string status, bool offSession, bool endedWithoutDecline)
+    {
+        // Arrange
+        var intents = new Mock<IStripePaymentIntentService>();
+        intents
+            .Setup(service => service.RetrieveAsync(It.IsAny<RetrievePaymentIntentRequest>()))
+            .ReturnsAsync(new PaymentIntentDetails { Id = "pi_1", Status = status, Amount = 5000, Currency = "usd" });
+
+        var attempt = new PaymentAttempt { ItemId = "attempt1", SessionId = "session-1", ProviderReference = "pi_1", Currency = "USD", ExpectedAmount = 50m, IsOffSession = offSession };
+
+        // Act
+        var result = await CreateProvider(intents.Object).VerifyAsync(new VerifyPaymentContext { Session = new CheckoutSession { SessionId = "session-1" }, Attempt = attempt }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((PaymentStatus.Failed, endedWithoutDecline), (result.Status, result.EndedWithoutDecline));
+    }
+
+    /// <summary>
+    /// Issue 1798, item 1: only a payment that waits for a card, or for the payer to confirm it, takes nothing by itself. One
+    /// the payer is approving at their bank, or that Stripe is processing, may be taken at any moment.
+    /// </summary>
+    [Theory]
+    [InlineData("requires_payment_method", true)]
+    [InlineData("requires_confirmation", true)]
+    [InlineData("requires_action", false)]
+    [InlineData("processing", false)]
+    public async Task VerifyAsync_OfAnOpenPayment_SaysWhetherItOnlyWaitsForThePayer(string status, bool awaitsPayer)
+    {
+        // Arrange
+        var intents = new Mock<IStripePaymentIntentService>();
+        intents
+            .Setup(service => service.RetrieveAsync(It.IsAny<RetrievePaymentIntentRequest>()))
+            .ReturnsAsync(new PaymentIntentDetails { Id = "pi_1", Status = status, Amount = 5000, Currency = "usd" });
+
+        var attempt = new PaymentAttempt { ItemId = "attempt1", SessionId = "session-1", ProviderReference = "pi_1", Currency = "USD", ExpectedAmount = 50m };
+
+        // Act
+        var result = await CreateProvider(intents.Object).VerifyAsync(new VerifyPaymentContext { Session = new CheckoutSession { SessionId = "session-1" }, Attempt = attempt }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((PaymentStatus.Unknown, awaitsPayer), (result.Status, result.AwaitsPayer));
+    }
+
+    [Fact]
+    public async Task VerifyAsync_OfAChargeStripeNeverAnswered_SaysThatNoCardWasDeclined()
+    {
+        // Arrange: Stripe's search finds no payment for it a day later.
+        var attempt = CreateUnanswered(TimeSpan.FromHours(25));
+
+        // Act
+        var result = await CreateProvider(Mock.Of<IStripePaymentIntentService>()).VerifyAsync(new VerifyPaymentContext { Session = new CheckoutSession { SessionId = "session-1" }, Attempt = attempt }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((PaymentStatus.Failed, true), (result.Status, result.EndedWithoutDecline));
+    }
+
     private static PaymentAttempt CreateUnanswered(TimeSpan age)
         => new()
         {

@@ -40,7 +40,7 @@ public sealed class SiteResourceService : ISiteResourceService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<SiteResourceEntry>> GetPageResourcesAsync(bool isAdmin, string themeId)
+    public async Task<IReadOnlyList<SiteResourceEntry>> GetPageResourcesAsync(bool isAdmin, string themeId, CancellationToken cancellationToken = default)
     {
         // The cached document is shared and read on every page, so its records are used as they are instead of being
         // copied; nothing here changes them.
@@ -57,7 +57,7 @@ public sealed class SiteResourceService : ISiteResourceService
         {
             try
             {
-                await handler.ResolvingAsync(context);
+                await handler.ResolvingAsync(context, cancellationToken);
             }
             catch (Exception ex)
             {

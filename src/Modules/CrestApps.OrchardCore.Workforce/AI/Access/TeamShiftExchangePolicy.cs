@@ -77,6 +77,35 @@ internal sealed class TeamShiftExchangePolicy : ManagedTeamsPolicy
         };
     }
 
+    /// <inheritdoc/>
+    protected override async ValueTask<string> GetRecordRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        return context.ToolName switch
+        {
+            DecideOpenShiftClaimTool.ToolName => await GetOwnWorkerRefusalAsync(context, cancellationToken),
+            DecideShiftTradeTool.ToolName => await GetOwnTradeRefusalAsync(context, cancellationToken),
+            _ => null,
+        };
+    }
+
+    // Approving or declining a trade the caller is part of is someone else's call. Canceling, or answering it for the
+    // other worker, decides nothing.
+    private async Task<string> GetOwnTradeRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        var decision = WorkforceAdminTools.Read(context.Arguments, "decision");
+
+        if (!string.Equals(decision, "Approve", StringComparison.OrdinalIgnoreCase) && !string.Equals(decision, "Decline", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var (trade, _) = await OpenShiftToolSupport.FindManagedTradeAsync(context.Services, WorkforceAdminTools.Read(context.Arguments, "tradeId"), cancellationToken);
+
+        return trade is null
+            ? null
+            : await GetOwnRecordRefusalAsync(context, [trade.OfferedByWorkerId, trade.TargetWorkerId, trade.AcceptedByWorkerId], cancellationToken);
+    }
+
     private static async Task<bool> NamesOwnOpenShiftAsync(AIToolAccessContext context, WorkforceScope scope, CancellationToken cancellationToken)
     {
         var (shift, _) = await OpenShiftToolSupport.FindManagedShiftAsync(context.Services, WorkforceAdminTools.Read(context.Arguments, "openShiftId"), cancellationToken);

@@ -345,6 +345,7 @@ public sealed class ConnectedDataSetsController : Controller
         }
         catch (DataConnectorException exception)
         {
+            // The database's own message can name tables, columns and logins, so the connector logged it: it isn't shown.
             model.Error = exception.Message;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

@@ -38,7 +38,7 @@ This video makes a server key and a browser key and manages them. The User Manua
 Under **Artificial intelligence** → **API keys**, an admin with **Manage AI API keys** makes two kinds of key:
 
 - A **server key** (`cak_...`) is secret. It acts with the permissions of the roles you choose, in the areas (scopes) you tick, and can expire. It gets exactly those roles' permissions and what visitors may do, never the **Authenticated** role's. A role a service may not act as (the **Administrator** role, or a role with a security-critical permission or one that runs the site) is ignored and logged, and a key with no usable role acts as a visitor. It is shown once, when it is made; the list shows only its start and when it was last used. Someone who may not choose one of the key's roles can still disable or shorten the key, but can't add an area, enable it again or make it last longer.
-- A **browser key** (`cpk_...`) is public, for a web page, and acts as a visitor. It may only chat with the profiles you choose through `POST /api/ai/completion/chat`, only from the web sites (origins) you list; a request from another site, or with no `Origin` header, is refused. Allow the same sites in a CORS policy (Orchard Core's **CORS** feature) so browsers may call the API.
+- A **browser key** (`cpk_...`) is public, for a web page, and acts as a visitor. It may only chat with the profiles you choose through `POST /api/ai/completion/chat`, only from the web sites (origins) you list; a request from another site, or with no `Origin` header, is refused. Allow the same sites in a CORS policy (Orchard Core's **CORS** feature) so browsers may call the API. The AI tools of those profiles treat its caller as a visitor who is not signed in, so a tool that checks the caller's permission refuses it.
 
 Send a key in the `X-Api-Key` header, or as `Authorization: Bearer cak_...`:
 
@@ -55,7 +55,7 @@ X-Api-Key: cak_1a2b3c4d_...
 | `ai.conversations` | `conversations`, `profiles/{id}/simulations` | **Manage AI profiles**; deleting needs **Delete all chat sessions** |
 | `ai.tests` | `tests` | **Manage AI tests, QA cohorts and alert rules** |
 | `ai.calls` | `calls`, `texts`, `batches`, `activities` | **Create and edit activities**; reading needs **List activities** |
-| `ai.calls` | `live-calls` | **Monitor the Contact Center** to list; **Take over, end, transfer and record live calls** to act; a transfer to a number also needs **Transfer calls externally** |
+| `ai.calls` | `live-calls` | **Monitor every AI call, whatever its campaign**, with **Monitor the Contact Center** to list and **Take over, end, transfer and record live calls** to act; a transfer to a number also needs **Transfer calls externally** |
 | `ai.knowledge` | `profiles/{id}/documents`, `data-sources`, `file-sources`, `web-crawlers` | **Manage AI profiles**, **Manage AI data sources**, **Manage file sources**, **Manage web crawlers** |
 | `ai.numbers` | `numbers` | **Manage omnichannel addresses** |
 | `ai.contacts` | `contacts/{id}/memory` | **Manage AI profiles** |
@@ -81,6 +81,8 @@ With Orchard Core's **Rate Limits** feature on, each caller may make 600 calls a
 | `POST profiles/{profileId}/versions/{versionId}/restore` | Publishes a saved version again: the profile takes its settings back, saved as a new version noted "Restored from version N over the API". |
 
 Every save is a version, so there is no separate publish step: a change is live once saved, and restoring is how an older version goes live again.
+
+A `POST` or `PUT` gives a profile only the tools and tool instances the caller may use, as the editor offers them. That holds in every place a profile gets them: its tools, its tool instances (checked by the instance's function), and the post-session tools and tool instances of the profile and of each post-session task, which run after the conversation with no user. A tool or instance the profile already has in the same place stays. Anything else answers `400` with the names refused. A restore takes back only what an earlier save of the same profile stored.
 
 ## Calls and texts
 
@@ -119,6 +121,10 @@ Content-Type: application/json
 | `POST live-calls/{activityId}/end` | Hangs up. |
 
 Each answers `succeeded` and a `message`, such as "No AI is on this call." when it already ended.
+
+A server key has no campaigns of its own, so the role it uses needs **Monitor every AI call, whatever its campaign**.
+Without it every one of these endpoints answers 403 with a `detail` that says so. A signed-in supervisor without that
+permission gets the calls of their own campaigns.
 
 ## Conversations
 
@@ -162,6 +168,10 @@ A conversation as listed:
 | The same on `file-sources` and `web-crawlers` | File sources and web crawlers. |
 
 A password, key or other secret of these records is never returned, not even in its protected form. A `PUT` changes only the settings it sends, so one that leaves a secret out keeps the stored one; send `null` to remove a setting or a secret. A `PUT` that moves a record to another server (another host, port, URL or proxy) and leaves its credential out answers `400` with the name of each credential, such as `Properties.SftpConnectionMetadata.Password`: send it again, or `null` to remove it. The stored one is never sent to a new server. Send an FTP or SFTP credential in clear text; it is protected when it is stored.
+
+A data source saved through the API or the **AIDataSource** recipe step goes through its source's own checks, as in the editor, so an endpoint on the site's own network, or a missing index name or key, answers `400`. An Elasticsearch URL is checked only when it is new or changed, so a cluster on a private network saved before the check can still be updated.
+
+A data source that uses a data connection reads with the connection's credentials, so a `POST` or `PUT` that binds one, or changes which one, needs **Manage data connections and their credentials** as well, as the editor's picker does, and answers `403` without it. A `PUT` that keeps the stored connection does not.
 
 ## Phone numbers
 

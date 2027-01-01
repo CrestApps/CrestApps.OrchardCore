@@ -43,7 +43,8 @@ internal sealed class TelnyxSmsOptionsConfiguration : IConfigureOptions<TelnyxSm
         options.ApiKey = section["ApiKey"];
         options.MessagingProfileId = section["MessagingProfileId"];
         options.WebhookPublicKey = section["WebhookPublicKey"];
-        options.ApiBaseUrl = ResolveApiBaseUrl(section["ApiBaseUrl"]);
+        // Only an https address on telnyx.com: the API key goes to it as a bearer token.
+        options.ApiBaseUrl = TelnyxApiAddress.Resolve(section["ApiBaseUrl"], $"'{TelnyxConstants.SmsConfigurationSection}:ApiBaseUrl'", _logger);
         options.IsEnabled = !string.IsNullOrWhiteSpace(options.ApiKey);
 
         // 2. UI-driven site settings override the defaults when the tenant enabled the provider.
@@ -64,7 +65,7 @@ internal sealed class TelnyxSmsOptionsConfiguration : IConfigureOptions<TelnyxSm
 
             if (!string.IsNullOrWhiteSpace(settings.ApiBaseUrl))
             {
-                options.ApiBaseUrl = ResolveApiBaseUrl(settings.ApiBaseUrl);
+                options.ApiBaseUrl = TelnyxApiAddress.Resolve(settings.ApiBaseUrl, "the Telnyx SMS settings", _logger);
             }
         }
 
@@ -73,17 +74,5 @@ internal sealed class TelnyxSmsOptionsConfiguration : IConfigureOptions<TelnyxSm
         // stay out of it after the secret store answers again. Until then, sending fails as not configured.
         options.IsEnabled = options.IsEnabled &&
             (!string.IsNullOrWhiteSpace(options.ApiKey) || !string.IsNullOrWhiteSpace(settings.ApiKeySecretName));
-    }
-
-    private static string ResolveApiBaseUrl(string configuredBaseUrl)
-    {
-        if (string.IsNullOrWhiteSpace(configuredBaseUrl))
-        {
-            return TelnyxConstants.DefaultApiBaseUrl;
-        }
-
-        var trimmed = configuredBaseUrl.Trim();
-
-        return trimmed.EndsWith('/') ? trimmed : trimmed + '/';
     }
 }

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -31,6 +32,15 @@ namespace CrestApps.OrchardCore.Subscriptions.Tasks;
     LockExpiration = 120_000)]
 public sealed class SubscriptionLifecycleBackgroundTask : IBackgroundTask
 {
+    private const int LapsedPageSize = 100;
+
+    // Enough for one run to stay within its lock; what is left is expired by the next run.
+    private const int MaxLapsedPages = 10;
+
+    // The sweep runs every half hour, so a canceled or finished subscription is found within the hour its paid period ends.
+    // One whose period ended long before is the backlog recorded before the sweep looked for them.
+    private static readonly TimeSpan _backlogAge = TimeSpan.FromDays(7);
+
     private readonly ILogger _logger;
 
     /// <summary>
@@ -57,7 +67,9 @@ public sealed class SubscriptionLifecycleBackgroundTask : IBackgroundTask
         await RenewDueAsync(subscriptionManager, lifecycleService, providerResolver, run, now, cancellationToken);
     }
 
-    // A past-due agreement whose grace window ran out is over. Leaving it past due would give away the plan.
+    // A past-due agreement whose grace window ran out is over, and so is a canceled one, or a fixed term that billed its last
+    // cycle, whose paid period ended. Leaving any of them as it is would give away the plan: nothing else revokes what it
+    // granted, such as a sold site.
     private async Task ExpireLapsedAsync(
         ISubscriptionManager subscriptionManager,
         ISubscriptionLifecycleService lifecycleService,
@@ -65,32 +77,88 @@ public sealed class SubscriptionLifecycleBackgroundTask : IBackgroundTask
         DateTime now,
         CancellationToken cancellationToken)
     {
-        var lapsed = await subscriptionManager.GetLapsedAsync(now, cancellationToken);
+        // An expired agreement leaves the query, so each page starts after the ones that could not be expired.
+        var stuck = 0;
 
-        foreach (var subscription in lapsed)
+        for (var page = 0; page < MaxLapsedPages; page++)
         {
-            if (cancellationToken.IsCancellationRequested)
-            {
-                return;
-            }
+            var lapsed = await subscriptionManager.GetLapsedAsync(now, stuck, LapsedPageSize, cancellationToken);
 
-            try
+            foreach (var subscription in lapsed)
             {
-                await lifecycleService.ExpireAsync(
-                    subscription.ItemId,
-                    "The grace period for the unpaid renewal elapsed.",
-                    cancellationToken);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                // Nothing left to bill is not always the end: a gateway that took back a cancellation hasn't said yet when
+                // it bills next.
+                if (subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.Trialing &&
+                    !subscription.CancelAtPeriodEnd &&
+                    !ReachedCycleLimit(subscription))
+                {
+                    stuck++;
+
+                    continue;
+                }
+
+                if (!await TryExpireAsync(lifecycleService, subscription, now, cancellationToken))
+                {
+                    stuck++;
+                    run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
+
+                    continue;
+                }
 
                 run.AddItems(1, "expired");
             }
-            catch (Exception exception)
+
+            if (lapsed.Count < LapsedPageSize)
             {
-                // One bad agreement must not stop the sweep; it stays lapsed and is retried next run.
-                run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
-                _logger.LogError(exception, "Failed to expire lapsed subscription '{SubscriptionId}'.", subscription.ItemId);
+                return;
             }
         }
     }
+
+    private async Task<bool> TryExpireAsync(ISubscriptionLifecycleService lifecycleService, Subscription subscription, DateTime now, CancellationToken cancellationToken)
+    {
+        var isPastDue = subscription.Status == SubscriptionStatus.PastDue;
+        var reason = subscription.Status switch
+        {
+            SubscriptionStatus.PastDue => "The grace period for the unpaid renewal elapsed.",
+            SubscriptionStatus.Canceled => "The subscription was canceled and the period it was paid for ended.",
+            _ => GetEndReason(ReachedCycleLimit(subscription)),
+        };
+
+        try
+        {
+            // A store with an "expired" e-mail workflow would otherwise mail everyone who ever canceled or finished a fixed
+            // term, the first time the sweep runs after the upgrade.
+            await lifecycleService.ExpireAsync(
+                subscription.ItemId,
+                reason,
+                !isPastDue && subscription.CurrentPeriodEndUtc < now - _backlogAge ? SubscriptionConstants.LapsedBacklogSource : null,
+                cancellationToken);
+
+            return true;
+        }
+        catch (Exception exception)
+        {
+            // One bad agreement must not stop the sweep; it stays lapsed and is retried next run.
+            _logger.LogError(exception, "Failed to expire lapsed subscription '{SubscriptionId}'.", subscription.ItemId);
+
+            return false;
+        }
+    }
+
+    // Whether every cycle the agreement was sold for was billed.
+    private static bool ReachedCycleLimit(Subscription subscription)
+        => subscription.BillingCycleLimit.HasValue && subscription.CyclesBilled >= subscription.BillingCycleLimit.Value;
+
+    private static string GetEndReason(bool reachedLimit)
+        => reachedLimit
+            ? "The subscription reached the number of billing cycles it was sold for."
+            : "The subscription was set to end at the close of the paid period.";
 
     // Walks every agreement whose next billing date has passed and does what its provider cannot.
     private async Task RenewDueAsync(
@@ -110,7 +178,7 @@ public sealed class SubscriptionLifecycleBackgroundTask : IBackgroundTask
                 return;
             }
 
-            var reachedLimit = subscription.BillingCycleLimit.HasValue && subscription.CyclesBilled >= subscription.BillingCycleLimit.Value;
+            var reachedLimit = ReachedCycleLimit(subscription);
 
             try
             {
@@ -121,9 +189,7 @@ public sealed class SubscriptionLifecycleBackgroundTask : IBackgroundTask
                     // commitment forever.
                     await lifecycleService.ExpireAsync(
                         subscription.ItemId,
-                        reachedLimit
-                            ? "The subscription reached the number of billing cycles it was sold for."
-                            : "The subscription was set to end at the close of the paid period.",
+                        GetEndReason(reachedLimit),
                         cancellationToken);
 
                     run.AddItems(1, "expired");

@@ -559,6 +559,9 @@ internal sealed class AIConfigurationToolHarness
         public Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<IList<AIToolInstance>>([.. _instances]);
 
+        public Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+            => GetAccessibleInstancesAsync(cancellationToken);
+
         public Task<IList<AIToolInstance>> GetAllInstancesAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<IList<AIToolInstance>>([.. _instances]);
     }

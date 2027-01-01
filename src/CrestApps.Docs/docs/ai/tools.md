@@ -178,7 +178,7 @@ When `createOrUpdateContentItem` is available alongside recipe-backed content sc
 
 `createOrUpdateContentItem` publishes the item unless `isDraft` is set. Its caller needs **Edit content** on the item, or on a new item of that type, and **Publish content** too unless `isDraft` is set. Having them for one content type, or for your own content, is enough for those items. The items nested in the payload are checked too, changed or not: when the content type of a nested item is securable, the caller needs **Edit content** on it as it is stored, or on a new item of that type. A nested item that names, by its ID, a content item of its own always needs **Edit content** on that item, because the tool writes the payload into it. When one of them is missing, the call is refused and nothing is saved. A part of the top item that is left out of the payload keeps its nested items. A list that is sent replaces the stored one: a nested item missing from it, or sent without its `ContentItemId`, is removed, and so are the items nested in it. The caller needs **Delete content** on every removed item of a securable content type; moving an item to another list of the payload does not remove it. An item that gets another content type, or that is put in a part, list or zone its parent does not have, counts as removed. A nested item sent with its ID keeps that ID, a stored item keeps its owner and its author, and a new one belongs to the caller, whatever `Owner` and `Author` the payload gives. To rename an item, send its title or its `DisplayText`; the other one follows.
 
-The tool checks the whole payload before it saves anything: every nested item needs a `ContentType` that exists, or the ID of a content item of its own, every part has to be one its content type has, and the result has to pass the validation of its content type. When a check fails, the tool says why, and no draft is made. When saving the item itself makes it invalid, the change is undone, and what earlier tool calls of the same message saved stays.
+The tool checks the whole payload before it saves anything: every nested item needs a `ContentType` that exists, or the ID of a content item of its own, every part has to be one its content type has, and the result has to pass the validation of its content type. When a check fails, the tool says why, and no draft is made. When saving the item itself makes it invalid, the change is undone, and what earlier tool calls of the same message saved stays. An update that fails validation is undone, so nothing of it stays in the draft, and the other changes of the same chat message are kept; `setHomepage`, `scheduleContentItem`, `restoreContentItemVersion` and the nested item, menu and taxonomy tools do the same. When a publishing rule of the site stops the item from being published, the answer says the change is only in the draft.
 
 `createOrUpdateContentItem` must be called for the parent content item only. When the payload contains nested or contained content items such as `BagPart`, `FlowPart`, widgets, or blocks, include those child items inside the parent JSON instead of invoking the tool once per child item. During creation, the tool now initializes each nested content item with Orchard Core's `NewAsync()` flow before merging the authored payload, so nested handlers run for child items too. The tool also rejects payloads when the submitted JSON does not match the expected Orchard Core content-item shape. By default it uses dropped-value detection after `ContentItem` mapping to catch misplaced or unmapped values. If `CrestApps.OrchardCore.Recipes` is enabled, the tool validates the payload against the content type's recipe-backed JSON schema as authored, uses the registered contained-part schema metadata to find nested child payloads recursively, and returns the same schema contract in its corrective guidance so the model can retry with the correct structure.
 
@@ -437,6 +437,8 @@ Queries are created, changed and deleted on the **Search > Queries** page.
 - A value whose column or property name says it is a credential (a password, a hash, a token, a secret, a key, a security stamp, a connection string) is replaced with `[redacted]`, also inside a JSON document stored in a text column. This is a safety net that goes by the name: a query that returns a credential under another name still returns it.
 
 When a saved query fails, `runQuery` says that it failed and leaves the error in the log, because the error can hold details of the query and the database.
+
+`applyContentTypeDefinitionFromRecipe` needs **Edit content types** and `createOrUpdateWorkflow` needs **Manage workflows**, not **Manage recipes**, so each imports only its own recipe steps (`ContentDefinition` and `ReplaceContentDefinition`, or `WorkflowType`) and refuses a recipe with a script or file directive such as `[js: ...]` or `[file: ...]` in any value. Orchard Core evaluates those directives before a step runs, and they can read the site's configuration or change content. Use `importOrchardCoreRecipe`, which needs **Manage recipes**, for a recipe that needs them.
 
 ### Feature management tools
 
@@ -919,7 +921,7 @@ Times are in the user's or the site's time zone. The execution state is kept in 
 | `setWorkflowTypeEnabled` | Turns a workflow on (`enabled: true`) or off (`enabled: false`) at once, without publishing. Turned off, its events no longer start instances; instances that already wait are kept. Asks for approval. |
 | `deleteWorkflowType` | Deletes one or more workflows with their versions, draft, instances and journals. Asks for approval. |
 
-`editWorkflowDraft` applies the operations in order and checks that each activity exists on the site (an unknown name returns the closest names), that only events start the workflow, that each activity's settings use only the names its schema declares (a misspelled name returns the closest ones) and match that schema, that transitions connect activities of the call with an outcome the activity produces (with the closest outcome names), and that variables have a known type. An execution setting it does not know, or an `instances` or `branchingMode` value outside its choices, is refused with the valid names or choices, never dropped or replaced by the default. An outcome it cannot check, because it depends on the activity's settings or no outcomes are registered, is reported as a warning, never as checked. The result's `checks` says what ran: the designer's own validation of each activity's settings and the validation of Liquid and JavaScript expressions live in the Workflows module and are reported as not run (`designerValidation: notRun`, `expressions: notChecked`). A new workflow is always saved disabled, so creating one does not ask for approval; going live asks once, in `setWorkflowTypeEnabled` (the flag is per tool, so turning a workflow off asks too). The older `createOrUpdateWorkflow` imports a `WorkflowType` recipe step and can bring in an enabled workflow, so it asks for approval too; it needs **Manage workflows** and **Import data**. Changing an existing workflow (`workflowTypeId`, with the draft's `revision`) is refused and returns the designer link: the designer keeps those changes in a draft that only the Workflows module's draft manager can write. The URL of an HTTP Request event is signed for its workflow, so `editWorkflowDraft` and `cloneWorkflowType` leave it empty and say to generate it in the designer. Enabling or disabling changes the live workflow and creates no version; a draft someone left open in the designer still holds the earlier state and would bring it back when published.
+`editWorkflowDraft` gives an AI completion task only the tools and tool instances the user may use, as the workflow editor and `createOrUpdateWorkflow` do. It applies the operations in order and checks that each activity exists on the site (an unknown name returns the closest names), that only events start the workflow, that each activity's settings use only the names its schema declares (a misspelled name returns the closest ones) and match that schema, that transitions connect activities of the call with an outcome the activity produces (with the closest outcome names), and that variables have a known type. An execution setting it does not know, or an `instances` or `branchingMode` value outside its choices, is refused with the valid names or choices, never dropped or replaced by the default. An outcome it cannot check, because it depends on the activity's settings or no outcomes are registered, is reported as a warning, never as checked. The result's `checks` says what ran: the designer's own validation of each activity's settings and the validation of Liquid and JavaScript expressions live in the Workflows module and are reported as not run (`designerValidation: notRun`, `expressions: notChecked`). A new workflow is always saved disabled, so creating one does not ask for approval; going live asks once, in `setWorkflowTypeEnabled` (the flag is per tool, so turning a workflow off asks too). The older `createOrUpdateWorkflow` imports a `WorkflowType` recipe step and can bring in an enabled workflow, so it asks for approval too; it needs **Manage workflows** and **Import data**. Changing an existing workflow (`workflowTypeId`, with the draft's `revision`) is refused and returns the designer link: the designer keeps those changes in a draft that only the Workflows module's draft manager can write. The URL of an HTTP Request event is signed for its workflow, so `editWorkflowDraft` and `cloneWorkflowType` leave it empty and say to generate it in the designer. Enabling or disabling changes the live workflow and creates no version; a draft someone left open in the designer still holds the earlier state and would bring it back when published.
 
 ### Workflow instance tools
 
@@ -1084,7 +1086,7 @@ Test cases, alert rules and QA cohorts themselves are the record kinds `aiTestCa
 | Function | Description |
 | --- | --- |
 | `listAIApiKeys` | Lists API keys with name, kind, prefix, scopes, roles, allowed origins and profiles, expiry, enabled state and last use. The key value and its hash are never returned. |
-| `saveAIApiKey` | Enables or disables an existing key, or sets or removes its expiry. It never makes a key and never changes a key's name, scopes, roles, web sites or allowed profiles: those widen what a key can do or reach, so a person changes them on the key's page, which the tool links to. Asks for approval. |
+| `saveAIApiKey` | Enables or disables an existing key, or sets or removes its expiry. It never makes a key and never changes a key's name, scopes, roles, web sites or allowed profiles: those widen what a key can do or reach, so a person changes them on the key's page, which the tool links to. Turning a key back on, or letting it work for longer, follows the key editor's rules: the user must hold the key's roles (or manage roles), or be able to chat with a browser key's profiles. When a role of the key no longer exists, the answer says so and links to the key's page. Asks for approval. |
 | `deleteAIApiKey` | Deletes (revokes) keys by ID. Clients using them stop working at once. Asks for approval. |
 
 The tools apply the checks of the key editor, except that a call that only disables a key skips them, so a key the editor would not accept can still be turned off. A key's value never passes through the assistant, a browser key's value included. Enabling a browser key again, or extending an expired one, is refused while one of its profiles can run tools not marked safe for visitors, because a browser key is public.
@@ -1385,13 +1387,14 @@ The learner tools need **Access learning** and read only the signed-in person's 
 
 **Available when:** `CrestApps.OrchardCore.Surveys.AI` on
 
-`list_surveys` lists every survey and needs **View responses of all surveys**. `get_survey_results` needs that permission too, or **View responses of own surveys** for a survey of your own. `create_survey_draft` needs **Manage own surveys**.
+`list_surveys` lists every survey and needs **View responses of all surveys**. `get_survey_results` needs that permission too, or **View responses of own surveys** for a survey of your own. `create_survey_draft` needs **Manage own surveys**, and so does `add_survey_pages`, for a survey of your own (**Manage all surveys** for any survey).
 
 | Function | Description |
 | --- | --- |
 | `list_surveys` | Lists the site's surveys, polls and quizzes, with their status, published version and number of responses. |
 | `get_survey_results` | Gets the results of a survey's published version through each question type's analyzer: counts per choice, number statistics and a few written answers. Anonymous surveys with fewer responses than their minimum group size show no results. |
 | `create_survey_draft` | Drafts a new survey from instructions or a document, checks it against the survey definition JSON schema and saves it as a draft for the person to review. It never publishes. |
+| `add_survey_pages` | Drafts the next pages of a survey, with their endings, variables, quotas and scoring, and adds them after the last page of its draft, so a large survey is written a few pages at a time. It says what it left out because the survey has its own, and what is left to fix. It never publishes. |
 
 ### Scheduling tools
 
@@ -1518,7 +1521,7 @@ Approval policies are the read-only `approvalPolicy` kind of the [generic record
 
 **Available when:** `CrestApps.OrchardCore.AgenticCommerce` with `CrestApps.OrchardCore.AI`, `CrestApps.OrchardCore.Products.Listing` and `CrestApps.OrchardCore.Products.Feeds` on
 
-These tools are meant for a customer-facing shopping assistant and also work for anonymous visitors. They read the same products as the store's product feeds, and only products agents may see (**Show to AI agents**). The assistant never pays: `startStoreCheckout` returns a link where the buyer enters their address and pays in the store's own checkout. A signed-in caller's checkout is theirs, and a staff member whose request runs a phone or text customer's turn is never taken for the buyer. The cart tools only use the caller's own cart, from the caller's own request. The tools are in the **Commerce** category and selectable on AI profiles, the MCP Server and WebMCP. They are marked safe for anyone, so WebMCP can offer them to visitors who aren't signed in (see [storefront tools](mcp/webmcp.md#storefront-tools)). See [Agentic Commerce](../modules/agentic-commerce.md#ai-tools).
+These tools are meant for a customer-facing shopping assistant and also work for anonymous visitors. They read the same products as the store's product feeds, and only products agents may see (**Show to AI agents**). The assistant never pays: `startStoreCheckout` returns a link where the buyer enters their address and pays in the store's own checkout. The checkout of a person who signed in is theirs, a client that signs in with a key is never taken for the buyer, and a staff member whose request runs a phone or text customer's turn is never taken for the buyer. The cart tools only use the caller's own cart, from the caller's own request. The tools are in the **Commerce** category and selectable on AI profiles, the MCP Server and WebMCP. They are marked safe for anyone, so WebMCP can offer them to visitors who aren't signed in (see [storefront tools](mcp/webmcp.md#storefront-tools)). See [Agentic Commerce](../modules/agentic-commerce.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1526,7 +1529,7 @@ These tools are meant for a customer-facing shopping assistant and also work for
 | `getStoreProduct` | Returns one of the store's products with its description, photos and variants, each with its item id, price and availability. Takes a product id or a variant's item id. |
 | `startStoreCheckout` | Starts a checkout for the buyer's chosen items (item ids and quantities) and optional e-mail address, and returns its total, its items, any problems and the `checkout_url` where the buyer pays. |
 | `addToStoreCart` | Adds an item (item id and quantity) to the caller's own cart and returns the cart. |
-| `getStoreCart` | Returns the caller's own cart: its items, prices, subtotal and the cart page link. |
+| `getStoreCart` | Returns the caller's own cart: its items, prices, subtotal and the cart page link. Neither cart tool works for a caller with an API key, the MCP server's key included: all its callers are one user, and would share one cart. |
 
 ### User display name tool
 
@@ -1955,8 +1958,8 @@ A card's code is a bearer credential worth money: no tool returns it (only its l
 | `shipShipment` | Marks a pending shipment as shipped with its carrier and tracking, or creates and ships everything still to ship on an order. The buyer is emailed when shipped emails are on. Asks for approval. |
 | `updateShipmentStatus` | Marks a shipped shipment as delivered, or as returned so its items can ship again. |
 | `deleteShipment` | Removes a shipment that has not left and puts its items back among those still to ship. Asks for approval. |
-| `getShipmentLabelRates` | Asks the default carrier provider (EasyPost) for label rates for a pending shipment, weighing it as the label page does unless a weight is given. Buys nothing; the quote is kept 30 minutes. |
-| `buyShipmentLabel` | Buys a rate of a quote of `getShipmentLabelRates` for that shipment, at the quoted amount and currency, then marks the shipment shipped with the label's tracking and returns the label link. Needs `idempotencyKey`. Asks for approval. |
+| `getShipmentLabelRates` | Asks the default carrier provider (EasyPost) for label rates for a pending shipment, weighing it as the label page does unless a weight is given. Buys nothing; the quote is kept 30 minutes, for that shipment, carrier provider and addresses. |
+| `buyShipmentLabel` | Buys a rate of a quote of `getShipmentLabelRates` for that shipment, at the quoted amount and currency, and only while the carrier provider and the addresses are the ones quoted, then marks the shipment shipped with the label's tracking and returns the label link. It takes the label page's lock and refuses a shipment that already has its label. Needs `idempotencyKey`. Asks for approval. |
 | `testShippingRates` | Shows which zone a country and region fall in and what each method would charge for a test parcel, as Try your rates. |
 
 Shipping zones and their methods are the read-only `shippingZone` record kind; there is no tool that saves or deletes a zone or a method (see "status.md").
@@ -2085,7 +2088,7 @@ The payment method, the received time and `creditExcess` are part of the idempot
 | `listPayments` | Lists payment attempts with method, state, amount, checkout and what they paid for, whether they belong to an order, and for refundable ones what was refunded and what is still refundable. Filters by state, method and checkout. |
 | `refundPayment` | Refunds part or all of one settled payment that does not belong to an order, through its payment provider; everything still refundable needs `refundAll`. A payment of an order is refused (use `refundOrder`). Needs `amount`, `currency` and `idempotencyKey`. Asks for approval. |
 | `listRefunds` | Lists refunds with method, status (including those waiting to be settled by hand), amount, reason and provider reference. Filters by status, method and checkout. |
-| `resolveRefund` | Marks a refund waiting for manual review as settled, with the reference of the money returned by hand (required). Asks for approval. |
+| `resolveRefund` | Marks a refund waiting for manual review as settled, with the reference of the money returned by hand (required). It takes the Refunds page's lock, so a refund is settled once. Asks for approval. |
 | `listPaymentIssues` | Lists failed money operations that need a person; open ones by default. |
 | `resolvePaymentIssue` | Marks a payment issue resolved with a note. It performs no payment operation. |
 
@@ -2185,10 +2188,10 @@ The tools act through the agreement's lifecycle service with the caller recorded
 
 | Function | Description |
 | --- | --- |
-| `listSiteProvisioningJobs` | Lists the jobs that create sold sites, newest first, with status, attempts, next attempt, last error, tenant name and site URL, and whether each can be retried or marked created. |
-| `resolveSiteProvisioningJob` | Retries a job (`action: retry`), or closes an abandoned job whose site was created by hand, with its URL (`action: markCreated`). |
+| `listSiteProvisioningJobs` | Lists the jobs that create sold sites, newest first, with status, attempts, next attempt, last error, tenant name and site URL, since when a refused one needs attention, and whether each can be retried or marked created. |
+| `resolveSiteProvisioningJob` | Retries a job (`action: retry`), or closes a job that was abandoned or needs attention and whose site exists, created by hand or left unrecorded by the job, with its URL (`action: markCreated`). A job that waits for its payment is neither: its site is created once the payment arrives. |
 
-A retry resets the job and queues it: the Tenant Provisioning background task, which runs every minute, creates the site, and `listSiteProvisioningJobs` shows the outcome. A retry is refused once the job no longer holds the administrator password; create the site with the tenant tools, then mark the job created with the site's address, which the customer then sees. The administrator password, user name and email kept by the job and the customer's contact email are never returned.
+A retry resets the job and queues it: the Tenant Provisioning background task, which runs every minute, creates the site, and `listSiteProvisioningJobs` shows the outcome. A retry is refused once the job no longer holds the administrator password. The answer tells whether the site exists already; if it doesn't, create it with the tenant tools. Then mark the job created with the site's address, which the customer then sees. The site at that address is linked to its subscription, so it is suspended when the customer stops paying; the result says when no site was found there. The administrator password, user name and email kept by the job and the customer's contact email are never returned.
 
 ### Installment plan tools
 
@@ -2536,6 +2539,23 @@ AI calls are not scoped: with the permission, every live AI call can be listed a
 | `freeContactCenterAgent` | Releases an agent from work that has already ended. Asks for approval. |
 | `sendMessageToContactCenterAgent` | Shows a short message from the caller on an agent's desktop. |
 
+### Contact Center diagnostics tools
+
+**Available when:** `CrestApps.OrchardCore.ContactCenter.AITools` with `CrestApps.OrchardCore.AI.Agent` on
+
+Each tool needs **Monitor the contact center in real time** and shows only the queues and campaigns the caller oversees, from their own agent entitlements, as the live dashboard does. An API key and work that runs as a role have no entitlements, so they oversee nothing. A name or ID the caller does not oversee gets the same answer as one that does not exist. For an agent the caller oversees in one queue, `contactCenterExplainAgentNoCalls` also counts held work, offers and decisions from the agent's other queues, without their IDs. None of the tools changes anything. See [Contact Center AI Tools](../contact-center/ai-tools.md).
+
+| Function | Description |
+| --- | --- |
+| `contactCenterExplainAgentNoCalls` | Explains why an agent the caller oversees is not receiving calls or preview offers: sign-in, presence, session, phone, capacity, held work, queue state and recent offers and decisions. |
+| `contactCenterQueueInventory` | Shows what each campaign and queue holds: waiting, reserved, assigned, dialable now, held back and why, records in no queue and records assigned for manual work. |
+| `contactCenterDispatchDiagnostics` | Says whether routing and the dialer are working for each queue and campaign, and which queues have work due but nothing happening. |
+| `contactCenterDecisionLog` | Queries routing decisions and dial suppressions by agent, campaign, queue, activity, reason and a period of at most 7 days, and calls out a queue drained in seconds. |
+| `contactCenterExplainActivity` | Explains one activity in a queue or campaign the caller oversees: its status, owner, queue item, dialer profile, destination and why it is or is not dialable. It runs the dialer's compliance check, which sends the contact's number to the national do-not-call registries the site uses. Asks for approval. |
+| `contactCenterListConfiguration` | Lists the campaigns and queues the caller oversees. The settings of those queues also need **Manage contact center queues**, and the dialer profiles **Manage the contact center dialer**. |
+| `contactCenterAgentRoster` | Lists who is signed in where, with status, capacity and current work. |
+| `contactCenterStuckWork` | Finds reservations nobody released, stranded activities, stalled queues and agents with a stale state. |
+
 ### Contact Center agent workspace tools
 
 **Available when:** `CrestApps.OrchardCore.ContactCenter.Agents` with `CrestApps.OrchardCore.AI.Agent` on
@@ -2769,7 +2789,7 @@ For day-to-day field service ("is the Hendersons' furnace still under warranty?"
 
 **Available when:** `CrestApps.OrchardCore.Workforce.TimeOff` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, a list names one of those teams, and a decision on several requests is refused as a whole when one is not theirs. Requests need **Approve time off**, `adjustTimeOffBalance` needs **Adjust time-off balances**, and `getWorkerTimeOff` needs one of the two. `assignTimeOffPolicy` needs **Manage time-off policies**, for every worker. Workers can be named by ID or by name. The existing `workforceTimeOffBalance` and `workforceRequestTimeOff` stay the tools for a person's own time off; asking for time off on a worker's behalf is done on the Time-Off Requests page. See [Workforce](../modules/workforce.md#time-off).
+These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, a list names one of those teams, and a decision on several requests is refused as a whole when one is not theirs. Requests need **Approve time off**, `adjustTimeOffBalance` needs **Adjust time-off balances**, and `getWorkerTimeOff` needs one of the two. `assignTimeOffPolicy` needs **Manage time-off policies**, for every worker. Workers can be named by ID or by name. The existing `workforceTimeOffBalance` and `workforceRequestTimeOff` stay the tools for a person's own time off; asking for time off on a worker's behalf is done on the Time-Off Requests page. See [Workforce](../modules/workforce.md#time-off). As on those pages, nobody decides or changes their own timesheet, punches, time off, attendance exceptions, predictability pay, published shift, trades or open-shift claims without **Approve own timesheets, punches, time off, trades and claims** (or **Manage the whole workforce**). A call that includes one of the caller's own records is refused as a whole and names the ones to leave out. A published shift that has started needs **Change shifts that have started or ended**.
 
 | Function | Description |
 | --- | --- |
@@ -2921,7 +2941,7 @@ They need **Manage forecasts**, and read every planning group. These are reads; 
 Three things decide what a person can do with a tool:
 
 - **The tool's own rule** says who may call it. It is checked right before every call, in a chat, inside an agent, on a phone call, from an MCP client and from a browser agent.
-- **The profile or the interaction** decides which tools the model is offered.
+- **The profile or the interaction** decides which tools the model can be offered. Of those, it is offered the ones the tool's own rule allows the caller.
 - **The permission to pick a tool** decides who can tick it on a profile, a template, a chat interaction, the MCP server or WebMCP.
 
 ### Who may call a tool
@@ -3040,7 +3060,7 @@ The permission to pick is checked in two places:
 - **Unavailable tools.** A saved tool that can't be picked at all, because its feature is off or the tool was removed, stays on the profile, template or post-session list and is shown with an **Unavailable** badge. It comes back when its feature is turned on again, and every call is still checked. Only a user with **Access any AI tool** sees it ticked and can untick it to remove it; a chat interaction always keeps it. A deleted tool instance is different: it is dropped on save, because a new instance may get its name. A tool saved under an old name, or in other casing, is ticked under its current name. The MCP Server and WebMCP lists hold tools and instances together, so they still drop a saved name they no longer know.
 - **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they may not pick is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
 
-AI profile chats offer the model the tools exactly as the profile is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Whether a call then runs depends on the tool's own rule, for everyone who may query the profile. Anonymous visitors, who query it when the `Anonymous` role has `QueryAIProfile_{profileName}`, can only use the tools anyone may call and those whose permission the `Anonymous` role holds.
+AI profile chats don't check the permission to pick a tool: the profile's tools were picked by the person who saved it. The model is offered only those the person chatting may call by the tool's own rule, and the rule is checked again before each call. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Anonymous visitors, who query it when the `Anonymous` role has `QueryAIProfile_{profileName}`, can only use the tools anyone may call and those whose permission the `Anonymous` role holds.
 
 :::warning[Choose a profile's tools for its least-privileged user]
 Do not attach tools that change data or site configuration, such as tools that create or edit content, enable features, manage tenants, run recipes, change settings, or send email or SMS, to a profile that less-privileged or anonymous users can query. Remember that text the model reads, such as uploaded documents, crawled pages and content items, can steer it toward calling those tools.
@@ -3056,8 +3076,8 @@ The identity used for the chat interaction check comes from the framework's `IUs
 
 Two cases are treated differently:
 
-- **No caller at all**, such as a background task, a workflow, or a recipe. The permission to pick a tool is not checked, so every configured tool stays available. A call runs only when the tool declares that anyone may call it.
-- **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission decides which tools they are offered, and each tool's own rule decides whether a call runs.
+- **No caller at all**, such as a background task, a workflow, or a recipe. The permission to pick a tool is not checked. The work runs as a visitor: it is offered, and can run, only the tools anyone may call and those whose permission the `Anonymous` role holds, unless it [runs as a role](#running-ai-work-as-a-role).
+- **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission decides whether they can chat, and each tool's own rule decides whether it is offered and whether a call runs.
 
 ## Invocation Context (AIInvocationScope)
 

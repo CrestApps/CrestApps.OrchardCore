@@ -31,4 +31,10 @@ public sealed class AIProfileTemplateAppliedContext
     /// Gets the template the profile was built from.
     /// </summary>
     public AIProfileTemplate Template { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the profile is a new one. It is <see langword="false"/> when a recipe applies the
+    /// template to a profile the site already has.
+    /// </summary>
+    public bool IsNew { get; init; } = true;
 }

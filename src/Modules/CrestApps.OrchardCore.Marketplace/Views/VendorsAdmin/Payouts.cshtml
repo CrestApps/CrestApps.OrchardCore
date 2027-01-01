@@ -1,0 +1,20 @@
+@model VendorPayoutsViewModel
+
+<zone Name="Title">
+    <breadcrumb name="VendorsPayouts" title="@T["Payouts"]">
+        <breadcrumb-item id="Vendors" action="Index" controller="VendorsAdmin" area="@MarketplaceConstants.Feature" permission="@MarketplacePermissions.ManageMarketplace.Name">@T["Vendors"]</breadcrumb-item>
+        <breadcrumb-item id="VendorsDetail" action="Detail" controller="VendorsAdmin" area="@MarketplaceConstants.Feature" route-itemId="@Model.Vendor.ItemId" permission="@MarketplacePermissions.ManageMarketplace.Name">@Model.Vendor.Name</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<admin-list name="VendorPayouts" context="Model.List"
+            show-select-all="false"
+            empty-message="@T["<strong>Nothing here!</strong> This vendor has no payouts yet."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Order" position="20" title="@T["Order"]" />
+        <admin-list-column name="Created" position="30" title="@T["Date"]" width="auto" />
+        <admin-list-column name="Amount" position="40" title="@T["Amount"]" width="auto" />
+        <admin-list-column name="Status" position="50" title="@T["Status"]" width="auto" />
+    </admin-list-grid>
+</admin-list>

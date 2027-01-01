@@ -1,6 +1,8 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.DataIngestion;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.Core.Http;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Seo.AI;
 using CrestApps.OrchardCore.Seo.AICrawlers;
 using CrestApps.OrchardCore.Seo.Audits;
@@ -22,7 +24,6 @@ using CrestApps.OrchardCore.Seo.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.BackgroundTasks;
@@ -52,6 +53,8 @@ public sealed class Startup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddInvariantNumberInputs();
+
         services
             .AddScoped<IStructuredDataManager, StructuredDataManager>()
             .AddScoped<IPageStructuredData, PageStructuredData>()
@@ -109,22 +112,26 @@ public sealed class Startup : StartupBase
             client.Timeout = TimeSpan.FromSeconds(30);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("CrestApps-SEO-Audit/1.0");
         })
-            // SeoPageReader follows a redirect itself, and only to the site's own host.
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+            // SeoPageReader follows a redirect itself, and only to the site's own host. That host can be on the private
+            // network, behind a proxy or on the developer's computer; cloud metadata services are refused even so.
+            .ConfigurePrimaryHttpMessageHandler(provider => EgressNetwork.CreateHandler(allowLoopback: true, allowPrivateNetwork: true, allowRedirects: false, EgressNetwork.GetProxy(provider)));
         AddChecks(services);
 
-        // IndexNow: changed pages are sent to the search engines that share it.
+        // IndexNow: changed pages are sent to the search engines that share it, or to the HTTPS address an administrator
+        // entered, so the client is kept off the site's own network.
         services
             .AddScoped<IndexNowClient>()
             .AddScoped<IndexNowChangeTracker>()
             .AddScoped<IContentHandler, IndexNowContentHandler>()
             .AddSiteDisplayDriver<IndexNowSettingsDisplayDriver>();
-        services.AddHttpClient(IndexNowClient.HttpClientName, client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(60);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("CrestApps-SEO-IndexNow/1.0");
-        })
-            .AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
+        services.AddEgressGuardedHttpClient(
+            IndexNowClient.HttpClientName,
+            client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("CrestApps-SEO-IndexNow/1.0");
+            },
+            configureResilience: null);
 
         services
             .AddPermissionProvider<AdvancedSeoPermissionsProvider>()

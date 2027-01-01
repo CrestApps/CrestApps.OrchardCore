@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Transactions.Core.Indexes;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Core.Services;
@@ -238,7 +239,6 @@ public sealed class CheckoutSessionStore : ICheckoutSessionStore
     }
 
     /// <inheritdoc/>
-    /// <inheritdoc/>
     public async Task<IReadOnlyList<CheckoutSession>> GetStaleAsync(CheckoutSessionStatus status, DateTime modifiedBeforeUtc, int take, CancellationToken cancellationToken = default)
     {
         var sessions = await _session.Query<CheckoutSession, CheckoutSessionIndex>(x => x.Status == status && x.ModifiedUtc < modifiedBeforeUtc)
@@ -246,12 +246,50 @@ public sealed class CheckoutSessionStore : ICheckoutSessionStore
             .Take(Math.Max(1, take))
             .ListAsync(cancellationToken);
 
-        // These are read by a background sweep, which has no request to initialize the steps for, so the
-        // handlers are not run here. The engine loads each one again, through the initializing path, before
-        // it acts on it.
         return [.. sessions];
     }
 
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<CheckoutSession>> GetNextStaleAsync(string cursor, CheckoutSessionStatus status, DateTime modifiedBeforeUtc, int take, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(cursor);
+
+        var pageSize = Math.Max(1, take);
+        var cursors = await _session.Query<StaleCheckoutCursors>().FirstOrDefaultAsync(cancellationToken);
+        var startId = cursors?.AfterIds.GetValueOrDefault(cursor) ?? 0;
+        var sessions = await ListAfterAsync(startId);
+
+        if (sessions.Length == 0 && startId > 0)
+        {
+            // The ones that were left have changed since, so it starts over now rather than with the next call.
+            sessions = await ListAfterAsync(0);
+        }
+
+        var nextId = sessions.Length > pageSize ? sessions[pageSize - 1].Id : 0;
+
+        if (nextId != startId)
+        {
+            cursors ??= new StaleCheckoutCursors();
+            cursors.AfterIds[cursor] = nextId;
+
+            await _session.SaveAsync(cursors, cancellationToken: cancellationToken);
+        }
+
+        // These are read by a background sweep, which has no request to initialize the steps for, so the
+        // handlers are not run here. The engine loads each one again, through the initializing path, before
+        // it acts on it.
+        return [.. sessions.Take(pageSize)];
+
+        // One more than a page tells whether any are left. They are ordered by the id of their document: the sweep saves
+        // the ones that still wait, and that gives their index row a new id, so by the row's id they would always be next.
+        async Task<CheckoutSession[]> ListAfterAsync(long afterId)
+            => [.. await _session.Query<CheckoutSession, CheckoutSessionIndex>(x => x.Status == status && x.ModifiedUtc < modifiedBeforeUtc && x.DocumentId > afterId)
+                .OrderBy(x => x.DocumentId)
+                .Take(pageSize + 1)
+                .ListAsync(cancellationToken)];
+    }
+
+    /// <inheritdoc/>
     public Task SaveAsync(CheckoutSession session, CancellationToken cancellationToken = default)
         => _session.SaveAsync(session, cancellationToken: cancellationToken);
 
@@ -289,7 +327,14 @@ public sealed class CheckoutSessionStore : ICheckoutSessionStore
             // A background task's stand-in request (a scheduled charge) has no remote address or browser.
             checkoutSession.IPAddress = (await _clientIPAddressAccessor.GetIPAddressAsync())?.ToString();
             checkoutSession.AgentInfo = httpContext.Request?.Headers.UserAgent;
-            checkoutSession.GuestTokenHash = _guestTokenManager.Issue(GuestTokenScope, checkoutSession.SessionId);
+
+            // The token travels in a cookie or header of this response. One that has started, such as a chat connection's
+            // or an MCP stream's, can't carry it any more: the checkout then has no token, so it belongs to nobody until
+            // the caller gives it to a browser, as an agent's hand-off link does.
+            if (!httpContext.Response.HasStarted)
+            {
+                checkoutSession.GuestTokenHash = _guestTokenManager.Issue(GuestTokenScope, checkoutSession.SessionId);
+            }
         }
 
         return checkoutSession;

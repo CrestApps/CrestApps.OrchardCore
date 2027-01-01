@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Commerce;
+using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -18,6 +19,21 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         CommerceConstants.Features.Area,
+
+        // The crestapps-browser helpers that press Apply when the shopper presses Enter in the box of a code.
+        ResourcesConstants.Feature.Area,
+    ]
+)]
+
+[assembly: Feature(
+    Name = "Payment Rate Limits",
+    Id = CheckoutConstants.Features.RateLimits,
+    Description = "Limits how often the payment, payment status, checkout start and discount code routes can be called, as built-in group limits of Orchard Core's Rate Limits (listed under Tools > Rate Limits), and answers a refused call with a JSON body and a Retry-After header. Enable it on every store; the card-testing protection works without it.",
+    Category = "Commerce",
+    Dependencies =
+    [
+        CheckoutConstants.Features.Area,
+        OrchardCoreFeatureIds.RateLimits,
     ]
 )]
 

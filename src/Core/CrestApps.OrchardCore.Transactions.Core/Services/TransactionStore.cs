@@ -81,6 +81,11 @@ public sealed class TransactionStore : DocumentCatalog<Transaction, TransactionI
             records = records.Where(x => x.ReferenceId == query.ReferenceId);
         }
 
+        if (!string.IsNullOrEmpty(query.CheckoutSessionId))
+        {
+            records = records.Where(x => x.CheckoutSessionId == query.CheckoutSessionId);
+        }
+
         if (query.OutstandingOnly)
         {
             records = records.Where(x => x.Status == TransactionStatus.Outstanding || x.Status == TransactionStatus.PartiallyPaid);
@@ -88,6 +93,16 @@ public sealed class TransactionStore : DocumentCatalog<Transaction, TransactionI
         else if (query.Status.HasValue)
         {
             records = records.Where(x => x.Status == query.Status.Value);
+        }
+
+        if (query.UpdatedFromUtc is { } updatedFromUtc)
+        {
+            records = records.Where(x => x.UpdatedUtc >= updatedFromUtc);
+        }
+
+        if (query.UpdatedBeforeUtc is { } updatedBeforeUtc)
+        {
+            records = records.Where(x => x.UpdatedUtc < updatedBeforeUtc);
         }
 
         if (!string.IsNullOrEmpty(query.Search))

@@ -16,4 +16,9 @@ public class SubscriptionAgreementViewModel
     /// Gets or sets the name of the user who owns it, or <see langword="null"/> when they can't be found.
     /// </summary>
     public string OwnerName { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the agreement can be resumed now, by the rule the lifecycle service applies.
+    /// </summary>
+    public bool CanResume { get; set; }
 }

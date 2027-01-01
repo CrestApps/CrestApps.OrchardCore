@@ -54,6 +54,9 @@ public static class HttpMessageSignatures
     /// <param name="key">The private ECDSA key (P-256, P-384 or P-521).</param>
     /// <param name="label">The signature label.</param>
     /// <param name="created">The <c>created</c> parameter in Unix seconds, or <see langword="null"/> to leave it out.</param>
+    /// <param name="nonce">The <c>nonce</c> parameter, or <see langword="null"/> to leave it out. A signer that may send two
+    /// equal requests within one second of <paramref name="created"/> gives each its own, so each signature is unique.</param>
+    /// <param name="expires">The <c>expires</c> parameter in Unix seconds, or <see langword="null"/> to leave it out.</param>
     /// <returns>The header values.</returns>
     public static HttpSignature Sign(
         HttpSignatureMessage message,
@@ -61,7 +64,9 @@ public static class HttpMessageSignatures
         string keyId,
         ECDsa key,
         string label = "sig1",
-        long? created = null)
+        long? created = null,
+        string nonce = null,
+        long? expires = null)
     {
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(coveredComponents);
@@ -81,6 +86,16 @@ public static class HttpMessageSignatures
         if (created.HasValue)
         {
             parameters["created"] = created.Value;
+        }
+
+        if (expires.HasValue)
+        {
+            parameters["expires"] = expires.Value;
+        }
+
+        if (!string.IsNullOrEmpty(nonce))
+        {
+            parameters["nonce"] = nonce;
         }
 
         var items = new List<StructuredFieldItem>(coveredComponents.Count);
@@ -232,13 +247,45 @@ public static class HttpMessageSignatures
             return HttpSignatureVerification.Fail(HttpSignatureErrorCodes.SignatureInvalid, "The signature does not verify.", label, keyId, components);
         }
 
+        if (!TryReadTime(input.Parameters, "created", out var created) || !TryReadTime(input.Parameters, "expires", out var expires))
+        {
+            return HttpSignatureVerification.Fail(HttpSignatureErrorCodes.SignatureInvalid, "The created or expires parameter is not a time in Unix seconds.", label, keyId, components);
+        }
+
         return new HttpSignatureVerification
         {
             Succeeded = true,
             KeyId = keyId,
             Label = label,
             CoveredComponents = components,
+            Created = created,
+            Expires = expires,
+            Nonce = input.Parameters.TryGetValue("nonce", out var nonce) ? nonce as string : null,
+            SignatureBase = signatureBase,
         };
+    }
+
+    // Reads a signature parameter that is a time in Unix seconds (RFC 9421 created and expires). One that wasn't sent is
+    // null; one that isn't a time, or is one no date can hold, can't be read, so it isn't taken for one that wasn't sent.
+    private static bool TryReadTime(IReadOnlyDictionary<string, object> parameters, string name, out DateTimeOffset? time)
+    {
+        time = null;
+
+        if (!parameters.TryGetValue(name, out var value))
+        {
+            return true;
+        }
+
+        if (!long.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
+            || seconds < DateTimeOffset.MinValue.ToUnixTimeSeconds()
+            || seconds > DateTimeOffset.MaxValue.ToUnixTimeSeconds())
+        {
+            return false;
+        }
+
+        time = DateTimeOffset.FromUnixTimeSeconds(seconds);
+
+        return true;
     }
 
     /// <summary>

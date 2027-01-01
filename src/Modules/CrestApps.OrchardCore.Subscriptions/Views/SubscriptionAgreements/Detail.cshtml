@@ -137,7 +137,7 @@
             </form>
         }
 
-        @if (subscription.Status is SubscriptionStatus.Paused or SubscriptionStatus.PastDue)
+        @if (Model.CanResume)
         {
             <form asp-action="Resume" asp-route-itemId="@subscription.ItemId" method="post">
                 <button type="submit" class="btn btn-primary"
@@ -150,12 +150,16 @@
                 </button>
             </form>
         }
+        else if (subscription.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired)
+        {
+            <p class="text-body-secondary mb-0">@T["Nothing more can be done here: this subscription is canceled or has ended."]</p>
+        }
     </div>
 </div>
 
 <div class="card">
     <div class="card-header">@T["History"]</div>
-    <div class="card-body p-0">
+    <div class="card-body table-responsive p-0">
         <table class="table mb-0 align-middle">
             <tbody>
                 @foreach (var subscriptionEvent in subscription.Events.OrderByDescending(e => e.CreatedUtc))

@@ -18,6 +18,7 @@
 @inject ISiteService SiteService
 @inject IAIDeploymentManager AIDeploymentManager
 @inject IAIDeploymentCapabilityService CapabilityService
+@inject CrestApps.OrchardCore.AI.Core.Services.ChatImageContentSecurityPolicy ChatImageContentSecurityPolicy
 @inject CrestApps.OrchardCore.AI.Core.Services.ChatQueueTexts ChatQueueTexts
 @{
     var baseId = Html.IdForModel();
@@ -96,9 +97,9 @@
     <div class="ai-chat-panel flex-grow-1 overflow-y-auto border bg-theme p-3 mb-3" id="@chatContainerHtmlId">
         <div class="w-100 ai-chat-messages">
             <div id="@placeholderHtmlId" class="text-center p-3@(Model.Prompts.Count > 0 ? " d-none" : string.Empty)">
-                <h1>
+                <h2 class="h1">
                     @(string.IsNullOrEmpty(clientOverrides?.PlaceholderHeading) ? T["What do you want to know?"].Value : clientOverrides.PlaceholderHeading)
-                </h1>
+                </h2>
             </div>
 
             <div id="@chatAppHtmlId"></div>
@@ -125,7 +126,7 @@
                         <i class="fa-solid fa-microphone"></i>
                     </button>
                     @* Send sits with the message box it belongs to. *@
-                    <button class="btn btn-dark" type="button" id="@buttonHtmlId" disabled data-start-icon="<i class='fa-solid fa-arrow-up'></i>" data-stop-icon="<i class='fa-solid fa-stop'></i>">
+                    <button class="btn btn-dark" type="button" id="@buttonHtmlId" aria-label="@T["Send"]" title="@T["Send"]" disabled data-start-icon="<i class='fa-solid fa-arrow-up'></i>" data-stop-icon="<i class='fa-solid fa-stop'></i>">
                         <i class="fa-solid fa-arrow-up"></i>
                     </button>
                 </div>
@@ -194,6 +195,8 @@
         messages = prompts,
         assistantLabel = assistantDisplay.GetAssistantLabel(T["Assistant"].Value),
         assistantAvatarUrl = assistantDisplay.AvatarUrl,
+        // The hosts, besides the site, whose images an answer may show (the configured image sources and the media CDN).
+        allowedImageHosts = ChatImageContentSecurityPolicy.AllowedImageHosts,
         untitledText = T["Untitled"].Value,
         clearHistoryTitle = T["Clear history"].Value,
         clearHistoryMessage = T["Are you sure you want to clear the chat history? This action cannot be undone. Your documents, parameters, and tools will be preserved."].Value,
@@ -240,9 +243,15 @@
     .ai-chat-panel {
         border-radius: var(--ta-radius, var(--bs-border-radius));
     }
+    /* The panel around the message box shows its focus, on the inside because the page clips what is outside. The outline
+       is for high contrast modes, which draw no shadows. */
+    .ai-chat-prompt-container:has(.chat-user-prompt-input:focus) {
+        box-shadow: inset 0 0 0 2px var(--bs-primary);
+    }
     .chat-user-prompt-input:focus {
         border: none;
         box-shadow: none;
+        outline: 2px solid transparent;
     }
     .chat-parameters-content .nav-link {
         padding: 0.5rem !important;

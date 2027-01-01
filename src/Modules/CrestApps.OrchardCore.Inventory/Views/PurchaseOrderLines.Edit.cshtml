@@ -106,7 +106,7 @@ else
             <tfoot>
                 <tr>
                     <th scope="row" colspan="4" class="text-end">@T["Total"]</th>
-                    <th class="text-end text-nowrap">@ProductPriceFormatter.Format(order.Total, currency)</th>
+                    <th scope="row" class="text-end text-nowrap">@ProductPriceFormatter.Format(order.Total, currency)</th>
                     @if (canReceive)
                     {
                         <td></td>

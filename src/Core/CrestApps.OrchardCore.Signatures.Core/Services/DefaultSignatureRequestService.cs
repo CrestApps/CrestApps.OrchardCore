@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using CrestApps.Core;
 using CrestApps.Core.Support;
@@ -707,7 +708,7 @@ public sealed class DefaultSignatureRequestService : ISignatureRequestService
         {
             var subject = S["Please sign: {0}", request.DocumentTitle].Value;
             var note = string.IsNullOrEmpty(request.Message) ? null : request.Message;
-            var expiry = S["The link works until {0}.", expires.ToString("g")].Value;
+            var expiry = S["The link works until {0}.", expires.ToString("g", CultureInfo.CurrentCulture)].Value;
             var greeting = S["Hello {0},", request.Signer.Name].Value;
             var ask = S["You are asked to sign {0}. Open the link to read it and sign it; no account is needed.", request.DocumentTitle].Value;
 

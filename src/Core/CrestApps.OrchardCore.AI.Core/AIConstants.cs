@@ -33,7 +33,7 @@ public static class AIConstants
         public const string A2AHost = "ai-a2a-host";
 
         /// <summary>
-        /// The chat API: <c>api/ai/completion/chat</c> and the AG-UI endpoint <c>api/ai/v1/agui</c>.
+        /// The chat API: the completion routes under <c>api/ai/completion</c> and the AG-UI endpoint <c>api/ai/v1/agui</c>.
         /// </summary>
         public const string ChatApi = "ai-chat-api";
 

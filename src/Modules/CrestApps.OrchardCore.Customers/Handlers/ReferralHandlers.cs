@@ -43,8 +43,8 @@ internal sealed class ReferralCheckoutHandler : CheckoutHandlerBase
 }
 
 /// <summary>
-/// Rewards the customer who referred a buyer when the buyer's first order is placed, and takes the reward back when
-/// that order is canceled.
+/// Rewards the customer who referred a buyer once the money for the buyer's first order is in, and takes the reward back
+/// when that order is canceled.
 /// </summary>
 internal sealed class ReferralOrderEventHandler : OrderEventHandlerBase
 {
@@ -79,8 +79,20 @@ internal sealed class ReferralOrderEventHandler : OrderEventHandlerBase
     }
 
     public override Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
+        => RewardLater(context.Order);
+
+    // An order paid later rewarded nobody while it was owed.
+    public override Task PaymentSettledAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
+        => RewardLater(context.Order);
+
+    private static Task RewardLater(Order order)
     {
-        var orderId = context.Order.ItemId;
+        if (!order.IsPaymentCollected)
+        {
+            return Task.CompletedTask;
+        }
+
+        var orderId = order.ItemId;
 
         // The referrer is rewarded once the order is saved, in a scope of their own: a reward changes a balance under
         // its own lock and commits, which inside a checkout's completion would commit the checkout halfway.
@@ -91,7 +103,7 @@ internal sealed class ReferralOrderEventHandler : OrderEventHandlerBase
 
     internal async Task RewardReferrerAsync(string orderId, CancellationToken cancellationToken = default)
     {
-        if (await _orderStore.FindByIdAsync(orderId, cancellationToken) is not { Status: OrderStatus.Paid } order)
+        if (await _orderStore.FindByIdAsync(orderId, cancellationToken) is not { Status: OrderStatus.Paid, IsPaymentCollected: true } order)
         {
             return;
         }
@@ -215,13 +227,28 @@ internal sealed class ReferralOrderEventHandler : OrderEventHandlerBase
 
     private async Task<bool> HasBoughtBeforeAsync(Order order, string email, CancellationToken cancellationToken)
     {
-        var (count, _) = await _orderStore.PageAsync(new OrderQuery
-        {
-            UserId = string.IsNullOrEmpty(order.UserId) ? null : order.UserId,
-            CustomerEmail = string.IsNullOrEmpty(order.UserId) ? email : null,
-            Statuses = [OrderStatus.Paid],
-        }, 0, 2, cancellationToken);
+        var count = await CountAsync(since: null);
 
-        return count > 1;
+        if (count <= 1 || !order.PaymentDeferred || order.PaidUtc is not { } paidUtc)
+        {
+            return count > 1;
+        }
+
+        // The money for this order arrived after it was placed, and what the friend bought meanwhile isn't before it. The
+        // second leaves room for a database that keeps the time less precisely.
+        return count > await CountAsync(paidUtc.AddSeconds(-1));
+
+        async Task<int> CountAsync(DateTime? since)
+        {
+            var (count, _) = await _orderStore.PageAsync(new OrderQuery
+            {
+                UserId = string.IsNullOrEmpty(order.UserId) ? null : order.UserId,
+                CustomerEmail = string.IsNullOrEmpty(order.UserId) ? email : null,
+                Statuses = [OrderStatus.Paid],
+                PaidOnOrAfter = since,
+            }, 0, 1, cancellationToken);
+
+            return count;
+        }
     }
 }

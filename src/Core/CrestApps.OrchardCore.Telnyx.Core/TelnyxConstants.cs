@@ -33,6 +33,11 @@ public static class TelnyxConstants
     public const string DefaultApiBaseUrl = "https://api.telnyx.com/v2/";
 
     /// <summary>
+    /// The egress-guarded HTTP client call recordings are downloaded with.
+    /// </summary>
+    public const string RecordingDownloadHttpClientName = "CrestApps.Telnyx.RecordingDownload";
+
+    /// <summary>
     /// The default Telnyx SIP-over-WebSocket signaling endpoint used by the browser WebRTC soft phone. Telnyx
     /// serves SIP over WebSocket on port 7443 (the default 443 does not accept the upgrade and closes with
     /// code 1006), so the port is explicit here.
@@ -63,6 +68,12 @@ public static class TelnyxConstants
     /// The relative path of the Telnyx call-event webhook endpoint exposed by this module.
     /// </summary>
     public const string WebhookPath = "api/telnyx/webhook/call";
+
+    /// <summary>
+    /// The error code of a dial that Telnyx didn't answer, so nobody knows whether the call was placed. A dial that Telnyx
+    /// answered with a status that doesn't tell either, such as a 502, has no code.
+    /// </summary>
+    public const string UnansweredDialErrorCode = "dial_unanswered";
 
     /// <summary>
     /// The stable work-admission partition key that guards in-flight Telnyx Contact Center voice work so it can

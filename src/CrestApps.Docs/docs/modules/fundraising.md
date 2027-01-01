@@ -46,7 +46,7 @@ The part is in `CartOptions.ChooseOnProductPageParts`, so product cards send sho
 
 `DonationService` does the following:
 
-- **`RecordAsync`** runs when an order is paid. It records a donation for each campaign line, numbered `{order number}-{line}`, and emails a receipt for each tax-deductible one when receipts are emailed. Recording an order twice records nothing more.
+- **`RecordAsync`** runs when an order's money is in: when it is paid at checkout, or when what a paid-later order owes is settled (`Order.IsPaymentCollected`). It records a donation for each campaign line, numbered `{order number}-{line}`, and emails a receipt for each tax-deductible one when receipts are emailed. What was refunded while the order was still owed is taken off, and a donation refunded in full gets no email. Recording an order twice records nothing more.
 - **`RefundAsync`** takes a refund off the order's donations, in proportion to each.
 - **`GetProgressAsync`** adds up what's been given and not refunded, in the campaign's currency, and counts the donors.
 

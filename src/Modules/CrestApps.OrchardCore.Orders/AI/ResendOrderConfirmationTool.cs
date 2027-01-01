@@ -52,6 +52,12 @@ internal sealed class ResendOrderConfirmationTool : OrdersAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
+        // First, so that the order is read as it is stored now.
+        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
+        {
+            return earlierError;
+        }
+
         var (order, error) = await FindOrderAsync(services, arguments, cancellationToken);
 
         if (order is null)
@@ -72,11 +78,6 @@ internal sealed class ResendOrderConfirmationTool : OrdersAIToolBase
         if (!services.GetRequiredService<OrderConfirmationSender>().CanSend)
         {
             return "Nothing was sent: the site's email is not set up. Set it up under the email settings first.";
-        }
-
-        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
-        {
-            return earlierError;
         }
 
         if (!await services.GetRequiredService<IOrderOperationsService>().ResendConfirmationAsync(order, GetActor(caller), cancellationToken))

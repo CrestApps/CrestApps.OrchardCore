@@ -40,6 +40,7 @@
     </div>
 </div>
 
+<script asp-name="crestapps-browser" at="Foot"></script>
 <script at="Foot">
     document.addEventListener('DOMContentLoaded', function () {
         const deploymentSelect = document.getElementById('personaVoiceDeploymentSelect');
@@ -50,39 +51,16 @@
         const noVoiceText = @Html.Raw(JsonSerializer.Serialize(T["No voice"].Value));
         let selectedVoice = voiceSelect.getAttribute('data-voice-name') || '';
 
-        function escapeHtml(value) {
-            const element = document.createElement('div');
-            element.textContent = value == null ? '' : String(value);
-
-            return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        }
-
         function renderVoices(voices) {
+            const escapeHtml = crestapps.html.escape;
             let html = '<option value="">' + escapeHtml(noVoiceText) + '</option>';
-            let found = !selectedVoice;
-            const grouped = {};
-
-            voices.forEach(function (voice) {
-                const group = voice.languageDisplayName || voice.gender || 'Voices';
-                (grouped[group] = grouped[group] || []).push(voice);
-
-                if (voice.id === selectedVoice) {
-                    found = true;
-                }
-            });
 
             // A voice saved earlier stays selectable even when the provider no longer lists it.
-            if (!found) {
+            if (selectedVoice && !voices.some(function (voice) { return voice.id === selectedVoice; })) {
                 html += '<option value="' + escapeHtml(selectedVoice) + '">' + escapeHtml(selectedVoice) + '</option>';
             }
 
-            Object.keys(grouped).sort().forEach(function (group) {
-                html += '<optgroup label="' + escapeHtml(group) + '">';
-                grouped[group].forEach(function (voice) {
-                    html += '<option value="' + escapeHtml(voice.id) + '">' + escapeHtml(voice.name || voice.id) + '</option>';
-                });
-                html += '</optgroup>';
-            });
+            html += crestapps.html.groupedOptions(voices, function (voice) { return voice.languageDisplayName || voice.gender || 'Voices'; });
 
             voiceSelect.innerHTML = html;
             voiceSelect.value = selectedVoice;

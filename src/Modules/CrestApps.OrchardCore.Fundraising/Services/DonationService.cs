@@ -107,20 +107,23 @@ public sealed class DonationService
     }
 
     /// <summary>
-    /// Records a paid order's donations, each with its receipt number, and emails the receipts. Recording an order twice
-    /// records nothing more.
+    /// Records a paid order's donations, each with its receipt number, and emails the receipts. An order paid later is no
+    /// gift received, and has no receipt, until its money is in. Recording an order twice records nothing more.
     /// </summary>
     public async Task<IReadOnlyList<Donation>> RecordAsync(Order order, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        if ((await _donations.ListByOrderAsync(order.ItemId, cancellationToken)).Count > 0)
+        if (!order.IsPaymentCollected || (await _donations.ListByOrderAsync(order.ItemId, cancellationToken)).Count > 0)
         {
             return [];
         }
 
         var now = _clock.UtcNow;
         var recorded = new List<Donation>();
+
+        // What was given back while the order was still owed was never received.
+        var refunded = GetShare(order, order.RefundedAmount);
 
         foreach (var line in order.Lines ?? [])
         {
@@ -148,6 +151,7 @@ public sealed class DonationService
                 DonorEmail = order.CustomerEmail,
                 Amount = amount,
                 Currency = order.Currency,
+                Refunded = Money.Round(amount * refunded, order.Currency),
                 CampaignAmount = campaignAmount,
                 Tribute = line.Details?.GetValueOrDefault(FundraisingConstants.TributeDetail),
                 TaxDeductible = part.TaxDeductible,
@@ -165,7 +169,7 @@ public sealed class DonationService
 
         if (settings.EmailReceipts)
         {
-            foreach (var donation in recorded.Where(donation => donation.TaxDeductible))
+            foreach (var donation in recorded.Where(donation => donation.TaxDeductible && donation.Refunded < donation.Amount))
             {
                 await SendReceiptAsync(donation, settings, cancellationToken);
             }
@@ -180,15 +184,23 @@ public sealed class DonationService
     public async Task RefundAsync(Order order, OrderRefund refund, CancellationToken cancellationToken = default)
     {
         var donations = await _donations.ListByOrderAsync(order.ItemId, cancellationToken);
-        var paid = order.Total ?? order.Subtotal;
+        var refunded = GetShare(order, refund.Amount);
 
         foreach (var donation in donations)
         {
-            var share = paid <= 0m ? 0m : Money.Round(donation.Amount * Math.Min(1m, refund.Amount / paid), order.Currency);
+            var share = Money.Round(donation.Amount * refunded, order.Currency);
 
             donation.Refunded = Math.Min(donation.Amount, donation.Refunded + share);
             await _donations.UpdateAsync(donation, cancellationToken);
         }
+    }
+
+    // How much of the order an amount is, from none to all of it.
+    private static decimal GetShare(Order order, decimal amount)
+    {
+        var total = order.Total ?? order.Subtotal;
+
+        return total <= 0m ? 0m : Math.Clamp(amount / total, 0m, 1m);
     }
 
     /// <summary>
@@ -220,7 +232,7 @@ public sealed class DonationService
     {
         var site = await _siteService.GetSiteSettingsAsync();
         var organization = string.IsNullOrWhiteSpace(settings.OrganizationName) ? site.SiteName : settings.OrganizationName;
-        var amount = ProductPriceFormatter.Format(donation.Amount, donation.Currency);
+        var amount = ProductPriceFormatter.Format(donation.Amount - donation.Refunded, donation.Currency);
 
         // The day the gift was received, in the site's time zone.
         var received = (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(donation.CreatedUtc, DateTimeKind.Utc))).DateTime;

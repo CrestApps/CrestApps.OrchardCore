@@ -26,7 +26,7 @@
                         <i class="fas fa-check-circle"></i>
                         @T["Connected as"] <strong id="ci-github-username">@Model.GitHubUsername</strong>
                     </span>
-                    <a href="#" class="btn btn-sm btn-outline-danger ms-2" id="ci-disconnect-github" data-confirm-message="@T["Are you sure you want to disconnect your GitHub account?"]" title="@T["Disconnect from GitHub"]">
+                    <a href="#" class="btn btn-sm btn-outline-danger ms-2" id="ci-disconnect-github" aria-label="@T["Disconnect from GitHub"]" data-confirm-message="@T["Are you sure you want to disconnect your GitHub account?"]" title="@T["Disconnect from GitHub"]">
                         <i class="fa-solid fa-power-off"></i>
                     </a>
                 </div>
@@ -80,17 +80,6 @@
                     <span class="hint">@T["Select the reasoning effort level for the Copilot model."]</span>
                 </div>
             </div>
-
-            @* Allow All — toggled by JS *@
-            <div class="ocat-wrapper @(Model.IsAuthenticated ? "" : "d-none")" id="ci-copilot-flags-group">
-                <div class="ocat-end-offset">
-                    <div class="form-check">
-                        <input asp-for="IsAllowAll" class="form-check-input setting-input" data-setting="isAllowAll" type="checkbox" />
-                        <label asp-for="IsAllowAll" class="form-check-label">@T["Allow all tool executions"]</label>
-                        <span class="hint dashed">@T["When checked, the Copilot CLI runs with the --allow-all flag, permitting all tool executions without confirmation."]</span>
-                    </div>
-                </div>
-            </div>
         }
     }
     else if (Model.AuthenticationType == CopilotAuthenticationType.ApiKey)
@@ -117,21 +106,12 @@
                 <span class="hint">@T["Select the reasoning effort level for the Copilot model."]</span>
             </div>
         </div>
-
-        <div class="ocat-wrapper">
-            <div class="ocat-end-offset">
-                <div class="form-check">
-                    <input asp-for="IsAllowAll" class="form-check-input setting-input" data-setting="isAllowAll" type="checkbox" />
-                    <label asp-for="IsAllowAll" class="form-check-label">@T["Allow all tool executions"]</label>
-                    <span class="hint dashed">@T["When checked, the Copilot CLI runs with the --allow-all flag, permitting all tool executions without confirmation."]</span>
-                </div>
-            </div>
-        </div>
     }
 </div>
 
 @if (Model.AuthenticationType == CopilotAuthenticationType.GitHubOAuth)
 {
+<script asp-name="crestapps-browser" at="Foot"></script>
 <script at="Foot">
     document.addEventListener('DOMContentLoaded', function () {
         const connectButton = document.getElementById('ci-connect-github');
@@ -143,7 +123,6 @@
         const modelSelect = document.getElementById('@Html.IdFor(m => m.CopilotModel)');
         const modelGroup = document.getElementById('ci-copilot-model-group');
         const effortGroup = document.getElementById('ci-copilot-effort-group');
-        const flagsGroup = document.getElementById('ci-copilot-flags-group');
 
         const statusUrl = '@Url.Action("GetAuthStatus", "CopilotAuth", new { area = "CrestApps.OrchardCore.AI.Chat.Copilot" })';
         const modelsUrl = '@Url.Action("GetModels", "CopilotAuth", new { area = "CrestApps.OrchardCore.AI.Chat.Copilot" })';
@@ -163,11 +142,10 @@
             disconnectedEl.classList.toggle('d-none', state !== 'disconnected');
             loadingEl.classList.toggle('d-none', state !== 'loading');
 
-            // Show model/flags fields only when connected.
+            // Show the model and effort fields only when connected.
             const showFields = state === 'connected';
             if (modelGroup) modelGroup.classList.toggle('d-none', !showFields);
             if (effortGroup) effortGroup.classList.toggle('d-none', !showFields);
-            if (flagsGroup) flagsGroup.classList.toggle('d-none', !showFields);
         }
 
         async function loadModels() {
@@ -265,7 +243,7 @@
             const confirmMessage = disconnectButton.getAttribute('data-confirm-message');
             disconnectButton.addEventListener('click', async function (e) {
                 e.preventDefault();
-                if (!confirm(confirmMessage)) return;
+                if (!(await crestapps.confirm(disconnectButton.getAttribute('aria-label'), confirmMessage))) return;
 
                 showState('loading');
                 try {

@@ -68,7 +68,6 @@ public sealed class SearchForContentsTool : AIFunction
         }
 
         var contentManager = arguments.Services.GetRequiredService<IContentManager>();
-        var contentsAdminListQueryService = CallerContentsListQuery.GetQueryService(arguments.Services);
 
         var options = arguments.Services.GetRequiredService<IOptions<DocumentJsonSerializerOptions>>().Value;
         var pagerOptions = arguments.Services.GetRequiredService<IOptions<PagerOptions>>().Value;
@@ -97,13 +96,16 @@ public sealed class SearchForContentsTool : AIFunction
 
         listOptions.FilterResult.MapTo(listOptions);
 
-        var query = await contentsAdminListQueryService.QueryAsync(listOptions, new NullModelUpdater());
+        var query = await CallerContentsListQuery.QueryAsync(arguments.Services, listOptions, cancellationToken);
 
         var contentItemsCount = await query.CountAsync(cancellationToken);
 
-        var contentItems = await query.Skip(startingIndex)
+        var found = await query.Skip(startingIndex)
             .Take(pagerOptions.PageSize)
             .ListAsync(contentManager);
+        var contentItems = await CallerContentsListQuery.WithoutHiddenDraftsAsync(arguments.Services, found, cancellationToken);
+        var note = await CallerContentsListQuery.GetNoteAsync(arguments.Services, cancellationToken);
+        var noteProperty = note is null ? string.Empty : $",\n\"note\": {JsonSerializer.Serialize(note)}";
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
@@ -116,7 +118,7 @@ public sealed class SearchForContentsTool : AIFunction
 "contentItems": {{JsonSerializer.Serialize(contentItems, options.SerializerOptions)}},
 "contentItemsCount": {{contentItemsCount}},
 "totalPages": {{Math.Ceiling((double)contentItemsCount / pagerOptions.PageSize)}},
-"pageSize": {{pagerOptions.PageSize}}
+"pageSize": {{pagerOptions.PageSize}}{{noteProperty}}
 }
 """;
     }

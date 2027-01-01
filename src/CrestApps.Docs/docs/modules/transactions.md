@@ -231,7 +231,8 @@ A transaction its owner pays themselves (one that is not charged automatically) 
   and expires after 60 days; every notice sends a fresh one. It opens a public page with the invoice and a **Pay**
   button that starts the normal checkout, so a customer an administrator created (with no password) or a guest can
   pay. The checkout it starts returns to the page (`StartCheckoutRequest.ReturnUrl`), with *Back to the payment page*
-  on the payment step and the confirmation, and the confirmation is headed *Payment received*. A link that was
+  on the payment step and the confirmation, and the confirmation is headed *Payment received*. Over the
+  [limit on checkouts started](commerce-rate-limits.md#attempt-policies), the page comes back with the amount the payer typed and when to try again. A link that was
   altered or expired shows nothing about any transaction. Links use the site's **Base URL**
   from the general settings, so set it to the public address; without it, a link made outside a request is left out
   and the notice asks the owner to sign in instead. `ITransactionPayLinkService` creates and reads them. A transaction paid through a page of
@@ -727,7 +728,7 @@ It is also the only place a refund starts. **Refund** isn't offered on a payment
 
 **Commerce** → **Refunds** lists what came of them. A refund against a payment method that has no executable refund operation is recorded as **needing manual settlement** rather than silently dropped, and this screen is where an operator records the reference once they have moved the money by hand. Only a refund in that state can be closed this way; marking a failed gateway refund as done would tell the ledger the customer was paid when they were not.
 
-**Commerce** → **Payment issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), a promotion code whose use was not counted after a settled payment, a saved payment method that can't be charged any more, a payment the payer's bank returned, a payment whose outcome is still unknown after a day, a payment that was more than what was owed, and a notice about an account's payment that had nobody to go to. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
+**Commerce** → **Payment issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), a promotion code whose use was not counted after a settled payment, a saved payment method that can't be charged any more, a payment the payer's bank returned, a payment whose outcome is still unknown after a day, a payment that was more than what was owed, a notice about an account's payment that had nobody to go to, an order that can't be paid because it was stored without a currency, and an order charged in another currency than its products were priced in. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
 
 <YouTube video="payments-issues" title="Video of the Payment Issues list and of marking an issue resolved" />
 

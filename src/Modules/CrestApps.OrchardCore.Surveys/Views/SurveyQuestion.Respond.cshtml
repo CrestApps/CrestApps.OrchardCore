@@ -7,7 +7,7 @@
     var css = "survey-question mb-4" + (Model.Errors.Count > 0 ? " has-errors" : string.Empty);
 }
 
-<div class="@css" data-question-id="@question.Id" data-control-type="@question.ControlType" data-survey-locked="@(Model.Locked ? "true" : null)" hidden="@Model.Hidden">
+<div class="@css" data-question-id="@question.Id" data-control-type="@question.ControlType" data-survey-locked="@(Model.Locked ? "true" : null)" data-survey-withheld="@(Model.Withheld ? "true" : null)" hidden="@Model.Hidden">
     @if (Model.Answerable)
     {
         <div class="survey-question-title fw-semibold mb-1" id="q-@question.Id-title">

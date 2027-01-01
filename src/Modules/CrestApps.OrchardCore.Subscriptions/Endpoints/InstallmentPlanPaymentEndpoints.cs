@@ -1,5 +1,7 @@
+using OrchardCore.RateLimits;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Subscriptions.Controllers;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Models;
@@ -28,11 +30,13 @@ internal static class InstallmentPlanPaymentEndpoints
 
         builder.MapPost($"{adminUrlPrefix}/installment-plans/BeginPayment/{{itemId}}", BeginPaymentAsync)
             .RequireAuthorization()
-            .WithName(SubscriptionConstants.InstallmentPlans.BeginPaymentRouteName);
+            .WithName(SubscriptionConstants.InstallmentPlans.BeginPaymentRouteName)
+            .WithRateLimitGroup(SubscriptionConstants.RateLimitGroups.InstallmentPayment);
 
         builder.MapPost($"{adminUrlPrefix}/installment-plans/PaymentStatus/{{itemId}}", PaymentStatusAsync)
             .RequireAuthorization()
-            .WithName(SubscriptionConstants.InstallmentPlans.PaymentStatusRouteName);
+            .WithName(SubscriptionConstants.InstallmentPlans.PaymentStatusRouteName)
+            .WithRateLimitGroup(SubscriptionConstants.RateLimitGroups.InstallmentPayment);
 
         return builder;
     }
@@ -82,6 +86,15 @@ internal static class InstallmentPlanPaymentEndpoints
                 ReturnUrl = request.ReturnUrl,
                 CancelUrl = request.CancelUrl,
                 ProviderData = InstallmentPlanPaymentMethods.BuildProviderData(request.ProviderData, plan.CollectionMethod == InstallmentCollectionMethod.AutoCharge),
+
+                // The card-testing limits apply to a card typed in here too, counted for the staff member who types it: staff
+                // taking customers' cards from one office would otherwise share one network's declines.
+                ClientNetworkKey = ClientNetworkKey.From(httpContext),
+
+                // A network key that is a private proxy every buyer shares is never blocked as a network; a staff member's
+                // key is their own and stays counted.
+                ClientNetworkIsProxy = string.Equals(ClientNetworkKey.From(httpContext), ClientNetworkKey.NetworkOnly(httpContext), StringComparison.Ordinal) &&
+                    ClientNetworkKey.IsUnappliedPrivateProxy(httpContext),
             },
             httpContext.RequestAborted);
 

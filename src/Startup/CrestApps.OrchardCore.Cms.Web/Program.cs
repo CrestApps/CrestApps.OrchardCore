@@ -23,7 +23,7 @@ if (builder.Environment.IsDevelopment())
         (_, _) => new SecretClient(
             new Uri("https://local-development-fake.vault.azure.net/"),
             new LocalDevelopmentFakeCredential(),
-            new SecretClientOptions { Transport = new HttpClientTransport(new HttpClient(new LocalDevelopmentFakeVaultHandler())) }));
+            new SecretClientOptions { Transport = new HttpClientTransport(new LocalDevelopmentFakeVaultHandler()) }));
 }
 
 // The CrestApps metrics follow Orchard Core's own option for tagging metrics with the tenant, so one setting decides it

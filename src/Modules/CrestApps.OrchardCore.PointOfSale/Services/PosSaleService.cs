@@ -68,7 +68,7 @@ public sealed class PosSaleService
 
         var now = _clock.UtcNow;
 
-        // A register without its own currency sells products in theirs; amounts keyed in are in its drawer's.
+        // A sale is in its drawer's currency, which the till shows and the shift adds up, or in the market's a till sells in.
         var drawerCurrency = register.Currency ?? shift.Currency;
         var productLines = (lines ?? []).Where(line => line is not null && line.Quantity > 0 && string.IsNullOrEmpty(line.DepartmentId) && !string.IsNullOrEmpty(line.ProductId)).ToList();
         var departmentLines = (lines ?? []).Where(line => line is not null && !string.IsNullOrEmpty(line.DepartmentId)).ToList();
@@ -78,7 +78,7 @@ public sealed class PosSaleService
         {
             ItemId = UniqueId.GenerateId(),
             UserId = buyer?.UserId,
-            Currency = register.Currency,
+            Currency = drawerCurrency,
             Lines = productLines
                 .Select(line => new CartLine
                 {

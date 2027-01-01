@@ -64,7 +64,7 @@ public sealed class AgentOrderViewBuilder
             Number = order.OrderNumber,
             CheckoutId = checkout?.ItemId,
             PermalinkUrl = links is null ? await _urls.GetBaseUrlAsync() : await links.CreateUrlAsync(order),
-            // UCP and ACP require an order's currency; an order from a store without markets has none of its own.
+            // UCP and ACP require an order's currency; an order stored before orders kept theirs may not have one yet.
             Currency = order.Currency ?? (_siteService is null ? null : (await _siteService.GetSettingsAsync<CheckoutSettings>())?.Currency),
             Canceled = canceled,
             CreatedUtc = order.PaidUtc ?? order.CreatedUtc,

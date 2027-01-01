@@ -100,6 +100,9 @@ internal sealed class TimelineEntriesReportDataSet : IndexedReportDataSet<Timeli
 
     protected override async IAsyncEnumerable<TimelineEntry> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The rows are the entries of the records the reader may see, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query?.Context);
+
         var user = query?.Context?.User;
 
         if (user is null)

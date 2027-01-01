@@ -70,4 +70,34 @@ public sealed class ImportFileProcessStatsPart : ContentPart
     /// resuming on its own until it reaches the limit, then it is marked as failed.
     /// </summary>
     public int FailedRunAttempts { get; set; }
+
+    /// <summary>
+    /// The rows after <see cref="CurrentRow"/> whose save failed once they had begun to change their item, with the
+    /// error. Their batch was rolled back, and each is skipped and recorded with its error when the batch runs again.
+    /// </summary>
+    public Dictionary<int, string> FailedWriteRows { get; set; }
+
+    /// <summary>
+    /// The first row of the batch that failed and was rolled back last; 0 when none did. The rows from it to
+    /// <see cref="RowByRowUntil"/> are saved one at a time instead of together, so another failure among them repeats no row
+    /// that was imported, and the row filters see the saved ones among them again after such a failure.
+    /// </summary>
+    public int RowByRowFrom { get; set; }
+
+    /// <summary>
+    /// The last row of the batch that starts at <see cref="RowByRowFrom"/>. What is left of it is read again with the rows after
+    /// it, so a failure there is one of the same batch until the import is past this row.
+    /// </summary>
+    public int RowByRowBatchEnd { get; set; }
+
+    /// <summary>
+    /// The last row that is saved on its own.
+    /// </summary>
+    public int RowByRowUntil { get; set; }
+
+    /// <summary>
+    /// The rows from <see cref="RowByRowFrom"/> to <see cref="RowByRowUntil"/> that could not be saved. They are not tried
+    /// again, whichever row the import goes on from.
+    /// </summary>
+    public HashSet<int> RowByRowFailedRows { get; set; }
 }

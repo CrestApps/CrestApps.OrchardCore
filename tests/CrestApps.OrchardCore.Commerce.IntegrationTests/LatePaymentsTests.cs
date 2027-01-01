@@ -148,15 +148,83 @@ public sealed class LatePaymentsTests : IClassFixture<LatePaymentsFixture>
         var issue = Assert.Single(await ListIssuesAsync(invoice));
         Assert.Equal(PaymentIssueKinds.PaymentReturned, issue.Kind);
         Assert.Equal(100m, issue.Amount);
+    }
 
-        static Task<PaymentResolutionResult> ReturnAsync(IPaymentResolutionService resolution, PaymentResolutionContext payment)
+    [Fact]
+    public async Task AReturn_ReportedWhileThePaymentCannotBeCompleted_KeepsTheInvoiceOwed_AndTellsAPerson()
+    {
+        // Arrange: the debit cleared and the bank's notice got lost. The checkout can't be completed just now.
+        var invoice = await _site.IssueOverdueInvoiceAsync();
+        await ChargeAsync(invoice);
+        var attemptId = Assert.Single(DebitsOf(invoice));
+        _site.Bank.Settle(attemptId, PaymentStatus.Succeeded);
+        _site.Unfulfillable.TransactionIds.TryAdd(invoice.TransactionId, true);
+
+        // Act 1: the bank takes the money back, and says so twice.
+        var first = await ReportAsync(ReturnAsync, attemptId);
+        var second = await ReportAsync(ReturnAsync, attemptId);
+
+        // Assert 1: a person hears of it at once, and once.
+        Assert.Equal((PaymentResolutionStatus.Applied, PaymentResolutionStatus.AlreadyApplied), (first.Status, second.Status));
+        Assert.Equal((PaymentIssueKinds.PaymentReturned, 100m), Assert.Single((await ListIssuesAsync(invoice)).Select(issue => (issue.Kind, issue.Amount))));
+
+        // Act 2: the checkout could be completed now, and everything that looks after open payments runs.
+        _site.Unfulfillable.TransactionIds.Clear();
+        await _site.ReconcileCheckoutsAsync();
+        await _site.RunTaskAsync(ChargeTask);
+        await _site.ReconcileCheckoutsAsync();
+
+        // Assert 2: the money is gone, so the invoice is owed, no receipt was sent, and nobody charges it again on their own.
+        var transaction = await FindTransactionAsync(invoice);
+        Assert.Equal((TransactionStatus.Outstanding, 0m, 100m), (transaction.Status, transaction.AmountPaid, transaction.OutstandingAmount));
+        Assert.DoesNotContain(invoice.TransactionId, _site.Ledger.Paid);
+        Assert.Single(await ListIssuesAsync(invoice));
+        Assert.Single(DebitsOf(invoice));
+    }
+
+    [Fact]
+    public async Task APaymentThatCannotBeCompleted_DoesNotKeepTheOnesAfterItFromBeingRecorded_NorSendsTheirReceiptsTwice()
+    {
+        // Arrange: three debits cleared and the bank's notices got lost. The checkout of the first can't be completed.
+        var first = await _site.IssueOverdueInvoiceAsync();
+        var second = await _site.IssueOverdueInvoiceAsync();
+        var third = await _site.IssueOverdueInvoiceAsync();
+
+        foreach (var invoice in new[] { first, second, third })
         {
-            payment.FailureKind = PaymentFailureKinds.Retryable;
-            payment.ReasonCode = "R01";
-            payment.Reason = "Insufficient funds";
-
-            return resolution.ReturnedAsync(payment, TestContext.Current.CancellationToken);
+            await ChargeAsync(invoice);
+            _site.Bank.Settle(Assert.Single(DebitsOf(invoice)), PaymentStatus.Succeeded);
         }
+
+        _site.Unfulfillable.TransactionIds.TryAdd(first.TransactionId, true);
+
+        // Act 1
+        await _site.ReconcileCheckoutsAsync();
+
+        // Assert 1
+        Assert.Equal(TransactionStatus.Outstanding, (await FindTransactionAsync(first)).Status);
+        Assert.DoesNotContain(first.TransactionId, _site.Ledger.Paid);
+        Assert.Equal(TransactionStatus.Paid, (await FindTransactionAsync(second)).Status);
+        Assert.Equal(TransactionStatus.Paid, (await FindTransactionAsync(third)).Status);
+
+        // Act 2: the next run, once the first can be completed.
+        _site.Unfulfillable.TransactionIds.Clear();
+        await _site.ReconcileCheckoutsAsync();
+
+        // Assert 2: every payment is recorded, and told of once.
+        Assert.Equal(TransactionStatus.Paid, (await FindTransactionAsync(first)).Status);
+        Assert.Single(_site.Ledger.Paid, id => id == first.TransactionId);
+        Assert.Single(_site.Ledger.Paid, id => id == second.TransactionId);
+        Assert.Single(_site.Ledger.Paid, id => id == third.TransactionId);
+    }
+
+    private static Task<PaymentResolutionResult> ReturnAsync(IPaymentResolutionService resolution, PaymentResolutionContext payment)
+    {
+        payment.FailureKind = PaymentFailureKinds.Retryable;
+        payment.ReasonCode = "R01";
+        payment.Reason = "Insufficient funds";
+
+        return resolution.ReturnedAsync(payment, TestContext.Current.CancellationToken);
     }
 
     private string[] DebitsOf(OverdueInvoice invoice)

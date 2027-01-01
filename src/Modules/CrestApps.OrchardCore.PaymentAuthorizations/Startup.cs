@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Attachments;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.FollowUps;
 using CrestApps.OrchardCore.PaymentAuthorizations.Core.Indexes;
@@ -45,6 +46,9 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        // A request posts an amount, which binds the same in every culture.
+        services.AddInvariantNumberInputs();
+
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(PaymentAuthorizationsConstants.CollectionName));
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(PaymentAuthorizationWork.CollectionName));
         services.AddPaymentAuthorizationsCore();

@@ -247,7 +247,7 @@ Coded reports, exports, views and subscriptions:
 | `crestapps.report.view.snapshot.age` | Gauge | s | | Age of the oldest stored rows of a scheduled view, at each run of the background task. Alert when it grows well past the longest refresh interval. |
 | `crestapps.report.view.reads` | Counter | `{read}` | `crestapps.report.view.mode` (`snapshot`, `live`, `stale_snapshot`, `first_run`) | Reads of views by other reports |
 | `crestapps.report.view.rejected` | Counter | `{read}` | `reason` (`loop`, `depth`) | View reads refused |
-| `crestapps.report.subscription.sends` | Counter | `{email}` | `trigger`, `outcome` (`ok`, `skipped`, `error`), `reason` (`no_email`, `no_recipients`, `report_unavailable`, `export_denied`, `send_failed`, `exception`) | Subscription runs |
+| `crestapps.report.subscription.sends` | Counter | `{email}` | `trigger`, `outcome` (`ok`, `skipped`, `error`), `reason` (`no_email`, `no_recipients`, `report_unavailable`, `view_denied`, `export_denied`, `send_failed`, `exception`) | Subscription runs |
 | `crestapps.report.subscription.duration` | Histogram | s | `trigger`, `outcome` | Subscription runs, from running the report to sending the email |
 
 The builder and the widgets:
@@ -933,7 +933,7 @@ Tag policy for commerce: never an order, customer, payment, invoice, subscriptio
 | `crestapps.checkout.duration` | Histogram | `s` | `operation` (`start`, `complete`, `cancel`, `expire`), `outcome`, `result` | Each call of `DefaultCheckoutEngine` (`begin_payment` is counted on `crestapps.checkout.payment.begin` instead). For `complete`/`cancel`/`expire`, `result` is the returned status (`completed`, `already_completed`, `pending`, `blocked`, `failed`, `cancelled`, `not_found`). |
 | `crestapps.checkout.session.duration` | Histogram (long buckets) | `s` | `outcome` = `completed`, `failed`, `cancelled`, `expired` | Checkouts that reached an end and the time from their start (`CreatedUtc`) to it; its count is the number of checkouts that ended. Counted once at the committed transition; polls that return `pending`/`already_completed` are never counted. |
 | `crestapps.checkout.payment.begin` | Counter | `{payment}` | `provider`, `outcome` = `ok`, `requires_action`, `declined`, `requires_auth`, `error`, `refused`, `skipped`; `reason` = `busy`, `not_found`, `finalized`, `no_invoice`, `provider_unavailable`, `gate_refused`, `unsupported`, `nothing_due`, `provider_error` | One per `BeginPaymentAsync` call. |
-| `crestapps.checkout.compensations` | Counter | `{payment}` | `provider`, `result` = `refunded`, `failed` | Settled payments given back because their checkout could not complete (`failed` = must be refunded by hand). |
+| `crestapps.checkout.compensations` | Counter | `{payment}` | `provider`, `result` = `refunded`, `pending`, `failed` | Settled payments given back because their checkout could not complete (`pending` = the provider or an operator has yet to finish the refund, `failed` = must be refunded by hand). A promise to pay later isn't counted: no money moved. |
 | `crestapps.checkout.fulfillment.deferred` | Counter | `{session}` | (tenant only) | Paid checkouts whose completing handlers failed and were left to the reconciliation sweep. Any steady rate means buyers pay and wait. |
 | `crestapps.checkout.reconcile.attempts` | Counter | `{attempt}` | `provider`, `result` = `settled`, `failed`, `still_pending`, `rejected`, `no_provider`, `error`, `timeout`, `cancelled` | Each check of a payment attempt against its provider. Polls are counted, not unique attempts. |
 | `crestapps.checkout.reconcile.oldest_pending_age` | Gauge (synchronous) | `s` | (tenant only) | Age of the oldest checkout the reconciliation sweep found waiting on a provider or on its fulfillment; recorded by each sweep (every 5 minutes) from what the sweep already read, 0 when none. |
@@ -995,9 +995,10 @@ Every `IBackgroundTask` in the commerce projects runs through `BackgroundTaskTel
 
 | Task | Items (`result`) | Skip / budget |
 |---|---|---|
-| `CheckoutReconciliationBackgroundTask` (lock 60 s) | the engine's result per session (`completed`, `pending`, `already_completed`, `blocked`, `failed`, `cancelled`, `not_found`), `expired`, `error` | watch `lock.utilization` for this task: each session can wait on a provider's API inside a 60 s lock |
+| `CheckoutReconciliationBackgroundTask` (lock 60 s) | the engine's result per session (`completed`, `pending`, `already_completed`, `blocked`, `failed`, `cancelled`, `not_found`), `expired`, `error` | watch `lock.utilization` for this task: each session can wait on a provider's API, and runs what it defers to the end of its scope, inside a 60 s lock |
 | `AbandonedOrdersBackgroundTask` | `cancelled` | |
 | `CheckoutRecoveryBackgroundTask` | `sent` | |
+| `PaidOrdersBackgroundTask` | `released` | |
 | `ExpiredCartsBackgroundTask` | `deleted` | |
 | `TenantProvisioningBackgroundTask` | `succeeded`, `failed`, `abandoned`, `busy`, `error` | `skipped` when nothing is due; `budget_exceeded` when more than 3 jobs are due |
 | `SubscriptionLifecycleBackgroundTask` | `expired`, `renewed`, `skipped` (gateway-billed), `error` | |
@@ -1015,7 +1016,7 @@ Every `IBackgroundTask` in the commerce projects runs through `BackgroundTaskTel
 | `ProductSaleScheduleBackgroundTask` | `indexed` | |
 | `OutreachBackgroundTask` | `batches` | `budget_exceeded` when it used all 100 batches of a run |
 
-Deferred work (`DeferredWork.Add`, span `crestapps.deferred.<name>` linked to the request, `crestapps.deferred_task.duration`): `product_search_refresh`, `loyalty_award`, `referral_reward`, `order_webhooks`, `booking_payment_workflow`, `booking_workflow`, `stripe_request_failed`, `account_detach_children`, `account_list_sync`.
+Deferred work (`DeferredWork.Add`, span `crestapps.deferred.<name>` linked to the request, `crestapps.deferred_task.duration`): `product_search_refresh`, `loyalty_award`, `referral_reward`, `order_webhooks`, `booking_payment_workflow`, `booking_workflow`, `stripe_request_failed`, `unconfirmed_ach_file`, `account_detach_children`, `account_list_sync`. The Contact Center adds `voice_media_copies`, and Telephony `telephony_call_observers`. `DeferredWork.AddEvenWhenUndone` queues work that runs also when a failed [MCP call](ai/mcp/server.md#when-changes-are-stored) undoes its changes, such as a notice about the failure or about something that was stored in a session of its own.
 
 ### Logging
 

@@ -5,9 +5,11 @@ using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.AI;
 using CrestApps.OrchardCore.Calendars.Core.External;
 using CrestApps.OrchardCore.Calendars.Core.ICalendar;
+using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Users;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -406,7 +408,7 @@ public sealed class CalendarManagementAIToolTests
         // Act
         var janeResets = await InvokeAsync(harness, CalendarTestHarness.User("jane", _access), new ResetCalendarFeedAddressTool(), new() { ["calendarId"] = calendar.ItemId, ["action"] = "new" });
         var made = await InvokeAsync(harness, Admin(), new ResetCalendarFeedAddressTool(), new() { ["calendarId"] = calendar.ItemId, ["action"] = "new" });
-        var token = (await FindCalendarAsync(harness, calendar.ItemId)).FeedToken;
+        var token = CalendarFeedTokens.GetHash(await FindCalendarAsync(harness, calendar.ItemId));
         var removed = await InvokeAsync(harness, Admin(), new ResetCalendarFeedAddressTool(), new() { ["calendarId"] = calendar.ItemId, ["action"] = "remove" });
 
         // Assert
@@ -415,7 +417,55 @@ public sealed class CalendarManagementAIToolTests
         Assert.DoesNotContain(token, made.ToString(), StringComparison.Ordinal);
         Assert.True(Parse(made).GetProperty("hasFeedAddress").GetBoolean());
         Assert.False(Parse(removed).GetProperty("hasFeedAddress").GetBoolean());
-        Assert.Null((await FindCalendarAsync(harness, calendar.ItemId)).FeedToken);
+        Assert.Null(CalendarFeedTokens.GetHash(await FindCalendarAsync(harness, calendar.ItemId)));
+    }
+
+    // A new address leaves Calendar.FeedToken empty: only its hash and its protected copy are stored.
+    [Fact]
+    public async Task GetCalendar_SaysThereIsAFeedAddress_FromWhenItIsMadeUntilItIsRemoved()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var calendar = await harness.CreateCalendarAsync(CalendarTestHarness.General, "Company holidays", c =>
+            c.Shares.Add(new CalendarShare { PrincipalKind = CalendarPrincipalKind.User, PrincipalId = "jane", Access = CalendarAccessLevel.Read }));
+        var arguments = new Dictionary<string, object> { ["calendarId"] = calendar.ItemId };
+
+        // Act
+        var before = await InvokeAsync(harness, Admin(), new GetCalendarTool(), arguments);
+        await InvokeAsync(harness, Admin(), new ResetCalendarFeedAddressTool(), new(arguments) { ["action"] = "new" });
+        var stored = await FindCalendarAsync(harness, calendar.ItemId);
+        var made = await InvokeAsync(harness, Admin(), new GetCalendarTool(), arguments);
+        var reader = await InvokeAsync(harness, CalendarTestHarness.User("jane", _access), new GetCalendarTool(), arguments);
+        await InvokeAsync(harness, Admin(), new ResetCalendarFeedAddressTool(), new(arguments) { ["action"] = "remove" });
+        var removed = await InvokeAsync(harness, Admin(), new GetCalendarTool(), arguments);
+
+        // Assert
+        Assert.False(Parse(before).GetProperty("hasFeedAddress").GetBoolean());
+        Assert.Null(stored.FeedToken);
+        Assert.True(Parse(made).GetProperty("hasFeedAddress").GetBoolean());
+        Assert.DoesNotContain(stored.FeedTokenHash, made.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(stored.ProtectedFeedToken, made.ToString(), StringComparison.Ordinal);
+        Assert.Equal(JsonValueKind.Null, Parse(reader).GetProperty("hasFeedAddress").ValueKind);
+        Assert.False(Parse(removed).GetProperty("hasFeedAddress").GetBoolean());
+    }
+
+    [Fact]
+    public async Task SaveCalendar_KeepsTheFeedAddress_AndSaysItIsThere()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var calendar = await harness.CreateCalendarAsync(CalendarTestHarness.General, "Company holidays");
+        await InvokeAsync(harness, Admin(), new ResetCalendarFeedAddressTool(), new() { ["calendarId"] = calendar.ItemId, ["action"] = "new" });
+        var hash = CalendarFeedTokens.GetHash(await FindCalendarAsync(harness, calendar.ItemId));
+
+        // Act
+        var saved = await InvokeAsync(harness, Admin(), new SaveCalendarTool(), new() { ["calendarId"] = calendar.ItemId, ["name"] = "Holidays" });
+
+        // Assert
+        Assert.Equal("Holidays", Parse(saved).GetProperty("calendar").GetProperty("name").GetString());
+        Assert.True(Parse(saved).GetProperty("calendar").GetProperty("hasFeedAddress").GetBoolean());
+        Assert.NotNull(hash);
+        Assert.Equal(hash, CalendarFeedTokens.GetHash(await FindCalendarAsync(harness, calendar.ItemId)));
     }
 
     private static ClaimsPrincipal Admin()
@@ -436,6 +486,7 @@ public sealed class CalendarManagementAIToolTests
         {
             services.AddScoped<CalendarEventEditor>();
             services.AddScoped<CalendarUserLookup>();
+            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
             services.AddSingleton<IUserSearchService, FakeUserSearchService>();
             services.AddSingleton<IRoleService, FakeRoleService>();
             services.AddCalendarProvider<FakeIcsProvider>();

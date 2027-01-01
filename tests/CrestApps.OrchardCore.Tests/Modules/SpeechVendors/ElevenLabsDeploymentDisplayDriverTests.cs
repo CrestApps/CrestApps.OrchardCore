@@ -68,7 +68,7 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
         var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "ElevenLabs.ApiKey" } });
 
         // Act
-        await new ElevenLabsDeploymentDisplayDriver(services, new PassThroughLocalizer<ElevenLabsDeploymentDisplayDriver>()).UpdateAsync(deployment, context);
+        await new ElevenLabsDeploymentDisplayDriver(services, AIEndpointPolicies.PublicHosts, new PassThroughLocalizer<ElevenLabsDeploymentDisplayDriver>()).UpdateAsync(deployment, context);
 
         // Assert
         Assert.Equal(0, context.Updater.ModelState.ErrorCount);
@@ -144,7 +144,7 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
 
     private ElevenLabsDeploymentDisplayDriver CreateDriver()
     {
-        return new ElevenLabsDeploymentDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<ElevenLabsDeploymentDisplayDriver>());
+        return new ElevenLabsDeploymentDisplayDriver(SecretServices.Create(_dataProtectionProvider), new CrestApps.OrchardCore.AI.Core.AIEndpointPolicy(null, Microsoft.Extensions.Options.Options.Create(new CrestApps.OrchardCore.AI.Core.AIEgressOptions { AllowPrivateNetwork = true })), new PassThroughLocalizer<ElevenLabsDeploymentDisplayDriver>());
     }
 
     private static UpdateEditorContext CreateContext(ElevenLabsDeploymentViewModel posted)

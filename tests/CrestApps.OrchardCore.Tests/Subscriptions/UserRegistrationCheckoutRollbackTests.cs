@@ -1,12 +1,14 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -157,10 +159,11 @@ public sealed class UserRegistrationCheckoutRollbackTests
         return new UserRegistrationCheckoutHandler(
             userManager.Object,
             signInManager.Object,
-            Mock.Of<IHttpContextAccessor>(),
+            new GuestSessionTokenManager(Mock.Of<IHttpContextAccessor>(), protection, new StubClock(DateTime.UtcNow)),
             cache,
             protection,
             SiteServiceFactory.Create(new SubscriptionRoleSettings()),
+            Mock.Of<IRoleGrantPolicy>(),
             Options.Create(new DocumentJsonSerializerOptions()),
             Mock.Of<IStringLocalizer<UserRegistrationCheckoutHandler>>());
     }

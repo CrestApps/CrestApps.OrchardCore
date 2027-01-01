@@ -38,7 +38,7 @@ public abstract class CalendarAIToolBase : AIFunction
         var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         // Calendars belong to people and are shared with people, so the tools need someone signed in to work on.
-        if (user?.Identity?.IsAuthenticated != true)
+        if (user is null)
         {
             return NoSignedInUserMessage;
         }

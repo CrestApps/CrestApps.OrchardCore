@@ -77,16 +77,20 @@ internal sealed class InMemoryTenantProvisioningJobStore : ITenantProvisioningJo
         => Task.FromResult(_jobs.Values.FirstOrDefault(job => job.CheckoutSessionId == checkoutSessionId));
 
     public Task<TenantProvisioningJob> GetByTenantNameAsync(string tenantName, CancellationToken cancellationToken = default)
-        => Task.FromResult(_jobs.Values.FirstOrDefault(job => job.TenantName == tenantName));
+        => Task.FromResult(_jobs.Values.Where(job => job.TenantName == tenantName && job.Status == TenantProvisioningStatus.Succeeded && !job.IsSiteUnlinked).OrderByDescending(job => job.CreatedUtc).FirstOrDefault());
 
     public Task<IReadOnlyList<TenantProvisioningJob>> GetDueAsync(DateTime asOfUtc, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<TenantProvisioningJob>>(
             [.. _jobs.Values
                 .Where(job =>
-                    job.Status is TenantProvisioningStatus.Pending or TenantProvisioningStatus.Failed or TenantProvisioningStatus.Running &&
-                    (job.NextAttemptUtc is null || job.NextAttemptUtc <= asOfUtc))
+                    job.Status is TenantProvisioningStatus.Pending or TenantProvisioningStatus.Failed or TenantProvisioningStatus.Running
+                        ? job.NextAttemptUtc is null || job.NextAttemptUtc <= asOfUtc
+                        : job.IsTerminal && job.NextAttemptUtc <= asOfUtc)
                 .OrderBy(job => job.CreatedUtc)]);
 
     public Task<IReadOnlyList<TenantProvisioningJob>> GetByOwnerAsync(string ownerId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<TenantProvisioningJob>>([.. _jobs.Values.Where(job => job.OwnerId == ownerId)]);
+
+    public Task<IReadOnlyList<TenantProvisioningJob>> GetOpenAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<TenantProvisioningJob>>([.. _jobs.Values.Where(job => !job.IsTerminal).OrderBy(job => job.CreatedUtc)]);
 }
