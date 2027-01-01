@@ -1,0 +1,25 @@
+key,firstName,lastName,jobTitle,team,manager,employmentType,status,hireDate,terminationDate,userName,role,email,phone
+grace-holloway,Grace,Holloway,Owner,management,,FullTime,Active,2012-03-01,,grace.holloway,Owner,grace.holloway@example.com,+15125550100
+victor-lindqvist,Victor,Lindqvist,Finance director,finance,grace-holloway,FullTime,Active,2014-06-16,,victor.lindqvist,Billing manager,victor.lindqvist@example.com,+15125550101
+bella-tran,Bella,Tran,Billing clerk,finance,victor-lindqvist,FullTime,Active,2021-02-08,,bella.tran,Billing clerk,bella.tran@example.com,+15125550102
+omar-haddad,Omar,Haddad,Accounts payable clerk,finance,victor-lindqvist,FullTime,Active,2019-09-03,,,,omar.haddad@example.com,+15125550103
+hannah-okafor,Hannah,Okafor,People manager,people,grace-holloway,FullTime,Active,2016-01-11,,hannah.okafor,HR,hannah.okafor@example.com,+15125550104
+paul-novak,Paul,Novak,Payroll clerk,people,hannah-okafor,FullTime,Active,2018-05-21,,paul.novak,Payroll clerk,paul.novak@example.com,+15125550105
+sofia-marchetti,Sofia,Marchetti,Sales manager,sales,grace-holloway,FullTime,Active,2015-08-10,,,,sofia.marchetti@example.com,+15125550106
+ruben-castillo,Ruben,Castillo,Sales representative,sales,sofia-marchetti,FullTime,Active,2020-10-05,,ruben.castillo,Sales representative,ruben.castillo@example.com,+15125550107
+ivy-chandler,Ivy,Chandler,Sales representative,sales,sofia-marchetti,FullTime,Active,2022-04-18,,,,ivy.chandler@example.com,+15125550108
+helen-ortiz,Helen,Ortiz,Service manager,service,grace-holloway,FullTime,OnLeave,2017-03-27,,,,helen.ortiz@example.com,+15125550109
+samir-patel,Samir,Patel,Service agent,service,helen-ortiz,FullTime,Active,2021-11-15,,samir.patel,Service agent,samir.patel@example.com,+15125550110
+chloe-bergeron,Chloe,Bergeron,Service agent,service,helen-ortiz,FullTime,Active,2023-01-09,,,,chloe.bergeron@example.com,+15125550111
+leo-fischer,Leo,Fischer,Service agent,service,helen-ortiz,PartTime,Active,2024-02-26,,,,leo.fischer@example.com,+15125550112
+andre-silva,Andre,Silva,Field technician,field,helen-ortiz,FullTime,Active,2019-04-01,,,,andre.silva@example.com,+15125550113
+kira-johansson,Kira,Johansson,Field technician,field,helen-ortiz,FullTime,Active,2020-07-13,,,,kira.johansson@example.com,+15125550114
+tobias-weber,Tobias,Weber,Field technician,field,helen-ortiz,FullTime,Active,2022-09-06,,,,tobias.weber@example.com,+15125550115
+marisol-vega,Marisol,Vega,Store manager,store,grace-holloway,FullTime,Active,2016-10-24,,marisol.vega,Store manager,marisol.vega@example.com,+15125550116
+ethan-brooks,Ethan,Brooks,Sales associate,store,marisol-vega,PartTime,Active,2024-05-13,,,,ethan.brooks@example.com,+15125550117
+nina-kowalski,Nina,Kowalski,Sales associate,store,marisol-vega,PartTime,Active,2025-06-02,,,,nina.kowalski@example.com,+15125550118
+derek-sullivan,Derek,Sullivan,Warehouse lead,warehouse,marisol-vega,FullTime,Active,2018-02-12,,,,derek.sullivan@example.com,+15125550119
+yusuf-demir,Yusuf,Demir,Warehouse associate,warehouse,derek-sullivan,FullTime,Active,2021-08-30,,,,yusuf.demir@example.com,+15125550120
+carla-mendes,Carla,Mendes,Warehouse associate,warehouse,derek-sullivan,FullTime,Active,2023-03-20,,,,carla.mendes@example.com,+15125550121
+marcus-webb,Marcus,Webb,Warehouse associate,warehouse,derek-sullivan,FullTime,Terminated,2022-01-17,2026-11-27,,,marcus.webb@example.com,+15125550122
+priya-nair,Priya,Nair,Service agent,service,helen-ortiz,FullTime,Active,2026-11-30,,,,priya.nair@example.com,+15125550123

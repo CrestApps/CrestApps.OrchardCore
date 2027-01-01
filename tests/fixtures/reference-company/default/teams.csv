@@ -1,0 +1,10 @@
+key,name,kind,parent,description
+company,Harbor & Pine Supply,Organization,,Everyone at the company.
+management,Management,Department,company,Runs the company.
+finance,Finance,Department,company,"Bills customers, collects payments and pays suppliers."
+people,People and payroll,Department,company,"Hires, pays and trains the staff."
+sales,Sales,Department,company,Looks after accounts and leads.
+service,Service desk,Department,company,Answers tickets and plans visits.
+field,Field service,Team,service,Installs and repairs equipment at customers.
+store,Store,Department,company,Runs the showroom and the web store.
+warehouse,Warehouse,Team,store,"Receives, stores and ships stock."

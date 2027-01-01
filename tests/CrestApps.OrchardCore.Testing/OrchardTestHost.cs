@@ -46,10 +46,12 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     private string _sqlServerDatabase;
     private string _sqlServerConnectionString;
 
-    private OrchardTestHost(WebApplication application, string applicationDataPath, string siteTimeZone)
+    private OrchardTestHost(WebApplication application, string applicationDataPath, OrchardTestHostOptions options)
     {
+        Clock = options.Clock;
+        Outbound = options.Outbound;
         _application = application;
-        _siteTimeZone = siteTimeZone;
+        _siteTimeZone = options.SiteTimeZone;
         _applicationDataPath = applicationDataPath;
     }
 
@@ -67,6 +69,16 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     /// Gets the host's address, which is the Default tenant's address.
     /// </summary>
     public Uri BaseAddress { get; private set; }
+
+    /// <summary>
+    /// Gets the clock the tenants' dates follow, or <see langword="null"/> when they follow the real time.
+    /// </summary>
+    public SimulationClock Clock { get; }
+
+    /// <summary>
+    /// Gets what the tenants would have sent outside, or <see langword="null"/> when they really send it.
+    /// </summary>
+    public OutboundRecorder Outbound { get; }
 
     /// <summary>
     /// Gets the host's temporary content root, which holds <c>App_Data</c> and <c>wwwroot</c>.
@@ -104,7 +116,7 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
             throw;
         }
 
-        var host = new OrchardTestHost(application, applicationDataPath, options.SiteTimeZone);
+        var host = new OrchardTestHost(application, applicationDataPath, options);
 
         try
         {

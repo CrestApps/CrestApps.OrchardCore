@@ -153,6 +153,12 @@ jobs:
     - name: Follow-ups integration tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj
+    # The reference company is the one made-up company the office tests share. The suite sets it up on real tenants and
+    # checks that two set-ups give the same records, that every login opens its own area only, and that the answers worked
+    # out from the source tables equal what the site's own services say.
+    - name: Reference company tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.ReferenceCompany.Tests/CrestApps.OrchardCore.ReferenceCompany.Tests.csproj
     - name: Telephony browser tests
       if: matrix.os == 'ubuntu-latest'
       run: |

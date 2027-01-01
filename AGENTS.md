@@ -399,6 +399,9 @@ tests/
 ├── CrestApps.OrchardCore.ContactCenter.DistributedTests/ # Need Redis/PostgreSQL environment variables
 ├── CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/
 ├── CrestApps.OrchardCore.Learning.IntegrationTests/
+├── CrestApps.OrchardCore.ReferenceCompany/               # Seeds one made-up company with known answers, for any test
+├── CrestApps.OrchardCore.ReferenceCompany.Answers/       # Its source tables and answer calculators; references no module
+├── CrestApps.OrchardCore.ReferenceCompany.Tests/
 ├── CrestApps.OrchardCore.Surveys.IntegrationTests/
 ├── CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/
 ├── CrestApps.OrchardCore.Telephony.PlaywrightTests/
@@ -753,6 +756,7 @@ public sealed class FeatureStartup : StartupBase
 
 ### Site and Browser Tests
 - A test that needs a running site hosts it with `OrchardTestHost` from `tests/CrestApps.OrchardCore.Testing`: tenants set up from a setup recipe (on SQLite, or SQL Server when `CRESTAPPS_TEST_SQLSERVER_CONNECTION` is set), code run inside a tenant, recipes run from JSON, users, and a cookie HTTP client that signs in. Never write another `WebApplication` host, setup call or antiforgery-token reader in a test project; add what is missing to `OrchardTestHost`.
+- A test that depends on the time, or on what a site sends, sets `OrchardTestHostOptions.Clock` (`SimulationClock`) and `OrchardTestHostOptions.Outbound` (`OutboundRecorder`); never write another moving clock or fake mail provider. A test that needs a whole office to work in seeds `ReferenceCompany` from `tests/CrestApps.OrchardCore.ReferenceCompany` and reads the right answers from `tests/CrestApps.OrchardCore.ReferenceCompany.Answers`, rather than a company of its own.
 - A browser test uses `tests/CrestApps.OrchardCore.Testing.Playwright`: `BrowserPool` (Chromium installed once; tests skip without a browser unless `CRESTAPPS_PLAYWRIGHT_REQUIRED=true`, which CI sets), `SitePage` (a page at a `Viewport` that records console errors, script errors, and failed requests and 4xx/5xx responses from the site itself; other hosts are ignored), `AccessibilityChecker`, `UxChecker` and `ScreenshotArtifacts`.
 - Journeys through the site's own pages go in `tests/CrestApps.OrchardCore.PlaywrightTests`, in a folder named after the feature. Its `SiteFixture` hosts the site; add the features a journey needs to `SiteFixture.Features`.
 

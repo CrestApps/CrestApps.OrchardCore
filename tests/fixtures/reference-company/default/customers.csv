@@ -1,0 +1,61 @@
+key,kind,firstName,lastName,companyName,email,phone,acceptsMarketing,addressLine1,city,region,postalCode,country
+dana-reed,Person,Dana,Reed,,dana.reed@example.com,+17375550124,yes,3122 Lakeview Avenue,Round Rock,TX,78664,US
+dana-reed-georgetown,Person,Dana,Reed,,d.reed.georgetown@example.com,+17375550125,no,5973 Grove Street,Georgetown,TX,78626,US
+corner-post-market,Business,,,Corner Post Market,hello@corner-post-market.example.com,+17375550126,yes,5488 Lakeview Avenue,Round Rock,TX,78664,US
+lantern-street-bakery,Business,,,Lantern Street Bakery,hello@lantern-street-bakery.example.com,+17375550127,yes,6310 Cedar Lane,Austin,TX,78758,US
+fox-and-thistle-salon,Business,,,Fox and Thistle Salon,hello@fox-and-thistle-salon.example.com,+17375550128,no,9298 Harbor Road,Dallas,TX,75201,US
+harrow-pottery,Business,,,Harrow Pottery,hello@harrow-pottery.example.com,+17375550129,no,9310 Fern Street,Houston,TX,77002,US
+dune-cycle-repair,Business,,,Dune Cycle Repair,hello@dune-cycle-repair.example.com,+17375550130,no,4729 Elm Lane,Houston,TX,77002,US
+little-owl-daycare,Business,,,Little Owl Daycare,hello@little-owl-daycare.example.com,+17375550131,no,8982 Pecan Lane,Austin,TX,78758,US
+mosaic-tile-shop,Business,,,Mosaic Tile Shop,hello@mosaic-tile-shop.example.com,+17375550132,yes,8798 Magnolia Lane,Round Rock,TX,78664,US
+tin-roof-studio,Business,,,Tin Roof Studio,hello@tin-roof-studio.example.com,+17375550133,no,8867 Pecan Lane,Austin,TX,78704,US
+cedric-cruz,Person,Cedric,Cruz,,cedric.cruz@example.com,+17375550134,yes,6801 Grove Road,Austin,TX,78704,US
+alma-boone,Person,Alma,Boone,,alma.boone@example.com,+17375550135,no,1851 Magnolia Avenue,Dallas,TX,75201,US
+yara-york,Person,Yara,York,,yara.york@example.com,+17375550136,yes,550 Birch Avenue,San Marcos,TX,78666,US
+fiona-finch,Person,Fiona,Finch,,fiona.finch@example.com,+17375550137,no,9507 Grove Street,Houston,TX,77002,US
+stella-drake,Person,Stella,Drake,,stella.drake@example.com,+17375550138,yes,834 Alder Lane,Houston,TX,77002,US
+oscar-rhodes,Person,Oscar,Rhodes,,oscar.rhodes@example.com,+17375550139,no,580 Willow Lane,Austin,TX,78758,US
+renata-moss,Person,Renata,Moss,,renata.moss@example.com,+17375550140,no,2178 Alder Avenue,Waco,TX,76701,US
+cora-marsh,Person,Cora,Marsh,,cora.marsh@example.com,+17375550141,no,6014 Quarry Avenue,Austin,TX,78758,US
+gavin-jarvis,Person,Gavin,Jarvis,,gavin.jarvis@example.com,+17375550142,no,343 Willow Road,Waco,TX,76701,US
+rafael-ziegler,Person,Rafael,Ziegler,,rafael.ziegler@example.com,+17375550143,no,9337 Lakeview Road,Houston,TX,77002,US
+jada-york,Person,Jada,York,,jada.york@example.com,+17375550144,no,3704 Dogwood Avenue,San Marcos,TX,78666,US
+quentin-reyes,Person,Quentin,Reyes,,quentin.reyes@example.com,+17375550145,no,1084 Magnolia Lane,Georgetown,TX,78626,US
+uma-ibarra,Person,Uma,Ibarra,,uma.ibarra@example.com,+17375550146,yes,9001 Quarry Road,Round Rock,TX,78664,US
+dahlia-ibarra,Person,Dahlia,Ibarra,,dahlia.ibarra@example.com,+17375550147,yes,2125 Birch Avenue,Austin,TX,78704,US
+thea-stark,Person,Thea,Stark,,thea.stark@example.com,+17375550148,yes,3865 Pecan Road,Round Rock,TX,78664,US
+magnus-carver,Person,Magnus,Carver,,magnus.carver@example.com,+17375550149,yes,3055 Pecan Road,Round Rock,TX,78664,US
+rosa-marsh,Person,Rosa,Marsh,,rosa.marsh@example.com,+17375550150,yes,5550 Spruce Avenue,Waco,TX,76701,US
+elena-ochoa,Person,Elena,Ochoa,,elena.ochoa@example.com,+17375550151,no,8316 Harbor Street,Austin,TX,78758,US
+esther-underwood,Person,Esther,Underwood,,esther.underwood@example.com,+17375550152,yes,4044 Spruce Road,Dallas,TX,75201,US
+greta-lowell,Person,Greta,Lowell,,greta.lowell@example.com,+17375550153,no,3312 Harbor Lane,Dallas,TX,75201,US
+odette-marsh,Person,Odette,Marsh,,odette.marsh@example.com,+17375550154,no,1107 Juniper Road,Dallas,TX,75201,US
+rosa-rowe,Person,Rosa,Rowe,,rosa.rowe@example.com,+17375550155,yes,1246 Alder Street,Houston,TX,77002,US
+roman-ellison,Person,Roman,Ellison,,roman.ellison@example.com,+17375550156,yes,3904 Oak Road,Houston,TX,77002,US
+farah-ingram,Person,Farah,Ingram,,farah.ingram@example.com,+17375550157,yes,125 Cedar Road,Austin,TX,78704,US
+kamal-hartman,Person,Kamal,Hartman,,kamal.hartman@example.com,+17375550158,yes,7719 Oak Road,Austin,TX,78758,US
+nadia-marsh,Person,Nadia,Marsh,,nadia.marsh@example.com,+17375550159,yes,5574 Fern Lane,Georgetown,TX,78626,US
+esther-sato,Person,Esther,Sato,,esther.sato@example.com,+17375550160,yes,3148 Grove Avenue,Round Rock,TX,78664,US
+quentin-ochoa,Person,Quentin,Ochoa,,quentin.ochoa@example.com,+17375550161,yes,3244 Birch Road,Waco,TX,76701,US
+dahlia-gibbs,Person,Dahlia,Gibbs,,dahlia.gibbs@example.com,+17375550162,yes,9422 Cedar Lane,Georgetown,TX,78626,US
+fabian-hartman,Person,Fabian,Hartman,,fabian.hartman@example.com,+17375550163,yes,5265 Grove Street,Austin,TX,78701,US
+colin-ware,Person,Colin,Ware,,colin.ware@example.com,+17375550164,yes,7527 Birch Road,Round Rock,TX,78664,US
+malia-gibbs,Person,Malia,Gibbs,,malia.gibbs@example.com,+17375550165,no,2314 Fern Road,Georgetown,TX,78626,US
+colin-quinn,Person,Colin,Quinn,,colin.quinn@example.com,+17375550166,yes,4320 Fern Road,San Antonio,TX,78205,US
+laila-underwood,Person,Laila,Underwood,,laila.underwood@example.com,+17375550167,yes,412 Grove Avenue,Houston,TX,77002,US
+hugo-larkin,Person,Hugo,Larkin,,hugo.larkin@example.com,+17375550168,no,5599 Oak Road,Houston,TX,77002,US
+petra-drake,Person,Petra,Drake,,petra.drake@example.com,+17375550169,no,8843 Fern Street,Waco,TX,76701,US
+wesley-nolan,Person,Wesley,Nolan,,wesley.nolan@example.com,+17375550170,no,7354 Cedar Lane,Austin,TX,78701,US
+petra-moss,Person,Petra,Moss,,petra.moss@example.com,+17375550171,no,7808 Lakeview Avenue,Austin,TX,78704,US
+nolan-dalton,Person,Nolan,Dalton,,nolan.dalton@example.com,+17375550172,no,6329 Pecan Road,San Marcos,TX,78666,US
+jada-tate,Person,Jada,Tate,,jada.tate@example.com,+17375550173,yes,4272 Elm Street,Austin,TX,78758,US
+gemma-jarvis,Person,Gemma,Jarvis,,gemma.jarvis@example.com,+17375550174,no,4983 Oak Street,San Marcos,TX,78666,US
+ulric-mercer,Person,Ulric,Mercer,,ulric.mercer@example.com,+17375550175,no,4233 Grove Lane,Houston,TX,77002,US
+greta-crane,Person,Greta,Crane,,greta.crane@example.com,+17375550176,yes,7442 Grove Avenue,Waco,TX,76701,US
+uma-osborn,Person,Uma,Osborn,,uma.osborn@example.com,+17375550177,yes,1537 River Road,Georgetown,TX,78626,US
+rafael-crane,Person,Rafael,Crane,,rafael.crane@example.com,+17375550178,yes,2547 Alder Street,Round Rock,TX,78664,US
+fabian-vaughn,Person,Fabian,Vaughn,,fabian.vaughn@example.com,+17375550179,yes,3797 River Road,Waco,TX,76701,US
+tariq-york,Person,Tariq,York,,tariq.york@example.com,+17375550180,yes,1440 Magnolia Lane,Vancouver,BC,V6B 1A1,CA
+anita-vaughn,Person,Anita,Vaughn,,anita.vaughn@example.com,+17375550181,no,6369 Grove Avenue,Ottawa,ON,K1P 1J1,CA
+lars-maddox,Person,Lars,Maddox,,lars.maddox@example.com,+17375550182,no,2513 Juniper Street,Calgary,AB,T2P 1J9,CA
+stella-york,Person,Stella,York,,stella.york@example.com,+17375550183,yes,3944 Grove Road,Toronto,ON,M5H 2N2,CA
