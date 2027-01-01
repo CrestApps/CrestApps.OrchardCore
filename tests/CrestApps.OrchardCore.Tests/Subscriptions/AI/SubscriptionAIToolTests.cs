@@ -9,6 +9,8 @@ using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
@@ -51,6 +53,7 @@ public sealed class SubscriptionAIToolTests
     };
 
     private ShellSettings _site;
+    private ShellSettings[] _tenants = [];
 
     private readonly TenantProvisioningJob _abandoned = new()
     {
@@ -333,6 +336,56 @@ public sealed class SubscriptionAIToolTests
         Assert.Null(_abandoned.LastError);
     }
 
+    /// <summary>
+    /// Issue 1799: a site that was refused waits for a person, who can close its job when they created the site by hand. The
+    /// job still held the administrator's password.
+    /// </summary>
+    [Fact]
+    public async Task ARefusedSiteProvisioningJob_SaysSinceWhenItNeedsAttention_AndCanBeMarkedAsCreated()
+    {
+        // Arrange
+        _abandoned.Status = TenantProvisioningStatus.Failed;
+        _abandoned.WaitingForPersonSinceUtc = new DateTime(2026, 11, 19, 8, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var item = Assert.Single(AgentToolTestContext.ReadJson(await InvokeAsync(ListSiteProvisioningJobsTool.TheName, Build(), new() { ["status"] = "failed" })).GetProperty("items").EnumerateArray());
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new()
+        {
+            ["jobId"] = "job-1",
+            ["action"] = "markCreated",
+            ["siteUrl"] = "https://bluebird.example.com",
+        }));
+
+        // Assert
+        Assert.Contains("2026", item.GetProperty("needsAttentionSince").GetString(), StringComparison.Ordinal);
+        Assert.True(item.GetProperty("canMarkCreated").GetBoolean());
+        Assert.Equal("succeeded", json.GetProperty("status").GetString());
+        Assert.Null(_abandoned.ProtectedAdminPassword);
+        Assert.Null(_abandoned.WaitingForPersonSinceUtc);
+    }
+
+    /// <summary>
+    /// A site the job didn't create is connected to the purchase by those who may manage tenants, as on the page.
+    /// </summary>
+    [Fact]
+    public async Task ResolveSiteProvisioningJob_MarkCreated_LeavesASiteMadeByHandToThoseWhoManageTenants()
+    {
+        // Arrange
+        _tenants = [new ShellSettings { Name = "bluebird", RequestUrlHost = "bluebird.example.com" }.AsRunning()];
+
+        // Act
+        var result = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new()
+        {
+            ["jobId"] = "job-1",
+            ["action"] = "markCreated",
+            ["siteUrl"] = "https://bluebird.example.com",
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was done: the site at that address was not created by this job.", result, StringComparison.Ordinal);
+        Assert.Equal(TenantProvisioningStatus.Abandoned, _abandoned.Status);
+    }
+
     [Fact]
     public async Task ResolveSiteProvisioningJob_MarkCreated_SaysThatTheJobCouldNotBeSaved()
     {
@@ -593,8 +646,11 @@ public sealed class SubscriptionAIToolTests
         services.AddSingleton(_cards.Object);
         services.AddSingleton(clock.Object);
         services.AddSingleton(_session.Object);
-        services.AddSingleton(Mock.Of<IShellHost>(host => host.GetAllSettings() == Array.Empty<ShellSettings>() && host.TryGetSettings(_abandoned.TenantName, out _site) == (_site != null)));
+        services.AddSingleton(Mock.Of<IShellHost>(host => host.GetAllSettings() == _tenants && host.TryGetSettings(_abandoned.TenantName, out _site) == (_site != null)));
         services.AddSingleton(Mock.Of<IShellSettingsManager>());
+        services.AddSingleton(TestSecurity.Granting(SubscriptionPermissions.ManageSubscriptions));
+        services.AddSingleton(provider => TestPaymentRelease.Create(_jobs.Object, Mock.Of<ISubscriptionManager>(), provider.GetRequiredService<IShellHost>(), clock.Object));
+        services.AddSingleton(TestSiteSettings.WithBaseUrl(null));
         services.AddSingleton<TenantProvisioningFollowUp>();
         services.AddSingleton<IDistributedCache>(_cache);
         services.AddSingleton<IDistributedLock>(new FakeDistributedLock());

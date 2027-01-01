@@ -13,12 +13,14 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Subscriptions;
 /// <summary>
 /// A customer buys a site and pays for it: 'My sites' shows it being created and then ready to open, and 'Site
 /// provisioning' shows staff that it was created. A site its job could not be shown to have finished is closed by staff
-/// with 'Mark as created'.
+/// with 'Mark as created'. A site the store's rules refuse needs their attention: they close it the same way or give it up,
+/// which leaves them the refund to make.
 /// </summary>
 public sealed class SoldSiteJourneyTests
 {
     // The status filter of an admin list, whose select Orchard Core's bootstrap-select replaces with a button that shows no focus.
     private static readonly string[] _upstreamFindings = ["focus-visible: button \"Any status\""];
+    private static readonly string[] _filteredFindings = ["focus-visible: button \"Needs attention\""];
 
     private static readonly SemaphoreSlim _setUp = new(1, 1);
     private static bool _isSetUp;
@@ -105,6 +107,88 @@ public sealed class SoldSiteJourneyTests
         await Expect(Row(customer, job.TenantTitle)).ToContainTextAsync("Ready");
     }
 
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task ASiteTheStoreRefuses_NeedsAttention_AndIsClosedOrGivenUpByStaff(string viewportName)
+    {
+        // Arrange: the store's owner reserves the prefixes after the customer paid.
+        var viewport = await SetUpAsync(viewportName);
+        await using var customer = await SignInCustomerAsync(viewport);
+        var handMade = await BuyAsync(customer);
+        var givenUp = await BuyAsync(customer);
+
+        await SoldSiteStore.ReservePrefixAsync(_site.Host, handMade.Prefix);
+        await SoldSiteStore.ReservePrefixAsync(_site.Host, givenUp.Prefix);
+        await SoldSiteStore.RunProvisioningAsync(_site.Host);
+
+        // Assert 1: staff find them by their status, with what to do. They are not listed as merely retrying.
+        await using var staff = await _site.OpenAsync(viewport);
+        await OpenAsync(staff, "Admin/provisioning?status=Failed");
+        await Expect(Row(staff, givenUp.TenantName)).ToHaveCountAsync(0);
+
+        await OpenAsync(staff, "Admin/provisioning?status=NeedsAttention&layout=Grid");
+        await Expect(staff.Page.Locator(".admin-list-grid-row").Filter(new LocatorFilterOptions { HasText = givenUp.TenantName })).ToContainTextAsync("Needs attention");
+        await CheckAsync(staff, "sold-site-provisioning-needs-attention-grid", _filteredFindings);
+
+        await OpenAsync(staff, "Admin/provisioning?status=NeedsAttention&layout=List");
+        await Expect(Row(staff, givenUp.TenantName)).ToContainTextAsync("Needs attention since");
+        await Expect(Row(staff, givenUp.TenantName)).ToContainTextAsync("not allowed by the store's onboarding rules");
+        await Expect(Row(staff, givenUp.TenantName).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Retry now" })).ToBeVisibleAsync();
+        await CheckAsync(staff, "sold-site-provisioning-needs-attention", _filteredFindings);
+
+        // Act 1: one was created by hand.
+        await ConfirmAsync(staff, handMade.TenantName, "Mark as created");
+
+        // Assert 2
+        await Expect(staff.Page.Locator("body")).ToContainTextAsync("The job was marked as created.");
+        await Expect(Row(staff, handMade.TenantName)).Not.ToContainTextAsync("Needs attention");
+
+        // Act 2: the other is given up, with the keyboard.
+        await Row(staff, givenUp.TenantName).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Abandon site" }).PressAsync("Enter");
+        await Expect(staff.Page.GetByRole(AriaRole.Dialog)).ToContainTextAsync("Nothing is refunded by itself: refund its customer if they paid anything");
+        await staff.Page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Abandon site" }).PressAsync("Enter");
+
+        // Assert 3: staff are left the refund, and the customer is told to ask for help.
+        await Expect(staff.Page.Locator("body")).ToContainTextAsync("Nothing was refunded: refund its customer yourself.");
+        await Expect(Row(staff, givenUp.TenantName)).ToContainTextAsync("Abandoned");
+        await CheckAsync(staff, "sold-site-provisioning-given-up");
+
+        await OpenAsync(staff, "Admin/payment-issues");
+        await Expect(Row(staff, givenUp.TenantName)).ToContainTextAsync("check what its customer paid for it");
+        await staff.ScreenshotAsync("sold-site-payment-issue");
+
+        await OpenAsync(customer, "Admin/my-sites");
+        await Expect(Row(customer, givenUp.TenantTitle)).ToContainTextAsync("Needs help");
+        await Expect(Row(customer, handMade.TenantTitle)).ToContainTextAsync("Ready");
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task ASiteThatIsPaidFor_IsCreated_WhenStaffGiveItUpWaitingForItsPayment(string viewportName)
+    {
+        // Arrange: the payment was recorded while nothing here was told of it.
+        var viewport = await SetUpAsync(viewportName);
+        await using var customer = await SignInCustomerAsync(viewport);
+        var job = await BuyAsync(customer, payLater: true);
+        await SoldSiteStore.PayUnnoticedAsync(_site.Host, job);
+
+        await using var staff = await _site.OpenAsync(viewport);
+        await OpenAsync(staff, "Admin/provisioning");
+        await Expect(Row(staff, job.TenantName)).ToContainTextAsync("Waiting for payment");
+
+        // Act
+        await ConfirmAsync(staff, job.TenantName, "Abandon site");
+
+        // Assert
+        await Expect(staff.Page.Locator("body")).ToContainTextAsync("The site was not abandoned, because it is paid for.");
+        await Expect(Row(staff, job.TenantName)).Not.ToContainTextAsync("Abandoned");
+        await CheckAsync(staff, "sold-site-provisioning-paid-not-abandoned");
+
+        await SoldSiteStore.RunProvisioningAsync(_site.Host);
+        await OpenAsync(staff, "Admin/provisioning");
+        await Expect(Row(staff, job.TenantName)).ToContainTextAsync("Created");
+    }
+
     private static ILocatorAssertions Expect(ILocator locator)
         => Assertions.Expect(locator);
 
@@ -118,17 +202,24 @@ public sealed class SoldSiteJourneyTests
         Assert.True(response?.Ok, $"{path} answered {response?.Status}.");
     }
 
-    private static async Task CheckAsync(SitePage page, string name)
+    // Presses a button of a job's row, and the button of the same name in the confirmation.
+    private static async Task ConfirmAsync(SitePage page, string siteName, string button)
+    {
+        await Row(page, siteName).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = button }).ClickAsync();
+        await page.Page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = button }).ClickAsync();
+    }
+
+    private static async Task CheckAsync(SitePage page, string name, IEnumerable<string> upstreamFindings = null)
     {
         var accessibility = await page.CheckAccessibilityAsync();
         var ux = await page.CheckUxAsync();
         await page.ScreenshotAsync(name);
 
-        PageAssert.NoFindings(name, page, accessibility, ux, _upstreamFindings);
+        PageAssert.NoFindings(name, page, accessibility, ux, upstreamFindings ?? _upstreamFindings);
     }
 
     // Buys a site of this test only through the store's checkout.
-    private async Task<TenantProvisioningJob> BuyAsync(SitePage customer)
+    private async Task<TenantProvisioningJob> BuyAsync(SitePage customer, bool payLater = false)
     {
         var name = "site" + Guid.NewGuid().ToString("N")[..8];
         var page = customer.Page;
@@ -143,7 +234,10 @@ public sealed class SoldSiteJourneyTests
         await page.GetByLabel("Password", new PageGetByLabelOptions { Exact = true }).FillAsync(TestSiteLogin.Password);
         await page.GetByLabel("Confirm password").FillAsync(TestSiteLogin.Password);
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Continue" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Pay now" }).ClickAsync();
+        await page.Locator(".checkout-payment-method").Filter(new LocatorFilterOptions { HasText = payLater ? "Pay later" : "Test payment" }).ClickAsync();
+
+        // The button's words follow the method: paying later places the order.
+        await page.Locator("#checkout-submit").ClickAsync();
         await page.WaitForURLAsync(url => url.Contains("/Confirmation/", StringComparison.OrdinalIgnoreCase));
 
         var checkoutId = new Uri(page.Url).Segments[^1];

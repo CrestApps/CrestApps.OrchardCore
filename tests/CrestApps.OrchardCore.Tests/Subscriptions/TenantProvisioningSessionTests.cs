@@ -1,5 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Subscriptions.Controllers;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Indexes;
@@ -10,12 +12,18 @@ using CrestApps.OrchardCore.Subscriptions.Migrations;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.Tasks;
+using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -23,6 +31,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Abstractions.Setup;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Environment.Extensions;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Builders;
@@ -30,6 +39,7 @@ using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Locking;
 using OrchardCore.Modules;
 using OrchardCore.Recipes.Models;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Setup.Services;
 using OrchardCore.Workflows.Services;
 using YesSql;
@@ -57,10 +67,18 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     private readonly InMemoryShellSettingsManager _tenants = new();
     private readonly RecordingLifecycleHandler _lifecycle = new();
     private readonly List<string> _raised = [];
+    private IDictionary<string, object> _raisedWith;
     private readonly List<string> _log = [];
     private Func<Task> _onRaised;
     private Action _onScope;
     private ISession _callersSession;
+
+    // What the customer paid at the checkout, and where staff are asked to refund it.
+    private readonly InMemoryPaymentAttemptStore _payments = new();
+    private readonly Mock<IPaymentIssueRecorder> _refunds = new();
+
+    // An error while a job is checked, before anything is set up.
+    private string _checkError;
     private CancellationToken _stopping = TestContext.Current.CancellationToken;
     private IStore _store;
     private ShellHost _shellHost;
@@ -303,6 +321,739 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Equal(TenantProvisioningStatus.Failed, job.Status);
         Assert.Contains("not allowed by the store's onboarding rules (Prefix: ", job.LastError);
         Assert.Equal(_now.AddHours(1), job.NextAttemptUtc);
+    }
+
+    /// <summary>
+    /// Issue 1799: a site its buyer paid for and the store's rules refuse is checked again every hour, and nobody was told.
+    /// Staff are told once, however often it is refused, and can give the job up or close it.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSiteIsRefusedAgainAndAgain_TellsStaffOnce()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+
+        // Act
+        for (var refusal = 0; refusal < 10; refusal++)
+        {
+            await ProvisionAsync();
+        }
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+        Assert.Equal((TenantProvisioningStatus.Failed, 0, _now.AddHours(1)), (job.Status, job.AttemptCount, job.NextAttemptUtc));
+        Assert.NotNull(job.ProtectedAdminPassword);
+        Assert.True(TenantProvisioningJobActions.CanRetry(job));
+        Assert.True(TenantProvisioningJobActions.CanAbandon(job));
+        Assert.True(TenantProvisioningJobActions.CanMarkCreated(job));
+    }
+
+    /// <summary>
+    /// The refusal is saved before workflows are told, and the process can stop in between. The next check tells them, once.
+    /// The job stays due in an hour, whatever the workflows do: one without a next time would be checked every minute.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSiteIsRefused_SavesThatBeforeWorkflowsAreTold()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        TenantProvisioningJob meanwhile = null;
+        _onRaised = async () => meanwhile = await LoadJobAsync();
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal((true, false, _now), (meanwhile.IsWaitingForPerson, meanwhile.IsWaitAnnounced, meanwhile.WaitingForPersonSinceUtc));
+        Assert.Equal((true, _now.AddHours(1)), ((await LoadJobAsync()).IsWaitAnnounced, (await LoadJobAsync()).NextAttemptUtc));
+        Assert.Equal(true, _raisedWith["IsWaitingForPerson"]);
+        Assert.Contains("onboarding rules", Assert.IsType<Dictionary<string, string>>(_raisedWith["Errors"])["Provisioning"]);
+    }
+
+    /// <summary>
+    /// What such a stop leaves: the job waits, and nobody was told.
+    /// </summary>
+    [Fact]
+    public async Task ARefusedJobWorkflowsWereNotToldOf_IsToldByTheNextCheck()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job =>
+        {
+            job.Prefix = "admin";
+            job.Status = TenantProvisioningStatus.Failed;
+            job.WaitingForPersonSinceUtc = _now.AddHours(-3);
+            job.NextAttemptUtc = _now;
+        });
+
+        // Act
+        await ProvisionAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+        Assert.Equal(_now.AddHours(-3), (await LoadJobAsync()).WaitingForPersonSinceUtc);
+    }
+
+    /// <summary>
+    /// Staff who press 'Retry now' before the cause is fixed see that on the page, so they aren't told once more. Once it is
+    /// fixed, the site is created and the job waits no longer.
+    /// </summary>
+    [Fact]
+    public async Task ARefusedSite_IsCreatedOnceTheCauseIsFixed_AndStaffWereToldOnce()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+
+        // Act 1
+        await RetryAsync();
+        await ProvisionAsync();
+
+        // Assert 1
+        Assert.True((await LoadJobAsync()).IsWaitingForPerson);
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+
+        // Act 2
+        await ChangeJobAsync(job => job.Prefix = SiteName);
+        await RetryAsync();
+        var status = await ProvisionAsync();
+
+        // Assert 2
+        var job = await LoadJobAsync();
+
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal((null, false), (job.WaitingForPersonSinceUtc, job.IsWaitAnnounced));
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName, SubscribedTenantSetupSucceededEvent.EventName], _raised);
+        Assert.Equal(false, _raisedWith["IsWaitingForPerson"]);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// Staff corrected what the job said and pressed 'Retry now', and the site is refused for another reason. That is a new wait,
+    /// so they are told again. A check that nobody asked for tells nothing new.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 1, false)]
+    [InlineData(1, 2, false)]
+    [InlineData(2, 2, false)]
+    [InlineData(1, 2, true)]
+    public async Task ARefusedSite_IsToldOfAgain_WhenARetryFindsAnotherReason(int retries, int events, bool isCheckedBefore)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job =>
+        {
+            job.Prefix = "admin";
+            job.Status = TenantProvisioningStatus.Failed;
+            job.WaitReason = "The setup recipe 'Shop' is not available, so the site was not created.";
+            job.WaitingForPersonSinceUtc = _now.AddDays(-2);
+            job.IsWaitAnnounced = true;
+        });
+        _raised.Add(SubscribedTenantFailedSetupEvent.EventName);
+
+        // Act
+        if (isCheckedBefore)
+        {
+            await ProvisionAsync();
+        }
+
+        for (var retry = 0; retry < retries; retry++)
+        {
+            await RetryAsync();
+        }
+
+        await ProvisionAsync();
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(events, _raised.Count);
+        Assert.Equal((true, true, retries > 0 ? _now : _now.AddDays(-2)), (job.IsWaitingForPerson, job.IsWaitAnnounced, job.WaitingForPersonSinceUtc));
+    }
+
+    /// <summary>
+    /// A check that ended in an error is no reason of its own: refused as before after that, the site is no news to staff.
+    /// </summary>
+    [Fact]
+    public async Task ARefusedSite_IsToldOfOnce_WhenARetryAfterAFailedCheckFindsTheSameReason()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+        _checkError = "database is locked";
+        await ProvisionAsync();
+        _checkError = null;
+
+        // Act
+        await RetryAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+    }
+
+    /// <summary>
+    /// A setup that ran ends the wait, also when it failed. A refusal after that is news again.
+    /// </summary>
+    [Fact]
+    public async Task ASiteRefusedAgainAfterItsSetupFailed_IsToldOfAgain()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+        await ChangeJobAsync(job => job.Prefix = SiteName);
+        _setup.Error = "The recipe failed.";
+
+        // Act 1
+        await ProvisionAsync();
+        var failed = await LoadJobAsync();
+
+        // Assert 1: it is retried like any other, so staff can't give it up or close it.
+        Assert.Equal((TenantProvisioningStatus.Failed, false), (failed.Status, failed.IsWaitingForPerson));
+        Assert.False(TenantProvisioningJobActions.CanAbandon(failed));
+        Assert.False(TenantProvisioningJobActions.CanMarkCreated(failed));
+        Assert.Single(_raised);
+
+        // Act 2
+        await ChangeJobAsync(job => job.Prefix = "admin");
+        await ProvisionAsync();
+
+        // Assert 2
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName, SubscribedTenantFailedSetupEvent.EventName], _raised);
+    }
+
+    /// <summary>
+    /// The hourly look queues the abandoned jobs whose own site runs. One staff gave up, whether it was refused or waited for
+    /// its payment, has no site and stays given up.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AJobStaffGaveUp_IsNotQueuedAgain_WhenNoSiteExists(bool refused)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job =>
+        {
+            job.Prefix = "admin";
+            job.Status = refused ? TenantProvisioningStatus.Pending : TenantProvisioningStatus.AwaitingPayment;
+        });
+
+        if (refused)
+        {
+            await ProvisionAsync();
+        }
+
+        // Act
+        var result = await AbandonAsync();
+        var queued = await QueueUnrecordedAsync();
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal((SiteAbandonResult.Abandoned, 0), (result, queued));
+        Assert.Equal((TenantProvisioningStatus.Abandoned, null, null), (job.Status, job.ProtectedAdminPassword, job.WaitingForPersonSinceUtc));
+        Assert.StartsWith("Staff gave up this site", job.LastError);
+        Assert.Equal(refused ? 1 : 0, _raised.Count);
+        Assert.Empty(await GetOpenJobsAsync());
+        Assert.Empty(await GetDueJobsAsync(_now.AddDays(1)));
+    }
+
+    /// <summary>
+    /// Staff corrected what the site was first refused for, and an hourly check found something else. When later checks fail, the
+    /// job still names what is in the way now, and names it once.
+    /// </summary>
+    [Fact]
+    public async Task ARefusedJobThatCannotBeChecked_NamesItsLatestRefusal()
+    {
+        // Arrange
+        const string firstRefusal = "The setup recipe 'Shop' is not available, so the site was not created.";
+
+        await SeedAsync("buyer-1", job =>
+        {
+            job.Prefix = "admin";
+            job.Status = TenantProvisioningStatus.Failed;
+            job.LastError = firstRefusal;
+            job.LastRefusal = firstRefusal;
+            job.WaitReason = firstRefusal;
+            job.WaitingForPersonSinceUtc = _now.AddDays(-2);
+            job.IsWaitAnnounced = true;
+        });
+        await ProvisionAsync();
+        var latestRefusal = (await LoadJobAsync()).LastError;
+
+        // Act
+        _checkError = "database is locked";
+        await ProvisionAsync();
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Contains("onboarding rules", latestRefusal);
+        Assert.Equal($"This site was refused before: {latestRefusal} Checking it again failed. The log has that error, with the job's id '{JobId}'.", job.LastError);
+        Assert.Equal(firstRefusal, job.WaitReason);
+        Assert.Empty(_raised);
+    }
+
+    /// <summary>
+    /// An hourly check fails before it knows whether the site is still refused, such as when the database doesn't answer. The
+    /// job goes on waiting for staff, who still see what to correct. They aren't told again, unless nobody was told yet.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARefusedJobThatCannotBeChecked_GoesOnWaitingForStaff(bool isAnnounced)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job =>
+        {
+            job.Prefix = "admin";
+            job.Status = TenantProvisioningStatus.Failed;
+            job.LastError = "The prefix is reserved.";
+            job.LastRefusal = "The prefix is reserved.";
+            job.WaitingForPersonSinceUtc = _now.AddDays(-2);
+            job.IsWaitAnnounced = isAnnounced;
+        });
+        _checkError = "database is locked";
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal((true, _now.AddDays(-2)), (job.IsWaitingForPerson, job.WaitingForPersonSinceUtc));
+        Assert.Equal($"This site was refused before: The prefix is reserved. Checking it again failed. The log has that error, with the job's id '{JobId}'.", job.LastError);
+        Assert.Contains(_log, line => line.Contains("database is locked", StringComparison.Ordinal));
+        Assert.Equal((0, _now.AddHours(1)), (job.AttemptCount, job.NextAttemptUtc));
+        Assert.NotNull(job.ProtectedAdminPassword);
+
+        if (isAnnounced)
+        {
+            Assert.Empty(_raised);
+        }
+        else
+        {
+            Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+            Assert.Contains("The prefix is reserved.", Assert.IsType<Dictionary<string, string>>(_raisedWith["Errors"])["Provisioning"]);
+        }
+    }
+
+    /// <summary>
+    /// A job bought before plans had to name a feature profile is never abandoned, but an error of its check refuses nothing.
+    /// Staff are told at the check that does, with the reason they can act on.
+    /// </summary>
+    [Fact]
+    public async Task AJobWithoutAFeatureProfileThatCannotBeChecked_IsNotRefusedYet()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job =>
+        {
+            job.FeatureProfile = null;
+            job.Prefix = "admin";
+        });
+        _checkError = "database is locked";
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal((TenantProvisioningStatus.Failed, false, 0), (job.Status, job.IsWaitingForPerson, job.AttemptCount));
+        Assert.Empty(_raised);
+
+        // Act
+        _checkError = null;
+        await ProvisionAsync();
+
+        // Assert
+        Assert.True((await LoadJobAsync()).IsWaitingForPerson);
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+    }
+
+    /// <summary>
+    /// The subscription of a paid site is over, and the hourly check finds that before anything else does. The job is given up,
+    /// and leaves staff the refund. It stays, and nothing is built, as long as that can't be recorded.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task APaidJobWhoseSubscriptionEnded_LeavesStaffTheRefund_WhenTheCheckGivesItUp(bool refused, bool isRecorded)
+    {
+        // Arrange
+        var issues = new List<PaymentIssue>();
+        _refunds
+            .Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .Callback((PaymentIssue issue, CancellationToken _) => issues.Add(issue))
+            .ReturnsAsync(isRecorded);
+        await _payments.CreateAsync(new PaymentAttempt { ItemId = "attempt-1", SessionId = "session-1", State = PaymentAttemptState.Succeeded, ConfirmedAmount = 29m }, TestContext.Current.CancellationToken);
+        await SeedAsync("buyer-1", job => job.Prefix = refused ? "admin" : SiteName);
+
+        if (refused)
+        {
+            await ProvisionAsync();
+        }
+
+        await SetSubscriptionStatusAsync(SubscriptionStatus.Expired);
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal((isRecorded, isRecorded ? null : _now.AddHours(1)), (job.Status == TenantProvisioningStatus.Abandoned, job.NextAttemptUtc));
+        Assert.Equal(!isRecorded, job.IsWaitingForPerson);
+        Assert.Equal(PaymentIssueKinds.OrderNotDelivered, Assert.Single(issues).Kind);
+        Assert.Equal(0, _setup.Runs);
+    }
+
+    /// <summary>
+    /// Staff made the site of a refused job by hand, and its subscription ended before they closed the job. Nothing would suspend
+    /// the site, so they are told of it. It can also be another's, so the refund isn't forgotten. A site that another job created
+    /// before tenants named their job is another customer's, and nobody is sent to it, unless that site was removed since.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ASiteMadeByHandForARefusedJob_IsTheirsToCheck_WhenItsSubscriptionEnds(bool isSoldBefore, bool isRemoved)
+    {
+        // Arrange
+        var isOfAnotherJob = isSoldBefore && !isRemoved;
+
+        if (isSoldBefore)
+        {
+            await using var session = _store.CreateSession();
+            var older = new Subscription { ItemId = "sub-older", OwnerId = "buyer-2", Status = SubscriptionStatus.Active };
+
+            if (isRemoved)
+            {
+                older.Entitlements.Add(CreateEntitlement("older", "id-of-a-removed-site"));
+            }
+
+            await CreateSubscriptionStore(session).CreateAsync(older, TestContext.Current.CancellationToken);
+            await CreateJobStore(session).CreateAsync(new TenantProvisioningJob { ItemId = "older", SubscriptionId = "sub-older", OwnerId = "buyer-2", TenantName = SiteName, Status = TenantProvisioningStatus.Succeeded, CreatedUtc = _now.AddDays(-1) }, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+        await AddTenantAsync(savedBy: null, setUpBy: null);
+        await SetSubscriptionStatusAsync(SubscriptionStatus.Expired);
+        await _payments.CreateAsync(new PaymentAttempt { ItemId = "attempt-1", SessionId = "session-1", State = PaymentAttemptState.Succeeded, ConfirmedAmount = 29m }, TestContext.Current.CancellationToken);
+        _refunds.Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _raised.Clear();
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
+        Assert.Contains(isOfAnotherJob ? "ended before the site was built" : "the site exists and is not recorded with it", job.LastError);
+        Assert.Equal(isOfAnotherJob ? [] : [SubscribedTenantFailedSetupEvent.EventName], _raised);
+
+        var message = isOfAnotherJob ? "was given up, so it was not created" : "a site with that name exists";
+        _refunds.Verify(recorder => recorder.RecordAsync(It.Is<PaymentIssue>(issue => issue.Message.Contains(message)), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// The hourly check takes the job at the moment staff give it up. What they did isn't saved, so they aren't told that the
+    /// site was abandoned and its customer's refund listed.
+    /// </summary>
+    [Fact]
+    public async Task AJobTheSweepTakesWhileStaffGiveItUp_IsNotReportedAsAbandoned()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+
+        await using var session = _store.CreateSession();
+        var jobs = CreateJobStore(session);
+        var notifier = new RecordingNotifier();
+        var issues = new Mock<IPaymentIssueRecorder>();
+        issues
+            .Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                await TakeAsync();
+
+                return true;
+            });
+        var attempts = new InMemoryPaymentAttemptStore(new PaymentAttempt { ItemId = "attempt-1", SessionId = "session-1", State = PaymentAttemptState.Succeeded, ConfirmedAmount = 29m });
+
+        // Act
+        await CreateController(jobs, notifier).Abandon(JobId, CreateRelease(jobs, session, issues.Object, attempts), session, NullLogger<TenantProvisioningAdminController>.Instance);
+
+        // Assert
+        Assert.Equal(NotifyType.Error, Assert.Single(notifier.Entries).Type);
+        Assert.Equal(TenantProvisioningStatus.Running, (await LoadJobAsync()).Status);
+
+        async Task TakeAsync()
+        {
+            await using var sweep = _store.CreateSession();
+            var jobsOfSweep = CreateJobStore(sweep);
+            var job = await jobsOfSweep.FindByIdAsync(JobId, TestContext.Current.CancellationToken);
+
+            job.Status = TenantProvisioningStatus.Running;
+
+            await jobsOfSweep.UpdateAsync(job, TestContext.Current.CancellationToken);
+            await sweep.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Staff are told what was saved. An error that something else only logged cancels the session, which then saves nothing and
+    /// doesn't say so. The job can also go on at once, such as a site that was queued and is taken before the page reads it again.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhatStaffAreToldOfAJob_IsWhatWasSaved(bool isCanceled)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+
+        await using var session = _store.CreateSession();
+        var jobs = new TenantProvisioningJobStore(session, new TestClock(_now.AddMinutes(1)));
+        var notifier = new RecordingNotifier();
+        var reads = 0;
+        var jobsOfPage = new Mock<ITenantProvisioningJobStore>();
+        jobsOfPage
+            .Setup(store => store.UpdateAsync(It.IsAny<TenantProvisioningJob>(), It.IsAny<CancellationToken>()))
+            .Returns(async (TenantProvisioningJob job, CancellationToken cancellationToken) =>
+            {
+                await jobs.UpdateAsync(job, cancellationToken);
+
+                if (isCanceled)
+                {
+                    await session.CancelAsync();
+                }
+            });
+        jobsOfPage
+            .Setup(store => store.FindByIdAsync(JobId, It.IsAny<CancellationToken>()))
+            .Returns(async (string id, CancellationToken cancellationToken) =>
+            {
+                if (++reads == 2 && !isCanceled)
+                {
+                    await using var other = _store.CreateSession();
+                    var jobsOfOther = new TenantProvisioningJobStore(other, new TestClock(_now.AddMinutes(1)));
+                    var taken = await jobsOfOther.FindByIdAsync(id, cancellationToken);
+                    taken.Status = TenantProvisioningStatus.Running;
+                    await jobsOfOther.UpdateAsync(taken, cancellationToken);
+                    await other.SaveChangesAsync(cancellationToken);
+                }
+
+                return await jobs.FindByIdAsync(id, cancellationToken);
+            });
+
+        // Act
+        await CreateController(jobsOfPage.Object, notifier).Abandon(JobId, CreateRelease(jobs, session, Mock.Of<IPaymentIssueRecorder>()), session, NullLogger<TenantProvisioningAdminController>.Instance);
+
+        // Assert
+        Assert.Equal(2, reads);
+        Assert.Equal(isCanceled ? NotifyType.Error : NotifyType.Success, Assert.Single(notifier.Entries).Type);
+        Assert.Equal(isCanceled ? TenantProvisioningStatus.Failed : TenantProvisioningStatus.Running, (await LoadJobAsync()).Status);
+    }
+
+    /// <summary>
+    /// A refused job is saved once more after its workflows were told. Staff who had the page read it before that are told that
+    /// their retry wasn't saved, and the job stays as it was.
+    /// </summary>
+    [Fact]
+    public async Task ARetryOfAJobThatChangedSinceItWasRead_TellsStaffThatItWasNotSaved()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+        await ChangeJobAsync(job => job.IsWaitAnnounced = false);
+
+        // Act
+        var notice = await PressRetryAsync(onRead: () => ChangeJobAsync(job => job.IsWaitAnnounced = true));
+
+        // Assert
+        Assert.Equal(NotifyType.Error, notice.Type);
+        Assert.Contains("could not be saved", Assert.IsType<LocalizedHtmlString>(notice.Message).Value);
+
+        var job = await LoadJobAsync();
+
+        Assert.Equal(TenantProvisioningStatus.Failed, job.Status);
+        Assert.True(job.IsWaitAnnounced);
+        Assert.False(job.IsWaitRetried);
+    }
+
+    /// <summary>
+    /// A retry leaves a queued job queued, and one that is refused again as it was, so the job's status doesn't tell whether the
+    /// retry was saved.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARetryThatIsRefused_IsNotReportedAsNotSaved(bool isRefusedBefore)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+
+        if (isRefusedBefore)
+        {
+            await ProvisionAsync();
+        }
+
+        // Act
+        var notice = await PressRetryAsync();
+
+        // Assert
+        Assert.Equal(NotifyType.Warning, notice.Type);
+        Assert.Contains("it is tried again by itself", Assert.IsType<LocalizedHtmlString>(notice.Message).Value);
+        Assert.True((await LoadJobAsync()).IsWaitingForPerson);
+    }
+
+    /// <summary>
+    /// Somebody finished the leftover of a refused job's first setup by hand. Given up, the site would run on with nobody billed
+    /// for it, so staff have to close the job or remove the site first. Another's site of the same name isn't in the way.
+    /// </summary>
+    [Theory]
+    [InlineData(JobId, false)]
+    [InlineData(JobId, true)]
+    [InlineData("job-of-another-buyer", false)]
+    [InlineData(null, false)]
+    public async Task AJobWhoseOwnSiteExists_CannotBeGivenUp(string savedBy, bool isDisabled)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+        await AddTenantAsync(savedBy, setUpBy: null, configure: tenant =>
+        {
+            if (isDisabled)
+            {
+                tenant.AsDisabled();
+            }
+        });
+
+        // Act
+        var result = await AbandonAsync();
+
+        // Assert
+        Assert.Equal(savedBy == JobId ? SiteAbandonResult.SiteExists : SiteAbandonResult.Abandoned, result);
+        Assert.Equal(savedBy == JobId, (await LoadJobAsync()).IsWaitingForPerson);
+    }
+
+    /// <summary>
+    /// The first setup of a refused job failed and left a tenant that was never set up, or somebody made the site by hand. It
+    /// goes on having the site's name, also once staff gave the job up, so they are told of it. Whoever handles the refund later
+    /// is told of a site made by hand too: it can be this customer's. Another buyer's is none of it.
+    /// </summary>
+    [Theory]
+    [InlineData(JobId, true, 2)]
+    [InlineData(null, true, 2)]
+    [InlineData(null, false, 2)]
+    [InlineData("job-of-another-buyer", true, 1)]
+    [InlineData("job-of-another-buyer", false, 1)]
+    public async Task GivingUpAJobWhoseNameATenantHas_TellsStaffOfIt(string savedBy, bool isLeftover, int notices)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+        await AddTenantAsync(savedBy, setUpBy: null, configure: tenant =>
+        {
+            if (isLeftover)
+            {
+                tenant.AsUninitialized();
+            }
+        });
+
+        await using var session = _store.CreateSession();
+        var jobs = CreateJobStore(session);
+        var notifier = new RecordingNotifier();
+        var attempts = new InMemoryPaymentAttemptStore(new PaymentAttempt { ItemId = "attempt-1", SessionId = "session-1", State = PaymentAttemptState.Succeeded, ConfirmedAmount = 29m });
+        _refunds.Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        // Act
+        await CreateController(jobs, notifier).Abandon(JobId, CreateRelease(jobs, session, _refunds.Object, attempts), session, NullLogger<TenantProvisioningAdminController>.Instance);
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Abandoned, (await LoadJobAsync()).Status);
+        Assert.Equal(notices, notifier.Entries.Count);
+
+        var message = savedBy is null && !isLeftover ? "a site with that name exists" : "so it was not created";
+        _refunds.Verify(recorder => recorder.RecordAsync(It.Is<PaymentIssue>(issue => issue.Message.Contains(message)), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// A setup can outlive its attempt, and finish the site after a later attempt was refused and staff gave the job up. The
+    /// site runs, so it is recorded with its subscription, which suspends it when that has ended by then: otherwise it would
+    /// run on with nobody paying for it.
+    /// </summary>
+    [Theory]
+    [InlineData(SubscriptionStatus.Active)]
+    [InlineData(SubscriptionStatus.Expired)]
+    public async Task AJobStaffGaveUp_IsRecorded_WhenItsOwnSiteRuns(SubscriptionStatus statusByThen)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+        await AbandonAsync();
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId);
+        await SetSubscriptionStatusAsync(statusByThen);
+
+        // Act
+        var queued = await QueueUnrecordedAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(1, queued);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        Assert.Equal(statusByThen == SubscriptionStatus.Active, _tenants.Saved[SiteName].IsRunning());
+        Assert.Equal(0, _setup.Runs);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// Staff created the site of a refused job by hand, or finished the leftover of its first setup in the setup wizard. The job
+    /// still held the administrator's password. An hourly check that comes before they close it finds the site they made: the
+    /// job goes on waiting for them, or its buttons would be gone until its last attempt, and nobody is told again.
+    /// </summary>
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(true, JobId)]
+    public async Task ARefusedJob_IsClosedByMarkingItAsCreated_AndDropsThePassword(bool isCheckedBefore, string savedBy)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+        await ProvisionAsync();
+        await AddTenantAsync(savedBy, setUpBy: null);
+
+        if (isCheckedBefore)
+        {
+            await ProvisionAsync();
+
+            var waiting = await LoadJobAsync();
+
+            Assert.EndsWith(savedBy is null ? "use 'Mark as created'." : "use 'Mark as created'. If it isn't, remove it, then retry.", waiting.LastError);
+            Assert.Equal((true, 0, _now.AddHours(1)), (waiting.IsWaitingForPerson, waiting.AttemptCount, waiting.NextAttemptUtc));
+            Assert.True(TenantProvisioningJobActions.CanMarkCreated(waiting));
+        }
+
+        // Act
+        var link = await MarkAsCreatedAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(HandMadeSiteLink.Linked, link);
+        Assert.Equal((TenantProvisioningStatus.Succeeded, null, null), (job.Status, job.ProtectedAdminPassword, job.WaitingForPersonSinceUtc));
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+        Assert.Empty(await GetDueJobsAsync(_now.AddDays(1)));
+        await AssertLinkedAsync();
     }
 
     /// <summary>
@@ -766,7 +1517,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         // Assert
         Assert.Equal(TenantProvisioningStatus.Failed, status);
-        Assert.Equal("The request timed out.", (await LoadJobAsync()).LastError);
+        Assert.Equal($"An unexpected error stopped the setup. The log has it, with the job's id '{JobId}'.", (await LoadJobAsync()).LastError);
+        Assert.Contains(_log, line => line.Contains("The request timed out.", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -1666,6 +2418,208 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The customer opens the site at the address staff give, so it has to be one: a full http or https address, or a path of this
+    /// site. Nothing is changed otherwise.
+    /// </summary>
+    [Theory]
+    [InlineData("https://store.example/bluebird", true)]
+    [InlineData("/bluebird", true)]
+    [InlineData("", true)]
+    [InlineData("bluebird", false)]
+    [InlineData("//elsewhere.example/bluebird", false)]
+    [InlineData("mailto:owner@example.com", false)]
+    public async Task MarkingAJobAsCreated_TakesTheAddressOfASite(string address, bool isTaken)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active);
+
+        // Act
+        var entry = await PressMarkAsCreatedAsync(address, SubscriptionPermissions.ManageSubscriptions);
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(isTaken ? NotifyType.Success : NotifyType.Error, entry.Type);
+        Assert.Equal(isTaken ? TenantProvisioningStatus.Succeeded : TenantProvisioningStatus.Abandoned, job.Status);
+        Assert.Equal(isTaken, job.SiteUrl is not null);
+
+        // The message names everything the page takes.
+        var message = Assert.IsType<LocalizedHtmlString>(entry.Message).Value;
+
+        Assert.Equal(!isTaken, message.Contains("https://example.com", StringComparison.Ordinal) && message.Contains("a path of your own site", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A site made by hand is connected to the purchase, and to its subscription, by those who may manage tenants. The site the job
+    /// saved itself needs no more than the page does.
+    /// </summary>
+    [Theory]
+    [InlineData(null, false, false)]
+    [InlineData(null, true, true)]
+    [InlineData(JobId, false, true)]
+    public async Task ASiteMadeByHand_IsConnectedByThoseWhoManageTenants(string savedBy, bool managesTenants, bool isConnected)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy, setUpBy: null);
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Expired);
+
+        // Act
+        await PressMarkAsCreatedAsync(
+            "https://store.example/" + SiteName,
+            managesTenants ? [SubscriptionPermissions.ManageSubscriptions, new Permission("ManageTenants")] : [SubscriptionPermissions.ManageSubscriptions]);
+
+        // Assert
+        Assert.Equal(isConnected ? TenantProvisioningStatus.Succeeded : TenantProvisioningStatus.Abandoned, (await LoadJobAsync()).Status);
+        Assert.Equal(isConnected ? 1 : 0, _lifecycle.Contexts.Count);
+    }
+
+    /// <summary>
+    /// Staff close a job, and a tenant has the name of its site. The job stands for that tenant when it saved it, or when staff gave
+    /// its address and it is no other purchase's. The name goes on standing for the job that sold it before, if any.
+    /// </summary>
+    [Theory]
+    [InlineData("https://store.example/" + SiteName, null, null, null, JobId)]
+    [InlineData("https://www.acme.example", null, "www.acme.example", null, JobId)]
+    [InlineData("https://store.example/" + SiteName, null, null, "removed", JobId)]
+    [InlineData("https://store.example/" + SiteName, null, null, "removed, sold later", "other")]
+    [InlineData("https://store.example/" + SiteName, null, null, "unknown", JobId)]
+    [InlineData("https://elsewhere.example", "other", null, "here", "other")]
+    [InlineData("https://elsewhere.example", null, null, "here", "other")]
+    [InlineData("https://elsewhere.example", null, null, null, null)]
+    [InlineData("https://elsewhere.example", null, "corp.example", null, null)]
+    [InlineData("https://elsewhere.example", JobId, null, "removed", JobId)]
+    public async Task AClosedJob_StandsForATenantOfItsNameOnlyWhenItIsItsSite(string address, string savedBy, string host, string soldBefore, string expected)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy, setUpBy: savedBy, configure: tenant => (tenant.RequestUrlHost, tenant.RequestUrlPrefix) = (host, host is null ? SiteName : null));
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active);
+
+        if (soldBefore is not null)
+        {
+            await using var session = _store.CreateSession();
+            var other = new Subscription { ItemId = "sub-other", OwnerId = "buyer-2", Status = SubscriptionStatus.Active };
+
+            if (soldBefore != "unknown")
+            {
+                other.Entitlements.Add(CreateEntitlement("other", soldBefore == "here" ? _tenants.Saved[SiteName].TenantId : "id-of-a-removed-site"));
+            }
+
+            await CreateSubscriptionStore(session).CreateAsync(other, TestContext.Current.CancellationToken);
+            await CreateJobStore(session).CreateAsync(new TenantProvisioningJob { ItemId = "other", SubscriptionId = "sub-other", OwnerId = "buyer-2", TenantName = SiteName, Status = TenantProvisioningStatus.Succeeded, CreatedUtc = _now.AddMonths(soldBefore.EndsWith("later", StringComparison.Ordinal) ? 1 : -1) }, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        await PressMarkAsCreatedAsync(address, SubscriptionPermissions.ManageSubscriptions, new Permission("ManageTenants"));
+
+        // Assert
+        await using var reading = _store.CreateSession();
+
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        Assert.Equal(expected, (await CreateJobStore(reading).GetByTenantNameAsync(SiteName, TestContext.Current.CancellationToken))?.ItemId);
+    }
+
+    /// <summary>
+    /// Staff give the address of another customer's site by mistake. The job stays as it is, whoever has the name of its own site, and
+    /// whether the other site was created by its job or made by hand.
+    /// </summary>
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(JobId, true)]
+    [InlineData("a-third-job", true)]
+    [InlineData(null, false)]
+    [InlineData(JobId, false)]
+    public async Task AJob_IsNotClosedForTheSiteOfAnotherPurchase(string ownNameSavedBy, bool isCreatedByItsJob)
+    {
+        // Arrange
+        if (ownNameSavedBy is not null)
+        {
+            await AddTenantAsync(ownNameSavedBy, setUpBy: null);
+        }
+
+        await _shellHost.UpdateShellSettingsAsync(new ShellSettings { Name = "bluebell", RequestUrlPrefix = "bluebell", [SubscriptionConstants.ProvisioningJobSetting] = isCreatedByItsJob ? "other" : null }.AsRunning());
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active);
+
+        await using (var session = _store.CreateSession())
+        {
+            var entitlement = CreateEntitlement("other", _tenants.Saved["bluebell"].TenantId);
+            entitlement.Value = "bluebell";
+            await CreateSubscriptionStore(session).CreateAsync(new Subscription { ItemId = "sub-other", OwnerId = "buyer-2", Status = SubscriptionStatus.Active, Entitlements = [entitlement] }, TestContext.Current.CancellationToken);
+            await CreateJobStore(session).CreateAsync(new TenantProvisioningJob { ItemId = "other", SubscriptionId = "sub-other", OwnerId = "buyer-2", TenantName = "bluebell", Status = TenantProvisioningStatus.Succeeded, CreatedUtc = _now.AddMonths(-1) }, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var entry = await PressMarkAsCreatedAsync("/bluebell", SubscriptionPermissions.ManageSubscriptions, new Permission("ManageTenants"));
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(NotifyType.Error, entry.Type);
+        Assert.Equal((TenantProvisioningStatus.Abandoned, (string)null), (job.Status, job.SiteUrl));
+    }
+
+    /// <summary>
+    /// A failed setup left a tenant of the job that was never set up, and the customer's site is elsewhere. The leftover can be removed
+    /// and the name sold again, so the job doesn't stand for it.
+    /// </summary>
+    [Fact]
+    public async Task AJobClosedForASiteElsewhere_DoesNotStandForTheLeftoverOfItsSetup()
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null, configure: tenant => tenant.AsUninitialized());
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active);
+
+        // Act
+        await PressMarkAsCreatedAsync("https://elsewhere.example", SubscriptionPermissions.ManageSubscriptions);
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal((TenantProvisioningStatus.Succeeded, true), (job.Status, job.IsSiteUnlinked));
+    }
+
+    /// <summary>
+    /// A tenant that the job didn't create has the name of its site. Only staff know whether it is this customer's, so they give the
+    /// address of the customer's site. One of this store has to lead to a site. Any other tenant of the name isn't in the way.
+    /// </summary>
+    [Theory]
+    [InlineData("", true, null, false)]
+    [InlineData("", true, "other", false)]
+    [InlineData("https://store.example/blubird", true, null, false)]
+    [InlineData("/blubird", true, null, false)]
+    [InlineData("/" + SiteName, true, "other", false)]
+    [InlineData("https://elsewhere.example/" + SiteName, true, null, true)]
+    [InlineData("https://elsewhere.example", true, null, true)]
+    [InlineData("", true, JobId, true)]
+    [InlineData("https://store.example/blubird", true, JobId, true)]
+    [InlineData("", false, null, true)]
+    [InlineData("https://store.example/blubird", false, null, true)]
+    public async Task ClosingAJob_TakesTheAddress_WhenATenantItDidNotCreateHasItsName(string address, bool hasTenant, string savedBy, bool isClosed)
+    {
+        // Arrange
+        if (hasTenant)
+        {
+            await AddTenantAsync(savedBy, setUpBy: null);
+        }
+
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active);
+
+        // Act
+        var entry = await PressMarkAsCreatedAsync(address, SubscriptionPermissions.ManageSubscriptions);
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(isClosed ? NotifyType.Success : NotifyType.Error, entry.Type);
+        Assert.Equal(isClosed ? TenantProvisioningStatus.Succeeded : TenantProvisioningStatus.Abandoned, job.Status);
+
+        // Without a tenant of its own, it stands for none that is made under its name later either.
+        Assert.Equal(isClosed && savedBy != JobId, job.IsSiteUnlinked);
+    }
+
+    /// <summary>
     /// The name was sold before, and that site was removed. The older job is still recorded as created, but the site names the
     /// job that staff close, so it is linked to the subscription of its own buyer and suspended with it. Billing acts for the
     /// newest job of a name, so with a newer one staff are told that the site isn't linked.
@@ -1836,6 +2790,86 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
+    private async Task ChangeJobAsync(Action<TenantProvisioningJob> change)
+    {
+        await using var session = _store.CreateSession();
+        var jobs = CreateJobStore(session);
+        var job = await jobs.FindByIdAsync(JobId, TestContext.Current.CancellationToken);
+
+        change(job);
+        await jobs.UpdateAsync(job, TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    // What the 'Abandon site' button does. Nothing was paid for this site.
+    private async Task<SiteAbandonResult> AbandonAsync()
+    {
+        await using var session = _store.CreateSession();
+        var jobs = CreateJobStore(session);
+        var job = await jobs.FindByIdAsync(JobId, TestContext.Current.CancellationToken);
+
+        Assert.True(TenantProvisioningJobActions.CanAbandon(job));
+
+        var result = await CreateRelease(jobs, session, new Mock<IPaymentIssueRecorder>(MockBehavior.Strict).Object)
+            .AbandonByStaffAsync(job, TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return result;
+    }
+
+    private static TenantProvisioningAdminController CreateController(ITenantProvisioningJobStore jobs, INotifier notifier, params Permission[] permissions)
+        => CreateController(jobs, Mock.Of<ITenantProvisioningService>(), notifier, permissions);
+
+    private static TenantProvisioningAdminController CreateController(ITenantProvisioningJobStore jobs, ITenantProvisioningService provisioning, INotifier notifier, params Permission[] permissions)
+        => new(
+            jobs,
+            provisioning,
+            TestSecurity.Granting(permissions.Length > 0 ? permissions : [SubscriptionPermissions.ManageSubscriptions]),
+            notifier,
+            new EchoHtmlLocalizer<TenantProvisioningAdminController>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User("operator") } },
+        };
+
+    private TenantProvisioningPaymentRelease CreateRelease(ITenantProvisioningJobStore jobs, ISession session, IPaymentIssueRecorder issues, InMemoryPaymentAttemptStore attempts = null)
+        => TestPaymentRelease.Create(jobs, new SubscriptionManager(CreateSubscriptionStore(session), [], NullLogger<CatalogManager<Subscription>>.Instance), _shellHost, CreateClock(), issues, attempts);
+
+    // Presses the 'Retry now' button. The job can change once the page has read it.
+    private async Task<NotifyEntry> PressRetryAsync(Func<Task> onRead = null)
+    {
+        var notifier = new RecordingNotifier();
+
+        await InShellScopeAsync(async services =>
+        {
+            var session = CurrentSession;
+            var jobs = CreateJobStore(session);
+            var jobsOfPage = new Mock<ITenantProvisioningJobStore>();
+            jobsOfPage
+                .Setup(store => store.UpdateAsync(It.IsAny<TenantProvisioningJob>(), It.IsAny<CancellationToken>()))
+                .Returns((TenantProvisioningJob job, CancellationToken cancellationToken) => jobs.UpdateAsync(job, cancellationToken));
+            jobsOfPage
+                .Setup(store => store.FindByIdAsync(JobId, It.IsAny<CancellationToken>()))
+                .Returns(async (string id, CancellationToken cancellationToken) =>
+                {
+                    var job = await jobs.FindByIdAsync(id, cancellationToken);
+
+                    if (onRead is not null)
+                    {
+                        await onRead();
+                        onRead = null;
+                    }
+
+                    return job;
+                });
+
+            var controller = CreateController(jobsOfPage.Object, services.GetRequiredService<ITenantProvisioningService>(), notifier);
+
+            Assert.IsType<RedirectToActionResult>(await controller.Retry(JobId, session, NullLogger<TenantProvisioningAdminController>.Instance));
+        });
+
+        return Assert.Single(notifier.Entries);
+    }
+
     // What the 'Retry now' button does before it runs the job.
     private async Task RetryAsync()
     {
@@ -1901,6 +2935,21 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await _shellHost.UpdateShellSettingsAsync(tenant);
     }
 
+    // Presses 'Mark as created' on the page, and returns the last thing it says.
+    private async Task<NotifyEntry> PressMarkAsCreatedAsync(string siteUrl, params Permission[] permissions)
+    {
+        await using var session = _store.CreateSession();
+        _callersSession = session;
+        var jobs = CreateJobStore(session);
+        var notifier = new RecordingNotifier();
+        var controller = CreateController(jobs, notifier, permissions);
+        controller.Request.Host = new HostString("store.example");
+
+        await controller.MarkCreated(JobId, siteUrl, CreateClock(), CreateFollowUp(session, jobs), session);
+
+        return notifier.Entries[^1];
+    }
+
     // What the 'Mark as created' button does.
     private async Task<HandMadeSiteLink> MarkAsCreatedAsync()
     {
@@ -1961,27 +3010,30 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
     private async Task<TenantProvisioningStatus> ProvisionAsync(Func<Task> before)
     {
+        var status = default(TenantProvisioningStatus);
+
+        await InShellScopeAsync(async services =>
+        {
+            if (before is not null)
+            {
+                await before();
+            }
+
+            status = await services.GetRequiredService<ITenantProvisioningService>().ProvisionAsync(JobId, _stopping);
+            await CurrentSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+
+        return status;
+    }
+
+    private async Task InShellScopeAsync(Func<IServiceProvider, Task> execute)
+    {
         var shellHost = new Mock<IShellHost>();
         await using var services = CreateServices(shellHost.Object);
         var shell = CreateShell(services);
         shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shell));
 
-        var status = default(TenantProvisioningStatus);
-
-        await new ShellScope(shell).UsingAsync(
-            async scope =>
-            {
-                if (before is not null)
-                {
-                    await before();
-                }
-
-                status = await scope.ServiceProvider.GetRequiredService<ITenantProvisioningService>().ProvisionAsync(JobId, _stopping);
-                await CurrentSession.SaveChangesAsync(TestContext.Current.CancellationToken);
-            },
-            activateShell: false);
-
-        return status;
+        await new ShellScope(shell).UsingAsync(scope => execute(scope.ServiceProvider), activateShell: false);
     }
 
     // The session of the scope the code under test runs in at that moment.
@@ -2046,6 +3098,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             CreateClock(),
             [_lifecycle],
             [CreateWorkflows()],
+            CreateRelease(jobs, session, _refunds.Object, _payments),
+            TestSiteSettings.WithBaseUrl(null),
             NullLogger<TenantProvisioningFollowUp>.Instance);
 
     // Keeps which events were raised to workflows.
@@ -2054,9 +3108,10 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         var workflows = new Mock<IWorkflowManager>();
         workflows
             .Setup(manager => manager.TriggerEventAsync(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()))
-            .Returns(async (string name, IDictionary<string, object> _, string _, bool _, bool _) =>
+            .Returns(async (string name, IDictionary<string, object> input, string _, bool _, bool _) =>
             {
                 _raised.Add(name);
+                _raisedWith = input;
 
                 if (_onRaised is not null)
                 {
@@ -2084,7 +3139,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         return clock.Object;
     }
 
-    private static ICheckoutSessionStore CreateCheckouts()
+    private ICheckoutSessionStore CreateCheckouts()
     {
         var checkout = new CheckoutSession { SessionId = "session-1" };
         var step = new CheckoutFlowStep { Key = SubscriptionConstants.StepKey.TenantProvisioning };
@@ -2093,7 +3148,9 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         checkout.Steps.Add(step);
 
         var store = new Mock<ICheckoutSessionStore>();
-        store.Setup(value => value.GetAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
+        store
+            .Setup(value => value.GetAsync("session-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _checkError is null ? checkout : throw new InvalidOperationException(_checkError));
 
         return store.Object;
     }
@@ -2179,7 +3236,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             => logLevel >= LogLevel.Warning;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
-            => lines.Add(formatter(state, exception));
+            => lines.Add($"{formatter(state, exception)} {exception?.Message}");
     }
 
     private sealed class SoldSiteProfiles : ITenantFeatureProfileCatalog

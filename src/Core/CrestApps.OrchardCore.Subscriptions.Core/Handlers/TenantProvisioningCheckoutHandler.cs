@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.Localization;
@@ -238,7 +239,8 @@ public sealed class TenantProvisioningCheckoutHandler : CheckoutHandlerBase
         // created; it simply is not tied to an agreement, and a one-off site purchase legitimately has none.
         var subscriptions = await _subscriptionManager.GetByCheckoutSessionAsync(sessionId);
 
-        return subscriptions.Count == 0 ? null : subscriptions[0];
+        // A checkout starts one for each billing interval, and the site belongs to the one that bills its plan.
+        return TenantProvisioningPaymentRelease.FindSubscriptionOfPlan(subscriptions) ?? (subscriptions.Count > 0 ? subscriptions[0] : null);
     }
 
     private async Task<ContentItem> ResolvePlanAsync(CheckoutSession session)

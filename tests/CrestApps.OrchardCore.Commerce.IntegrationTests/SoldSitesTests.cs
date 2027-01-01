@@ -3,6 +3,8 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -329,6 +331,91 @@ public sealed class SoldSitesTests : IClassFixture<SoldSitesFixture>
 
         return await staff.GetStringAsync("Admin/provisioning", cancellationToken);
     }
+
+    /// <summary>
+    /// Issue 1799: the store's rules changed after the customer paid, so the site is refused. Staff give it up, which leaves
+    /// them the refund to make: the payment issue is saved together with the job, and the subscription goes on.
+    /// </summary>
+    [Fact]
+    public async Task APaidSiteTheStoreRefuses_CanBeGivenUpByStaff_AndLeavesThemTheRefund()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Arrange
+        using var customer = await _store.CreateCustomerAsync();
+        var bought = await _store.BuySiteAsync(customer);
+        await SoldSiteStore.ReservePrefixAsync(_store.Host, bought.Prefix);
+        await SoldSiteStore.RunProvisioningAsync(_store.Host);
+
+        Assert.True((await _store.FindJobAsync(bought.ItemId)).IsWaitingForPerson);
+
+        using (var staff = await _store.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: cancellationToken))
+        {
+            Assert.Contains(bought.TenantName, await staff.GetStringAsync("Admin/provisioning?status=NeedsAttention", cancellationToken), StringComparison.Ordinal);
+            Assert.DoesNotContain(bought.TenantName, await staff.GetStringAsync("Admin/provisioning?status=Failed", cancellationToken), StringComparison.Ordinal);
+        }
+
+        // Act
+        await PressAsync("Abandon", bought, cancellationToken);
+        await SoldSiteStore.RunProvisioningAsync(_store.Host);
+
+        // Assert
+        var job = await _store.FindJobAsync(bought.ItemId);
+        var issue = Assert.Single(await FindIssuesAsync(bought));
+
+        Assert.Equal((TenantProvisioningStatus.Abandoned, null, null), (job.Status, job.ProtectedAdminPassword, job.NextAttemptUtc));
+        Assert.Equal((PaymentIssueKinds.OrderNotDelivered, null), (issue.Kind, issue.Amount));
+        Assert.Contains("onboarding rules", issue.Error, StringComparison.Ordinal);
+        Assert.Equal(SubscriptionStatus.Active, (await _store.FindSubscriptionAsync(job.SubscriptionId)).Status);
+        Assert.Null(_store.Host.GetSettings(bought.TenantName));
+        Assert.Contains(">Needs help<", await customer.GetStringAsync("Admin/my-sites", cancellationToken), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Issue 1799: a site bought with Pay Later whose payment nothing here was told of. Staff who give it up are kept from
+    /// it: the site is created. One that isn't paid for is given up.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASiteWaitingForItsPayment_IsGivenUpByStaffOnlyWhenItIsNotPaidFor(bool paid)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Arrange
+        using var customer = await _store.CreateCustomerAsync();
+        var bought = await _store.BuySiteAsync(customer, payLater: true);
+
+        if (paid)
+        {
+            await SoldSiteStore.PayUnnoticedAsync(_store.Host, bought);
+        }
+
+        // Act
+        await PressAsync("Abandon", bought, cancellationToken);
+        await SoldSiteStore.RunProvisioningAsync(_store.Host);
+
+        // Assert
+        Assert.Equal(paid ? TenantProvisioningStatus.Succeeded : TenantProvisioningStatus.Abandoned, (await _store.FindJobAsync(bought.ItemId)).Status);
+        Assert.Equal(paid, _store.Host.GetSettings(bought.TenantName) is not null);
+        Assert.Empty(await FindIssuesAsync(bought));
+    }
+
+    // Presses a button of the job's row on 'Site provisioning'.
+    private async Task PressAsync(string action, TenantProvisioningJob job, CancellationToken cancellationToken)
+    {
+        using var staff = await _store.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: cancellationToken);
+        var form = TestForm.Read(await staff.GetStringAsync("Admin/provisioning", cancellationToken), $"/{action}/{job.ItemId}");
+        using var content = new FormUrlEncodedContent(form.Fields);
+        using var response = await staff.PostAsync(form.Action, content, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+    }
+
+    private Task<PaymentIssue[]> FindIssuesAsync(TenantProvisioningJob job)
+        => _store.InStoreAsync(async services => (await services.GetRequiredService<IPaymentIssueStore>().GetAllAsync(TestContext.Current.CancellationToken))
+            .Where(issue => issue.ReferenceId == job.CheckoutSessionId)
+            .ToArray());
 
     // The site names the job that saved it, and no job as the one whose setup finished it.
     private async Task AssertNotMarkedAsync(TenantProvisioningJob job)

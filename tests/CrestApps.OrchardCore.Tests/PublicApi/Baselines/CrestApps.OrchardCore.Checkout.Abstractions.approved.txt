@@ -1202,6 +1202,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     }
     public interface ICheckoutTenderProvider
     {
+        bool DefersPayment { get; }
         string Key { get; }
         bool PaysWithSavedPaymentMethod { get; }
         System.Threading.Tasks.Task CreditAsync(string reference, decimal amount, string currency, string reason, System.Threading.CancellationToken cancellationToken = default);

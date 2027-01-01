@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Subscriptions.Models
+
+@model ShapeViewModel<TenantProvisioningJob>
+
+@{
+    var since = await DisplayAsync(await New.DateTime(Utc: Model.Value.WaitingForPersonSinceUtc, Format: "g"));
+}
+
+<div class="admin-list-secondary">
+    <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+    @T["Needs attention since {0}", since]
+</div>
