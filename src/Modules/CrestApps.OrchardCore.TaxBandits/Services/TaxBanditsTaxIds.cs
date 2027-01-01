@@ -10,6 +10,11 @@ internal static class TaxBanditsTaxIds
     /// </summary>
     public const string None = "NA";
 
+    /// <summary>
+    /// A social security number.
+    /// </summary>
+    public const string SocialSecurity = "SSN";
+
     private const string Employer = "EIN";
 
     /// <summary>
@@ -25,7 +30,7 @@ internal static class TaxBanditsTaxIds
                 [{ Length: 2 } first, { Length: 7 } last] when IsNumber(first + last) => Employer,
 
                 // A number that begins with 9 is never a social security number: 93 in the middle is for adoptions.
-                [{ Length: 3 } first, { Length: 2 } middle, { Length: 4 } last] when IsNumber(first + middle + last) => first[0] != '9' ? "SSN" : middle == "93" ? "ATIN" : "ITIN",
+                [{ Length: 3 } first, { Length: 2 } middle, { Length: 4 } last] when IsNumber(first + middle + last) => first[0] != '9' ? SocialSecurity : middle == "93" ? "ATIN" : "ITIN",
                 _ => null,
             };
 

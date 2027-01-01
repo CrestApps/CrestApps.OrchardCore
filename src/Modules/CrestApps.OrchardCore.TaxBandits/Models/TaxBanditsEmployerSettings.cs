@@ -32,6 +32,18 @@ public sealed class TaxBanditsEmployerSettings
     /// </summary>
     public string PinSecretName { get; set; }
 
+    /// <summary>
+    /// Gets or sets the kind of employer Form W-3 reports, one of <see cref="TaxBanditsEmployerKinds.Employers"/>, or
+    /// <see langword="null"/> for <see cref="TaxBanditsEmployerKinds.DefaultEmployer"/>.
+    /// </summary>
+    public string KindOfEmployer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kind of payer Form W-3 reports, one of <see cref="TaxBanditsEmployerKinds.Payers"/>, or
+    /// <see langword="null"/> for <see cref="TaxBanditsEmployerKinds.DefaultPayer"/>.
+    /// </summary>
+    public string KindOfPayer { get; set; }
+
     internal StoredSecret StoredPin
         => new(Pin, PinSecretName);
 }

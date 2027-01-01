@@ -190,7 +190,7 @@ The file needs the account ID of the employer's registration with the agency: wi
 
 ### File a federal form through TaxBandits
 
-With **TaxBandits Payroll Filing** turned on, Forms 940, 941, 943, 944, 945 and 1099-NEC go to the Internal Revenue Service from the filing's page, through your business's TaxBandits account. TaxBandits charges your account for each form.
+With **TaxBandits Payroll Filing** turned on, Forms 940, 941, 943, 944, 945 and 1099-NEC go to the Internal Revenue Service, and Forms W-2 to the Social Security Administration, from the filing's page, through your business's TaxBandits account. TaxBandits charges your account for each form.
 
 Set it up once:
 
@@ -205,6 +205,10 @@ Then, for each form:
 4. An accepted form is marked as filed with its confirmation number. A rejected one shows why: correct the draft and file it again.
 
 **Forms 1099-NEC** need no PIN. Each contractor's pay profile needs a complete address and a tax id typed with its dashes. If the agency rejects some of the forms, the page names the contractors: correct their profiles and file again, and only those forms are sent. Your state may ask for its own copy, which isn't sent.
+
+**Forms W-2** work the same way, with Form W-3 made from them. Each employee's pay profile needs a complete address and a social security number, and the company needs its account ID in each state the forms report. On the **TaxBandits** card of the employer, choose the **Kind of employer on Form W-3** and the **Kind of payer on Form W-3**. The states' copies aren't sent: [send those with the state's file](#send-forms-w-2-to-a-state).
+
+If you change a form the agency already accepted, filing again doesn't send the change. That person needs a corrected form, filed on the TaxBandits site.
 
 :::warning
 Filing a form doesn't pay it. Make the deposit or payment yourself.

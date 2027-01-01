@@ -22,6 +22,12 @@ public class TaxBanditsEmployerViewModel
     /// <summary>Gets or sets whether the stored PIN is removed.</summary>
     public bool RemovePin { get; set; }
 
+    /// <summary>Gets or sets the kind of employer of Form W-3.</summary>
+    public string KindOfEmployer { get; set; }
+
+    /// <summary>Gets or sets the kind of payer of Form W-3.</summary>
+    public string KindOfPayer { get; set; }
+
     /// <summary>Gets or sets whether a PIN is stored.</summary>
     [BindNever]
     public bool HasPin { get; set; }
@@ -33,4 +39,12 @@ public class TaxBanditsEmployerViewModel
     /// <summary>Gets or sets the signature methods offered.</summary>
     [BindNever]
     public IList<SelectListItem> SignatureMethods { get; set; } = [];
+
+    /// <summary>Gets or sets the kinds of employer offered.</summary>
+    [BindNever]
+    public IList<SelectListItem> KindsOfEmployer { get; set; } = [];
+
+    /// <summary>Gets or sets the kinds of payer offered.</summary>
+    [BindNever]
+    public IList<SelectListItem> KindsOfPayer { get; set; } = [];
 }

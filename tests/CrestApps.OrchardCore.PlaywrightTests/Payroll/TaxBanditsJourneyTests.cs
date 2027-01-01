@@ -58,9 +58,6 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
 
         var filingId = await PrepareAsync(UnitedStatesTaxForms.Form941, quarter);
 
-        // Forms W-2 cover the year, so both widths open the same filing's page.
-        var notSentId = await PrepareAsync(UnitedStatesTaxForms.FormW2, 0);
-
         // Act: the live account's keys are saved, and never shown again.
         await page.GotoPrivateAsync("Admin/Settings/taxbandits");
         await page.CheckAsync("taxbandits-settings");
@@ -78,15 +75,18 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         Assert.DoesNotContain("journey-secret", await page.Page.ContentAsync(), StringComparison.Ordinal);
         await page.CheckAsync("taxbandits-settings-saved");
 
-        // The employer says who signs, and with which PIN.
+        // The employer says who signs, with which PIN, and what it is on Form W-3.
         await page.GotoPrivateAsync("Admin/payroll/company");
         await page.Page.GetByLabel("Title of the person who signs").SelectOptionAsync(new SelectOptionValue { Index = 1 });
         await page.Page.Locator("input[name$='Pin.Value']").FillAsync("9876543210");
+        await Assertions.Expect(page.Page.GetByLabel("Kind of payer on Form W-3")).ToHaveValueAsync("REGULAR941");
+        await page.Page.GetByLabel("Kind of employer on Form W-3").SelectOptionAsync("NONGOVT501C");
         await page.CheckAsync("taxbandits-employer");
         await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).First.ClickAsync();
         await page.Page.WaitForLoadStateAsync();
         await page.GotoPrivateAsync("Admin/payroll/company");
         await Assertions.Expect(page.Page.GetByText("A PIN is saved.")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.GetByLabel("Kind of employer on Form W-3")).ToHaveValueAsync("NONGOVT501C");
 
         // The filing offers it, and says what the employer still lacks before anything is sent.
         await page.GotoPrivateAsync("Admin/payroll/filings/" + filingId);
@@ -103,10 +103,28 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(page.Page.GetByText("The employer has no contact name.").First).ToBeVisibleAsync();
         await page.CheckAsync("taxbandits-filing-missing");
 
-        // A form TaxBandits isn't sent says so.
+        // A form TaxBandits isn't sent, such as a correction, says so.
+        var notSentId = await AmendAsync(filingId);
+
         await page.GotoPrivateAsync("Admin/payroll/filings/" + notSentId);
         await Assertions.Expect(card.Locator("[data-not-sent-from-here]")).ToBeVisibleAsync();
         await page.CheckAsync("taxbandits-filing-not-sent");
+
+        Task<string> AmendAsync(string id)
+            => _payroll.InTenantAsync(async services =>
+            {
+                var filings = services.GetRequiredService<IPayrollFilingService>();
+                var filing = await services.GetRequiredService<IPayrollFilingManager>().FindByIdAsync(id);
+                var filed = await filings.MarkFiledAsync(filing, _payroll.Today, "journey", null, oldValuesConfirmed: true);
+
+                Assert.True(filed.Succeeded, string.Join(" ", filed.Errors));
+
+                var amended = await filings.AmendAsync(filed.Filing, null);
+
+                Assert.True(amended.Succeeded, string.Join(" ", amended.Errors));
+
+                return amended.Filing.ItemId;
+            });
 
         Task<string> PrepareAsync(string form, int period)
             => _payroll.InTenantAsync(async services =>

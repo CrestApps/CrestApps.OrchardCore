@@ -10,7 +10,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
 /// <summary>
-/// Sends a set of statements, such as Forms 1099-NEC, where the agency answers for each person: it adds the tax ids on the
+/// Sends a set of statements, Forms 1099-NEC and W-2, where the agency answers for each person: it adds the tax ids on the
 /// way, and sends again only the forms that were refused or never went out.
 /// </summary>
 public sealed class TaxBanditsStatementSender
@@ -61,6 +61,7 @@ public sealed class TaxBanditsStatementSender
 
         string submissionId;
         IReadOnlyList<string> recordIds;
+        var kept = 0;
 
         try
         {
@@ -70,7 +71,9 @@ public sealed class TaxBanditsStatementSender
             {
                 var recipient = await _recipients.GetAsync(TaxBanditsAnswer.Text(record, "SequenceId"), cancellationToken);
 
-                record["Recipient"]["TIN"] = TaxBanditsText.Digits(recipient.TaxId) is { Length: > 0 } digits ? digits : null;
+                var (person, field) = formName == TaxBanditsForms.FormW2 ? ("Employee", "SSN") : ("Recipient", "TIN");
+
+                record[person][field] = TaxBanditsText.Digits(recipient.TaxId) is { Length: > 0 } digits ? digits : null;
             }
 
             TaxBanditsAnswer answer = null;
@@ -81,7 +84,7 @@ public sealed class TaxBanditsStatementSender
 
                 if (earlier.Count > 0)
                 {
-                    Continue(content, records, held, earlier);
+                    kept = Continue(content, records, held, earlier);
 
                     if (records.Count == 0)
                     {
@@ -110,10 +113,20 @@ public sealed class TaxBanditsStatementSender
         {
             _logger.LogWarning(exception, "TaxBandits could not be reached to save the forms of filing '{FilingId}'.", filing.ItemId);
 
-            return Failed(held, [S["TaxBandits could not be reached, so nothing was sent to the Internal Revenue Service. Try again later."]]);
+            return Failed(held, [S["TaxBandits could not be reached, so nothing was sent to the agency. Try again later."]]);
         }
 
-        return await TransmitAsync(keys, formName, filing, new TaxBanditsReturnId(submissionId), recordIds);
+        var result = await TransmitAsync(keys, formName, filing, new TaxBanditsReturnId(submissionId), recordIds);
+
+        if (kept > 0)
+        {
+            result.Messages.Add(S.Plural(
+                kept,
+                "1 form is with the agency already and wasn't sent again. If something on it changed, it needs a corrected form: file that on the TaxBandits site.",
+                "{0} forms are with the agency already and weren't sent again. If something on one of them changed, it needs a corrected form: file that on the TaxBandits site."));
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -146,7 +159,7 @@ public sealed class TaxBanditsStatementSender
         if (statements.Any(statement => !statement.IsAccepted && !statement.IsRejected))
         {
             return sentUtc is { } sent && _clock.UtcNow - sent > unsentAfter
-                ? Failed(id, [S["TaxBandits holds some of the forms but never sent them to the Internal Revenue Service: submit the filing again, and only those are sent."]])
+                ? Failed(id, [S["TaxBandits holds some of the forms but never sent them to the agency: submit the filing again, and only those are sent."]])
                 : new EFileTransportResult { Status = EFileSubmissionStatus.Submitted };
         }
 
@@ -168,15 +181,17 @@ public sealed class TaxBanditsStatementSender
         }
         else if (result.Messages.Count > 0)
         {
-            result.Messages.Add(S["The Internal Revenue Service accepted these forms with errors and expects a correction."]);
+            result.Messages.Add(S["The agency accepted these forms with errors and expects a correction."]);
         }
 
         return result;
     }
 
-    // Keeps the forms that may be sent, each in place of the one TaxBandits holds.
-    private static void Continue(JsonObject content, JsonArray records, TaxBanditsReturnId held, List<TaxBanditsStatement> earlier)
+    // Keeps the forms that may be sent, each in place of the one TaxBandits holds, and counts the ones the agency has.
+    private static int Continue(JsonObject content, JsonArray records, TaxBanditsReturnId held, List<TaxBanditsStatement> earlier)
     {
+        var all = records.Count;
+
         content["SubmissionManifest"]["SubmissionId"] = held.SubmissionId;
 
         foreach (var record in records.OfType<JsonObject>().ToList())
@@ -195,6 +210,8 @@ public sealed class TaxBanditsStatementSender
                 records.Remove(record);
             }
         }
+
+        return all - records.Count;
     }
 
     // From here on the forms may reach the agency, so the call isn't cancelled, and an answer that didn't come counts as
@@ -207,7 +224,7 @@ public sealed class TaxBanditsStatementSender
 
             if (answer.Record is not null)
             {
-                return Sent(id, S["Sent to the Internal Revenue Service through TaxBandits. Its answer is asked for automatically."]);
+                return Sent(id, S["Sent to the agency through TaxBandits. Its answer is asked for automatically."]);
             }
 
             // An answer that isn't TaxBandits' own says nothing of the forms.

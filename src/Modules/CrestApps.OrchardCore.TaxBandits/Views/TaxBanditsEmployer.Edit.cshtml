@@ -22,7 +22,7 @@
     <div class="ocat-end">
         <secret-input asp-for="Pin" secret-name="TaxBandits.SignaturePin" />
         <span asp-validation-for="Pin" class="text-danger"></span>
-        <span class="hint">@(Model.HasPin ? T["A PIN is saved. It signs the employer's federal payroll returns."] : T["Without a PIN, the employer's returns can't be filed through TaxBandits."])</span>
+        <span class="hint">@(Model.HasPin ? T["A PIN is saved. It signs the employer's federal payroll returns."] : T["Without a PIN, the employer's returns can't be filed through TaxBandits. Forms W-2 and 1099-NEC need none."])</span>
     </div>
 </div>
 @if (Model.HasPin)
@@ -36,3 +36,17 @@
         </div>
     </div>
 }
+<div class="ocat-wrapper">
+    <label asp-for="KindOfEmployer" class="ocat-label">@T["Kind of employer on Form W-3"]</label>
+    <div class="ocat-end">
+        <select asp-for="KindOfEmployer" asp-items="Model.KindsOfEmployer" class="form-select"></select>
+        <span class="hint">@T["Most businesses are none of the others."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="KindOfPayer" class="ocat-label">@T["Kind of payer on Form W-3"]</label>
+    <div class="ocat-end">
+        <select asp-for="KindOfPayer" asp-items="Model.KindsOfPayer" class="form-select"></select>
+        <span class="hint">@T["Choose the return that reports the wages of the Forms W-2."]</span>
+    </div>
+</div>

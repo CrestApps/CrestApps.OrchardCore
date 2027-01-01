@@ -67,4 +67,38 @@ internal static class TaxBanditsLabels
             "SOLEMEMBER" => S["Sole member"],
             _ => value,
         };
+
+    /// <summary>
+    /// Gets the name of a kind of employer of Form W-3.
+    /// </summary>
+    /// <param name="kind">The kind as stored.</param>
+    /// <param name="S">The string localizer.</param>
+    /// <returns>The name.</returns>
+    public static string KindOfEmployer(string kind, IStringLocalizer S)
+        => kind switch
+        {
+            "FEDERALGOVT" => S["Federal government"],
+            "STATEORLOCAL501C" => S["State or local tax-exempt employer (501c)"],
+            "NONGOVT501C" => S["Tax-exempt organization (501c)"],
+            "STATEORLOCALNON501C" => S["State or local government (not 501c)"],
+            _ => S["None of the others"],
+        };
+
+    /// <summary>
+    /// Gets the name of a kind of payer of Form W-3.
+    /// </summary>
+    /// <param name="kind">The kind as stored.</param>
+    /// <param name="S">The string localizer.</param>
+    /// <returns>The name.</returns>
+    public static string KindOfPayer(string kind, IStringLocalizer S)
+        => kind switch
+        {
+            "REGULAR944" => S["Files Form 944"],
+            "AGRICULTURAL943" => S["Farm employer, files Form 943"],
+            "HOUSEHOLD" => S["Household employer"],
+            "MILITARY" => S["Military"],
+            "MEDICAREQUALGOVEM" => S["Government employer with Medicare only"],
+            "RAILROADFORMCT1" => S["Railroad employer, files Form CT-1"],
+            _ => S["Files Form 941"],
+        };
 }

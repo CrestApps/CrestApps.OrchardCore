@@ -127,6 +127,7 @@ public sealed class TaxBanditsContractorFilingTests
         Assert.DoesNotContain(rejected.Messages, message => message.Contains("Oak Studio", StringComparison.Ordinal));
         Assert.Contains(rejected.Messages, message => message.StartsWith("1 of 2 forms", StringComparison.Ordinal));
         Assert.Equal(EFileSubmissionStatus.Submitted, second.Submission.Status);
+        Assert.Contains(second.Submission.Messages, message => message.StartsWith("1 form is with the agency already", StringComparison.Ordinal));
         Assert.Equal("rec-p", (string)Assert.Single(handler.CallsTo(Update).Single().Body["ReturnData"].AsArray())["RecordId"]);
         Assert.Equal(["rec-p"], handler.CallsTo(Transmit).Last().Body["RecordIds"].AsArray().Select(id => (string)id));
     }
@@ -163,7 +164,7 @@ public sealed class TaxBanditsContractorFilingTests
             .Answer("v2/tbsauth", """{ "StatusCode": 200, "AccessToken": "token-1", "Errors": null }""")
             .Answer(Transmit, """{ "StatusCode": 200, "SubmissionId": "sub-1", "Form1099Records": { "SuccessRecords": [{ "RecordId": "rec-p", "Status": "Transmitted" }], "ErrorRecords": null }, "Errors": null }""");
 
-    private static string Answer(params (string ProfileId, string RecordId, string Status, string Error)[] records)
+    internal static string Answer(params (string ProfileId, string RecordId, string Status, string Error)[] records)
     {
         string List(bool failed)
             => string.Join(", ", records.Where(record => (record.RecordId is null) == failed).Select(record =>

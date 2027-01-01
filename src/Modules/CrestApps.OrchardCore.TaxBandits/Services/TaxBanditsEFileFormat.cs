@@ -11,7 +11,7 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
 /// <summary>
-/// Writes Forms 940, 941, 943, 944, 945 and 1099-NEC as TaxBandits takes them. The file kept with a submission has no PIN
+/// Writes Forms 940, 941, 943, 944, 945, 1099-NEC and W-2 as TaxBandits takes them. The file kept with a submission has no PIN
 /// and no full tax id of a person.
 /// </summary>
 public sealed class TaxBanditsEFileFormat : IEFileFormat
@@ -90,6 +90,9 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
 
         if (TaxBanditsForms.IsStatements(TaxBanditsForms.NameOf(filing.Form)))
         {
+            TaxBanditsStatementWriter writer = TaxBanditsForms.NameOf(filing.Form) == TaxBanditsForms.FormW2
+                ? new TaxBanditsWageWriter(filing, employer.GetTaxBanditsSettings(), payload.Problems, S)
+                : new TaxBanditsContractorWriter(filing, payload.Problems, S);
             var recipients = new Dictionary<string, TaxBanditsRecipient>(StringComparer.Ordinal);
 
             foreach (var person in filing.People.Where(person => !string.IsNullOrEmpty(person.ProfileId)))
@@ -97,7 +100,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
                 recipients[person.ProfileId] = await _recipients.GetAsync(person.ProfileId, cancellationToken);
             }
 
-            payload.Content = JsonSerializer.SerializeToUtf8Bytes(new TaxBanditsContractorWriter(filing, payload.Problems, S).Write(employer, recipients), _options);
+            payload.Content = JsonSerializer.SerializeToUtf8Bytes(writer.Write(employer, recipients), _options);
 
             return payload;
         }

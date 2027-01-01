@@ -14,7 +14,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = TaxBanditsFeatures.TaxBandits,
     Name = "TaxBandits Payroll Filing",
-    Description = "Files Forms 940, 941, 943, 944, 945 and 1099-NEC with the Internal Revenue Service through your TaxBandits account, asks for the agency's answer and marks each filing as filed once it is accepted. Another filing provider can be added the same way.",
+    Description = "Files Forms 940, 941, 943, 944, 945 and 1099-NEC with the Internal Revenue Service and Forms W-2 with the Social Security Administration through your TaxBandits account, asks for the agency's answer and marks each filing as filed once it is accepted. Another filing provider can be added the same way.",
     Category = "Finance",
     Dependencies =
     [

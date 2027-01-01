@@ -13,6 +13,11 @@ internal static class TaxBanditsForms
     /// </summary>
     public const string Form1099Nec = "Form1099NEC";
 
+    /// <summary>
+    /// The form of each employee.
+    /// </summary>
+    public const string FormW2 = "FormW2";
+
     // The API's oldest year.
     private const int FirstYear = 2024;
 
@@ -30,6 +35,7 @@ internal static class TaxBanditsForms
             UnitedStatesTaxForms.Form944 => "Form944",
             UnitedStatesTaxForms.Form945 => "Form945",
             UnitedStatesTaxForms.Form1099Nec => Form1099Nec,
+            UnitedStatesTaxForms.FormW2 => FormW2,
             _ => null,
         };
 
@@ -40,7 +46,7 @@ internal static class TaxBanditsForms
     /// <param name="formName">The form as TaxBandits names it.</param>
     /// <returns><see langword="true"/> when it is.</returns>
     public static bool IsStatements(string formName)
-        => formName == Form1099Nec;
+        => formName is Form1099Nec or FormW2;
 
     /// <summary>
     /// Gets what TaxBandits calls the list of records in its answers.

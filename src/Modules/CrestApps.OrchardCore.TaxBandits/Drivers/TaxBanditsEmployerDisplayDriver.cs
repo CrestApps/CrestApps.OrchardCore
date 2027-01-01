@@ -14,8 +14,8 @@ using OrchardCore.Mvc.ModelBinding;
 namespace CrestApps.OrchardCore.TaxBandits.Drivers;
 
 /// <summary>
-/// The TaxBandits card of an employer: the kind of business, the title of the person who signs and the PIN that signs its
-/// returns.
+/// The TaxBandits card of an employer: the kind of business, the title of the person who signs, the PIN that signs its
+/// returns, and what Form W-3 says of it.
 /// </summary>
 internal sealed class TaxBanditsEmployerDisplayDriver : DisplayDriver<Employer>
 {
@@ -54,6 +54,10 @@ internal sealed class TaxBanditsEmployerDisplayDriver : DisplayDriver<Employer>
                 new SelectListItem(S["The employer's online signature PIN (10 digits)"], nameof(TaxBanditsSignatureMethod.OnlineSignaturePin)),
                 new SelectListItem(S["A reporting agent's PIN (5 digits)"], nameof(TaxBanditsSignatureMethod.ReportingAgent)),
             ];
+            model.KindOfEmployer = settings.KindOfEmployer ?? TaxBanditsEmployerKinds.DefaultEmployer;
+            model.KindOfPayer = settings.KindOfPayer ?? TaxBanditsEmployerKinds.DefaultPayer;
+            model.KindsOfEmployer = [.. TaxBanditsEmployerKinds.Employers.Select(kind => new SelectListItem(TaxBanditsLabels.KindOfEmployer(kind, S), kind))];
+            model.KindsOfPayer = [.. TaxBanditsEmployerKinds.Payers.Select(kind => new SelectListItem(TaxBanditsLabels.KindOfPayer(kind, S), kind))];
         }).Location(l => l.Zone("Content", "6").Card(_cardSource, "59"));
 
     public override async Task<IDisplayResult> UpdateAsync(Employer employer, UpdateEditorContext context)
@@ -97,6 +101,9 @@ internal sealed class TaxBanditsEmployerDisplayDriver : DisplayDriver<Employer>
                 TaxBanditsConstants.ProtectionPurpose, settings.StoredPin, model.Pin, context.Updater.ModelState, $"{Prefix}.{nameof(model.Pin)}", model.RemovePin);
             settings.SignatureMethod = model.SignatureMethod;
         }
+
+        settings.KindOfEmployer = TaxBanditsEmployerKinds.Employers.Contains(model.KindOfEmployer) ? model.KindOfEmployer : settings.KindOfEmployer;
+        settings.KindOfPayer = TaxBanditsEmployerKinds.Payers.Contains(model.KindOfPayer) ? model.KindOfPayer : settings.KindOfPayer;
 
         employer.Put(settings);
 

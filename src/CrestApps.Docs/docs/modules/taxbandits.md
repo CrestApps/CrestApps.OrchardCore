@@ -1,12 +1,12 @@
 ---
 sidebar_label: TaxBandits
 title: TaxBandits
-description: "File Forms 940, 941, 943, 944, 945 and 1099-NEC with the IRS through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
+description: "File Forms 940, 941, 943, 944, 945, 1099-NEC and W-2 through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
 user_manual:
   - user-manual/finance/payroll-filings
 ---
 
-The **TaxBandits** module files the federal payroll returns and the Forms 1099-NEC of [Payroll](payroll.md) with the Internal Revenue Service, through the site's own [TaxBandits](https://www.taxbandits.com) account. It adds a format and a channel to [Tax E-Filing](taxation.md#e-filing); Payroll and Taxation never name it, and a second provider is another module with its own `IEFileFormat` and `IEFileTransport`.
+The **TaxBandits** module files the federal payroll returns and the Forms 1099-NEC of [Payroll](payroll.md) with the Internal Revenue Service, and its Forms W-2 with the Social Security Administration, through the site's own [TaxBandits](https://www.taxbandits.com) account. It adds a format and a channel to [Tax E-Filing](taxation.md#e-filing); Payroll and Taxation never name it, and a second provider is another module with its own `IEFileFormat` and `IEFileTransport`.
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ The **TaxBandits** module files the federal payroll returns and the Forms 1099-N
 1. In the TaxBandits console, under **Settings** → **API credentials**, copy the client ID, the client secret and the user token. The sandbox is a separate, free account with keys of its own.
 2. Under **Settings** → **TaxBandits**, enter the keys of the live account, of the sandbox, or both. Each key can be typed, and is then stored protected, or come from an Orchard Core [secret](credentials-and-secrets.md). `ManageTaxBanditsSettings` (security critical) guards the page.
 3. **Test the connection** signs in with the saved keys. It files nothing.
-4. On each employer's **TaxBandits** card, choose the title of the person who signs, how returns are signed (the employer's online signature PIN or a reporting agent's PIN), and enter the PIN. The employer also needs its employer identification number, a complete address in the United States, a contact name, phone and email, and the name of the person who signs.
+4. On each employer's **TaxBandits** card, choose the title of the person who signs, how returns are signed (the employer's online signature PIN or a reporting agent's PIN), and enter the PIN. The employer also needs its employer identification number, a complete address in the United States, a contact name, phone and email, and the name of the person who signs. Forms W-2 and 1099-NEC need no PIN. For Forms W-2, also choose the kind of employer and the kind of payer that Form W-3 reports.
 
 The settings can go in a recipe without the keys themselves, naming the secrets that hold them:
 
@@ -46,20 +46,27 @@ The settings can go in a recipe without the keys themselves, naming the secrets 
 3. The **Tax e-filing acknowledgements** background task asks for the answer (`Status`) every 15 minutes. An accepted return marks the filing as filed, with the agency's reference number when TaxBandits gives one, or else TaxBandits' record ID.
 4. A rejected return shows the agency's reasons. After the draft is corrected, filing it again replaces the same return at TaxBandits (`Update`) instead of making another.
 
-Forms 1099-NEC differ, because nobody signs them and the agency answers for each contractor:
+Forms 1099-NEC and W-2 differ, because nobody signs them and the agency answers for each person:
 
 - `TaxBanditsStatementSender` adds the full tax ids on the way, like the PIN. The file kept with the submission has none, and each read is recorded on the pay profile like any other.
-- A tax id has to be typed with its dashes, because the form asks which kind it is. A contractor with none on file is reported without one.
-- Nothing is sent until TaxBandits has taken every form. When it refuses one, the page names the contractor.
-- The answer counts once no form is waiting. When the agency rejects one, the page names the contractor and why, and filing again sends only the rejected forms.
+- A tax id has to be typed with its dashes, because the form asks which kind it is. A contractor with none on file is reported without one. An employee needs a social security number.
+- Nothing is sent until TaxBandits has taken every form. When it refuses one, the page names the person.
+- The answer counts once no form is waiting. When the agency rejects one, the page names the person and why, and filing again sends only the rejected forms. A change to a form the agency already accepted isn't sent: it needs a corrected form, and the page says so.
 - A form accepted with errors counts as filed, and the page says that the agency expects a correction.
-- One filing has at most 250 forms. The state copies aren't sent, because the form has no state amounts.
+- One filing has at most 250 forms. The states' copies aren't sent.
+
+Of Forms W-2:
+
+- TaxBandits makes Form W-3, the totals, from the forms.
+- Each state's wages and tax are on the form, with the account ID of the employer's registration with the state. TaxBandits refuses a form that lacks it or has it in another format than the state's.
+- The retirement plan box is checked when box 12 has an amount of such a plan. The boxes for statutory employees and third-party sick pay are never checked.
+- A filing with an amount in box 11 isn't sent, because TaxBandits asks which kind of plan it is from and Payroll doesn't know.
 
 When sending gets no clear answer, the submission counts as sent and is asked about later, so a return is never sent twice. If TaxBandits says an hour or more later that it never sent it, the submission fails and can be filed again.
 
 Test submissions go to the sandbox only, with the sandbox's keys. A test that is accepted leaves the filing a draft.
 
-The last digits of the employer's identification number choose the sandbox's answer, which comes a minute or two after the return is sent: `200` accepts Form 941, `201` Form 940, `202` Form 943, `203` Form 944 and `204` Form 945, and `303` or `306` rejects any of them. For Forms 1099-NEC, `200` accepts, `400` rejects and `414` accepts with errors. Use a made-up employer for it. TaxBandits lists every number under [Form status simulation](https://developer.taxbandits.com/docs/Simulation/FormStatusSimulation).
+The last digits of the employer's identification number choose the sandbox's answer, which comes a minute or two after the return is sent: `200` accepts Form 941, `201` Form 940, `202` Form 943, `203` Form 944 and `204` Form 945, and `303` or `306` rejects any of them. For Forms 1099-NEC, `200` accepts, `400` rejects and `414` accepts with errors. For Forms W-2, `200` accepts, and `400` and `404` reject. Use a made-up employer for it. TaxBandits lists every number under [Form status simulation](https://developer.taxbandits.com/docs/Simulation/FormStatusSimulation).
 
 TaxBandits knows an employer by its identification number alone. The site sends no reference of its own (`PayerRef`), because TaxBandits ties one to the first number it came with, and would refuse the employer's returns after that number is corrected.
 
@@ -81,6 +88,7 @@ The **Electronic filing** card of a filing says so when no connected service sen
 | `US-943` | Form 943 (annual federal return for farm workers) | Filed and accepted in the TaxBandits sandbox |
 | `US-944` | Form 944 (annual federal return of a small employer) | Filed and accepted in the TaxBandits sandbox |
 | `US-945` | Form 945 (annual return of withheld federal income tax) | Taken and sent in the TaxBandits sandbox on January 1, 2027, by month, by day and below $2,500. The sandbox had not answered any return that day, a Form 941 included |
+| `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Filed in the TaxBandits sandbox: accepted and rejected, with an employee in two states. The states' copies and the corrections on Form W-2c aren't sent |
 
 ### TaxBandits takes it, but this software doesn't send it yet
 
@@ -88,7 +96,6 @@ File these on the agency's site, on the TaxBandits site, or with the file Payrol
 
 | Form | Name | What TaxBandits files |
 | --- | --- | --- |
-| `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Forms W-2 and W-3 with the Social Security Administration, the corrections on Form W-2c, and the W-2 records of the states that take them |
 | `US-AK-TQ01C` | Alaska Form TQ01C | Quarterly contribution report |
 | `US-AL-A1` | Alabama Form A-1 | Form A-1 |
 | `US-AL-A3` | Alabama Form A-3 | With the W-2 records of the state |
@@ -177,8 +184,8 @@ File these on the agency's own site. The filing in Payroll has the amount of eac
 
 ## What isn't covered
 
-- Amended returns, such as Form 941-X, and corrections of Forms 1099-NEC.
-- The state copies of Forms 1099-NEC, and a contractor with an address outside the United States.
+- Amended returns, such as Form 941-X, and corrections of Forms 1099-NEC and W-2.
+- The states' copies of Forms 1099-NEC and W-2, and a person with an address outside the United States. Send a state its Forms W-2 with [the state's file](../user-manual/finance/payroll-filings.md#send-forms-w-2-to-a-state).
 - A final return, a business that was sold, and a seasonal employer.
 - Payment by debit from a bank account, and an overpayment refunded by direct deposit. Filing a return doesn't pay it.
 - An employer with an address outside the United States.

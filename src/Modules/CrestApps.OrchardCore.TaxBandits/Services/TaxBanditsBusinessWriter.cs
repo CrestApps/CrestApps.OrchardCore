@@ -29,10 +29,8 @@ internal sealed class TaxBanditsBusinessWriter
     /// <returns>The employer.</returns>
     public JsonObject WriteSigner(Employer employer, TaxBanditsEmployerSettings settings)
     {
-        var business = Write(employer);
+        var business = WriteContact(employer);
 
-        Require(!string.IsNullOrWhiteSpace(employer.ContactName), S["The employer has no contact name."]);
-        Require(!string.IsNullOrWhiteSpace(employer.ContactEmail), S["The employer has no contact email."]);
         Require(!string.IsNullOrWhiteSpace(employer.SignatoryName), S["The employer has no name of the person who signs."]);
         Require(TaxBanditsBusinessTypes.Allows(settings.BusinessType, settings.SignerTitle), S["Choose the kind of business and the title of the person who signs on the employer's 'TaxBandits' card."]);
         Require(settings.StoredPin.IsSet, S["The employer has no signature PIN on its 'TaxBandits' card."]);
@@ -44,6 +42,21 @@ internal sealed class TaxBanditsBusinessWriter
             ["Phone"] = (string)business["Phone"],
             ["BusinessMemberType"] = settings.SignerTitle,
         };
+
+        return business;
+    }
+
+    /// <summary>
+    /// Writes the employer of a form that names whom to ask.
+    /// </summary>
+    /// <param name="employer">The employer.</param>
+    /// <returns>The employer.</returns>
+    public JsonObject WriteContact(Employer employer)
+    {
+        var business = Write(employer);
+
+        Require(!string.IsNullOrWhiteSpace(employer.ContactName), S["The employer has no contact name."]);
+        Require(!string.IsNullOrWhiteSpace(employer.ContactEmail), S["The employer has no contact email."]);
 
         return business;
     }
