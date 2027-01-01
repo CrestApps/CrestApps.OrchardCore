@@ -1,5 +1,7 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Drivers;
 using CrestApps.OrchardCore.Payroll.Migrations;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -25,6 +27,8 @@ public sealed class TaxAgenciesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddScoped<CatalogRecipeSeeder>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TaxAgency>, TaxAgencyHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TaxHoliday>, TaxHolidayHandler>());
         services.AddDataMigration<TaxAgencyMigrations>()
             .AddIndexProvider<TaxAgencyIndexProvider>()
             .AddIndexProvider<TaxHolidayIndexProvider>();

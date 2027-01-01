@@ -23,11 +23,9 @@ public static class TaxAgenciesServiceCollectionExtensions
         services.TryAddScoped<TaxHolidayStore>();
         services.TryAddScoped<ITaxHolidayManager, TaxHolidayManager>();
         services.TryAddScoped<ICatalogManager<TaxHoliday>>(serviceProvider => serviceProvider.GetRequiredService<ITaxHolidayManager>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TaxHoliday>, TaxHolidayHandler>());
         services.TryAddScoped<TaxAgencyStore>();
         services.TryAddScoped<ITaxAgencyManager, TaxAgencyManager>();
         services.TryAddScoped<ICatalogManager<TaxAgency>>(serviceProvider => serviceProvider.GetRequiredService<ITaxAgencyManager>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TaxAgency>, TaxAgencyHandler>());
 
         return services;
     }

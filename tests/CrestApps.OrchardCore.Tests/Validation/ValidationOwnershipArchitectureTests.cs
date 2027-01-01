@@ -107,6 +107,10 @@ public class ValidationOwnershipArchitectureTests
             "nameof(VoiceMediaItemViewModel.Audio)",
             "The uploaded audio file is streamed to the telephony provider by the editor; a recipe carries the resulting media reference, never a file."),
         (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/TaxAgencyDisplayDriver.cs",
+            "nameof(TaxAgencyViewModel.Schedules)",
+            "The schedules are typed as rows, with their days as text and a due date as a kind and a number; a recipe carries them by name with typed dates, which the handler checks."),
+        (
             "src/Modules/CrestApps.OrchardCore.Approvals/Drivers/ApprovalPolicyDisplayDriver.cs",
             "Enter a whole number, or leave it empty.",
             "The hours and the order are typed as text so a culture never changes them; a recipe carries the numbers, whose ranges the handler checks."),
