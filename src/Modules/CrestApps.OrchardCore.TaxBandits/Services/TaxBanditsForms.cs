@@ -36,6 +36,23 @@ internal static class TaxBanditsForms
             UnitedStatesTaxForms.Form945 => "Form945",
             UnitedStatesTaxForms.Form1099Nec => Form1099Nec,
             UnitedStatesTaxForms.FormW2 => FormW2,
+            _ => StateOf(form) is null ? null : FormW2,
+        };
+
+    /// <summary>
+    /// Gets the state whose yearly reconciliation a form is, when TaxBandits files it together with the state's copies of
+    /// Forms W-2.
+    /// </summary>
+    /// <param name="form">The form's stored name, such as US-AL-A3.</param>
+    /// <returns>The state's two letters, or <see langword="null"/> for any other form.</returns>
+    public static string StateOf(string form)
+        => form?.ToUpperInvariant() switch
+        {
+            "US-AL-A3" => "AL",
+            "US-CT-CTW3" => "CT",
+            "US-ID-967" => "ID",
+            "US-MD-MW508" => "MD",
+            "US-WV-IT103" => "WV",
             _ => null,
         };
 
@@ -72,6 +89,12 @@ internal static class TaxBanditsForms
     /// <returns>The two amounts.</returns>
     public static (decimal Due, decimal Overpaid) BalanceOf(PayrollFiling filing)
     {
+        if (StateOf(filing.Form) is { } state)
+        {
+            // Alabama alone asks what becomes of an overpayment, and only from 100: a smaller one is always a credit.
+            return (0, state == "AL" && -filing.Boxes.GetValueOrDefault("3") is var more and >= 100 ? more : 0);
+        }
+
         var (due, overpaid) = NameOf(filing.Form) switch
         {
             "Form943" => ("15", "16a"),

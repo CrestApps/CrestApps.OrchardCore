@@ -11,12 +11,12 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
 /// <summary>
-/// Writes Forms 940, 941, 943, 944, 945, 1099-NEC and W-2 as TaxBandits takes them. The file kept with a submission has no PIN
+/// Writes Forms 940, 941, 943, 944, 945, 1099-NEC and W-2, and a state's copies of Forms W-2, as TaxBandits takes them. The file kept with a submission has no PIN
 /// and no full tax id of a person.
 /// </summary>
 public sealed class TaxBanditsEFileFormat : IEFileFormat
 {
-    private static readonly LocalizationSource _displayName = LocalizationSource.Create<TaxBanditsEFileFormat>("Federal payroll form");
+    private static readonly LocalizationSource _displayName = LocalizationSource.Create<TaxBanditsEFileFormat>("Payroll form");
 
     private static readonly JsonSerializerOptions _options = new()
     {
@@ -27,6 +27,8 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
     private readonly TaxBanditsKeysReader _keys;
     private readonly ITaxAgencyManager _agencies;
     private readonly TaxBanditsRecipientReader _recipients;
+    private readonly IPayrollFilingManager _filings;
+    private readonly ITaxDepositManager _deposits;
 
     internal readonly IStringLocalizer S;
 
@@ -37,13 +39,17 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
     /// <param name="keys">Reads the keys of the account.</param>
     /// <param name="agencies">The tax agencies, for the limits of the Internal Revenue Service.</param>
     /// <param name="recipients">Reads the people a form is for.</param>
+    /// <param name="filings">The filings, for the year's Forms W-2 a state gets copies of.</param>
+    /// <param name="deposits">The deposits, which Alabama asks for by month.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxBanditsEFileFormat(IEmployerManager employers, TaxBanditsKeysReader keys, ITaxAgencyManager agencies, TaxBanditsRecipientReader recipients, IStringLocalizer<TaxBanditsEFileFormat> stringLocalizer)
+    public TaxBanditsEFileFormat(IEmployerManager employers, TaxBanditsKeysReader keys, ITaxAgencyManager agencies, TaxBanditsRecipientReader recipients, IPayrollFilingManager filings, ITaxDepositManager deposits, IStringLocalizer<TaxBanditsEFileFormat> stringLocalizer)
     {
         _employers = employers;
         _keys = keys;
         _agencies = agencies;
         _recipients = recipients;
+        _filings = filings;
+        _deposits = deposits;
         S = stringLocalizer;
     }
 
@@ -90,12 +96,39 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
 
         if (TaxBanditsForms.IsStatements(TaxBanditsForms.NameOf(filing.Form)))
         {
-            TaxBanditsStatementWriter writer = TaxBanditsForms.NameOf(filing.Form) == TaxBanditsForms.FormW2
-                ? new TaxBanditsWageWriter(filing, employer.GetTaxBanditsSettings(), payload.Problems, S)
-                : new TaxBanditsContractorWriter(filing, payload.Problems, S);
+            var wages = filing;
+            TaxBanditsStatementWriter writer;
+
+            if (TaxBanditsForms.StateOf(filing.Form) is { } state)
+            {
+                wages = await _filings.FindCurrentAsync(filing.EmployerId, UnitedStatesTaxForms.FormW2, filing.Year, 0, cancellationToken);
+
+                if (wages is null)
+                {
+                    payload.Problems.Add(S["Prepare the year's Forms W-2 first: the state gets its copies with this form."]);
+
+                    return payload;
+                }
+
+                var deposits = (await _deposits.ListAsync(filing.EmployerId, new DateOnly(filing.Year, 1, 1), new DateOnly(filing.Year, 12, 31), cancellationToken))
+                    .Where(deposit => deposit.Group == TaxLiabilityGroups.Withholding && string.Equals(deposit.Jurisdiction, $"US-{state}", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                var reconciliation = new TaxBanditsReconciliationWriter(filing, employer, payload.Problems, S).Write(deposits, submission.Options.GetValueOrDefault(TaxBanditsOptions.Overpayment));
+
+                writer = new TaxBanditsStateCopyWriter(wages, state, reconciliation, employer.GetTaxBanditsSettings(), payload.Problems, S);
+            }
+            else if (TaxBanditsForms.NameOf(filing.Form) == TaxBanditsForms.FormW2)
+            {
+                writer = new TaxBanditsWageWriter(filing, employer.GetTaxBanditsSettings(), payload.Problems, S);
+            }
+            else
+            {
+                writer = new TaxBanditsContractorWriter(filing, payload.Problems, S);
+            }
+
             var recipients = new Dictionary<string, TaxBanditsRecipient>(StringComparer.Ordinal);
 
-            foreach (var person in filing.People.Where(person => !string.IsNullOrEmpty(person.ProfileId)))
+            foreach (var person in wages.People.Where(person => !string.IsNullOrEmpty(person.ProfileId)))
             {
                 recipients[person.ProfileId] = await _recipients.GetAsync(person.ProfileId, cancellationToken);
             }

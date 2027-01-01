@@ -853,7 +853,7 @@ Rules for every item:
 - **Goal:** each payroll form this software makes is e-filed through TaxBandits where TaxBandits takes it, and the docs say plainly which ones aren't. The maintainer asked for it on 2026-12-31.
 - **Entry condition:** 01-P6-11. The sandbox keys are in the project's cloud environment.
 - **Exit check:** every form in the docs is either filed in the sandbox by this software or listed as not possible, with the reason.
-- **Where it stands:** of 76 forms, 7 are filed, 28 are taken by TaxBandits but not sent yet, 9 are unclear and 32 aren't in its documentation. The list is [Which forms can be e-filed](../../../src/CrestApps.Docs/docs/modules/taxbandits.md#which-forms-can-be-e-filed).
+- **Where it stands:** of 76 forms, 12 are filed, 23 are taken by TaxBandits but not sent yet, 9 are unclear and 32 aren't in its documentation. The list is [Which forms can be e-filed](../../../src/CrestApps.Docs/docs/modules/taxbandits.md#which-forms-can-be-e-filed).
 - **Personal data:** Forms W-2 and 1099-NEC and the unemployment returns send names, addresses and Social Security numbers to TaxBandits. The file kept with a submission must not hold a full number, and the page says what is sent before a person sends it.
 - **API version:** the module uses 1.7.3. Several state returns are only documented for 2.0.0, so 01-P10-6 decides whether both are used or everything moves.
 
@@ -871,7 +871,7 @@ Rules for every item:
 - **01-P10-4 Forms W-2 and W-3** (size L; needs 01-P10-1)
   - Build: the form with its state records, and the reconciliation TaxBandits files with them (Alabama, Connecticut, Idaho, Maryland, West Virginia). The unclear forms are asked of TaxBandits.
   - Checks: as 01-P10-3, with an employee in two states.
-  - Built: the federal forms, with each state's amounts on them, and the kinds of employer and payer of Form W-3 on the employer. The sandbox accepted an employee in two states, and rejected a wrong tax id and a wrong employer number. Still open: the states' copies and their reconciliation.
+  - Built: the federal forms, with each state's amounts on them, and the kinds of employer and payer of Form W-3 on the employer. The sandbox accepted an employee in two states, and rejected a wrong tax id and a wrong employer number. The reconciliations of Alabama, Connecticut, Idaho, Maryland and West Virginia are filed from their own filing, each with the state's copies, and the sandbox accepted all five. Still open: the other states' copies.
 - **01-P10-5 Corrections: Forms 941-X and W-2c** (size L; needs 01-P10-4)
   - Build: from the amended filing Payroll already makes. Try 941-X for 2025 and 2026 first, because TaxBandits' pages disagree on the years.
 - **01-P10-6 State withholding returns** (size L; needs 01-P10-1)

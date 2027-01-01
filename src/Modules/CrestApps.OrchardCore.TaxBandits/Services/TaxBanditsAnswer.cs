@@ -37,18 +37,20 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
     /// <summary>
     /// Lists the records of a set of statements, each with its own answer.
     /// </summary>
+    /// <param name="state">The state whose answers to read, or <see langword="null"/> for the federal ones.</param>
     /// <returns>The records.</returns>
-    public IReadOnlyList<TaxBanditsStatement> ListStatements()
+    public IReadOnlyList<TaxBanditsStatement> ListStatements(string state = null)
         =>
         [
             .. new[] { "SuccessRecords", "ErrorRecords" }
                 .SelectMany(list => (Body?[TaxBanditsForms.RecordsOf(FormName)] as JsonObject)?[list] as JsonArray ?? [])
                 .OfType<JsonObject>()
-                .Select(record => new TaxBanditsStatement(
-                    Text(record, "SequenceId"),
-                    Text(record, "RecordId"),
-                    (Text(record["FederalReturn"] as JsonObject, "Status") ?? Text(record, "Status"))?.ToUpperInvariant(),
-                    ListErrors(record, record["FederalReturn"] as JsonObject))),
+                .Select(record => (Record: record, Return: ReturnOf(record, state)))
+                .Select(pair => new TaxBanditsStatement(
+                    Text(pair.Record, "SequenceId"),
+                    Text(pair.Record, "RecordId"),
+                    (Text(pair.Return, "Status") ?? Text(pair.Record, "Status"))?.ToUpperInvariant(),
+                    ListErrors(pair.Record, pair.Return))),
         ];
 
     internal static string Text(JsonObject node, string name)
@@ -67,9 +69,14 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
                 .Distinct(StringComparer.Ordinal),
         ];
 
+    private static JsonObject ReturnOf(JsonObject record, string state)
+        => state is null
+            ? record["FederalReturn"] as JsonObject
+            : (record["StateReturns"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(candidate => string.Equals(Text(candidate, "StateCd"), state, StringComparison.OrdinalIgnoreCase));
+
     // A return the Internal Revenue Service rejected has no field to name, only the number of the rule it broke.
     private static string NameOf(JsonObject error)
-        => Text(error, "Name") is { } name && name != "Rejected Record" ? name : Text(error, "Id");
+        => Text(error, "Name") is { } name && name is not ("Rejected Record" or "Rejected State") ? name : Text(error, "Id");
 
     private JsonObject First(string list)
         => (Body?[TaxBanditsForms.RecordsOf(FormName)] as JsonObject)?[list] is JsonArray { Count: > 0 } records ? records[0] as JsonObject : null;

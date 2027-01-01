@@ -206,7 +206,9 @@ Then, for each form:
 
 **Forms 1099-NEC** need no PIN. Each contractor's pay profile needs a complete address and a tax id typed with its dashes. If the agency rejects some of the forms, the page names the contractors: correct their profiles and file again, and only those forms are sent. Your state may ask for its own copy, which isn't sent.
 
-**Forms W-2** work the same way, with Form W-3 made from them. Each employee's pay profile needs a complete address and a social security number, and the company needs its account ID in each state the forms report. On the **TaxBandits** card of the employer, choose the **Kind of employer on Form W-3** and the **Kind of payer on Form W-3**. The states' copies aren't sent: [send those with the state's file](#send-forms-w-2-to-a-state).
+**Forms W-2** work the same way, with Form W-3 made from them. Each employee's pay profile needs a complete address and a social security number, and the company needs its account ID in each state the forms report. On the **TaxBandits** card of the employer, choose the **Kind of employer on Form W-3** and the **Kind of payer on Form W-3**.
+
+**Alabama, Connecticut, Idaho, Maryland and West Virginia** get their copies of Forms W-2 with their own yearly form. Prepare the year's **W-2** filing, then open the filing of the state's form, such as Alabama Form A-3, and file it the same way. The page lists what the state still needs. To every other state, [send the copies with the state's file](#send-forms-w-2-to-a-state).
 
 If you change a form the agency already accepted, filing again doesn't send the change. That person needs a corrected form, filed on the TaxBandits site.
 

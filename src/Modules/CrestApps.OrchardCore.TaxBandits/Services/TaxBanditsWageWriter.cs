@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.TaxBandits.Services;
 /// <summary>
 /// Writes the Forms W-2 of a payroll filing. TaxBandits makes Form W-3, the totals, itself.
 /// </summary>
-internal sealed class TaxBanditsWageWriter : TaxBanditsStatementWriter
+internal class TaxBanditsWageWriter : TaxBanditsStatementWriter
 {
     private const int MaximumCodes = 12;
 
@@ -50,6 +50,14 @@ internal sealed class TaxBanditsWageWriter : TaxBanditsStatementWriter
         record["W2FormData"] = Amounts(person);
     }
 
+    /// <summary>
+    /// Gets the state and local amounts to report of a person.
+    /// </summary>
+    /// <param name="person">The person.</param>
+    /// <returns>The amounts.</returns>
+    protected virtual IEnumerable<PayrollFilingJurisdictionAmount> StateAmounts(PayrollFilingPerson person)
+        => person.JurisdictionAmounts.Where(amount => amount.Wages != 0 || amount.Tax != 0);
+
     private JsonObject Amounts(PayrollFilingPerson person)
     {
         if (person.Boxes.Any(box => box.Value < 0))
@@ -85,8 +93,7 @@ internal sealed class TaxBanditsWageWriter : TaxBanditsStatementWriter
             WriteOccupations(amounts, person, "14b", "B14bTTOC");
         }
 
-        amounts["States"] = new JsonArray([.. person.JurisdictionAmounts
-            .Where(amount => amount.Wages != 0 || amount.Tax != 0)
+        amounts["States"] = new JsonArray([.. StateAmounts(person)
             .GroupBy(amount => amount.Region, StringComparer.OrdinalIgnoreCase)
             .Select(state => (JsonNode)State(person, state.Key, [.. state]))]);
 
