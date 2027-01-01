@@ -30,9 +30,9 @@ public sealed class OrderApproval
     public string RequestedBy { get; set; }
 
     /// <summary>
-    /// Gets or sets the email of who asked, when it's known: told the decision when the order has no email of its own.
+    /// Gets or sets the user id of who asked, when they buy for the account: told the decision of an order that isn't theirs.
     /// </summary>
-    public string RequestedByEmail { get; set; }
+    public string RequestedByUserId { get; set; }
 
     public DateTime? DecidedUtc { get; set; }
 

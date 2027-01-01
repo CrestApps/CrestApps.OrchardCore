@@ -220,7 +220,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string Note { get; set; }
         public string Reason { get; set; }
         public string RequestedBy { get; set; }
-        public string RequestedByEmail { get; set; }
+        public string RequestedByUserId { get; set; }
         public System.DateTime RequestedUtc { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderApprovalStatus Status { get; set; }
         public bool Covers(decimal total, string currency) { }

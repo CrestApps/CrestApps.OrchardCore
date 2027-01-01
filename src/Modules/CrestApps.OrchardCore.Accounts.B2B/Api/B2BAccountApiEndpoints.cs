@@ -158,7 +158,7 @@ internal static class B2BAccountApiEndpoints
             return ApiProblems.NotFound();
         }
 
-        if (!await approvals.DecideAsync(order, decision?.Approve == true, buyer.UserName ?? buyer.Email, decision?.Note, httpContext.RequestAborted))
+        if (!await approvals.DecideAsync(account, order, decision?.Approve == true, buyer.UserName ?? buyer.Email, decision?.Note, httpContext.RequestAborted))
         {
             return ApiProblems.Conflict(ApiProblems.Codes.Unsupported, "The order isn't waiting for approval.");
         }

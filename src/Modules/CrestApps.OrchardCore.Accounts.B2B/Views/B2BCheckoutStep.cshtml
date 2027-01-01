@@ -11,8 +11,10 @@ else if (!string.IsNullOrEmpty(Model.ApprovalReason))
     <div class="alert @(Model.Approval?.Status == CrestApps.OrchardCore.Orders.Core.Models.OrderApprovalStatus.Pending ? "alert-info" : "alert-warning")" role="status">
         @if (Model.Approval?.Status == CrestApps.OrchardCore.Orders.Core.Models.OrderApprovalStatus.Pending)
         {
-            @(Model.IsPaidByABuyer
+            @(Model.IsOwnOrder
                 ? T["This order is waiting for an account admin's approval: {0}. We'll email you when it's decided.", Model.ApprovalReason]
+                : Model.IsPaidByABuyer
+                ? T["This order is waiting for an account admin's approval: {0}. Once it's approved, open its pay link again.", Model.ApprovalReason]
                 : T["This order is waiting for an account admin's approval: {0}. Its buyer is emailed when it's decided.", Model.ApprovalReason])
         }
         else
@@ -21,7 +23,7 @@ else if (!string.IsNullOrEmpty(Model.ApprovalReason))
             <div class="form-check mb-0">
                 <input asp-for="RequestApproval" type="checkbox" class="form-check-input" />
                 <label asp-for="RequestApproval" class="form-check-label">@T["Ask for approval"]</label>
-                <div class="form-text mt-0">@(Model.IsPaidByABuyer ? T["Your account's admins are emailed. Once one approves, pay the order from your orders."] : T["The account's admins are emailed. Once one approves, open the order's pay link again."])</div>
+                <div class="form-text mt-0">@(Model.IsOwnOrder ? T["Your account's admins are emailed. Once one approves, pay the order from your orders."] : T["The account's admins are emailed. Once one approves, open the order's pay link again."])</div>
             </div>
         }
         @* Once it waits, the message above says all there is, and the step's summary repeats what was sent. *@

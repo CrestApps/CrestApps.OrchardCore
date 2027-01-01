@@ -334,7 +334,7 @@ public sealed class B2BApprovalService
     /// Asks the account's admins to approve the order: it waits, kept as an order to pay, and they're emailed. The caller gives
     /// the order the account first (<see cref="B2BAccountService.AssignAsync"/>).
     /// </summary>
-    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, string buyerEmail = null, CancellationToken cancellationToken = default)
+    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, string buyerId = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(order);
@@ -347,7 +347,7 @@ public sealed class B2BApprovalService
             Currency = currency,
             RequestedUtc = _clock.UtcNow,
             RequestedBy = buyerName,
-            RequestedByEmail = buyerEmail,
+            RequestedByUserId = buyerId,
 
             // It can name the account's limits and what it spent, which the page of someone who doesn't buy for it leaves out.
             HidesReasonFromBuyer = account.FindBuyer(order.UserId) is null,
@@ -373,7 +373,7 @@ public sealed class B2BApprovalService
     /// Records an account admin's decision. A rejected order is canceled, unless it was placed for no account and only one of
     /// this account's buyers meant to pay it: it then stays for who it was for. Returns whether the order was waiting.
     /// </summary>
-    public async Task<bool> DecideAsync(Order order, bool approve, string adminName, string note, CancellationToken cancellationToken = default)
+    public async Task<bool> DecideAsync(B2BAccount account, Order order, bool approve, string adminName, string note, CancellationToken cancellationToken = default)
     {
         if (order?.Approval is not { Status: OrderApprovalStatus.Pending } approval || order.Status is not (OrderStatus.Draft or OrderStatus.AwaitingPayment))
         {
@@ -409,28 +409,48 @@ public sealed class B2BApprovalService
             await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
         }
 
-        var paysFromOrders = !isForPayersAccount && !string.IsNullOrEmpty(order.UserId);
-        var email = isForPayersAccount || string.IsNullOrWhiteSpace(order.CustomerEmail) ? approval.RequestedByEmail : order.CustomerEmail;
+        // The order's buyer is told, unless one of this account's buyers only meant to pay it, and so is the buyer who asked for
+        // an order that isn't theirs. They pay it from its link, like someone without an account.
+        var asked = account?.FindBuyer(approval.RequestedByUserId)?.Email;
+        var isAskersOwn = !isForPayersAccount && string.Equals(approval.RequestedByUserId, order.UserId, StringComparison.Ordinal);
+        var customer = isForPayersAccount ? null : string.IsNullOrWhiteSpace(order.CustomerEmail) && isAskersOwn ? asked : order.CustomerEmail;
 
-        var payText = paysFromOrders
-            ? S["Pay it from your orders to place it."]
-            : S["Open its pay link to pay it."];
+        await EmailDecisionAsync(order, approval, customer, paysFromOrders: !string.IsNullOrEmpty(order.UserId), approval.HidesReasonFromBuyer, cancellationToken);
 
-        // A buyer the account doesn't have isn't told who decided, or their note, as on the order's page.
-        var text = approval.HidesReasonFromBuyer && !isForPayersAccount
-            ? approve ? S["Order {0} was approved. {1}", order.OrderNumber, payText] : S["Order {0} was rejected.", order.OrderNumber]
-            : approve ? S["{0} approved order {1}. {2}", adminName, order.OrderNumber, payText] : S["{0} rejected order {1}. {2}", adminName, order.OrderNumber, approval.Note ?? string.Empty];
+        if (!isAskersOwn && !string.Equals(asked, customer, StringComparison.OrdinalIgnoreCase))
+        {
+            await EmailDecisionAsync(order, approval, asked, paysFromOrders: false, hidesDetails: false, cancellationToken);
+        }
+
+        return true;
+    }
+
+    // A buyer the account doesn't have isn't told who decided, or their note, as on the order's page.
+    private async Task EmailDecisionAsync(Order order, OrderApproval approval, string to, bool paysFromOrders, bool hidesDetails, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(to))
+        {
+            return;
+        }
+
+        var isApproved = approval.Status == OrderApprovalStatus.Approved;
+        var payText = paysFromOrders ? S["Pay it from your orders to place it."] : S["Open its pay link to pay it."];
+        var text = (isApproved, hidesDetails) switch
+        {
+            (true, true) => S["Order {0} was approved. {1}", order.OrderNumber, payText],
+            (true, false) => S["{0} approved order {1}. {2}", approval.DecidedBy, order.OrderNumber, payText],
+            (false, true) => S["Order {0} was rejected.", order.OrderNumber],
+            (false, false) => S["{0} rejected order {1}. {2}", approval.DecidedBy, order.OrderNumber, approval.Note ?? string.Empty],
+        };
 
         await EmailAsync(
             ApprovalDecidedEmailKind,
             order,
-            [email],
-            approve ? S["Order {0} was approved", order.OrderNumber] : S["Order {0} was rejected", order.OrderNumber],
+            [to],
+            isApproved ? S["Order {0} was approved", order.OrderNumber] : S["Order {0} was rejected", order.OrderNumber],
             text,
-            paysFromOrders ? GetUrl("AccountOrders") : approve ? await _orderLinks.CreatePayUrlAsync(order) : null,
+            paysFromOrders ? GetUrl("AccountOrders") : isApproved ? await _orderLinks.CreatePayUrlAsync(order) : null,
             cancellationToken);
-
-        return true;
     }
 
     // The amount in the store's currency, or nothing when it can't be converted: it is never taken for the same number.

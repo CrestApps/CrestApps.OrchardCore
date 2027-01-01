@@ -542,7 +542,7 @@ public sealed class B2BOrderAccountTests
         // Its own buyer isn't waiting for it: the pay link still opens the checkout.
         Assert.True(QuoteService.CanPay(order, DateTime.UtcNow));
 
-        await harness.Approvals.DecideAsync(order, approve, "admin", null, TestContext.Current.CancellationToken);
+        await harness.DecideAsync(order, approve, "admin", null, TestContext.Current.CancellationToken);
         Assert.True(QuoteService.CanPay(order, DateTime.UtcNow));
 
         var byWhoAsked = await harness.BeginPaymentAsync(asked);
@@ -657,7 +657,7 @@ public sealed class B2BOrderAccountTests
 
         var waiting = (order.AccountId, order.Approval.Status, order.PayersAccount, order.PurchaseOrderNumber);
 
-        await harness.Approvals.DecideAsync(order, approve: true, "admin", null, TestContext.Current.CancellationToken);
+        await harness.DecideAsync(order, approve: true, "admin", null, TestContext.Current.CancellationToken);
         await harness.Step.SaveAsync(session, "PO-1", TestContext.Current.CancellationToken);
 
         // Assert
@@ -681,7 +681,7 @@ public sealed class B2BOrderAccountTests
         await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
 
         // Act
-        await harness.Approvals.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
+        await harness.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(AccountId, order.AccountId);
@@ -755,18 +755,37 @@ public sealed class B2BOrderAccountTests
         Assert.Equal(shown ? ("budget", "ana", "admin", "last one") : default, (approval.Reason, approval.RequestedBy, approval.DecidedBy, approval.Note));
     }
 
+    [Theory]
+    [InlineData("buyer-a", "pay it from your orders then")]
+    [InlineData("buyer-b", "We'll email you when it's decided; open its pay link again then")]
+    [InlineData(null, "The order's buyer is emailed when it's decided")]
+    public async Task WhoAsksForAnApproval_IsToldHowTheyThenPay(string payerId, string expected)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "buyer-a", 160m, payerId);
+
+        // Act
+        var problems = await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains(expected, problems["approval"]);
+        Assert.Equal(payerId, harness.Order("order-a").Approval.RequestedByUserId);
+    }
+
     [Fact]
     public void AnAnonymizedOrder_DoesntSayWhoAskedForItsApproval()
     {
         // Arrange
-        var order = new Order { Approval = new OrderApproval { RequestedBy = "ana", RequestedByEmail = "ana@fabrikam.example" } };
+        var order = new Order { Approval = new OrderApproval { RequestedBy = "ana", RequestedByUserId = "buyer-a", Reason = "it's over ana's order limit" } };
 
         // Act
         order.Anonymize(DateTime.UtcNow);
 
         // Assert
         Assert.Null(order.Approval.RequestedBy);
-        Assert.Null(order.Approval.RequestedByEmail);
+        Assert.Null(order.Approval.RequestedByUserId);
+        Assert.Null(order.Approval.Reason);
     }
 
     [Theory]

@@ -219,6 +219,10 @@ internal sealed class B2BOrderHarness
     public async Task AddAttemptAsync(CheckoutSession session, PaymentAttemptState state)
         => await _attempts.CreateAsync(new PaymentAttempt { ItemId = "attempt-" + session.SessionId, SessionId = session.SessionId, ProviderKey = "card", State = state });
 
+    // An admin of the account decides about an order that waits for its approval.
+    public Task<bool> DecideAsync(Order order, bool approve, string adminName, string note, CancellationToken cancellationToken)
+        => Approvals.DecideAsync(_account, order, approve, adminName, note, cancellationToken);
+
     public Task<B2BMonthSpending> GetSpentAsync()
         => _services.GetRequiredService<B2BApprovalService>().GetSpentThisMonthAsync(_account, "USD", cancellationToken: TestContext.Current.CancellationToken);
 

@@ -91,7 +91,7 @@ public sealed class BusinessAccountController : Controller
             return NotFound();
         }
 
-        if (await _approvals.DecideAsync(order, approve, buyer.UserName ?? buyer.Email, note, HttpContext.RequestAborted))
+        if (await _approvals.DecideAsync(account, order, approve, buyer.UserName ?? buyer.Email, note, HttpContext.RequestAborted))
         {
             await _notifier.SuccessAsync(approve ? H["You approved order {0}. The buyer can pay it now.", order.OrderNumber] : H["You rejected order {0}.", order.OrderNumber]);
         }

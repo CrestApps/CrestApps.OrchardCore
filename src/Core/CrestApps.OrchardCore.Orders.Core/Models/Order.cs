@@ -341,7 +341,10 @@ public sealed class Order : CatalogItem
         if (Approval is not null)
         {
             Approval.RequestedBy = null;
-            Approval.RequestedByEmail = null;
+            Approval.RequestedByUserId = null;
+
+            // It can name the buyer whose limit the order is over.
+            Approval.Reason = null;
         }
 
         AnonymizedUtc ??= now;

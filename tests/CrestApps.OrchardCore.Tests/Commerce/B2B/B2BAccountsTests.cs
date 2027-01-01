@@ -151,7 +151,7 @@ public sealed class B2BAccountsTests
         Assert.False(CrestApps.OrchardCore.Orders.Services.QuoteService.CanPay(order, DateTime.UtcNow));
         Assert.Null(B2BCheckoutStepService.GetPurchaseOrderNumber(session));
 
-        Assert.True(await approvals.DecideAsync(order, approve: true, "admin", "OK for this one", TestContext.Current.CancellationToken));
+        Assert.True(await approvals.DecideAsync(account, order, approve: true, "admin", "OK for this one", TestContext.Current.CancellationToken));
         Assert.True(CrestApps.OrchardCore.Orders.Services.QuoteService.CanPay(order, DateTime.UtcNow));
         Assert.Empty(await step.SaveAsync(session, "PO-1", requestApproval: false, TestContext.Current.CancellationToken));
 
@@ -177,7 +177,7 @@ public sealed class B2BAccountsTests
         var emails = new RecordingCommerceEmailSender();
         var approvals = Approvals(PaidThisMonth(0m).Object, emails);
 
-        Assert.True(await approvals.DecideAsync(order, approve: true, "admin", null, TestContext.Current.CancellationToken));
+        Assert.True(await approvals.DecideAsync(account: null, order, approve: true, "admin", null, TestContext.Current.CancellationToken));
 
         var (email, content) = Assert.Single(emails.Sent);
 
@@ -203,7 +203,7 @@ public sealed class B2BAccountsTests
         };
 
         Assert.Equal(1000, typed.Length);
-        Assert.True(await Approvals(PaidThisMonth(0m).Object).DecideAsync(order, approve: true, "admin", typed.Replace("\n", "\r\n", StringComparison.Ordinal), TestContext.Current.CancellationToken));
+        Assert.True(await Approvals(PaidThisMonth(0m).Object).DecideAsync(account: null, order, approve: true, "admin", typed.Replace("\n", "\r\n", StringComparison.Ordinal), TestContext.Current.CancellationToken));
 
         Assert.Equal(typed, order.Approval.Note);
     }
@@ -223,7 +223,7 @@ public sealed class B2BAccountsTests
         var emails = new RecordingCommerceEmailSender();
 
         // Act
-        await Approvals(PaidThisMonth(0m).Object, emails).DecideAsync(order, approve: true, "admin", null, TestContext.Current.CancellationToken);
+        await Approvals(PaidThisMonth(0m).Object, emails).DecideAsync(account: null, order, approve: true, "admin", null, TestContext.Current.CancellationToken);
 
         // Assert
         var (_, content) = Assert.Single(emails.Sent);
@@ -233,28 +233,48 @@ public sealed class B2BAccountsTests
         Assert.Contains("https://store.example/pay", content.Html);
     }
 
-    [Fact]
-    public async Task AnApprovalsDecision_IsEmailedToWhoAsked_WhenTheOrderHasNoEmail()
+    /// <summary>
+    /// The order's buyer is told a decision, at the order's email or their own, and so is a buyer who asked for an order that
+    /// isn't theirs, with its pay link.
+    /// </summary>
+    [Theory]
+    [InlineData("buyer-1", null, false, "one@fabrikam.example: Pay it from your orders")]
+    [InlineData("buyer-1", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders")]
+    [InlineData("buyer-2", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders|two@fabrikam.example: Open its pay link")]
+    [InlineData("buyer-2", "someone@example.com", true, "two@fabrikam.example: Open its pay link")]
+    public async Task AnApprovalsDecision_IsEmailedToTheBuyer_AndToWhoAsked(string askedBy, string orderEmail, bool isForPayersAccount, string expected)
     {
-        // Arrange: an order an assistant made, which its buyer took over.
+        // Arrange
+        var account = TestB2BAccounts.Create(members:
+        [
+            new AccountMember { UserId = "buyer-1", Email = "one@fabrikam.example", Role = AccountMemberRole.Member },
+            new AccountMember { UserId = "buyer-2", Email = "two@fabrikam.example", Role = AccountMemberRole.Member },
+        ]);
         var order = new Order
         {
             ItemId = "order-1",
             OrderNumber = "261020-APPRV4",
             UserId = "buyer-1",
+            CustomerEmail = orderEmail,
             Status = OrderStatus.Draft,
-            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedByEmail = "ana@fabrikam.example" },
+            AccountId = account.AccountId,
+            PayersAccount = isForPayersAccount ? new OrderPayersAccount() : null,
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedByUserId = askedBy },
         };
         var emails = new RecordingCommerceEmailSender();
 
         // Act
-        await Approvals(PaidThisMonth(0m).Object, emails).DecideAsync(order, approve: true, "admin", null, TestContext.Current.CancellationToken);
+        await Approvals(PaidThisMonth(0m).Object, emails).DecideAsync(account, order, approve: true, "admin", null, TestContext.Current.CancellationToken);
 
         // Assert
-        var (email, content) = Assert.Single(emails.Sent);
+        Assert.Equal(expected.Split('|').Length, emails.Sent.Count);
+        Assert.All(expected.Split('|').Zip(emails.Sent), pair =>
+        {
+            var parts = pair.First.Split(": ");
 
-        Assert.Equal("ana@fabrikam.example", email.To);
-        Assert.Contains("Pay it from your orders", content.Text);
+            Assert.Equal(parts[0], pair.Second.Email.To);
+            Assert.Contains(parts[1], pair.Second.Content.Text);
+        });
     }
 
     [Theory]
@@ -274,7 +294,7 @@ public sealed class B2BAccountsTests
         var emails = new RecordingCommerceEmailSender();
 
         // Act
-        await Approvals(PaidThisMonth(0m).Object, emails).DecideAsync(order, approve, "the-admin", "the budget is spent", TestContext.Current.CancellationToken);
+        await Approvals(PaidThisMonth(0m).Object, emails).DecideAsync(account: null, order, approve, "the-admin", "the budget is spent", TestContext.Current.CancellationToken);
 
         // Assert
         var (_, content) = Assert.Single(emails.Sent);

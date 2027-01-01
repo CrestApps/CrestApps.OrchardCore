@@ -40,6 +40,7 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
         {
             model.AccountName = account.Name;
             model.IsPaidByABuyer = B2BCheckoutStepService.IsPaidByABuyer(account, flow.Session);
+            model.IsOwnOrder = B2BCheckoutStepService.IsOwnOrder(order, flow.Session);
             model.IsRequired = model.IsPaidByABuyer && account.Terms?.RequirePurchaseOrder == true;
             model.PurchaseOrderNumber ??= B2BCheckoutStepService.GetPurchaseOrderNumber(flow.Session);
             model.GivenPurchaseOrderNumber = !model.IsPaidByABuyer && B2BCheckoutStepService.IsGivenByBuyer(order, flow.Session) ? order.PurchaseOrderNumber : null;
@@ -79,6 +80,11 @@ public class B2BCheckoutStepViewModel
     /// Gets or sets whether the payer buys for the account, rather than a guest or someone else with the order's pay link.
     /// </summary>
     public bool IsPaidByABuyer { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the payer placed the order, and so finds it among their orders.
+    /// </summary>
+    public bool IsOwnOrder { get; set; }
 
     /// <summary>
     /// Gets or sets the purchase order number the order's buyer gave it, which someone else who pays the order sees and can't

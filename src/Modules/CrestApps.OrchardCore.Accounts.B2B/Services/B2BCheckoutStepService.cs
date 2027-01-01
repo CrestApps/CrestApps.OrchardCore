@@ -102,6 +102,14 @@ public sealed class B2BCheckoutStepService
         => account?.FindBuyer((flowSession as CheckoutSession)?.OwnerId) is not null;
 
     /// <summary>
+    /// Returns whether who is paying a checkout placed its order, and so finds it among their orders.
+    /// </summary>
+    /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
+    /// <param name="flowSession">The checkout.</param>
+    public static bool IsOwnOrder(Order order, ICheckoutFlowSession flowSession)
+        => !string.IsNullOrEmpty(order?.UserId) && string.Equals(order.UserId, (flowSession as CheckoutSession)?.OwnerId, StringComparison.Ordinal);
+
+    /// <summary>
     /// Returns the purchase order number the step was saved with, or <see langword="null"/>.
     /// </summary>
     public static string GetPurchaseOrderNumber(ICheckoutFlowSession session)
@@ -197,9 +205,11 @@ public sealed class B2BCheckoutStepService
             }
             else if (B2BAccountService.GetApproval(order, account)?.Status == OrderApprovalStatus.Pending)
             {
-                problems["approval"] = isBuyer
+                problems["approval"] = IsOwnOrder(order, session)
                     ? S["This order is waiting for approval. We'll email you when it's decided; pay it from your orders then."]
-                    : S["This order is waiting for approval. Its buyer is emailed when it's decided; open its pay link again then."];
+                    : isBuyer
+                        ? S["This order is waiting for approval. Once it's approved, open its pay link again."]
+                        : S["This order is waiting for approval. Its buyer is emailed when it's decided; open its pay link again then."];
             }
             else if (requestApproval && !B2BAccountService.IsOf(order, account) && await _approvals.MayBePaidElsewhereAsync(order, session.SessionId, holds, cancellationToken))
             {
@@ -222,10 +232,12 @@ public sealed class B2BCheckoutStepService
 
                 await _accounts.AssignAsync(order, account, cancellationToken);
                 order.PurchaseOrderNumber = isBuyer ? number : order.PurchaseOrderNumber;
-                await _approvals.RequestAsync(account, order, reason, invoice.GrandTotal, invoice.Currency, requestedBy, payer?.Email, cancellationToken);
-                problems["approval"] = isBuyer
+                await _approvals.RequestAsync(account, order, reason, invoice.GrandTotal, invoice.Currency, requestedBy, payer?.UserId, cancellationToken);
+                problems["approval"] = IsOwnOrder(order, session)
                     ? S["Sent for approval. We'll email you when it's decided; pay it from your orders then."]
-                    : S["Sent for approval. The order's buyer is emailed when it's decided; open its pay link again then."];
+                    : isBuyer
+                        ? S["Sent for approval. We'll email you when it's decided; open its pay link again then."]
+                        : S["Sent for approval. The order's buyer is emailed when it's decided; open its pay link again then."];
             }
             else
             {
