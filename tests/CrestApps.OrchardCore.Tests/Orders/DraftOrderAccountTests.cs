@@ -37,6 +37,7 @@ public sealed class DraftOrderAccountTests
 
     // The email it had, which Ana doesn't sign in with any more.
     [InlineData(null, "ana@old.example", "account-1")]
+    [InlineData("bob", "ana@old.example", "account-1")]
     public async Task ADraftForSomeoneElse_IsTheirAccounts(string customerId, string email, string expected)
     {
         // Arrange
