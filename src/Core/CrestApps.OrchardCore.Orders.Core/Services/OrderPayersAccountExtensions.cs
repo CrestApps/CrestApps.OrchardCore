@@ -31,6 +31,18 @@ public static class OrderPayersAccountExtensions
         => order.IsHeldForPayer() ? order.PayersAccount.PurchaseOrderNumber : order?.PurchaseOrderNumber;
 
     /// <summary>
+    /// Takes the order, as it is paid, from an account that only meant to pay it when someone else did.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    public static void LeaveAccountPaidByAnother(this Order order)
+    {
+        if (order?.PayersAccount is { IsPaidByAnother: true })
+        {
+            order.LeaveAccount();
+        }
+    }
+
+    /// <summary>
     /// Takes an order that isn't paid yet from its account, with what the account left on it: what it held, its approval and its
     /// purchase order number.
     /// </summary>

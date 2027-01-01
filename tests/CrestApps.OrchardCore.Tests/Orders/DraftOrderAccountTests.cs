@@ -26,14 +26,15 @@ namespace CrestApps.OrchardCore.Tests.Orders;
 public sealed class DraftOrderAccountTests
 {
     [Theory]
-    [InlineData("ana", "account-1")]
-    [InlineData("a-colleague", "account-1")]
-    [InlineData("bob", null)]
-    [InlineData("of-another-account", "account-2")]
+    [InlineData("ana", "ana@fabrikam.example", "account-1")]
+    [InlineData("a-colleague", "colleague@fabrikam.example", "account-1")]
+    [InlineData("bob", "bob@example.com", null)]
+    [InlineData("of-another-account", "buyer@contoso.example", "account-2")]
 
-    // An email nobody signs in with, such as the account's billing address.
-    [InlineData(null, "account-1")]
-    public async Task ADraftForSomeoneElse_IsTheirAccounts(string customerId, string expected)
+    // Emails nobody signs in with: the account's billing address, and someone else's.
+    [InlineData(null, "AP@fabrikam.example", "account-1")]
+    [InlineData(null, "jane@example.com", null)]
+    public async Task ADraftForSomeoneElse_IsTheirAccounts(string customerId, string email, string expected)
     {
         // Arrange
         var order = new Order
@@ -62,10 +63,12 @@ public sealed class DraftOrderAccountTests
         var orders = new OrderService(Mock.Of<IOrderStore>(), [], new InMemoryNumberSequence(), new InMemoryTimelineService(), clock, NullLogger<OrderService>.Instance);
         var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
         var accounts = new Mock<IB2BAccountStore>();
-        var first = TestB2BAccounts.Create(id: "account-1", members: [new AccountMember { UserId = "ana", Role = AccountMemberRole.Member }, new AccountMember { UserId = "a-colleague", Role = AccountMemberRole.Member }]);
+        var first = TestB2BAccounts.Create(id: "account-1", configure: part => part.BillingEmail = "ap@fabrikam.example", members: [new AccountMember { UserId = "ana", Role = AccountMemberRole.Member }, new AccountMember { UserId = "a-colleague", Role = AccountMemberRole.Member }]);
         var second = TestB2BAccounts.Create(id: "account-2", members: [new AccountMember { UserId = "of-another-account", Role = AccountMemberRole.Member }]);
         accounts.Setup(store => store.FindByBuyerAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string userId, CancellationToken _) => new[] { first, second }.FirstOrDefault(account => account.FindBuyer(userId) is not null));
+
+        accounts.Setup(store => store.FindByIdAsync("account-1", It.IsAny<CancellationToken>())).ReturnsAsync(first);
 
         var services = new ServiceCollection()
             .AddSingleton<IOrderEventHandler>(new B2BOrderHandler(new B2BAccountService(accounts.Object, new HttpContextAccessor())))
@@ -75,7 +78,7 @@ public sealed class DraftOrderAccountTests
         // Act
         var (saved, problems) = await service.SaveAsync(
             order,
-            new DraftOrderInput { CustomerEmail = "pat@example.com", ShownCurrency = "USD", Lines = [new DraftOrderLineInput("saved", "blanket", VariantId: null, Quantity: 1)] },
+            new DraftOrderInput { CustomerEmail = email, ShownCurrency = "USD", Lines = [new DraftOrderLineInput("saved", "blanket", VariantId: null, Quantity: 1)] },
             "staff",
             TestContext.Current.CancellationToken);
 

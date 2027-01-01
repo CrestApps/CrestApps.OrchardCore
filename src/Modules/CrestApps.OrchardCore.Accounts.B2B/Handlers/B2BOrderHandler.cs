@@ -34,9 +34,11 @@ public sealed class B2BOrderHandler : OrderEventHandlerBase
 
         var order = context.Order;
 
-        // An email nobody signs in with, such as the account's billing address, leaves the order where it is. Whoever it turns
-        // out to be isn't told what the account said about it.
-        if (string.IsNullOrEmpty(order.UserId))
+        // An email nobody signs in with can still be the account's, such as its billing address. Whoever reads it isn't told what
+        // the account said about the order.
+        if (string.IsNullOrEmpty(order.UserId) && !order.IsHeldForPayer() &&
+            (await _accounts.GetForOrderAsync(order, payerId: null, cancellationToken)).Account is { } placedFor &&
+            placedFor.Buyers.Select(buyer => buyer.Email).Append(placedFor.BillingEmail).Any(email => !string.IsNullOrEmpty(email) && string.Equals(email.Trim(), order.CustomerEmail, StringComparison.OrdinalIgnoreCase)))
         {
             order.Approval?.HidesReasonFromBuyer = true;
 

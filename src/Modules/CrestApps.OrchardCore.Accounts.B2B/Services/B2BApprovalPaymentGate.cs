@@ -75,10 +75,11 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
         if (account is null)
         {
-            // Another account's buyer began to pay it, and didn't: that payment can't take money any more, as the order's own
-            // gate made sure. What hears of this payment then finds the order without that account.
-            if (B2BAccountService.Release(order, account: null))
+            // An account's buyer began to pay it or asked to, and didn't: that payment can't take money any more, as the order's
+            // own gate made sure. The order leaves that account once this payment completes, and not when it is declined.
+            if (order.IsHeldForPayer() && !order.PayersAccount.IsPaidByAnother)
             {
+                order.PayersAccount.IsPaidByAnother = true;
                 await _orders.UpdateAsync(order, cancellationToken);
             }
 
@@ -133,6 +134,12 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
     private async Task<bool> AssignAsync(Order order, B2BAccount account, CheckoutSession session, CancellationToken cancellationToken)
     {
         var isChanged = await _accounts.AssignAsync(order, account, cancellationToken);
+
+        if (order.PayersAccount is { IsPaidByAnother: true })
+        {
+            order.PayersAccount.IsPaidByAnother = false;
+            isChanged = true;
+        }
 
         if (!order.IsHeldForPayer() ||
             B2BCheckoutStepService.GetPurchaseOrderNumber(session) is not { Length: > 0 } number ||

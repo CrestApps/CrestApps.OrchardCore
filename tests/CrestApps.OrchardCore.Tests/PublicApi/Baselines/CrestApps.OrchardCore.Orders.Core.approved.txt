@@ -376,6 +376,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     {
         public OrderPayersAccount() { }
         public bool IsOnlyACheckout { get; set; }
+        public bool IsPaidByAnother { get; set; }
         public string PurchaseOrderNumber { get; set; }
     }
     public sealed class OrderPaymentRisk
@@ -916,6 +917,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public static string GetOwnPurchaseOrderNumber(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public static bool IsHeldForPayer(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public static void LeaveAccount(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static void LeaveAccountPaidByAnother(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
     }
     public sealed class OrderQuery
     {

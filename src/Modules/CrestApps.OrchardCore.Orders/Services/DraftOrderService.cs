@@ -220,10 +220,12 @@ public sealed class DraftOrderService
 
         ApplyPrices(order, input.Lines);
 
+        var previousEmail = order.CustomerEmail;
+
         order.CustomerEmail = email;
         order.CustomerName = string.IsNullOrWhiteSpace(input.CustomerName) ? order.CustomerName ?? email : input.CustomerName.Trim();
 
-        await ChangeUserAsync(order, pricing.Cart.UserId, cancellationToken);
+        await ChangeUserAsync(order, pricing.Cart.UserId, previousEmail, cancellationToken);
         order.Invoice.Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
         order.Invoice.DueUtc = input.DueUtc;
 
@@ -246,13 +248,15 @@ public sealed class DraftOrderService
         return (order, []);
     }
 
-    private async Task ChangeUserAsync(Order order, string userId, CancellationToken cancellationToken)
+    private async Task ChangeUserAsync(Order order, string userId, string previousEmail, CancellationToken cancellationToken)
     {
         var previousUserId = order.UserId;
 
         order.UserId = userId;
 
-        if (string.Equals(previousUserId, userId, StringComparison.Ordinal))
+        // Without a user, the email alone says who it is for.
+        if (string.Equals(previousUserId, userId, StringComparison.Ordinal) &&
+            (userId is not null || string.Equals(previousEmail, order.CustomerEmail, StringComparison.OrdinalIgnoreCase)))
         {
             return;
         }

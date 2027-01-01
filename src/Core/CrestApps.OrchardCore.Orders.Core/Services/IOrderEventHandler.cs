@@ -55,7 +55,8 @@ public interface IOrderEventHandler
         => Task.CompletedTask;
 
     /// <summary>
-    /// Runs when staff gave an order not checked out yet to another customer, in the same unit of work, before it is saved.
+    /// Runs when staff gave an order not checked out yet to another customer, in the same unit of work, before it is saved. The
+    /// order has their email.
     /// </summary>
     Task UserChangedAsync(OrderUserChangedContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;

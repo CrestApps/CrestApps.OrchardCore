@@ -484,6 +484,7 @@ public sealed class B2BOrderAccountTests
 
         await harness.ActivateAsync(paid);
         var accepted = await harness.BeginPaymentAsync(paid);
+        harness.Order("order-a").LeaveAccountPaidByAnother();
 
         // Assert
         Assert.Null(saved);
@@ -549,6 +550,7 @@ public sealed class B2BOrderAccountTests
 
         var byWhoAsked = await harness.BeginPaymentAsync(asked);
         var byWhoItWasFor = await harness.BeginPaymentAsync(harness.CheckoutAgain("order-a", 160m, "stranger"));
+        order.LeaveAccountPaidByAnother();
 
         // Assert
         Assert.Equal((AccountId, OrderApprovalStatus.Pending), waiting);
@@ -558,6 +560,33 @@ public sealed class B2BOrderAccountTests
         Assert.Null(order.Approval);
         Assert.NotNull(order.Invoice);
         harness.OrderService.Verify(service => service.CancelAsync(order, It.IsAny<OrderCancelReason>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AnApproval_StaysWhenSomeoneElsesPaymentOfTheOrderIsDeclined()
+    {
+        // Arrange: a buyer's account approved that they pay an order that was for someone else.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var asked = harness.CheckoutBy("order-a", "stranger", 160m, payerId: "buyer-a");
+        var order = harness.Order("order-a");
+
+        order.AccountId = null;
+        order.Invoice = new OrderInvoice { SentUtc = DateTime.UtcNow };
+        await harness.Step.SaveAsync(asked, null, requestApproval: true, TestContext.Current.CancellationToken);
+        await harness.DecideAsync(order, approve: true, "admin", null, TestContext.Current.CancellationToken);
+
+        // Act: who it was for tries to pay it, and then the buyer does.
+        var declined = harness.CheckoutAgain("order-a", 160m, "stranger");
+        await harness.BeginPaymentAsync(declined);
+        await harness.AddAttemptAsync(declined, PaymentAttemptState.Failed);
+
+        var byWhoAsked = await harness.BeginPaymentAsync(asked);
+        order.LeaveAccountPaidByAnother();
+
+        // Assert
+        Assert.False(byWhoAsked.IsRefused);
+        Assert.Equal(AccountId, order.AccountId);
+        Assert.Equal(OrderApprovalStatus.Approved, order.Approval.Status);
     }
 
     [Theory]
@@ -740,6 +769,7 @@ public sealed class B2BOrderAccountTests
 
         // Act: who it was for pays it once that payment ended.
         await harness.BeginPaymentAsync(harness.CheckoutAgain("order-a", 160m, "stranger"));
+        order.LeaveAccountPaidByAnother();
 
         // Assert
         Assert.Null(order.AccountId);
@@ -776,6 +806,7 @@ public sealed class B2BOrderAccountTests
 
         await harness.AddAttemptAsync(left, PaymentAttemptState.Failed);
         await harness.BeginPaymentAsync(harness.CheckoutAgain("order-a", 60m, "stranger"));
+        order.LeaveAccountPaidByAnother();
 
         // Assert
         Assert.Equal(own, saved);

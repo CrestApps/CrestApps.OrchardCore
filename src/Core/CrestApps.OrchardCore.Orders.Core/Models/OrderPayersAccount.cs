@@ -15,4 +15,10 @@ public sealed class OrderPayersAccount
     /// of the payer's, so it ends when the account rejects it.
     /// </summary>
     public bool IsOnlyACheckout { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the payment of the order that began last is of someone who doesn't buy for the account. The order
+    /// leaves the account when that payment completes, and is still the account's when it doesn't.
+    /// </summary>
+    public bool IsPaidByAnother { get; set; }
 }
