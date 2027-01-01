@@ -238,16 +238,16 @@ public sealed class B2BAccountsTests
     /// isn't theirs, with its pay link.
     /// </summary>
     [Theory]
-    [InlineData("buyer-1", null, false, "one@fabrikam.example: Pay it from your orders")]
-    [InlineData("buyer-1", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders")]
-    [InlineData("buyer-2", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders|two@fabrikam.example: Sign in and open its pay link")]
-    [InlineData("buyer-2", "someone@example.com", true, "two@fabrikam.example: Sign in and open its pay link")]
+    [InlineData("ana", null, false, "one@fabrikam.example: Pay it from your orders")]
+    [InlineData("ana", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders")]
+    [InlineData("two@fabrikam.example", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders|two@fabrikam.example: Sign in and open its pay link")]
+    [InlineData("two@fabrikam.example", "someone@example.com", true, "two@fabrikam.example: Sign in and open its pay link")]
     public async Task AnApprovalsDecision_IsEmailedToTheBuyer_AndToWhoAsked(string askedBy, string orderEmail, bool isForPayersAccount, string expected)
     {
         // Arrange
         var account = TestB2BAccounts.Create(members:
         [
-            new AccountMember { UserId = "buyer-1", Email = "one@fabrikam.example", Role = AccountMemberRole.Member },
+            new AccountMember { UserId = "buyer-1", UserName = "ana", Email = "one@fabrikam.example", Role = AccountMemberRole.Member },
             new AccountMember { UserId = "buyer-2", Email = "two@fabrikam.example", Role = AccountMemberRole.Member },
         ]);
         var order = new Order
@@ -259,7 +259,7 @@ public sealed class B2BAccountsTests
             Status = OrderStatus.Draft,
             AccountId = account.AccountId,
             PayersAccount = isForPayersAccount ? new OrderPayersAccount() : null,
-            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedByUserId = askedBy },
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedBy = askedBy },
         };
         var emails = new RecordingCommerceEmailSender();
 

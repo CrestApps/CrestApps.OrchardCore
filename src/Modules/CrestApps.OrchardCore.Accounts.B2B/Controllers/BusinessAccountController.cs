@@ -58,11 +58,7 @@ public sealed class BusinessAccountController : Controller
             return NotFound();
         }
 
-        var (_, orders) = await _orders.PageAsync(new OrderQuery
-        {
-            AccountId = account.AccountId,
-            UserId = buyer.Role == AccountMemberRole.Admin ? null : buyer.UserId,
-        }, 0, RecentOrders, HttpContext.RequestAborted);
+        var orders = await ListRecentAsync(account, buyer);
         var (owed, currency) = await _terms.GetOwedAsync(account, HttpContext.RequestAborted);
         var approvals = buyer.Role == AccountMemberRole.Admin ? await ListApprovalsAsync(_orders, account.AccountId, HttpContext.RequestAborted) : [];
         var spent = account.MonthlyBudget is null ? null : await _approvals.GetSpentThisMonthAsync(account, currency, cancellationToken: HttpContext.RequestAborted);
@@ -71,9 +67,7 @@ public sealed class BusinessAccountController : Controller
         {
             model.Account = account;
             model.Buyer = buyer;
-
-            // Someone else's order that a buyer only began to pay isn't the account's. One it was asked to approve is listed.
-            model.Orders = [.. orders.Where(order => !order.IsHeldForPayer() || order.Approval is not null)];
+            model.Orders = orders;
             model.Owed = owed;
             model.Currency = currency;
             model.Approvals = approvals;
@@ -99,6 +93,31 @@ public sealed class BusinessAccountController : Controller
         }
 
         return RedirectToRoute("BusinessAccount");
+    }
+
+    // Someone else's order that a buyer only began to pay isn't the account's. One it was asked to approve is listed.
+    private async Task<IReadOnlyList<Order>> ListRecentAsync(B2BAccount account, AccountBuyer buyer)
+    {
+        var recent = new List<Order>();
+        var query = new OrderQuery
+        {
+            AccountId = account.AccountId,
+            UserId = buyer.Role == AccountMemberRole.Admin ? null : buyer.UserId,
+        };
+
+        for (var skip = 0; recent.Count < RecentOrders; skip += RecentOrders)
+        {
+            var (_, page) = await _orders.PageAsync(query, skip, RecentOrders, HttpContext.RequestAborted);
+
+            recent.AddRange(page.Where(order => !order.IsHeldForPayer() || order.Approval is not null));
+
+            if (page.Count < RecentOrders)
+            {
+                break;
+            }
+        }
+
+        return [.. recent.Take(RecentOrders)];
     }
 
     /// <summary>

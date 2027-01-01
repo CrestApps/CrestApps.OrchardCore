@@ -232,11 +232,11 @@ public sealed class B2BCheckoutStepService
                 }
 
                 var payer = account.FindBuyer(session.OwnerId);
-                var requestedBy = isBuyer ? payer.UserName ?? payer.Email : S["Someone with the order's pay link"];
+                var requestedBy = isBuyer ? B2BApprovalService.GetAskerName(payer) : S["Someone with the order's pay link"];
 
                 await _accounts.AssignAsync(order, account, cancellationToken);
                 order.PurchaseOrderNumber = isBuyer ? number : order.PurchaseOrderNumber;
-                await _approvals.RequestAsync(account, order, reason, invoice.GrandTotal, invoice.Currency, requestedBy, payer?.UserId, cancellationToken);
+                await _approvals.RequestAsync(account, order, reason, invoice.GrandTotal, invoice.Currency, requestedBy, cancellationToken);
                 problems["approval"] = IsOwnOrder(order, session)
                     ? S["Sent for approval. We'll email you when it's decided; pay it from your orders then."]
                     : isBuyer

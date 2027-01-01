@@ -219,7 +219,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string Note { get; set; }
         public string Reason { get; set; }
         public string RequestedBy { get; set; }
-        public string RequestedByUserId { get; set; }
         public System.DateTime RequestedUtc { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderApprovalStatus Status { get; set; }
         public bool Covers(decimal total, string currency) { }
@@ -913,7 +912,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
     }
     public static class OrderPayersAccountExtensions
     {
-        public static void ForgetWhoAsked(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public static CrestApps.OrchardCore.Orders.Core.Models.OrderApproval GetOwnApproval(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public static string GetOwnPurchaseOrderNumber(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public static bool IsHeldForPayer(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }

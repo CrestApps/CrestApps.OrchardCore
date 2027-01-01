@@ -29,12 +29,6 @@ public sealed class OrderApproval
 
     public string RequestedBy { get; set; }
 
-    /// <summary>
-    /// Gets or sets the user id of who asked, when they buy for the account: they are told the decision of an order that isn't
-    /// theirs. An approval that was refused keeps neither it nor <see cref="RequestedBy"/>.
-    /// </summary>
-    public string RequestedByUserId { get; set; }
-
     public DateTime? DecidedUtc { get; set; }
 
     public string DecidedBy { get; set; }

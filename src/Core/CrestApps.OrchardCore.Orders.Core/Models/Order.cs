@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Products.Core.Models;
-using CrestApps.OrchardCore.Orders.Core.Services;
 
 namespace CrestApps.OrchardCore.Orders.Core.Models;
 
@@ -332,17 +331,8 @@ public sealed class Order : CatalogItem
         ShippingAddress = ShippingAddress is null ? null : new Address { Country = ShippingAddress.Country, Region = ShippingAddress.Region };
         CheckoutDetails = null;
 
-        if (Approval is not null)
-        {
-            // Someone else who asked for it is still told the decision.
-            if (Approval.Status != OrderApprovalStatus.Pending || Approval.RequestedByUserId is null || Approval.RequestedByUserId == UserId)
-            {
-                this.ForgetWhoAsked();
-            }
-
-            // It can name the buyer whose limit the order is over.
-            Approval.Reason = null;
-        }
+        // It can name the buyer whose limit the order is over.
+        Approval?.Reason = null;
 
         AnonymizedUtc ??= now;
         ModifiedUtc = now;

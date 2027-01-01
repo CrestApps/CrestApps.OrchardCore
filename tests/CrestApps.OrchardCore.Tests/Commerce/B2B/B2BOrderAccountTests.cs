@@ -1021,25 +1021,18 @@ public sealed class B2BOrderAccountTests
 
         // Assert
         Assert.Contains(expected, problems["approval"]);
-        Assert.Equal(payerId, harness.Order("order-a").Approval.RequestedByUserId);
     }
 
-    [Theory]
-    [InlineData("buyer-a", OrderApprovalStatus.Pending, false)]
-    [InlineData("someone", OrderApprovalStatus.Approved, false)]
-
-    // Someone else who waits for the decision is still told it.
-    [InlineData("someone", OrderApprovalStatus.Pending, true)]
-    public void AnAnonymizedOrder_DoesntSayWhoAskedForItsApproval(string userId, OrderApprovalStatus status, bool isKept)
+    [Fact]
+    public void AnAnonymizedOrder_DoesntSayWhoseLimitItWasOver()
     {
         // Arrange
-        var order = new Order { UserId = userId, Approval = new OrderApproval { Status = status, RequestedBy = "ana", RequestedByUserId = "buyer-a", Reason = "it's over ana's order limit" } };
+        var order = new Order { Approval = new OrderApproval { Reason = "it's over ana's order limit" } };
 
         // Act
         order.Anonymize(DateTime.UtcNow);
 
         // Assert
-        Assert.Equal(isKept ? ("ana", "buyer-a") : default, (order.Approval.RequestedBy, order.Approval.RequestedByUserId));
         Assert.Null(order.Approval.Reason);
     }
 

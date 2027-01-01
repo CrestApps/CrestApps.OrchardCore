@@ -334,7 +334,7 @@ public sealed class B2BApprovalService
     /// Asks the account's admins to approve the order: it waits, kept as an order to pay, and they're emailed. The caller gives
     /// the order the account first (<see cref="B2BAccountService.AssignAsync"/>).
     /// </summary>
-    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, string buyerId = null, CancellationToken cancellationToken = default)
+    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(order);
@@ -347,7 +347,6 @@ public sealed class B2BApprovalService
             Currency = currency,
             RequestedUtc = _clock.UtcNow,
             RequestedBy = buyerName,
-            RequestedByUserId = buyerId,
 
             // It can name the account's limits and what it spent, which the page of someone who doesn't buy for it leaves out.
             HidesReasonFromBuyer = account.FindBuyer(order.UserId) is null,
@@ -391,17 +390,7 @@ public sealed class B2BApprovalService
 
         await _orderService.AddNoteAsync(order, approve ? S["{0} approved the order.", adminName] : S["{0} rejected the order.", adminName], OrderNoteKind.Event, adminName, cancellationToken);
 
-        // Who asked to pay someone else's order pays it from its link, like someone without an account. They are told here, and
-        // an order whose approval was refused doesn't keep who they are after that.
         var isForPayersAccount = order.IsHeldForPayer();
-        var isAskersOwn = !isForPayersAccount && string.Equals(approval.RequestedByUserId, order.UserId, StringComparison.Ordinal);
-        var asked = account?.FindBuyer(approval.RequestedByUserId)?.Email;
-
-        if (!approve)
-        {
-            order.ForgetWhoAsked();
-        }
-
 
         if (approve)
         {
@@ -414,18 +403,30 @@ public sealed class B2BApprovalService
         }
 
         // The order's buyer is told, unless one of this account's buyers only meant to pay it, and so is the buyer who asked for
-        // an order that isn't theirs.
+        // an order that isn't theirs: they pay it from its link, like someone without an account.
+        var asker = FindAsker(account, approval.RequestedBy);
+        var isAskersOwn = !isForPayersAccount && string.Equals(asker?.UserId, order.UserId, StringComparison.Ordinal);
         var customer = isForPayersAccount ? null : string.IsNullOrWhiteSpace(order.CustomerEmail) ? account?.FindBuyer(order.UserId)?.Email : order.CustomerEmail;
 
         await EmailDecisionAsync(order, approval, customer, paysFromOrders: !string.IsNullOrEmpty(order.UserId), hidesDetails: approval.HidesReasonFromBuyer || (account is not null && account.FindBuyer(order.UserId) is null), isAsker: false, cancellationToken);
 
-        if (!isAskersOwn && !string.Equals(asked, customer, StringComparison.OrdinalIgnoreCase))
+        if (!isAskersOwn && !string.Equals(asker?.Email, customer, StringComparison.OrdinalIgnoreCase))
         {
-            await EmailDecisionAsync(order, approval, asked, paysFromOrders: false, hidesDetails: false, isAsker: true, cancellationToken);
+            await EmailDecisionAsync(order, approval, asker?.Email, paysFromOrders: false, hidesDetails: false, isAsker: true, cancellationToken);
         }
 
         return true;
     }
+
+    /// <summary>
+    /// Returns what a buyer who asks for an approval is called, for the account's admins.
+    /// </summary>
+    /// <param name="buyer">The buyer.</param>
+    public static string GetAskerName(AccountBuyer buyer)
+        => buyer?.UserName ?? buyer?.Email;
+
+    private static AccountBuyer FindAsker(B2BAccount account, string name)
+        => string.IsNullOrEmpty(name) ? null : account?.Buyers.FirstOrDefault(buyer => string.Equals(GetAskerName(buyer), name, StringComparison.OrdinalIgnoreCase));
 
     // A rejected order is canceled. One that the account's buyer only meant to pay stays when it is someone else's, who placed it
     // or whom the store made it for, or when someone else may have paid it already: that payment isn't the account's to refuse.
