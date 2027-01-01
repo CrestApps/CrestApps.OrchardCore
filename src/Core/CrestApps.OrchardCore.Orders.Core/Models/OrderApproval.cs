@@ -13,8 +13,8 @@ public sealed class OrderApproval
     public string Reason { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the reason is only for who approves the order and the store, because the
-    /// order's buyer isn't one of theirs: the buyer's own page and API then leave it out.
+    /// Gets or sets a value indicating whether the reason, who asked and decided, and their note are only for who approves the
+    /// order and the store, because the order's buyer isn't one of theirs: the buyer's own page and API then leave them out.
     /// </summary>
     public bool HidesReasonFromBuyer { get; set; }
 

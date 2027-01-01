@@ -90,10 +90,10 @@ public sealed class Order : CatalogItem
     public string AccountId { get; set; }
 
     /// <summary>
-    /// Gets or sets whether <see cref="AccountId"/> is the account of who pays the order, which was placed for none. Until it
-    /// is paid, the order is that account's only while one of its buyers pays it.
+    /// Gets or sets what the order was before <see cref="AccountId"/> became the account of who pays it, when it was placed for
+    /// no account, or <see langword="null"/>. Until it is paid, the order is that account's only while one of its buyers pays it.
     /// </summary>
-    public bool IsForPayersAccount { get; set; }
+    public OrderPayersAccount PayersAccount { get; set; }
 
     /// <summary>
     /// Gets or sets the quote the order started as, when a buyer asked the store for one: what they asked, and whether
@@ -330,6 +330,13 @@ public sealed class Order : CatalogItem
         BillingAddress = BillingAddress is null ? null : new Address { Country = BillingAddress.Country, Region = BillingAddress.Region };
         ShippingAddress = ShippingAddress is null ? null : new Address { Country = ShippingAddress.Country, Region = ShippingAddress.Region };
         CheckoutDetails = null;
+
+        if (Approval is not null)
+        {
+            Approval.RequestedBy = null;
+            Approval.RequestedByEmail = null;
+        }
+
         AnonymizedUtc ??= now;
         ModifiedUtc = now;
     }

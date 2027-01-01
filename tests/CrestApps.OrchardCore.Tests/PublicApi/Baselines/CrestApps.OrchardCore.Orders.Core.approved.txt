@@ -169,7 +169,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public bool HasOpenDispute { get; }
         public long Id { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderInvoice Invoice { get; set; }
-        public bool IsForPayersAccount { get; set; }
         public bool IsPaymentCollected { get; }
         public int ItemCount { get; }
         public System.Collections.Generic.List<CrestApps.OrchardCore.Orders.Core.Models.OrderLine> Lines { get; set; }
@@ -181,6 +180,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string OrderNumber { get; set; }
         public System.DateTime? OversoldUtc { get; set; }
         public System.DateTime? PaidUtc { get; set; }
+        public CrestApps.OrchardCore.Orders.Core.Models.OrderPayersAccount PayersAccount { get; set; }
         public bool PaymentDeferred { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderPaymentRisk PaymentRisk { get; set; }
         public System.DateTime? PaymentSettledUtc { get; set; }
@@ -371,6 +371,11 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     {
         Note = 0,
         Event = 1,
+    }
+    public sealed class OrderPayersAccount
+    {
+        public OrderPayersAccount() { }
+        public string PurchaseOrderNumber { get; set; }
     }
     public sealed class OrderPaymentRisk
     {

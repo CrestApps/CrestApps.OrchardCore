@@ -90,9 +90,9 @@
         }
         else if (approval.Status == OrderApprovalStatus.Approved)
         {
-            @T["{0} approved this order. Pay it to place it.", approval.DecidedBy]
+            @(approval.HidesReasonFromBuyer ? T["This order was approved. Pay it to place it."] : T["{0} approved this order. Pay it to place it.", approval.DecidedBy])
         }
-        @if (!string.IsNullOrWhiteSpace(approval.Note))
+        @if (!approval.HidesReasonFromBuyer && !string.IsNullOrWhiteSpace(approval.Note))
         {
             <span class="d-block small mt-1" style="white-space: pre-line">@approval.Note</span>
         }

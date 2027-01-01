@@ -95,7 +95,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
         if (account.MonthlyBudget is null)
         {
-            if (!await RefuseWithoutApprovalAsync(context, session, account, order, invoice, cancellationToken) && await _accounts.AssignAsync(order, account, cancellationToken))
+            if (!await RefuseWithoutApprovalAsync(context, session, account, order, invoice, cancellationToken) && await AssignAsync(order, account, session, cancellationToken))
             {
                 await _orders.UpdateAsync(order, cancellationToken);
             }
@@ -121,12 +121,29 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
             // An order made before its buyer bought for the account counts for it from now on, and one that was placed for no
             // account counts for its payer's.
-            await _accounts.AssignAsync(order, account, cancellationToken);
+            await AssignAsync(order, account, session, cancellationToken);
             await _approvals.HoldBudgetAsync(order, session.SessionId, invoice.GrandTotal, invoice.Currency, cancellationToken);
 
             // Committed while the lock is held, so the account's next payment counts this order.
             await _session.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    // An order that is its payer's account's from now on gets the number the payer gave it in the step.
+    private async Task<bool> AssignAsync(Order order, B2BAccount account, CheckoutSession session, CancellationToken cancellationToken)
+    {
+        var isChanged = await _accounts.AssignAsync(order, account, cancellationToken);
+
+        if (!B2BAccountService.IsHeldForPayer(order) ||
+            B2BCheckoutStepService.GetPurchaseOrderNumber(session) is not { Length: > 0 } number ||
+            string.Equals(order.PurchaseOrderNumber, number, StringComparison.Ordinal))
+        {
+            return isChanged;
+        }
+
+        order.PurchaseOrderNumber = number;
+
+        return true;
     }
 
     private void RefuseUnfinished(CheckoutPaymentBeginningContext context)

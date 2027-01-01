@@ -45,8 +45,8 @@ public sealed class B2BAccountService
     /// itself decides, whoever pays it: the account it was placed for, else the one its buyer buys for, and only an order
     /// that has neither belongs to the account of its payer, and stays theirs only once they paid it
     /// (<see cref="IsOnlyForPayerAsync"/>). An order placed for an account that is off now has none. Its limits are those of the
-    /// buyer who placed it, but an admin of the account who pays it needs nobody's approval. The buyer is <see langword="null"/> when neither the one who
-    /// placed the order nor the payer buys for the account; the account's budget holds for the order then too.
+    /// buyer who placed it, but an admin of the account who pays it needs nobody's approval. The buyer is <see langword="null"/>
+    /// when neither the one who placed the order nor the payer buys for the account; its budget holds for the order then too.
     /// </summary>
     /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
     /// <param name="payerId">The user id of who pays the order, or <see langword="null"/> for a guest.</param>
@@ -69,7 +69,8 @@ public sealed class B2BAccountService
 
     /// <summary>
     /// Gives an order whose payment begins, or that is sent for approval, the account it belongs to. One that was placed for
-    /// none has its payer's until someone else pays it (<see cref="Order.IsForPayersAccount"/>). Returns whether it changed.
+    /// none has its payer's until someone else pays it (<see cref="Order.PayersAccount"/>). The caller made sure that no other
+    /// payment of it may still go through. Returns whether it changed.
     /// </summary>
     /// <param name="order">The order.</param>
     /// <param name="account">The account <see cref="GetForOrderAsync"/> returned for it.</param>
@@ -79,15 +80,17 @@ public sealed class B2BAccountService
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(account);
 
-        var isForPayersAccount = await IsOnlyForPayerAsync(order, cancellationToken);
+        // What another account's buyer left on it, such as that account's approval, never becomes this one's.
+        var isReleased = Release(order, account);
+        var isOnlyForPayer = await IsOnlyForPayerAsync(order, cancellationToken);
 
-        if (order.IsForPayersAccount == isForPayersAccount && string.Equals(order.AccountId, account.AccountId, StringComparison.Ordinal))
+        if (isOnlyForPayer == order.PayersAccount is not null && IsOf(order, account))
         {
-            return false;
+            return isReleased;
         }
 
         order.AccountId = account.AccountId;
-        order.IsForPayersAccount = isForPayersAccount;
+        order.PayersAccount = isOnlyForPayer ? order.PayersAccount ?? new OrderPayersAccount { PurchaseOrderNumber = order.PurchaseOrderNumber } : null;
 
         return true;
     }
@@ -106,7 +109,7 @@ public sealed class B2BAccountService
 
     /// <summary>
     /// Takes an unpaid order from the account that only began to pay it, or asked to, when it isn't the one of who pays it now:
-    /// what it held and its approval go too. Returns whether it did.
+    /// what it held, its approval and its purchase order number go too. Returns whether it did.
     /// </summary>
     /// <param name="order">The order.</param>
     /// <param name="account">The account of who pays it now, or <see langword="null"/>.</param>
@@ -114,13 +117,14 @@ public sealed class B2BAccountService
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        if (!IsHeldForPayer(order) || string.Equals(order.AccountId, account?.AccountId, StringComparison.Ordinal))
+        if (!IsHeldForPayer(order) || IsOf(order, account))
         {
             return false;
         }
 
         order.AccountId = null;
-        order.IsForPayersAccount = false;
+        order.PurchaseOrderNumber = order.PayersAccount.PurchaseOrderNumber;
+        order.PayersAccount = null;
         order.BudgetHold = null;
         order.Approval = null;
 
@@ -133,13 +137,33 @@ public sealed class B2BAccountService
     /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
     /// <param name="account">The account.</param>
     public static OrderApproval GetApproval(Order order, B2BAccount account)
-        => string.Equals(order?.AccountId, account?.AccountId, StringComparison.Ordinal) ? order?.Approval : null;
+        => IsOf(order, account) ? order?.Approval : null;
+
+    /// <summary>
+    /// Returns an order's purchase order number, without the one another account gave that only began to pay it.
+    /// </summary>
+    /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
+    /// <param name="account">The account.</param>
+    public static string GetPurchaseOrderNumber(Order order, B2BAccount account)
+        => order is not null && IsHeldForPayer(order) && !IsOf(order, account) ? order.PayersAccount.PurchaseOrderNumber : order?.PurchaseOrderNumber;
+
+    /// <summary>
+    /// Returns whether an order has an account now, for good or while one of its buyers pays it.
+    /// </summary>
+    /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
+    /// <param name="account">The account.</param>
+    public static bool IsOf(Order order, B2BAccount account)
+        => string.Equals(order?.AccountId, account?.AccountId, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Returns whether an order is an account's only while one of its buyers pays it.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    public static bool IsHeldForPayer(Order order)
+        => order is { PayersAccount: not null, PaidUtc: null };
 
     private static string GetPlacedFor(Order order)
         => order is null || IsHeldForPayer(order) ? null : order.AccountId;
-
-    private static bool IsHeldForPayer(Order order)
-        => order.IsForPayersAccount && order.PaidUtc is null;
 
     /// <summary>
     /// Returns the account the signed-in user buys for and the buyer they are, or nulls.

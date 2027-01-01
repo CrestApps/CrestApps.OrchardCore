@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -312,28 +313,21 @@ public sealed class B2BApprovalService
         => utc == default ? order.CreatedUtc : utc;
 
     /// <summary>
-    /// Takes an order from another account that only began to pay it (<see cref="B2BAccountService.Release"/>), before this one
-    /// is asked to approve it. Returns whether the order is free for it: a payment that may still go through keeps it.
+    /// Returns whether the payment of an order that began last may still go through, in another checkout than this one.
     /// </summary>
     /// <param name="order">The order.</param>
-    /// <param name="account">The account to ask.</param>
-    /// <param name="checkoutSessionId">The checkout it is asked from.</param>
+    /// <param name="checkoutSessionId">This checkout, or <see langword="null"/>.</param>
+    /// <param name="holds">Ends a payment that was left unfinished for long, or <see langword="null"/> to only look.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<bool> ReleaseAsync(Order order, B2BAccount account, string checkoutSessionId, CancellationToken cancellationToken = default)
+    public async Task<bool> MayBePaidElsewhereAsync(Order order, string checkoutSessionId = null, ICheckoutPaymentHoldService holds = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        if (order.IsForPayersAccount &&
-            order.TryGet<CheckoutPaymentHold>(out var paying) &&
+        return order.TryGet<CheckoutPaymentHold>(out var paying) &&
             !string.Equals(paying.SessionId, checkoutSessionId, StringComparison.Ordinal) &&
-            await _checkouts.MayStillTakeMoneyAsync(paying, cancellationToken))
-        {
-            return false;
-        }
-
-        B2BAccountService.Release(order, account);
-
-        return true;
+            (holds is null
+                ? await _checkouts.MayStillTakeMoneyAsync(paying, cancellationToken)
+                : await holds.IsHeldByAnotherAsync(paying, checkoutSessionId, cancellationToken: cancellationToken));
     }
 
     /// <summary>
@@ -397,10 +391,16 @@ public sealed class B2BApprovalService
         await _orderService.AddNoteAsync(order, approve ? S["{0} approved the order.", adminName] : S["{0} rejected the order.", adminName], OrderNoteKind.Event, adminName, cancellationToken);
 
         // Who asked to pay someone else's order pays it from its link, like someone without an account.
-        var isForPayersAccount = order.IsForPayersAccount;
+        var isForPayersAccount = B2BAccountService.IsHeldForPayer(order);
 
-        if (approve || B2BAccountService.Release(order, account: null))
+        if (approve || isForPayersAccount)
         {
+            // A payment they began before they asked still counts for their account.
+            if (!approve && !await MayBePaidElsewhereAsync(order, cancellationToken: cancellationToken))
+            {
+                B2BAccountService.Release(order, account: null);
+            }
+
             order.ModifiedUtc = _clock.UtcNow;
             await _orders.UpdateAsync(order, cancellationToken);
         }

@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using OrchardCore.DisplayManagement.Handlers;
@@ -15,10 +16,12 @@ namespace CrestApps.OrchardCore.Accounts.B2B.Drivers;
 internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
 {
     private readonly B2BCheckoutStepService _step;
+    private readonly ICheckoutPaymentHoldService _holds;
 
-    public B2BCheckoutStepDisplayDriver(B2BCheckoutStepService step)
+    public B2BCheckoutStepDisplayDriver(B2BCheckoutStepService step, ICheckoutPaymentHoldService holds)
     {
         _step = step;
+        _holds = holds;
     }
 
     protected override string StepKey
@@ -57,7 +60,7 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
 
         await context.Updater.TryUpdateModelAsync(model, Prefix, value => value.PurchaseOrderNumber, value => value.RequestApproval);
 
-        foreach (var (field, problem) in await _step.SaveAsync(flow.Session, model.PurchaseOrderNumber, model.RequestApproval))
+        foreach (var (field, problem) in await _step.SaveAsync(flow.Session, model.PurchaseOrderNumber, model.RequestApproval, _holds))
         {
             context.Updater.ModelState.AddModelError(Prefix, field == "approval" ? nameof(model.RequestApproval) : nameof(model.PurchaseOrderNumber), problem);
         }

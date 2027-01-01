@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -119,6 +120,18 @@ public sealed class B2BCheckoutStepService
     /// problems, keyed by field ("approval" for the approval), when it can't be saved.
     /// </summary>
     public async Task<IReadOnlyDictionary<string, string>> SaveAsync(ICheckoutFlowSession flowSession, string purchaseOrderNumber, bool requestApproval, CancellationToken cancellationToken = default)
+        => await SaveAsync(flowSession, purchaseOrderNumber, requestApproval, holds: null, cancellationToken);
+
+    /// <summary>
+    /// Saves the step as <see cref="SaveAsync(ICheckoutFlowSession, string, bool, CancellationToken)"/> does, and ends a payment
+    /// of the order that was left unfinished in another checkout, as paying it would, when that is in the way of an approval.
+    /// </summary>
+    /// <param name="flowSession">The checkout.</param>
+    /// <param name="purchaseOrderNumber">The purchase order number, or <see langword="null"/>.</param>
+    /// <param name="requestApproval">Whether to ask for the approval the order needs.</param>
+    /// <param name="holds">Ends the payment that was left. The caller passes it: it loads checkouts, which use this service.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<IReadOnlyDictionary<string, string>> SaveAsync(ICheckoutFlowSession flowSession, string purchaseOrderNumber, bool requestApproval, ICheckoutPaymentHoldService holds, CancellationToken cancellationToken = default)
     {
         if (flowSession is not CheckoutSession session)
         {
@@ -165,15 +178,13 @@ public sealed class B2BCheckoutStepService
         // never change the one its buyer gave.
         var keepsNumber = !isBuyer && IsGivenByBuyer(order, session);
 
-        if (order is not null && (isBuyer || reason is null))
+        // An order that was placed for no account, or that another account began to pay, isn't this one's until its payment
+        // begins: the step keeps the number until then.
+        if (order is not null && (isBuyer || reason is null) &&
+            (B2BAccountService.IsOf(order, account) || (string.IsNullOrEmpty(order.AccountId) && !await _accounts.IsOnlyForPayerAsync(order, cancellationToken))))
         {
             order.PurchaseOrderNumber = keepsNumber ? order.PurchaseOrderNumber : number;
-
-            // An order that was placed for no account isn't its payer's account's yet.
-            if (!await _accounts.IsOnlyForPayerAsync(order, cancellationToken))
-            {
-                await _accounts.AssignAsync(order, account, cancellationToken);
-            }
+            order.AccountId = account.AccountId;
 
             await _orders.UpdateAsync(order, cancellationToken);
         }
@@ -190,16 +201,27 @@ public sealed class B2BCheckoutStepService
                     ? S["This order is waiting for approval. We'll email you when it's decided; pay it from your orders then."]
                     : S["This order is waiting for approval. Its buyer is emailed when it's decided; open its pay link again then."];
             }
-            else if (requestApproval && !await _approvals.ReleaseAsync(order, account, session.SessionId, cancellationToken))
+            else if (requestApproval && !B2BAccountService.IsOf(order, account) && await _approvals.MayBePaidElsewhereAsync(order, session.SessionId, holds, cancellationToken))
             {
                 problems["approval"] = S["A payment for this order was already started on another page and may still go through. Finish it there, or ask again in a few minutes."];
             }
             else if (requestApproval)
             {
+                // Ending a payment that was left commits, and the order it loaded is an old copy then.
+                order = await _orders.FindByIdAsync(session.ReferenceId, cancellationToken);
+
+                if (order is not { Status: OrderStatus.Draft or OrderStatus.AwaitingPayment })
+                {
+                    problems["approval"] = S["This order was paid or canceled meanwhile, so it needs no approval."];
+
+                    return problems;
+                }
+
                 var payer = account.FindBuyer(session.OwnerId);
                 var requestedBy = isBuyer ? payer.UserName ?? payer.Email : S["Someone with the order's pay link"];
 
                 await _accounts.AssignAsync(order, account, cancellationToken);
+                order.PurchaseOrderNumber = isBuyer ? number : order.PurchaseOrderNumber;
                 await _approvals.RequestAsync(account, order, reason, invoice.GrandTotal, invoice.Currency, requestedBy, payer?.Email, cancellationToken);
                 problems["approval"] = isBuyer
                     ? S["Sent for approval. We'll email you when it's decided; pay it from your orders then."]
@@ -254,9 +276,9 @@ public sealed class B2BCheckoutStepService
             {
                 checkout.SavedSteps[StepKey] = new JsonObject { ["PurchaseOrderNumber"] = null };
             }
-            else if (startsDone || !string.IsNullOrEmpty(order.PurchaseOrderNumber))
+            else if (B2BAccountService.GetPurchaseOrderNumber(order, account) is var number && (startsDone || !string.IsNullOrEmpty(number)))
             {
-                checkout.SavedSteps[StepKey] = new JsonObject { ["PurchaseOrderNumber"] = order.PurchaseOrderNumber };
+                checkout.SavedSteps[StepKey] = new JsonObject { ["PurchaseOrderNumber"] = number };
             }
         }
 
@@ -281,7 +303,10 @@ public sealed class B2BCheckoutStepService
     /// <param name="order">The order.</param>
     /// <param name="session">The checkout.</param>
     public static bool LacksPurchaseOrderNumber(B2BAccount account, Order order, ICheckoutFlowSession session)
-        => account?.Terms?.RequirePurchaseOrder == true && string.IsNullOrEmpty(order?.PurchaseOrderNumber) && IsPaidByABuyer(account, session);
+        => account?.Terms?.RequirePurchaseOrder == true &&
+            string.IsNullOrEmpty(B2BAccountService.GetPurchaseOrderNumber(order, account)) &&
+            string.IsNullOrEmpty(GetPurchaseOrderNumber(session)) &&
+            IsPaidByABuyer(account, session);
 
     /// <summary>
     /// Returns whether an order has a purchase order number that this checkout's payer didn't give it.
