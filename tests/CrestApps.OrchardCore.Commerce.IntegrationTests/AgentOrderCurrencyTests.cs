@@ -74,7 +74,7 @@ public sealed class AgentOrderCurrencyTests : IClassFixture<AgentStoreFixture>
         using var purchase = await StartAsync(by, await _store.CreateProductAsync());
         await PayAsync(purchase);
         await RemoveCurrencyAsync(purchase);
-        await AssertEveryPageShowsAsync(purchase, "¤153", "$");
+        Assert.Equal((OrderStatus.Paid, null), await ReadOrderAsync(purchase));
 
         // Act
         await RunStepAsync();

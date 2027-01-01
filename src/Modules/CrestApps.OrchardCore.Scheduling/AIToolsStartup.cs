@@ -38,6 +38,7 @@ public sealed class AIToolsStartup : StartupBase
         services.AddCoreAITool<FindAppointmentSlotsTool>(FindAppointmentSlotsTool.ToolName).WithTitle(S["Find appointment slots"]).WithDescription(S["Finds open times for an appointment."]).WithCategory(S["Scheduling"]).AsRead()
             .AnonymousSafe()
             .Selectable();
+        SelfServiceStartup.AddBookingLimits(services);
         services.AddCoreAITool<BookAppointmentTool>(BookAppointmentTool.ToolName).WithTitle(S["Book appointment"]).WithDescription(S["Books an appointment for the customer."]).WithCategory(S["Scheduling"]).AsWrite()
             .AnonymousSafe()
             .Selectable();
