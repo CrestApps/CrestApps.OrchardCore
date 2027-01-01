@@ -1,7 +1,9 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Shipping;
@@ -83,6 +85,31 @@ public sealed class EasyPostTrackingOrderTests
         Assert.Equal("In transit", Assert.Single(shipment.TrackingEvents).Message);
     }
 
+    /// <summary>
+    /// The tracking page of an update is kept when it is a web address. What the update says about the parcel is kept either way.
+    /// </summary>
+    /// <param name="link">The address in the update.</param>
+    /// <param name="expected">The shipment's tracking link after it.</param>
+    [Theory]
+    [InlineData("https://track.easypost.test/x", "https://track.easypost.test/x")]
+    [InlineData("ftp://track.easypost.test/x", null)]
+    [InlineData("x", null)]
+    public async Task ApplyAsync_KeepsAWebLink_AndTheRestOfTheUpdate(string link, string expected)
+    {
+        // Arrange
+        var shipment = new Shipment { ItemId = "s1", TrackingNumber = "9400", Status = ShipmentStatus.Shipped };
+        var update = JsonNode.Parse(InTransit) as JsonObject;
+
+        update["result"]["public_url"] = link;
+
+        // Act
+        var applied = await CreateUpdater(shipment).ApplyAsync(update, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(applied);
+        Assert.Equal((expected, "In transit", 1), (shipment.TrackingUrl, shipment.TrackingStatus, shipment.TrackingEvents.Count));
+    }
+
     private static EasyPostTrackingUpdater CreateUpdater(Shipment shipment, Mock<IShipmentStore> store = null)
     {
         store ??= new Mock<IShipmentStore>();
@@ -91,6 +118,15 @@ public sealed class EasyPostTrackingOrderTests
         var clock = new Mock<IClock>();
         clock.Setup(value => value.UtcNow).Returns(new DateTime(2026, 10, 19, 12, 0, 0, DateTimeKind.Utc));
 
-        return new EasyPostTrackingUpdater(store.Object, Mock.Of<IShipmentService>(), clock.Object);
+        var session = Mock.Of<global::YesSql.ISession>();
+
+        return new EasyPostTrackingUpdater(
+            store.Object,
+            Mock.Of<IShipmentService>(),
+            clock.Object,
+            session,
+            Mock.Of<IDistributedLock>(),
+            new ShipmentSaver(session, Mock.Of<global::YesSql.IStore>(), NullLogger<ShipmentSaver>.Instance),
+            NullLogger<EasyPostTrackingUpdater>.Instance);
     }
 }

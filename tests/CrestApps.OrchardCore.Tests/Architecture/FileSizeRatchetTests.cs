@@ -32,13 +32,13 @@ public sealed class FileSizeRatchetTests
     {
         ["src/Abstractions/CrestApps.OrchardCore.Dispatch.Abstractions/Models/FieldModels.cs"] = 809,
         ["src/Core/CrestApps.OrchardCore.AI.Core/Services/DataSourceIndexingService.cs"] = 1384, // raised for main's #1330 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.AgenticCommerce.Core/Services/AgentCheckoutService.cs"] = 1402, // lowered in round 5 of PR #1319 and for #1787 and #1794; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.AgenticCommerce.Core/Services/AgentCheckoutService.cs"] = 1386, // lowered in #1794 and #1798; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Agreements.Core/Services/AgreementCommands.cs"] = 835, // from main's #1648-#1666 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Banking.Core/AchOrigination/Services/AchFileService.cs"] = 1364, // from main's #1651-#1664 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Banking.Core/AchOrigination/Services/AchReturnService.cs"] = 1419, // from main's #1651-#1664 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Banking.Core/BankDebits/Services/BankDebitService.cs"] = 968, // from main's #1664 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Calendars.Core/Services/DefaultCalendarEventManager.cs"] = 1071, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.Checkout.Core/Services/DefaultCheckoutEngine.cs"] = 1483, // raised for main's #1656-#1665 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Checkout.Core/Services/DefaultCheckoutEngine.cs"] = 1404, // lowered when giving money back moved to a partial of its own; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultRecurringPlanService.cs"] = 839, // from main's #1582-#1656 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.PaymentAuthorizations.Core/Services/DefaultPaymentAuthorizationService.cs"] = 1007, // from main's #1654-#1667 when PR #1319 merged main; lower as it is paid down
         // Existing debt from main's #1389 (Report Builder run on request, sorting, filters), baselined when PR #1319 merged main;
@@ -50,7 +50,6 @@ public sealed class FileSizeRatchetTests
         ["src/Core/CrestApps.OrchardCore.TenantHierarchy.Core/Services/TenantHierarchyBroker.cs"] = 1466, // raised for main's #1652 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.WorkOrders.Core/Services/WorkOrderService.cs"] = 973, // raised for main's #1582-#1655 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/DefaultSchedulePlanningService.cs"] = 817, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Startup.cs"] = 841, // from main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Agreements.Invoicing/Services/AgreementBillingPayments.cs"] = 1113, // from main's #1655-#1679 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskAriClient.cs"] = 911,
         ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskTelephonyProviderBase.cs"] = 1348,
@@ -68,7 +67,7 @@ public sealed class FileSizeRatchetTests
         // Existing debt from main's #1389 (Report Builder run on request, sorting, filters), baselined when PR #1319 merged main;
         // remove as it is paid down.
         ["src/Modules/CrestApps.OrchardCore.Reports/Designer/Services/ReportDesignRunner.cs"] = 1230,
-        ["src/Modules/CrestApps.OrchardCore.Stripe/Services/StripeCheckoutPaymentProvider.cs"] = 1135, // raised for main's #1649-#1665 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Stripe/Services/StripeCheckoutPaymentProvider.cs"] = 1126, // raised for main's #1649-#1665 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Telephony/Hubs/TelephonyHub.cs"] = 1237,
         ["src/Modules/CrestApps.OrchardCore.TenantHierarchy/Controllers/ChildTenantsController.cs"] = 977, // raised for main's #1652 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.TenantHierarchy/Services/ChildTenantManager.cs"] = 1854, // from main's #1652 when PR #1319 merged main; lower as it is paid down

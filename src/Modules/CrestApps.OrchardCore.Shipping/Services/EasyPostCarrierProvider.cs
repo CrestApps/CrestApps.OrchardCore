@@ -161,8 +161,8 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
             Amount = ParseAmount(selected?["rate"]),
             Currency = selected?["currency"]?.GetValue<string>(),
             TrackingNumber = response["tracking_code"]?.GetValue<string>(),
-            LabelUrl = response["postage_label"]?["label_url"]?.GetValue<string>(),
-            TrackingUrl = response["tracker"]?["public_url"]?.GetValue<string>(),
+            LabelUrl = ShipmentLabels.GetWebLink(response["postage_label"]?["label_url"]?.GetValue<string>()),
+            TrackingUrl = ShipmentLabels.GetWebLink(response["tracker"]?["public_url"]?.GetValue<string>()),
         };
     }
 

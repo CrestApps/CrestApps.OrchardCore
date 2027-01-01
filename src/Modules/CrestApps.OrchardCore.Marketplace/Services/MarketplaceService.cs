@@ -312,7 +312,6 @@ public sealed partial class MarketplaceService
         var failures = new List<string>();
         var paid = 0m;
         var now = _clock.UtcNow;
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
         var available = await _earnings.ListAvailableAsync(vendor.ItemId, cancellationToken);
         var settled = new HashSet<string>(StringComparer.Ordinal);
 
@@ -332,7 +331,7 @@ public sealed partial class MarketplaceService
                 continue;
             }
 
-            paid += await SendAsync(disbursements, vendor, recorded, payout, today, resend: true, failures, cancellationToken);
+            paid += await SendAsync(disbursements, vendor, recorded, payout, resend: true, failures, cancellationToken);
         }
 
         foreach (var batch in PlanPayouts(available.Where(earning => !settled.Contains(earning.ItemId))))
@@ -374,7 +373,7 @@ public sealed partial class MarketplaceService
             // Committed before the disbursement is sent, so the key is on record whatever happens next.
             await CommitAsync(cancellationToken);
 
-            paid += await SendAsync(disbursements, vendor, provider, payout, today, resend: false, failures, cancellationToken);
+            paid += await SendAsync(disbursements, vendor, provider, payout, resend: false, failures, cancellationToken);
         }
 
         await CommitAsync(cancellationToken);
@@ -422,7 +421,6 @@ public sealed partial class MarketplaceService
         Vendor vendor,
         IVendorPayoutProvider provider,
         VendorPayout payout,
-        DateOnly today,
         bool resend,
         List<string> failures,
         CancellationToken cancellationToken)
@@ -432,7 +430,7 @@ public sealed partial class MarketplaceService
 
         try
         {
-            (result, disbursementId) = await DisburseAsync(disbursements, provider, vendor, payout, today, resend, cancellationToken);
+            (result, disbursementId) = await DisburseAsync(disbursements, provider, vendor, payout, resend, cancellationToken);
         }
         catch (Exception exception)
         {
@@ -599,7 +597,6 @@ public sealed partial class MarketplaceService
         IVendorPayoutProvider provider,
         Vendor vendor,
         VendorPayout payout,
-        DateOnly today,
         bool resend,
         CancellationToken cancellationToken)
     {
@@ -620,7 +617,7 @@ public sealed partial class MarketplaceService
                 SourceId = payout.OrderId,
                 AccessScope = vendor.ItemId,
                 Memo = string.IsNullOrEmpty(payout.OrderNumber) ? null : S["Order {0}", payout.OrderNumber].Value,
-                EffectiveDate = today,
+                EffectiveDate = await GetTodayAsync(),
                 IdempotencyKey = payout.IdempotencyKey,
             }, cancellationToken);
 
@@ -632,12 +629,14 @@ public sealed partial class MarketplaceService
                     : (VendorPayoutResult.Refused(string.Join(" ", created.Errors)), null);
             }
 
-            disbursement = created.Disbursement;
+            // Read again: recording it committed, which detached it, and saving the detached copy below would add a second
+            // disbursement and leave this one pending, for anyone to send.
+            disbursement = await manager.FindByIdAsync(created.Disbursement.ItemId, cancellationToken) ?? created.Disbursement;
         }
 
         if (disbursement.Status == DisbursementStatus.Pending)
         {
-            var (batch, problems) = await disbursements.CreateBatchAsync(provider.Name, [disbursement.ItemId], today, cancellationToken);
+            var (batch, problems) = await disbursements.CreateBatchAsync(provider.Name, [disbursement.ItemId], await GetTodayAsync(), cancellationToken);
 
             if (batch is null)
             {
@@ -716,6 +715,10 @@ public sealed partial class MarketplaceService
                 return (VendorPayoutResult.Unsettled(S["The payout of order {0} is in a batch that wasn't released. It stays pending until it is.", payout.OrderNumber].Value), disbursement.ItemId);
         }
     }
+
+    // The site's day, read for each payout: a batch isn't taken for a day that is over, and a run can pass midnight.
+    private async Task<DateOnly> GetTodayAsync()
+        => DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
 
     // A payout provider settles a disbursement with its transfer's ID, so one settled without it was settled by the
     // generic settle path (the "Settle Disbursement Batches" workflow or a staff click) while its outcome wasn't known.

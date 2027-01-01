@@ -13,6 +13,11 @@ internal sealed class InMemoryShellSettingsManager : IShellSettingsManager
 
     public IReadOnlyDictionary<string, ShellSettings> Saved => _saved;
 
+    /// <summary>
+    /// Gets or sets the error a save fails with, which leaves what was saved before.
+    /// </summary>
+    public Exception SaveError { get; set; }
+
     public ShellSettings CreateDefaultSettings()
         => new();
 
@@ -37,6 +42,11 @@ internal sealed class InMemoryShellSettingsManager : IShellSettingsManager
 
     public Task SaveSettingsAsync(ShellSettings settings)
     {
+        if (SaveError is not null)
+        {
+            return Task.FromException(SaveError);
+        }
+
         _saved[settings.Name] = new ShellSettings(settings);
 
         return Task.CompletedTask;

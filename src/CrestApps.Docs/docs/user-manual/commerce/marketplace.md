@@ -62,6 +62,10 @@ A sale is ready to pay once its hold ends and, for goods, its order is fulfilled
 
 Each payout is also a disbursement: you find it under **Banking** → **Disbursements**, sent by **Stripe Connect transfer**, with Stripe's transfer number as its trace, or Stripe's reason when it was refused. A refused payout is tried again with the next **Pay out what's ready**.
 
+The vendor's page shows its latest 100 payouts. Click **Payouts** at the top to see all of them, the latest first, each with its date, its amount, whether it was sent, and why one failed.
+
+When Stripe has shown no transfer for a payout for three days, the vendor's page lists it under **Payouts to check**, however old it is. Look in the vendor's Stripe account: a transfer you find there is recorded by the next **Pay out what's ready**. If there is none, click **No transfer was made** for the order, and the next payout pays its sales again.
+
 When you refund an order, the vendor's share of the refund comes off what they're owed.
 
 To stop paying a vendor, set it to **Suspended: nothing is paid out**.

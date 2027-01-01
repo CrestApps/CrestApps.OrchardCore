@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Filters;
 using OrchardCore.Users;
 using OrchardCore.Users.Events;
+using OrchardCore.Users.ViewModels;
 
 namespace CrestApps.OrchardCore.Users.Filters;
 
@@ -11,7 +12,7 @@ namespace CrestApps.OrchardCore.Users.Filters;
 /// sends the browser back, but not when the form that follows is posted, and a refusal there leaves the provider's cookie in
 /// place. So a password held until the owner confirms the address
 /// (<see cref="Services.EmailOwnershipLoginFormEvent.ValidatingLoginAsync"/>) still signed in when the form was posted
-/// directly.
+/// directly. As on the login page, they are asked once the password is right.
 /// </summary>
 /// <remarks>
 /// It runs on that action alone (<see cref="LinkExternalLoginPolicyConvention"/>).
@@ -42,7 +43,8 @@ public sealed class LinkExternalLoginPolicyFilter : IAsyncActionFilter
         // nobody in.
         if (await _signInManager.GetExternalLoginInfoAsync() is { } login &&
             login.GetEmail() is { Length: > 0 } email &&
-            await _userManager.FindByEmailAsync(email) is { } user)
+            await _userManager.FindByEmailAsync(email) is { } user &&
+            await IsPasswordRightAsync(context, user))
         {
             foreach (var loginFormEvent in _loginFormEvents)
             {
@@ -56,5 +58,26 @@ public sealed class LinkExternalLoginPolicyFilter : IAsyncActionFilter
         }
 
         await next();
+    }
+
+    // The action refuses a wrong password itself, and counts it toward the lockout. It checks the password it is given once
+    // more, so it is given an empty one then, which no account has: the answer here decides. The password is read from the
+    // action's own form, and without that form the policies are asked.
+    private async Task<bool> IsPasswordRightAsync(ActionExecutingContext context, IUser user)
+    {
+        if (context.ActionArguments.Values.OfType<LinkExternalLoginViewModel>().FirstOrDefault() is not { } form)
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(form.Password) &&
+            (await _signInManager.CheckPasswordSignInAsync(user, form.Password, lockoutOnFailure: false)).Succeeded)
+        {
+            return true;
+        }
+
+        form.Password = string.Empty;
+
+        return false;
     }
 }

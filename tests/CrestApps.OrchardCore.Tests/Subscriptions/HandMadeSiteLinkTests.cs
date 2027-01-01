@@ -45,6 +45,25 @@ public sealed class HandMadeSiteLinkTests
         Assert.Equal("id-bluebird", entitlement.Data[SubscriptionConstants.EntitlementData.TenantId]);
     }
 
+    /// <summary>
+    /// The store answers on more hosts than the one staff work on, and so does a site without a host of its own.
+    /// </summary>
+    [Theory]
+    [InlineData("https://www.store.example/bluebird", HandMadeSiteLink.Linked)]
+    [InlineData("https://shop.example/bluebird", HandMadeSiteLink.Linked)]
+    [InlineData("https://elsewhere.example/bluebird", HandMadeSiteLink.SiteNotFound)]
+    public async Task ASiteWithoutAHost_IsFoundOnEveryHostOfTheStore(string siteUrl, HandMadeSiteLink expected)
+    {
+        // Arrange
+        _job.SiteUrl = siteUrl;
+
+        // Act
+        var link = await LinkAsync([Tenant(ShellSettings.DefaultShellName, prefix: null, "store.example,www.store.example"), Tenant("bluebird", "bluebird")]);
+
+        // Assert
+        Assert.Equal(expected, link);
+    }
+
     [Fact]
     public async Task ASiteCreatedUnderAnotherName_IsLinkedUnderThatName()
     {
@@ -187,6 +206,8 @@ public sealed class HandMadeSiteLinkTests
             Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 28, 0, 0, 0, DateTimeKind.Utc)),
             [],
             [],
+            null,
+            TestSiteSettings.WithBaseUrl("https://shop.example/"),
             NullLogger<TenantProvisioningFollowUp>.Instance);
 
         return followUp.GrantHandMadeEntitlementAsync(_job, StoreHost, TestContext.Current.CancellationToken);

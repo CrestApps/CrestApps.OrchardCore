@@ -1,8 +1,12 @@
+using System.Net;
+using System.Net.Sockets;
 using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Relational;
 using CrestApps.OrchardCore.DataConnectors.SqlServer;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.DataSources;
 using OrchardCore.Environment.Shell;
@@ -72,6 +76,32 @@ public sealed class SqlServerDataConnectorTests
     public void GetHost_ReadsTheHostTheNetworkRuleChecks(string server, string expected)
     {
         Assert.Equal(expected, SqlServerDataConnector.GetHost(server));
+    }
+
+    [Fact]
+    public async Task TestAsync_WhenTheServerRefusesTheConnection_LogsTheServersMessageOnce()
+    {
+        // Arrange: nothing listens on the port.
+        var logger = new RecordingLogger<SqlServerDataConnector>();
+        var connector = new SqlServerDataConnector(
+            Options.Create(new DataConnectorNetworkOptions { AllowedHosts = ["127.0.0.1"] }),
+            new ShellSettings { Name = ShellSettings.DefaultShellName },
+            Options.Create(new SqlServerHostIdentityOptions()),
+            logger);
+        var connection = DataConnectorTestData.Connection();
+        connection.Put(new SqlServerConnectionSettings { Server = $"127.0.0.1,{UnusedPort()}", Database = "Sales", UserName = "reader", ConnectTimeoutSeconds = 2 });
+        var secrets = new FakeSecrets(new Dictionary<string, string> { [SqlServerDataConnector.PasswordSecret] = "p@ss;word" });
+
+        // Act
+        var result = await connector.TestAsync(new DataConnectorContext(connection, secrets), TestContext.Current.CancellationToken);
+
+        // Assert: the page sends the reader to the log, so the log has to say why, without the password.
+        Assert.False(result.Succeeded);
+        Assert.Contains("See the site's log", result.Message, StringComparison.Ordinal);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.DoesNotContain("p@ss;word", entry.Message, StringComparison.Ordinal);
+        Assert.IsType<SqlException>(Assert.Single(logger.Exceptions));
     }
 
     [Fact]
@@ -166,5 +196,13 @@ public sealed class SqlServerDataConnectorTests
         var builder = SqlServerDataConnector.BuildConnectionString(new SqlServerConnectionSettings { Server = "db", Database = "x", UserName = "reader" }, "pw", allowHostIdentity: false);
 
         Assert.Equal("reader", builder.UserID);
+    }
+
+    private static int UnusedPort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 }

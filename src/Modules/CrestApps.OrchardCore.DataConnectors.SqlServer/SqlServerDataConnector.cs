@@ -155,6 +155,8 @@ internal sealed class SqlServerDataConnector : RelationalDataConnector, IDataCon
         };
     }
 
+    protected override ILogger Logger => _logger;
+
     protected override string ListResourcesSql =>
         "SELECT TABLE_SCHEMA, TABLE_NAME, CASE TABLE_TYPE WHEN 'VIEW' THEN 'View' ELSE 'Table' END " +
         "FROM INFORMATION_SCHEMA.TABLES ORDER BY TABLE_SCHEMA, TABLE_NAME";

@@ -19,11 +19,6 @@ internal static class OrchardCorePermissions
     public static readonly Permission ManageFeatures = new("ManageFeatures", LocalizationSource.Create("Manage features", typeof(OrchardCorePermissions)));
 
     /// <summary>
-    /// Gets the permission to manage tenants.
-    /// </summary>
-    public static readonly Permission ManageTenants = new("ManageTenants", LocalizationSource.Create("Manage tenants", typeof(OrchardCorePermissions)));
-
-    /// <summary>
     /// Gets the permission to view content types.
     /// </summary>
     public static readonly Permission ViewContentTypes = new("ViewContentTypes", LocalizationSource.Create("View content types.", typeof(OrchardCorePermissions)));

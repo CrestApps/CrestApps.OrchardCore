@@ -30,6 +30,17 @@ public interface ICheckoutPaymentEdit : IAsyncDisposable
     Task<CheckoutPaymentReleaseResult> ReleaseAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Commits what <see cref="ReleaseAsync"/> set aside, before the edit is saved, and keeps the lock: an edit that fails is
+    /// rolled back, and would take with it the only record that the payment was canceled at its provider.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token. It doesn't stop the commit of a payment that was set aside,
+    /// which stays canceled at its provider when the request ends.</param>
+    /// <returns><see langword="true"/> when a payment was set aside and that was committed. The store then forgot what it
+    /// had loaded, so read the checkout after it, unless the edit is made on it already. <see langword="false"/> when there
+    /// was nothing to commit.</returns>
+    Task<bool> SaveReleaseAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Commits the edit and lets go of the checkout's lock, so the next payment begun is for the new total. Disposing
     /// without committing lets go of the lock and leaves the edit to the end of the request.
     /// </summary>

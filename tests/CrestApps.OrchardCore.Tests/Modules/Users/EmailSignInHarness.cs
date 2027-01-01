@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Users.Controllers;
@@ -10,7 +11,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Caching.Distributed;
@@ -359,6 +359,44 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
         return siteService.Object;
     }
 
+    /// <summary>
+    /// The link to Orchard Core's password reset page, on a site without external providers whose reset feature is off.
+    /// </summary>
+    /// <param name="siteService">The site's settings.</param>
+    /// <param name="links">The site's links, or <see langword="null"/> for a site where the page's feature is off.</param>
+    public static PasswordResetPage CreatePasswordResetPage(ISiteService siteService, LinkGenerator links = null)
+    {
+        var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
+        var signInManager = new Mock<SignInManager<IUser>>(users.Object, Mock.Of<IHttpContextAccessor>(), Mock.Of<IUserClaimsPrincipalFactory<IUser>>(), null, null, null, null);
+
+        return new PasswordResetPage(
+            siteService,
+            signInManager.Object,
+            new CrestApps.OrchardCore.Tests.Telephony.Doubles.TestOptionsMonitor<ExternalLoginOptions>(new ExternalLoginOptions()),
+            links ?? Mock.Of<LinkGenerator>(),
+            new PasskeySecondFactor(users.Object, Options.Create(new TwoFactorOptions())));
+    }
+
+    // Orchard Core maps the route in the area of its own module, and only while its reset feature is on.
+    private PasswordResetPage CreatePasswordResetPage(IServiceProvider requestServices)
+    {
+        var manager = requestServices.GetRequiredService<UserManager<IUser>>();
+
+        return new PasswordResetPage(
+            SiteService,
+            CreateSignInManager(manager),
+            requestServices.GetRequiredService<IOptionsMonitor<ExternalLoginOptions>>(),
+            new TemplateLinkGenerator((name, values) => name == PasswordResetPage.RouteName && (string)values["area"] == "OrchardCore.Users" ? ForgotPasswordUrl : null),
+            new PasskeySecondFactor(manager, requestServices.GetRequiredService<IOptions<TwoFactorOptions>>()));
+    }
+
+    /// <summary>
+    /// A sign-in manager that knows no external login of the request.
+    /// </summary>
+    /// <param name="users">The user manager.</param>
+    public static SignInManager<IUser> CreateSignInManagerWithoutExternalLogin(UserManager<IUser> users)
+        => new Mock<SignInManager<IUser>>(users, Mock.Of<IHttpContextAccessor>(), Mock.Of<IUserClaimsPrincipalFactory<IUser>>(), null, null, null, null).Object;
+
     private T Prepare<T>(T controller, IServiceProvider requestServices, string signedInUserId, params Claim[] signInClaims)
         where T : Controller
     {
@@ -373,10 +411,8 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
         var url = new Mock<IUrlHelper>();
         url.Setup(u => u.IsLocalUrl(It.IsAny<string>())).Returns(true);
         url.Setup(u => u.Content(It.IsAny<string>())).Returns("/");
-        url.Setup(u => u.RouteUrl(It.Is<UrlRouteContext>(route => route.RouteName == "ForgotPassword" && (string)new RouteValueDictionary(route.Values)["area"] == "OrchardCore.Users"))).Returns(ForgotPasswordUrl);
 
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
-        url.Setup(u => u.ActionContext).Returns(controller.ControllerContext);
         controller.TempData = new TempDataDictionary(httpContext, Mock.Of<ITempDataProvider>());
         controller.Url = url.Object;
 
@@ -453,6 +489,7 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
         services.AddScoped<IUserClaimsPrincipalFactory<IUser>, DefaultUserClaimsPrincipalProviderFactory>();
         services.AddSingleton(CreateClock());
         services.AddScoped(_ => Store.CreateSession());
+        services.AddScoped(CreatePasswordResetPage);
 
         // The feature's resets and claims refreshes, over the harness's cache, as CredentialsResets reads them. The
         // feature's startup registers the service itself; this is what it needs.

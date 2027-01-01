@@ -175,7 +175,7 @@ account requires otherwise.
 | **TURN username** | — | Optional static TURN username advertised alongside the ICE URLs. |
 | **TURN credential** | — | Optional static TURN credential (password) advertised alongside the ICE URLs. Stored encrypted. |
 | **ICE transport policy** | `all` | `all` uses direct/host, STUN, and TURN candidates; `relay` forces all media through TURN (useful for locked-down networks or TURN validation). |
-| **API base URL override (optional)** | `https://api.telnyx.com/v2/` | Optional override of the Telnyx REST API base address (internal/testing use). |
+| **API base URL override (optional)** | `https://api.telnyx.com/v2/` | Optional override of the Telnyx REST API base address (internal/testing use). It must be an `https` address on `telnyx.com`, because the API key is sent to it. The editor refuses any other address; one that comes from a recipe is not used, and a warning in the site's log names its host. |
 
 ### STUN and TURN
 
@@ -518,7 +518,14 @@ If the credential cannot be rung (not live, not registered, a client that predat
 leg outright, nothing was dialed: the provider logs a warning with the reason and answers `bridge-unavailable`, and the
 phone dials the number from the browser as before. Such a call still cannot be transferred or merged, and the soft phone
 says so in the transfer panel and disables its checkbox in the active-call list. An agent leg Telnyx did not confirm
-(a timeout) is not dialed again from the browser.
+(no answer within 10 seconds, or a lost one) is not dialed again from the browser: the result says that the outcome is
+unknown, as it does for a direct dial and for an extension added to a conference. A request that is known not to
+have left (the connection failed, or the circuit breaker was open) counts as refused. An attempt to connect that hangs
+for the 10 seconds counts as no answer, because the timeout doesn't tell the two apart.
+The Contact Center counts a dial as failed when its connection breaks before the answer, or when these 10 seconds pass and
+the telephony command timeout is longer: the agent and the record are released, and the customer can be called a second
+time when Telnyx did place the call. A Contact Center dial that Telnyx answers with a 408, 429 or 5xx status, or that
+takes longer than the telephony command timeout (10 seconds by default), is paused instead of placed again.
 
 The agent hears no ringback while the number rings: the agent's leg is answered and silent until the number answers,
 as on an extension call.
@@ -809,7 +816,7 @@ In a tenant's own `App_Data/Sites/{TenantName}/appsettings.json`, leave the `Orc
 | `ApiKey` | The Telnyx API key. The provider is enabled whenever this has a value; there is no separate enable flag in configuration. |
 | `MessagingProfileId` | Optional. The Telnyx messaging profile used to send. |
 | `WebhookPublicKey` | The Ed25519 public key used to verify inbound webhooks. |
-| `ApiBaseUrl` | Optional. Overrides the Telnyx API base URL. Empty uses `https://api.telnyx.com/v2/`; a trailing `/` is added when missing. |
+| `ApiBaseUrl` | Optional. Overrides the Telnyx API base URL. Empty uses `https://api.telnyx.com/v2/`; a trailing `/` is added when missing. An address that is not `https` on `telnyx.com` is not used, and a warning in the site's log names its host. |
 
 ### Configuration from the UI
 

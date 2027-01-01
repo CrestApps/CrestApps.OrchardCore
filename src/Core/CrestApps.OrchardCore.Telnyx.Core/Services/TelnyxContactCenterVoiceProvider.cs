@@ -120,11 +120,16 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
 
         if (!result.Succeeded)
         {
+            // A dial that Telnyx didn't answer counts as failed, as before and by the maintainer's decision: the agent and the
+            // record are released at once, and the customer can be called a second time when Telnyx did place the call. The
+            // soft phone, which reads the telephony result itself, says that the outcome is unknown and doesn't dial again.
+            var outcomeUnknown = result.OutcomeUnknown && result.ErrorCode != TelnyxConstants.UnansweredDialErrorCode;
+
             return new ContactCenterVoiceProviderResult
             {
                 Succeeded = false,
-                OutcomeUnknown = result.OutcomeUnknown,
-                ErrorCode = result.OutcomeUnknown ? "dial_outcome_unknown" : "dial_failed",
+                OutcomeUnknown = outcomeUnknown,
+                ErrorCode = outcomeUnknown ? "dial_outcome_unknown" : "dial_failed",
                 ErrorMessage = result.Error,
                 ProviderName = TechnicalName,
             };

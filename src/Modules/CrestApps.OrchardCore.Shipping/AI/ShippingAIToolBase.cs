@@ -12,8 +12,6 @@ using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using YesSql;
-using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.AI;
 
@@ -29,6 +27,11 @@ internal abstract class ShippingAIToolBase : AIFunction
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
+    /// <summary>
+    /// What the model is told when nothing was saved because someone else changed the same thing.
+    /// </summary>
+    protected const string ChangedMessage = "Nothing was saved: the order or the shipment changed at the same moment. Read it again with getOrderFulfillment and retry in your next message.";
+
     private HashSet<string> _argumentNames;
 
     /// <inheritdoc/>
@@ -36,6 +39,11 @@ internal abstract class ShippingAIToolBase : AIFunction
     {
         ["Strict"] = false,
     };
+
+    /// <summary>
+    /// Gets whether the tool changes shipments, or buys something for one.
+    /// </summary>
+    protected virtual bool ChangesShipments => false;
 
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
@@ -51,6 +59,13 @@ internal abstract class ShippingAIToolBase : AIFunction
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
         {
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
+        }
+
+        // The tool calls of a chat message share one session. YesSql cancels a session whose commit failed, which then drops every
+        // save without a word, so nothing more is changed, or paid for, in this message.
+        if (ChangesShipments && services.GetRequiredService<ShipmentSaver>().SessionClosed)
+        {
+            return "Nothing was done: an earlier change in this message was refused, so nothing more can be saved in it. Ask again in your next message.";
         }
 
         return await InvokeAsync(arguments, services, caller, cancellationToken);
@@ -118,25 +133,12 @@ internal abstract class ShippingAIToolBase : AIFunction
     /// kept and the answer says so.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="shipment">The shipment, as it was changed.</param>
     /// <returns><see langword="null"/> when it was saved, or the sentence that says why not.</returns>
-    protected static async Task<string> CommitAsync(IServiceProvider services, CancellationToken cancellationToken)
-    {
-        var session = services.GetRequiredService<YesSqlSession>();
-
-        try
-        {
-            await session.SaveChangesAsync(cancellationToken);
-
-            return null;
-        }
-        catch (ConcurrencyException)
-        {
-            await session.CancelAsync();
-
-            return "Nothing was saved: the order or the shipment changed at the same moment. Read it again with getOrderFulfillment and retry in your next message.";
-        }
-    }
+    protected static async Task<string> CommitAsync(IServiceProvider services, Shipment shipment)
+        => await services.GetRequiredService<ShipmentSaver>().TrySaveAsync(shipment)
+            ? null
+            : ChangedMessage;
 
     /// <summary>
     /// Turns a shipment service refusal into the sentence the order page shows.
@@ -148,6 +150,7 @@ internal abstract class ShippingAIToolBase : AIFunction
         {
             ShipmentError.OrderNotPaid => "Nothing was done: only a paid order can be shipped.",
             ShipmentError.NothingToShip => "Nothing was done: say how many of each line go in the shipment.",
+            ShipmentError.HasLabel => "Nothing was done: the shipment has a label that was paid for, and removing the shipment loses it. Someone who no longer needs the label can remove the shipment on the order's page.",
             ShipmentError.TooMany => "Nothing was done: that's more than is left to ship. Lower the quantities; getOrderFulfillment says what is left.",
             _ => "Nothing was done: the shipment can't change that way now. Read the order again with getOrderFulfillment.",
         };
@@ -187,7 +190,7 @@ internal abstract class ShippingAIToolBase : AIFunction
             trackingStatus = shipment.TrackingStatus,
             trackingEvents = events,
             note = shipment.Note,
-            hasLabel = !string.IsNullOrEmpty(shipment.LabelUrl),
+            hasLabel = shipment.HasLabel,
             labelCost = shipment.LabelCost,
             labelCurrency = shipment.LabelCurrency,
             createdAt = await LocalTimeAsync(services, shipment.CreatedUtc),

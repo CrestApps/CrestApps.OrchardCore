@@ -84,6 +84,9 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
+    protected override bool ChangesShipments => true;
+
+    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var key = ReadString(arguments, "idempotencyKey");
@@ -170,9 +173,9 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
                 return $"Nothing was bought: shipment {shipment.Number} has already left.";
             }
 
-            if (!string.IsNullOrEmpty(shipment.LabelUrl))
+            if (shipment.HasLabel)
             {
-                return $"Nothing was bought: shipment {shipment.Number} already has its label. Print it from the shipment.";
+                return $"Nothing was bought: shipment {shipment.Number} already has its label. {ShipmentLabels.DescribeWhereToPrint(shipment)}";
             }
 
             // As the label page: only the quote made for this shipment, carrier provider and addresses, as they are now.
@@ -241,29 +244,7 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
         }
 
         // The label is paid for: from here on, whatever happens, the key stays used and the answer says so.
-        var session = services.GetRequiredService<ISession>();
-        var shipped = ShipmentResult.Fail(ShipmentError.InvalidStatus);
-        var saved = true;
-
-        try
-        {
-            shipment.LabelUrl = label.LabelUrl;
-            shipment.LabelCost = label.Amount;
-            shipment.LabelCurrency = label.Currency;
-
-            // Kept on the shipment even if it can't be shipped below, so the label isn't bought again.
-            await services.GetRequiredService<IShipmentStore>().UpdateAsync(shipment, CancellationToken.None);
-
-            shipped = await services.GetRequiredService<IShipmentService>().ShipAsync(shipment, new ShipmentDetails(label.Carrier, label.TrackingNumber, label.TrackingUrl), CancellationToken.None);
-            await session.SaveChangesAsync(CancellationToken.None);
-        }
-        catch (Exception exception)
-        {
-            GetLogger(services).LogError(exception, "A label was bought for shipment {ShipmentId}, tracking number {TrackingNumber}, but the shipment could not be saved.", shipment.ItemId, label.TrackingNumber);
-
-            await session.CancelAsync();
-            saved = false;
-        }
+        var outcome = await services.GetRequiredService<ShipmentLabelRecorder>().RecordAsync(shipment, label);
 
         return new IdempotentOperationAnswer(Json(new
         {
@@ -275,14 +256,18 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
             cost = label.Amount,
             currency = label.Currency,
             trackingNumber = label.TrackingNumber,
-            trackingUrl = label.TrackingUrl,
-            labelUrl = label.LabelUrl,
-            shipmentShipped = saved && shipped.Succeeded,
-            message = !saved
-                ? $"The label was bought and paid for on the carrier account, but the shipment was not updated (it changed at the same moment, or saving failed). Its tracking number is {label.TrackingNumber}; enter it on the shipment with shipShipment. Do not buy another label."
-                : shipped.Succeeded
-                    ? $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}. The shipment is marked shipped; print the label from its link."
-                    : $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment could not be marked shipped. Mark it with shipShipment.",
+            trackingUrl = ShipmentLabels.GetWebLink(label.TrackingUrl),
+            labelUrl = ShipmentLabels.GetWebLink(label.LabelUrl),
+            shipmentShipped = outcome == ShipmentLabelOutcome.Shipped,
+
+            // What has to be done now is left to the next message: this one's session may save nothing more.
+            message = outcome switch
+            {
+                ShipmentLabelOutcome.NotSaved => $"The label was bought and paid for on the carrier account, but the shipment was not updated (it changed at the same moment, or saving failed). Its tracking number is {label.TrackingNumber}; read the shipment again with getOrderFulfillment and enter it with shipShipment in your next message. Do not buy another label.",
+                ShipmentLabelOutcome.Shipped => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}. The shipment is marked shipped; print the label from its link, or in the carrier account when it has none.",
+                ShipmentLabelOutcome.AlreadyLeft => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment had left meanwhile and keeps the tracking it left with. The label is on the shipment: do not buy another. A label that isn't needed is refunded on the carrier account.",
+                _ => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment could not be marked shipped. The label is on the shipment: do not buy another. Read it again with getOrderFulfillment and mark it shipped with shipShipment in your next message.",
+            },
         }), Keep: true);
     }
 

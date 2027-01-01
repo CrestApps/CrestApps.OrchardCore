@@ -259,6 +259,122 @@ public sealed class AgentCheckoutCompletionGateTests
         Assert.Equal(1, _payments);
     }
 
+    /// <summary>
+    /// Issue 1798, item 1: a payment that ended after it was begun leaves the checkout open, which the engine answers as
+    /// blocked on the payment step. The agent hears that the payment failed, as it does when the checkout itself fails, and is
+    /// no longer sent to the page of a payment that is over.
+    /// </summary>
+    [Fact]
+    public async Task GetAsync_WhenThePaymentWasDeclinedAndTheCheckoutStaysOpen_TellsTheAgent()
+    {
+        // Arrange
+        _storeCheckout.Status = CheckoutSessionStatus.AwaitingProvider;
+        _checkout.EscalationUrl = "https://bank.example.com/approve";
+        _engine.Setup(engine => engine.TryCompleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Blocked, BlockingStepKey = CheckoutConstants.PaymentStepKey, ErrorMessage = "The payment was declined." });
+
+        // Act
+        await _service.GetAsync(Context(), CheckoutId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(_checkout.EscalationUrl);
+        Assert.Equal((AgentMessageCodes.PaymentFailed, "The payment was declined."), (_checkout.PaymentMessage?.Code, _checkout.PaymentMessage?.Content));
+    }
+
+    /// <summary>
+    /// The buyer's own page, or the sweep, can hear of the decline first. It puts the checkout back to where it waits for its
+    /// buyer, so the agent's next read finds a checkout that isn't being paid, and must still let go of the bank's page.
+    /// </summary>
+    [Fact]
+    public async Task GetAsync_WhenSomebodyElseHeardOfTheDeclineFirst_StillTellsTheAgent()
+    {
+        // Arrange
+        _storeCheckout.Status = CheckoutSessionStatus.Pending;
+        _checkout.EscalationUrl = "https://bank.example.com/approve";
+        _engine.Setup(engine => engine.TryCompleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Blocked, BlockingStepKey = CheckoutConstants.PaymentStepKey, ErrorMessage = "The payment was declined." });
+
+        // Act
+        await _service.GetAsync(Context(), CheckoutId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(_checkout.EscalationUrl);
+        Assert.Equal((AgentMessageCodes.PaymentFailed, "The payment was declined."), (_checkout.PaymentMessage?.Code, _checkout.PaymentMessage?.Content));
+    }
+
+    /// <summary>
+    /// An open checkout that no bank was asked about isn't asked about either: a plain read makes no call to the provider, and
+    /// one whose agent runs 3-D Secure itself keeps what the agent was asked to do.
+    /// </summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("https://store.example.com/agentic-commerce/continue/token", false)]
+    [InlineData("https://bank.example.com/approve", true)]
+    public async Task GetAsync_OfAnOpenCheckoutThatWaitsForNoBank_AsksNobody(string link, bool authenticates)
+    {
+        // Arrange
+        _storeCheckout.Status = CheckoutSessionStatus.Pending;
+        _checkout.EscalationUrl = link;
+        _checkout.Authentication = authenticates ? new AgentPendingAuthentication() : null;
+
+        // Act
+        await _service.GetAsync(Context(), CheckoutId, TestContext.Current.CancellationToken);
+
+        // Assert
+        _engine.Verify(engine => engine.TryCompleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal(link, _checkout.EscalationUrl);
+    }
+
+    /// <summary>
+    /// The bank asked for 3-D Secure again after the agent's result, so the buyer was sent to the store's own checkout to
+    /// approve the payment. That attempt is over, but the checkout is open and waits for them there: a status read leaves the
+    /// link and what the agent was told as they are.
+    /// </summary>
+    [Fact]
+    public async Task GetAsync_WhileTheBuyerWasSentToTheStoresCheckout_LeavesThemThere()
+    {
+        // Arrange
+        _engine.Setup(engine => engine.BeginPaymentAsync(It.IsAny<string>(), It.IsAny<BeginPaymentOptions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PaymentBeginOutcome { Declined = true, RequiresAuthentication = true });
+        var mandate = CreateMandate();
+        await _service.CompleteAsync(Context(), CheckoutId, Payment(mandate), update: null, TestContext.Current.CancellationToken);
+        await _service.CompleteAsync(Context(), CheckoutId, Payment(mandate, authenticated: true), update: null, TestContext.Current.CancellationToken);
+
+        // Read again by a request on another address of the store, or by the task that expires checkouts.
+        var link = _checkout.EscalationUrl = _checkout.EscalationUrl?.Replace("store.example.com", "www.store.example.com", StringComparison.Ordinal);
+
+        _storeCheckout.Status = CheckoutSessionStatus.AwaitingProvider;
+        _engine.Setup(engine => engine.TryCompleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Blocked, BlockingStepKey = CheckoutConstants.PaymentStepKey, ErrorMessage = "The payment was declined." });
+
+        // Act
+        await _service.GetAsync(Context(), CheckoutId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(link);
+        Assert.Equal((link, AgentMessageCodes.Requires3ds), (_checkout.EscalationUrl, _checkout.PaymentMessage?.Code));
+    }
+
+    /// <summary>
+    /// A step the buyer still has to finish on the store's page isn't a failed payment: the buyer keeps the link to it.
+    /// </summary>
+    [Fact]
+    public async Task AStatusRead_WhenAStepIsMissing_KeepsTheLinkToTheStoresPage()
+    {
+        // Arrange
+        _storeCheckout.Status = CheckoutSessionStatus.AwaitingProvider;
+        _checkout.EscalationUrl = "https://bank.example.com/approve";
+        _engine.Setup(engine => engine.TryCompleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Blocked, BlockingStepKey = "shipping" });
+
+        // Act
+        await _service.GetAsync(Context(), CheckoutId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("https://bank.example.com/approve", _checkout.EscalationUrl);
+        Assert.Null(_checkout.PaymentMessage);
+    }
+
     private AgentCheckoutContext Context()
         => new()
         {

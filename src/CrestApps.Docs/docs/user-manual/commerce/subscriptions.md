@@ -169,9 +169,9 @@ What the subscriber keeps:
 ### Pause and resume billing
 
 - To suspend billing without ending the subscription, enter an optional **Reason**, click **Pause billing**, and confirm with **Pause billing**. It is offered on **Active** and **Trial** subscriptions. The status becomes **Paused**.
-- To restart billing on a **Paused** or **Past due** subscription, click **Resume** and confirm with **Resume**. The status becomes **Active** again.
+- To restart billing on a **Paused** or **Past due** subscription, click **Resume** and confirm with **Resume**. The status becomes **Active** again, or **Trial** when its free trial still runs. If the subscription can't be resumed any more, for example because someone else just canceled it, the page says that it was not resumed.
 - A **Paused** subscription paid with Pay Later or a bank transfer is not billed for the time it was paused. If the period it was paid for ended during the pause, a new one starts on the day you resume it.
-- **Resume** is also offered on an **Expired** subscription paid with Pay Later or a bank transfer that nobody canceled. It is not billed for the time it was expired: if its period is over, a new one starts on the day you resume it. Invoices issued before it expired are still owed. One that billed every cycle it was sold for can't be resumed once its last period is over.
+- **Resume** is also offered on an **Expired** subscription paid with Pay Later or a bank transfer that nobody canceled. It is not billed for the time it was expired: if its period is over, a new one starts on the day you resume it. Invoices issued before it expired are still owed. One that billed every cycle it was sold for can't be resumed once its last period is over, so **Resume** isn't offered.
 - An **Incomplete** subscription bought with Pay Later or a bank transfer can't be paused or resumed: it becomes **Active** when its first payment arrives, and its first period starts on that day.
 
 Each action is written to the subscription's **History**.

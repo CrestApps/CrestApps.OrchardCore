@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using OrchardCore.Modules;
@@ -50,7 +51,7 @@ public sealed class SubscriptionRestoredScheduleHandler : SubscriptionLifecycleH
     /// <inheritdoc/>
     public override async Task ChangedAsync(SubscriptionLifecycleContext context)
     {
-        if (context?.Subscription is not { Status: SubscriptionStatus.Active } subscription ||
+        if (context?.Subscription is not { Status: SubscriptionStatus.Active or SubscriptionStatus.Trialing } subscription ||
             context.PreviousStatus is not (SubscriptionStatus.Expired or SubscriptionStatus.Paused) ||
             string.IsNullOrEmpty(subscription.CheckoutSessionId) ||
             !OfflineSubscriptionBilling.IsOffline(subscription, _providerResolver))
@@ -138,6 +139,10 @@ public sealed class SubscriptionRestoredScheduleHandler : SubscriptionLifecycleH
         return true;
     }
 
+    // Whether something is still to be paid, the way the overdue sweep reads it.
+    private static bool IsOwed(Transaction transaction)
+        => transaction.OutstandingAmount > 0m && TransactionStateMachine.IsCollectable(transaction.Status);
+
     // Starts the next period the day the agreement was resumed. Returns whether anything moved.
     private static bool SkipTimeOff(Subscription subscription, Transaction latest)
     {
@@ -145,8 +150,8 @@ public sealed class SubscriptionRestoredScheduleHandler : SubscriptionLifecycleH
         var resumedUtc = subscription.CurrentPeriodEndUtc;
 
         // A trial's first cycle is recorded when it is bought, for the period after the trial. When the trial ended while the
-        // agreement was off, that is the period that starts now. An unpaid balance falls due as long after its start as
-        // before, and can fall overdue again.
+        // agreement was off, that is the period that starts now. A balance still owed, in part or in full, falls due as long
+        // after its start as before, and can fall overdue again.
         if (subscription.CyclesBilled == 0 && recurrence.CycleNumber == 1)
         {
             if (recurrence.PeriodStartUtc >= resumedUtc)
@@ -154,7 +159,7 @@ public sealed class SubscriptionRestoredScheduleHandler : SubscriptionLifecycleH
                 return false;
             }
 
-            if (latest.Status == TransactionStatus.Outstanding && latest.DueUtc is { } dueUtc)
+            if (IsOwed(latest) && latest.DueUtc is { } dueUtc)
             {
                 latest.DueUtc = dueUtc + (resumedUtc - recurrence.PeriodStartUtc);
                 latest.BecameOverdueUtc = null;

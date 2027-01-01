@@ -6,8 +6,11 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.DisplayManagement.Notify;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Subscriptions;
 
@@ -33,12 +36,36 @@ public sealed class TenantProvisioningRetryTests
         var notifier = new RecordingNotifier();
         var controller = CreateController(jobs, provisioning.Object, notifier);
 
-        var result = await controller.Retry("job-1");
+        var result = await controller.Retry("job-1", Mock.Of<ISession>(), NullLogger<TenantProvisioningAdminController>.Instance);
 
         Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(TenantProvisioningStatus.AwaitingPayment, (await jobs.FindByIdAsync("job-1", TestContext.Current.CancellationToken)).Status);
         provisioning.Verify(service => service.ProvisionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.Contains(notifier.Entries, entry => entry.Type == NotifyType.Warning);
+    }
+
+    /// <summary>
+    /// A site that is refused again needs attention still, so its error says what to do. One whose subscription has ended is given
+    /// up, and is never tried again.
+    /// </summary>
+    [Theory]
+    [InlineData(TenantProvisioningStatus.Succeeded, "The site was created.")]
+    [InlineData(TenantProvisioningStatus.Running, "to see how it went.")]
+    [InlineData(TenantProvisioningStatus.Failed, "it is tried again by itself.")]
+    [InlineData(TenantProvisioningStatus.Abandoned, "refund them yourself.")]
+    public async Task Retry_SaysWhatCameOfTheJob(TenantProvisioningStatus outcome, string expected)
+    {
+        // Arrange
+        var job = new TenantProvisioningJob { ItemId = "job-1", TenantName = "qasite1", ProtectedAdminPassword = "protected", Status = TenantProvisioningStatus.Failed };
+        var notifier = new RecordingNotifier();
+        var provisioning = new Mock<ITenantProvisioningService>();
+        provisioning.Setup(service => service.ProvisionAsync("job-1", It.IsAny<CancellationToken>())).ReturnsAsync(outcome);
+
+        // Act
+        await CreateController(new InMemoryTenantProvisioningJobStore(job), provisioning.Object, notifier).Retry("job-1", Mock.Of<ISession>(), NullLogger<TenantProvisioningAdminController>.Instance);
+
+        // Assert
+        Assert.EndsWith(expected, Assert.IsType<LocalizedHtmlString>(Assert.Single(notifier.Entries).Message).Value);
     }
 
     [Fact]

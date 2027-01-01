@@ -25,6 +25,9 @@ namespace CrestApps.OrchardCore.Marketplace.Controllers;
 [Admin("vendors/{action}/{itemId?}", "Vendors{action}")]
 public sealed class VendorsAdminController : Controller
 {
+    // How many of a vendor's payouts its own page shows; the others are on the page that lists them all.
+    private const int LatestPayouts = 100;
+
     private readonly IVendorStore _vendors;
     private readonly IVendorEarningStore _earnings;
     private readonly IVendorPayoutStore _payouts;
@@ -213,7 +216,7 @@ public sealed class VendorsAdminController : Controller
         }
 
         var earnings = await _earnings.ListByVendorAsync(vendor.ItemId, 500, HttpContext.RequestAborted);
-        var payouts = await _payouts.ListByVendorAsync(vendor.ItemId, 100, HttpContext.RequestAborted);
+        var (payoutCount, payouts) = await _payouts.PageByVendorAsync(vendor.ItemId, 0, LatestPayouts, HttpContext.RequestAborted);
         var model = new VendorDashboardViewModel
         {
             Vendor = vendor,
@@ -221,7 +224,7 @@ public sealed class VendorsAdminController : Controller
             Payouts = [.. payouts],
             Totals = MarketplaceService.GetTotals(earnings),
             CanPayOut = _marketplace.CanPayOut && vendor.PayoutsEnabled && vendor.Status == VendorStatus.Active,
-            PayoutsToCheck = [.. payouts.Where(payout => MarketplaceService.IsAwaitingReview(payout, _clock.UtcNow))],
+            PayoutsToCheck = [.. await _marketplace.ListAwaitingReviewAsync(vendor, HttpContext.RequestAborted)],
         };
 
         // The same dashboard the vendor sees on its own page.
@@ -230,10 +233,44 @@ public sealed class VendorsAdminController : Controller
             dashboard.Vendor = model.Vendor;
             dashboard.Earnings = model.Earnings;
             dashboard.Payouts = model.Payouts;
+            dashboard.PayoutCount = payoutCount;
+            dashboard.AllPayoutsUrl = Url?.Action(nameof(Payouts), new { itemId = vendor.ItemId });
             dashboard.Totals = model.Totals;
         });
 
         return View(model);
+    }
+
+    /// <summary>
+    /// Lists every payout of a vendor, a page at a time, the latest first.
+    /// </summary>
+    /// <param name="itemId">The vendor.</param>
+    /// <param name="pagerParameters">The page to show.</param>
+    /// <param name="pagerOptions">The site's pager options.</param>
+    public async Task<IActionResult> Payouts(string itemId, PagerParameters pagerParameters, [FromServices] IOptions<PagerOptions> pagerOptions)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, MarketplacePermissions.ManageMarketplace))
+        {
+            return Forbid();
+        }
+
+        if (string.IsNullOrEmpty(itemId) || await _vendors.FindByIdAsync(itemId) is not { } vendor)
+        {
+            return NotFound();
+        }
+
+        var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var (count, payouts) = await _payouts.PageByVendorAsync(vendor.ItemId, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
+
+        return View(new VendorPayoutsViewModel
+        {
+            Vendor = vendor,
+            List = new AdminListContext<VendorPayout>
+            {
+                Source = payouts,
+                Pager = (IShape)await _shapeFactory.PagerAsync(pager, count),
+            },
+        });
     }
 
     [HttpPost]
