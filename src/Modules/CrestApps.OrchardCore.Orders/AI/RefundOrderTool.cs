@@ -113,6 +113,12 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
+        // First, so that the order is read as it is stored now.
+        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
+        {
+            return earlierError;
+        }
+
         var (order, error) = await FindOrderAsync(services, arguments, cancellationToken);
 
         if (order is null)
@@ -147,11 +153,6 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
         if (cache is null || locks is null)
         {
             return "Nothing was refunded: the site can't keep idempotency keys right now, so a refund from a chat can't be guarded against running twice. Refund it from the order's page.";
-        }
-
-        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
-        {
-            return earlierError;
         }
 
         var reason = ReadString(arguments, "reason");

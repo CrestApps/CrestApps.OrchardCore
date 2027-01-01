@@ -114,7 +114,7 @@ Where prices are shown:
 - The cart's currency is the shopper's currency, else the currency its lines were added in.
 - When the shopper's currency differs from `Cart.Currency` (they changed market), `PriceAsync` prices every line in the new currency and sets `Cart.Currency`. `CartLinePricing.PriceChanged` is `false` for that pricing, and adding or updating a line first rebases each line's `AddedUnitPrice` to its price in the new currency, so a currency change never reads as a price change.
 - Add-on surcharges are converted from the product's currency with `isPrice: false`.
-- A line that can't be priced in the cart's currency, but can in its own, gets the problem *Mug is priced in GBP, and your cart is in EUR.*, which stops the checkout.
+- A line that can't be priced in the cart's currency, but can in its own, gets the problem *Mug is priced in GBP, and this order is in EUR.*, which stops the checkout.
 
 ## Not sold in a market
 

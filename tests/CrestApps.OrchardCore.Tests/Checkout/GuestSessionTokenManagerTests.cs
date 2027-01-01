@@ -55,6 +55,66 @@ public sealed class GuestSessionTokenManagerTests
         Assert.False(stranger.Verify(_scope, "session-1", hash));
     }
 
+    /// <summary>
+    /// A session that replaced another one has its hash. The browser that has the first goes on with the second, also when it
+    /// started as many others since as the cookie remembers. No other browser does.
+    /// </summary>
+    [Fact]
+    public void CarryOver_ToASessionThatReplacedAnother_WorksInTheSameBrowserOnly()
+    {
+        // Arrange
+        var protectionProvider = new EphemeralDataProtectionProvider();
+        var issuingContext = new DefaultHttpContext();
+        var manager = CreateManager(protectionProvider, issuingContext);
+        var hash = manager.Issue(_scope, "session-1");
+
+        for (var i = 1; i < _scope.MaxSessions; i++)
+        {
+            manager.Issue(_scope, "other-" + i);
+        }
+
+        // Act: one browser at a time, since a manager reads the request that was set last.
+        var carried = manager.CarryOver(_scope, "session-2", hash);
+        var carriedAnotherOnes = manager.CarryOver(_scope, "session-3", GuestSessionTokenManager.Hash("another token"));
+        var carriedByAStranger = CreateManager(protectionProvider, new DefaultHttpContext()).CarryOver(_scope, "session-2", hash);
+
+        // Assert
+        var returning = CreateManager(protectionProvider, CreateReturningContext(issuingContext));
+
+        Assert.True(carried);
+        Assert.False(carriedAnotherOnes);
+        Assert.False(carriedByAStranger);
+        Assert.True(returning.Verify(_scope, "session-2", hash));
+    }
+
+    /// <summary>
+    /// A session can be replaced again after the browser went on with the second one and has dropped the first one's entry.
+    /// </summary>
+    [Fact]
+    public void CarryOver_AfterTheFirstEntryWasDropped_FindsTheTokenOfTheLastOne()
+    {
+        // Arrange
+        var protectionProvider = new EphemeralDataProtectionProvider();
+        var issuingContext = new DefaultHttpContext();
+        var manager = CreateManager(protectionProvider, issuingContext);
+        var hash = manager.Issue(_scope, "session-1");
+
+        manager.CarryOver(_scope, "session-2", hash);
+
+        for (var i = 1; i < _scope.MaxSessions; i++)
+        {
+            manager.Issue(_scope, "other-" + i);
+        }
+
+        Assert.False(manager.Verify(_scope, "session-1", hash));
+
+        // Act
+        manager.CarryOver(_scope, "session-3", hash);
+
+        // Assert
+        Assert.True(CreateManager(protectionProvider, CreateReturningContext(issuingContext)).Verify(_scope, "session-3", hash));
+    }
+
     [Fact]
     public void Verify_WithAForgedCookie_Fails()
     {

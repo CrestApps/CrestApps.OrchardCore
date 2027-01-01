@@ -44,7 +44,7 @@ public sealed class RegistersReportDataSet : IndexedReportDataSet<Register, Regi
         AddField(nameof(Register.IsEnabled), S["Enabled"], DataFieldType.Boolean, record => record.IsEnabled, register);
         AddField(nameof(Register.LocationId), S["Location ID"], DataFieldType.Text, record => record.LocationId, register)
             .Identifier(CommerceReportDataSets.Reference(CommerceReportDataSets.InventorySource.Name, CommerceReportDataSets.InventorySource.Locations));
-        AddField(nameof(Register.Currency), S["Currency"], DataFieldType.Text, record => record.Currency, register).Description = S["The currency the register sells in; empty when it sells in the products' own currency."].Value;
+        AddField(nameof(Register.Currency), S["Currency"], DataFieldType.Text, record => record.Currency, register).Description = S["The currency the register sells in; empty when it sells in the store's currency."].Value;
         AddField(nameof(Register.Roles), S["Roles that may sell"], DataFieldType.Text, record => Join(record.Roles), register).Description = S["Empty when anyone who may sell at a register may sell here."].Value;
         AddField(nameof(Register.CreatedUtc), S["Added"], DataFieldType.DateTime, record => record.CreatedUtc, register);
         AddField(nameof(Register.ModifiedUtc), S["Last changed"], DataFieldType.DateTime, record => record.ModifiedUtc, register);

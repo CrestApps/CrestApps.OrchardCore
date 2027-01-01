@@ -11,7 +11,8 @@ using YesSql;
 namespace CrestApps.OrchardCore.Orders.Services;
 
 /// <summary>
-/// Refuses to take payment for an order that was already paid, or that another checkout is paying right now.
+/// Refuses to take payment for an order that was already paid, or that another checkout is paying right now. An order without a
+/// currency, or in another than the checkout bills, isn't charged either: its amounts would become the same number of it.
 /// </summary>
 /// <remarks>
 /// An order's pay link opened on two devices, or in two tabs, starts two checkouts of the same order, and both could
@@ -29,6 +30,8 @@ public sealed class OrderPaymentGate : ICheckoutPaymentGate
     private readonly ICheckoutPaymentHoldService _holds;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
+    private readonly OrderCurrencyService _currencies;
+    private readonly OrderCurrencyIssues _issues;
 
     internal readonly IStringLocalizer S;
 
@@ -39,18 +42,24 @@ public sealed class OrderPaymentGate : ICheckoutPaymentGate
     /// <param name="holds">Tells whether another checkout's payment for the order may still take the money.</param>
     /// <param name="distributedLock">The lock each order is checked and held under.</param>
     /// <param name="session">The YesSql session the hold is committed with.</param>
+    /// <param name="currencies">Tells whether a checkout bills the order in its currency.</param>
+    /// <param name="issues">Lists for staff the orders that can't be paid for want of a currency.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public OrderPaymentGate(
         IOrderStore orderStore,
         ICheckoutPaymentHoldService holds,
         IDistributedLock distributedLock,
         ISession session,
+        OrderCurrencyService currencies,
+        OrderCurrencyIssues issues,
         IStringLocalizer<OrderPaymentGate> stringLocalizer)
     {
         _orderStore = orderStore;
         _holds = holds;
         _distributedLock = distributedLock;
         _session = session;
+        _currencies = currencies;
+        _issues = issues;
         S = stringLocalizer;
     }
 
@@ -84,7 +93,7 @@ public sealed class OrderPaymentGate : ICheckoutPaymentGate
 
         await using (locker)
         {
-            if (await FindUnpaidAsync(context, session.ReferenceId, cancellationToken) is not { } order)
+            if (await FindPayableAsync(context, session, cancellationToken) is not { } order)
             {
                 return;
             }
@@ -98,8 +107,8 @@ public sealed class OrderPaymentGate : ICheckoutPaymentGate
 
             // Asking may have canceled the holder's abandoned payment, which takes a moment at the provider and commits:
             // the session then forgets the order it loaded, and saving that copy would overwrite a payment or an edit
-            // recorded meanwhile. The order is read again, so what is held is the order as it is stored now.
-            order = await FindUnpaidAsync(context, session.ReferenceId, cancellationToken);
+            // recorded meanwhile. The order is read and checked again, so what is held is the order as it is stored now.
+            order = await FindPayableAsync(context, session, cancellationToken);
 
             if (order is null)
             {
@@ -113,6 +122,65 @@ public sealed class OrderPaymentGate : ICheckoutPaymentGate
             // Committed while the lock is held, so the next checkout of this order sees the hold.
             await _session.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    // Reads the order, and refuses the payment when it takes none, or when the checkout bills another currency than the order's.
+    // An order that has none yet gets it here when it's on record: the update may not have reached it.
+    private async Task<Order> FindPayableAsync(CheckoutPaymentBeginningContext context, CheckoutSession session, CancellationToken cancellationToken)
+    {
+        if (await FindUnpaidAsync(context, session.ReferenceId, cancellationToken) is not { } order)
+        {
+            return null;
+        }
+
+        await _currencies.EnsureAsync(order, cancellationToken);
+
+        if (await _currencies.CanPayThroughAsync(order, session, cancellationToken))
+        {
+            return order;
+        }
+
+        await RefuseCurrencyAsync(context, order, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+
+        return null;
+    }
+
+    // Says what to do about an order that isn't charged for its currency, and lists one without a currency for staff.
+    private async Task RefuseCurrencyAsync(CheckoutPaymentBeginningContext context, Order order, CancellationToken cancellationToken)
+    {
+        if (OrderChannels.IsCounterSale(order))
+        {
+            context.Refuse(S["The currency of this sale isn't known. Void it and ring it up again."]);
+
+            return;
+        }
+
+        if (!OrderCurrencyService.IsOnHold(order))
+        {
+            context.RequiresNewCheckout = true;
+            context.Refuse(order.Invoice is null
+                ? S["This order is in {0}, and this page was opened before. Check out again to pay it.", order.Currency]
+                : S["This order is in {0}, and this page was opened before. Open the order again to pay it.", order.Currency]);
+
+            return;
+        }
+
+        // It gets its currency from a payment that is on its way in another checkout, so there is nothing for staff to do.
+        if (await _currencies.IsBeingPaidAsync(order, cancellationToken))
+        {
+            context.Refuse(S["A payment for this order was already started on another page and may still go through. Finish it there, or open the order again in a few minutes."]);
+
+            return;
+        }
+
+        // The buyer's own order is made again by a new checkout; one the store put together has to be checked by it.
+        context.RequiresNewCheckout = order.Invoice is null;
+        context.Refuse(order.Invoice is null
+            ? S["This order can't be paid any more. Check out again."]
+            : S["The store has to check this order before you can pay it. Contact the store, then open the order again."]);
+
+        await _issues.ReportUnpayableLockedAsync(order, cancellationToken: cancellationToken);
     }
 
     // Reads the order, and refuses the payment when it is gone, already paid, or canceled for good.

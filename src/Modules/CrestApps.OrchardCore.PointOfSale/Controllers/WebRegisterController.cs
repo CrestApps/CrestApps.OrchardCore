@@ -240,9 +240,11 @@ public sealed class WebRegisterController : Controller
             return Refuse(S["No product has the SKU {0}.", sku]);
         }
 
+        // As a sale prices it, so a product that can't be sold in the drawer's currency is refused when it's scanned.
+        var shift = await _shifts.FindOpenAsync(register.ItemId, HttpContext.RequestAborted);
         var cart = new Cart
         {
-            Currency = register.Currency,
+            Currency = register.Currency ?? shift?.Currency ?? await GetStoreCurrencyAsync(),
             Lines = [new CartLine { ContentItemId = found.ContentItemId, VariantId = found.VariantId, Quantity = 1 }],
         };
         var line = (await _cartService.PriceAsync(cart, HttpContext.RequestAborted)).Lines.Single();
