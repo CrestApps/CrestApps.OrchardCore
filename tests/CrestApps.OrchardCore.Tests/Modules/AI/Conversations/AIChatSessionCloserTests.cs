@@ -1,11 +1,16 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
+using CrestApps.Core.AI.Chat.Models;
+using CrestApps.Core.AI.Chat.Services;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
 
@@ -61,5 +66,50 @@ public sealed class AIChatSessionCloserTests
 
         sessionStore.Verify(store => store.SaveAsync(It.IsAny<AIChatSession>(), It.IsAny<CancellationToken>()), Times.Never);
         promptStore.Verify(store => store.GetPromptsAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task TheContactMemoryOfAClosedSession_IsTheUsageOfItsProfile()
+    {
+        // Arrange: the memory service is asked for in the flow its requests would run in. It cannot be created, which the
+        // closer logs.
+        string rememberedAs = null;
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddScoped<AIContactMemoryService>(_ =>
+            {
+                rememberedAs = AIAgentUsageScope.Current?.ProfileId;
+
+                throw new InvalidOperationException("The test stops here.");
+            })
+            .BuildServiceProvider();
+
+        var processor = new AIChatSessionPostCloseProcessor(
+            postSessionProcessingService: null,
+            analyticsRecorders: [],
+            conversionGoalRecorders: [],
+            TimeProvider.System,
+            Mock.Of<IOptionsMonitor<AIChatSessionProcessingOptions>>(),
+            NullLogger<AIChatSessionPostCloseProcessor>.Instance);
+
+        var closer = new AIChatSessionCloser(
+            Mock.Of<IAIChatSessionStore>(),
+            Mock.Of<IAIChatSessionPromptStore>(),
+            Mock.Of<IAIProfileManager>(),
+            processor,
+            services,
+            Mock.Of<IClock>(),
+            NullLogger<AIChatSessionCloser>.Instance);
+
+        // Act
+        await closer.CloseAsync(
+            new AIProfile { ItemId = "profile-1" },
+            new AIChatSession { SessionId = "session-1", ProfileId = "profile-1" },
+            [],
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("profile-1", rememberedAs);
+        Assert.Null(AIAgentUsageScope.Current);
     }
 }

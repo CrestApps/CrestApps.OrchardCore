@@ -82,6 +82,7 @@ internal static class ApiAIUtilityCompletionEndpoint
         }
 
         using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Api, purpose: AIUsageFeaturePurposes.Utility);
+        using var agentScope = AIAgentUsageScope.Begin(profile);
         var completion = await completionService.CompleteAsync(deployment, [new ChatMessage(ChatRole.User, requestData.Prompt.Trim())], context);
 
         var result = new AIChatResponse
