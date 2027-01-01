@@ -226,7 +226,7 @@ public static class CanadaIncomeTax
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddIncomeTaxCategory(Categories.InsurableEarnings, LocalizationSource.Create("Insurable earnings (EI, QPIP)", typeof(CanadaIncomeTax)));
-        services.AddIncomeTaxCoverage(Coverage());
+        services.AddIncomeTaxCountry(Jurisdiction);
         services.AddElectionFieldSet(CanadaElectionFields.Federal());
         services.AddElectionFieldSet(CanadaElectionFields.Provincial());
         services.AddElectionFieldSet(CanadaElectionFields.Quebec());
@@ -253,57 +253,6 @@ public static class CanadaIncomeTax
             position: 62);
 
         return services;
-    }
-
-    // The taxes the yearly recipes have rules for: an employer registered in Canada without them is told.
-    private static IncomeTaxCoverage[] Coverage()
-    {
-        var taxes = new List<IncomeTaxCoverage>
-        {
-            new() { TaxCode = "CA-FIT", Jurisdiction = Jurisdiction, ByPlaceOfWork = true },
-        };
-
-        foreach (var code in new[] { "CA-CPP", "CA-CPP-ER", "CA-CPP2", "CA-CPP2-ER" })
-        {
-            taxes.Add(new() { TaxCode = code, Jurisdiction = Jurisdiction, Category = IncomeTaxCategories.SocialInsurance, ByPlaceOfWork = true, ExceptJurisdictions = [Quebec] });
-        }
-
-        foreach (var code in new[] { "CA-EI", "CA-EI-ER" })
-        {
-            taxes.Add(new() { TaxCode = code, Jurisdiction = Jurisdiction, Category = Categories.InsurableEarnings, ByPlaceOfWork = true, ExceptJurisdictions = [Quebec] });
-        }
-
-        foreach (var code in new[] { "CA-EI-QC", "CA-EI-QC-ER" })
-        {
-            taxes.Add(new() { TaxCode = code, Jurisdiction = Quebec, CollectedBy = Jurisdiction, Category = Categories.InsurableEarnings, ByPlaceOfWork = true });
-        }
-
-        foreach (var code in new[] { "CA-QC-QPP", "CA-QC-QPP-ER", "CA-QC-QPP2", "CA-QC-QPP2-ER" })
-        {
-            taxes.Add(new() { TaxCode = code, Jurisdiction = Quebec, Category = IncomeTaxCategories.SocialInsurance, ByPlaceOfWork = true });
-        }
-
-        foreach (var code in new[] { "CA-QC-QPIP", "CA-QC-QPIP-ER" })
-        {
-            taxes.Add(new() { TaxCode = code, Jurisdiction = Quebec, Category = Categories.InsurableEarnings, ByPlaceOfWork = true });
-        }
-
-        taxes.Add(new() { TaxCode = "CA-QC-PIT", Jurisdiction = Quebec, ByPlaceOfWork = true });
-        taxes.Add(new() { TaxCode = "CA-QC-HSF", Jurisdiction = Quebec, ByPlaceOfWork = true });
-
-        foreach (var province in new[] { "AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "SK", "YT" })
-        {
-            taxes.Add(new() { TaxCode = $"CA-{province}-PIT", Jurisdiction = $"CA-{province}", CollectedBy = Jurisdiction, ByPlaceOfWork = true });
-        }
-
-        // The health taxes only employers pay: whether one is owed goes by the size of the payroll, so an employer
-        // registered with the province is told of a missing one without its pays stopping.
-        foreach (var (province, tax) in new[] { ("ON", "EHT"), ("BC", "EHT"), ("MB", "HEL"), ("NL", "HAPSET") })
-        {
-            taxes.Add(new() { TaxCode = $"CA-{province}-{tax}", Jurisdiction = $"CA-{province}", Category = IncomeTaxCategories.SocialInsurance, ByPlaceOfWork = true, Optional = true });
-        }
-
-        return [.. taxes];
     }
 }
 

@@ -131,6 +131,46 @@ public sealed class TaxationListJourneyTests
 
     [Theory]
     [MemberData(nameof(Viewports))]
+    public async Task Administrator_SearchesEditsAndAddsExpectedTaxes_WhenCanadaIncomeTaxIsOn(string viewportName)
+    {
+        // Arrange: turning the feature on adds the taxes from their recipe.
+        var tenant = await CreateTenantAsync(TaxationConstants.Feature.IncomeTaxCanada);
+
+        await using var page = await OpenAsync(tenant, viewportName);
+        var list = new AdminListPage(page);
+
+        // Act and assert
+        await page.GotoAsync("Admin/taxation/expected-taxes");
+        await list.AssertHasItsScriptsAndStylesAsync();
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(33);
+        await list.SearchAsync("ca-on");
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(2);
+        await list.CheckAsync("expected-taxes");
+
+        // A repealed tax gets a last day.
+        await list.VisibleRows.First.GetByRole(AriaRole.Link, new() { Name = "CA-ON-EHT" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByLabel("Only some employers or people owe it")).ToBeCheckedAsync();
+        await page.Page.GetByLabel("To", new() { Exact = true }).FillAsync("2027-06-30");
+        await page.ScreenshotAsync("expected-tax-edit");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("The expected tax has been updated.")).ToBeVisibleAsync();
+
+        // A tax is in the list once.
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add expected tax" }).ClickAsync();
+        await page.Page.GetByLabel("Tax code").FillAsync("ca-on-eht");
+        await page.Page.GetByLabel("Jurisdiction", new() { Exact = true }).FillAsync("ca-on");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(page.Page.Locator(".text-danger").GetByText("The tax CA-ON-EHT is already in the list.")).ToBeVisibleAsync();
+
+        await page.Page.GetByLabel("Tax code").FillAsync("ca-on-new");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("The expected tax has been added.")).ToBeVisibleAsync();
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(34);
+        Assert.Empty(page.Problems);
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
     public async Task Administrator_OpensTheEmptyTaxForms_WhenOnlyTaxFormsIsOn(string viewportName)
     {
         // Arrange

@@ -86,6 +86,20 @@ public sealed class PayrollTaxCoverageReportTests
         Assert.Equal(["US-NY-NYC-RES", "US-NY-SIT"], report[1].Taxes.Select(tax => tax.TaxCode));
     }
 
+    [Fact]
+    public void ATax_IsMissingFromItsFirstDay_AndNotInAYearItIsntOwedIn()
+    {
+        var tax = new IncomeTaxCoverage { Jurisdiction = "US-GA", TaxCode = "US-GA-SIT", EffectiveFrom = new DateOnly(2027, 7, 1) };
+
+        Assert.Equal(new DateOnly(2027, 7, 1), Assert.Single(Assert.Single(PayrollTaxCoverageReport.Create([tax], [], Year)).Taxes).MissingFrom);
+        Assert.Empty(PayrollTaxCoverageReport.Create([tax], [], Year - 1));
+
+        // A rule until the tax's last day leaves nothing missing.
+        tax.EffectiveTo = new DateOnly(2027, 9, 30);
+
+        Assert.Null(Assert.Single(Assert.Single(PayrollTaxCoverageReport.Create([tax], [Rule("US-GA-SIT", "2027-07-01", "2027-09-30")], Year)).Taxes).MissingFrom);
+    }
+
     private static PayrollTaxCoverageLine Tax(params IncomeTaxRule[] rules)
         => Assert.Single(Assert.Single(PayrollTaxCoverageReport.Create([new IncomeTaxCoverage { Jurisdiction = "US-GA", TaxCode = "US-GA-SIT" }], rules, Year)).Taxes);
 

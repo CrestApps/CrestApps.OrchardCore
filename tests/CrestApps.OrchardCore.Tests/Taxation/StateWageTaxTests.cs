@@ -37,7 +37,7 @@ public sealed class StateWageTaxTests
     [MemberData(nameof(Recipes))]
     public void EveryShippedWageTax_IsOneTheSiteIsExpectedToHave(string recipe)
     {
-        var covered = UnitedStatesStateWageTaxes.Create().Concat(UnitedStatesLocalTaxes.Create()).ToDictionary(tax => tax.TaxCode, StringComparer.Ordinal);
+        var covered = ShippedTaxRules.ShippedExpected().ToDictionary(tax => tax.TaxCode, StringComparer.Ordinal);
 
         foreach (var rule in WageTaxes(recipe))
         {

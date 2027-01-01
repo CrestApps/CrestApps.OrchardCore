@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Taxation;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
 using CrestApps.OrchardCore.Taxation.Core.Services;
@@ -512,6 +513,9 @@ public sealed class CanadaIncomeTaxTests
         {
             var catalog = services.GetRequiredService<INamedCatalog<TaxTable>>();
 
+            // As turning the feature on does.
+            await CatalogRecipeSeeder.SeedAsync(services.GetRequiredService<IIncomeTaxCoverageManager>(), ShippedTaxRules.ExpectedData("canada"), null);
+
             foreach (var table in tables)
             {
                 await catalog.CreateAsync(table);
@@ -543,10 +547,15 @@ public sealed class CanadaIncomeTaxTests
             {
                 services.AddIncomeTaxCore();
                 services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleHandler>());
+                services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxCoverage>, IncomeTaxCoverageHandler>());
                 services.AddSingleton<INamedCatalog<TaxTable>>(new InMemoryNamedCatalog<TaxTable>());
                 services.AddCanadaIncomeTax();
             },
-            IncomeTaxRuleIndexSchema.CreateAsync,
-            [new IncomeTaxRuleIndexProvider()],
+            async schemaBuilder =>
+            {
+                await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
+            },
+            [new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider()],
             [TaxationConstants.IncomeTaxCollectionName]);
 }

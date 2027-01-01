@@ -29,42 +29,18 @@ public static class IncomeTaxServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Says which taxes a country pack ships rules for in a jurisdiction, so a payer registered there with no rule for
-    /// one of them is told, instead of paying people without it.
+    /// Says that a country's pack is on, so a payer registered there isn't paid from when the site has no list of the
+    /// country's taxes to expect. The pack adds the list from its recipe.
     /// </summary>
     /// <param name="services">The services.</param>
-    /// <param name="jurisdiction">The jurisdiction, such as US or US-MI.</param>
-    /// <param name="category">The tax category whose income the taxes are on.</param>
-    /// <param name="taxCodes">The taxes' codes, such as US-FIT.</param>
+    /// <param name="country">The country, such as US.</param>
     /// <returns>The services.</returns>
-    public static IServiceCollection AddIncomeTaxCoverage(this IServiceCollection services, string jurisdiction, string category, params string[] taxCodes)
+    public static IServiceCollection AddIncomeTaxCountry(this IServiceCollection services, string country)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentException.ThrowIfNullOrEmpty(jurisdiction);
-        ArgumentNullException.ThrowIfNull(taxCodes);
+        ArgumentException.ThrowIfNullOrEmpty(country);
 
-        return services.AddIncomeTaxCoverage([.. taxCodes.Select(taxCode => new IncomeTaxCoverage { Jurisdiction = jurisdiction, Category = category, TaxCode = taxCode })]);
-    }
-
-    /// <summary>
-    /// Says which taxes a country pack ships rules for, with whom each applies to. Adding a tax code again replaces it.
-    /// </summary>
-    /// <param name="services">The services.</param>
-    /// <param name="taxes">The taxes.</param>
-    /// <returns>The services.</returns>
-    public static IServiceCollection AddIncomeTaxCoverage(this IServiceCollection services, params IncomeTaxCoverage[] taxes)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(taxes);
-
-        return services.Configure<IncomeTaxCoverageOptions>(options =>
-        {
-            foreach (var tax in taxes)
-            {
-                options.Taxes.RemoveAll(existing => string.Equals(existing.TaxCode, tax.TaxCode, StringComparison.OrdinalIgnoreCase));
-                options.Taxes.Add(tax);
-            }
-        });
+        return services.Configure<IncomeTaxCoverageOptions>(options => options.Countries.Add(country));
     }
 
     /// <summary>

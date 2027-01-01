@@ -31,6 +31,9 @@ internal sealed class ShippedTaxRules
     /// <summary>Gets the tables.</summary>
     public List<TaxTable> Tables { get; } = [];
 
+    /// <summary>Gets or sets the taxes the site is expected to have rules for: the shipped ones.</summary>
+    public IReadOnlyList<IncomeTaxCoverage> Expected { get; set; } = ShippedExpected();
+
     /// <summary>
     /// Reads shipped recipes by the end of their file name, such as united-states-2026.
     /// </summary>
@@ -85,6 +88,21 @@ internal sealed class ShippedTaxRules
         => [.. AgreementData().Select(data => data.Deserialize<IncomeTaxReciprocity>(_options))];
 
     /// <summary>
+    /// Reads the shipped taxes to expect, as the recipe writes them.
+    /// </summary>
+    /// <param name="country">The end of the recipe's file name, us or canada.</param>
+    /// <returns>The taxes.</returns>
+    public static IReadOnlyList<JsonObject> ExpectedData(string country)
+        => [.. CatalogRecipeSeeder.Entries(JsonNode.Parse(File.ReadAllText(Path.Combine(Directory(), $"payroll-tax-expected-{country}.recipe.json"))), TaxationConstants.IncomeTaxCoverageRecipeStepName, "Taxes")];
+
+    /// <summary>
+    /// Reads the shipped taxes to expect in every country.
+    /// </summary>
+    /// <returns>The taxes.</returns>
+    public static IReadOnlyList<IncomeTaxCoverage> ShippedExpected()
+        => [.. ExpectedData("us").Concat(ExpectedData("canada")).Select(data => data.Deserialize<IncomeTaxCoverage>(_options))];
+
+    /// <summary>
     /// Gets the repository's root folder.
     /// </summary>
     /// <returns>The folder.</returns>
@@ -127,12 +145,11 @@ internal sealed class ShippedTaxRules
         services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
         services.AddIncomeTaxWithholdingMethod<UnitedStatesStateCertificateWithholdingMethod>();
         services.AddUnitedStatesStateIncomeTax();
-        services.AddUnitedStatesIncomeTaxCoverage();
-        services.AddUnitedStatesStateWageTaxes();
-        services.AddUnitedStatesLocalTaxCoverage();
+        services.AddIncomeTaxCountry(UnitedStatesIncomeTax.Jurisdiction);
         services.AddCanadaIncomeTax();
         services.AddScoped(_ => manager.Object);
         services.AddScoped(_ => Mock.Of<IIncomeTaxReciprocityManager>(candidate => candidate.ListAsync(It.IsAny<CancellationToken>()) == Task.FromResult(Agreements())));
+        services.AddScoped(_ => Mock.Of<IIncomeTaxCoverageManager>(candidate => candidate.ListAsync(It.IsAny<CancellationToken>()) == Task.FromResult(Expected)));
         services.AddSingleton<INamedCatalog<TaxTable>>(tables);
 
         return services.BuildServiceProvider().CreateScope().ServiceProvider.GetServices<IIncomeTaxProvider>().Single();

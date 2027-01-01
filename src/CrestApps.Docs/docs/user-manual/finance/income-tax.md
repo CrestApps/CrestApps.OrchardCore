@@ -88,7 +88,7 @@ Rules for most states come with the site, a recipe for each state and year: inco
 
 1. On the company page, add a registration for each state you pay people in, and enter the unemployment rate the state assigned you under **Assigned rates**.
 2. Open **Commerce** → **Taxation** → **Payroll tax updates**. It lists the places this site uses that have rules to add. Choose **Review**, look at what will be added, and choose **Add rules**. A rule someone changed on this site is shown beside the shipped one and is replaced only when you check it.
-3. Open **Commerce** → **Taxation** → **Payroll tax coverage** and choose the year. **Pay runs can stop: a rule is missing** marks a jurisdiction with a tax you have to add or have someone else calculate.
+3. Open **Commerce** → **Taxation** → **Payroll tax coverage** and choose the year. **Pay runs can stop: a rule is missing** marks a jurisdiction with a tax you have to add or have someone else calculate. The taxes looked for are under **Commerce** → **Taxation** → **Expected taxes**: add one that is missing there, or give a repealed one its last day.
 4. On each pay profile, add a **Tax election** for the state from the person's state certificate. Type the state's code (such as US-GA), and the form's own lines appear. A person with no certificate is withheld as the state says for someone who gave none.
 
 Do the same each December for the new year: rules end with their year, and a pay run after that stops until the next ones are added.

@@ -235,7 +235,7 @@ In Payroll: `PayCalculationContext.Blockers`, cleared by `Reset` like `Warnings`
 | Another tax provider is used | No change unless it reports problems | The same |
 | Rules with no last day, entered by hand | No change | No change |
 
-A country pack says which taxes it ships rules for, by jurisdiction and tax code (`AddIncomeTaxCoverage("US", "US-FIT", ...)`). That list is what makes "no rule at all" a problem, and each item adds its taxes to it. A list of jurisdictions alone is not enough: a hand-entered unemployment rule would hide a missing income tax, and a state's income tax ships before its unemployment and leave.
+A country pack says which taxes it ships rules for, by jurisdiction and tax code (the recipe `payroll-tax-expected-us.recipe.json`; `AddIncomeTaxCoverage` before 01-P9-3). That list is what makes "no rule at all" a problem, and each item adds its taxes to it. A list of jurisdictions alone is not enough: a hand-entered unemployment rule would hide a missing income tax, and a state's income tax ships before its unemployment and leave.
 
 In the second pull request an employer can mark a jurisdiction as **calculated elsewhere** (`Employer.TaxExceptions`: jurisdiction, optional tax code, reason, last day, who, when). The run then shows a warning every time instead of a blocker. It needs the permission that edits the employer. Rejected: a site setting that turns the gate off.
 
@@ -822,6 +822,7 @@ Rules for every item:
 - **01-P9-3 The taxes to expect** (size L; needs 01-P9-1)
   - Build: a record per tax with what `IncomeTaxCoverage` holds, plus dates, so a program that starts on a day is expected from that day. The gate, the coverage page, the missing taxes page and the employer's tax choices read records.
   - Checks: the gate's tests; no records stops a pay run; a tax with a future first day is not asked for before it.
+  - Built: `IncomeTaxCoverage` records, with the recipes `payroll-tax-expected-us.recipe.json` (258 taxes) and `payroll-tax-expected-canada.recipe.json` (33), written from the C# lists before they were deleted. They have no source id of their own: the document is named on each tax's rules. Programs that started before 2026 have no first day yet.
 - **01-P9-4 Withholding certificates** (size L; needs 01-P9-1)
   - Build: a dated certificate record with its fields, choices and labels. Labels in a recipe are translated through the recipe's localized strings. An election already on file keeps its field names.
   - Checks: every certificate shows the same fields in the same order; an election saved before the update reads the same. Journey: `Payroll/StateCertificates`.

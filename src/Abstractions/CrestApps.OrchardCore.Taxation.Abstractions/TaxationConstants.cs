@@ -112,6 +112,11 @@ public static class TaxationConstants
     public const string IncomeTaxReciprocityRecipeStepName = "IncomeTaxReciprocity";
 
     /// <summary>
+    /// The recipe and deployment step of the taxes a site is expected to have rules for.
+    /// </summary>
+    public const string IncomeTaxCoverageRecipeStepName = "IncomeTaxCoverage";
+
+    /// <summary>
     /// The notification type that tells who manages the income tax rules that some of them end soon.
     /// </summary>
     public const string TaxRulesEndingNotificationType = "TaxRulesEnding";

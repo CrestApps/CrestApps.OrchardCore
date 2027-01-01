@@ -1,0 +1,1779 @@
+{
+  "name": "IncomeTaxUnitedStatesExpectedTaxes",
+  "displayName": "United States payroll taxes: the taxes to expect",
+  "description": "The federal, state and local taxes on wages a site must have a rule for, so a pay run stops when one is missing. They are added when United States Income Tax is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxCoverage",
+      "Taxes": [
+        {
+          "ItemId": "4hm52a1ckqp9fs47fadxmaxwvp",
+          "TaxCode": "US-BWH",
+          "Jurisdiction": "US",
+          "Category": "ContractorWithholding"
+        },
+        {
+          "ItemId": "46gdc1cccgnz8jgkwf0tvmkh8m",
+          "TaxCode": "US-FIT",
+          "Jurisdiction": "US",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4nz1xy8amzjzehj08agj63sr31",
+          "TaxCode": "US-FUTA",
+          "Jurisdiction": "US",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "46vxf38h6axwd2eayvydhnypkq",
+          "TaxCode": "US-MED-ADD",
+          "Jurisdiction": "US",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4q881g4tyr2fedcpxcr5e9fb3r",
+          "TaxCode": "US-MED-EE",
+          "Jurisdiction": "US",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "476d67s0y1y0e7rg3mb5zddkzr",
+          "TaxCode": "US-MED-ER",
+          "Jurisdiction": "US",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4jjghjgztkt9wprs7h6n39knqh",
+          "TaxCode": "US-SS-EE",
+          "Jurisdiction": "US",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "46ds0vq032pyakx6y40zyr0cdx",
+          "TaxCode": "US-SS-ER",
+          "Jurisdiction": "US",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4skqw967m8fc4rzce6nf70m2na",
+          "TaxCode": "US-AK-SUI",
+          "Jurisdiction": "US-AK",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4xbykb237pnpe84tqhcdx0sde5",
+          "TaxCode": "US-AK-SUI-EE",
+          "Jurisdiction": "US-AK",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4mabpedqac4n7xjm8sx81apv01",
+          "TaxCode": "US-AL-SIT",
+          "Jurisdiction": "US-AL",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "49h101t22bzaygeznfpj3066ms",
+          "TaxCode": "US-AL-SUI",
+          "Jurisdiction": "US-AL",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "48kezzrygjwq30hxj3vk9qf9wy",
+          "TaxCode": "US-AL-BIRMINGHAM-EIT",
+          "Jurisdiction": "US-AL-BIRMINGHAM",
+          "CollectedBy": "US-AL",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "46ymzh981r051q3zf2cnb9xn21",
+          "TaxCode": "US-AR-ADMIN",
+          "Jurisdiction": "US-AR",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4h9fs4yz51a6b0x7tmrdv31ez4",
+          "TaxCode": "US-AR-SIT",
+          "Jurisdiction": "US-AR",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "40qxnynndccd9nq94e296v83f6",
+          "TaxCode": "US-AR-SUI",
+          "Jurisdiction": "US-AR",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "487vw2vxgmgh4b40bg01qst0fh",
+          "TaxCode": "US-AZ-SIT",
+          "Jurisdiction": "US-AZ",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4hn2qhv74z203ga2nf9apxatqn",
+          "TaxCode": "US-AZ-SUI",
+          "Jurisdiction": "US-AZ",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4y33vbaqtm5hrejfvzjf8x12w5",
+          "TaxCode": "US-CA-ETT",
+          "Jurisdiction": "US-CA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4ctyv8tpkc574r1fy2m4skj04y",
+          "TaxCode": "US-CA-SDI",
+          "Jurisdiction": "US-CA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "44jjhg2r22cv9ws3s8rz6gszfj",
+          "TaxCode": "US-CA-SIT",
+          "Jurisdiction": "US-CA",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4zkgaan5a88s44qmnsw6fxd0vk",
+          "TaxCode": "US-CA-SUI",
+          "Jurisdiction": "US-CA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "49vxn4qj5wzq7jkjd70xsx3rph",
+          "TaxCode": "US-CO-FAMLI-EE",
+          "Jurisdiction": "US-CO",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "45gy5mbg2nty0yb47xnb77ayw8",
+          "TaxCode": "US-CO-FAMLI-ER",
+          "Jurisdiction": "US-CO",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4z1rkhdhg6vacavrh3ae2dn9g9",
+          "TaxCode": "US-CO-SIT",
+          "Jurisdiction": "US-CO",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4n4qmxbk1chwdqfh1cbmn3qxf3",
+          "TaxCode": "US-CO-SUI",
+          "Jurisdiction": "US-CO",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "459rh0j5w4hd63pp1v76hxjcy2",
+          "TaxCode": "US-CO-AURORA-OPT-EE",
+          "Jurisdiction": "US-CO-AURORA",
+          "CollectedBy": "US-CO",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4f3kt24ah7shqwh4pdcp3w3c86",
+          "TaxCode": "US-CO-DENVER-OPT-EE",
+          "Jurisdiction": "US-CO-DENVER",
+          "CollectedBy": "US-CO",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4cfdchsgr0mqr1vmkw8x42fxhs",
+          "TaxCode": "US-CO-DENVER-OPT-ER",
+          "Jurisdiction": "US-CO-DENVER",
+          "CollectedBy": "US-CO",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4mh23he97rk764zqfeysc22sk5",
+          "TaxCode": "US-CO-GLENDALE-OPT-EE",
+          "Jurisdiction": "US-CO-GLENDALE",
+          "CollectedBy": "US-CO",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4zkse08t150rpdqc8r5m7vt2m4",
+          "TaxCode": "US-CO-GREENWOODVILLAGE-OPT-EE",
+          "Jurisdiction": "US-CO-GREENWOODVILLAGE",
+          "CollectedBy": "US-CO",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4kt7dm54ak70wwg4ja7tjjt0hh",
+          "TaxCode": "US-CO-GREENWOODVILLAGE-OPT-ER",
+          "Jurisdiction": "US-CO-GREENWOODVILLAGE",
+          "CollectedBy": "US-CO",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "40k9kxj81yr05tpsdkf2trw171",
+          "TaxCode": "US-CO-SHERIDAN-OPT-EE",
+          "Jurisdiction": "US-CO-SHERIDAN",
+          "CollectedBy": "US-CO",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "47j986mba5z8akqex369yzew6f",
+          "TaxCode": "US-CT-PFML",
+          "Jurisdiction": "US-CT",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4prr7a9eadkqh680qsgr6fsz8v",
+          "TaxCode": "US-CT-SIT",
+          "Jurisdiction": "US-CT",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4nm1s7rdkns3a80dbanx1933b5",
+          "TaxCode": "US-CT-SUI",
+          "Jurisdiction": "US-CT",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4g2qp995ehqc9d9n5693kb7ad2",
+          "TaxCode": "US-DC-ADMIN",
+          "Jurisdiction": "US-DC",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "40z16fnewcxyfbx88wkpjrn77n",
+          "TaxCode": "US-DC-SIT",
+          "Jurisdiction": "US-DC",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4q72vhncxga5zs2cx23bzd2mkc",
+          "TaxCode": "US-DC-SUI",
+          "Jurisdiction": "US-DC",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4z9whe1mhyrbry7kf6ejx27gxv",
+          "TaxCode": "US-DC-UPL",
+          "Jurisdiction": "US-DC",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4nv49kp72w68tj2dhqp9eh54h7",
+          "TaxCode": "US-DE-OPTECH",
+          "Jurisdiction": "US-DE",
+          "Category": "Unemployment",
+          "Optional": true
+        },
+        {
+          "ItemId": "4wsrv39a97k9z6fs5th1ctb48s",
+          "TaxCode": "US-DE-PFMLM-EE",
+          "Jurisdiction": "US-DE",
+          "Category": "SocialInsurance",
+          "Optional": true
+        },
+        {
+          "ItemId": "41nh0nqnanhpj85m5ksbhn6r1z",
+          "TaxCode": "US-DE-PFMLM-ER",
+          "Jurisdiction": "US-DE",
+          "Category": "SocialInsurance",
+          "Optional": true
+        },
+        {
+          "ItemId": "4drj0sdy2nrhh7sd9kp85mh2wx",
+          "TaxCode": "US-DE-PFMLP-EE",
+          "Jurisdiction": "US-DE",
+          "Category": "SocialInsurance",
+          "Optional": true
+        },
+        {
+          "ItemId": "4w1eh74tqm6p709ydjy3ykgg1z",
+          "TaxCode": "US-DE-PFMLP-ER",
+          "Jurisdiction": "US-DE",
+          "Category": "SocialInsurance",
+          "Optional": true
+        },
+        {
+          "ItemId": "464z0agtv2dcfwv416h9dasba0",
+          "TaxCode": "US-DE-SIT",
+          "Jurisdiction": "US-DE",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4d1b0ef342ycdmbzxxg5trgmga",
+          "TaxCode": "US-DE-SUI",
+          "Jurisdiction": "US-DE",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "42wf9ncaw2kjvjbrqt4se755xc",
+          "TaxCode": "US-DE-WILMINGTON-EIT",
+          "Jurisdiction": "US-DE-WILMINGTON",
+          "CollectedBy": "US-DE",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4rdz220f06f7jpm6gedh6pdk06",
+          "TaxCode": "US-DE-WILMINGTON-OPT-ER",
+          "Jurisdiction": "US-DE-WILMINGTON",
+          "CollectedBy": "US-DE",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "42n5c5r6aa62yge9fynesp4kd6",
+          "TaxCode": "US-FL-SUI",
+          "Jurisdiction": "US-FL",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4ehc9adg6263p5jsebcqp42j6f",
+          "TaxCode": "US-GA-SIT",
+          "Jurisdiction": "US-GA",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4bexdw8b0g44mf5y13z2s523b9",
+          "TaxCode": "US-GA-SUI",
+          "Jurisdiction": "US-GA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4yrk5p0fncq41a21r9mhehhqyj",
+          "TaxCode": "US-HI-ET",
+          "Jurisdiction": "US-HI",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "41e6zmhxm49w3cahk5236yg5sk",
+          "TaxCode": "US-HI-SIT",
+          "Jurisdiction": "US-HI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "47s1phpexj619t7sntw14wyz6w",
+          "TaxCode": "US-HI-SUI",
+          "Jurisdiction": "US-HI",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4p5kvaca7hgmms3qh35f4spdxj",
+          "TaxCode": "US-HI-TDI",
+          "Jurisdiction": "US-HI",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "41csc35hgmsw2d0mqb3pjtq7mp",
+          "TaxCode": "US-IA-SIT",
+          "Jurisdiction": "US-IA",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4cwh9wmgzqh126hzezdnttrdh1",
+          "TaxCode": "US-IA-SUI",
+          "Jurisdiction": "US-IA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "47t16b8afjze4j1kzbkf2nkc0r",
+          "TaxCode": "US-ID-SIT",
+          "Jurisdiction": "US-ID",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4rrvhvmmexkk2k70rydrrr1kxd",
+          "TaxCode": "US-ID-SUI",
+          "Jurisdiction": "US-ID",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4n0ajsy32sawew67w0nwew8z0y",
+          "TaxCode": "US-IL-SIT",
+          "Jurisdiction": "US-IL",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "40r0b8n5nt5zmdt10e869kq8wf",
+          "TaxCode": "US-IL-SUI",
+          "Jurisdiction": "US-IL",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4yma7mxr6hqd17zh0bgr8qdgbq",
+          "TaxCode": "US-IN-CIT",
+          "Jurisdiction": "US-IN",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "45ezm5k966ca8g10jepzt3b23y",
+          "TaxCode": "US-IN-SIT",
+          "Jurisdiction": "US-IN",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4pkr9vts13atzcb7gnj2a35w4d",
+          "TaxCode": "US-IN-SUI",
+          "Jurisdiction": "US-IN",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4n01jcqkejxf9f8gapy5k9tpaz",
+          "TaxCode": "US-KS-SIT",
+          "Jurisdiction": "US-KS",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4s2xm11jdgn7cset927gafp6gv",
+          "TaxCode": "US-KS-SUI",
+          "Jurisdiction": "US-KS",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4dqacaehfkqbn1sxdmdwpa9snf",
+          "TaxCode": "US-KY-SIT",
+          "Jurisdiction": "US-KY",
+          "Category": "IncomeTax",
+          "HasUnlistedPlaces": true
+        },
+        {
+          "ItemId": "4k5vh96xcm0q0yea4f0vwfde4b",
+          "TaxCode": "US-KY-SUI",
+          "Jurisdiction": "US-KY",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4b1f3k8ctdpamc3ct6z0vc451w",
+          "TaxCode": "US-KY-ADAIRCOUNTY-EIT",
+          "Jurisdiction": "US-KY-ADAIRCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "44jazspneqkf2pt2k9yprmm9cw",
+          "TaxCode": "US-KY-ASHLAND-EIT",
+          "Jurisdiction": "US-KY-ASHLAND",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4k1v8dx006k0nb6fqcz3ksfye3",
+          "TaxCode": "US-KY-BOONECOUNTY-EIT",
+          "Jurisdiction": "US-KY-BOONECOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4syx51vjphsgk1m788m0jkphax",
+          "TaxCode": "US-KY-BOONECOUNTY-MH",
+          "Jurisdiction": "US-KY-BOONECOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "448n8t9djfaysmsvfv5wsmy5h1",
+          "TaxCode": "US-KY-BOONECOUNTY-SCHOOLS",
+          "Jurisdiction": "US-KY-BOONECOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4rdmjcy5ks9drpf71n9ewjcfhy",
+          "TaxCode": "US-KY-BOURBONCOUNTY-EIT",
+          "Jurisdiction": "US-KY-BOURBONCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "40d51fvygywwhdxzv0ap4mf96b",
+          "TaxCode": "US-KY-BOWLINGGREEN-EIT",
+          "Jurisdiction": "US-KY-BOWLINGGREEN",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4bmr3a5zwtyb3m5k1ec88v7w8b",
+          "TaxCode": "US-KY-BRANDENBURG-EIT",
+          "Jurisdiction": "US-KY-BRANDENBURG",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4v8metgc2j3fdvyes1m7dk3t0c",
+          "TaxCode": "US-KY-CAMPBELLCOUNTY-EIT",
+          "Jurisdiction": "US-KY-CAMPBELLCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4tnqv33b4sd0kfqbzgkdh0xsrg",
+          "TaxCode": "US-KY-CAMPBELLSVILLE-EIT",
+          "Jurisdiction": "US-KY-CAMPBELLSVILLE",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4s66cv338jwq2as40ef40x1n21",
+          "TaxCode": "US-KY-CARROLLCOUNTY-EIT",
+          "Jurisdiction": "US-KY-CARROLLCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4k3680qjs61czr3rpvz1599qky",
+          "TaxCode": "US-KY-COVINGTON-EIT",
+          "Jurisdiction": "US-KY-COVINGTON",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4snd95c70hzedh195zmr2xctkb",
+          "TaxCode": "US-KY-CRITTENDENCOUNTY-EIT",
+          "Jurisdiction": "US-KY-CRITTENDENCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4tzq19pq74yxxwqeh4q6j9zq05",
+          "TaxCode": "US-KY-DAVIESSCOUNTY-EIT",
+          "Jurisdiction": "US-KY-DAVIESSCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "44awv4xkbeqsqzn37p20h2avcx",
+          "TaxCode": "US-KY-DAYTON-EIT",
+          "Jurisdiction": "US-KY-DAYTON",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4bbtkprs4npxe60jns4sd8wbaz",
+          "TaxCode": "US-KY-ELIZABETHTOWN-EIT",
+          "Jurisdiction": "US-KY-ELIZABETHTOWN",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4ktm0njhav08kaevezjgwrqrce",
+          "TaxCode": "US-KY-FLORENCE-EIT",
+          "Jurisdiction": "US-KY-FLORENCE",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "42133ba6n1t2e7byztayh1n6g8",
+          "TaxCode": "US-KY-FRANKFORT-EIT",
+          "Jurisdiction": "US-KY-FRANKFORT",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4kjy8pdpzqfp24fps7ccc1y563",
+          "TaxCode": "US-KY-FRANKLIN-EIT",
+          "Jurisdiction": "US-KY-FRANKLIN",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "49vhr94xwgj5trt6tzqnsd3c9y",
+          "TaxCode": "US-KY-GEORGETOWN-EIT",
+          "Jurisdiction": "US-KY-GEORGETOWN",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4kkknbdvf6638hbw8yzhxbqskf",
+          "TaxCode": "US-KY-GLASGOW-EIT",
+          "Jurisdiction": "US-KY-GLASGOW",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "43b09wjpztywkad2krp1atamxs",
+          "TaxCode": "US-KY-GRANTCOUNTY-EIT",
+          "Jurisdiction": "US-KY-GRANTCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4tnpsxgvq3m49jkeyk0acrb4rz",
+          "TaxCode": "US-KY-HARDINCOUNTYINDUSTRIALTAXDISTRICT-EIT",
+          "Jurisdiction": "US-KY-HARDINCOUNTYINDUSTRIALTAXDISTRICT",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4g99gng3dr5tjcsd9g8k31kzvq",
+          "TaxCode": "US-KY-HARRODSBURG-EIT",
+          "Jurisdiction": "US-KY-HARRODSBURG",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4xzb8fc706xtjwcwgfsm5q41wq",
+          "TaxCode": "US-KY-HARTCOUNTY-EIT",
+          "Jurisdiction": "US-KY-HARTCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4pmesv9eapnq9c8tzykxjtg0a9",
+          "TaxCode": "US-KY-HAZARD-EIT",
+          "Jurisdiction": "US-KY-HAZARD",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4qxranrywhpxntx4bqeb6pw0qs",
+          "TaxCode": "US-KY-HENDERSON-EIT",
+          "Jurisdiction": "US-KY-HENDERSON",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4z97hp92krz7jz8z7ej8krb16q",
+          "TaxCode": "US-KY-HOPKINSVILLE-EIT",
+          "Jurisdiction": "US-KY-HOPKINSVILLE",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "44hqekrf1taqy6fcq6rxj8eeh6",
+          "TaxCode": "US-KY-IRVINGTON-EIT",
+          "Jurisdiction": "US-KY-IRVINGTON",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4h73cj01ynab6p2sq96rw4dnwd",
+          "TaxCode": "US-KY-KENTONCOUNTY-EIT",
+          "Jurisdiction": "US-KY-KENTONCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "47rt595tg1r5nvf9bj72jre6ba",
+          "TaxCode": "US-KY-LEXINGTON-EIT",
+          "Jurisdiction": "US-KY-LEXINGTON",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "49exptvrc6c9ne1x0c3s7thtaa",
+          "TaxCode": "US-KY-LEXINGTON-SCHOOLS",
+          "Jurisdiction": "US-KY-LEXINGTON",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4rd1nmhx1vv52vy5nrj6q9ema3",
+          "TaxCode": "US-KY-LOUISVILLE-NR",
+          "Jurisdiction": "US-KY-LOUISVILLE",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4xt0ext48fhvxssp7f9keefrk7",
+          "TaxCode": "US-KY-LOUISVILLE-R",
+          "Jurisdiction": "US-KY-LOUISVILLE",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4k4kz8tp8g1jdxhvp8cz0p9c40",
+          "TaxCode": "US-KY-MADISONCOUNTY-EIT",
+          "Jurisdiction": "US-KY-MADISONCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "48mnarhfs25qwewqnh4gesws1f",
+          "TaxCode": "US-KY-MCCRACKENCOUNTY-EIT",
+          "Jurisdiction": "US-KY-MCCRACKENCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4cw437hwvdtk49b0p5r6s8gvh3",
+          "TaxCode": "US-KY-MONTGOMERYCOUNTY-EIT",
+          "Jurisdiction": "US-KY-MONTGOMERYCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4ds69hbdymtmm4829rm69ytnhy",
+          "TaxCode": "US-KY-NEWPORT-EIT",
+          "Jurisdiction": "US-KY-NEWPORT",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "439h1pwhkd8p2bsxjr78wkdg38",
+          "TaxCode": "US-KY-NICHOLASVILLE-EIT",
+          "Jurisdiction": "US-KY-NICHOLASVILLE",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4kg2brmjg1984fqccfsgjn43va",
+          "TaxCode": "US-KY-OWENSBORO-EIT",
+          "Jurisdiction": "US-KY-OWENSBORO",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4txk9hw2w9ny2bhk2vct4mj10z",
+          "TaxCode": "US-KY-PADUCAH-EIT",
+          "Jurisdiction": "US-KY-PADUCAH",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4wwxds4fd3b37yfw4a5mpjk8p6",
+          "TaxCode": "US-KY-RICHMOND-EIT",
+          "Jurisdiction": "US-KY-RICHMOND",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4g4dedb6hw34y2ngaxfmwpeeqt",
+          "TaxCode": "US-KY-ROBERTSONCOUNTY-EIT",
+          "Jurisdiction": "US-KY-ROBERTSONCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "45q8nkngjdtptxbacwzwje5kvb",
+          "TaxCode": "US-KY-ROCKCASTLECOUNTY-EIT",
+          "Jurisdiction": "US-KY-ROCKCASTLECOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4hhwg70mgaq9fxnnbthrc9fm8c",
+          "TaxCode": "US-KY-RUSSELL-EIT",
+          "Jurisdiction": "US-KY-RUSSELL",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "40pqv30kqbem3230xnbq26v4h1",
+          "TaxCode": "US-KY-SALEM-EIT",
+          "Jurisdiction": "US-KY-SALEM",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "42m6wwr3p29t63b0qz89a3pnem",
+          "TaxCode": "US-KY-SCOTTCOUNTY-EIT",
+          "Jurisdiction": "US-KY-SCOTTCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4aszhgjrf2hsfxw3297f5mfryz",
+          "TaxCode": "US-KY-SHELBYCOUNTY-EIT",
+          "Jurisdiction": "US-KY-SHELBYCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4gdwf1ye1xg525hbxfgd47agph",
+          "TaxCode": "US-KY-SPRINGFIELD-EIT",
+          "Jurisdiction": "US-KY-SPRINGFIELD",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "44r35smb56xp5ybn3ce4edprby",
+          "TaxCode": "US-KY-VINEGROVE-EIT",
+          "Jurisdiction": "US-KY-VINEGROVE",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "49hn7mh12heata6z3erk3a0e42",
+          "TaxCode": "US-KY-WALTON-EIT",
+          "Jurisdiction": "US-KY-WALTON",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4cq7vf751mcwtbqs4rp9a4fn5t",
+          "TaxCode": "US-KY-WARRENCOUNTY-EIT",
+          "Jurisdiction": "US-KY-WARRENCOUNTY",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4kywv87m634de6ejb3bj1bt8rd",
+          "TaxCode": "US-KY-WESTBUECHEL-EIT",
+          "Jurisdiction": "US-KY-WESTBUECHEL",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4yccx4z6ktrq1ar0xrw5p8a80h",
+          "TaxCode": "US-KY-WHITESVILLE-EIT",
+          "Jurisdiction": "US-KY-WHITESVILLE",
+          "CollectedBy": "US-KY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4vs1ckxj7j1jq3e36c3peq77fy",
+          "TaxCode": "US-LA-SIT",
+          "Jurisdiction": "US-LA",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4nntxszh9m45e5mqf6yvg478tg",
+          "TaxCode": "US-LA-SUI",
+          "Jurisdiction": "US-LA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "45s0k89vw0t32t05sq0xe65zgr",
+          "TaxCode": "US-MA-COVID",
+          "Jurisdiction": "US-MA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4nhc4xjzed1rpz4h8gzn4f4s43",
+          "TaxCode": "US-MA-EMAC",
+          "Jurisdiction": "US-MA",
+          "Category": "Unemployment",
+          "Optional": true
+        },
+        {
+          "ItemId": "4pz27vvyk6w45xxfn7r74jfkb5",
+          "TaxCode": "US-MA-PFML-EE",
+          "Jurisdiction": "US-MA",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4t3bnnqk078d5va0fn3prj5cw7",
+          "TaxCode": "US-MA-PFML-ER",
+          "Jurisdiction": "US-MA",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "49mem7xkv0adtxxb46sbv9spx5",
+          "TaxCode": "US-MA-SIT",
+          "Jurisdiction": "US-MA",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "49pebe36ncxhp36rqpbdns3k54",
+          "TaxCode": "US-MA-SUI",
+          "Jurisdiction": "US-MA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4rbgwsg8w9xmzmr9bh1f67y31x",
+          "TaxCode": "US-MA-WTF",
+          "Jurisdiction": "US-MA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4t4hdx8xw8snf2y3tb5jwr72wr",
+          "TaxCode": "US-MD-FAMLI-EE",
+          "Jurisdiction": "US-MD",
+          "Category": "SocialInsurance",
+          "Optional": true
+        },
+        {
+          "ItemId": "4hmc7r7nay2ym36efp2jhenaac",
+          "TaxCode": "US-MD-FAMLI-ER",
+          "Jurisdiction": "US-MD",
+          "Category": "SocialInsurance",
+          "Optional": true
+        },
+        {
+          "ItemId": "4rmy3jz8gahanc5sgkwq6nbbdt",
+          "TaxCode": "US-MD-SIT",
+          "Jurisdiction": "US-MD",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4q4stkmzg7t7zhehxjw23sxtwa",
+          "TaxCode": "US-MD-SUI",
+          "Jurisdiction": "US-MD",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4snr2cr4jhknv0292nsay3yp01",
+          "TaxCode": "US-ME-CSSF",
+          "Jurisdiction": "US-ME",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "43kyx8r1ka8betwqvgc4bdmz9s",
+          "TaxCode": "US-ME-PFML-EE",
+          "Jurisdiction": "US-ME",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "41ngcg1n5va44dhhe9d5cavvbq",
+          "TaxCode": "US-ME-PFML-ER",
+          "Jurisdiction": "US-ME",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4d34w439jg1g7r008ph1jfqtf1",
+          "TaxCode": "US-ME-SIT",
+          "Jurisdiction": "US-ME",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4ggq3khje118mhvnr1fbzdtxkd",
+          "TaxCode": "US-ME-SUI",
+          "Jurisdiction": "US-ME",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "46r26h21g5wdtzb24kwe1ynxkr",
+          "TaxCode": "US-ME-UPAF",
+          "Jurisdiction": "US-ME",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "41hwa39ygp6wyhwy228zs8p41z",
+          "TaxCode": "US-MI-SIT",
+          "Jurisdiction": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4vtszd8qh4fhjqemtc93pv7jyw",
+          "TaxCode": "US-MI-SUI",
+          "Jurisdiction": "US-MI",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "41e5em6pgfd756rz4gncrvfjjk",
+          "TaxCode": "US-MI-DETROIT-R",
+          "Jurisdiction": "US-MI-DETROIT",
+          "CollectedBy": "US-MI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "40tcqyx6cbt661szqgawy4ampp",
+          "TaxCode": "US-MN-ADDL",
+          "Jurisdiction": "US-MN",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4h4kpz2ekkj95em2s9jpn20tkt",
+          "TaxCode": "US-MN-PFML-EE",
+          "Jurisdiction": "US-MN",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "45v59j9z3m4k0mzaqhat97d3g3",
+          "TaxCode": "US-MN-PFML-ER",
+          "Jurisdiction": "US-MN",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "495vfkw6h19dng0ncd4qqj3gtz",
+          "TaxCode": "US-MN-SIT",
+          "Jurisdiction": "US-MN",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4hd4h8av192xsx41wvv0vjy8zw",
+          "TaxCode": "US-MN-SUI",
+          "Jurisdiction": "US-MN",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4qck31j7wp6mg4mprp25kwtdnm",
+          "TaxCode": "US-MO-SIT",
+          "Jurisdiction": "US-MO",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4acy53qspvn7gzapackadew6a4",
+          "TaxCode": "US-MO-SUI",
+          "Jurisdiction": "US-MO",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "42qj7chsg4khmykafgybghk77r",
+          "TaxCode": "US-MO-KANSASCITY-EIT",
+          "Jurisdiction": "US-MO-KANSASCITY",
+          "CollectedBy": "US-MO",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4y07f66jsn23z1sqfh1wpc6e1m",
+          "TaxCode": "US-MO-STLOUIS-EIT",
+          "Jurisdiction": "US-MO-STLOUIS",
+          "CollectedBy": "US-MO",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4r4dv9brn9s5m1kfk6mn3xbmaw",
+          "TaxCode": "US-MO-STLOUIS-PET",
+          "Jurisdiction": "US-MO-STLOUIS",
+          "CollectedBy": "US-MO",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4k5gbetxnf2axhj82y72q3dmjt",
+          "TaxCode": "US-MS-SIT",
+          "Jurisdiction": "US-MS",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4kep13yfppqhe11pk6s2v2xy0m",
+          "TaxCode": "US-MS-SUI",
+          "Jurisdiction": "US-MS",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4b41ngfg08bzqfffg6vp9xcx64",
+          "TaxCode": "US-MT-AFT",
+          "Jurisdiction": "US-MT",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "49pbcs6651q3ggk37npk6rdccm",
+          "TaxCode": "US-MT-SIT",
+          "Jurisdiction": "US-MT",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4whbj9epvf9gp5e955702gx4ew",
+          "TaxCode": "US-MT-SUI",
+          "Jurisdiction": "US-MT",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "46gsq6fpgkh77q8zmg5v4v1bhh",
+          "TaxCode": "US-NC-SIT",
+          "Jurisdiction": "US-NC",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4w6c2tw0cdj01vhj5vg25rmjcp",
+          "TaxCode": "US-NC-SUI",
+          "Jurisdiction": "US-NC",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "41cdphr9m4ren3hhen281hy6m2",
+          "TaxCode": "US-ND-SIT",
+          "Jurisdiction": "US-ND",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4j2v9venr1p59138bn4ctcs2jf",
+          "TaxCode": "US-ND-SUI",
+          "Jurisdiction": "US-ND",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4araxs4naevxdaw1a9t46pf9bs",
+          "TaxCode": "US-NE-SIT",
+          "Jurisdiction": "US-NE",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "404a8kke75yxq74w5rerd95qfc",
+          "TaxCode": "US-NE-SUI",
+          "Jurisdiction": "US-NE",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "477jchra9b1hkvhyzceycgerd5",
+          "TaxCode": "US-NH-SUI",
+          "Jurisdiction": "US-NH",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4rx687gzy3vck9zgx625hn8jcj",
+          "TaxCode": "US-NJ-FLI",
+          "Jurisdiction": "US-NJ",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4nn25b1140cv19mer8kp13b676",
+          "TaxCode": "US-NJ-SIT",
+          "Jurisdiction": "US-NJ",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4ykzwfp4pqshg8xpxrqrjfx0v9",
+          "TaxCode": "US-NJ-SUI",
+          "Jurisdiction": "US-NJ",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "40fnwczktff45s8hvsb14f1md6",
+          "TaxCode": "US-NJ-SUI-EE",
+          "Jurisdiction": "US-NJ",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4rq36rxp0refpbt80qtxx92p92",
+          "TaxCode": "US-NJ-TDI-EE",
+          "Jurisdiction": "US-NJ",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4dnkqs29fnwr6sk1wzmj36n13c",
+          "TaxCode": "US-NJ-TDI-ER",
+          "Jurisdiction": "US-NJ",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4ywfajdjstjwsjpde5z19zv3pd",
+          "TaxCode": "US-NJ-WF",
+          "Jurisdiction": "US-NJ",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "40kerc6bh5xm7r2vhr0bxeesjd",
+          "TaxCode": "US-NJ-WF-EE",
+          "Jurisdiction": "US-NJ",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4htnnnfq2qn4k56rhpgqwqz5es",
+          "TaxCode": "US-NJ-JERSEYCITY-PET",
+          "Jurisdiction": "US-NJ-JERSEYCITY",
+          "CollectedBy": "US-NJ",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "42kc5tpqmpn1ztd2ft6650cbd8",
+          "TaxCode": "US-NJ-NEWARK-PET",
+          "Jurisdiction": "US-NJ-NEWARK",
+          "CollectedBy": "US-NJ",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4dzc9a8vevve5b37ddtvekr2xf",
+          "TaxCode": "US-NM-SIT",
+          "Jurisdiction": "US-NM",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "468wgmgpmsfddkvzgvz074qamb",
+          "TaxCode": "US-NM-SUI",
+          "Jurisdiction": "US-NM",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "43e68tsaqkw6xncadqr4wchgb8",
+          "TaxCode": "US-NM-WCFEE-EE",
+          "Jurisdiction": "US-NM",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4vy0r2x1xns12vbnx3aqs6vyry",
+          "TaxCode": "US-NM-WCFEE-ER",
+          "Jurisdiction": "US-NM",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "414xm2kamz7sp6zgxhv9326bk6",
+          "TaxCode": "US-NV-SUI",
+          "Jurisdiction": "US-NV",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4cfrz7g64e3ymrnq4gp8azaqmp",
+          "TaxCode": "US-NY-DBL",
+          "Jurisdiction": "US-NY",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "416wj7q8zazffd5r04a3hvn3bt",
+          "TaxCode": "US-NY-PFL",
+          "Jurisdiction": "US-NY",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4js2pxzzfa8b0bxfc8r17t1yey",
+          "TaxCode": "US-NY-RSF",
+          "Jurisdiction": "US-NY",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "460zgs2t4sa95gyhgy15j7qxsy",
+          "TaxCode": "US-NY-SIT",
+          "Jurisdiction": "US-NY",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "47rpjzvn2kmcpby55nq6zvf7mg",
+          "TaxCode": "US-NY-SUI",
+          "Jurisdiction": "US-NY",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4y5ch4m6ze6fwv4grjjyh026kf",
+          "TaxCode": "US-NY-MCTMT-2",
+          "Jurisdiction": "US-NY-MCTD2",
+          "CollectedBy": "US-NY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4a593pa9xwz8b6h87c61fhqchv",
+          "TaxCode": "US-NY-MCTMT-1",
+          "Jurisdiction": "US-NY-NYC",
+          "CollectedBy": "US-NY",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4f99jzj7bt7x05ebk2ps12z081",
+          "TaxCode": "US-OH-MUNI",
+          "Jurisdiction": "US-OH",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4sj8wr0rvvf6y98sys9pena578",
+          "TaxCode": "US-OH-SIT",
+          "Jurisdiction": "US-OH",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4pka5a1r2rhatdnn8w5cbhm9sc",
+          "TaxCode": "US-OH-SUI",
+          "Jurisdiction": "US-OH",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4xahesxsz1m1pt9mer0f2q3z20",
+          "TaxCode": "US-OH-TCSF",
+          "Jurisdiction": "US-OH",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4v2vvw83g7h5kyq73gdmc41dpt",
+          "TaxCode": "US-OK-SIT",
+          "Jurisdiction": "US-OK",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4k5cyk9j3c92ep9t46srqpta0b",
+          "TaxCode": "US-OK-SUI",
+          "Jurisdiction": "US-OK",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "45hyxatg36qtmva9c15y28hb42",
+          "TaxCode": "US-OR-PFML-EE",
+          "Jurisdiction": "US-OR",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4qccks11kesxsx3re902ghmztw",
+          "TaxCode": "US-OR-PFML-ER",
+          "Jurisdiction": "US-OR",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4dkph5k122pgr35tq31td3yteq",
+          "TaxCode": "US-OR-SIT",
+          "Jurisdiction": "US-OR",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4jy8fqn6fz5nynskb1v7j3kgne",
+          "TaxCode": "US-OR-STT",
+          "Jurisdiction": "US-OR",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4ry4wx3ksf5h08d6j9ghmrbgay",
+          "TaxCode": "US-OR-SUI",
+          "Jurisdiction": "US-OR",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "49yvc5fnmcz8htep60391g2j3p",
+          "TaxCode": "US-OR-WBF-EE",
+          "Jurisdiction": "US-OR",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "45etdtndkzf3wktwrney3d5f6j",
+          "TaxCode": "US-OR-WBF-ER",
+          "Jurisdiction": "US-OR",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4znng607dnpw03dam6p3xwgx78",
+          "TaxCode": "US-OR-EUGENE-EE",
+          "Jurisdiction": "US-OR-EUGENE",
+          "CollectedBy": "US-OR",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "44zn2xcmm8wsb0wydshzge6j7x",
+          "TaxCode": "US-OR-EUGENE-ER",
+          "Jurisdiction": "US-OR-EUGENE",
+          "CollectedBy": "US-OR",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "40tzg9bernd24398fa7kjhrfcy",
+          "TaxCode": "US-OR-LANE",
+          "Jurisdiction": "US-OR-LANE",
+          "CollectedBy": "US-OR",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "42xn7qmd3szx5emfzaem9jr6t6",
+          "TaxCode": "US-OR-METRO-SHS",
+          "Jurisdiction": "US-OR-METRO",
+          "CollectedBy": "US-OR",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4g4wvxcd4hww3e37r5eqebnj07",
+          "TaxCode": "US-OR-MULTNOMAH-PFA",
+          "Jurisdiction": "US-OR-MULTNOMAH",
+          "CollectedBy": "US-OR",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "47fa7fm10bk8c2jrskqt9rh5ry",
+          "TaxCode": "US-OR-TRIMET",
+          "Jurisdiction": "US-OR-TRIMET",
+          "CollectedBy": "US-OR",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4hzkk6jzqec2fwkadwvq6gr6dn",
+          "TaxCode": "US-PA-EIT",
+          "Jurisdiction": "US-PA",
+          "Category": "IncomeTax",
+          "ExceptJurisdictions": [
+            "US-PA-PHILADELPHIA"
+          ]
+        },
+        {
+          "ItemId": "4q9qkf6tmwavbhayts9k9vyjnq",
+          "TaxCode": "US-PA-LST",
+          "Jurisdiction": "US-PA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "US-PA-PHILADELPHIA"
+          ]
+        },
+        {
+          "ItemId": "4anefbxnsed2wexqkkay7941k4",
+          "TaxCode": "US-PA-SIT",
+          "Jurisdiction": "US-PA",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4g1m3ett5k3kwpqsk6v2rx57jh",
+          "TaxCode": "US-PA-SUI",
+          "Jurisdiction": "US-PA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "49s1w7tdwr6ca2eeabcvdff1j7",
+          "TaxCode": "US-PA-SUI-EE",
+          "Jurisdiction": "US-PA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4hq6we6ekw6p2m4rm3n22z269t",
+          "TaxCode": "US-PA-PHILADELPHIA-R",
+          "Jurisdiction": "US-PA-PHILADELPHIA",
+          "CollectedBy": "US-PA",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4zmf2m1xqjvat0xdjxt9zm31y6",
+          "TaxCode": "US-PA-PITTSBURGH-PET",
+          "Jurisdiction": "US-PA-PITTSBURGH",
+          "CollectedBy": "US-PA",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4h2rpnf325pb2c0h4dtj9ws9q2",
+          "TaxCode": "US-PR-ESPECIAL",
+          "Jurisdiction": "US-PR",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4g3e8a4xsyjgs0rpqqzngrx57x",
+          "TaxCode": "US-PR-SINOT-EE",
+          "Jurisdiction": "US-PR",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4jhk58sty1tn7rannjv2q6jfvp",
+          "TaxCode": "US-PR-SINOT-ER",
+          "Jurisdiction": "US-PR",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4er8kgv3vsty9dvzmzrw4h45x7",
+          "TaxCode": "US-PR-SIT",
+          "Jurisdiction": "US-PR",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "40e7est0drvzcnd43yazensfy6",
+          "TaxCode": "US-PR-SUI",
+          "Jurisdiction": "US-PR",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4k1r6pg9rg524s8ezhvq6dyw7p",
+          "TaxCode": "US-RI-JDF",
+          "Jurisdiction": "US-RI",
+          "Category": "Unemployment",
+          "Optional": true
+        },
+        {
+          "ItemId": "4efenkqwbb1rjg6twd4txmdww2",
+          "TaxCode": "US-RI-SIT",
+          "Jurisdiction": "US-RI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4q005z6bav5fhdf9ez4pknrv6r",
+          "TaxCode": "US-RI-SUI",
+          "Jurisdiction": "US-RI",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4gyjy7xd6vbbh1821p2a4b1wc9",
+          "TaxCode": "US-RI-TDI",
+          "Jurisdiction": "US-RI",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4freczdt3vw4032ewzrmgvyx5p",
+          "TaxCode": "US-SC-SIT",
+          "Jurisdiction": "US-SC",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4y42bcd4wdmgt6w7cbc4ghv00b",
+          "TaxCode": "US-SC-SUI",
+          "Jurisdiction": "US-SC",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "407crwp2hwfn2wagyncxj2ahqw",
+          "TaxCode": "US-SD-ADMFEE",
+          "Jurisdiction": "US-SD",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4d4k1qqnkmsxmxajd21z04nbpr",
+          "TaxCode": "US-SD-INVFEE",
+          "Jurisdiction": "US-SD",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4wm54yq24kd5h39q8hwe5ap7dd",
+          "TaxCode": "US-SD-SUI",
+          "Jurisdiction": "US-SD",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "44hqhg8ev89x2qpnka9w60n60y",
+          "TaxCode": "US-TN-SUI",
+          "Jurisdiction": "US-TN",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "460evd6hcy7fnchd02ag1gr38v",
+          "TaxCode": "US-TX-SUI",
+          "Jurisdiction": "US-TX",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "47ekchdt1jmh7043qhs0bc00wz",
+          "TaxCode": "US-UT-SIT",
+          "Jurisdiction": "US-UT",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4ep6ns9ccjh2eqarjkzcnqnp98",
+          "TaxCode": "US-UT-SUI",
+          "Jurisdiction": "US-UT",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4063ec5ecmpbmmk1tt1f4eqd8v",
+          "TaxCode": "US-VA-SIT",
+          "Jurisdiction": "US-VA",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4f504xhp304wmy54f7yx49zwg6",
+          "TaxCode": "US-VA-SUI",
+          "Jurisdiction": "US-VA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "46v3mpk5pphe39st31wcr8sb24",
+          "TaxCode": "US-VI-SUI",
+          "Jurisdiction": "US-VI",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4432b0dbdsfktq4e42pv3v3vvz",
+          "TaxCode": "US-VT-CCC-EE",
+          "Jurisdiction": "US-VT",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4fref9xw763w4298cw5f5mkbya",
+          "TaxCode": "US-VT-CCC-ER",
+          "Jurisdiction": "US-VT",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "40h08htaeke945bz5595a4krsn",
+          "TaxCode": "US-VT-HCC",
+          "Jurisdiction": "US-VT",
+          "Category": "Unemployment",
+          "Optional": true
+        },
+        {
+          "ItemId": "48twfggdgz3q630456bm9enzpz",
+          "TaxCode": "US-VT-SIT",
+          "Jurisdiction": "US-VT",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4t1k0cv1tgwrns6q5qeaqqava2",
+          "TaxCode": "US-VT-SUI",
+          "Jurisdiction": "US-VT",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4wwtrjbne4zgr9qrxpj8vfk964",
+          "TaxCode": "US-WA-LTC",
+          "Jurisdiction": "US-WA",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4sshmak78v0ya7hx1y030dyq4c",
+          "TaxCode": "US-WA-PFML-EE",
+          "Jurisdiction": "US-WA",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "4rp26fxjzd5gs1fm93agww6r54",
+          "TaxCode": "US-WA-PFML-ER",
+          "Jurisdiction": "US-WA",
+          "Category": "SocialInsurance"
+        },
+        {
+          "ItemId": "44p7kvqdfnrr3ehx041rnzmam5",
+          "TaxCode": "US-WA-SUI",
+          "Jurisdiction": "US-WA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4yv82zv3es8mybhq6v345k740j",
+          "TaxCode": "US-WA-WC-EE",
+          "Jurisdiction": "US-WA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4505b8hdvnwybwbhvdf1x3ka1v",
+          "TaxCode": "US-WA-WC-ER",
+          "Jurisdiction": "US-WA",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "41n4806410ftespv0pb14by29m",
+          "TaxCode": "US-WI-SIT",
+          "Jurisdiction": "US-WI",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4kc2sn5k4x2x7cnsgjbznk6p40",
+          "TaxCode": "US-WI-SUI",
+          "Jurisdiction": "US-WI",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "498sc2bh6kc6ja43jasj0sjvp1",
+          "TaxCode": "US-WV-SIT",
+          "Jurisdiction": "US-WV",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4pd998y29z4qes3p8aykcqfd4c",
+          "TaxCode": "US-WV-SUI",
+          "Jurisdiction": "US-WV",
+          "Category": "Unemployment"
+        },
+        {
+          "ItemId": "494f40da8kedqbjps0ks7kc4ds",
+          "TaxCode": "US-WV-CHARLESTON-OPT-EE",
+          "Jurisdiction": "US-WV-CHARLESTON",
+          "CollectedBy": "US-WV",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4t3cn806r6wsarc3w6xn0k9pn5",
+          "TaxCode": "US-WV-HUNTINGTON-OPT-EE",
+          "Jurisdiction": "US-WV-HUNTINGTON",
+          "CollectedBy": "US-WV",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4r8h9dfmjyj6jjthwcnbkc6wvt",
+          "TaxCode": "US-WV-MORGANTOWN-OPT-EE",
+          "Jurisdiction": "US-WV-MORGANTOWN",
+          "CollectedBy": "US-WV",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4v5a1k1hvy4gjvwsq27k2q0etz",
+          "TaxCode": "US-WV-PARKERSBURG-OPT-EE",
+          "Jurisdiction": "US-WV-PARKERSBURG",
+          "CollectedBy": "US-WV",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4c0yayvb4me74kenkk786ep1yr",
+          "TaxCode": "US-WV-WEIRTON-OPT-EE",
+          "Jurisdiction": "US-WV-WEIRTON",
+          "CollectedBy": "US-WV",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "42m2rxzt7x7e2zxhafssmar91a",
+          "TaxCode": "US-WV-WHEELING-OPT-EE",
+          "Jurisdiction": "US-WV-WHEELING",
+          "CollectedBy": "US-WV",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4861nqhrkpgzkmc28jb0ya5pc2",
+          "TaxCode": "US-WY-SUI",
+          "Jurisdiction": "US-WY",
+          "Category": "Unemployment"
+        }
+      ]
+    }
+  ]
+}

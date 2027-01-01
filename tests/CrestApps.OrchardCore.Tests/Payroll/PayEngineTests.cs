@@ -391,8 +391,9 @@ public sealed class PayEngineTests
             {
                 await PayrollIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider()]);
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider()]);
 
     private sealed class FixedInputs : IPayInputService
     {

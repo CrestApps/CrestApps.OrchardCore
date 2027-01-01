@@ -678,7 +678,11 @@ Each state and year is a recipe, `income-tax-us-{state}-{year}.recipe.json`, wit
 
 #### Taxes that weren't calculated
 
-`services.AddIncomeTaxCoverage(...)` says which taxes a jurisdiction has. A registered payer with none of a covered tax's rules in effect gets an `IncomeTaxProblem` in `IncomeTaxResult.Problems` (`RuleEnded`, `NoRuleForJurisdiction`, `NoPayerValue`, `NoPlaceOfWork`, `NoLocalCode`, `NoHours`, `TableNotInEffect`), and Payroll stops the pay. A coverage marked `Optional` only warns. **Commerce** → **Taxation** → **Payroll tax coverage** (`PayrollTaxCoverageReport`) shows the same for a whole year.
+The taxes a site is expected to have rules for are records (`IncomeTaxCoverage`: `TaxCode`, `Jurisdiction`, `CollectedBy`, `Category`, `ByPlaceOfWork`, `ExceptJurisdictions`, `Optional`, `HasUnlistedPlaces`, `EffectiveFrom`, `EffectiveTo`), edited under **Commerce > Taxation > Expected taxes**. United States Income Tax adds 258 from the recipe `payroll-tax-expected-us.recipe.json` and Canada Income Tax adds 33 from `payroll-tax-expected-canada.recipe.json`, when they are turned on or updated, and they keep what the site changed. The `IncomeTaxCoverage` recipe and deployment step carries them. A tax with a first day is asked for from that pay date on.
+
+A country pack calls `services.AddIncomeTaxCountry("US")`. When the site has no expected tax of that country, the pay stops with the problem `NoExpectedTaxes`: an empty list never reads as no taxes.
+
+A registered payer with none of a covered tax's rules in effect gets an `IncomeTaxProblem` in `IncomeTaxResult.Problems` (`RuleEnded`, `NoRuleForJurisdiction`, `NoPayerValue`, `NoPlaceOfWork`, `NoLocalCode`, `NoHours`, `TableNotInEffect`), and Payroll stops the pay. A coverage marked `Optional` only warns. **Commerce** → **Taxation** → **Payroll tax coverage** (`PayrollTaxCoverageReport`) shows the same for a whole year.
 
 #### Payroll tax updates
 
@@ -696,7 +700,7 @@ Known limits:
 - Pennsylvania's local services tax isn't caught up when a year's pay first passes the exemption amount.
 - The quarterly payroll minimum of Newark and Jersey City isn't checked: an employer under it deletes the rule.
 - Kentucky's city and county fees aren't credited against each other, and Brandenburg's and Irvington's, which exempt all of a low year's pay, have no rule.
-- Ohio's municipal taxes have no rates. `IncomeTaxCoverageOptions.StatesWithUnlistedPlaces` names the states where a place without a rule or a covered tax gets a warning.
+- Ohio's municipal taxes have no rates. `HasUnlistedPlaces` on an expected tax, such as Kentucky's income tax, marks the states where a place without a rule or an expected tax gets a warning.
 - Washington workers' compensation takes one hourly rate for each employer, not one for each risk class.
 - When a state's rate notice has parts no rule names, include them in the assigned rate.
 - An unemployment tax the company doesn't owe is an assigned rate of 0, not a missing rule.

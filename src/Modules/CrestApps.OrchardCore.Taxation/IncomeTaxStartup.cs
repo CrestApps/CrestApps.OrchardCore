@@ -50,6 +50,10 @@ public sealed class IncomeTaxStartup : StartupBase
         services.AddDataMigration<IncomeTaxReciprocityMigrations>()
             .AddIndexProvider<IncomeTaxReciprocityIndexProvider>();
         services.AddDisplayDriver<IncomeTaxReciprocity, IncomeTaxReciprocityDisplayDriver>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxCoverage>, IncomeTaxCoverageHandler>());
+        services.AddDataMigration<IncomeTaxCoverageMigrations>()
+            .AddIndexProvider<IncomeTaxCoverageIndexProvider>();
+        services.AddDisplayDriver<IncomeTaxCoverage, IncomeTaxCoverageDisplayDriver>();
         services.TryAddScoped<CatalogRecipeSeeder>();
         services.AddDisplayDriver<IncomeTaxRule, IncomeTaxRuleDisplayDriver>();
         services.AddDisplayDriver<IncomeTaxRule, IncomeTaxFlatRateDisplayDriver>();
@@ -105,6 +109,7 @@ public sealed class IncomeTaxRecipesStartup : StartupBase
     {
         services.AddRecipeExecutionStep<IncomeTaxRulesRecipeStep>();
         services.AddRecipeExecutionStep<IncomeTaxReciprocityRecipeStep>();
+        services.AddRecipeExecutionStep<IncomeTaxCoverageRecipeStep>();
         services.AddScoped<IIncomeTaxRuleRecipeFinder, IncomeTaxRuleRecipeFinder>();
     }
 }
@@ -121,6 +126,7 @@ public sealed class IncomeTaxDeploymentStartup : StartupBase
     {
         services.AddDeployment<IncomeTaxRulesDeploymentSource, IncomeTaxRulesDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxRulesDeploymentStep>>();
         services.AddDeployment<IncomeTaxReciprocityDeploymentSource, IncomeTaxReciprocityDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxReciprocityDeploymentStep>>();
+        services.AddDeployment<IncomeTaxCoverageDeploymentSource, IncomeTaxCoverageDeploymentStep, SummaryDeploymentStepDisplayDriver<IncomeTaxCoverageDeploymentStep>>();
     }
 }
 
@@ -136,6 +142,8 @@ public sealed class IncomeTaxRecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, IncomeTaxRulesRecipeStepSchema>();
         services.AddScoped<IRecipeStep, IncomeTaxReciprocityRecipeStepSchema>();
+        services.AddScoped<IRecipeStep, IncomeTaxCoverageRecipeStepSchema>();
+        services.AddDeploymentStepSchema<IncomeTaxCoverageDeploymentStepSchema>();
         services.AddDeploymentStepSchema<IncomeTaxReciprocityDeploymentStepSchema>();
         services.AddDeploymentStepSchema<IncomeTaxRulesDeploymentStepSchema>();
     }
@@ -174,6 +182,7 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
         // The states whose guide is a formula with its own steps: every amount of the year is data on the rule.
         services.AddUnitedStatesStateIncomeTax();
         services.AddDataMigration<UnitedStatesReciprocityMigrations>();
+        services.AddDataMigration<UnitedStatesCoverageMigrations>();
         services.AddIncomeTaxRuleSource(
             UnitedStatesIncomeTax.StateFormulaMethod,
             global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("State income tax (state formula)"),
@@ -181,9 +190,7 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
             UnitedStatesIncomeTax.StateFormulaMethod,
             position: 56,
             fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
-        services.AddUnitedStatesIncomeTaxCoverage();
-        services.AddUnitedStatesStateWageTaxes();
-        services.AddUnitedStatesLocalTaxCoverage();
+        services.AddIncomeTaxCountry(UnitedStatesIncomeTax.Jurisdiction);
         services.AddIncomeTaxCategory(IncomeTaxCategories.ContractorWithholding, global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Backup withholding (contractors)"));
     }
 }
@@ -197,7 +204,10 @@ public sealed class CanadaIncomeTaxStartup : StartupBase
 {
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddCanadaIncomeTax();
+    {
+        services.AddCanadaIncomeTax();
+        services.AddDataMigration<CanadaCoverageMigrations>();
+    }
 }
 
 /// <summary>
@@ -233,6 +243,11 @@ internal sealed class IncomeTaxAdminMenu : AdminNavigationProvider
             .Add(S["Reciprocity agreements"], S["Reciprocity agreements"].PrefixPosition(), agreements => agreements
                 .Id("taxationReciprocityAgreements")
                 .Action("Index", "ReciprocityAgreements", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Expected taxes"], S["Expected taxes"].PrefixPosition(), expected => expected
+                .Id("taxationExpectedTaxes")
+                .Action("Index", "ExpectedTaxes", "CrestApps.OrchardCore.Taxation")
                 .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
                 .LocalNav()));
 

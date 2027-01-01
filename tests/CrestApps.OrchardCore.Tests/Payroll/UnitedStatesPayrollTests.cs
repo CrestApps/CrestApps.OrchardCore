@@ -661,6 +661,7 @@ public sealed class UnitedStatesPayrollTests
             {
                 await PayrollIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider()]);
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider()]);
 }

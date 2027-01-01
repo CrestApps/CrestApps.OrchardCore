@@ -1,0 +1,3 @@
+@model ShapeViewModel<IncomeTaxCoverage>
+
+<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the expected tax? Pay runs no longer stop when the site has no rule for it. For a tax that was repealed, enter its last day instead."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

@@ -54,9 +54,13 @@ public sealed partial class IncomeTaxRulesProvider : IIncomeTaxProvider
     private readonly ITaxCalculationMethodProvider _methods;
     private readonly INamedCatalog<TaxTable> _tables;
     private readonly IEnumerable<IIncomeTaxWithholdingMethod> _withholdingMethods;
-    private readonly IncomeTaxCoverageOptions _coverage;
+    private readonly IncomeTaxCoverageOptions _coverageOptions;
+    private readonly IIncomeTaxCoverageManager _coverage;
     private readonly IncomeTaxElectionOptions _elections;
     private readonly IIncomeTaxReciprocityManager _reciprocity;
+
+    // Read once for all the pays worked out in a scope.
+    private IReadOnlyList<IncomeTaxCoverage> _expected;
 
     internal readonly IStringLocalizer S;
 
@@ -68,26 +72,29 @@ public sealed partial class IncomeTaxRulesProvider : IIncomeTaxProvider
     /// <param name="tables">The tax tables.</param>
     /// <param name="withholdingMethods">The withholding methods country packs add.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    /// <param name="coverage">The taxes the country packs that are on ship rules for, or <see langword="null"/>.</param>
+    /// <param name="coverageOptions">The countries whose pack is on, or <see langword="null"/>.</param>
     /// <param name="elections">The election forms, for claims that end by themselves, or <see langword="null"/>.</param>
     /// <param name="reciprocity">The agreements between states not to tax each other's residents, or <see langword="null"/>.</param>
+    /// <param name="coverage">The taxes the site is expected to have rules for, or <see langword="null"/>.</param>
     public IncomeTaxRulesProvider(
         IIncomeTaxRuleManager rules,
         ITaxCalculationMethodProvider methods,
         INamedCatalog<TaxTable> tables,
         IEnumerable<IIncomeTaxWithholdingMethod> withholdingMethods,
         IStringLocalizer<IncomeTaxRulesProvider> stringLocalizer,
-        IOptions<IncomeTaxCoverageOptions> coverage = null,
+        IOptions<IncomeTaxCoverageOptions> coverageOptions = null,
         IOptions<IncomeTaxElectionOptions> elections = null,
-        IIncomeTaxReciprocityManager reciprocity = null)
+        IIncomeTaxReciprocityManager reciprocity = null,
+        IIncomeTaxCoverageManager coverage = null)
     {
         _rules = rules;
         _methods = methods;
         _tables = tables;
         _withholdingMethods = withholdingMethods;
-        _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
+        _coverageOptions = coverageOptions?.Value ?? new IncomeTaxCoverageOptions();
         _elections = elections?.Value ?? new IncomeTaxElectionOptions();
         _reciprocity = reciprocity;
+        _coverage = coverage;
         S = stringLocalizer;
     }
 

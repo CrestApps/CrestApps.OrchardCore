@@ -22,19 +22,20 @@ internal sealed class EmployerTaxChoices
     private readonly INamedCatalog<TaxJurisdiction> _jurisdictions;
     private readonly IIncomeTaxRuleManager _incomeTaxRules;
     private readonly IncomeTaxCategoryOptions _categories;
-    private readonly IncomeTaxCoverageOptions _coverage;
+    private readonly IIncomeTaxCoverageManager _coverage;
     private readonly DepositScheduleNames _scheduleNames;
     private readonly IEnumerable<IMerchantTaxRegistrationStore> _salesTaxRegistrations;
     private readonly IEnumerable<IEmployerTaxValueProvider> _taxValueProviders;
     private readonly IStringLocalizerFactory _localizerFactory;
     private readonly IClock _clock;
     private IReadOnlyList<IncomeTaxRule> _rules;
+    private IReadOnlyList<IncomeTaxCoverage> _expected;
 
     public EmployerTaxChoices(
         INamedCatalog<TaxJurisdiction> jurisdictions,
         IIncomeTaxRuleManager incomeTaxRules,
         IOptions<IncomeTaxCategoryOptions> categories,
-        IOptions<IncomeTaxCoverageOptions> coverage,
+        IIncomeTaxCoverageManager coverage,
         DepositScheduleNames scheduleNames,
         IEnumerable<IMerchantTaxRegistrationStore> salesTaxRegistrations,
         IEnumerable<IEmployerTaxValueProvider> taxValueProviders,
@@ -44,7 +45,7 @@ internal sealed class EmployerTaxChoices
         _jurisdictions = jurisdictions;
         _incomeTaxRules = incomeTaxRules;
         _categories = categories.Value;
-        _coverage = coverage.Value;
+        _coverage = coverage;
         _scheduleNames = scheduleNames;
         _salesTaxRegistrations = salesTaxRegistrations;
         _taxValueProviders = taxValueProviders;
@@ -58,6 +59,9 @@ internal sealed class EmployerTaxChoices
     /// <returns>The rules.</returns>
     public async Task<IReadOnlyList<IncomeTaxRule>> RulesAsync()
         => _rules ??= [.. await _incomeTaxRules.ListAsync()];
+
+    private async Task<IReadOnlyList<IncomeTaxCoverage>> ExpectedAsync()
+        => _expected ??= await _coverage.ListAsync();
 
     /// <summary>
     /// The jurisdictions to choose from, by code: the tax jurisdictions set up under Taxation (named), the jurisdictions
@@ -89,7 +93,7 @@ internal sealed class EmployerTaxChoices
         foreach (var code in employer.Registrations.Select(registration => registration.Jurisdiction)
             .Concat(employer.WorkJurisdictions ?? [])
             .Concat((employer.TaxExceptions ?? []).Select(exception => exception.Jurisdiction))
-            .Concat(_coverage.Taxes.Select(tax => tax.Jurisdiction)))
+            .Concat((await ExpectedAsync()).Select(tax => tax.Jurisdiction)))
         {
             if (!string.IsNullOrWhiteSpace(code))
             {
@@ -115,13 +119,13 @@ internal sealed class EmployerTaxChoices
             .Select(group => new SelectListItem(group.OrderByDescending(rule => rule.EffectiveFrom).First().Name, group.Key))];
 
     /// <summary>
-    /// Lists the codes of the taxes the site has rules for or the country packs expect.
+    /// Lists the codes of the taxes the site has rules for or is expected to have.
     /// </summary>
     /// <returns>The codes.</returns>
     public async Task<IList<string>> TaxCodesAsync()
         => [.. (await RulesAsync())
             .Select(rule => rule.TaxCode)
-            .Concat(_coverage.Taxes.Select(tax => tax.TaxCode))
+            .Concat((await ExpectedAsync()).Select(tax => tax.TaxCode))
             .Where(code => !string.IsNullOrWhiteSpace(code))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.Ordinal)];

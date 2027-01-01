@@ -35,7 +35,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
     /// <param name="categories">The tax categories.</param>
     /// <param name="services">The services, for the settings when there are any.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    /// <param name="coverage">The taxes the country packs that are on ship rules for, or <see langword="null"/>.</param>
+    /// <param name="coverage">The countries whose pack is on, or <see langword="null"/>.</param>
     public TaxesPayCalculationStep(IEnumerable<IIncomeTaxProvider> providers, IOptions<IncomeTaxCategoryOptions> categories, IServiceProvider services, IStringLocalizer<TaxesPayCalculationStep> stringLocalizer, IOptions<IncomeTaxCoverageOptions> coverage = null)
     {
         _providers = providers;
@@ -140,13 +140,13 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         }
     }
 
-    // With no provider, only an employer registered where a country pack ships rules is known to owe taxes.
+    // With no provider, only an employer registered in a country whose pack is on is known to owe taxes.
     private void AddNoProvider(PayCalculationContext context)
     {
         string message = S["No tax provider is set up, or several are on and Payroll's settings name none: no taxes were withheld."];
         var covered = (context.Employer?.Registrations ?? [])
             .Select(registration => registration.Jurisdiction)
-            .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction) && _coverage.Covers(jurisdiction))
+            .Where(jurisdiction => _coverage.Covers(jurisdiction))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.Ordinal)
             .ToList();

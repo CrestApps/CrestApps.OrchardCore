@@ -1,0 +1,24 @@
+@model ShapeViewModel<IncomeTaxCoverage>
+@using System.Globalization
+
+@{
+    var tax = Model.Value;
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Jurisdiction"]"><i class="fa-solid fa-location-dot text-secondary me-1" aria-hidden="true"></i>@tax.Jurisdiction</span>
+@if (!string.IsNullOrEmpty(tax.CollectedBy))
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-building-columns text-secondary me-1" aria-hidden="true"></i>@T["Collected by {0}", tax.CollectedBy]</span>
+}
+@if (tax.Optional)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Without a rule, the pay run goes on with a warning."]"><i class="fa-solid fa-circle-info text-secondary me-1" aria-hidden="true"></i>@T["Only some owe it"]</span>
+}
+@if (tax.EffectiveFrom is { } from)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@T["From {0}", from.ToString("d", CultureInfo.CurrentCulture)]</span>
+}
+@if (tax.EffectiveTo is { } to)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@T["To {0}", to.ToString("d", CultureInfo.CurrentCulture)]</span>
+}

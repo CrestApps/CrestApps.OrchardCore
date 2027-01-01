@@ -1,0 +1,298 @@
+{
+  "name": "IncomeTaxCanadaExpectedTaxes",
+  "displayName": "Canada payroll taxes: the taxes to expect",
+  "description": "The federal, provincial and territorial taxes and contributions on wages a site must have a rule for, so a pay run stops when one is missing. They are added when Canada Income Tax is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "canada",
+    "income tax",
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax.Canada"
+      ]
+    },
+    {
+      "name": "IncomeTaxCoverage",
+      "Taxes": [
+        {
+          "ItemId": "49c5erg83mqey009k99ptx026n",
+          "TaxCode": "CA-CPP",
+          "Jurisdiction": "CA",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ]
+        },
+        {
+          "ItemId": "464n6fbz15nqfjf4ncemy3bgd5",
+          "TaxCode": "CA-CPP-ER",
+          "Jurisdiction": "CA",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ]
+        },
+        {
+          "ItemId": "4hdamfexnahj0k5hfpsg5hnp6k",
+          "TaxCode": "CA-CPP2",
+          "Jurisdiction": "CA",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ]
+        },
+        {
+          "ItemId": "4tchez71g40sb41cf0drvbh3h0",
+          "TaxCode": "CA-CPP2-ER",
+          "Jurisdiction": "CA",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ]
+        },
+        {
+          "ItemId": "4fanbrbzxa4vag1xvgvj5tetdd",
+          "TaxCode": "CA-EI",
+          "Jurisdiction": "CA",
+          "Category": "InsurableEarnings",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ]
+        },
+        {
+          "ItemId": "4d26wmyd4eh8rcpp9bp7szkqkt",
+          "TaxCode": "CA-EI-ER",
+          "Jurisdiction": "CA",
+          "Category": "InsurableEarnings",
+          "ByPlaceOfWork": true,
+          "ExceptJurisdictions": [
+            "CA-QC"
+          ]
+        },
+        {
+          "ItemId": "4n72sg63yy5apvpv2bef923pf4",
+          "TaxCode": "CA-FIT",
+          "Jurisdiction": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4vgvy0fmts65kafj849by1y75e",
+          "TaxCode": "CA-AB-PIT",
+          "Jurisdiction": "CA-AB",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4n2qbgwkcd5ajq0h7wzhstp6r7",
+          "TaxCode": "CA-BC-EHT",
+          "Jurisdiction": "CA-BC",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4csmvc0zfnv5pd9na8gj94gn4k",
+          "TaxCode": "CA-BC-PIT",
+          "Jurisdiction": "CA-BC",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4bpwpedjy8wk84hnxvg859394c",
+          "TaxCode": "CA-MB-HEL",
+          "Jurisdiction": "CA-MB",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4xkndpdbs7yn6ga42fbsdpr572",
+          "TaxCode": "CA-MB-PIT",
+          "Jurisdiction": "CA-MB",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4058cz8tbax0yf1e9xq95v48qg",
+          "TaxCode": "CA-NB-PIT",
+          "Jurisdiction": "CA-NB",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "44fk8yczsy0v4pq11vx8bbbzkx",
+          "TaxCode": "CA-NL-HAPSET",
+          "Jurisdiction": "CA-NL",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4d5s980615n6hhqeh01xqapkm7",
+          "TaxCode": "CA-NL-PIT",
+          "Jurisdiction": "CA-NL",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "49ne9p57fs89tdy0w5hsk9h238",
+          "TaxCode": "CA-NS-PIT",
+          "Jurisdiction": "CA-NS",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4vdk6syg5nrnd5rq4jj61z64gc",
+          "TaxCode": "CA-NT-PIT",
+          "Jurisdiction": "CA-NT",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4qdx5ck3wvenje4zbj38rrq28j",
+          "TaxCode": "CA-NU-PIT",
+          "Jurisdiction": "CA-NU",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4mhn0jc90xdshhzcy5pf13ryv3",
+          "TaxCode": "CA-ON-EHT",
+          "Jurisdiction": "CA-ON",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true,
+          "Optional": true
+        },
+        {
+          "ItemId": "4fyncmg7xshxexa24h13ra6zqb",
+          "TaxCode": "CA-ON-PIT",
+          "Jurisdiction": "CA-ON",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4bjx6y2py8zx806bzd4angjtft",
+          "TaxCode": "CA-PE-PIT",
+          "Jurisdiction": "CA-PE",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4ygpj5aand05pg5rd5qndgza0d",
+          "TaxCode": "CA-EI-QC",
+          "Jurisdiction": "CA-QC",
+          "CollectedBy": "CA",
+          "Category": "InsurableEarnings",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "47s4sjmtv3fexbd1nzd5d0xy5e",
+          "TaxCode": "CA-EI-QC-ER",
+          "Jurisdiction": "CA-QC",
+          "CollectedBy": "CA",
+          "Category": "InsurableEarnings",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4792mvv74ta7sbkp0bfkp9pyw4",
+          "TaxCode": "CA-QC-HSF",
+          "Jurisdiction": "CA-QC",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4tkpcxncxs2zfnkd0yqazrdk70",
+          "TaxCode": "CA-QC-PIT",
+          "Jurisdiction": "CA-QC",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4r37wkv3xe9q84vx06g45dmc0e",
+          "TaxCode": "CA-QC-QPIP",
+          "Jurisdiction": "CA-QC",
+          "Category": "InsurableEarnings",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4qhm01k8272gcgs9twpyzq8h1z",
+          "TaxCode": "CA-QC-QPIP-ER",
+          "Jurisdiction": "CA-QC",
+          "Category": "InsurableEarnings",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4bgef1dab9bm4ke1t3ew81d46x",
+          "TaxCode": "CA-QC-QPP",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4zkcta6m1rh34g0vn9jx7e6e1f",
+          "TaxCode": "CA-QC-QPP-ER",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4pc5htxjzwxwsratafgsq2y038",
+          "TaxCode": "CA-QC-QPP2",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "409sgd9bxhxq6sfqgjm4m0zpyn",
+          "TaxCode": "CA-QC-QPP2-ER",
+          "Jurisdiction": "CA-QC",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "49zq859a49c0d2speq8fp36hzg",
+          "TaxCode": "CA-SK-PIT",
+          "Jurisdiction": "CA-SK",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "4wv2cwpeg22f4wx7mgbshsm6jk",
+          "TaxCode": "CA-YT-PIT",
+          "Jurisdiction": "CA-YT",
+          "CollectedBy": "CA",
+          "Category": "IncomeTax",
+          "ByPlaceOfWork": true
+        }
+      ]
+    }
+  ]
+}

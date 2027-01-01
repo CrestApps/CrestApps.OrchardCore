@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
+using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using Microsoft.Extensions.DependencyInjection;
@@ -137,13 +138,27 @@ public sealed class PayRunTaxGateTests
     [Fact]
     public async Task ACountryPacksTaxesWithNoRule_StopTheRun()
     {
-        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddUnitedStatesIncomeTaxCoverage());
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddIncomeTaxCountry("US"));
+
+        await harness.RunAsync(services => services.GetRequiredService<IIncomeTaxCoverageManager>().CreateAsync(new IncomeTaxCoverage { Jurisdiction = "US", TaxCode = "US-FIT" }).AsTask());
 
         var setup = await PayRunTests.SetUpAsync(harness);
         var (issues, submitted) = await CalculateAsync(harness, setup);
 
         Assert.False(submitted);
         Assert.Contains(issues, issue => issue.IsBlocker && issue.Code == IncomeTaxProblemCodes.NoRuleForJurisdiction && issue.TaxCode == "US-FIT");
+    }
+
+    [Fact]
+    public async Task ACountryPackWithNoListOfItsTaxes_StopsTheRun()
+    {
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddIncomeTaxCountry("US"));
+
+        var setup = await PayRunTests.SetUpAsync(harness);
+        var (issues, submitted) = await CalculateAsync(harness, setup);
+
+        Assert.False(submitted);
+        Assert.Contains(issues, issue => issue.IsBlocker && issue.Code == IncomeTaxProblemCodes.NoExpectedTaxes);
     }
 
     private static Task EndRuleAsync(CalendarTestHarness harness, DateOnly lastDay)

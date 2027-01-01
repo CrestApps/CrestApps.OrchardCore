@@ -5,14 +5,14 @@ using CrestApps.OrchardCore.Taxation.Services;
 namespace CrestApps.OrchardCore.Taxation.Core.Services;
 
 /// <summary>
-/// Compares the income tax rules of a site with the taxes its country packs expect, for a year.
+/// Compares the income tax rules of a site with the taxes it is expected to have, for a year.
 /// </summary>
 public static class PayrollTaxCoverageReport
 {
     /// <summary>
     /// Builds the report: a row for each jurisdiction that has a tax, a district's under its state.
     /// </summary>
-    /// <param name="expected">The taxes the packs that are on expect.</param>
+    /// <param name="expected">The taxes the site is expected to have.</param>
     /// <param name="rules">The site's rules, every version.</param>
     /// <param name="year">The year, by pay date.</param>
     /// <returns>The rows, by jurisdiction.</returns>
@@ -25,8 +25,11 @@ public static class PayrollTaxCoverageReport
         var byCode = rules
             .Where(rule => rule.Enabled && !string.IsNullOrEmpty(rule.TaxCode) && !string.IsNullOrEmpty(rule.Jurisdiction))
             .ToLookup(rule => rule.TaxCode, StringComparer.OrdinalIgnoreCase);
+
+        // A tax is expected from its first day to its last.
         var taxes = expected
-            .Select(tax => (tax.TaxCode, Place: PlaceOf(tax.CollectedBy, tax.Jurisdiction), tax.Optional))
+            .Where(tax => !(tax.EffectiveFrom > last) && !(tax.EffectiveTo < first))
+            .Select(tax => (tax.TaxCode, Place: PlaceOf(tax.CollectedBy, tax.Jurisdiction), tax.Optional, From: tax.EffectiveFrom > first ? tax.EffectiveFrom.Value : first, To: tax.EffectiveTo < last ? tax.EffectiveTo.Value : last))
             .ToDictionary(tax => tax.TaxCode, StringComparer.OrdinalIgnoreCase);
 
         // A tax the site has a rule for that no pack expects, such as a city's.
@@ -35,7 +38,7 @@ public static class PayrollTaxCoverageReport
             // One that ended for good before the year, or starts after it, isn't a tax of the year.
             if (versions.Any(rule => rule.EffectiveFrom <= last && (rule.EffectiveTo is null || rule.EffectiveTo >= first)))
             {
-                taxes[versions.Key] = (versions.Key, PlaceOf(versions.First().CollectedBy, versions.First().Jurisdiction), true);
+                taxes[versions.Key] = (versions.Key, PlaceOf(versions.First().CollectedBy, versions.First().Jurisdiction), true, first, last);
             }
         }
 
@@ -46,7 +49,7 @@ public static class PayrollTaxCoverageReport
             {
                 Jurisdiction = group.Key,
                 Year = year,
-                Taxes = [.. group.OrderBy(tax => tax.TaxCode, StringComparer.Ordinal).Select(tax => Line(tax.TaxCode, tax.Optional, byCode[tax.TaxCode], first, last))],
+                Taxes = [.. group.OrderBy(tax => tax.TaxCode, StringComparer.Ordinal).Select(tax => Line(tax.TaxCode, tax.Optional, byCode[tax.TaxCode], tax.From, tax.To))],
             })];
     }
 

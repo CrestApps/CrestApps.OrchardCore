@@ -49,7 +49,7 @@ public sealed partial class IncomeTaxRulesProvider
 
         // Before a group picks its winner, so a city's rule can't hide another one that ended.
         AddEnded(candidates, all, request, result);
-        AddMissing(all, request, registered, unplaced, reciprocal, result);
+        AddMissing(all, await ExpectedAsync(cancellationToken), request, registered, unplaced, reciprocal, result);
 
         foreach (var place in unplaced)
         {
@@ -398,14 +398,28 @@ public sealed partial class IncomeTaxRulesProvider
         }
     }
 
-    // A tax a country pack ships rules for, with no rule here at all; and a registration nothing is known about.
-    private void AddMissing(IReadOnlyList<IncomeTaxRule> all, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced, IReadOnlySet<string> reciprocal, IncomeTaxResult result)
+    private async Task<IReadOnlyList<IncomeTaxCoverage>> ExpectedAsync(CancellationToken cancellationToken)
+        => _expected ??= _coverage is null ? [] : await _coverage.ListAsync(cancellationToken);
+
+    // A tax the site is expected to have, with no rule here at all; and a registration nothing is known about.
+    private void AddMissing(IReadOnlyList<IncomeTaxRule> all, IReadOnlyList<IncomeTaxCoverage> expected, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced, IReadOnlySet<string> reciprocal, IncomeTaxResult result)
     {
         var codes = all.Select(rule => rule.TaxCode).Where(code => !string.IsNullOrEmpty(code)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var warned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var known = _coverage.Taxes.Select(tax => tax.TaxCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // No list for a country whose pack is on: a tax could be missing without anyone knowing.
+        foreach (var country in registered
+            .Where(_coverageOptions.Covers)
+            .Select(CountryOf)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(country => !expected.Any(tax => string.Equals(CountryOf(tax.Jurisdiction), country, StringComparison.OrdinalIgnoreCase)))
+            .Order(StringComparer.Ordinal))
+        {
+            result.Problems.Add(new IncomeTaxProblem(IncomeTaxProblemCodes.NoExpectedTaxes, null, country, S["The list of the taxes to expect in {0} is empty, so a missing tax can't be noticed. Run the recipe with the taxes to expect, or add them under 'Expected taxes'.", country]));
+        }
 
-        foreach (var tax in _coverage.Taxes.OrderBy(tax => tax.TaxCode, StringComparer.Ordinal))
+        var known = expected.Select(tax => tax.TaxCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var tax in expected.Where(tax => tax.AppliesOn(request.PayDate)).OrderBy(tax => tax.TaxCode, StringComparer.Ordinal))
         {
             var rule = tax.ToRule();
 
@@ -439,7 +453,7 @@ public sealed partial class IncomeTaxRulesProvider
 
         foreach (var jurisdiction in registered.Order(StringComparer.Ordinal))
         {
-            if (_coverage.Covers(jurisdiction)
+            if (expected.Any(tax => tax.IsOf(jurisdiction))
                 || (jurisdiction.Contains('-', StringComparison.Ordinal) && !personal.Contains(jurisdiction))
                 || all.Any(rule => string.Equals(rule.CollectedBy ?? rule.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)))
             {
@@ -450,9 +464,11 @@ public sealed partial class IncomeTaxRulesProvider
         }
 
         // A city or district of a state where most places tax pay, that nobody entered a rule for.
+        var withUnlistedPlaces = expected.Where(tax => tax.HasUnlistedPlaces && tax.AppliesOn(request.PayDate)).Select(tax => tax.Jurisdiction).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         foreach (var place in personal
-            .Where(jurisdiction => jurisdiction.Split('-').Length > 2 && _coverage.StatesWithUnlistedPlaces.Contains(StateOf(jurisdiction)) && registered.Contains(StateOf(jurisdiction)))
-            .Where(jurisdiction => !_coverage.Covers(jurisdiction) && !all.Any(rule => string.Equals(rule.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)))
+            .Where(jurisdiction => jurisdiction.Split('-').Length > 2 && withUnlistedPlaces.Contains(StateOf(jurisdiction)) && registered.Contains(StateOf(jurisdiction)))
+            .Where(jurisdiction => !expected.Any(tax => tax.IsOf(jurisdiction)) && !all.Any(rule => string.Equals(rule.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)))
             .Order(StringComparer.Ordinal))
         {
             result.Warnings.Add(S["This site has no rule for a local income tax of {0}, so none was calculated. If the place has one, add its rule.", place]);
@@ -466,14 +482,18 @@ public sealed partial class IncomeTaxRulesProvider
 
         foreach (var state in personal
             .Where(jurisdiction => jurisdiction.Split('-').Length == 2 && !registered.Contains(jurisdiction))
-            .Where(jurisdiction => _coverage.Taxes.Any(tax => string.Equals(tax.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(tax.ToRule().Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)
+            .Where(jurisdiction => expected.Any(tax => tax.AppliesOn(request.PayDate)
+                && string.Equals(tax.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(tax.Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)
                 && !registered.Contains(tax.CollectedBy ?? tax.Jurisdiction)))
             .Order(StringComparer.Ordinal))
         {
             result.Warnings.Add(S["The person lives or works in {0}, where the employer isn't registered: no tax of {0} was calculated. Add the registration if the employer has to withhold there.", state]);
         }
     }
+
+    private static string CountryOf(string jurisdiction)
+        => jurisdiction?.Split('-')[0];
 
     // Whether the payer's registration covers the rule's tax category: one with no category covers every tax.
     private static bool RegistersFor(IncomeTaxRule rule, IncomeTaxRequest request)

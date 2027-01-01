@@ -22,7 +22,7 @@ TAXED_TOO = {"VI"}
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RECIPES = ROOT / "src/Modules/CrestApps.OrchardCore.Taxation/Recipes"
 PAGE = ROOT / "src/CrestApps.Docs/docs/user-manual/finance/payroll-tax-coverage.md"
-INCOME_TAX = ROOT / "src/Core/CrestApps.OrchardCore.Taxation.Core/UnitedStates/UnitedStatesStateIncomeTax.cs"
+EXPECTED = RECIPES / "payroll-tax-expected-us.recipe.json"
 SOURCES = ROOT / "tests/fixtures/tax/sources.json"
 
 HEADER = """---
@@ -75,7 +75,7 @@ def names(rules):
 def page():
     years = sorted({int(match.group(1)) for path in RECIPES.glob("income-tax-us-*.recipe.json") if (match := re.search(r"-(\d{4})\.recipe", path.name))})
     by_year = {year: rules_of(year) for year in years}
-    taxed = set(re.findall(r'"([A-Z]{2})"', INCOME_TAX.read_text(encoding="utf-8").split("];")[0])) | TAXED_TOO
+    taxed = {tax["Jurisdiction"][3:] for step in json.loads(EXPECTED.read_text(encoding="utf-8"))["steps"] for tax in step.get("Taxes", []) if tax["TaxCode"] == f"{tax['Jurisdiction']}-SIT"} | TAXED_TOO
     lines = [HEADER, "## States", ""]
     lines.append("| Jurisdiction | " + " | ".join(f"Income tax {year}" for year in years) + " | " + " | ".join(f"Unemployment {year}" for year in years) + " | Other taxes |")
     lines.append("| --- |" + " --- |" * (2 * len(years) + 1))
