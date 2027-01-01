@@ -120,6 +120,25 @@ public sealed class RejectedAIDeploymentUpdateTests
         _store.Verify(x => x.UpdateAsync(It.IsAny<AIDeployment>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Theory]
+    [InlineData("Name")]
+    [InlineData("ClientName")]
+    [InlineData("ProviderName")]
+    public async Task ADeploymentWhoseNameIsANumber_IsLeftOut_AndTheNextOneIsImported(string name)
+    {
+        // Arrange
+        var unreadable = new JsonObject { ["Name"] = "first", ["ClientName"] = ContainedProvider, [name] = 12345 };
+        var good = new JsonObject { ["Name"] = "second", ["ClientName"] = ContainedProvider };
+
+        // Act
+        var errors = await ImportAsync(stored: null, unreadable, good);
+
+        // Assert
+        Assert.Contains("can't be read", Assert.Single(errors), StringComparison.Ordinal);
+        _store.Verify(x => x.CreateAsync(It.IsAny<AIDeployment>(), It.IsAny<CancellationToken>()), Times.Once);
+        _store.Verify(x => x.CreateAsync(It.Is<AIDeployment>(deployment => deployment.Name == "second"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact]
     public async Task AValidUpdate_IsSavedOnTheStoredDeployment()
     {
@@ -152,7 +171,7 @@ public sealed class RejectedAIDeploymentUpdateTests
             ConnectionName = "main",
         };
 
-    private async Task<IList<string>> ImportAsync(AIDeployment stored, JsonObject entry)
+    private async Task<IList<string>> ImportAsync(AIDeployment stored, params JsonNode[] entries)
     {
         _store.Setup(x => x.FindByIdAsync(DeploymentId, It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult(stored));
 
@@ -179,7 +198,7 @@ public sealed class RejectedAIDeploymentUpdateTests
         var context = new RecipeExecutionContext
         {
             Name = AIDeploymentStep.StepKey,
-            Step = new JsonObject { ["name"] = AIDeploymentStep.StepKey, ["Deployments"] = new JsonArray(entry) },
+            Step = new JsonObject { ["name"] = AIDeploymentStep.StepKey, ["Deployments"] = new JsonArray(entries) },
         };
 
         await new AIDeploymentStep(manager, handlers, Options.Create(options), NullLogger<AIDeploymentStep>.Instance, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AIDeploymentStep>()).ExecuteAsync(context);

@@ -3,8 +3,13 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Connections;
+using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Deployments.Steps;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Deployment;
+using OrchardCore.Deployment.Services;
+using OrchardCore.Recipes.Models;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests.Mcp;
@@ -103,6 +108,98 @@ public sealed class AIConnectionRecipeSiteTests
         // The client its socket opens through.
         Assert.NotNull(await _site.Host.InTenantAsync(tenant.Name, services =>
             Task.FromResult(services.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler("CrestApps.CustomLlm"))));
+    }
+
+    /// <summary>
+    /// Orchard Core's recipe executor hands a step its values in another form than parsed JSON does, such as the dates of a
+    /// plan. So the plan runs as it does on a site: again where it was made, and on a site that doesn't have the connection.
+    /// </summary>
+    [Fact]
+    public async Task ADeploymentPlanWithConnections_ImportsAgain()
+    {
+        // Arrange
+        const string key = "provider-key-0123456789";
+        string[] features = ["OrchardCore.Recipes", "OrchardCore.Deployment", "CrestApps.OrchardCore.AI.ConnectionManagement", "CrestApps.OrchardCore.AI.CustomLlm", "CrestApps.OrchardCore.OpenAI"];
+        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, features);
+        var other = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, features);
+
+        await _site.Host.RunRecipeAsync(tenant.Name, new JsonObject
+        {
+            ["name"] = "Connections",
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "AIProviderConnections",
+                ["Connections"] = new JsonArray(
+                    new JsonObject { ["Source"] = "CustomLlm", ["Name"] = "agent", ["Properties"] = new JsonObject { ["Endpoint"] = "wss://203.0.113.10/agent", ["ApiKey"] = key } },
+                    new JsonObject { ["Source"] = "OpenAI", ["Name"] = "models", ["Properties"] = new JsonObject { ["OpenAIConnectionMetadata"] = new JsonObject { ["Endpoint"] = "https://203.0.113.10/v1", ["ApiKey"] = key } } }),
+            }),
+        });
+        var before = await ReadConnectionsAsync(tenant);
+
+        // Act 1
+        var recipe = await ExportConnectionsAsync(tenant);
+        var exported = recipe.ToJsonString();
+        var connections = FindConnections(recipe);
+
+        foreach (var connection in connections)
+        {
+            connection["DisplayText"] = "Imported";
+            connection["CreatedUtc"] = "2026-01-02T03:04:05Z";
+        }
+
+        await _site.Host.RunRecipeAsync(tenant.Name, recipe);
+
+        // Assert 1: every value of the plan is there, and the key that the plan doesn't have stays.
+        var after = await ReadConnectionsAsync(tenant);
+        Assert.DoesNotContain(key, exported, StringComparison.Ordinal);
+        Assert.Equal(["agent", "models"], after.Select(connection => connection.Name));
+        Assert.All(after, connection => Assert.Equal(("Imported", new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)), (connection.DisplayText, connection.CreatedUtc)));
+        Assert.Equal(before.Select(ReadKey), after.Select(ReadKey));
+        Assert.All(after, connection => Assert.False(string.IsNullOrEmpty(ReadKey(connection))));
+
+        // Act 2: OpenAI needs its key on a site that doesn't have the connection yet.
+        connections.Remove(connections.Single(connection => connection["Source"].GetValue<string>() == "OpenAI"));
+        await _site.Host.RunRecipeAsync(other.Name, recipe);
+
+        // Assert 2
+        var imported = Assert.Single(await ReadConnectionsAsync(other));
+        Assert.Equal(("agent", "Imported"), (imported.Name, imported.DisplayText));
+        Assert.Contains("203.0.113.10", JsonSerializer.Serialize(imported), StringComparison.Ordinal);
+    }
+
+    private async Task<JsonObject> ExportConnectionsAsync(TestTenant tenant)
+        => await _site.Host.InTenantAsync(tenant.Name, async services =>
+        {
+            var plan = new DeploymentPlan { Name = "Connections", DeploymentSteps = [new AIProviderConnectionDeploymentStep { IncludeAll = true }] };
+            var result = new DeploymentPlanResult(new NoFiles(), new RecipeDescriptor { Name = "Connections" });
+
+            await services.GetRequiredService<IDeploymentManager>().ExecuteDeploymentPlanAsync(plan, result);
+            await result.FinalizeAsync();
+
+            return result.Recipe;
+        });
+
+    private async Task<AIProviderConnection[]> ReadConnectionsAsync(TestTenant tenant)
+        => await _site.Host.InTenantAsync(tenant.Name, async services =>
+            (await services.GetRequiredService<IAIProviderConnectionStore>().GetAllAsync(TestContext.Current.CancellationToken)).OrderBy(connection => connection.Name, StringComparer.Ordinal).ToArray());
+
+    private static JsonArray FindConnections(JsonObject recipe)
+        => recipe["steps"].AsArray()
+            .Single(step => step["name"].GetValue<string>() == "AIProviderConnections").AsObject()
+            .Single(property => string.Equals(property.Key, "Connections", StringComparison.OrdinalIgnoreCase)).Value.AsArray();
+
+    // The protected key, wherever the provider keeps it.
+    private static string ReadKey(AIProviderConnection connection)
+    {
+        var properties = JsonSerializer.SerializeToNode(connection.Properties);
+
+        return (properties["ApiKey"] ?? properties["OpenAIConnectionMetadata"]?["ApiKey"])?.GetValue<string>();
+    }
+
+    private sealed class NoFiles : IFileBuilder
+    {
+        public Task SetFileAsync(string subpath, Stream stream)
+            => Task.CompletedTask;
     }
 
     private static JsonObject CreateServerSettings(string authenticationType)

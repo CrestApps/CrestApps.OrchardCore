@@ -61,6 +61,20 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
         S = stringLocalizer;
     }
 
+    protected override bool CanImport(JsonObject token, RecipeExecutionContext context)
+    {
+#pragma warning disable CS0618 // Type or member is obsolete
+        if (DetachedCatalogUpdate.CanFind<AIDeployment>(token, _logger, nameof(AIDeployment.Name), nameof(AIDeployment.ClientName), nameof(AIDeployment.ProviderName)))
+#pragma warning restore CS0618 // Type or member is obsolete
+        {
+            return true;
+        }
+
+        context.Errors.Add(GetUnreadableError());
+
+        return false;
+    }
+
     protected override ValueTask<AIDeployment> FindByIdAsync(string id)
         => _manager.FindByIdAsync(id);
 
@@ -146,7 +160,7 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
         if (entry is null)
         {
             var unreadable = new ValidationResultDetails();
-            unreadable.Fail(new System.ComponentModel.DataAnnotations.ValidationResult(S["An AI deployment was not imported, because one of its values can't be read, such as a number in the place of text. The log names the deployment."]));
+            unreadable.Fail(new System.ComponentModel.DataAnnotations.ValidationResult(GetUnreadableError()));
 
             return unreadable;
         }
@@ -164,6 +178,9 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
 
     protected override ValueTask CreateAsync(AIDeployment entry)
         => _manager.CreateAsync(entry);
+
+    private string GetUnreadableError()
+        => S["An AI deployment was not imported, because one of its values can't be read, such as a number in the place of text. The log names the deployment."];
 
     // Refused here and not where a deployment is saved: the migrations move stored deployments with their protected keys.
     private void RemoveProtectedSecrets(JsonObject token)

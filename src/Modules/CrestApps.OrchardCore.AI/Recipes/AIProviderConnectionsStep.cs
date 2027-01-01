@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
@@ -61,17 +60,13 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         S = stringLocalizer;
     }
 
-    // These are read before the handlers read the rest.
     protected override bool CanImport(JsonObject token, RecipeExecutionContext context)
     {
-        string[] names = [nameof(AIProviderConnection.Name), nameof(AIProviderConnection.Source), nameof(AIProviderConnection.ClientName)];
-
-        if (names.All(name => token[name] is not { } value || value.GetValueKind() == JsonValueKind.String))
+        if (DetachedCatalogUpdate.CanFind<AIProviderConnection>(token, _logger, nameof(AIProviderConnection.Name), nameof(AIProviderConnection.Source), nameof(AIProviderConnection.ClientName)))
         {
             return true;
         }
 
-        DetachedCatalogUpdate.LogUnreadable<AIProviderConnection>(token[nameof(AIProviderConnection.Name)]?.ToString(), _logger);
         context.Errors.Add(GetUnreadableError());
 
         return false;

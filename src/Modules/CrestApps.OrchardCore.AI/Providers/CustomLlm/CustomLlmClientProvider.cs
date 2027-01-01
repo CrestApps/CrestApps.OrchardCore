@@ -54,6 +54,9 @@ public sealed class CustomLlmClientProvider : AIClientProviderBase
         var endpoint = ToWebSocketUri(connection.GetEndpoint());
         var apiKey = connection.GetApiKey(throwException: false);
 
+        // Found now: a client can outlive the scope it was made in, and opens a socket for each turn.
+        var handlers = _serviceProvider.GetRequiredService<IHttpMessageHandlerFactory>();
+
         return new CustomLlmChatClient(
             async cancellationToken =>
             {
@@ -67,7 +70,7 @@ public sealed class CustomLlmClientProvider : AIClientProviderBase
                 try
                 {
                     // The guarded client checks the address where it connects, as for the other model providers.
-                    using var invoker = new HttpMessageInvoker(_serviceProvider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(HttpClientName), disposeHandler: false);
+                    using var invoker = new HttpMessageInvoker(handlers.CreateHandler(HttpClientName), disposeHandler: false);
 
                     await socket.ConnectAsync(endpoint, invoker, cancellationToken);
                 }

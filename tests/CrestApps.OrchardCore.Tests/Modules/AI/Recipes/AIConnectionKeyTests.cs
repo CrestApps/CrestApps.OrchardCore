@@ -158,6 +158,21 @@ public sealed class AIConnectionKeyTests
         Assert.Equal(Key, site.Protection.UnprotectSetting(AIConstants.ConnectionProtectorName, stored.Properties["ApiKey"].ToString()));
     }
 
+    [Fact]
+    public async Task AClientKeptPastItsScope_StillAnswers()
+    {
+        // Arrange
+        using var server = new CustomLlmServer();
+        await using var site = new AIConnectionSite(allowPrivateNetwork: true);
+        var stored = StoreClearText(site, server.Address);
+
+        // Act
+        var answer = await site.AskAsync(stored, afterItsScope: true);
+
+        // Assert
+        Assert.Equal("Hello.", answer);
+    }
+
     private static AIProviderConnection StoreClearText(AIConnectionSite site, string address)
     {
         var connection = AIConnectionSite.ReadAgain(new AIProviderConnection

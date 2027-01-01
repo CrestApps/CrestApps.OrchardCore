@@ -108,8 +108,18 @@ internal sealed class AIConnectionSite : IAsyncDisposable
         var manager = new NamedSourceCatalogManager<AIProviderConnection>(Connections, handlers, NullLogger<NamedSourceCatalogManager<AIProviderConnection>>.Instance);
         var step = new AIProviderConnectionsStep(manager, handlers, scope.ServiceProvider.GetRequiredService<IOptions<AIOptions>>(), Logger, _endpointPolicy, new PassThroughStringLocalizer<AIProfileStep>());
 
-        return await RecipeRoundTrip.RunAsync(step, new JsonObject { ["name"] = AIProviderConnectionsStep.StepKey, [nameof(Connections)] = new JsonArray(connections) });
+        return await RecipeRoundTrip.RunAsync(step, new JsonObject { ["name"] = AIProviderConnectionsStep.StepKey, [nameof(Connections)] = new JsonArray([.. connections.Select(ReadByTheExecutor)]) });
     }
+
+    // Orchard Core's recipe executor puts every string in again, which then no longer converts to another type, such as a date.
+    private static JsonNode ReadByTheExecutor(JsonNode node)
+        => node switch
+        {
+            JsonObject item => new JsonObject(item.Select(property => KeyValuePair.Create(property.Key, ReadByTheExecutor(property.Value)))),
+            JsonArray items => new JsonArray([.. items.Select(ReadByTheExecutor)]),
+            JsonValue value when value.GetValueKind() == JsonValueKind.String => JsonValue.Create(value.GetValue<string>()),
+            _ => node?.DeepClone(),
+        };
 
     /// <summary>
     /// Runs the deployment step that exports every connection, and returns the recipe step it writes.
@@ -122,7 +132,9 @@ internal sealed class AIConnectionSite : IAsyncDisposable
     /// <summary>
     /// Sends a chat turn through a connection, as an AI profile does.
     /// </summary>
-    public async Task<string> AskAsync(AIProviderConnection connection)
+    /// <param name="connection">The connection.</param>
+    /// <param name="afterItsScope">Whether the scope the client was made in ends before the turn.</param>
+    public async Task<string> AskAsync(AIProviderConnection connection, bool afterItsScope = false)
     {
         await using var scope = _provider.CreateAsyncScope();
         using var client = await scope.ServiceProvider.GetRequiredService<IAIClientFactory>().CreateChatClientAsync(new AIDeployment
@@ -132,6 +144,11 @@ internal sealed class AIConnectionSite : IAsyncDisposable
             ClientName = connection.Source,
             ConnectionName = connection.Name,
         });
+
+        if (afterItsScope)
+        {
+            await scope.DisposeAsync();
+        }
 
         return (await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Hi")], cancellationToken: TestContext.Current.CancellationToken)).Text;
     }

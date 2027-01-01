@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.Models;
@@ -86,6 +87,27 @@ internal static class DetachedCatalogUpdate
 
             return false;
         }
+    }
+
+    /// <summary>
+    /// Returns whether the values that say which entry it is are text, and writes to the log when they aren't. A step reads
+    /// them to find the entry, before any handler reads the rest.
+    /// </summary>
+    /// <typeparam name="T">The catalog entry type.</typeparam>
+    /// <param name="data">The JSON of the entry.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="names">The names of the values. One that is missing is fine here.</param>
+    /// <returns><see langword="true"/> when the step can go on with the entry.</returns>
+    public static bool CanFind<T>(JsonObject data, ILogger logger, params string[] names)
+    {
+        if (names.All(name => data[name] is not { } value || value.GetValueKind() == JsonValueKind.String))
+        {
+            return true;
+        }
+
+        LogUnreadable<T>(data[nameof(INameAwareModel.Name)]?.ToString(), logger);
+
+        return false;
     }
 
     /// <summary>
