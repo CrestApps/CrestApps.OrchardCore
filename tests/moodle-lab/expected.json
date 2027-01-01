@@ -1,0 +1,2139 @@
+{
+    "people": [
+        {
+            "username": "ada",
+            "firstname": "Ada",
+            "lastname": "Lindqvist",
+            "email": "ada@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "Europe/Stockholm",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "Warehouse",
+                "hired": "1701172800",
+                "staffid": "W-001"
+            }
+        },
+        {
+            "username": "admin",
+            "firstname": "Admin",
+            "lastname": "User",
+            "email": "admin@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "",
+            "city": "",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": []
+        },
+        {
+            "username": "bruno",
+            "firstname": "Bruno",
+            "lastname": "Costa",
+            "email": "bruno@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "Warehouse",
+                "hired": "1701172800",
+                "staffid": "W-002"
+            }
+        },
+        {
+            "username": "chen",
+            "firstname": "晨",
+            "lastname": "陳",
+            "email": "chen@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "Asia/Taipei",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "Office",
+                "hired": "1701172800",
+                "staffid": "O-001"
+            }
+        },
+        {
+            "username": "dora",
+            "firstname": "Dóra",
+            "lastname": "O'Hara-Nagy",
+            "email": "dora@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "Transport",
+                "hired": "1701172800",
+                "staffid": "T-001"
+            }
+        },
+        {
+            "username": "emil",
+            "firstname": "Emil",
+            "lastname": "Stone",
+            "email": "emil@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "1",
+            "deleted": "0",
+            "fields": {
+                "department": "Transport",
+                "hired": "1701172800",
+                "staffid": "T-002"
+            }
+        },
+        {
+            "username": "farah",
+            "firstname": "Farah",
+            "lastname": "Aziz",
+            "email": "farah@lab.test",
+            "auth": "ldap",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "Office",
+                "hired": "0",
+                "staffid": ""
+            }
+        },
+        {
+            "username": "guest",
+            "firstname": "Guest user",
+            "lastname": " ",
+            "email": "root@localhost",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "",
+            "city": "",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": []
+        },
+        {
+            "username": "gus",
+            "firstname": "Gus",
+            "lastname": "Miller",
+            "email": "shared@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "Warehouse",
+                "hired": "1701172800",
+                "staffid": "W-003"
+            }
+        },
+        {
+            "username": "hana",
+            "firstname": "Hana",
+            "lastname": "Miller",
+            "email": "Shared@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "Warehouse",
+                "hired": "1701172800",
+                "staffid": "W-004"
+            }
+        },
+        {
+            "username": "ivan@lab.test.*",
+            "firstname": "Ivan",
+            "lastname": "Gone",
+            "email": "2c42e5cf1cdbafea04ed267018ef1511",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "1",
+            "fields": []
+        },
+        {
+            "username": "jo",
+            "firstname": "Jo",
+            "lastname": "Teach",
+            "email": "jo@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "No",
+                "hired": "0",
+                "staffid": ""
+            }
+        },
+        {
+            "username": "kai",
+            "firstname": "Kai",
+            "lastname": "Assist",
+            "email": "kai@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "No",
+                "hired": "0",
+                "staffid": ""
+            }
+        },
+        {
+            "username": "lena",
+            "firstname": "Lena",
+            "lastname": "Manage",
+            "email": "lena@lab.test",
+            "auth": "manual",
+            "lang": "en",
+            "timezone": "99",
+            "country": "US",
+            "city": "Labtown",
+            "suspended": "0",
+            "deleted": "0",
+            "fields": {
+                "department": "No",
+                "hired": "0",
+                "staffid": ""
+            }
+        }
+    ],
+    "roles": [
+        {
+            "role": "assessor",
+            "person": "kai",
+            "level": "40",
+            "place": "Office"
+        },
+        {
+            "role": "editingteacher",
+            "person": "jo",
+            "level": "40",
+            "place": "Safety"
+        },
+        {
+            "role": "editingteacher",
+            "person": "jo",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "editingteacher",
+            "person": "kai",
+            "level": "50",
+            "place": "FIRE"
+        },
+        {
+            "role": "manager",
+            "person": "lena",
+            "level": "10",
+            "place": ""
+        },
+        {
+            "role": "student",
+            "person": "ada",
+            "level": "50",
+            "place": "FIRE"
+        },
+        {
+            "role": "student",
+            "person": "ada",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "ada",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "bruno",
+            "level": "50",
+            "place": "FIRE"
+        },
+        {
+            "role": "student",
+            "person": "bruno",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "bruno",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "chen",
+            "level": "50",
+            "place": "FIRE"
+        },
+        {
+            "role": "student",
+            "person": "chen",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "chen",
+            "level": "50",
+            "place": "VAN"
+        },
+        {
+            "role": "student",
+            "person": "dora",
+            "level": "50",
+            "place": "FIRE"
+        },
+        {
+            "role": "student",
+            "person": "dora",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "emil",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "farah",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "gus",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "hana",
+            "level": "50",
+            "place": "FIRE"
+        },
+        {
+            "role": "student",
+            "person": "hana",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "student",
+            "person": "hana",
+            "level": "50",
+            "place": "FORK-1"
+        },
+        {
+            "role": "teacher",
+            "person": "kai",
+            "level": "50",
+            "place": "FORK-1"
+        }
+    ],
+    "categories": [
+        {
+            "path": [
+                "Category 1"
+            ],
+            "idnumber": "",
+            "visible": 1
+        },
+        {
+            "path": [
+                "Office",
+                "Vehicles"
+            ],
+            "idnumber": "",
+            "visible": 1
+        },
+        {
+            "path": [
+                "Office"
+            ],
+            "idnumber": "",
+            "visible": 1
+        },
+        {
+            "path": [
+                "Safety",
+                "Vehicles"
+            ],
+            "idnumber": "",
+            "visible": 1
+        },
+        {
+            "path": [
+                "Safety"
+            ],
+            "idnumber": "SAFE",
+            "visible": 1
+        }
+    ],
+    "cohorts": [
+        {
+            "name": "New starters",
+            "idnumber": "",
+            "members": [
+                "chen"
+            ]
+        },
+        {
+            "name": "Warehouse team",
+            "idnumber": "WH",
+            "members": [
+                "ada",
+                "bruno",
+                "gus",
+                "hana"
+            ]
+        }
+    ],
+    "courses": [
+        {
+            "shortname": "FIRE",
+            "fullname": "Fire safety",
+            "idnumber": "",
+            "category": [
+                "Safety"
+            ],
+            "visible": "1",
+            "enablecompletion": "1",
+            "startdate": "2025-01-02T12:00:00Z",
+            "activities": [
+                {
+                    "type": "assign",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "Fire drill"
+                },
+                {
+                    "type": "page",
+                    "visible": "1",
+                    "completion": "1",
+                    "name": "The alarm"
+                }
+            ]
+        },
+        {
+            "shortname": "FORK-1",
+            "fullname": "Forklift basics",
+            "idnumber": "FL1",
+            "category": [
+                "Safety",
+                "Vehicles"
+            ],
+            "visible": "1",
+            "enablecompletion": "1",
+            "startdate": "2025-01-02T12:00:00Z",
+            "activities": [
+                {
+                    "type": "assign",
+                    "visible": "1",
+                    "completion": "2",
+                    "name": "Inspection report"
+                },
+                {
+                    "type": "choice",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "Pick a training day"
+                },
+                {
+                    "type": "feedback",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "Anonymous feedback"
+                },
+                {
+                    "type": "feedback",
+                    "visible": "1",
+                    "completion": "1",
+                    "name": "Course feedback"
+                },
+                {
+                    "type": "forum",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "Questions and answers"
+                },
+                {
+                    "type": "glossary",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "Forklift words"
+                },
+                {
+                    "type": "label",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "A label"
+                },
+                {
+                    "type": "page",
+                    "visible": "0",
+                    "completion": "0",
+                    "name": "Hidden page"
+                },
+                {
+                    "type": "page",
+                    "visible": "1",
+                    "completion": "2",
+                    "name": "Before you drive"
+                },
+                {
+                    "type": "quiz",
+                    "visible": "1",
+                    "completion": "2",
+                    "name": "Forklift quiz"
+                },
+                {
+                    "type": "scorm",
+                    "visible": "1",
+                    "completion": "2",
+                    "name": "Load limits package"
+                },
+                {
+                    "type": "url",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "Maker's manual"
+                }
+            ]
+        },
+        {
+            "shortname": "NEXT",
+            "fullname": "Next year's course",
+            "idnumber": "",
+            "category": [
+                "Office"
+            ],
+            "visible": "0",
+            "enablecompletion": "1",
+            "startdate": "2025-01-02T12:00:00Z",
+            "activities": [
+                {
+                    "type": "page",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "To be written"
+                }
+            ]
+        },
+        {
+            "shortname": "VAN",
+            "fullname": "Forklift basics",
+            "idnumber": "",
+            "category": [
+                "Office",
+                "Vehicles"
+            ],
+            "visible": "1",
+            "enablecompletion": "0",
+            "startdate": "2025-01-02T12:00:00Z",
+            "activities": [
+                {
+                    "type": "page",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "Keys"
+                }
+            ]
+        }
+    ],
+    "groups": [
+        {
+            "name": "Morning shift",
+            "idnumber": "AM",
+            "course": "FORK-1",
+            "members": [
+                "ada",
+                "bruno"
+            ],
+            "groupings": [
+                "Shifts"
+            ]
+        }
+    ],
+    "enrolments": [
+        {
+            "course": "FIRE",
+            "person": "ada",
+            "method": "self",
+            "suspended": "0",
+            "closed": "1",
+            "timestart": "2025-01-03T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FIRE",
+            "person": "bruno",
+            "method": "self",
+            "suspended": "0",
+            "closed": "1",
+            "timestart": "2025-01-03T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FIRE",
+            "person": "chen",
+            "method": "self",
+            "suspended": "0",
+            "closed": "1",
+            "timestart": "2025-01-03T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FIRE",
+            "person": "dora",
+            "method": "self",
+            "suspended": "0",
+            "closed": "1",
+            "timestart": "2025-01-03T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FIRE",
+            "person": "hana",
+            "method": "self",
+            "suspended": "0",
+            "closed": "1",
+            "timestart": "2025-01-03T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FIRE",
+            "person": "kai",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-01T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "ada",
+            "method": "cohort",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": null,
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "ada",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-02T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "bruno",
+            "method": "cohort",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": null,
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "bruno",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-02T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "chen",
+            "method": "manual",
+            "suspended": "1",
+            "closed": "0",
+            "timestart": "2025-01-02T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "dora",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-02T12:00:00Z",
+            "timeend": "2026-02-05T12:00:00Z"
+        },
+        {
+            "course": "FORK-1",
+            "person": "emil",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-02T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "farah",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-02T12:00:00Z",
+            "timeend": "2025-01-31T12:00:00Z"
+        },
+        {
+            "course": "FORK-1",
+            "person": "gus",
+            "method": "cohort",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": null,
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "hana",
+            "method": "cohort",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": null,
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "hana",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-02T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "jo",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-01T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "FORK-1",
+            "person": "kai",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-01T12:00:00Z",
+            "timeend": null
+        },
+        {
+            "course": "VAN",
+            "person": "chen",
+            "method": "manual",
+            "suspended": "0",
+            "closed": "0",
+            "timestart": "2025-01-04T12:00:00Z",
+            "timeend": null
+        }
+    ],
+    "activityCompletions": [
+        {
+            "course": "FIRE",
+            "type": "page",
+            "person": "ada",
+            "state": "1",
+            "timemodified": "2025-01-21T12:03:00Z",
+            "activity": "The alarm"
+        },
+        {
+            "course": "FIRE",
+            "type": "page",
+            "person": "chen",
+            "state": "1",
+            "timemodified": "2025-01-21T12:05:00Z",
+            "activity": "The alarm"
+        },
+        {
+            "course": "FORK-1",
+            "type": "assign",
+            "person": "ada",
+            "state": "1",
+            "timemodified": "2025-01-21T12:03:00Z",
+            "activity": "Inspection report"
+        },
+        {
+            "course": "FORK-1",
+            "type": "assign",
+            "person": "bruno",
+            "state": "1",
+            "timemodified": "2025-01-21T12:04:00Z",
+            "activity": "Inspection report"
+        },
+        {
+            "course": "FORK-1",
+            "type": "page",
+            "person": "ada",
+            "state": "1",
+            "timemodified": "2025-01-21T12:03:00Z",
+            "activity": "Before you drive"
+        },
+        {
+            "course": "FORK-1",
+            "type": "page",
+            "person": "bruno",
+            "state": "1",
+            "timemodified": "2025-01-21T12:04:00Z",
+            "activity": "Before you drive"
+        },
+        {
+            "course": "FORK-1",
+            "type": "page",
+            "person": "dora",
+            "state": "1",
+            "timemodified": "2025-01-21T12:06:00Z",
+            "activity": "Before you drive"
+        },
+        {
+            "course": "FORK-1",
+            "type": "quiz",
+            "person": "ada",
+            "state": "1",
+            "timemodified": "2025-01-21T12:03:00Z",
+            "activity": "Forklift quiz"
+        },
+        {
+            "course": "FORK-1",
+            "type": "quiz",
+            "person": "bruno",
+            "state": "1",
+            "timemodified": "2025-01-21T12:04:00Z",
+            "activity": "Forklift quiz"
+        },
+        {
+            "course": "FORK-1",
+            "type": "quiz",
+            "person": "dora",
+            "state": "1",
+            "timemodified": "2025-01-21T12:06:00Z",
+            "activity": "Forklift quiz"
+        },
+        {
+            "course": "FORK-1",
+            "type": "scorm",
+            "person": "ada",
+            "state": "1",
+            "timemodified": "2025-01-21T12:03:00Z",
+            "activity": "Load limits package"
+        }
+    ],
+    "courseCompletions": [
+        {
+            "course": "FIRE",
+            "person": "ada",
+            "timecompleted": "2025-02-20T12:03:00Z"
+        },
+        {
+            "course": "FIRE",
+            "person": "bruno",
+            "timecompleted": "2025-02-20T12:04:00Z"
+        },
+        {
+            "course": "FIRE",
+            "person": "chen",
+            "timecompleted": "2025-02-20T12:05:00Z"
+        },
+        {
+            "course": "FORK-1",
+            "person": "ada",
+            "timecompleted": "2025-02-10T12:03:00Z"
+        }
+    ],
+    "grades": [
+        {
+            "course": "FIRE",
+            "kind": "category",
+            "item": null,
+            "category": "Tests",
+            "grademin": "0",
+            "grademax": "100",
+            "person": "ada",
+            "rawgrade": null,
+            "finalgrade": "95",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "category",
+            "item": null,
+            "category": "Tests",
+            "grademin": "0",
+            "grademax": "100",
+            "person": "bruno",
+            "rawgrade": null,
+            "finalgrade": "50",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "category",
+            "item": null,
+            "category": "Tests",
+            "grademin": "0",
+            "grademax": "100",
+            "person": "chen",
+            "rawgrade": null,
+            "finalgrade": "80",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "course",
+            "item": null,
+            "category": null,
+            "grademin": "0",
+            "grademax": "100",
+            "person": "ada",
+            "rawgrade": null,
+            "finalgrade": "92.5",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "course",
+            "item": null,
+            "category": null,
+            "grademin": "0",
+            "grademax": "100",
+            "person": "bruno",
+            "rawgrade": null,
+            "finalgrade": "61",
+            "overridden": "1",
+            "excluded": "0",
+            "feedback": "Agreed with the trainer."
+        },
+        {
+            "course": "FIRE",
+            "kind": "course",
+            "item": null,
+            "category": null,
+            "grademin": "0",
+            "grademax": "100",
+            "person": "chen",
+            "rawgrade": null,
+            "finalgrade": "70",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Practical",
+            "category": null,
+            "grademin": "0",
+            "grademax": "100",
+            "person": "ada",
+            "rawgrade": null,
+            "finalgrade": "92.5",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Practical",
+            "category": null,
+            "grademin": "0",
+            "grademax": "100",
+            "person": "bruno",
+            "rawgrade": null,
+            "finalgrade": "41",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Practical",
+            "category": null,
+            "grademin": "0",
+            "grademax": "100",
+            "person": "chen",
+            "rawgrade": null,
+            "finalgrade": "70",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Test 1",
+            "category": null,
+            "grademin": "0",
+            "grademax": "50",
+            "person": "ada",
+            "rawgrade": null,
+            "finalgrade": "50",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Test 1",
+            "category": null,
+            "grademin": "0",
+            "grademax": "50",
+            "person": "bruno",
+            "rawgrade": null,
+            "finalgrade": "20",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Test 1",
+            "category": null,
+            "grademin": "0",
+            "grademax": "50",
+            "person": "chen",
+            "rawgrade": null,
+            "finalgrade": "33.33",
+            "overridden": "0",
+            "excluded": "1",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Test 2",
+            "category": null,
+            "grademin": "0",
+            "grademax": "50",
+            "person": "ada",
+            "rawgrade": null,
+            "finalgrade": "45",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Test 2",
+            "category": null,
+            "grademin": "0",
+            "grademax": "50",
+            "person": "bruno",
+            "rawgrade": null,
+            "finalgrade": "25",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Test 2",
+            "category": null,
+            "grademin": "0",
+            "grademax": "50",
+            "person": "chen",
+            "rawgrade": null,
+            "finalgrade": "40",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Test 3",
+            "category": null,
+            "grademin": "0",
+            "grademax": "50",
+            "person": "ada",
+            "rawgrade": null,
+            "finalgrade": "10",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "manual",
+            "item": "Test 3",
+            "category": null,
+            "grademin": "0",
+            "grademax": "50",
+            "person": "chen",
+            "rawgrade": null,
+            "finalgrade": "40",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FIRE",
+            "kind": "mod",
+            "item": "Fire drill",
+            "category": null,
+            "grademin": "1",
+            "grademax": "3",
+            "person": "ada",
+            "rawgrade": null,
+            "finalgrade": "3",
+            "overridden": "1",
+            "excluded": "0",
+            "feedback": "Seen on the day."
+        },
+        {
+            "course": "FORK-1",
+            "kind": "course",
+            "item": null,
+            "category": null,
+            "grademin": "0",
+            "grademax": "210",
+            "person": "ada",
+            "rawgrade": null,
+            "finalgrade": "187.5",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FORK-1",
+            "kind": "course",
+            "item": null,
+            "category": null,
+            "grademin": "0",
+            "grademax": "210",
+            "person": "bruno",
+            "rawgrade": null,
+            "finalgrade": "7.57143",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FORK-1",
+            "kind": "course",
+            "item": null,
+            "category": null,
+            "grademin": "0",
+            "grademax": "210",
+            "person": "dora",
+            "rawgrade": null,
+            "finalgrade": "2.14286",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FORK-1",
+            "kind": "mod",
+            "item": "Forklift quiz",
+            "category": null,
+            "grademin": "0",
+            "grademax": "10",
+            "person": "ada",
+            "rawgrade": "10",
+            "finalgrade": "10",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FORK-1",
+            "kind": "mod",
+            "item": "Forklift quiz",
+            "category": null,
+            "grademin": "0",
+            "grademax": "10",
+            "person": "bruno",
+            "rawgrade": "7.57143",
+            "finalgrade": "7.57143",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FORK-1",
+            "kind": "mod",
+            "item": "Forklift quiz",
+            "category": null,
+            "grademin": "0",
+            "grademax": "10",
+            "person": "dora",
+            "rawgrade": "2.14286",
+            "finalgrade": "2.14286",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FORK-1",
+            "kind": "mod",
+            "item": "Inspection report",
+            "category": null,
+            "grademin": "0",
+            "grademax": "100",
+            "person": "ada",
+            "rawgrade": "87.5",
+            "finalgrade": "87.5",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FORK-1",
+            "kind": "mod",
+            "item": "Load limits package",
+            "category": null,
+            "grademin": "0",
+            "grademax": "100",
+            "person": "ada",
+            "rawgrade": "90",
+            "finalgrade": "90",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        },
+        {
+            "course": "FORK-1",
+            "kind": "mod",
+            "item": "Load limits package",
+            "category": null,
+            "grademin": "0",
+            "grademax": "100",
+            "person": "bruno",
+            "rawgrade": "0",
+            "finalgrade": "0",
+            "overridden": "0",
+            "excluded": "0",
+            "feedback": null
+        }
+    ],
+    "quizAttempts": [
+        {
+            "quiz": "Forklift quiz",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "1",
+            "state": "finished",
+            "timestart": "2025-01-11T12:05:00Z",
+            "timefinish": "2025-01-11T12:20:00Z",
+            "sumgrades": "7",
+            "questions": [
+                {
+                    "slot": "1",
+                    "type": "truefalse",
+                    "name": "True or false",
+                    "maxmark": "1",
+                    "questionsummary": "The answer is true.",
+                    "rightanswer": "True",
+                    "responsesummary": "True",
+                    "state": "gradedright",
+                    "mark": "1"
+                },
+                {
+                    "slot": "2",
+                    "type": "multichoice",
+                    "name": "One of four",
+                    "maxmark": "1",
+                    "responsesummary": "One",
+                    "state": "gradedright",
+                    "mark": "1"
+                },
+                {
+                    "slot": "3",
+                    "type": "shortanswer",
+                    "name": "Short answer",
+                    "maxmark": "1",
+                    "questionsummary": "Name an amphibian: __________",
+                    "rightanswer": "frog",
+                    "responsesummary": "frog",
+                    "state": "gradedright",
+                    "mark": "1"
+                },
+                {
+                    "slot": "4",
+                    "type": "numerical",
+                    "name": "A number",
+                    "maxmark": "1",
+                    "questionsummary": "What is pi to two d.p.?",
+                    "rightanswer": "3.14",
+                    "responsesummary": "3.14",
+                    "state": "gradedright",
+                    "mark": "1"
+                },
+                {
+                    "slot": "5",
+                    "type": "match",
+                    "name": "Match them",
+                    "maxmark": "1",
+                    "responsesummary": "cat -> mammal; frog -> amphibian; newt -> amphibian",
+                    "state": "gradedright",
+                    "mark": "1"
+                },
+                {
+                    "slot": "6",
+                    "type": "essay",
+                    "name": "In your own words",
+                    "maxmark": "2",
+                    "questionsummary": "Please write a story about a frog.",
+                    "rightanswer": null,
+                    "responsesummary": "Look behind you first.",
+                    "state": "mangrright",
+                    "mark": "2"
+                }
+            ]
+        },
+        {
+            "quiz": "Forklift quiz",
+            "course": "FORK-1",
+            "person": "bruno",
+            "attempt": "1",
+            "state": "finished",
+            "timestart": "2025-01-12T12:05:00Z",
+            "timefinish": "2025-01-12T12:20:00Z",
+            "sumgrades": "0.8",
+            "questions": [
+                {
+                    "slot": "1",
+                    "type": "truefalse",
+                    "name": "True or false",
+                    "maxmark": "1",
+                    "questionsummary": "The answer is true.",
+                    "rightanswer": "True",
+                    "responsesummary": "False",
+                    "state": "gradedwrong",
+                    "mark": "0"
+                },
+                {
+                    "slot": "2",
+                    "type": "multichoice",
+                    "name": "One of four",
+                    "maxmark": "1",
+                    "responsesummary": "Two",
+                    "state": "gradedwrong",
+                    "mark": "0"
+                },
+                {
+                    "slot": "3",
+                    "type": "shortanswer",
+                    "name": "Short answer",
+                    "maxmark": "1",
+                    "questionsummary": "Name an amphibian: __________",
+                    "rightanswer": "frog",
+                    "responsesummary": "toad",
+                    "state": "gradedpartial",
+                    "mark": "0.8"
+                },
+                {
+                    "slot": "4",
+                    "type": "numerical",
+                    "name": "A number",
+                    "maxmark": "1",
+                    "questionsummary": "What is pi to two d.p.?",
+                    "rightanswer": "3.14",
+                    "responsesummary": "3",
+                    "state": "gradedwrong",
+                    "mark": "0"
+                },
+                {
+                    "slot": "5",
+                    "type": "match",
+                    "name": "Match them",
+                    "maxmark": "1",
+                    "responsesummary": null,
+                    "state": "gaveup",
+                    "mark": null
+                },
+                {
+                    "slot": "6",
+                    "type": "essay",
+                    "name": "In your own words",
+                    "maxmark": "2",
+                    "questionsummary": "Please write a story about a frog.",
+                    "rightanswer": null,
+                    "responsesummary": null,
+                    "state": "gaveup",
+                    "mark": null
+                }
+            ]
+        },
+        {
+            "quiz": "Forklift quiz",
+            "course": "FORK-1",
+            "person": "bruno",
+            "attempt": "2",
+            "state": "finished",
+            "timestart": "2025-01-13T12:10:00Z",
+            "timefinish": "2025-01-13T12:25:00Z",
+            "sumgrades": "5.3",
+            "questions": [
+                {
+                    "slot": "1",
+                    "type": "truefalse",
+                    "name": "True or false",
+                    "maxmark": "1",
+                    "questionsummary": "The answer is true.",
+                    "rightanswer": "True",
+                    "responsesummary": "True",
+                    "state": "gradedright",
+                    "mark": "1"
+                },
+                {
+                    "slot": "2",
+                    "type": "multichoice",
+                    "name": "One of four",
+                    "maxmark": "1",
+                    "responsesummary": "One",
+                    "state": "gradedright",
+                    "mark": "1"
+                },
+                {
+                    "slot": "3",
+                    "type": "shortanswer",
+                    "name": "Short answer",
+                    "maxmark": "1",
+                    "questionsummary": "Name an amphibian: __________",
+                    "rightanswer": "frog",
+                    "responsesummary": "toad",
+                    "state": "gradedpartial",
+                    "mark": "0.8"
+                },
+                {
+                    "slot": "4",
+                    "type": "numerical",
+                    "name": "A number",
+                    "maxmark": "1",
+                    "questionsummary": "What is pi to two d.p.?",
+                    "rightanswer": "3.14",
+                    "responsesummary": "3.14",
+                    "state": "gradedright",
+                    "mark": "1"
+                },
+                {
+                    "slot": "5",
+                    "type": "match",
+                    "name": "Match them",
+                    "maxmark": "1",
+                    "responsesummary": null,
+                    "state": "gaveup",
+                    "mark": null
+                },
+                {
+                    "slot": "6",
+                    "type": "essay",
+                    "name": "In your own words",
+                    "maxmark": "2",
+                    "questionsummary": "Please write a story about a frog.",
+                    "rightanswer": null,
+                    "responsesummary": "Slowly.",
+                    "state": "mangrpartial",
+                    "mark": "1.5"
+                }
+            ]
+        },
+        {
+            "quiz": "Forklift quiz",
+            "course": "FORK-1",
+            "person": "bruno",
+            "attempt": "3",
+            "state": "inprogress",
+            "timestart": "2025-01-14T12:15:00Z",
+            "timefinish": null,
+            "sumgrades": null,
+            "questions": [
+                {
+                    "slot": "1",
+                    "type": "truefalse",
+                    "name": "True or false",
+                    "maxmark": "1",
+                    "questionsummary": "The answer is true.",
+                    "rightanswer": "True",
+                    "responsesummary": null,
+                    "state": "complete",
+                    "mark": null
+                },
+                {
+                    "slot": "2",
+                    "type": "multichoice",
+                    "name": "One of four",
+                    "maxmark": "1",
+                    "responsesummary": null,
+                    "state": "todo",
+                    "mark": null
+                },
+                {
+                    "slot": "3",
+                    "type": "shortanswer",
+                    "name": "Short answer",
+                    "maxmark": "1",
+                    "questionsummary": "Name an amphibian: __________",
+                    "rightanswer": "frog",
+                    "responsesummary": null,
+                    "state": "todo",
+                    "mark": null
+                },
+                {
+                    "slot": "4",
+                    "type": "numerical",
+                    "name": "A number",
+                    "maxmark": "1",
+                    "questionsummary": "What is pi to two d.p.?",
+                    "rightanswer": "3.14",
+                    "responsesummary": null,
+                    "state": "todo",
+                    "mark": null
+                },
+                {
+                    "slot": "5",
+                    "type": "match",
+                    "name": "Match them",
+                    "maxmark": "1",
+                    "responsesummary": null,
+                    "state": "todo",
+                    "mark": null
+                },
+                {
+                    "slot": "6",
+                    "type": "essay",
+                    "name": "In your own words",
+                    "maxmark": "2",
+                    "questionsummary": "Please write a story about a frog.",
+                    "rightanswer": null,
+                    "responsesummary": null,
+                    "state": "todo",
+                    "mark": null
+                }
+            ]
+        },
+        {
+            "quiz": "Forklift quiz",
+            "course": "FORK-1",
+            "person": "dora",
+            "attempt": "1",
+            "state": "finished",
+            "timestart": "2025-01-15T12:05:00Z",
+            "timefinish": "2025-01-15T12:20:00Z",
+            "sumgrades": "1.5",
+            "questions": [
+                {
+                    "slot": "1",
+                    "type": "truefalse",
+                    "name": "True or false",
+                    "maxmark": "1",
+                    "questionsummary": "The answer is true.",
+                    "rightanswer": "True",
+                    "responsesummary": "True",
+                    "state": "gradedright",
+                    "mark": "1"
+                },
+                {
+                    "slot": "2",
+                    "type": "multichoice",
+                    "name": "One of four",
+                    "maxmark": "1",
+                    "responsesummary": "Three",
+                    "state": "gradedwrong",
+                    "mark": "0"
+                },
+                {
+                    "slot": "3",
+                    "type": "shortanswer",
+                    "name": "Short answer",
+                    "maxmark": "1",
+                    "questionsummary": "Name an amphibian: __________",
+                    "rightanswer": "frog",
+                    "responsesummary": "dog",
+                    "state": "gradedwrong",
+                    "mark": "0"
+                },
+                {
+                    "slot": "4",
+                    "type": "numerical",
+                    "name": "A number",
+                    "maxmark": "1",
+                    "questionsummary": "What is pi to two d.p.?",
+                    "rightanswer": "3.14",
+                    "responsesummary": "3.142",
+                    "state": "gradedwrong",
+                    "mark": "0"
+                },
+                {
+                    "slot": "5",
+                    "type": "match",
+                    "name": "Match them",
+                    "maxmark": "1",
+                    "responsesummary": null,
+                    "state": "gaveup",
+                    "mark": null
+                },
+                {
+                    "slot": "6",
+                    "type": "essay",
+                    "name": "In your own words",
+                    "maxmark": "2",
+                    "questionsummary": "Please write a story about a frog.",
+                    "rightanswer": null,
+                    "responsesummary": "With care.",
+                    "state": "mangrpartial",
+                    "mark": "0.5"
+                }
+            ]
+        }
+    ],
+    "packageTracks": [
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "1",
+            "sco": "item_1",
+            "element": "cmi.core.lesson_status",
+            "value": "failed"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "1",
+            "sco": "item_1",
+            "element": "cmi.core.score.raw",
+            "value": "40"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "1",
+            "sco": "item_1",
+            "element": "cmi.core.total_time",
+            "value": "00:10:00"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "1",
+            "sco": "item_1",
+            "element": "x.start.time",
+            "value": "1737201600"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "2",
+            "sco": "item_1",
+            "element": "cmi.core.lesson_status",
+            "value": "passed"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "2",
+            "sco": "item_1",
+            "element": "cmi.core.score.raw",
+            "value": "90"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "2",
+            "sco": "item_1",
+            "element": "cmi.core.total_time",
+            "value": "00:12:30"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "2",
+            "sco": "item_1",
+            "element": "x.start.time",
+            "value": "1737288000"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "bruno",
+            "attempt": "1",
+            "sco": "item_1",
+            "element": "cmi.core.lesson_location",
+            "value": "3"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "bruno",
+            "attempt": "1",
+            "sco": "item_1",
+            "element": "cmi.core.lesson_status",
+            "value": "incomplete"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "bruno",
+            "attempt": "1",
+            "sco": "item_1",
+            "element": "cmi.core.total_time",
+            "value": "00:04:00"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "bruno",
+            "attempt": "1",
+            "sco": "item_1",
+            "element": "cmi.suspend_data",
+            "value": "page=3;seen=1,2"
+        },
+        {
+            "package": "Load limits package",
+            "course": "FORK-1",
+            "person": "bruno",
+            "attempt": "1",
+            "sco": "item_1",
+            "element": "x.start.time",
+            "value": "1737374400"
+        }
+    ],
+    "submissions": [
+        {
+            "assignment_name": "Inspection report",
+            "course": "FORK-1",
+            "person": "ada",
+            "attempt": "0",
+            "status": "submitted",
+            "latest": "1",
+            "timemodified": "2025-01-16T12:00:00Z",
+            "onlinetext": "<p>The report of ada.</p>",
+            "grade": "87.5",
+            "feedback": "<p>Good. Mind the <em>tires</em>.</p>",
+            "files": [
+                {
+                    "name": "ada report.txt",
+                    "size": "41",
+                    "hash": "49aa83890b0e2aecdc3ead40361e9f0f33af80af"
+                }
+            ],
+            "feedbackFiles": [
+                {
+                    "name": "marked.txt",
+                    "size": "13",
+                    "hash": "f26f77eedd1e93e5703d9b3f8aaa23097cca1b3d"
+                }
+            ]
+        },
+        {
+            "assignment_name": "Inspection report",
+            "course": "FORK-1",
+            "person": "bruno",
+            "attempt": "0",
+            "status": "submitted",
+            "latest": "1",
+            "timemodified": "2025-01-26T12:00:00Z",
+            "onlinetext": "<p>The report of bruno.</p>",
+            "grade": null,
+            "feedback": "",
+            "files": [
+                {
+                    "name": "bruno report.txt",
+                    "size": "43",
+                    "hash": "72651411d84fb4debe3edba3ac595c41e6284bca"
+                }
+            ],
+            "feedbackFiles": []
+        },
+        {
+            "assignment_name": "Inspection report",
+            "course": "FORK-1",
+            "person": "dora",
+            "attempt": "0",
+            "status": "draft",
+            "latest": "1",
+            "timemodified": "2025-01-19T12:00:00Z",
+            "onlinetext": null,
+            "grade": null,
+            "feedback": "",
+            "files": [],
+            "feedbackFiles": []
+        }
+    ],
+    "surveyAnswers": [
+        {
+            "form": "Anonymous feedback",
+            "course": "FORK-1",
+            "person": null,
+            "anonymity": "1",
+            "timemodified": "2025-01-22T12:00:00Z",
+            "answers": [
+                {
+                    "type": "multichoice",
+                    "question": "How was the course?",
+                    "value": "1"
+                },
+                {
+                    "type": "numeric",
+                    "question": "How many hours did it take?",
+                    "value": "4"
+                },
+                {
+                    "type": "textarea",
+                    "question": "What should change?",
+                    "value": "Nothing."
+                }
+            ]
+        },
+        {
+            "form": "Anonymous feedback",
+            "course": "FORK-1",
+            "person": null,
+            "anonymity": "1",
+            "timemodified": "2025-01-22T12:00:00Z",
+            "answers": [
+                {
+                    "type": "multichoice",
+                    "question": "How was the course?",
+                    "value": "3"
+                },
+                {
+                    "type": "numeric",
+                    "question": "How many hours did it take?",
+                    "value": "9"
+                },
+                {
+                    "type": "textarea",
+                    "question": "What should change?",
+                    "value": "More time.\nMore trucks."
+                }
+            ]
+        },
+        {
+            "form": "Course feedback",
+            "course": "FORK-1",
+            "person": "ada",
+            "anonymity": "2",
+            "timemodified": "2025-01-22T12:00:00Z",
+            "answers": [
+                {
+                    "type": "multichoice",
+                    "question": "How was the course?",
+                    "value": "1"
+                },
+                {
+                    "type": "numeric",
+                    "question": "How many hours did it take?",
+                    "value": "4"
+                },
+                {
+                    "type": "textarea",
+                    "question": "What should change?",
+                    "value": "Nothing."
+                }
+            ]
+        },
+        {
+            "form": "Course feedback",
+            "course": "FORK-1",
+            "person": "bruno",
+            "anonymity": "2",
+            "timemodified": "2025-01-22T12:00:00Z",
+            "answers": [
+                {
+                    "type": "multichoice",
+                    "question": "How was the course?",
+                    "value": "3"
+                },
+                {
+                    "type": "numeric",
+                    "question": "How many hours did it take?",
+                    "value": "9"
+                },
+                {
+                    "type": "textarea",
+                    "question": "What should change?",
+                    "value": "More time.\nMore trucks."
+                }
+            ]
+        }
+    ],
+    "choiceAnswers": [
+        {
+            "choice": "Pick a training day",
+            "course": "FORK-1",
+            "person": "ada",
+            "answer": "Monday",
+            "timemodified": "2025-01-23T12:00:00Z"
+        },
+        {
+            "choice": "Pick a training day",
+            "course": "FORK-1",
+            "person": "bruno",
+            "answer": "Friday",
+            "timemodified": "2025-01-23T12:00:00Z"
+        },
+        {
+            "choice": "Pick a training day",
+            "course": "FORK-1",
+            "person": "dora",
+            "answer": "Friday",
+            "timemodified": "2025-01-23T12:00:00Z"
+        }
+    ],
+    "certificates": [
+        {
+            "certificate": "Forklift certificate",
+            "course": "FORK-1",
+            "person": "ada",
+            "code": "LabCert001",
+            "timecreated": "2025-02-11T12:00:00Z"
+        },
+        {
+            "certificate": "Forklift certificate",
+            "course": "FORK-1",
+            "person": "ivan@lab.test.*",
+            "code": "LabCert002",
+            "timecreated": "2025-02-12T12:00:00Z"
+        }
+    ],
+    "badges": [
+        {
+            "badge": "Safe driver",
+            "course": "FORK-1",
+            "person": "ada",
+            "code": "e90f30f419d8ebf4f296dbade702df966813db5a",
+            "dateissued": "2025-02-11T12:00:00Z",
+            "dateexpire": "2026-02-11T12:00:00Z"
+        }
+    ],
+    "competencies": {
+        "skills": [
+            {
+                "framework": "Warehouse skills",
+                "competency": "Acts in a fire",
+                "idnumber": "FIRE-1",
+                "parent": null
+            },
+            {
+                "framework": "Warehouse skills",
+                "competency": "Drives a forklift",
+                "idnumber": "DRV-1",
+                "parent": "Driving"
+            },
+            {
+                "framework": "Warehouse skills",
+                "competency": "Driving",
+                "idnumber": "DRV",
+                "parent": null
+            }
+        ],
+        "courses": [
+            {
+                "course": "FIRE",
+                "competency": "Acts in a fire"
+            },
+            {
+                "course": "FORK-1",
+                "competency": "Drives a forklift"
+            }
+        ],
+        "ratings": [
+            {
+                "person": "ada",
+                "competency": "Acts in a fire",
+                "proficiency": null,
+                "grade": null
+            },
+            {
+                "person": "ada",
+                "competency": "Drives a forklift",
+                "proficiency": "1",
+                "grade": "3"
+            },
+            {
+                "person": "bruno",
+                "competency": "Acts in a fire",
+                "proficiency": null,
+                "grade": null
+            },
+            {
+                "person": "bruno",
+                "competency": "Drives a forklift",
+                "proficiency": "0",
+                "grade": "1"
+            },
+            {
+                "person": "chen",
+                "competency": "Acts in a fire",
+                "proficiency": null,
+                "grade": null
+            }
+        ]
+    },
+    "plans": {
+        "templates": [
+            {
+                "template": "Nothing linked yet",
+                "competencies": [],
+                "cohorts": []
+            },
+            {
+                "template": "Warehouse start",
+                "competencies": [
+                    "Acts in a fire",
+                    "Drives a forklift"
+                ],
+                "cohorts": [
+                    "Warehouse team"
+                ]
+            }
+        ],
+        "plans": [
+            {
+                "plan": "A plan of his own",
+                "person": "bruno",
+                "template": null,
+                "status": "2"
+            },
+            {
+                "plan": "Warehouse start",
+                "person": "ada",
+                "template": "Warehouse start",
+                "status": "1"
+            }
+        ]
+    },
+    "archive": {
+        "posts": [
+            {
+                "course": "FORK-1",
+                "forum": "Questions and answers",
+                "discussion": "Which license do I need?",
+                "subject": "Re: Which license do I need?",
+                "message": "<p>Class B.</p>",
+                "person": "jo"
+            },
+            {
+                "course": "FORK-1",
+                "forum": "Questions and answers",
+                "discussion": "Which license do I need?",
+                "subject": "Which license do I need?",
+                "message": "<p>For the big truck.</p>",
+                "person": "ada"
+            }
+        ],
+        "entries": [
+            {
+                "course": "FORK-1",
+                "glossary": "Forklift words",
+                "concept": "Mast",
+                "definition": "<p>The upright part that lifts.</p>",
+                "person": "jo"
+            }
+        ]
+    },
+    "rows": {
+        "user": 14,
+        "role_assignments": 23,
+        "course_categories": 5,
+        "cohort": 2,
+        "cohort_members": 5,
+        "groups": 1,
+        "groups_members": 2,
+        "course": 5,
+        "course_modules": 16,
+        "user_enrolments": 20,
+        "course_modules_completion": 11,
+        "course_completions": 10,
+        "grade_items": 11,
+        "grade_grades": 33,
+        "quiz_attempts": 5,
+        "question_attempts": 30,
+        "assign_submission": 3,
+        "assign_grades": 1,
+        "feedback_completed": 4,
+        "feedback_value": 12,
+        "choice_answers": 3,
+        "customcert_issues": 2,
+        "badge_issued": 1,
+        "competency": 3,
+        "competency_usercomp": 5,
+        "competency_plan": 2,
+        "forum_posts": 2,
+        "glossary_entries": 1,
+        "logstore_standard_log": "some"
+    }
+}
