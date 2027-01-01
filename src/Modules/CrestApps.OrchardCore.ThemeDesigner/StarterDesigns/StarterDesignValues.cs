@@ -105,6 +105,12 @@ internal sealed partial class StarterDesignValues
         {
             var value = (given.FirstOrDefault(entry => Matches(parameter, entry.Key)).Value ?? parameter.Default ?? string.Empty).Trim();
 
+            // The design writes the label of a contact detail itself, and a sentence that is copied often brings its own.
+            while (parameter.MustBeAnswered && ContactLabelPattern().Match(value) is { Success: true } label)
+            {
+                value = value[label.Length..].TrimStart();
+            }
+
             if (value.Length == 0 && parameter.Type is ThemeStarterDesignParameterType.Color or ThemeStarterDesignParameterType.Font)
             {
                 value = parameter.Default ?? string.Empty;
@@ -374,6 +380,10 @@ internal sealed partial class StarterDesignValues
 
     private static bool Matches(ThemeStarterDesignParameter parameter, string name)
         => string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase);
+
+    // Address: 214 Alder Street. Without the colon it can be a part of the value.
+    [GeneratedRegex(@"^(?:our\s+)?(?:(?:street\s+|postal\s+)?address|(?:opening\s+|business\s+|store\s+|shop\s+)?hours|(?:tele)?phone(?:\s+number)?|tel\.?|e-?mail(?:\s+address)?|adresse|anschrift|öffnungszeiten|telefon(?:nummer)?|horaires(?:\s+d['’]ouverture)?|téléphone|dirección|horarios?|teléfono|correo(?:\s+electrónico)?)\s*[:：]\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ContactLabelPattern();
 
     [GeneratedRegex("^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", RegexOptions.CultureInvariant)]
     private static partial Regex ColorPattern();

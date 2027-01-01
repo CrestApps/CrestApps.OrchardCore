@@ -172,6 +172,11 @@ internal static partial class SitePageReview
             problems.Add($"The copyright line says {lastYear}. When a template has it, write {{{{ \"now\" | date: \"%Y\" }}}} there for the current year.");
         }
 
+        if (RepeatedLabelPattern().Matches(text).Select(label => label.Groups[1].Value).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() is { Length: > 0 } labels)
+        {
+            problems.Add($"A label shows twice in a row: {string.Join(", ", labels.Select(label => $"'{label}'"))}. The design or the template writes it already, so take it out of the value or the field.");
+        }
+
         if (text.Contains("{{", StringComparison.Ordinal) || text.Contains("{%", StringComparison.Ordinal))
         {
             problems.Add("Visitors read Liquid code ({{ or {%) on the page: it is in content that doesn't run Liquid.");
@@ -223,6 +228,27 @@ internal static partial class SitePageReview
         if (headings.Length > 0 && headings.All(text => text.Equals("Home", StringComparison.OrdinalIgnoreCase) || text.Equals("Homepage", StringComparison.OrdinalIgnoreCase) || text.Equals("Home page", StringComparison.OrdinalIgnoreCase)))
         {
             problems.Add($"The large heading of the home page is only '{headings[0]}'. Give the page a title for visitors, such as the name of the business and what it offers, with a sentence and a button under it. The item in the menu can still be named Home.");
+        }
+
+        // The top of a starter design's home page leaves out what the page doesn't have, and looks unfinished then.
+        if (HeroPattern().Match(content) is { Success: true } hero)
+        {
+            var missing = new List<string>();
+
+            if (!hero.Value.Contains("sd-lead", StringComparison.Ordinal))
+            {
+                missing.Add("sentence under its heading (the Subtitle of the page, or heroText of the design)");
+            }
+
+            if (!ButtonPattern().IsMatch(hero.Value))
+            {
+                missing.Add("button (the Action of the page, or heroLink and heroLinkText of the design)");
+            }
+
+            if (missing.Count > 0)
+            {
+                problems.Add($"The top of the home page has no {string.Join(" and no ", missing)}. Add what is missing: it is the first thing visitors see.");
+            }
         }
 
         if (ReadText(content).Length > 0 &&
@@ -462,6 +488,17 @@ internal static partial class SitePageReview
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex TagPattern();
+
+    [GeneratedRegex(@"<section\b[^>]*\bsd-hero\b.*?</section>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    private static partial Regex HeroPattern();
+
+    // The name of the next event in a hero can be a link too, and is not the button.
+    [GeneratedRegex(@"<a\b[^>]*\bclass=""[^""]*\bbtn\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ButtonPattern();
+
+    // Address: Address: 214 Alder Street. A word that is only said twice has no colon after it.
+    [GeneratedRegex(@"(?<![\p{L}-])(\p{L}[\p{L}-]{2,20}(?:\s\p{L}{2,20})?)\s*:?\s+\1\s*:", RegexOptions.IgnoreCase)]
+    private static partial Regex RepeatedLabelPattern();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhiteSpacePattern();

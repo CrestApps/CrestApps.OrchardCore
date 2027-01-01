@@ -50,6 +50,32 @@ public sealed class WrittenDetailsTests
         }
     }
 
+    [Theory]
+    [InlineData("Contact form messages go to admin@example.com.", true)]
+    [InlineData("Send the messages from the form to admin@example.com", true)]
+    [InlineData("Bookings should be e-mailed to admin@example.com", true)]
+    [InlineData("Die Nachrichten gehen an admin@example.com", true)]
+    [InlineData("Email us at admin@example.com or use the contact form.", false)]
+    [InlineData("E-mail: admin@example.com. Contact form messages go to admin@example.com", false)]
+    [InlineData("Form messages go to admin@example.com. Show admin@example.com in the footer.", false)]
+    [InlineData("Write to admin@example.com.", false)]
+    [InlineData("Messages from visitors go to admin@example.com", true)]
+    [InlineData("For bookings, e-mail admin@example.com", false)]
+    [InlineData("Visitors can send a message to admin@example.com", false)]
+    [InlineData("Fill in the form or write to admin@example.com", false)]
+    public void AnAddressForTheMessagesOfAForm_IsNotForVisitors(string text, bool isPrivate)
+    {
+        // Act
+        var found = WrittenDetails.FindContactDetails([text]);
+        var emails = WrittenDetails.FindPrivateEmails([text]);
+
+        // Assert
+        Assert.Equal(!isPrivate, found.ContainsKey("email"));
+        Assert.Equal(isPrivate ? ["admin@example.com"] : [], emails);
+        Assert.Equal(isPrivate ? "admin@example.com" : null, WrittenDetails.FindEmail("Write to ADMIN@example.com, please", emails));
+        Assert.Null(WrittenDetails.FindEmail("Write to other-admin@example.com", emails));
+    }
+
     [Fact]
     public void TheFirstTextWithADetailCounts_AndALongSentenceIsCut()
     {

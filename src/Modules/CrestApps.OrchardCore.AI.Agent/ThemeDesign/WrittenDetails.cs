@@ -33,13 +33,14 @@ internal static partial class WrittenDetails
     {
         var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var sentence in texts.SelectMany(text => SentencePattern().Split(text ?? string.Empty)))
+        foreach (var sentence in ReadSentences(texts))
         {
             foreach (var (name, pattern) in _patterns)
             {
                 if (!found.ContainsKey(name) &&
                     Find(pattern, sentence) is { } index &&
-                    (name != "hours" || Find(OpenPattern(), sentence) is not null))
+                    (name != "hours" || Find(OpenPattern(), sentence) is not null) &&
+                    (name != "email" || !IsAboutMessages(sentence)))
                 {
                     found.Add(name, Quote(sentence, index));
                 }
@@ -48,6 +49,35 @@ internal static partial class WrittenDetails
 
         return found;
     }
+
+    /// <summary>
+    /// Finds the e-mail addresses that are only written as where the messages of a form go. They tell the site what to do and
+    /// are not for visitors, so showing one publishes an address of somebody who didn't ask for it.
+    /// </summary>
+    /// <param name="texts">The texts.</param>
+    public static IReadOnlyCollection<string> FindPrivateEmails(IEnumerable<string> texts)
+    {
+        var addresses = ReadSentences(texts)
+            .Where(sentence => Find(EmailPattern(), sentence) is not null)
+            .SelectMany(sentence => EmailPattern().Matches(sentence).Select(match => (Address: match.Value, IsPrivate: IsAboutMessages(sentence))))
+            .ToArray();
+
+        return addresses
+            .Where(address => address.IsPrivate)
+            .Select(address => address.Address)
+            .Except(addresses.Where(address => !address.IsPrivate).Select(address => address.Address), StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Finds the first of these e-mail addresses in a text.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="emails">The addresses.</param>
+    public static string FindEmail(string text, IEnumerable<string> emails)
+        => string.IsNullOrEmpty(text)
+            ? null
+            : emails.FirstOrDefault(email => text.Contains(email, StringComparison.OrdinalIgnoreCase) && EmailPattern().Matches(text).Any(match => match.Value.Equals(email, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
     /// Finds the currency sign of prices, by an amount that is written with a sign and that is a price of the site too. An
@@ -78,6 +108,13 @@ internal static partial class WrittenDetails
     /// <param name="markup">The markup.</param>
     public static string ReadPage(string markup)
         => WebUtility.HtmlDecode(TagPattern().Replace(HiddenPattern().Replace(markup ?? string.Empty, "\n"), "\n"));
+
+    private static IEnumerable<string> ReadSentences(IEnumerable<string> texts)
+        => texts.SelectMany(text => SentencePattern().Split(text ?? string.Empty));
+
+    // "Contact form messages go to admin@example.com", and not "Email us at hello@example.com or use the form".
+    private static bool IsAboutMessages(string sentence)
+        => Find(MessagesPattern(), sentence) is not null && Find(ForVisitorsPattern(), sentence) is null;
 
     // A sentence that takes too long to read has nothing to say: it must not make the tool fail.
     private static int? Find(Regex pattern, string sentence)
@@ -131,6 +168,13 @@ internal static partial class WrittenDetails
 
     [GeneratedRegex(@"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.\p{L}{2,}", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex EmailPattern();
+
+    // A form, or messages with the word for where they go. "For bookings: hello@example.com" has none, and is for visitors.
+    [GeneratedRegex(@"\b(?:forms?|submissions?|notifications?|kontaktformular\p{L}*|formulare?|formulaires?|formularios?)\b|\b(?:messages?|enquir(?:y|ies)|inquir(?:y|ies)|bookings?|reservations?|nachrichten|anfragen|mensajes|solicitudes)\b[^@]{0,80}?\b(?:go|goes|going|sent|forwarded|delivered|e-?mailed|arrive|gehen|gesendet|geschickt|vont|envoyés|van|enviados)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex MessagesPattern();
+
+    [GeneratedRegex(@"\b(?:(?:reach|contact|write(?:\s+to)?|e-?mail|mail)\s+us\b|or\s+(?:e-?mail|write|contact)\b|(?:our|the)\s+(?:public\s+)?e-?mail(?:\s+address)?\s+is|(?:visitors|customers|guests|people)\s+(?:can|may|could|should)|footer|header|publicly|public|visible|shown?|display(?:ed)?)\b|\be-?mail(?:\s+address)?\s*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex ForVisitorsPattern();
 
     // $4.50, US$ 4.50 and 4,50 €.
     [GeneratedRegex(@"(?<sign>(?:(?<!\p{L})\p{Lu}{1,3})?\p{Sc})\s?(?<amount>\d+(?:[.,]\d+)*)|(?<![\d.,])(?<amount>\d+(?:[.,]\d+)*)\s?(?<sign>\p{Sc})", RegexOptions.CultureInvariant, 1000)]

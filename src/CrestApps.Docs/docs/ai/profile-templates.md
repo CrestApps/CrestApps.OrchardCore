@@ -95,12 +95,19 @@ The phone starting points do not change the profile's chat mode or name a deploy
 
 `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/site-builder.md` is a **Chat** starting point in the **Site management** category, for people who may manage the whole site. Its profile builds a website from a description, such as "a site for my coffee shop with a menu, events and a contact form". Its card is greyed out until AI Chat, Orchard Core AI Agent, Theme Designer, Contents, Content types, Menu, Media and Indexing are enabled. The Site builder turns on the other features a site needs by itself. The workflow agent is the only one it may have to wait for: when Workflows is off, the agent joins the profile as soon as Workflows is turned on.
 
-The profile has no tools of its own to change the site. It plans the work, hands each job to one of the agents ticked on it (site configuration, content type, content, site structure, media, theme designer, search and workflow), and checks every kind of page with `checkSitePages` before it reports. It works in a fixed order, because each step needs the one before: features, settings, content types, content, publishing, home page and menu, search, design, check.
+The template is a shortcut: what makes it build a site comes with its agents. **Any chat profile builds a site the same way once you tick these agents on its Capabilities tab**, for example the profile of the admin widget, without a system message or tools of its own. It needs at least the content type agent, the content agent, and the site structure agent or the theme designer agent. The AI Agent module then gives the profile:
+
+- the order of the work and its rules, from the prompt template `site-building-guide`, which a site can override like any prompt template;
+- `checkSitePages`, which checks every kind of page, and the tools that read the design and the features of the site;
+- **what the site really has, under each agent's report.** An agent says what it meant to do. The site adds what visitors can't see of it: items that no page shows, pages with only a title, drafts, and a home page that shows the samples the site came with. It covers what the person in the chat made or changed since the chat began.
+
+The profile plans the work, hands each job to one of its agents (site configuration, content type, content, site structure, media, theme designer, search and workflow), and checks the pages before it reports. It works in a fixed order, because each step needs the one before: features, settings, content types, content, publishing, home page and menu, search, design, check.
 
 What to expect:
 
-- **It can stop once after turning features on.** The tools of a new feature are there from your next message, so it asks you to write "continue".
+- **It goes on by itself after turning features on.** The tools of a new feature are there after the next change it asks you about. It asks you to write "continue" only when an agent still misses a tool, such as when the profile doesn't ask for approval.
 - **It makes drafts unless you ask for a live site.** The home page and the menu need published pages, so it asks before it publishes.
+- **It keeps private what you didn't say is public.** An e-mail address you only give for the messages of a form is not shown to visitors. Say so when it should be, such as "show hello@example.com in the footer".
 - **It can't see.** It reads the markup of the pages, not their colors or pictures. Look at the site before you publish the design.
 - Its agents need the permissions of the person in the chat, and most of what they do asks for approval. Give the profile to administrators only.
 

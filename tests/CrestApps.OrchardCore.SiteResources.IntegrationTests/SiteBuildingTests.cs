@@ -1221,7 +1221,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         const string List = """[{ "part": "ListPart", "settings": { "ListPartSettings": { "ContainedContentTypes": ["Event"] } } }]""";
 
         // Act
-        var (page, pagePart, story, drinks, again, meant, listed) = await InRequestAsync(tenant, cookies, async services =>
+        var (page, pagePart, story, drinks, again, meant, listed, navigation) = await InRequestAsync(tenant, cookies, async services =>
         {
             await SaveAsync("Event", """["TitlePart"]""");
             var page = await SaveAsync("Page", """["TitlePart", "AutoroutePart", "FlowPart"]""", List);
@@ -1237,7 +1237,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
             var pageId = await CreateAsync(services, """{ "ContentType": "Page", "TitlePart": { "Title": "Visit" } }""");
             var listed = await RunAsync(services, new CreateOrUpdateContentTool(), new() { ["contentItem"] = """{ "ContentType": "Event", "TitlePart": { "Title": "Tasting" } }""", ["isDraft"] = true, ["listContentItemId"] = pageId });
 
-            return (page, pagePart, story, drinks, again, meant, listed);
+            return (page, pagePart, story, drinks, again, meant, listed, await SaveAsync("MenuItem", """["TitlePart"]"""));
 
             async Task<string> SaveAsync(string name, params string[] parts)
                 => await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = name, ["displayName"] = name, ["parts"] = new JsonArray([.. parts.SelectMany(part => JsonNode.Parse(part).AsArray().Select(node => node.DeepClone()))]) });
@@ -1247,6 +1247,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         Assert.All([page, pagePart, story], result => Assert.Contains("would put a list on every", result, StringComparison.Ordinal));
         Assert.All([drinks, again, meant], result => Assert.DoesNotContain("problems", result, StringComparison.Ordinal));
         Assert.Contains("a type of its own", listed, StringComparison.Ordinal);
+        Assert.Contains("'MenuItem' is the name of a part of every page", navigation, StringComparison.Ordinal);
         var types = await _host.InTenantAsync(tenant.Name, async services =>
             (await services.GetRequiredService<IContentDefinitionManager>().ListTypeDefinitionsAsync()).Where(type => type.Parts.Any(part => part.Name == "ListPart")).Select(type => type.Name).Order().ToArray());
         Assert.Equal(["EventList", "Story"], types);

@@ -21,6 +21,18 @@ public sealed class SaveContentTypeTool : AIFunction
     /// </summary>
     public const string TheName = "saveContentType";
 
+    // The shapes every page has. A template such as MenuItem__Price is one of the navigation.
+    private static readonly HashSet<string> _shapeNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Layout",
+        "Content",
+        "Widget",
+        "Menu",
+        "MenuItem",
+        "MenuItemLink",
+        "Zone",
+    };
+
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
     """
     {
@@ -182,6 +194,11 @@ public sealed class SaveContentTypeTool : AIFunction
             if (ContentDefinitionToolArguments.ValidateTechnicalName(name, true) is { } nameError)
             {
                 return $"Nothing was changed: {nameError}";
+            }
+
+            if (_shapeNames.Contains(name))
+            {
+                return $"Nothing was changed: '{name}' is the name of a part of every page in Orchard Core, such as the navigation, so templates for this type would be mistaken for templates of that part. Name the type after what its items are, such as Drink or Dish.";
             }
 
             if (string.IsNullOrWhiteSpace(displayName))

@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
+using CrestApps.OrchardCore.AI.Agent.SiteBuilding;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -340,13 +341,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         response = await AddLinksAsync(arguments.Services, contentManager, contentItem, response, logger);
 
-        if (htmlNote is not null)
-        {
-            response = $"""
-            {response}
-            {htmlNote}
-            """;
-        }
+        response = AddNotes(response, DescribeVisibility(contentItem, contentDefinition), htmlNote);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
@@ -355,6 +350,17 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         return response;
     }
+
+    private static string AddNotes(string response, params IEnumerable<string> notes)
+        => string.Join(Environment.NewLine, notes.Where(note => note is not null).Prepend(response));
+
+    // The model that saved it reports it as part of the site, so it is told when visitors won't see it.
+    private static string DescribeVisibility(ContentItem contentItem, ContentTypeDefinition contentDefinition)
+        => ContentItemVisibility.NeedsAPlace(contentDefinition) && !ContentItemVisibility.IsInList(contentItem)
+            ? $"This item has no page and is in no list. When visitors should see it, put it in the list of a page with listContentItemId. Without one, only a section of a design's home page or a template that names '{contentDefinition.Name}' shows it."
+            : ContentItemVisibility.HasOnlyTitle(contentItem, contentDefinition)
+                ? $"Visitors see only the title on this page so far. {SiteWorkReview.HowToFill}"
+                : null;
 
     private static async Task<string> AddLinksAsync(IServiceProvider services, IContentManager contentManager, ContentItem contentItem, string response, ILogger logger)
     {

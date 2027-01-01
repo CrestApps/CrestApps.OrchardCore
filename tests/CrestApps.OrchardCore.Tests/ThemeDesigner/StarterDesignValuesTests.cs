@@ -254,6 +254,26 @@ public sealed class StarterDesignValuesTests
         }
     }
 
+    [Theory]
+    [InlineData("Address: 214 Alder Street", "214 Alder Street")]
+    [InlineData("Our address: 214 Alder Street", "214 Alder Street")]
+    [InlineData("Hours: Opening hours: 7am to 6pm", "7am to 6pm")]
+    [InlineData("Every day: 7am to 6pm", "Every day: 7am to 6pm")]
+    [InlineData("Address Lane 5", "Address Lane 5")]
+    public void Create_AContactDetailWithItsLabel_KeepsTheDetailOnly(string value, string expected)
+    {
+        // Arrange
+        var design = CreateDesign();
+        design.Parameters.Single(parameter => parameter.Name == "hours").MustBeAnswered = true;
+
+        // Act
+        var values = Create(design, new() { ["hours"] = value, ["heading"] = value }, []);
+
+        // Assert: a heading may say what it likes.
+        Assert.Equal(expected, values.Settings.Values["hours"]);
+        Assert.Equal(value, values.Settings.Values["heading"]);
+    }
+
     private static StarterDesignValues Create(Dictionary<string, string> given, params ThemeStarterDesignSection[] sections)
         => Create(CreateDesign(), given, sections);
 

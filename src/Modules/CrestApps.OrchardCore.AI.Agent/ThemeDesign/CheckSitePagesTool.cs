@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Agent.Autoroute;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Menus;
 using CrestApps.OrchardCore.AI.Agent.Search;
+using CrestApps.OrchardCore.AI.Agent.SiteBuilding;
 using CrestApps.OrchardCore.Core.Contents;
 using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
@@ -77,7 +78,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Checks the whole site before you say it is done: renders the home page and pages of every content type that has pages, drafts included, as the user sees them with the profile they preview, and lists what is wrong with each. It finds pages that don't answer, parts the old theme still draws, placeholder text, links and images that lead nowhere, forms that don't work, HTML tags visitors read, text the banner and the content both have, a stylesheet that makes pages scroll sideways, empty lists, empty pages, a home page that doesn't say what the site is, a missing menu or heading, a menu that can't open on phones or that has the same item twice, a starter design without the address, hours, phone, e-mail or currency sign the user wrote, and menus whose changes don't show yet. It reads the markup and can't see colors, so check contrast in the stylesheet yourself. Fix what it lists, and call it again until nothing is left.";
+    public override string Description => "Checks the whole site before you say it is done: renders the home page and pages of every content type that has pages, drafts included, as the user sees them with the profile they preview, and lists what is wrong with each. It finds pages that don't answer, parts the old theme still draws, placeholder text, links and images that lead nowhere, forms that don't work, HTML tags visitors read, text the banner and the content both have, a stylesheet that makes pages scroll sideways, empty lists, empty pages and ones with only a title, items of this chat that no page shows, a home page that shows samples in place of them or doesn't say what the site is, a missing menu or heading, a menu that can't open on phones or that has the same item twice, a starter design without the address, hours, phone, e-mail or currency sign the user wrote, an e-mail address that was only given for a form's messages, and menus whose changes don't show yet. It reads the markup and can't see colors, so check contrast in the stylesheet yourself. Fix what it lists, and call it again until nothing is left.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -108,21 +109,11 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
 
         if (!hasChoice)
         {
-            if (site.HomeRoute is null || site.HomeRoute.Count == 0)
-            {
-                siteProblems.Add("The site has no home page. Set one with setHomepage.");
-            }
-
-            siteProblems.AddRange(await FindMenuProblemsAsync(services, definitions));
-            siteProblems.AddRange(await FindWidgetsWithLeftoversAsync(services, definitions, profile));
-            siteProblems.AddRange((profile?.Items ?? [])
-                .Where(item => item.Kind == ThemeProfileItemKinds.Stylesheet && !item.Hidden && item.Resource is { Target: not SiteResourceTarget.Admin })
-                .Select(item => (item.Name, Selector: ThemeTemplateReview.FindSidewaysScroll(item.Resource.Content)))
-                .Where(item => item.Selector is not null)
-                .Select(item => ThemeTemplateReview.DescribeSidewaysScroll(item.Name, item.Selector)));
+            siteProblems.AddRange(await FindSiteProblemsAsync(services, site, definitions, profile));
         }
 
         var isNewTheme = await IsNewThemeAsync(services, profile);
+        var privateEmails = WrittenDetails.FindPrivateEmails(await ChatUserWords.ReadAsync(services));
         var prefix = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.Request.PathBase.Value ?? string.Empty;
         var year = services.GetRequiredService<IClock>().UtcNow.Year;
         var adminPrefix = services.GetRequiredService<IOptions<AdminOptions>>().Value.AdminUrlPrefix;
@@ -153,6 +144,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             page.Problems.AddRange(review.Problems);
             shownProfile = preview.Profile;
             page.Text = WrittenDetails.ReadPage(preview.BodyMarkup);
+            page.Problems.AddRange(FindContentProblems(page, profile, privateEmails));
 
             if (profile is not null && !(preview.IsPreview && preview.Profile == profile.Name))
             {
@@ -166,20 +158,25 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         }
 
         IReadOnlyList<string> withoutDetails = [];
+        var work = await SiteWorkReview.ReadAsync(services, cancellationToken);
 
         if (!hasChoice)
         {
             siteProblems.AddRange(FindPagesWithoutLinks(pages));
+            siteProblems.AddRange(FindItemsNowhere(work, pages, profile));
 
-            var (detailProblems, empty) = await FindDesignDetailsAsync(services, definitions, profile, pages);
+            if (work.FindWrongSections(profile?.StarterDesign?.Settings?.Sections) is { } sectionProblem)
+            {
+                siteProblems.Add(sectionProblem);
+            }
+
+            var (detailProblems, empty) = await FindDesignDetailsAsync(services, definitions, profile, pages, privateEmails);
 
             siteProblems.AddRange(detailProblems);
             withoutDetails = empty;
         }
 
-        // The search page answers without an index too, with nothing but a notice that none is configured.
-        if (pages.Any(page => page.Links.Any(link => string.Equals(link.Path, SetUpSiteSearchTool.SearchPath, StringComparison.OrdinalIgnoreCase))) &&
-            !(site.TryGet<SearchSettings>(out var searchSettings) && !string.IsNullOrEmpty(searchSettings.DefaultIndexProfileName)))
+        if (LinksToMissingSearch(site, pages))
         {
             siteProblems.Add($"The site links to {SetUpSiteSearchTool.SearchPath}, and its search is not set up, so nobody finds anything there. Set it up with setUpSiteSearch, which the search agent has.");
         }
@@ -228,8 +225,51 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             designWithout = withoutDetails.Count == 0
                 ? null
                 : $"The design shows no {string.Join(", ", withoutDetails)}. That is right when the user gave none. Compare it with what the user wrote, and have what they gave set with {ApplyStarterDesignTool.TheName}. Never make one up.",
-            typesWithoutPages = hasChoice ? null : NullIfEmpty(await FindTypesWithoutPagesAsync(services, definitions)),
+            typesWithoutPages = hasChoice ? null : NullIfEmpty(await FindTypesWithoutPagesAsync(services, definitions, work)),
         });
+    }
+
+    // What is wrong with the site itself, before any page is read.
+    private static async Task<IReadOnlyList<string>> FindSiteProblemsAsync(IServiceProvider services, ISite site, ContentTypeDefinition[] definitions, ThemeProfile profile)
+    {
+        var problems = new List<string>();
+
+        if (site.HomeRoute is null || site.HomeRoute.Count == 0)
+        {
+            problems.Add("The site has no home page. Set one with setHomepage.");
+        }
+
+        problems.AddRange(await FindMenuProblemsAsync(services, definitions));
+        problems.AddRange(await FindWidgetsWithLeftoversAsync(services, definitions, profile));
+        problems.AddRange(FindStylesheetProblems(profile));
+
+        return problems;
+    }
+
+    // The search page answers without an index too, with nothing but a notice that none is configured.
+    private static bool LinksToMissingSearch(ISite site, List<SitePage> pages)
+        => pages.Exists(page => page.Links.Any(link => string.Equals(link.Path, SetUpSiteSearchTool.SearchPath, StringComparison.OrdinalIgnoreCase))) &&
+            !(site.TryGet<SearchSettings>(out var searchSettings) && !string.IsNullOrEmpty(searchSettings.DefaultIndexProfileName));
+
+    private static IEnumerable<string> FindStylesheetProblems(ThemeProfile profile)
+        => (profile?.Items ?? [])
+            .Where(item => item.Kind == ThemeProfileItemKinds.Stylesheet && !item.Hidden && item.Resource is { Target: not SiteResourceTarget.Admin })
+            .Select(item => (item.Name, Selector: ThemeTemplateReview.FindSidewaysScroll(item.Resource.Content)))
+            .Where(item => item.Selector is not null)
+            .Select(item => ThemeTemplateReview.DescribeSidewaysScroll(item.Name, item.Selector));
+
+    private static IEnumerable<string> FindContentProblems(SitePage page, ThemeProfile profile, IReadOnlyCollection<string> privateEmails)
+    {
+        if (WrittenDetails.FindEmail(page.Text, privateEmails) is { } email)
+        {
+            yield return $"Visitors read {email}, which the user gave only for the messages of a form. Take it out of the page, and of the values of the design. The form works without it on the page.";
+        }
+
+        // A template made for the type can draw what the item itself doesn't have.
+        if (page.HasOnlyTitle && !page.IsHome && !HasTemplateOf(profile, page.ContentType))
+        {
+            yield return $"The page shows only its title. {SiteWorkReview.HowToFill}";
+        }
     }
 
     // A page that can't be requested gets a problem and is not reviewed.
@@ -276,7 +316,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
     // The agent that makes the design only knows what it was told, so the design is compared with the person's own words and with
     // the pages. What the items of a list say is left out, on the page of the list too: the phone number of a speaker is not the
     // one of the site.
-    private static async Task<(IReadOnlyList<string> Problems, IReadOnlyList<string> Empty)> FindDesignDetailsAsync(IServiceProvider services, ContentTypeDefinition[] definitions, ThemeProfile profile, List<SitePage> pages)
+    private static async Task<(IReadOnlyList<string> Problems, IReadOnlyList<string> Empty)> FindDesignDetailsAsync(IServiceProvider services, ContentTypeDefinition[] definitions, ThemeProfile profile, List<SitePage> pages, IReadOnlyCollection<string> privateEmails)
     {
         var manager = services.GetService<IThemeStarterDesignManager>();
 
@@ -294,7 +334,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         var ofItems = onPages.Where(page => page.Page.IsInList).SelectMany(page => page.Details.Values).ToHashSet(StringComparer.Ordinal);
         var said = onPages
             .Where(page => !page.Page.IsInList && !lists.Contains(page.Page.ContentType ?? string.Empty))
-            .SelectMany(page => page.Details.Where(detail => !ofItems.Contains(detail.Value)).Select(detail => (detail.Key, Value: $"\"{detail.Value}\" on the page '{page.Page.Title}'")))
+            .SelectMany(page => page.Details.Where(detail => !ofItems.Contains(detail.Value) && WrittenDetails.FindEmail(detail.Value, privateEmails) is null).Select(detail => (detail.Key, Value: $"\"{detail.Value}\" on the page '{page.Page.Title}'")))
             .DistinctBy(detail => detail.Key)
             .ToDictionary(detail => detail.Key, detail => detail.Value, StringComparer.OrdinalIgnoreCase);
         var values = new Dictionary<string, string>(starter.Settings?.Values ?? [], StringComparer.OrdinalIgnoreCase);
@@ -316,7 +356,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         var contentManager = services.GetRequiredService<IContentManager>();
         var found = new List<(string Type, int Total, List<SitePage> Pages)>();
 
-        foreach (var definition in definitions.Where(HasPages).OrderBy(definition => definition.Name, StringComparer.Ordinal))
+        foreach (var definition in definitions.Where(ContentItemVisibility.HasPage).OrderBy(definition => definition.Name, StringComparer.Ordinal))
         {
             var query = session
                 .Query<ContentItem, ContentItemIndex>(index => index.ContentType == definition.Name && index.Latest)
@@ -384,6 +424,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         }
 
         var isHome = contentItem.ContentItemId == homeContentItemId;
+        var definition = await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(contentItem.ContentType);
         var route = contentItem.TryGet<AutoroutePart>(out var part) && !part.Disabled && !string.IsNullOrEmpty(part.Path) ? "/" + part.Path.TrimStart('/') : null;
 
         return new SitePage
@@ -393,6 +434,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             Title = contentItem.DisplayText,
             IsHome = isHome,
             IsInList = ((JsonObject)contentItem.Content)["ContainedPart"] is not null,
+            HasOnlyTitle = definition is not null && ContentItemVisibility.HasOnlyTitle(contentItem, definition),
             Route = isHome ? "/" : route,
             State = contentItem.Published
                 ? "published"
@@ -579,12 +621,15 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
     }
 
     // Items of these show only where a page lists them, so nothing here says that they do.
-    private static async Task<IReadOnlyList<string>> FindTypesWithoutPagesAsync(IServiceProvider services, ContentTypeDefinition[] definitions)
+    private static async Task<IReadOnlyList<string>> FindTypesWithoutPagesAsync(IServiceProvider services, ContentTypeDefinition[] definitions, SiteWorkReview review)
     {
         var session = services.GetRequiredService<YSession>();
         var types = new List<string>();
 
-        foreach (var definition in definitions.Where(definition => !HasPages(definition) && !definition.HasStereotype() && definition.IsListable()))
+        // What was made in this chat was looked for on the pages.
+        var known = review.WithoutPage.Select(type => type.Definition.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var definition in definitions.Where(definition => ContentItemVisibility.NeedsAPlace(definition) && !known.Contains(definition.Name)))
         {
             if (await session.QueryIndex<ContentItemIndex>(index => index.ContentType == definition.Name && index.Latest).CountAsync() is > 0 and var count)
             {
@@ -599,8 +644,19 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             : [$"Items of these types have no address, so they show only on a page that lists them. Make sure one does when visitors should see them: {string.Join(", ", types)}."];
     }
 
-    private static bool HasPages(ContentTypeDefinition definition)
-        => !definition.HasStereotype() && definition.Parts.Any(part => part.PartDefinition.Name == nameof(AutoroutePart));
+    // An item of a list can be on a page of that list that wasn't read. One that is in no list and on no page is nowhere.
+    private static IEnumerable<string> FindItemsNowhere(SiteWorkReview review, List<SitePage> pages, ThemeProfile profile)
+        => review.WithoutPage
+            .Select(type => (type.Definition, Items: type.Items
+                .Where(item => !ContentItemVisibility.IsInList(item) &&
+                    !string.IsNullOrWhiteSpace(item.DisplayText) &&
+                    !pages.Exists(page => page.Text?.Contains(item.DisplayText.Trim(), StringComparison.OrdinalIgnoreCase) == true))
+                .ToArray()))
+            .Where(type => type.Items.Length > 0)
+            .Select(type => SiteWorkReview.DescribeNowhere(type.Definition, type.Items, profile?.StarterDesign is not null));
+
+    private static bool HasTemplateOf(ThemeProfile profile, string contentType)
+        => profile?.Items.Any(item => item.Kind == ThemeProfileItemKinds.SiteTemplate && !item.Hidden && string.Equals(item.Name, $"Content__{contentType}", StringComparison.OrdinalIgnoreCase)) == true;
 
     private static async Task CheckLinksAsync(IThemePagePreviewer previewer, IContentManager contentManager, List<SitePage> pages, CancellationToken cancellationToken)
     {
@@ -671,6 +727,8 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         public bool IsHome { get; init; }
 
         public bool IsInList { get; init; }
+
+        public bool HasOnlyTitle { get; init; }
 
         public string Text { get; set; }
 

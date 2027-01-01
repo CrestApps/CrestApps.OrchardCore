@@ -22,6 +22,8 @@ internal sealed class StandInModel : IAsyncDisposable
 
     private readonly ConcurrentQueue<(string Tool, string Arguments)> _nextCalls = new();
 
+    private readonly ConcurrentQueue<(string Instructions, string[] Tools)> _requests = new();
+
     private StandInModel(WebApplication application)
     {
         _application = application;
@@ -71,6 +73,12 @@ internal sealed class StandInModel : IAsyncDisposable
     public string GetResult(string tool)
         => _results.TryGetValue(tool, out var result) ? result : null;
 
+    /// <summary>
+    /// Gets the system message and the names of the tools of each request, in the order they came.
+    /// </summary>
+    public IReadOnlyList<(string Instructions, string[] Tools)> Requests
+        => [.. _requests];
+
     public ValueTask DisposeAsync()
         => _application.DisposeAsync();
 
@@ -88,6 +96,8 @@ internal sealed class StandInModel : IAsyncDisposable
         JsonObject delta;
         var finish = "stop";
         var offered = request["tools"]?.AsArray().Select(tool => tool["function"]?["name"]?.ToString()).ToArray() ?? [];
+
+        _requests.Enqueue((string.Join('\n', messages.Where(message => message["role"]?.ToString() is "system" or "developer").Select(message => message["content"]?.ToString())), offered));
 
         if (_nextCalls.TryPeek(out var call) && offered.Contains(call.Tool))
         {

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Agent.SiteBuilding;
 using CrestApps.OrchardCore.Tests.AI.Agents;
 
 namespace CrestApps.OrchardCore.Tests.Agent;
@@ -11,7 +12,6 @@ public sealed class SiteBuilderTemplateTests
     private static readonly string _module = Path.Combine(FindRepositoryRoot(), "src", "Modules", "CrestApps.OrchardCore.AI.Agent");
 
     [Theory]
-    [InlineData("site-builder")]
     [InlineData("content-agent")]
     [InlineData("theme-designer-agent")]
     public void ATemplate_NamesToolsThatAreRegistered(string template)
@@ -25,7 +25,7 @@ public sealed class SiteBuilderTemplateTests
     }
 
     [Fact]
-    public void TheSiteBuilder_NamesAgentsThatExist_AndIsAChatThatChecksItsWork()
+    public void TheSiteBuilder_NamesAgentsThatExist_AndLeavesTheRestToThem()
     {
         // Arrange
         var values = Read("site-builder");
@@ -33,7 +33,8 @@ public sealed class SiteBuilderTemplateTests
 
         // Assert
         Assert.Equal("Chat", values["ProfileType"]);
-        Assert.Contains("checkSitePages", values["ToolNames"], StringComparison.Ordinal);
+        Assert.True(SiteBuilderAgents.CanBuildSite(values["AgentNames"].Split(',', StringSplitOptions.TrimEntries)));
+        Assert.DoesNotContain("ToolNames", values.Keys);
         Assert.All(values["AgentNames"].Split(',', StringSplitOptions.TrimEntries), name => Assert.Contains($"AgentName = \"{name}\"", source, StringComparison.Ordinal));
     }
 

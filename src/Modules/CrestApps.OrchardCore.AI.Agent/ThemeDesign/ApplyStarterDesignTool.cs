@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Agent.SiteBuilding;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
@@ -33,7 +34,7 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
         },
         "values": {
           "type": "object",
-          "description": "The colors, fonts, texts and links by the names listStarterDesigns gives, such as {\"accent\": \"#7a1f1f\", \"headingFont\": \"oldstyle\", \"heroText\": \"Roasted on Main Street\", \"heroLink\": \"~/menu\"}. They are plain text: no HTML, CSS or Liquid. Give the texts the user gave, and never invent a fact. The first call for a profile must have address, hours, phone and email: what the user gave, or an empty text for what the user didn't give. What you leave out later keeps its value. When the site has prices, priceSign is the currency sign the user wrote with them, such as $ or €; never guess it.",
+          "description": "The colors, fonts, texts and links by the names listStarterDesigns gives, such as {\"accent\": \"#7a1f1f\", \"headingFont\": \"oldstyle\", \"heroText\": \"Roasted on Main Street\", \"heroLink\": \"~/menu\"}. They are plain text: no HTML, CSS or Liquid. Give the texts the user gave, and never invent a fact. The first call for a profile must have address, hours, phone and email: what the user gave, or an empty text for what the user didn't give. The design writes the labels, so give 214 Alder Street and not Address: 214 Alder Street. What you leave out later keeps its value. When the site has prices, priceSign is the currency sign the user wrote with them, such as $ or €; never guess it.",
           "additionalProperties": { "type": "string" }
         },
         "sections": {
@@ -116,6 +117,11 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
                 isSignOfUser = true;
             }
 
+            if (details.FindPrivate(new Dictionary<string, string>(request.Settings.Values)) is [var (name, email), ..])
+            {
+                return $"Nothing was changed. {name} has {email}, which the user gave only for the messages of a form, and every visitor would see it. Call again with {name} without it: an empty text when it has nothing else. When visitors should have this address, the user has to say so.";
+            }
+
             if (await FindMissingAsync(details, manager, request, known, leftOut ?? []) is { } missing)
             {
                 return missing;
@@ -141,13 +147,21 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
             .Select(parameter => parameter.Name)
             .ToArray();
 
+        var review = await SiteWorkReview.ReadAsync(services, cancellationToken);
+        List<string> problems = [.. details.FindProblems(plan.Settings.Values)];
+
+        if (review.FindWrongSections(plan.Settings.Sections) is { } sectionProblem)
+        {
+            problems.Add(sectionProblem);
+        }
+
         return Serialize(new
         {
             result = plan.Changes.Count == 0
                 ? $"The profile '{profile.Name}' has the design '{plan.Design.DisplayName}' with these values already."
                 : $"The profile '{profile.Name}' has the design '{plan.Design.DisplayName}', and the user sees it while browsing the site. Visitors see it once the profile is published.",
             changed = plan.Changes.Select(change => change.Name),
-            toFix = details.FindProblems(plan.Settings.Values) is { Count: > 0 } problems ? problems : null,
+            toFix = problems.Count == 0 ? null : problems,
             notes = isSignOfUser ? [$"{StarterDesignDetails.PriceSign} is {details.Sign}, as the user wrote the prices.", .. result.Warnings] : result.Warnings,
             changedByHand = plan.InTheWay.Count == 0 || request.ReplaceExisting is not null ? null : "To put what was changed by hand back as the design makes it, call again with existingItems replace.",
             plan.Settings.Sections,

@@ -197,6 +197,51 @@ public sealed class SitePageReviewTests
         Assert.Empty(result.Links);
     }
 
+    [Theory]
+    [InlineData("<dt>Address</dt><dd>Address: 214 Alder Street</dd>", "'Address'")]
+    [InlineData("<p>Opening hours: Opening hours: 7 to 6</p>", "'Opening hours'")]
+    [InlineData("<dt>Address</dt><dd>214 Alder Street</dd><dt>Hours</dt><dd>Every day: 7 to 6</dd>", null)]
+    [InlineData("<p>Knock knock. Who is there?</p>", null)]
+    public void ALabelThatIsThereTwice_IsAProblem(string markup, string expected)
+    {
+        // Act
+        var problems = Review("<h1>Visit</h1>" + markup).Problems;
+
+        // Assert
+        if (expected is null)
+        {
+            Assert.Empty(problems);
+        }
+        else
+        {
+            Assert.Contains($"A label shows twice in a row: {expected}", Assert.Single(problems), StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("", "no sentence under its heading (the Subtitle of the page, or heroText of the design) and no button")]
+    [InlineData("<p class=\"sd-lead\">Coffee, roasted here.</p><a href=\"/shop/events/1\">Latte art</a>", "has no button")]
+    [InlineData("<a class=\"btn btn-primary btn-lg\" href=\"/shop/menu\">See the menu</a>", "has no sentence")]
+    [InlineData("<p class=\"sd-lead\">Coffee, roasted here.</p><a class=\"btn btn-primary btn-lg\" href=\"/shop/menu\">See the menu</a>", null)]
+    public void TheTopOfADesignedHomePage_HasASentenceAndAButton(string hero, string expected)
+    {
+        // Arrange
+        var markup = $"""<nav><a href="/shop/menu">Menu</a></nav><section class="sd-hero"><h1>Bean There</h1>{hero}</section><main><p>Coffee. <a href="/shop/menu">All drinks</a></p></main>""";
+
+        // Act
+        var problems = Review(markup, isHome: true).Problems;
+
+        // Assert
+        if (expected is null)
+        {
+            Assert.Empty(problems);
+        }
+        else
+        {
+            Assert.Contains(expected, Assert.Single(problems), StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void APageThatFailsOrRedirects_IsOnlyThat()
     {
