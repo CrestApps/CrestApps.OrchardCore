@@ -34,5 +34,6 @@
   "US-UT": {"wage": "middle", "round": 1, "readsFederalForm": true, "differences": {"2026": {"cells": 4, "most": 1.0, "why": "Half dollars, and one amount of the monthly table that is a dollar high."}}},
   "US-VA": {"rounds": {"daily": 0.01, "weekly": 0.01}, "wage": "upper", "round": 1, "field": "Exemptions", "daily": 300},
   "US-WI": {"wage": "middle", "round": 0.1, "field": "Exemptions", "daily": 365, "differences": {"2026": {"cells": 19, "most": 0.1, "why": "Exact five cent halves."}}},
+  "US-VT": {"wage": "middle", "round": 1, "rounds": {"daily": 0.01}},
   "US-WV": {"wage": "middle", "round": 1, "field": "Exemptions", "statuses": {"two": "Single", "one": "OneEarner"}, "differences": {"2026": {"cells": 5, "most": 1.0, "why": "The amounts of each pay period are rounded in the schedule; the tables were made from the year's."}}}
 }

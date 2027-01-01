@@ -1,40 +1,934 @@
 {
   "jurisdiction": "US-VT",
-  "status": "unavailable",
+  "status": "complete",
   "gaps": [
-    "tax.vermont.gov refused our automated requests (HTTP 403) on 2026-12-29. We did not work around the refusal, so no document was read and no figure, rule or form field is recorded.",
-    "The 2027 GB-1210 exists according to a search listing of the employer page; its address was not confirmed.",
-    "No other official host with the tables was found (searched the legislature, finance, human resources, libraries and state sites).",
-    "To finish this jurisdiction, a person has to download the documents below in a browser and hand over the PDFs."
+    "Form W-4VT itself was not read; its choices are known from the guide.",
+    "The guide has a Single and a Married table and says that civil union partners, filing jointly or separately, use the Married one. It doesn't say so of married people who file separately, for whom the rule uses the Married table too. The reviewer should confirm it."
   ],
-  "sources": [],
-  "officialDocumentsNotRead": [
+  "sources": [
     {
+      "id": "us-vt-gb1210-2026",
       "agency": "Vermont Department of Taxes",
-      "title": "GB-1210, 2026 Income Tax Withholding Instructions, Tables, and Charts",
-      "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2026.pdf"
+      "title": "2026 Income Tax Withholding Instructions, Tables, and Charts",
+      "edition": "GB-1210-2026",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2026.pdf",
+      "sha256": "4656760209691fdd4404f2a10fa4edf57622e24dc7dbaa10ac113f2775f9687d",
+      "fetched": "2027-01-01",
+      "pages": 18,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-vt-gb1210-2027",
       "agency": "Vermont Department of Taxes",
-      "title": "2026 tax tables (TaxTables-2026)",
-      "url": "https://tax.vermont.gov/sites/tax/files/documents/TaxTables-2026.pdf"
-    },
-    {
-      "agency": "Vermont Department of Taxes",
-      "title": "Withholding for Employers (page that links the GB-1210 of 2027)",
-      "url": "https://tax.vermont.gov/business/withholding"
+      "title": "2027 Income Tax Withholding Instructions, Tables, and Charts",
+      "edition": "GB-1210-2027 (December 2026)",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2027.pdf",
+      "sha256": "0adf3e4378ff60cc97c44482ec746b08ca6aa62b77f98a1dbc9db0a0a8881f7a",
+      "fetched": "2027-01-01",
+      "pages": 19,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
     }
   ],
-  "incomeTax": [],
-  "certificate": null,
-  "residency": null,
-  "pretax": null,
-  "returns": null,
+  "incomeTax": [
+    {
+      "source": "us-vt-gb1210-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "The amount of one allowance of the pay period x the allowances on Form W-4VT [p. 8]",
+        "Wages less that amount [p. 8]",
+        "The Single or Married percentage table of the pay period [pp. 7-8]"
+      ],
+      "statuses": [
+        "Single",
+        "Married"
+      ],
+      "figures": {
+        "allowance": {
+          "value": {
+            "weekly": 103.85,
+            "biweekly": 207.69,
+            "semimonthly": 225.0,
+            "monthly": 450.0,
+            "quarterly": 1350.0,
+            "annual": 5400.0,
+            "daily": 20.77
+          },
+          "page": "7-8"
+        },
+        "supplementalShareOfFederal": {
+          "value": 0.3,
+          "page": 4
+        },
+        "federalSupplementalRate": {
+          "value": 0.22,
+          "page": null,
+          "_source": "IRS Publication 15, the flat rate of supplemental wages up to $1 million"
+        },
+        "deferredCompensationRate": {
+          "value": 0.06,
+          "page": 4
+        }
+      },
+      "brackets": {
+        "weekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 75.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 1051.0,
+            "rate": 0.066,
+            "base": 32.7
+          },
+          {
+            "over": 2438.0,
+            "rate": 0.076,
+            "base": 124.24
+          },
+          {
+            "over": 5004.0,
+            "rate": 0.0875,
+            "base": 319.25
+          }
+        ],
+        "weekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 226.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 1855.0,
+            "rate": 0.066,
+            "base": 54.57
+          },
+          {
+            "over": 4164.0,
+            "rate": 0.076,
+            "base": 206.96
+          },
+          {
+            "over": 6227.0,
+            "rate": 0.0875,
+            "base": 363.75
+          }
+        ],
+        "biweekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 151.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 2103.0,
+            "rate": 0.066,
+            "base": 65.39
+          },
+          {
+            "over": 4876.0,
+            "rate": 0.076,
+            "base": 248.41
+          },
+          {
+            "over": 10009.0,
+            "rate": 0.0875,
+            "base": 638.52
+          }
+        ],
+        "biweekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 453.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 3711.0,
+            "rate": 0.066,
+            "base": 109.14
+          },
+          {
+            "over": 8328.0,
+            "rate": 0.076,
+            "base": 413.87
+          },
+          {
+            "over": 12455.0,
+            "rate": 0.0875,
+            "base": 727.52
+          }
+        ],
+        "semimonthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 164.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 2278.0,
+            "rate": 0.066,
+            "base": 70.82
+          },
+          {
+            "over": 5282.0,
+            "rate": 0.076,
+            "base": 269.08
+          },
+          {
+            "over": 10843.0,
+            "rate": 0.0875,
+            "base": 691.72
+          }
+        ],
+        "semimonthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 491.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 4020.0,
+            "rate": 0.066,
+            "base": 118.22
+          },
+          {
+            "over": 9022.0,
+            "rate": 0.076,
+            "base": 448.35
+          },
+          {
+            "over": 13493.0,
+            "rate": 0.0875,
+            "base": 788.15
+          }
+        ],
+        "monthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 327.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 4556.0,
+            "rate": 0.066,
+            "base": 141.67
+          },
+          {
+            "over": 10565.0,
+            "rate": 0.076,
+            "base": 538.27
+          },
+          {
+            "over": 21685.0,
+            "rate": 0.0875,
+            "base": 1383.39
+          }
+        ],
+        "monthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 981.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 8040.0,
+            "rate": 0.066,
+            "base": 236.48
+          },
+          {
+            "over": 18044.0,
+            "rate": 0.076,
+            "base": 896.74
+          },
+          {
+            "over": 26985.0,
+            "rate": 0.0875,
+            "base": 1576.26
+          }
+        ],
+        "quarterly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 981.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 13669.0,
+            "rate": 0.066,
+            "base": 425.05
+          },
+          {
+            "over": 31694.0,
+            "rate": 0.076,
+            "base": 1614.7
+          },
+          {
+            "over": 65056.0,
+            "rate": 0.0875,
+            "base": 4150.21
+          }
+        ],
+        "quarterly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 2944.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 24119.0,
+            "rate": 0.066,
+            "base": 709.36
+          },
+          {
+            "over": 54131.0,
+            "rate": 0.076,
+            "base": 2690.15
+          },
+          {
+            "over": 80956.0,
+            "rate": 0.0875,
+            "base": 4728.85
+          }
+        ],
+        "annual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 3925.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 54675.0,
+            "rate": 0.066,
+            "base": 1700.13
+          },
+          {
+            "over": 126775.0,
+            "rate": 0.076,
+            "base": 6458.73
+          },
+          {
+            "over": 260225.0,
+            "rate": 0.0875,
+            "base": 16600.93
+          }
+        ],
+        "annual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 11775.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 96475.0,
+            "rate": 0.066,
+            "base": 2837.45
+          },
+          {
+            "over": 216525.0,
+            "rate": 0.076,
+            "base": 10760.75
+          },
+          {
+            "over": 323825.0,
+            "rate": 0.0875,
+            "base": 18915.55
+          }
+        ],
+        "daily/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 15.1,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 210.3,
+            "rate": 0.066,
+            "base": 6.54
+          },
+          {
+            "over": 487.6,
+            "rate": 0.076,
+            "base": 24.84
+          },
+          {
+            "over": 1000.9,
+            "rate": 0.0875,
+            "base": 63.85
+          }
+        ],
+        "daily/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 45.3,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 371.1,
+            "rate": 0.066,
+            "base": 10.91
+          },
+          {
+            "over": 832.8,
+            "rate": 0.076,
+            "base": 41.39
+          },
+          {
+            "over": 1245.5,
+            "rate": 0.0875,
+            "base": 72.75
+          }
+        ]
+      },
+      "noCertificate": "The employer may use the federal Form W-4, and then adds 30% of its extra withholding [p. 3]. Vermont strongly recommends that employers require Form W-4VT, so the rule doesn't read the federal form: without a W-4VT it withholds as for a single person with no allowances.",
+      "supplemental": "Withholding on non-periodic payments can be estimated at 30% of the federal withholding [p. 4]: 30% of the federal 22% is 6.6%. Over $1 million a year in supplemental wages the federal rate is 37%, which this rate doesn't follow. Payments of a nonqualified deferred compensation plan: 6% [p. 4].",
+      "rounding": "None stated. The percentage tables and the daily charts are to the cent, the other charts to the dollar"
+    },
+    {
+      "source": "us-vt-gb1210-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "The amount of one allowance of the pay period x the allowances on Form W-4VT [p. 9]",
+        "Wages less that amount [p. 9]",
+        "The Single or Married percentage table of the pay period [pp. 8-9]"
+      ],
+      "statuses": [
+        "Single",
+        "Married"
+      ],
+      "figures": {
+        "allowance": {
+          "value": {
+            "weekly": 107.69,
+            "biweekly": 215.38,
+            "semimonthly": 233.33,
+            "monthly": 466.67,
+            "quarterly": 1400.0,
+            "annual": 5600.0,
+            "daily": 21.54
+          },
+          "page": "8-9"
+        },
+        "supplementalShareOfFederal": {
+          "value": 0.3,
+          "page": 5
+        },
+        "federalSupplementalRate": {
+          "value": 0.22,
+          "page": null,
+          "_source": "IRS Publication 15, the flat rate of supplemental wages up to $1 million"
+        },
+        "deferredCompensationRate": {
+          "value": 0.06,
+          "page": 5
+        }
+      },
+      "brackets": {
+        "weekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 78.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 1086.0,
+            "rate": 0.066,
+            "base": 33.77
+          },
+          {
+            "over": 2518.0,
+            "rate": 0.076,
+            "base": 128.28
+          },
+          {
+            "over": 5168.0,
+            "rate": 0.0875,
+            "base": 329.68
+          }
+        ],
+        "weekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 234.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 1916.0,
+            "rate": 0.066,
+            "base": 56.35
+          },
+          {
+            "over": 4301.0,
+            "rate": 0.076,
+            "base": 213.76
+          },
+          {
+            "over": 6431.0,
+            "rate": 0.0875,
+            "base": 375.64
+          }
+        ],
+        "biweekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 156.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 2171.0,
+            "rate": 0.066,
+            "base": 67.5
+          },
+          {
+            "over": 5037.0,
+            "rate": 0.076,
+            "base": 256.66
+          },
+          {
+            "over": 10337.0,
+            "rate": 0.0875,
+            "base": 659.46
+          }
+        ],
+        "biweekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 469.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 3832.0,
+            "rate": 0.066,
+            "base": 112.66
+          },
+          {
+            "over": 8601.0,
+            "rate": 0.076,
+            "base": 427.41
+          },
+          {
+            "over": 12863.0,
+            "rate": 0.0875,
+            "base": 751.33
+          }
+        ],
+        "semimonthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 169.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 2352.0,
+            "rate": 0.066,
+            "base": 73.13
+          },
+          {
+            "over": 5456.0,
+            "rate": 0.076,
+            "base": 277.99
+          },
+          {
+            "over": 11198.0,
+            "rate": 0.0875,
+            "base": 714.39
+          }
+        ],
+        "semimonthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 508.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 4152.0,
+            "rate": 0.066,
+            "base": 122.07
+          },
+          {
+            "over": 9318.0,
+            "rate": 0.076,
+            "base": 463.03
+          },
+          {
+            "over": 13935.0,
+            "rate": 0.0875,
+            "base": 813.92
+          }
+        ],
+        "monthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 338.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 4704.0,
+            "rate": 0.066,
+            "base": 146.26
+          },
+          {
+            "over": 10913.0,
+            "rate": 0.076,
+            "base": 556.06
+          },
+          {
+            "over": 22396.0,
+            "rate": 0.0875,
+            "base": 1428.76
+          }
+        ],
+        "monthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 1016.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 8303.0,
+            "rate": 0.066,
+            "base": 244.11
+          },
+          {
+            "over": 18636.0,
+            "rate": 0.076,
+            "base": 926.09
+          },
+          {
+            "over": 27870.0,
+            "rate": 0.0875,
+            "base": 1627.88
+          }
+        ],
+        "quarterly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 1013.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 14113.0,
+            "rate": 0.066,
+            "base": 438.85
+          },
+          {
+            "over": 32738.0,
+            "rate": 0.076,
+            "base": 1668.1
+          },
+          {
+            "over": 67188.0,
+            "rate": 0.0875,
+            "base": 4286.3
+          }
+        ],
+        "quarterly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 3047.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 24909.0,
+            "rate": 0.066,
+            "base": 732.38
+          },
+          {
+            "over": 55909.0,
+            "rate": 0.076,
+            "base": 2778.38
+          },
+          {
+            "over": 83609.0,
+            "rate": 0.0875,
+            "base": 4883.58
+          }
+        ],
+        "annual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 4050.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 56450.0,
+            "rate": 0.066,
+            "base": 1755.4
+          },
+          {
+            "over": 130950.0,
+            "rate": 0.076,
+            "base": 6672.4
+          },
+          {
+            "over": 268750.0,
+            "rate": 0.0875,
+            "base": 17145.2
+          }
+        ],
+        "annual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 12188.0,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 99638.0,
+            "rate": 0.066,
+            "base": 2929.58
+          },
+          {
+            "over": 223638.0,
+            "rate": 0.076,
+            "base": 11113.58
+          },
+          {
+            "over": 334438.0,
+            "rate": 0.0875,
+            "base": 19534.38
+          }
+        ],
+        "daily/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 15.6,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 217.1,
+            "rate": 0.066,
+            "base": 6.75
+          },
+          {
+            "over": 503.7,
+            "rate": 0.076,
+            "base": 25.67
+          },
+          {
+            "over": 1033.7,
+            "rate": 0.0875,
+            "base": 65.95
+          }
+        ],
+        "daily/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 46.9,
+            "rate": 0.0335,
+            "base": 0.0
+          },
+          {
+            "over": 383.2,
+            "rate": 0.066,
+            "base": 11.27
+          },
+          {
+            "over": 860.1,
+            "rate": 0.076,
+            "base": 42.74
+          },
+          {
+            "over": 1286.3,
+            "rate": 0.0875,
+            "base": 75.13
+          }
+        ]
+      },
+      "noCertificate": "The employer may use the federal Form W-4, and then adds 30% of its extra withholding [p. 3]. Vermont strongly recommends that employers require Form W-4VT, so the rule doesn't read the federal form: without a W-4VT it withholds as for a single person with no allowances.",
+      "supplemental": "Withholding on non-periodic payments can be estimated at 30% of the federal withholding [p. 5]: 30% of the federal 22% is 6.6%. Over $1 million a year in supplemental wages the federal rate is 37%, which this rate doesn't follow. Payments of a nonqualified deferred compensation plan: 6% [p. 5].",
+      "rounding": "None stated. The percentage tables and the daily charts are to the cent, the other charts to the dollar"
+    }
+  ],
+  "certificate": {
+    "form": "W-4VT",
+    "edition": null,
+    "source": "us-vt-gb1210-2027",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Filing status",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married or civil union",
+          "Married, but withhold at the higher single rate"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "Number of withholding allowances",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Extra withholding for each pay period",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "Exempt from withholding",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": null
+  },
+  "residency": {
+    "nonresidents": "Withheld on for services in Vermont: the tax on the full payment x Vermont hours / total hours [p. 3-4]",
+    "reciprocity": [],
+    "residentCredit": "The withholding is computed on the full payment, then reduced by the income tax withheld for the state where services were performed [p. 3-4]",
+    "convenience": null
+  },
+  "pretax": "Payments subject to federal tax withholding. Benefits for a partner in a civil union or civil marriage are treated as for a spouse [pp. 3-3-4]",
+  "returns": {
+    "annual": "Form WHT-434 with the Forms W-2 and 1099 by January 31, electronically for 10 or more forms and for payroll filing services [p. 6]"
+  },
   "check": {
     "cells": 0,
     "matched": 0,
-    "examples": 0,
-    "matchedExamples": 0,
+    "examples": 2,
+    "matchedExamples": 2,
     "differences": []
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesVermont2027",
   "displayName": "United States Payroll Taxes: Vermont for 2027",
-  "description": "Adds Vermont's taxes on wages for pay dates in 2027: unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Vermont's figures for 2027 could not be read from an official document. It applies to employers registered in US-VT. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Vermont's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-VT. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -25,8 +25,659 @@
       ]
     },
     {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "46qbzwm4r9capsbhyeb1df3hqj",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Single/52",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 78,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 78,
+              "Maximum": 1086,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1086,
+              "Maximum": 2518,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 33.77
+            },
+            {
+              "Minimum": 2518,
+              "Maximum": 5168,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 128.28
+            },
+            {
+              "Minimum": 5168,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 329.68
+            }
+          ]
+        },
+        {
+          "ItemId": "47espv266y9ae9jtrxsx7aefem",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Single/26",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 156,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 156,
+              "Maximum": 2171,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2171,
+              "Maximum": 5037,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 67.5
+            },
+            {
+              "Minimum": 5037,
+              "Maximum": 10337,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 256.66
+            },
+            {
+              "Minimum": 10337,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 659.46
+            }
+          ]
+        },
+        {
+          "ItemId": "4qandvbzq8528h8b013m6mz1hd",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Single/24",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 169,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 169,
+              "Maximum": 2352,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2352,
+              "Maximum": 5456,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 73.13
+            },
+            {
+              "Minimum": 5456,
+              "Maximum": 11198,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 277.99
+            },
+            {
+              "Minimum": 11198,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 714.39
+            }
+          ]
+        },
+        {
+          "ItemId": "4zkq660z61t72prm6se4eq8whj",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Single/12",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 338,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 338,
+              "Maximum": 4704,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4704,
+              "Maximum": 10913,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 146.26
+            },
+            {
+              "Minimum": 10913,
+              "Maximum": 22396,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 556.06
+            },
+            {
+              "Minimum": 22396,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 1428.76
+            }
+          ]
+        },
+        {
+          "ItemId": "465n2gnky71hva8m78hhwp2pvj",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Single/4",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1013,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1013,
+              "Maximum": 14113,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 14113,
+              "Maximum": 32738,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 438.85
+            },
+            {
+              "Minimum": 32738,
+              "Maximum": 67188,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 1668.1
+            },
+            {
+              "Minimum": 67188,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 4286.3
+            }
+          ]
+        },
+        {
+          "ItemId": "4z2mwhjj491g00w8kx6jmrm6k1",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Single/260",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 15.6,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 15.6,
+              "Maximum": 217.1,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 217.1,
+              "Maximum": 503.7,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 6.75
+            },
+            {
+              "Minimum": 503.7,
+              "Maximum": 1033.7,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 25.67
+            },
+            {
+              "Minimum": 1033.7,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 65.95
+            }
+          ]
+        },
+        {
+          "ItemId": "4r62cty4dhq2yh747qd38242rf",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 4050,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4050,
+              "Maximum": 56450,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 56450,
+              "Maximum": 130950,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 1755.4
+            },
+            {
+              "Minimum": 130950,
+              "Maximum": 268750,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 6672.4
+            },
+            {
+              "Minimum": 268750,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 17145.2
+            }
+          ]
+        },
+        {
+          "ItemId": "4m0wzw4akkt5nmqby4wjkbm5jm",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Married/52",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 234,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 234,
+              "Maximum": 1916,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1916,
+              "Maximum": 4301,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 56.35
+            },
+            {
+              "Minimum": 4301,
+              "Maximum": 6431,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 213.76
+            },
+            {
+              "Minimum": 6431,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 375.64
+            }
+          ]
+        },
+        {
+          "ItemId": "49va8pt36xd2v5108gz4ct8h0s",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Married/26",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 469,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 469,
+              "Maximum": 3832,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3832,
+              "Maximum": 8601,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 112.66
+            },
+            {
+              "Minimum": 8601,
+              "Maximum": 12863,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 427.41
+            },
+            {
+              "Minimum": 12863,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 751.33
+            }
+          ]
+        },
+        {
+          "ItemId": "4pfygss4ngxpx592mx94vp5cw4",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Married/24",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 508,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 508,
+              "Maximum": 4152,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4152,
+              "Maximum": 9318,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 122.07
+            },
+            {
+              "Minimum": 9318,
+              "Maximum": 13935,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 463.03
+            },
+            {
+              "Minimum": 13935,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 813.92
+            }
+          ]
+        },
+        {
+          "ItemId": "4m40kmc2g33g3mfhx5p1p4abv9",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Married/12",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1016,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1016,
+              "Maximum": 8303,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8303,
+              "Maximum": 18636,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 244.11
+            },
+            {
+              "Minimum": 18636,
+              "Maximum": 27870,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 926.09
+            },
+            {
+              "Minimum": 27870,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 1627.88
+            }
+          ]
+        },
+        {
+          "ItemId": "4skmsxvc77sd71wbhcp9n8ke9q",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Married/4",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 3047,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3047,
+              "Maximum": 24909,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 24909,
+              "Maximum": 55909,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 732.38
+            },
+            {
+              "Minimum": 55909,
+              "Maximum": 83609,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 2778.38
+            },
+            {
+              "Minimum": 83609,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 4883.58
+            }
+          ]
+        },
+        {
+          "ItemId": "4c4qyqbr4t1v95088w0rf26xz1",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Married/260",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 46.9,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 46.9,
+              "Maximum": 383.2,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 383.2,
+              "Maximum": 860.1,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 11.27
+            },
+            {
+              "Minimum": 860.1,
+              "Maximum": 1286.3,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 42.74
+            },
+            {
+              "Minimum": 1286.3,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 75.13
+            }
+          ]
+        },
+        {
+          "ItemId": "4m9qkvf1awgvs6fy49vp14gwsb",
+          "Name": "Vermont income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 12188,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 12188,
+              "Maximum": 99638,
+              "Rate": 0.0335,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 99638,
+              "Maximum": 223638,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 2929.58
+            },
+            {
+              "Minimum": 223638,
+              "Maximum": 334438,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 11113.58
+            },
+            {
+              "Minimum": 334438,
+              "Maximum": null,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 19534.38
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "IncomeTaxRules",
       "Rules": [
+        {
+          "ItemId": "4r2g50sxr6z6f7fez76mrfhv26",
+          "TaxCode": "US-VT-SIT",
+          "Name": "Vermont income tax",
+          "Jurisdiction": "US-VT",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "SupplementalRate": 6.6,
+          "Tables": {
+            "Brackets.Single/52": "46qbzwm4r9capsbhyeb1df3hqj",
+            "Brackets.Single/26": "47espv266y9ae9jtrxsx7aefem",
+            "Brackets.Single/24": "4qandvbzq8528h8b013m6mz1hd",
+            "Brackets.Single/12": "4zkq660z61t72prm6se4eq8whj",
+            "Brackets.Single/4": "465n2gnky71hva8m78hhwp2pvj",
+            "Brackets.Single/260": "4z2mwhjj491g00w8kx6jmrm6k1",
+            "Brackets.Single": "4r62cty4dhq2yh747qd38242rf",
+            "Brackets.Married/52": "4m0wzw4akkt5nmqby4wjkbm5jm",
+            "Brackets.Married/26": "49va8pt36xd2v5108gz4ct8h0s",
+            "Brackets.Married/24": "4pfygss4ngxpx592mx94vp5cw4",
+            "Brackets.Married/12": "4m40kmc2g33g3mfhx5p1p4abv9",
+            "Brackets.Married/4": "4skmsxvc77sd71wbhcp9n8ke9q",
+            "Brackets.Married/260": "4c4qyqbr4t1v95088w0rf26xz1",
+            "Brackets.Married": "4m9qkvf1awgvs6fy49vp14gwsb"
+          },
+          "Parameters": {
+            "Allowance": 5600,
+            "Allowance/52": 107.69,
+            "Allowance/26": 215.38,
+            "Allowance/24": 233.33,
+            "Allowance/12": 466.67,
+            "Allowance/4": 1400,
+            "Allowance/260": 21.54
+          },
+          "SourceId": "us-vt-gb1210-2027",
+          "SourcePage": "5, 8-9",
+          "Evidence": "Compared"
+        },
         {
           "ItemId": "4qzqab956p6sm7se9q87qeknz9",
           "TaxCode": "US-VT-CCC-EE",

@@ -585,7 +585,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - Build: Michigan state tax for the current year, end to end, with the withholding tables as fixtures, on today's state method and today's state certificate fields (`UnitedStatesStateCertificateFields`). It is the example the skill in 01-P1-1 points at. Cities come in 01-P5-1.
   - Until 01-P2-7 exists, the state supports people who live and work in it. For a person with a home in one state and work in another, the coverage of 01-P0-11 reports "not calculated" as a problem that blocks the run, unless an exception is recorded. The documentation page says so.
   - Checks: every cell; the hand-worked 2025 case in the test project still passes with 2025 figures.
-  - Not built: Michigan's withholding guide couldn't be read. A pay there stops until the rule is added.
+  - Built for 2026 from the 446 guide, which prints no tables to compare with. Open: 2027. Michigan no longer publishes the guide, and the page with the year's rate and exemption couldn't be read, so a pay there in 2027 stops until the rule is added.
 - **01-P3-15 The other two that fit today's method: Virginia, Massachusetts** (size M; needs 01-P3-1)
   - Build: as 01-P3-1, one pull request each, with the same limit until 01-P2-7. Massachusetts deducts Social Security and Medicare and has a surtax.
   - Checks: every published cell or example of each guide; the hand-worked 2025 cases in the test project still pass with 2025 figures; the Massachusetts surtax above its threshold.
@@ -602,7 +602,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - Checks: Colorado on 2026-12-31 and 2027-01-01 with the old and new shape; no Arizona form on file uses the state's default.
   - Built for Arizona, Ohio and Colorado (both years; the results equal the department's own DR 1098 calculators), and Utah for pay dates from June 1, 2026. Utah's schedules of June 2026 also serve 2027 until the next edition, which has come in May of each year. Open: Utah from January to May 2026, whose edition isn't on its site any more.
 - **01-P3-5 Brackets, allowances lower the income: Hawaii, Kansas, Oklahoma, Vermont, West Virginia** (size L; needs 01-P3-1, 01-P2-3)
-  - Built for Hawaii, Kansas, Oklahoma and West Virginia. Open: Vermont. The 2027 rule of Hawaii needs a second look: see the pull request.
+  - Built for Hawaii, Kansas, Oklahoma, Vermont and West Virginia. Vermont's Married table is also used for married people who file separately, which its guide says only of civil unions: to confirm. The 2027 rule of Hawaii needs a second look: see the pull request.
 - **01-P3-6 Brackets by status: District of Columbia, Minnesota, Missouri, Nebraska, New Jersey, Rhode Island** (size L; needs 01-P3-1, 01-P2-3, 01-P2-5)
   - Checks: Nebraska's minimum withholding check; New Jersey's rate table letter; Rhode Island's exemption at high income.
   - Built for Minnesota, Missouri, Nebraska, New Jersey and Rhode Island (both years; its 2027 tables have the one-year surtax over $1,000,000). Open: the District of Columbia, whose tables have no published method that gives them.

@@ -44,7 +44,7 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Maine | Compared | Compared | Entered | Not included | Maine competitive skills scholarship fund, Maine unemployment program administrative fund, Maine paid family and medical leave |
 | Maryland | Compared | Not included | Entered | Not included | Maryland family and medical leave insurance (FAMLI) |
 | Massachusetts | Compared | Not included | Entered | Not included | Massachusetts COVID-19 recovery assessment, Massachusetts workforce training fund, Massachusetts employer medical assistance contribution, Massachusetts paid family and medical leave |
-| Michigan | Not included | Not included | Entered | Entered | — |
+| Michigan | Entered | Not included | Entered | Entered | — |
 | Minnesota | Compared | Compared | Entered | Entered | Minnesota additional assessment |
 | Mississippi | Compared | Entered | Entered | Not included | — |
 | Missouri | Compared | Compared | Entered | Entered | — |
@@ -69,7 +69,7 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Texas | None owed | None owed | Entered | Not included | — |
 | U.S. Virgin Islands | Not included | Not included | Entered | Entered | — |
 | Utah | Compared | Compared | Entered | Entered | — |
-| Vermont | Not included | Not included | Entered | Not included | Vermont child care contribution |
+| Vermont | Compared | Compared | Entered | Not included | Vermont child care contribution |
 | Virginia | Compared | Compared | Entered | Not included | — |
 | Washington | None owed | None owed | Entered | Entered | Washington paid family and medical leave, WA Cares Fund, Washington workers' compensation |
 | West Virginia | Compared | Compared | Entered | Not included | — |

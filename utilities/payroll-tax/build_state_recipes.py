@@ -29,10 +29,10 @@ YEARS = (2026, 2027)
 NAMES = {
     "AL": "Alabama", "AR": "Arkansas", "AZ": "Arizona", "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware",
     "GA": "Georgia", "HI": "Hawaii", "IA": "Iowa", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "KS": "Kansas", "KY": "Kentucky",
-    "LA": "Louisiana", "MA": "Massachusetts", "MD": "Maryland", "ME": "Maine", "MN": "Minnesota", "MO": "Missouri", "MS": "Mississippi", "MT": "Montana",
+    "LA": "Louisiana", "MA": "Massachusetts", "MD": "Maryland", "ME": "Maine", "MI": "Michigan", "MN": "Minnesota", "MO": "Missouri", "MS": "Mississippi", "MT": "Montana",
     "NC": "North Carolina", "ND": "North Dakota", "NE": "Nebraska", "NJ": "New Jersey", "NM": "New Mexico",
     "NY": "New York", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "PR": "Puerto Rico",
-    "RI": "Rhode Island", "SC": "South Carolina", "UT": "Utah", "VA": "Virginia", "WI": "Wisconsin", "WV": "West Virginia",
+    "RI": "Rhode Island", "SC": "South Carolina", "UT": "Utah", "VA": "Virginia", "VT": "Vermont", "WI": "Wisconsin", "WV": "West Virginia",
 }
 
 
@@ -372,6 +372,11 @@ def maine(r, f, b):
     r.field(SupplementalRate=percent(value(f["supplementalRate"])))
 
 
+def michigan(r, f, b):
+    r.set(Rate=percent(value(f["rate"]))).put("Allowance:Exemptions", value(f["exemption"]))
+    r.field(SupplementalRate=percent(value(f["rate"])))
+
+
 def minnesota(r, f, b):
     for status, ours in (("single", "Single"), ("married", "Married")):
         r.table("Brackets." + ours, brackets(b[status], lambda row: row["base"]))
@@ -536,6 +541,18 @@ def utah(r, f, b):
     r.set(Rate=percent(value(f["rate"])), ReadsFederalForm=1, FederalExemption=1, RoundTo=1)
 
 
+def vermont(r, f, b):
+    # The guide has its own rounded table and allowance for each pay period, the day among them.
+    r.set(Allowance=value(f["allowance"])["annual"])
+    per_period(r, "Allowance", value(f["allowance"]))
+    r.put("Allowance/260", value(f["allowance"])["daily"])
+    for status, ours in (("single", "Single"), ("married", "Married")):
+        for period, count in (*PERIODS.items(), ("daily", 260), ("annual", 1)):
+            if f"{period}/{status}" in b:
+                r.table(f"Brackets.{ours}" + ("" if count == 1 else f"/{count}"), brackets(b[f"{period}/{status}"], lambda row: row["base"]))
+    r.field(SupplementalRate=percent(value(f["supplementalShareOfFederal"]) * value(f["federalSupplementalRate"])))
+
+
 def virginia(r, f, b):
     r.table("Brackets", brackets(b["all"]))
     r.set(StandardDeduction=value(f["standardDeduction"])).put("Allowance:Exemptions", value(f["personalExemption"])).put("Allowance:SpecialExemptions", value(f["ageOrBlindExemption"]))
@@ -565,10 +582,10 @@ def wisconsin(r, f, b):
 
 BUILDERS = {
     "AL": alabama, "AR": arkansas, "AZ": arizona, "CA": california, "CO": colorado, "CT": connecticut, "DE": delaware, "GA": georgia,
-    "HI": hawaii, "IA": iowa, "ID": idaho, "IL": illinois, "IN": indiana, "KS": kansas, "KY": kentucky, "LA": louisiana, "MA": massachusetts, "MD": maryland, "ME": maine,
+    "HI": hawaii, "IA": iowa, "ID": idaho, "IL": illinois, "IN": indiana, "KS": kansas, "KY": kentucky, "LA": louisiana, "MA": massachusetts, "MD": maryland, "ME": maine, "MI": michigan,
     "MN": minnesota, "MO": missouri, "MS": mississippi, "MT": montana, "NC": north_carolina, "ND": north_dakota,
     "NE": nebraska, "NJ": new_jersey, "NM": new_mexico, "NY": new_york, "OH": ohio, "OK": oklahoma, "OR": oregon,
-    "PA": pennsylvania, "PR": puerto_rico, "RI": rhode_island, "SC": south_carolina, "UT": utah, "VA": virginia, "WI": wisconsin, "WV": west_virginia,
+    "PA": pennsylvania, "PR": puerto_rico, "RI": rhode_island, "SC": south_carolina, "UT": utah, "VA": virginia, "VT": vermont, "WI": wisconsin, "WV": west_virginia,
 }
 
 
@@ -756,7 +773,7 @@ def build(state, year):
 # What each guide tells the employer of a resident who works in another state that withholds: "residency.residentCredit"
 # in the facts has the words and the page. A state that isn't here says nothing, or asks for its tax in full.
 RESIDENT_CREDIT = {
-    **dict.fromkeys(("CA", "CT", "IN", "KS", "MA", "MN", "MO", "NJ", "NY", "UT"), "Difference"),
+    **dict.fromkeys(("CA", "CT", "IN", "KS", "MA", "MN", "MO", "NJ", "NY", "UT", "VT"), "Difference"),
     **dict.fromkeys(("AL", "CO", "GA", "IL", "LA", "MS", "NC", "PA", "PR", "SC"), "NotWithheld"),
 }
 
