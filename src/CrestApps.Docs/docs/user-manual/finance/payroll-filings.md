@@ -188,7 +188,7 @@ With **Tax E-Filing** turned on, a filing's page has an **Electronic filing** ca
 
 The file needs the account ID of the employer's registration with the agency: without it, the page asks you to add it.
 
-### File a federal form through TaxBandits
+### File a form through TaxBandits
 
 With **TaxBandits Payroll Filing** turned on, Forms 940, 941, 943, 944, 945 and 1099-NEC go to the Internal Revenue Service, and Forms W-2 to the Social Security Administration, from the filing's page, through your business's TaxBandits account. TaxBandits charges your account for each form.
 
@@ -217,6 +217,14 @@ Then, for each form:
 3. Once the state accepts them, read the message under **Accepted**: some states still want a yearly form of their own.
 
 Sending a state its copies doesn't mark the filing as filed: the Social Security Administration gets Forms W-2 from the filing's own page. A company without TaxBandits can [send the copies with the state's file](#send-forms-w-2-to-a-state).
+
+**Withholding returns of 15 states** go to the state the same way and need no PIN: Alabama, Arizona, Connecticut, the District of Columbia, Georgia, Iowa, Maine, Minnesota, New York, North Carolina, Oklahoma, Pennsylvania, South Carolina, Vermont and Virginia.
+
+1. On the employer, add the tax registration with the state: its account ID and how often the employer deposits. New York also needs the unemployment insurance account and its rate.
+2. Open the filing of the state's form, such as Georgia Form G-7, once the period is over, and file it on the **Electronic filing** card. If tax was overpaid, choose what becomes of it. If Georgia's line C has an adjustment, enter **What the adjustment corrects**.
+3. If the page says TaxBandits can't take something on the form, such as an overpayment in Alabama, file the form on the state's own site. [What can't be sent](../../modules/taxbandits.md#withholding-returns-of-the-states) is listed for each state.
+
+Maine and New York get each employee's name, address and social security number, so each pay profile needs them.
 
 **To correct a filed Form 941**, choose **Amend** and check the **Form 941-X** the page shows. Then file the amendment like any other form, and answer these questions on the **Electronic filing** card:
 
@@ -419,7 +427,7 @@ Here is how contractors are paid and reported:
 
 ### Send Forms 1099-NEC to the IRS
 
-With TaxBandits connected, [file them from the filing's page](#file-a-federal-form-through-taxbandits). Otherwise, the Internal Revenue Service takes Forms 1099-NEC on its [IRIS Taxpayer Portal](https://www.irs.gov/filing/e-file-information-returns-with-iris), typed or as a CSV file of up to 250 forms. Signing in there needs a Transmitter Control Code, which the IRS says can take up to 45 days, so apply early.
+With TaxBandits connected, [file them from the filing's page](#file-a-form-through-taxbandits). Otherwise, the Internal Revenue Service takes Forms 1099-NEC on its [IRIS Taxpayer Portal](https://www.irs.gov/filing/e-file-information-returns-with-iris), typed or as a CSV file of up to 250 forms. Signing in there needs a Transmitter Control Code, which the IRS says can take up to 45 days, so apply early.
 
 1. Prepare the year's **1099-NEC** filing under **Payroll** → **Filings**.
 2. Run **United States Payroll: Forms 1099-NEC as an IRIS Taxpayer Portal CSV file** from **Tools** → **Recipes**.

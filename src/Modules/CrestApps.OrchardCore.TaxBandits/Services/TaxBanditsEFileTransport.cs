@@ -34,6 +34,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
     private readonly IEFileSubmissionManager _submissions;
     private readonly TaxBanditsStatementSender _statements;
     private readonly TaxBanditsCorrectionReader _corrections;
+    private readonly TaxBanditsRecipientReader _recipients;
     private readonly IClock _clock;
     private readonly ILocalClock _localClock;
     private readonly ILogger _logger;
@@ -50,6 +51,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
     /// <param name="submissions">The submissions, for a return TaxBandits holds already.</param>
     /// <param name="statements">Sends the forms that are one for each person.</param>
     /// <param name="corrections">Reads what amended forms correct.</param>
+    /// <param name="recipients">The tax ids of people.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="localClock">The site's clock, for the day a return was filed.</param>
     /// <param name="logger">The logger.</param>
@@ -62,6 +64,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         IEFileSubmissionManager submissions,
         TaxBanditsStatementSender statements,
         TaxBanditsCorrectionReader corrections,
+        TaxBanditsRecipientReader recipients,
         IClock clock,
         ILocalClock localClock,
         ILogger<TaxBanditsEFileTransport> logger,
@@ -74,6 +77,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         _submissions = submissions;
         _statements = statements;
         _corrections = corrections;
+        _recipients = recipients;
         _clock = clock;
         _localClock = localClock;
         _logger = logger;
@@ -123,16 +127,29 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         }
 
         var settings = employer.GetTaxBanditsSettings();
-        var pin = await _keys.GetPinAsync(settings);
+        var isState = TaxBanditsStateReturns.IsReturn(formName);
+        var pin = isState ? null : await _keys.GetPinAsync(settings);
 
-        if (formName is null || keys is null || string.IsNullOrEmpty(pin))
+        if (isState && keys is null)
+        {
+            return Failed(null, S["Nothing was sent: the keys of TaxBandits could not be read. Enter them again."]);
+        }
+
+        if (formName is null || keys is null || (!isState && string.IsNullOrEmpty(pin)))
         {
             return Failed(null, S["Nothing was sent: the keys of TaxBandits or the employer's signature PIN could not be read. Enter them again."]);
         }
 
         var content = JsonNode.Parse(payload.Content).AsObject();
 
-        content[$"{formName}Records"][0]["ReturnHeader"]["SignatureDetails"][settings.SignatureMethod == TaxBanditsSignatureMethod.ReportingAgent ? "ReportingAgentPIN" : "OnlineSignaturePIN"] = new JsonObject { ["PIN"] = pin };
+        if (isState)
+        {
+            await AddTaxIdsAsync(content[TaxBanditsForms.RecordsOf(formName)][0]["ReturnData"].AsObject(), cancellationToken);
+        }
+        else
+        {
+            content[$"{formName}Records"][0]["ReturnHeader"]["SignatureDetails"][settings.SignatureMethod == TaxBanditsSignatureMethod.ReportingAgent ? "ReportingAgentPIN" : "OnlineSignaturePIN"] = new JsonObject { ["PIN"] = pin };
+        }
 
         TaxBanditsReturnId id;
 
@@ -153,7 +170,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         {
             _logger.LogWarning(exception, "TaxBandits could not be reached to save the submission of filing '{FilingId}'.", submission.TargetId);
 
-            return Failed(null, S["TaxBandits could not be reached, so nothing was sent to the Internal Revenue Service. Try again later."]);
+            return Failed(null, S["TaxBandits could not be reached, so nothing was sent to the agency. Try again later."]);
         }
 
         return await TransmitAsync(keys, formName, id, submission.TargetId);
@@ -186,14 +203,32 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
             case "REJECTED":
                 var rejected = new EFileTransportResult { Status = EFileSubmissionStatus.Rejected };
 
-                Add(rejected, answer.ListErrors(), S["The Internal Revenue Service rejected the return and TaxBandits gave no reason: see it in the TaxBandits console."]);
-                rejected.Messages.Add(S["Correct it and submit it again within 10 days, and it counts as received on the day of the first rejection."]);
+                Add(rejected, answer.ListErrors(), S["{0} rejected the return and TaxBandits gave no reason: see it in the TaxBandits console.", AgencyOf(formName)]);
+
+                if (!TaxBanditsStateReturns.IsReturn(formName))
+                {
+                    rejected.Messages.Add(S["Correct it and submit it again within 10 days, and it counts as received on the day of the first rejection."]);
+                }
 
                 return rejected;
             case "CREATED" when submission.SubmittedUtc is { } sent && _clock.UtcNow - sent > _unsentAfter:
-                return Failed(id, S["TaxBandits holds the return but never sent it to the Internal Revenue Service: submit it again."]);
+                return Failed(id, S["TaxBandits holds the return but never sent it to the agency: submit it again."]);
             default:
                 return waiting;
+        }
+    }
+
+    private LocalizedString AgencyOf(string formName)
+        => TaxBanditsStateReturns.IsReturn(formName) ? S["The state's tax agency"] : S["The Internal Revenue Service"];
+
+    // A state that lists people gets their tax ids, which the file kept here doesn't have.
+    private async Task AddTaxIdsAsync(JsonObject data, CancellationToken cancellationToken)
+    {
+        foreach (var person in data.SelectMany(form => form.Value is JsonObject lines ? lines.Select(line => line.Value).OfType<JsonArray>() : []).SelectMany(list => list.OfType<JsonObject>()).Where(entry => entry.ContainsKey("SSN")))
+        {
+            var recipient = await _recipients.GetAsync(TaxBanditsAnswer.Text(person, "EmployeeSequenceId") ?? TaxBanditsAnswer.Text(person, "EmpSequenceId"), cancellationToken);
+
+            person["SSN"] = TaxBanditsText.Digits(recipient.TaxId) is { Length: > 0 } digits ? digits : null;
         }
     }
 
@@ -208,7 +243,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
             var update = content.DeepClone().AsObject();
 
             update["SubmissionId"] = held.SubmissionId;
-            update[$"{formName}Records"][0]["RecordId"] = held.RecordId;
+            update[TaxBanditsForms.RecordsOf(formName)][0]["RecordId"] = held.RecordId;
             answer = await _client.SaveAsync(keys, formName, update, isUpdate: true, cancellationToken);
 
             // It was deleted in the console.
@@ -245,7 +280,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
 
             if (answer.Record is not null)
             {
-                result.Messages.Add(S["Sent to the Internal Revenue Service through TaxBandits. Its answer is asked for automatically."]);
+                result.Messages.Add(S["{0} gets the return through TaxBandits. Its answer is asked for automatically.", AgencyOf(formName)]);
 
                 return result;
             }

@@ -67,7 +67,7 @@ internal abstract class TaxBanditsStatementWriter
         {
             ["SubmissionManifest"] = manifest,
             ["ReturnHeader"] = new JsonObject { ["Business"] = Business(new TaxBanditsBusinessWriter(Problems, S), employer) },
-            ["ReturnData"] = new JsonArray([.. people.Select(person => (JsonNode)Form(person, recipients.GetValueOrDefault(person.ProfileId)))]),
+            ["ReturnData"] = new JsonArray([.. people.Select(person => (JsonNode)Form(person, recipients.GetValueOrDefault(person.ProfileId ?? string.Empty)))]),
         };
 
         Finish(content, employer);

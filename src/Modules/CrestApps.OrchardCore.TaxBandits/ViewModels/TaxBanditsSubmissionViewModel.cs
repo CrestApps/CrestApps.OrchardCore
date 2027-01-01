@@ -17,6 +17,17 @@ public class TaxBanditsSubmissionViewModel
     /// <summary>Gets or sets the state unemployment tax was paid to.</summary>
     public string UnemploymentState { get; set; }
 
+    /// <summary>
+    /// Gets or sets what an adjustment on the form corrects.
+    /// </summary>
+    public string Explanation { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to ask what an adjustment corrects.
+    /// </summary>
+    [BindNever]
+    public bool AsksExplanation { get; set; }
+
     /// <summary>Gets or sets why payments are exempt from FUTA tax.</summary>
     public IList<string> ExemptPayments { get; set; } = [];
 

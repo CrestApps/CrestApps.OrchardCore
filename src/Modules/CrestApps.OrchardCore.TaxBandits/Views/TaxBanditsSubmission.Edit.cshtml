@@ -24,6 +24,16 @@
         </div>
     </div>
 }
+@if (Model.AsksExplanation)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="Explanation" class="ocat-label">@T["What the adjustment corrects"]</label>
+        <div class="ocat-end">
+            <input asp-for="Explanation" maxlength="99" class="form-control" />
+            <span class="hint">@T["The reason of line C. The agency reads it, so leave out tax IDs."]</span>
+        </div>
+    </div>
+}
 @if (Model.UnemploymentStates.Count > 0)
 {
     <div class="ocat-wrapper">

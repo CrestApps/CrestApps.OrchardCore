@@ -165,7 +165,7 @@ public sealed class TaxBanditsClient
     {
         var token = await SignInAsync(keys, cancellationToken: cancellationToken);
 
-        using var request = new HttpRequestMessage(method, new Uri(keys.BaseAddress, $"{formName}/{action}"));
+        using var request = new HttpRequestMessage(method, new Uri(keys.BaseAddress, TaxBanditsStateReturns.IsReturn(formName) ? TaxBanditsStateReturns.AddressOf(formName, action) : $"{formName}/{action}"));
 
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 

@@ -40,6 +40,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<TaxBanditsRecipientReader>();
         services.AddScoped<TaxBanditsStatementSender>();
         services.AddScoped<TaxBanditsCorrectionReader>();
+        services.AddScoped<TaxBanditsStateDetailReader>();
         services.AddEFileFormat<TaxBanditsEFileFormat>();
         services.AddEFileTransport<TaxBanditsEFileTransport>();
         services.AddTaxBanditsStateCopies();

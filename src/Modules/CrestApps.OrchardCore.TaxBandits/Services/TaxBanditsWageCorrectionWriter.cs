@@ -18,7 +18,7 @@ internal sealed class TaxBanditsWageCorrectionWriter : TaxBanditsWageWriter
 
     private readonly TaxForm _form;
     private readonly string _state;
-    private readonly Dictionary<string, FormW2cPerson> _people;
+    private readonly IReadOnlyList<FormW2cPerson> _people;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TaxBanditsWageCorrectionWriter"/> class.
@@ -34,7 +34,7 @@ internal sealed class TaxBanditsWageCorrectionWriter : TaxBanditsWageWriter
     {
         _form = corrections.Form;
         _state = state;
-        _people = corrections.For(state).ToDictionary(person => person.Subject.ProfileId ?? string.Empty, StringComparer.Ordinal);
+        _people = [.. corrections.For(state)];
 
         if (state is null)
         {
@@ -47,7 +47,7 @@ internal sealed class TaxBanditsWageCorrectionWriter : TaxBanditsWageWriter
 
     /// <inheritdoc />
     protected override IEnumerable<PayrollFilingPerson> People
-        => _people.Values.Select(person => person.Subject);
+        => _people.Select(person => person.Subject);
 
     /// <inheritdoc />
     protected override void Complete(JsonObject manifest)
@@ -59,7 +59,7 @@ internal sealed class TaxBanditsWageCorrectionWriter : TaxBanditsWageWriter
     /// <inheritdoc />
     protected override void Write(JsonObject record, PayrollFilingPerson person, TaxBanditsRecipient recipient)
     {
-        var correction = _people[person.ProfileId];
+        var correction = _people.First(candidate => ReferenceEquals(candidate.Subject, person));
 
         RequireSocialSecurityNumber(person, recipient);
 

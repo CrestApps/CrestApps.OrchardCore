@@ -378,7 +378,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     /// <param name="employer">The employer.</param>
     /// <param name="agency">The agency.</param>
     /// <returns>The schedule.</returns>
-    internal static string ScheduleOf(Employer employer, TaxAgency agency)
+    public static string ScheduleOf(Employer employer, TaxAgency agency)
     {
         // Unemployment taxes are by quarter whatever the withholding is.
         if (agency.Group == TaxLiabilityGroups.Unemployment)

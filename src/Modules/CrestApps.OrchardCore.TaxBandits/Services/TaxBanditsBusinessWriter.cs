@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Payroll.Core;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.TaxBandits.Models;
@@ -27,13 +29,13 @@ internal sealed class TaxBanditsBusinessWriter
     /// <param name="employer">The employer.</param>
     /// <param name="settings">What TaxBandits needs to know of it.</param>
     /// <returns>The employer.</returns>
-    public JsonObject WriteSigner(Employer employer, TaxBanditsEmployerSettings settings)
+    public JsonObject WriteSigner(Employer employer, TaxBanditsEmployerSettings settings, bool needsPin = true)
     {
         var business = WriteContact(employer);
 
         Require(!string.IsNullOrWhiteSpace(employer.SignatoryName), S["The employer has no name of the person who signs."]);
         Require(TaxBanditsBusinessTypes.Allows(settings.BusinessType, settings.SignerTitle), S["Choose the kind of business and the title of the person who signs on the employer's 'TaxBandits' card."]);
-        Require(settings.StoredPin.IsSet, S["The employer has no signature PIN on its 'TaxBandits' card."]);
+        Require(!needsPin || settings.StoredPin.IsSet, S["The employer has no signature PIN on its 'TaxBandits' card."]);
 
         business["BusinessType"] = settings.BusinessType;
         business["SigningAuthority"] = new JsonObject
@@ -44,6 +46,57 @@ internal sealed class TaxBanditsBusinessWriter
         };
 
         return business;
+    }
+
+    /// <summary>
+    /// Writes the employer the way the newer version of the API takes it, for the states' returns.
+    /// </summary>
+    /// <param name="employer">The employer.</param>
+    /// <param name="settings">The employer's settings for TaxBandits.</param>
+    /// <returns>The business.</returns>
+    public JsonObject WriteState(Employer employer, TaxBanditsEmployerSettings settings)
+    {
+        var signer = WriteSigner(employer, settings, needsPin: false);
+        var phone = (string)signer["Phone"];
+        var contact = Name(employer.ContactName, S["The employer's contact needs a first and a last name."]);
+        var signatory = Name(employer.SignatoryName, S["The person who signs for the employer needs a first and a last name."]);
+
+        contact["Phone"] = phone;
+        contact["Email"] = (string)signer["Email"];
+        signatory["Phone"] = phone;
+        signatory["BusinessMemberType"] = settings.SignerTitle;
+
+        return new JsonObject
+        {
+            ["IsDefaultBusiness"] = false,
+            ["TINDetails"] = new JsonObject { ["Format"] = "PLAIN_TIN", ["TINType"] = "EIN", ["TIN"] = (string)signer["EINorSSN"] },
+            ["BusinessNm"] = (string)signer["BusinessNm"],
+            ["Email"] = (string)signer["Email"],
+            ["Address"] = StateAddress(employer.Address),
+            ["ContactDetails"] = contact,
+            ["BusinessType"] = settings.BusinessType,
+            ["SigningAuthority"] = signatory,
+        };
+    }
+
+    /// <summary>
+    /// Writes an address the way the newer version of the API takes it.
+    /// </summary>
+    /// <param name="address">The address.</param>
+    /// <returns>The address.</returns>
+    public static JsonObject StateAddress(Address address)
+    {
+        var written = TaxBanditsText.Address(address);
+
+        return new JsonObject
+        {
+            ["Address1"] = (string)written["Address1"],
+            ["Address2"] = (string)written["Address2"],
+            ["City"] = (string)written["City"],
+            ["ProvinceOrState"] = (string)written["State"],
+            ["ZipCd"] = (string)written["ZipCd"],
+            ["Country"] = "US",
+        };
     }
 
     /// <summary>
@@ -101,6 +154,15 @@ internal sealed class TaxBanditsBusinessWriter
             ["USAddress"] = TaxBanditsText.Address(employer.Address),
             ["ForeignAddress"] = null,
         };
+    }
+
+    private JsonObject Name(string name, LocalizedString problem)
+    {
+        var (first, _, last, _) = PersonNames.Split(name);
+
+        Require(string.IsNullOrWhiteSpace(name) || (!string.IsNullOrEmpty(first) && !string.IsNullOrEmpty(last)), problem);
+
+        return new JsonObject { ["FirstNm"] = TaxBanditsText.Fit(first, 20), ["LastNm"] = TaxBanditsText.Fit(last, 20) };
     }
 
     private void Require(bool met, LocalizedString problem)

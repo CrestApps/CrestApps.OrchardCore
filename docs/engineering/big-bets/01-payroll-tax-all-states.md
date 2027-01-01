@@ -853,9 +853,9 @@ Rules for every item:
 - **Goal:** each payroll form this software makes is e-filed through TaxBandits where TaxBandits takes it, and the docs say plainly which ones aren't. The maintainer asked for it on 2026-12-31.
 - **Entry condition:** 01-P6-11. The sandbox keys are in the project's cloud environment.
 - **Exit check:** every form in the docs is either filed in the sandbox by this software or listed as not possible, with the reason.
-- **Where it stands:** of 76 forms, 12 are filed, 23 are taken by TaxBandits but not sent yet, 9 are unclear and 32 aren't in its documentation. The list is [Which forms can be e-filed](../../../src/CrestApps.Docs/docs/modules/taxbandits.md#which-forms-can-be-e-filed).
+- **Where it stands:** of 76 forms, 29 are filed, 7 are taken by TaxBandits but not sent yet, 9 are unclear and 31 aren't in its documentation. The list is [Which forms can be e-filed](../../../src/CrestApps.Docs/docs/modules/taxbandits.md#which-forms-can-be-e-filed).
 - **Personal data:** Forms W-2 and 1099-NEC and the unemployment returns send names, addresses and Social Security numbers to TaxBandits. The file kept with a submission must not hold a full number, and the page says what is sent before a person sends it.
-- **API version:** the module uses 1.7.3. Several state returns are only documented for 2.0.0, so 01-P10-6 decides whether both are used or everything moves.
+- **API version:** federal forms and New York use 1.7.3, and the other states' returns use 2.0.0. The same sign-in works for both. 1.7.3 can't take several states' returns right, such as Maine's with a balance, and 2.0.0 doesn't document New York's.
 
 - **01-P10-1 The list of what can be e-filed** (size S)
   - Build: the tables in the docs, a test that fails when a shipped form isn't in them or when the first table differs from what the module files, and the same answer on the filing's page: e-file it here, or a link to the agency's site.
@@ -878,6 +878,7 @@ Rules for every item:
 - **01-P10-6 State withholding returns** (size L; needs 01-P10-1)
   - Build: Alabama, Arizona, Connecticut, District of Columbia, Georgia, Iowa, Maine, Minnesota, North Carolina, Oklahoma, Pennsylvania, South Carolina, Vermont, Virginia, and New York's combined return.
   - Checks: accepted, a wrong account number and a return already filed, for each.
+  - Built: all 15, also Minnesota's yearly return and South Carolina's for the fourth quarter, each from its own filing. Liability by pay day and the amounts of each employee are read from the pay runs as the form is sent. The sandbox took and sent every shape, and each was read back, because 2.0.0 ignores unknown names without an error. Its answers are still to be seen. What TaxBandits can't take of a return, such as an overpayment of Alabama, is a problem on the page and in the docs.
 - **01-P10-7 State unemployment returns with wages** (size L; needs 01-P10-6)
   - Build: Alaska, California (combined), Florida, Illinois, Maine, Pennsylvania and Vermont. Vermont needs the employer to approve TaxBandits first. TaxBandits also takes states whose form Payroll doesn't make yet; each is added with its form.
 

@@ -237,11 +237,7 @@ internal sealed class TaxBanditsReconciliationWriter
         => Registration()?.AccountId.Trim();
 
     private EmployerTaxRegistration Registration()
-        => _employer.Registrations
-            .Where(registration => string.Equals(registration.Jurisdiction, _filing.Form[..5], StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(registration.AccountId))
-            .Where(registration => registration.Categories is not { Count: > 0 } categories || categories.Contains(Taxation.Models.IncomeTaxCategories.IncomeTax, StringComparer.OrdinalIgnoreCase))
-            .OrderBy(registration => registration.Categories is { Count: > 0 } ? 0 : 1)
-            .FirstOrDefault();
+        => TaxBanditsAccounts.Find(_employer, _filing.Form[..5], Taxation.Models.IncomeTaxCategories.IncomeTax);
 
     private decimal Line(string number)
         => Math.Round(_filing.Boxes.GetValueOrDefault(number), 2, MidpointRounding.AwayFromZero);

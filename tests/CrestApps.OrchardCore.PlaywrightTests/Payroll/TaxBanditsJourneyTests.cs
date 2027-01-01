@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Taxation;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
@@ -216,6 +217,51 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(page.Page.GetByRole(AriaRole.Cell, new() { Name = "450.00" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.GetByRole(AriaRole.Cell, new() { Name = "500.00" })).ToBeVisibleAsync();
         await page.CheckAsync("taxbandits-state-correction");
+
+        // A state's withholding return asks what its adjustment corrects, and says what the employer lacks.
+        var stateId = await _payroll.InTenantAsync(async services =>
+        {
+            var forms = services.GetRequiredService<ITaxFormManager>();
+
+            if (await forms.FindByNameAsync("US-GA-G7") is null)
+            {
+                var form = await forms.NewAsync();
+
+                form.Name = "US-GA-G7";
+                form.DisplayName = "Georgia Form G-7";
+                form.Jurisdiction = "US-GA";
+                form.Enabled = true;
+                await forms.CreateAsync(form);
+            }
+
+            var employers = services.GetRequiredService<IEmployerManager>();
+            var employer = await employers.FindByIdAsync(_payroll.EmployerId);
+
+            employer.Registrations = [.. employer.Registrations.Where(registration => registration.Jurisdiction != "US-GA"), new EmployerTaxRegistration { Jurisdiction = "US-GA", AccountId = " ", DepositFrequency = DepositSchedules.Quarterly }];
+            await employers.UpdateAsync(employer);
+
+            var filings = services.GetRequiredService<IPayrollFilingManager>();
+            var filing = await filings.NewAsync();
+
+            filing.EmployerId = _payroll.EmployerId;
+            filing.Form = "US-GA-G7";
+            filing.Year = year;
+            filing.Quarter = quarter;
+            filing.Boxes = new() { ["B"] = 300, ["C"] = -20, ["D"] = 280 };
+            await filings.CreateAsync(filing);
+
+            return filing.ItemId;
+        });
+
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + stateId);
+        await card.GetByLabel("File as").SelectOptionAsync(await option.GetAttributeAsync("value"));
+        await card.GetByLabel("What the adjustment corrects").FillAsync("Typed wrong in the last quarter");
+        await card.ScrollIntoViewIfNeededAsync();
+        await page.CheckAsync("taxbandits-state-return");
+        await card.GetByRole(AriaRole.Button, new() { Name = "File electronically" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("The employer has no withholding account for US-GA").First).ToBeVisibleAsync();
+        await Assertions.Expect(card.GetByLabel("What the adjustment corrects")).ToHaveValueAsync("Typed wrong in the last quarter");
+        await page.CheckAsync("taxbandits-state-return-missing");
 
         Task<string> AmendAsync(string id)
             => _payroll.InTenantAsync(async services =>

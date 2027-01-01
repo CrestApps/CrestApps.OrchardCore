@@ -31,6 +31,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
     private readonly IPayrollFilingManager _filings;
     private readonly ITaxDepositManager _deposits;
     private readonly TaxBanditsCorrectionReader _corrections;
+    private readonly TaxBanditsStateDetailReader _stateDetails;
 
     internal readonly IStringLocalizer S;
 
@@ -44,8 +45,9 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
     /// <param name="filings">The filings, for the year's Forms W-2 a state gets copies of.</param>
     /// <param name="deposits">The deposits, which Alabama asks for by month.</param>
     /// <param name="corrections">Reads what an amended Form 941 corrects.</param>
+    /// <param name="stateDetails">The pay runs behind a state's return.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxBanditsEFileFormat(IEmployerManager employers, TaxBanditsKeysReader keys, ITaxAgencyManager agencies, TaxBanditsRecipientReader recipients, IPayrollFilingManager filings, ITaxDepositManager deposits, TaxBanditsCorrectionReader corrections, IStringLocalizer<TaxBanditsEFileFormat> stringLocalizer)
+    public TaxBanditsEFileFormat(IEmployerManager employers, TaxBanditsKeysReader keys, ITaxAgencyManager agencies, TaxBanditsRecipientReader recipients, IPayrollFilingManager filings, ITaxDepositManager deposits, TaxBanditsCorrectionReader corrections, TaxBanditsStateDetailReader stateDetails, IStringLocalizer<TaxBanditsEFileFormat> stringLocalizer)
     {
         _employers = employers;
         _keys = keys;
@@ -54,6 +56,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
         _filings = filings;
         _deposits = deposits;
         _corrections = corrections;
+        _stateDetails = stateDetails;
         S = stringLocalizer;
     }
 
@@ -178,6 +181,24 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
 
             payload.FileName = $"{filing.Form}X-{filing.Year}-Q{filing.Quarter}-TaxBandits.json";
             payload.Content = JsonSerializer.SerializeToUtf8Bytes(correction, _options);
+
+            return payload;
+        }
+
+        if (TaxBanditsStateReturns.IsReturn(TaxBanditsForms.NameOf(filing)))
+        {
+            if (await _stateDetails.ReadAsync(filing, employer, cancellationToken) is not { } detail)
+            {
+                payload.Problems.Add(S["The form is no longer among the tax forms. Run the recipe with the payroll tax forms of its state."]);
+
+                return payload;
+            }
+
+            TaxBanditsStateFormWriter writer = filing.Form.ToUpperInvariant() is "US-ME-941ME" or "US-NY-NYS45"
+                ? new TaxBanditsStatePeopleWriter(filing, employer, detail, submission.Options, payload.Problems, S)
+                : new TaxBanditsStateReturnWriter(filing, employer, detail, submission.Options, payload.Problems, S);
+
+            payload.Content = JsonSerializer.SerializeToUtf8Bytes(writer.Write(), _options);
 
             return payload;
         }

@@ -75,7 +75,7 @@ internal static class TaxBanditsForms
             UnitedStatesTaxForms.Form945 => "Form945",
             UnitedStatesTaxForms.Form1099Nec => Form1099Nec,
             UnitedStatesTaxForms.FormW2 => FormW2,
-            _ => StateOf(form) is null ? null : FormW2,
+            _ => StateOf(form) is null ? TaxBanditsStateReturns.NameOf(form) : FormW2,
         };
 
     /// <summary>
@@ -159,7 +159,9 @@ internal static class TaxBanditsForms
     /// <param name="formName">The form as TaxBandits names it.</param>
     /// <returns>The name.</returns>
     public static string RecordsOf(string formName)
-        => formName == Form1099Nec ? "Form1099Records" : $"{formName}Records";
+        => formName == Form1099Nec
+            ? "Form1099Records"
+            : TaxBanditsStateReturns.IsReturn(formName) ? TaxBanditsStateReturns.RecordsOf(formName) : $"{formName}Records";
 
     /// <summary>
     /// Gets whether a filing can go through TaxBandits: one of its forms, or an amendment of one whose correction
@@ -181,6 +183,18 @@ internal static class TaxBanditsForms
         {
             // Alabama alone asks what becomes of an overpayment, and only from 100: a smaller one is always a credit.
             return (0, state == "AL" && -filing.Boxes.GetValueOrDefault("3") is var more and >= 100 ? more : 0);
+        }
+
+        if (TaxBanditsStateReturns.IsReturn(NameOf(filing.Form)))
+        {
+            // The other states take no overpayment, or don't ask what becomes of it.
+            return (0, Math.Max(0, filing.Form.ToUpperInvariant() switch
+            {
+                "US-DC-FR900Q" => filing.Boxes.GetValueOrDefault("4"),
+                "US-MN-QUARTER" or "US-MN-YEAR" => -filing.Boxes.GetValueOrDefault("5"),
+                "US-NY-NYS45" => filing.Boxes.GetValueOrDefault("21"),
+                _ => 0,
+            }));
         }
 
         var (due, overpaid) = NameOf(filing.Form) switch

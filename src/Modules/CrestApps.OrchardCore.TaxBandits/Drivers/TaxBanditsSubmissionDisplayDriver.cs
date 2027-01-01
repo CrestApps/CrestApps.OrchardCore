@@ -47,6 +47,9 @@ internal sealed class TaxBanditsSubmissionDisplayDriver : DisplayDriver<EFileSub
             model.UnemploymentState = request.Options.TryGetValue(TaxBanditsOptions.UnemploymentState, out var state) ? state : await StateOfAsync(filing);
             model.ExemptPayments = request.Options.TryGetValue(TaxBanditsOptions.ExemptPayments, out var exempt) ? exempt.Split(',', StringSplitOptions.RemoveEmptyEntries) : [];
 
+            model.Explanation = request.Options.TryGetValue(TaxBanditsOptions.Explanation, out var explanation) ? explanation : null;
+            model.AsksExplanation = AsksExplanation(filing);
+
             if (due > 0)
             {
                 model.BalancePayments =
@@ -101,6 +104,7 @@ internal sealed class TaxBanditsSubmissionDisplayDriver : DisplayDriver<EFileSub
             Set(TaxBanditsOptions.BalancePayment, model.BalancePayment);
             Set(TaxBanditsOptions.Overpayment, model.Overpayment);
             Set(TaxBanditsOptions.UnemploymentState, model.UnemploymentState);
+            Set(TaxBanditsOptions.Explanation, model.Explanation);
             Set(TaxBanditsOptions.ExemptPayments, string.Join(',', (model.ExemptPayments ?? []).Where(TaxBanditsChoices.ExemptPayments.Contains)));
         }
 
@@ -116,7 +120,7 @@ internal sealed class TaxBanditsSubmissionDisplayDriver : DisplayDriver<EFileSub
     }
 
     private static bool Asks(PayrollFiling filing)
-        => string.IsNullOrEmpty(filing.AmendsId) && (TaxBanditsForms.BalanceOf(filing) is not (<= 0, <= 0) || AsksState(filing) || AsksExempt(filing));
+        => string.IsNullOrEmpty(filing.AmendsId) && (TaxBanditsForms.BalanceOf(filing) is not (<= 0, <= 0) || AsksState(filing) || AsksExempt(filing) || AsksExplanation(filing));
 
     // Schedule A lists the states of an employer that needs one.
     private static bool AsksState(PayrollFiling filing)
@@ -124,6 +128,10 @@ internal sealed class TaxBanditsSubmissionDisplayDriver : DisplayDriver<EFileSub
 
     private static bool AsksExempt(PayrollFiling filing)
         => TaxBanditsForms.NameOf(filing.Form) == "Form940" && filing.Boxes.GetValueOrDefault("4") > 0;
+
+    // Georgia asks the reason of an adjustment.
+    private static bool AsksExplanation(PayrollFiling filing)
+        => string.Equals(filing.Form, "US-GA-G7", StringComparison.OrdinalIgnoreCase) && filing.Boxes.GetValueOrDefault("C") != 0;
 
     // The state of the employer's registrations when there is only one.
     private async Task<string> StateOfAsync(PayrollFiling filing)

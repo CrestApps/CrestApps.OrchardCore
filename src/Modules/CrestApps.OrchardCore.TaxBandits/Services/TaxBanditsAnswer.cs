@@ -21,7 +21,7 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
 
     /// <summary>Gets the return's status wherever it is listed, such as <c>Transmitted</c>, or <see langword="null"/>.</summary>
     public string RecordStatus
-        => Text(Record, "RecordStatus") ?? Text(First("ErrorRecords"), "RecordStatus");
+        => StatusOf(Record) ?? StatusOf(First("ErrorRecords"));
 
     /// <summary>Gets the return's id.</summary>
     public string RecordId
@@ -79,6 +79,16 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
     private static string NameOf(JsonObject error)
         => Text(error, "Name") is { } name && name is not ("Rejected Record" or "Rejected State") ? name : Text(error, "Id");
 
+    // A state's return has the shorter name.
+    private static string StatusOf(JsonObject record)
+        => Text(record, "RecordStatus") ?? Text(record, "Status");
+
     private JsonObject First(string list)
-        => (Body?[TaxBanditsForms.RecordsOf(FormName)] as JsonObject)?[list] is JsonArray { Count: > 0 } records ? records[0] as JsonObject : null;
+        => Records()?[list] is JsonArray { Count: > 0 } records ? records[0] as JsonObject : null;
+
+    // The answer about a state's return has its records at the top, or, asked for its status, in a list of its own.
+    private JsonObject Records()
+        => TaxBanditsStateReturns.IsReturn(FormName)
+            ? (Body?["StateFilingRecords"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault() ?? Body
+            : Body?[TaxBanditsForms.RecordsOf(FormName)] as JsonObject;
 }

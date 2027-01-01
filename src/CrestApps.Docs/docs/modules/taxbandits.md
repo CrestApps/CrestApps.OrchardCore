@@ -1,12 +1,12 @@
 ---
 sidebar_label: TaxBandits
 title: TaxBandits
-description: "File Forms 940, 941, 943, 944, 945, 1099-NEC and W-2 through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
+description: "File federal payroll forms and the withholding returns of 15 states through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
 user_manual:
   - user-manual/finance/payroll-filings
 ---
 
-The **TaxBandits** module files the federal payroll returns and the Forms 1099-NEC of [Payroll](payroll.md) with the Internal Revenue Service, and its Forms W-2 with the Social Security Administration, through the site's own [TaxBandits](https://www.taxbandits.com) account. It adds a format and a channel to [Tax E-Filing](taxation.md#e-filing); Payroll and Taxation never name it, and a second provider is another module with its own `IEFileFormat` and `IEFileTransport`.
+The **TaxBandits** module files the federal payroll returns and the Forms 1099-NEC of [Payroll](payroll.md) with the Internal Revenue Service, its Forms W-2 with the Social Security Administration, and the withholding returns of [15 states](#withholding-returns-of-the-states), through the site's own [TaxBandits](https://www.taxbandits.com) account. It adds a format and a channel to [Tax E-Filing](taxation.md#e-filing); Payroll and Taxation never name it, and a second provider is another module with its own `IEFileFormat` and `IEFileTransport`.
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ The **TaxBandits** module files the federal payroll returns and the Forms 1099-N
 1. In the TaxBandits console, under **Settings** → **API credentials**, copy the client ID, the client secret and the user token. The sandbox is a separate, free account with keys of its own.
 2. Under **Settings** → **TaxBandits**, enter the keys of the live account, of the sandbox, or both. Each key can be typed, and is then stored protected, or come from an Orchard Core [secret](credentials-and-secrets.md). `ManageTaxBanditsSettings` (security critical) guards the page.
 3. **Test the connection** signs in with the saved keys. It files nothing.
-4. On each employer's **TaxBandits** card, choose the title of the person who signs, how returns are signed (the employer's online signature PIN or a reporting agent's PIN), and enter the PIN. The employer also needs its employer identification number, a complete address in the United States, a contact name, phone and email, and the name of the person who signs. Forms W-2 and 1099-NEC need no PIN. For Forms W-2, also choose the kind of employer and the kind of payer that Form W-3 reports.
+4. On each employer's **TaxBandits** card, choose the title of the person who signs, how returns are signed (the employer's online signature PIN or a reporting agent's PIN), and enter the PIN. The employer also needs its employer identification number, a complete address in the United States, a contact name, phone and email, and the name of the person who signs. Forms W-2 and 1099-NEC and the states' returns need no PIN. For Forms W-2, also choose the kind of employer and the kind of payer that Form W-3 reports.
 
 The settings can go in a recipe without the keys themselves, naming the secrets that hold them:
 
@@ -41,7 +41,7 @@ The settings can go in a recipe without the keys themselves, naming the secrets 
 
 ## How a return is filed
 
-1. `TaxBanditsEFileFormat` writes the filing's boxes as TaxBandits' JSON (API version 1.7.3). What is missing is listed on the page, and nothing is sent.
+1. `TaxBanditsEFileFormat` writes the filing's boxes as TaxBandits' JSON (API version 1.7.3, or 2.0.0 for most states' withholding returns). What is missing is listed on the page, and nothing is sent.
 2. `TaxBanditsEFileTransport` adds the signature PIN, saves the return (`Create`) and sends it (`Transmit`). The file kept with the submission has no PIN.
 3. The **Tax e-filing acknowledgements** background task asks for the answer (`Status`) every 15 minutes. An accepted return marks the filing as filed, with the agency's reference number when TaxBandits gives one, or else TaxBandits' record ID.
 4. A rejected return shows the agency's reasons. After the draft is corrected, filing it again replaces the same return at TaxBandits (`Update`) instead of making another.
@@ -118,6 +118,33 @@ Amended Forms W-2 go to TaxBandits as Forms W-2c, one for each person with a cha
 
 For developers: `FormW2cPerson` in `CrestApps.OrchardCore.Payroll.Core` compares a person's two statements.
 
+## Withholding returns of the states
+
+The withholding returns of Alabama, Arizona, Connecticut, the District of Columbia, Georgia, Iowa, Maine, Minnesota, North Carolina, New York, Oklahoma, Pennsylvania, South Carolina, Virginia and Vermont go to the state from the filing's own page.
+
+- The employer needs its withholding account on its tax registration with the state, and for New York its unemployment insurance account and rate too. Arizona takes the federal number.
+- The deposit schedule on that registration decides what the return lists: each month, each half month or each pay day. Those amounts come from the pay runs as the form is sent. When they don't add up to the form, the page asks to prepare it again.
+- Maine and New York get each employee with the address and the social security number. The file kept with the submission has no number.
+- The District of Columbia, Minnesota and New York ask what becomes of an overpayment, and Georgia's quarterly return asks what an adjustment corrects.
+
+TaxBandits refuses some right returns, or asks what the filing doesn't have. The page says so and sends nothing. File these on the state's own site:
+
+| State | What can't be sent |
+| --- | --- |
+| Alabama | An overpayment, or a credit of an earlier period (line 5) |
+| Arizona | An overpayment, or a yearly deposit schedule |
+| Connecticut | An overpayment, or a quarter without wages or tax |
+| Georgia | An adjustment (line C) of an employer that deposits monthly or semiweekly |
+| Iowa | Credits (line 3), or deposits twice a month |
+| Maine | Deposits of an employer that doesn't deposit semiweekly |
+| New York | An overpayment of withholding tax kept as a credit: its sandbox fails on one and takes a refund. An overpayment of unemployment insurance goes as a refund too |
+| North Carolina | An overpayment |
+| Pennsylvania | Semiweekly deposits, or deposits twice a month with a half month without tax |
+| South Carolina | Penalty and interest (line 5), which TaxBandits asks for apart |
+| Vermont | Employees who paid a quarter or more of the Child Care Contribution: TaxBandits takes only less, though the law allows a quarter |
+
+For developers: these returns use version 2.0.0 of the API, whose field names TaxBandits ignores without a word when they are wrong, so each shape was read back from the sandbox. New York's is only documented for version 1.7.3. `TaxBanditsStateReturns` has the address of each, and `TaxBanditsStateDetailReader` reads the pay runs.
+
 ## Which forms can be e-filed
 
 These tables list every payroll form this software makes, compared with [TaxBandits' API documentation](https://developer.taxbandits.com/supported-forms) on December 31, 2026. "TaxBandits takes it" is what that documentation says. Only the forms of the first table were sent to its sandbox.
@@ -140,6 +167,23 @@ The **Electronic filing** card of a filing says so when no connected service sen
 | `US-ID-967` | Idaho Form 967 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
 | `US-MD-MW508` | Maryland Form MW508 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2. A form with tax due or an overpayment isn't sent, because TaxBandits refuses a right one |
 | `US-WV-IT103` | West Virginia Form WV/IT-103 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
+| `US-AL-A1` | Alabama Form A-1 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-AZ-A1QRT` | Arizona Form A1-QRT | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-CT-CT941` | Connecticut Form CT-941 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-DC-FR900Q` | District of Columbia Form FR-900Q | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-GA-G7` | Georgia Form G-7 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-IA-44095` | Iowa Form 44-095 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-ME-941ME` | Maine Form 941ME | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-MN-Quarter` | Minnesota withholding tax return | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-MN-Year` | Minnesota withholding tax return | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-NC-NC3` | North Carolina Form NC-3 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-NY-NYS45` | New York Form NYS-45 | Taken and sent in the TaxBandits sandbox on January 1, 2027, with its unemployment insurance and each employee. Not answered yet |
+| `US-OK-Quarter` | Oklahoma withholding tax return | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-PA-W3` | Pennsylvania Form PA W-3 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-SC-WH1605` | South Carolina Form WH-1605 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-SC-WH1606` | South Carolina Form WH-1606 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-VA-VA5` | Virginia Form VA-5 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
+| `US-VT-WHT436` | Vermont Form WHT-436 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
 
 ### TaxBandits takes it, but this software doesn't send it yet
 
@@ -148,28 +192,12 @@ File these on the agency's site, on the TaxBandits site, or with the file Payrol
 | Form | Name | What TaxBandits files |
 | --- | --- | --- |
 | `US-AK-TQ01C` | Alaska Form TQ01C | Quarterly contribution report |
-| `US-AL-A1` | Alabama Form A-1 | Form A-1 |
-| `US-AZ-A1QRT` | Arizona Form A1-QRT | Form A1-QRT |
 | `US-CA-DE9` | California Form DE 9 | Forms DE 9 and DE 9C |
-| `US-CT-CT941` | Connecticut Form CT-941 | Form CT-941 |
-| `US-DC-FR900Q` | District of Columbia Form FR-900Q | Form FR-900Q |
 | `US-FL-RT6` | Florida Form RT-6 | Form RT-6 |
-| `US-GA-G7` | Georgia Form G-7 | Form G-7 |
-| `US-IA-44095` | Iowa Form 44-095 | Form 44-095 |
 | `US-IL-UI340` | Illinois Form UI-3/40 | Form UI-3/40 |
-| `US-ME-941ME` | Maine Form 941ME | Form 941ME |
 | `US-ME-UC1` | Maine Form ME UC-1 | Form ME UC-1 |
-| `US-MN-Quarter` | Minnesota withholding tax return | Quarterly withholding return |
-| `US-NC-NC3` | North Carolina Form NC-3 | Form NC-3 |
-| `US-NY-NYS45` | New York Form NYS-45 | Form NYS-45 |
-| `US-OK-Quarter` | Oklahoma withholding tax return | Form WTH10001 |
 | `US-PA-UC2` | Pennsylvania Form UC-2 | Forms UC-2 and UC-2A |
-| `US-PA-W3` | Pennsylvania Form PA W-3 | Form PA-W3 |
-| `US-SC-WH1605` | South Carolina Form WH-1605 | Form WH-1605 |
-| `US-SC-WH1606` | South Carolina Form WH-1606 | Form WH-1606 |
-| `US-VA-VA5` | Virginia Form VA-5 | Form VA-5Q |
 | `US-VT-C101` | Vermont Form C-101 | Form C-101 |
-| `US-VT-WHT436` | Vermont Form WHT-436 | Form WHT-436 |
 
 ### Not clear from TaxBandits' documentation
 
@@ -206,7 +234,6 @@ File these on the agency's own site. The filing in Payroll has the amount of eac
 | `US-IL-IL941` | Illinois Form IL-941 | Not in TaxBandits' documentation |
 | `US-KY-K3` | Kentucky Form K-3 | Not in TaxBandits' documentation |
 | `US-LA-L1` | Louisiana Form L-1 | Not in TaxBandits' documentation |
-| `US-MN-Year` | Minnesota withholding tax return | Not in TaxBandits' documentation |
 | `US-MO-MO941` | Missouri Form MO-941 | Not in TaxBandits' documentation |
 | `US-MO-MODES4` | Missouri Form MODES-4 | Not in TaxBandits' documentation |
 | `US-MS-89140` | Mississippi Form 89-140 | It says the state needs no form when the W-2 records are filed electronically |
