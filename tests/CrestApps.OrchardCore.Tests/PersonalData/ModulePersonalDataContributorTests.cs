@@ -158,7 +158,7 @@ public sealed class ModulePersonalDataContributorTests
     public async Task WhoAskedForAnApproval_IsForgotten_AlsoOnceTheyLeftTheAccount()
     {
         // Arrange
-        var asked = new Order { ItemId = "order-1", UserId = "user-2", Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedBy = "ann", RequestedByUserId = UserId } };
+        var asked = new Order { ItemId = "order-1", UserId = "user-2", Invoice = new OrderInvoice { IsForApproval = true, CreatedBy = "ann" }, Approval = new OrderApproval { Status = OrderApprovalStatus.Approved, RequestedBy = "ann", RequestedByUserId = UserId } };
         var orders = new Mock<IOrderStore>();
         orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync((1, (IReadOnlyList<Order>)[asked]));
 
@@ -168,6 +168,6 @@ public sealed class ModulePersonalDataContributorTests
         await new B2BBuyerPersonalDataContributor(Mock.Of<IB2BAccountStore>(), orders.Object).AnonymizeAsync(new PersonalDataAnonymizeContext(new PersonalDataSubject(userId: UserId), null, result), TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal((null, null, 1), (asked.Approval.RequestedBy, asked.Approval.RequestedByUserId, result.Total));
+        Assert.Equal((null, null, null, 1), (asked.Approval.RequestedBy, asked.Approval.RequestedByUserId, asked.Invoice.CreatedBy, result.Total));
     }
 }

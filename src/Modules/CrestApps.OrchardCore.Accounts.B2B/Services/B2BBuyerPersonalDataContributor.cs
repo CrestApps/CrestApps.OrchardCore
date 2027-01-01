@@ -116,8 +116,7 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
 
         foreach (var order in asked)
         {
-            order.Approval.RequestedBy = null;
-            order.Approval.RequestedByUserId = null;
+            order.ForgetWhoAsked();
             await _orders.UpdateAsync(order, cancellationToken);
             context.Result.Count(ApprovalKind);
         }

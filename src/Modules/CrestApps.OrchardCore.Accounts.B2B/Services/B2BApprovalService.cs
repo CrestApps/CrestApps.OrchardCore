@@ -392,12 +392,16 @@ public sealed class B2BApprovalService
         await _orderService.AddNoteAsync(order, approve ? S["{0} approved the order.", adminName] : S["{0} rejected the order.", adminName], OrderNoteKind.Event, adminName, cancellationToken);
 
         // Who asked to pay someone else's order pays it from its link, like someone without an account. They are told here, and
-        // the order doesn't keep who they are after that.
+        // an order whose approval was refused doesn't keep who they are after that.
         var isForPayersAccount = order.IsHeldForPayer();
         var isAskersOwn = !isForPayersAccount && string.Equals(approval.RequestedByUserId, order.UserId, StringComparison.Ordinal);
         var asked = account?.FindBuyer(approval.RequestedByUserId)?.Email;
 
-        approval.RequestedByUserId = null;
+        if (!approve)
+        {
+            order.ForgetWhoAsked();
+        }
+
 
         if (approve)
         {
