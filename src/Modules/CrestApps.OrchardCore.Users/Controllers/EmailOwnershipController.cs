@@ -137,7 +137,7 @@ public sealed class EmailOwnershipController : Controller
     [HttpPost("sign-in/email/confirm/code")]
     [ValidateAntiForgeryToken]
     [RateLimitGroup(EmailSignInCodes.RateLimitGroup)]
-    public async Task<IActionResult> ConfirmCode(EmailSignInViewModel model)
+    public async Task<IActionResult> ConfirmCode(EmailSignInViewModel model, [FromServices] PasswordResetPage passwordResetPage)
     {
         if (await FindAccountAsync() is not { } account)
         {
@@ -236,7 +236,7 @@ public sealed class EmailOwnershipController : Controller
 
         await _loginFormEvents.InvokeAsync((handler, signedIn) => handler.LoggedInAsync(signedIn), account, _logger);
 
-        await _notifier.SuccessAsync(await ConfirmedMessageAsync(proof, account));
+        await _notifier.SuccessAsync(await ConfirmedMessageAsync(proof, account, passwordResetPage));
 
         if (hadPasskeys && proof == EmailProofResult.CredentialsRemoved)
         {
@@ -247,7 +247,7 @@ public sealed class EmailOwnershipController : Controller
     }
 
     // What the user is told once the address is confirmed: what the account kept, read from the account as saved.
-    private async Task<LocalizedHtmlString> ConfirmedMessageAsync(EmailProofResult proof, User account)
+    private async Task<LocalizedHtmlString> ConfirmedMessageAsync(EmailProofResult proof, User account, PasswordResetPage passwordResetPage)
     {
         if (proof != EmailProofResult.CredentialsRemoved)
         {
@@ -264,7 +264,7 @@ public sealed class EmailOwnershipController : Controller
             return H["Your email address is confirmed. You kept the {0} sign-in you used. This account's password and other sign-ins were removed and its other sessions signed out, because they may not have been yours.", logins[0].ProviderDisplayName ?? logins[0].LoginProvider];
         }
 
-        return await PasswordResetOffer.IsMadeAsync(Url, _siteService, _signInManager)
+        return await passwordResetPage.GetUrlAsync(HttpContext) is not null
             ? H["Your email address is confirmed. The password and other sign-ins this account had before were removed: sign in with a code, or set a new password with \"Forgot your password?\"."]
             : H["Your email address is confirmed. The password and other sign-ins this account had before were removed: sign in with a code, or contact an administrator."];
     }
