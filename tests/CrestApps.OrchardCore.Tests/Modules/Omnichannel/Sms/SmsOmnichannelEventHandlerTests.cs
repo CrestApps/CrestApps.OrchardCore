@@ -13,6 +13,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.Core.Templates.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -69,6 +70,10 @@ public sealed class SmsOmnichannelEventHandlerTests
         AssertTheToolRanForAVisitor(startedByStaff, "a staff member's request");
         AssertTheToolRanForAVisitor(startedByABackgroundTask, "a background task");
         Assert.Empty(withAToolVisitorsMayNotCall.Callers);
+
+        // The judgement whether a reply is due is asked for without the conversation's session, and is still what the
+        // profile costs.
+        Assert.Equal([ReplyHarness.ProfileId], startedByStaff.ClientsCreatedAs);
     }
 
     /// <summary>
@@ -240,6 +245,11 @@ public sealed class SmsOmnichannelEventHandlerTests
 
         private const string SubjectType = "Opportunity";
 
+        /// <summary>
+        /// The AI profile that answers.
+        /// </summary>
+        public const string ProfileId = "profile-1";
+
         private readonly HttpContextAccessor _httpContextAccessor = new();
         private readonly OmnichannelHandoffTurn _handoffTurn = new();
         private readonly ClaimsPrincipal _requestUser;
@@ -255,6 +265,11 @@ public sealed class SmsOmnichannelEventHandlerTests
             _requestUser = requestUser;
             _handler = CreateHandler(new UserAccessor(_httpContextAccessor), visitorMayCallTheTool);
         }
+
+        /// <summary>
+        /// Gets the profile each request made without the conversation's session was counted as.
+        /// </summary>
+        public List<string> ClientsCreatedAs { get; } = [];
 
         /// <summary>
         /// Gets who the caller was, each time the tool ran.
@@ -328,7 +343,13 @@ public sealed class SmsOmnichannelEventHandlerTests
 
         private SmsOmnichannelEventHandler CreateHandler(UserAccessor userAccessor, bool visitorMayCallTheTool)
         {
-            var profile = new AIProfile { ItemId = "profile-1", Type = AIProfileType.Chat };
+            // No client is given, so the judgement fails and the handler replies.
+            var clientFactory = new Mock<IAIClientFactory>();
+            clientFactory
+                .Setup(factory => factory.CreateChatClientAsync(It.IsAny<AIDeployment>(), It.IsAny<Action<ChatClientBuilder>>()))
+                .Callback(() => ClientsCreatedAs.Add(AIAgentUsageScope.Current?.ProfileId));
+
+            var profile = new AIProfile { ItemId = ProfileId, Type = AIProfileType.Chat };
             var chatSession = new AIChatSession { SessionId = "session-1", ProfileId = profile.ItemId };
             var endpoint = new OmnichannelChannelEndpoint { ItemId = "line-1", Channel = OmnichannelConstants.Channels.Sms, Value = Number };
 
@@ -482,7 +503,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                 _handoffTurn,
                 new InMemoryAutomatedConversationGate(),
                 // With no model to ask whether a reply is due, the handler answers.
-                Mock.Of<IAIClientFactory>(),
+                clientFactory.Object,
                 deploymentManager.Object,
                 contextBuilder.Object,
                 profileManager.Object,

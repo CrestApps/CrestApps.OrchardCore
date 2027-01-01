@@ -61,7 +61,7 @@ public sealed class QuoteService
     /// </summary>
     public static bool CanPay(Order order, DateTime utcNow)
         => (order?.Quote is not { } quote || quote.Status == OrderQuoteStatus.Accepted || quote.CanAccept(utcNow)) &&
-            order?.Approval?.Status is not (OrderApprovalStatus.Pending or OrderApprovalStatus.Rejected);
+            order?.GetOwnApproval()?.Status is not (OrderApprovalStatus.Pending or OrderApprovalStatus.Rejected);
 
     /// <summary>
     /// Returns whether the buyer can still turn the order's quote down: asked for or sent, and not being paid.

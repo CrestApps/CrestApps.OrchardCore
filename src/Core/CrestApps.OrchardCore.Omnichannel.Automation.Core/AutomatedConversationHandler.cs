@@ -313,6 +313,9 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
             ReplyTo = await ResolveReplyToAsync(automatedChannel, message, endpoint, customerAddress, cancellationToken),
         };
 
+        // The reply decision, the guardrails and the handoff summary carry no session, so the turn says whose usage they are.
+        using var agentScope = AIAgentUsageScope.Begin(profile);
+
         await RunTurnAsync(turn, cancellationToken);
     }
 

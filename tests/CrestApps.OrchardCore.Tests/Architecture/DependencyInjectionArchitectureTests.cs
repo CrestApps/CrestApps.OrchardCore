@@ -146,6 +146,9 @@ public sealed class DependencyInjectionArchitectureTests
         new DependencyInjectionException(
             "TwilioSmsMediaSender",
             SecretsReason),
+        new DependencyInjectionException(
+            "McpServerSettingsStep",
+            SecretsReason),
     ];
 
     /// <summary>

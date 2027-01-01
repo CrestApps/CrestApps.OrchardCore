@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Mvc.ModelBinding;
@@ -8,15 +10,18 @@ using OrchardCore.Mvc.ModelBinding;
 namespace CrestApps.OrchardCore.Accounts.B2B.Drivers;
 
 /// <summary>
-/// The Business account step of an account buyer's checkout: who the order is for, and its purchase order number.
+/// The Business account step of the checkout of an account's order: who the order is for, its purchase order number and
+/// the approval it needs.
 /// </summary>
 internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
 {
     private readonly B2BCheckoutStepService _step;
+    private readonly ICheckoutPaymentHoldService _holds;
 
-    public B2BCheckoutStepDisplayDriver(B2BCheckoutStepService step)
+    public B2BCheckoutStepDisplayDriver(B2BCheckoutStepService step, ICheckoutPaymentHoldService holds)
     {
         _step = step;
+        _holds = holds;
     }
 
     protected override string StepKey
@@ -29,15 +34,19 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
             return null;
         }
 
-        var (approval, reason) = await _step.GetApprovalAsync(flow.Session);
+        var (order, reason) = await _step.GetApprovalAsync(flow.Session);
 
         return Initialize<B2BCheckoutStepViewModel>("B2BCheckoutStep", model =>
         {
             model.AccountName = account.Name;
-            model.IsRequired = account.Terms?.RequirePurchaseOrder == true;
+            model.IsPaidByABuyer = B2BCheckoutStepService.IsPaidByABuyer(account, flow.Session);
+            model.IsOwnOrder = B2BCheckoutStepService.IsOwnOrder(order, flow.Session);
+            model.IsRequired = model.IsPaidByABuyer && account.Terms?.RequirePurchaseOrder == true;
             model.PurchaseOrderNumber ??= B2BCheckoutStepService.GetPurchaseOrderNumber(flow.Session);
+            model.GivenPurchaseOrderNumber = !model.IsPaidByABuyer && B2BCheckoutStepService.IsGivenByBuyer(order, account, flow.Session) ? B2BAccountService.GetPurchaseOrderNumber(order, account) : null;
             model.ApprovalReason = reason;
-            model.Approval = approval;
+            model.Approval = B2BAccountService.GetApproval(order, account);
+            model.NoRequestMessage = reason is not null ? _step.DescribeNoRequest(order, account, flow.Session) : null;
         }).Location("Content:5");
     }
 
@@ -52,7 +61,7 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
 
         await context.Updater.TryUpdateModelAsync(model, Prefix, value => value.PurchaseOrderNumber, value => value.RequestApproval);
 
-        foreach (var (field, problem) in await _step.SaveAsync(flow.Session, model.PurchaseOrderNumber, model.RequestApproval))
+        foreach (var (field, problem) in await _step.SaveAsync(flow.Session, model.PurchaseOrderNumber, model.RequestApproval, _holds))
         {
             context.Updater.ModelState.AddModelError(Prefix, field == "approval" ? nameof(model.RequestApproval) : nameof(model.PurchaseOrderNumber), problem);
         }
@@ -67,6 +76,22 @@ public class B2BCheckoutStepViewModel
 
     public string AccountName { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the payer buys for the account, rather than a guest or someone else with the order's pay link.
+    /// </summary>
+    public bool IsPaidByABuyer { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the payer placed the order, and so finds it among their orders.
+    /// </summary>
+    public bool IsOwnOrder { get; set; }
+
+    /// <summary>
+    /// Gets or sets the purchase order number the order's buyer gave it, which someone else who pays the order sees and can't
+    /// change, or none.
+    /// </summary>
+    public string GivenPurchaseOrderNumber { get; set; }
+
     public bool IsRequired { get; set; }
 
     /// <summary>
@@ -79,5 +104,11 @@ public class B2BCheckoutStepViewModel
     /// </summary>
     public string ApprovalReason { get; set; }
 
-    public Orders.Core.Models.OrderApproval Approval { get; set; }
+    public OrderApproval Approval { get; set; }
+
+    /// <summary>
+    /// Gets or sets what to tell the payer of an order that needs an approval they can't ask for, such as one that a newer order
+    /// replaced, or none.
+    /// </summary>
+    public string NoRequestMessage { get; set; }
 }

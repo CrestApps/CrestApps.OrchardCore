@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Chat.Services;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Webhooks;
 using CrestApps.OrchardCore.AI.Workflows.Models;
@@ -119,6 +120,7 @@ public sealed class AIChatSessionCloser : IAIChatSessionCloser
             // The analysis's tools act on what a visitor wrote, so they never run with the rights of whoever's request
             // closes the session.
             await PostSessionCaller.RunAsNoOneAsync(
+                profile,
                 _serviceProvider.GetService<IHttpContextAccessor>()?.HttpContext,
                 _serviceProvider.GetService<IUserAccessor>(),
                 () => _postCloseProcessor.ProcessAsync(profile, chatSession, prompts, cancellationToken));
@@ -165,6 +167,8 @@ public sealed class AIChatSessionCloser : IAIChatSessionCloser
     // Rewrites the contact's memory note from the conversation that just ended, when the profile saves memory.
     private async Task RememberAsync(AIProfile profile, AIChatSession chatSession, IReadOnlyList<AIChatSessionPrompt> prompts, CancellationToken cancellationToken)
     {
+        using var agentScope = AIAgentUsageScope.Begin(profile);
+
         try
         {
             await _serviceProvider.GetRequiredService<AIContactMemoryService>().RememberSessionAsync(profile, chatSession, prompts, cancellationToken);

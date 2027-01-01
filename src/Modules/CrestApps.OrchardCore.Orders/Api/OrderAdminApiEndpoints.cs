@@ -221,7 +221,7 @@ internal static class OrderAdminApiEndpoints
         var isOwed = await operations.IsOwedAsync(order, httpContext.RequestAborted);
 
         return new ApiStoreOrder(
-            OrderApiMapper.ToApi(order, isOwed, payUrl: null),
+            OrderApiMapper.ToApi(order, isOwed, payUrl: null, forStaff: true),
             ApiMoney.From(money.Refundable, money.Currency ?? order.Currency),
             ApiMoney.From(money.Outstanding, money.Currency ?? order.Currency),
             money.CanRefundAsStoreCredit,

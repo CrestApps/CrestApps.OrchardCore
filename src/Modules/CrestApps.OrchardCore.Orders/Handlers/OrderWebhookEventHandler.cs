@@ -77,5 +77,6 @@ internal sealed class OrderWebhookEventHandler : OrderEventHandlerBase
         => OrderApiMapper.ToApi(
             order,
             await services.GetRequiredService<OrderOperationsService>().IsOwedAsync(order),
-            payUrl: null);
+            payUrl: null,
+            forStaff: true);
 }

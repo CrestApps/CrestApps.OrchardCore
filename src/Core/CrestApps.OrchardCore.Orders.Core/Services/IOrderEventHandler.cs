@@ -55,6 +55,13 @@ public interface IOrderEventHandler
         => Task.CompletedTask;
 
     /// <summary>
+    /// Runs when staff gave an order not checked out yet to another customer, in the same unit of work, before it is saved. The
+    /// order has their email.
+    /// </summary>
+    Task UserChangedAsync(OrderUserChangedContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
     /// Runs after a paid order turned out to be sold over what was left, such as a buyer who paid after their hold ran
     /// out and someone else took the last place, so staff can refund the buyer or make room. The sale stands. It runs in
     /// the unit of work that marks the order paid, after every <see cref="PaidAsync"/>, and a handler that throws is
@@ -85,6 +92,9 @@ public abstract class OrderEventHandlerBase : IOrderEventHandler
         => Task.CompletedTask;
 
     public virtual Task LinesChangedAsync(OrderLinesChangedContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public virtual Task UserChangedAsync(OrderUserChangedContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     public virtual Task OversoldAsync(OrderOversoldContext context, CancellationToken cancellationToken = default)

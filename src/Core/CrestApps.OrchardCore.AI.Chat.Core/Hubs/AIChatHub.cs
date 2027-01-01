@@ -51,7 +51,7 @@ namespace CrestApps.OrchardCore.AI.Chat.Hubs;
 /// future change that secures hubs globally does not silently re-break anonymous access.
 /// </remarks>
 [AllowAnonymous]
-public class AIChatHub : AIChatHubCore<IAIChatHubClient>
+public partial class AIChatHub : AIChatHubCore<IAIChatHubClient>
 {
     private readonly IStringLocalizer S;
 
@@ -453,9 +453,9 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
                     persona?.VoiceName,
                     deploymentSettings.DefaultTextToSpeechVoiceId);
 
-                // The profile's speech settings (fallback deployment, pronunciation dictionary, speaking rate) apply to
-                // read-aloud too.
+                // The profile's speech settings (fallback deployment, pronunciations, speaking rate) apply to read-aloud too.
                 var clientFactory = services.GetRequiredService<IAIClientFactory>();
+                using var agentScope = AIAgentUsageScope.Begin(profile);
                 using var textToSpeechClient = await ProfileSpeech.DecorateAsync(
                     await clientFactory.CreateTextToSpeechClientAsync(deployment),
                     ProfileSpeech.GetSettings(profile),
@@ -746,9 +746,9 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
             Title = profile.PromptSubject,
         };
 
-        var completionContext = await completionContextBuilder.BuildAsync(profile, c =>
-        {
-        }, cancellationToken);
+        // The template prompt's own usage, not the usage of the profile whose chat shows its answer.
+        using var agentScope = AIAgentUsageScope.Begin(profile);
+        var completionContext = await completionContextBuilder.BuildAsync(profile, cancellationToken: cancellationToken);
 
         var deploymentManager = services.GetRequiredService<IAIDeploymentManager>();
         var chatDeployment = await deploymentManager.ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: completionContext.ChatDeploymentName, cancellationToken: cancellationToken)

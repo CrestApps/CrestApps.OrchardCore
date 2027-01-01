@@ -126,9 +126,9 @@ public class BusinessAccountViewModel
     public IReadOnlyList<Order> Approvals { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets what the account's paid orders came to this month, when it has a monthly budget.
+    /// Gets or sets what the account's orders spent or committed this month, when it has a monthly budget.
     /// </summary>
-    public decimal? SpentThisMonth { get; set; }
+    public B2BMonthSpending SpentThisMonth { get; set; }
 }
 
 public class PriceListsIndexViewModel

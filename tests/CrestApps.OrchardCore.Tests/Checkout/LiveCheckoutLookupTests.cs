@@ -4,7 +4,12 @@ using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Tests.Utilities;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Entities;
+using OrchardCore.Locking;
+using OrchardCore.Modules;
 using YesSql;
 using YesSql.Provider.Sqlite;
 using YesSql.Sql;
@@ -41,7 +46,7 @@ public sealed class LiveCheckoutLookupTests
             }
 
             await using var reader = store.CreateSession();
-            var lookup = new LiveCheckoutLookup(reader);
+            var lookup = CreateLookup(reader);
 
             // Act
             var ofNetwork = await lookup.ListLiveSessionIdsAsync("203.0.113.7", ownerId: null, limit: 20, TestContext.Current.CancellationToken);
@@ -88,7 +93,7 @@ public sealed class LiveCheckoutLookupTests
             }
 
             await using var reader = store.CreateSession();
-            var lookup = new LiveCheckoutLookup(reader);
+            var lookup = CreateLookup(reader);
             var asked = Enumerable.Range(0, 1200).Select(i => "unknown-" + i).Concat(Enum.GetNames<CheckoutSessionStatus>()).Concat([null, string.Empty]);
 
             // Act
@@ -105,6 +110,63 @@ public sealed class LiveCheckoutLookupTests
         }
     }
 
+    /// <summary>
+    /// Asking whether a payment may still take the money cancels nothing, however old it is.
+    /// </summary>
+    [Fact]
+    public async Task APayment_MayStillTakeTheMoney_UntilItOrItsCheckoutEnded()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"crestapps-held-checkouts-{Guid.NewGuid():N}.db");
+        var store = await CreateStoreAsync(path);
+
+        try
+        {
+            // Arrange: a checkout for each state of a payment that began hours ago, and an expired one with a payment left open.
+            var attempts = new InMemoryPaymentAttemptStore();
+
+            await using (var session = store.CreateSession())
+            {
+                foreach (var state in Enum.GetNames<PaymentAttemptState>())
+                {
+                    await session.SaveAsync(Checkout(state, "203.0.113.7", CheckoutSessionStatus.Pending), cancellationToken: TestContext.Current.CancellationToken);
+                    await attempts.CreateAsync(new PaymentAttempt { SessionId = state, State = Enum.Parse<PaymentAttemptState>(state) }, TestContext.Current.CancellationToken);
+                }
+
+                await session.SaveAsync(Checkout("expired", "203.0.113.7", CheckoutSessionStatus.Expired), cancellationToken: TestContext.Current.CancellationToken);
+                await session.SaveAsync(Checkout("nothing-begun", "203.0.113.7", CheckoutSessionStatus.Pending), cancellationToken: TestContext.Current.CancellationToken);
+                await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+
+            await attempts.CreateAsync(new PaymentAttempt { SessionId = "expired", State = PaymentAttemptState.Pending }, TestContext.Current.CancellationToken);
+
+            await using var reader = store.CreateSession();
+            var lookup = CreateLookup(reader, attempts);
+            var may = new List<string>();
+
+            // Act
+            foreach (var sessionId in Enum.GetNames<PaymentAttemptState>().Concat(["expired", "nothing-begun", "unknown", null]))
+            {
+                if (await lookup.MayStillTakeMoneyAsync(new CheckoutPaymentHold { SessionId = sessionId, HeldUtc = DateTime.UtcNow.AddHours(-3) }, TestContext.Current.CancellationToken))
+                {
+                    may.Add(sessionId);
+                }
+            }
+
+            var justBegun = await lookup.MayStillTakeMoneyAsync(new CheckoutPaymentHold { SessionId = "nothing-begun", HeldUtc = DateTime.UtcNow }, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(["Created", "Pending", "Succeeded"], may);
+            Assert.True(justBegun);
+            Assert.False(await lookup.MayStillTakeMoneyAsync(null, TestContext.Current.CancellationToken));
+            Assert.Null(await lookup.FindOwnerIdAsync(null, TestContext.Current.CancellationToken));
+            Assert.Null(await lookup.FindOwnerIdAsync("gone", TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, path);
+        }
+    }
+
     [Fact]
     public void TheIndex_NeverHoldsTheAddress()
     {
@@ -114,6 +176,9 @@ public sealed class LiveCheckoutLookupTests
         Assert.DoesNotContain("203.0.113", hash, StringComparison.Ordinal);
         Assert.Null(CheckoutSessionIndexProvider.HashNetwork(null));
     }
+
+    private static LiveCheckoutLookup CreateLookup(ISession session, IPaymentAttemptStore attempts = null)
+        => new(session, attempts ?? new InMemoryPaymentAttemptStore(), new LocalLock(NullLogger<LocalLock>.Instance), new Clock());
 
     private static CheckoutSession Checkout(string sessionId, string network, CheckoutSessionStatus status, string ownerId = null, bool networkIsProxy = false)
     {

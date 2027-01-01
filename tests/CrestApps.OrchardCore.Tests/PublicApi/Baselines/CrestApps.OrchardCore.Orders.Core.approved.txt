@@ -180,6 +180,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string OrderNumber { get; set; }
         public System.DateTime? OversoldUtc { get; set; }
         public System.DateTime? PaidUtc { get; set; }
+        public CrestApps.OrchardCore.Orders.Core.Models.OrderPayersAccount PayersAccount { get; set; }
         public bool PaymentDeferred { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderPaymentRisk PaymentRisk { get; set; }
         public System.DateTime? PaymentSettledUtc { get; set; }
@@ -211,9 +212,11 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     {
         public OrderApproval() { }
         public decimal Amount { get; set; }
+        public string CheckoutSessionId { get; set; }
         public string Currency { get; set; }
         public string DecidedBy { get; set; }
         public System.DateTime? DecidedUtc { get; set; }
+        public bool HidesReasonFromBuyer { get; set; }
         public string Note { get; set; }
         public string Reason { get; set; }
         public string RequestedBy { get; set; }
@@ -290,6 +293,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string AddsToOrderNumber { get; set; }
         public string CreatedBy { get; set; }
         public System.DateTime? DueUtc { get; set; }
+        public bool IsForApproval { get; set; }
         public bool NotEmailed { get; set; }
         public string Note { get; set; }
         public string SentAs { get; set; }
@@ -368,6 +372,12 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     {
         Note = 0,
         Event = 1,
+    }
+    public sealed class OrderPayersAccount
+    {
+        public OrderPayersAccount() { }
+        public bool IsPaidByAnother { get; set; }
+        public string PurchaseOrderNumber { get; set; }
     }
     public sealed class OrderPaymentRisk
     {
@@ -663,6 +673,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         System.Threading.Tasks.Task PaymentSettledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task RefundedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderRefundedContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task ReturnedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderReturnedContext context, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task UserChangedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderUserChangedContext context, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IOrderLinkService
     {
@@ -818,6 +829,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public virtual System.Threading.Tasks.Task PaymentSettledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task RefundedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderRefundedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task ReturnedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderReturnedContext context, System.Threading.CancellationToken cancellationToken = default) { }
+        public virtual System.Threading.Tasks.Task UserChangedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderUserChangedContext context, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public abstract class OrderGrantHandlerBase : CrestApps.OrchardCore.Orders.Core.Services.OrderEventHandlerBase
     {
@@ -899,6 +911,15 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
     public static class OrderPayability
     {
         public static bool IsClosed(CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+    }
+    public static class OrderPayersAccountExtensions
+    {
+        public static CrestApps.OrchardCore.Orders.Core.Models.OrderApproval GetOwnApproval(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static string GetOwnPurchaseOrderNumber(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static bool IsHeldForPayer(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static bool IsOpenToBuyer(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static void LeaveAccount(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static void LeaveAccountPaidByAnother(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
     }
     public sealed class OrderQuery
     {
@@ -1021,6 +1042,12 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
                 "Orders"})]
         public System.Threading.Tasks.Task<System.ValueTuple<int, System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Orders.Core.Models.Order>>> PageAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderQuery query, int skip, int take, System.Threading.CancellationToken cancellationToken = default) { }
         protected override System.Threading.Tasks.ValueTask SavingAsync(CrestApps.OrchardCore.Orders.Core.Models.Order record) { }
+    }
+    public sealed class OrderUserChangedContext
+    {
+        public OrderUserChangedContext(CrestApps.OrchardCore.Orders.Core.Models.Order order, string previousUserId) { }
+        public CrestApps.OrchardCore.Orders.Core.Models.Order Order { get; }
+        public string PreviousUserId { get; }
     }
     public static class ProductCategories
     {
