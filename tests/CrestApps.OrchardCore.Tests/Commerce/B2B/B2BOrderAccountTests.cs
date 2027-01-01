@@ -793,6 +793,49 @@ public sealed class B2BOrderAccountTests
     }
 
     [Fact]
+    public async Task ACheckoutOfThePayersOwn_IsCanceled_AlsoWhenTheyBeganToPayItBeforeTheyAsked()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", buyerId: null, 60m, payerId: "buyer-a");
+        var order = harness.Order("order-a");
+
+        order.AccountId = null;
+        await harness.BeginPaymentAsync(session);
+        order.Put(new CheckoutPaymentHold { SessionId = session.SessionId, HeldUtc = DateTime.UtcNow });
+        await harness.AddAttemptAsync(session, PaymentAttemptState.Pending);
+        session.Put(new CheckoutInvoice { Currency = "USD", GrandTotal = 160m });
+        await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Act
+        await harness.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
+
+        // Assert
+        harness.OrderService.Verify(service => service.CancelAsync(order, OrderCancelReason.Rejected, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AnOrderAnAccountThatIsGoneApproved_IsPaidByAnother()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "stranger", 60m, payerId: "buyer-a");
+        var order = harness.Order("order-a");
+
+        order.AccountId = "an-account-that-is-gone";
+        order.PayersAccount = new OrderPayersAccount();
+        order.Approval = new OrderApproval { Status = OrderApprovalStatus.Approved, Amount = 60m, Currency = "USD" };
+
+        // Act
+        var accepted = await harness.BeginPaymentAsync(session);
+
+        // Assert
+        Assert.False(accepted.IsRefused);
+        Assert.Equal(AccountId, order.AccountId);
+        Assert.Null(order.Approval);
+    }
+
+    [Fact]
     public async Task AnUnsentDraftOfTheStores_StaysOpen_WhenThePayersAccountRejectsIt()
     {
         // Arrange: staff shared its pay link by hand.

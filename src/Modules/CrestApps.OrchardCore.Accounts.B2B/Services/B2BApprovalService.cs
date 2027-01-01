@@ -424,13 +424,14 @@ public sealed class B2BApprovalService
     }
 
     // A rejected order is canceled. One that the account's buyer only meant to pay stays when the store made it for someone else,
-    // or when someone may have paid it already: that payment isn't the account's to refuse.
+    // or when someone else may have paid it already: that payment isn't the account's to refuse. What a buyer of the account
+    // began to pay before they asked still counts for it.
     private async Task RejectAsync(Order order, bool isForPayersAccount, CancellationToken cancellationToken)
     {
         var isTheStores = order.Invoice is { IsForApproval: false } or { SentUtc: not null } || order.Quote is not null;
         var isBeingPaid = isForPayersAccount && await MayBePaidElsewhereAsync(order, cancellationToken: cancellationToken);
 
-        if (!isForPayersAccount || (!isTheStores && !isBeingPaid))
+        if (!isForPayersAccount || (!isTheStores && !(isBeingPaid && order.PayersAccount.IsPaidByAnother)))
         {
             await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
 

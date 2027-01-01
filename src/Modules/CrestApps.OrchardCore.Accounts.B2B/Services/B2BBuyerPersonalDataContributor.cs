@@ -16,8 +16,10 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
     /// <summary>The record kind of a business buyer.</summary>
     public const string BuyerKind = "B2BBuyer";
 
-    /// <summary>The record kind of an approval that waits for an admin.</summary>
+    /// <summary>The record kind of an approval they asked for.</summary>
     public const string ApprovalKind = "B2BApproval";
+
+    private const int BatchSize = 200;
 
     private readonly IB2BAccountStore _accounts;
     private readonly IOrderStore _orders;
@@ -95,15 +97,24 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
     // account since.
     private async Task ForgetWhoAskedAsync(string userId, PersonalDataAnonymizeContext context, CancellationToken cancellationToken)
     {
-        var (_, open) = await _orders.PageAsync(new OrderQuery
+        // Only the orders an approval was asked for, or whose payment began, whenever that was: also those that were paid or
+        // canceled before an admin decided.
+        var query = new OrderQuery { BudgetCommittedOnOrAfter = DateTime.UnixEpoch };
+        var asked = new List<Order>();
+
+        for (var skip = 0; ; skip += BatchSize)
         {
-            Statuses = [OrderStatus.Draft, OrderStatus.AwaitingPayment],
+            var (_, orders) = await _orders.PageAsync(query, skip, BatchSize, cancellationToken);
 
-            // Only the orders an approval was asked for, or whose payment began, whenever that was.
-            BudgetCommittedOnOrAfter = DateTime.UnixEpoch,
-        }, 0, int.MaxValue, cancellationToken);
+            asked.AddRange(orders.Where(order => order.Approval is not null && string.Equals(order.Approval.RequestedByUserId, userId, StringComparison.Ordinal)));
 
-        foreach (var order in open.Where(order => order.Approval is not null && string.Equals(order.Approval.RequestedByUserId, userId, StringComparison.Ordinal)))
+            if (orders.Count < BatchSize)
+            {
+                break;
+            }
+        }
+
+        foreach (var order in asked)
         {
             order.Approval.RequestedBy = null;
             order.Approval.RequestedByUserId = null;

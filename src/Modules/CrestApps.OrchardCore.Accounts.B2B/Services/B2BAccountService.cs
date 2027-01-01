@@ -138,7 +138,7 @@ public sealed class B2BAccountService
 
     /// <summary>
     /// Returns whether another account was asked to approve that one of its buyers pays an order that was placed for none, or
-    /// approved it. The order is then left to that account, or to who it was for.
+    /// approved it. The order is then left to that account while it buys as a business, or to who it was for.
     /// </summary>
     /// <param name="order">The order.</param>
     /// <param name="account">The account of who pays it now.</param>
@@ -147,7 +147,8 @@ public sealed class B2BAccountService
         => order is { Approval.Status: OrderApprovalStatus.Pending or OrderApprovalStatus.Approved } &&
             order.IsHeldForPayer() &&
             !IsOf(order, account) &&
-            await IsOnlyForPayerAsync(order, cancellationToken);
+            await IsOnlyForPayerAsync(order, cancellationToken) &&
+            await _store.FindByIdAsync(order.AccountId, cancellationToken) is { IsEnabled: true };
 
     /// <summary>
     /// Returns an order's purchase order number, without the one another account gave that only began to pay it.
