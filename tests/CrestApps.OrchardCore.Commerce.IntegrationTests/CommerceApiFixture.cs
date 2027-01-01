@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -95,6 +96,10 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);
+
+        // Otherwise a job after the site's start stores the key of the hashes while the recipe restarts the site, and both
+        // can give a document the same id.
+        await InTenantAsync(services => services.GetRequiredService<IKeyedHasher>().EnsureKeyAsync());
         await InTenantAsync(services => OrchardTestHost.RunHarvestedRecipeAsync(services, "ProductListingStore"));
 
         using var client = CreateClient();
