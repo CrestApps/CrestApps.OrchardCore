@@ -91,6 +91,36 @@ public sealed class TaxBanditsWageFilingTests
         Assert.Empty(handler.Calls);
     }
 
+    [Fact]
+    public async Task SomeoneWithoutAPayProfile_IsNamed_AndNothingIsSent()
+    {
+        var handler = Handler();
+        await using var harness = await TaxBanditsEFileTransportTests.CreateHarnessAsync(handler);
+        var (filingId, _) = await PrepareAsync(harness, Person());
+
+        await WithoutProfilesAsync(harness, filingId);
+
+        var result = await TaxBanditsEFileTransportTests.SubmitAsync(harness, filingId);
+
+        Assert.Null(result.Submission);
+        Assert.Contains(result.Errors, error => error.Contains("Ira Stone", StringComparison.Ordinal));
+        Assert.Empty(handler.Calls);
+    }
+
+    internal static Task WithoutProfilesAsync(CalendarTestHarness harness, params string[] filingIds)
+        => harness.RunAsync(async services =>
+        {
+            var filings = services.GetRequiredService<IPayrollFilingManager>();
+
+            foreach (var id in filingIds)
+            {
+                var filing = await filings.FindByIdAsync(id);
+
+                filing.People[0].ProfileId = null;
+                await filings.UpdateAsync(filing);
+            }
+        });
+
     internal static PayrollFilingPerson Person()
         => new()
         {

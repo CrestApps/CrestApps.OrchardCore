@@ -21,6 +21,8 @@ internal sealed class TaxBanditsEmployerDisplayDriver : DisplayDriver<Employer>
 {
     private static readonly LocalizationSource _cardSource = LocalizationSource.Create<TaxBanditsEmployerDisplayDriver>("TaxBandits");
 
+    private const int LicenseLength = 7;
+
     private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
@@ -56,6 +58,8 @@ internal sealed class TaxBanditsEmployerDisplayDriver : DisplayDriver<Employer>
             ];
             model.KindOfEmployer = settings.KindOfEmployer ?? TaxBanditsEmployerKinds.DefaultEmployer;
             model.KindOfPayer = settings.KindOfPayer ?? TaxBanditsEmployerKinds.DefaultPayer;
+            model.MaineProcessorLicense = settings.MaineProcessorLicense;
+            model.AsksMaineProcessorLicense = AsksMaineProcessorLicense(employer);
             model.KindsOfEmployer = [.. TaxBanditsEmployerKinds.Employers.Select(kind => new SelectListItem(TaxBanditsLabels.KindOfEmployer(kind, S), kind))];
             model.KindsOfPayer = [.. TaxBanditsEmployerKinds.Payers.Select(kind => new SelectListItem(TaxBanditsLabels.KindOfPayer(kind, S), kind))];
         }).Location(l => l.Zone("Content", "6").Card(_cardSource, "59"));
@@ -105,8 +109,23 @@ internal sealed class TaxBanditsEmployerDisplayDriver : DisplayDriver<Employer>
         settings.KindOfEmployer = TaxBanditsEmployerKinds.Employers.Contains(model.KindOfEmployer) ? model.KindOfEmployer : settings.KindOfEmployer;
         settings.KindOfPayer = TaxBanditsEmployerKinds.Payers.Contains(model.KindOfPayer) ? model.KindOfPayer : settings.KindOfPayer;
 
+        if (AsksMaineProcessorLicense(employer))
+        {
+            var license = model.MaineProcessorLicense?.Trim();
+
+            settings.MaineProcessorLicense = string.IsNullOrEmpty(license) ? null : license.ToUpperInvariant();
+
+            if (settings.MaineProcessorLicense is { Length: not LicenseLength })
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaineProcessorLicense), S["Maine's license number has {0} characters.", LicenseLength]);
+            }
+        }
+
         employer.Put(settings);
 
         return Edit(employer, context);
     }
+
+    private static bool AsksMaineProcessorLicense(Employer employer)
+        => employer.Registrations?.Any(registration => string.Equals(registration.Jurisdiction, "US-ME", StringComparison.OrdinalIgnoreCase)) == true;
 }

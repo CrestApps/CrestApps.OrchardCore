@@ -28,6 +28,13 @@ public class TaxBanditsEmployerViewModel
     /// <summary>Gets or sets the kind of payer of Form W-3.</summary>
     public string KindOfPayer { get; set; }
 
+    /// <summary>Gets or sets the number of Maine's payroll processor license.</summary>
+    public string MaineProcessorLicense { get; set; }
+
+    /// <summary>Gets or sets whether to ask for it: only an employer registered in Maine needs it.</summary>
+    [BindNever]
+    public bool AsksMaineProcessorLicense { get; set; }
+
     /// <summary>Gets or sets whether a PIN is stored.</summary>
     [BindNever]
     public bool HasPin { get; set; }

@@ -290,7 +290,7 @@ RETURNS = {
 }
 
 # Figures the lines read that no tax rule holds, from the document the return's fixture names.
-VALUES = {("NM", "TRD41431"): [{"Name": "WorkersCompensationFee", "Year": 2026, "Amount": 4.80}], ("OR", "OQ"): [{"Name": "AssessmentRate", "Year": 2026, "Amount": 0.018, "Yearly": True}]}
+VALUES = {("NM", "TRD41431"): [{"Name": "WorkersCompensationFee", "Year": 2026, "Amount": 4.80}], ("OR", "OQ"): [{"Name": "AssessmentRate", "Year": 2026, "Amount": 0.018, "Yearly": True}], ("PA", "UC2"): [{"Name": "CreditWeekWages", "Year": 2026, "Amount": 116}]}
 
 
 # Lines that count something and that the formula doesn't show as a count, because a person types them or it rounds hours.

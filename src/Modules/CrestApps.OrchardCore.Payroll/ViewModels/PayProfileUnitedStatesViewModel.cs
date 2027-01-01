@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Payroll.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -16,9 +17,21 @@ public class PayProfileUnitedStatesViewModel
 
     public bool FarmWorker { get; set; }
 
+    public string OccupationCode { get; set; }
+
+    public string WorkAreaCode { get; set; }
+
+    public PayProfileGender Gender { get; set; }
+
     /// <summary>
     /// Gets or sets the occupations offered.
     /// </summary>
     [BindNever]
     public IList<SelectListItem> Occupations { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the genders offered.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> Genders { get; set; } = [];
 }

@@ -27,6 +27,9 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
     // How long a return that was sent without an answer may still show as only saved.
     private static readonly TimeSpan _unsentAfter = TimeSpan.FromHours(1);
 
+    // The words of the error for an employer that Vermont doesn't know TaxBandits files for.
+    private const string _needsApproval = "Third-Party Authorization";
+
     private readonly TaxBanditsClient _client;
     private readonly TaxBanditsKeysReader _keys;
     private readonly IPayrollFilingManager _filings;
@@ -152,10 +155,11 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         }
 
         TaxBanditsReturnId id;
+        string businessId;
 
         try
         {
-            (id, var failure) = await SaveAsync(keys, formName, content, await FindHeldAsync(submission, cancellationToken), cancellationToken);
+            (id, businessId, var failure) = await SaveAsync(keys, formName, content, await FindHeldAsync(submission, cancellationToken), cancellationToken);
 
             if (failure is not null)
             {
@@ -173,7 +177,30 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
             return Failed(null, S["TaxBandits could not be reached, so nothing was sent to the agency. Try again later."]);
         }
 
-        return await TransmitAsync(keys, formName, id, submission.TargetId);
+        if (formName != TaxBanditsStateReturns.VermontWages)
+        {
+            return await TransmitAsync(keys, formName, id, submission.TargetId);
+        }
+
+        // Vermont takes the return only from someone the employer approved there: TaxBandits is told of the approval before
+        // it sends, and asks for one when it has none.
+        var account = TaxBanditsAnswer.Text(content[TaxBanditsForms.RecordsOf(formName)][0]["ReturnData"]["FormC101"].AsObject(), "UIIdNumber");
+
+        if (submission.Options.ContainsKey(TaxBanditsOptions.VermontApproved))
+        {
+            await AuthorizeAsync(keys, formName, businessId, account, isApproved: true, submission.TargetId);
+        }
+
+        var result = await TransmitAsync(keys, formName, id, submission.TargetId);
+
+        if (result.Status == EFileSubmissionStatus.Failed && result.Messages.Any(message => message.Contains(_needsApproval, StringComparison.OrdinalIgnoreCase)))
+        {
+            await AuthorizeAsync(keys, formName, businessId, account, isApproved: false, submission.TargetId);
+            result.Messages.Clear();
+            result.Messages.Add(S["Nothing was sent to Vermont yet. TaxBandits asked its Department of Labor to be the employer's third-party administrator: approve the request on the department's site, then submit the form again and mark that it is approved."]);
+        }
+
+        return result;
     }
 
     /// <inheritdoc />
@@ -232,9 +259,22 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         }
     }
 
+    // What the state says of it shows as the return is sent, so an answer here changes nothing.
+    private async Task AuthorizeAsync(TaxBanditsKeys keys, string formName, string businessId, string account, bool isApproved, string filingId)
+    {
+        try
+        {
+            await _client.AuthorizeAsync(keys, formName, businessId, account, isApproved, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "TaxBandits did not answer about the approval of the employer of filing '{FilingId}' in Vermont.", filingId);
+        }
+    }
+
     // Saves the return as a new one, or in place of the one TaxBandits holds from a rejected or failed attempt, which it
     // sends again at no cost.
-    private async Task<(TaxBanditsReturnId Id, EFileTransportResult Failure)> SaveAsync(TaxBanditsKeys keys, string formName, JsonObject content, TaxBanditsReturnId held, CancellationToken cancellationToken)
+    private async Task<(TaxBanditsReturnId Id, string BusinessId, EFileTransportResult Failure)> SaveAsync(TaxBanditsKeys keys, string formName, JsonObject content, TaxBanditsReturnId held, CancellationToken cancellationToken)
     {
         TaxBanditsAnswer answer = null;
 
@@ -262,10 +302,10 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
 
             Add(failure, answer.ListErrors(), S["TaxBandits did not take the return and gave no reason (status {0}).", (int)answer.StatusCode]);
 
-            return (null, failure);
+            return (null, null, failure);
         }
 
-        return (new TaxBanditsReturnId(submissionId, recordId), null);
+        return (new TaxBanditsReturnId(submissionId, recordId), TaxBanditsAnswer.Text(answer.Record, "BusinessId"), null);
     }
 
     // From here on the return may reach the agency, so the call isn't cancelled, and an answer that didn't come counts as

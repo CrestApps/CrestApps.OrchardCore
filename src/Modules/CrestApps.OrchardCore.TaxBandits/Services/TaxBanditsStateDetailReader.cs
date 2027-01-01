@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Models;
@@ -19,6 +20,7 @@ public sealed class TaxBanditsStateDetailReader
     private readonly ITaxFormManager _forms;
     private readonly ITaxAgencyManager _agencies;
     private readonly IStaffMemberManager _staff;
+    private readonly IPayrollFileLayoutManager _layouts;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TaxBanditsStateDetailReader"/> class.
@@ -27,12 +29,14 @@ public sealed class TaxBanditsStateDetailReader
     /// <param name="forms">The tax forms.</param>
     /// <param name="agencies">The tax agencies.</param>
     /// <param name="staff">The staff members.</param>
-    public TaxBanditsStateDetailReader(PayrollFilingContextLoader loader, ITaxFormManager forms, ITaxAgencyManager agencies, IStaffMemberManager staff)
+    /// <param name="layouts">The layouts of the states' wage files, when United States Payroll Filings is on.</param>
+    public TaxBanditsStateDetailReader(PayrollFilingContextLoader loader, ITaxFormManager forms, ITaxAgencyManager agencies, IStaffMemberManager staff, IEnumerable<IPayrollFileLayoutManager> layouts)
     {
         _loader = loader;
         _forms = forms;
         _agencies = agencies;
         _staff = staff;
+        _layouts = layouts.LastOrDefault();
     }
 
     /// <summary>
@@ -66,14 +70,21 @@ public sealed class TaxBanditsStateDetailReader
         var entered = FederalLiabilitySchedule.Entered(days.Select(day => day.Amount));
         var people = new List<TaxBanditsStatePerson>();
         var partTime = 0;
+        var wages = TaxBanditsStateReturns.ReportsWages(TaxBanditsStateReturns.NameOf(filing.Form)) ? await WagesAsync(filing, employer, state, form, to, cancellationToken) : null;
 
         foreach (var paid in statements.GroupBy(statement => (statement.ProfileId, statement.StaffMemberId)))
         {
             var member = string.IsNullOrEmpty(paid.Key.StaffMemberId) ? null : await _staff.FindByIdAsync(paid.Key.StaffMemberId, cancellationToken);
 
+            var profile = context.Profiles.GetValueOrDefault(paid.Key.ProfileId ?? string.Empty);
+            var name = string.IsNullOrWhiteSpace(profile?.LegalName) ? member?.DisplayName ?? paid.Last().Snapshot?.EmployeeName : profile.LegalName;
+
             partTime += member is null or { EmploymentType: EmploymentType.FullTime } ? 0 : 1;
-            people.Add(new TaxBanditsStatePerson(context.Profiles.GetValueOrDefault(paid.Key.ProfileId ?? string.Empty), member?.DisplayName)
+            people.Add(new TaxBanditsStatePerson(profile, name)
             {
+                Wage = wages?.Of(paid.Key.ProfileId, paid.Key.StaffMemberId, profile),
+                CreditWeeks = wages?.CreditWeeksOf(paid.Key.ProfileId, paid.Key.StaffMemberId),
+                HourlyRate = wages?.HourlyRateOf(paid),
                 InsuredWages = PayrollFilingSums.Subject(paid, $"{state}-SUI"),
                 TaxableWages = PayrollFilingSums.Taxable(paid, $"{state}-SUI"),
                 FederalWages = PayrollFilingSums.Wages(paid, context.Codes, IncomeTaxCategories.IncomeTax, context.StateRules),
@@ -92,6 +103,18 @@ public sealed class TaxBanditsStateDetailReader
             PartTime = partTime,
             UnemploymentRate = employer.TaxValues?.FirstOrDefault(value => string.Equals(value.TaxCode, $"{state}-SUI", StringComparison.OrdinalIgnoreCase))?.RateOn(to),
         };
+    }
+
+    // A wage report looks back to the first day of the year, for the wages other states counted, and ahead to the pay days
+    // of work done in the quarter.
+    private async Task<TaxBanditsStateWages> WagesAsync(PayrollFiling filing, Employer employer, string state, TaxForm form, DateOnly to, CancellationToken cancellationToken)
+    {
+        var context = await _loader.LoadAsync(employer, filing, new DateOnly(filing.Year, 1, 1), to, cancellationToken);
+        var layout = _layouts is not null && await _layouts.FindForAsync(PayrollFileLayoutFormat.StateWages, state, filing.Year, cancellationToken) is { } record
+            ? PayrollFileLayoutReader.StateWages(record)
+            : new StateWageFileLayout { Id = state, State = state };
+
+        return new TaxBanditsStateWages(filing, employer, layout, context, form.Values.Where(value => value.Name == TaxBanditsStateWages.CreditWeekWages && value.Year <= filing.Year).MaxBy(value => value.Year)?.Amount);
     }
 
     private async Task<string> ScheduleAsync(Employer employer, string jurisdiction, CancellationToken cancellationToken)

@@ -194,6 +194,22 @@ public sealed class TaxBanditsWageCorrectionTests
     }
 
     [Fact]
+    public async Task SomeoneWithoutAPayProfile_IsNamed_AndNothingIsSent()
+    {
+        var handler = Handler();
+        await using var harness = await TaxBanditsEFileTransportTests.CreateHarnessAsync(handler);
+        var (originalId, amendedId, _) = await AmendAsync(harness, now => now.Boxes["1"] = 51000);
+
+        await TaxBanditsWageFilingTests.WithoutProfilesAsync(harness, originalId, amendedId);
+
+        var result = await TaxBanditsEFileTransportTests.SubmitAsync(harness, amendedId);
+
+        Assert.Null(result.Submission);
+        Assert.Contains(result.Errors, error => error.Contains("Ira Stone", StringComparison.Ordinal));
+        Assert.Empty(handler.Calls);
+    }
+
+    [Fact]
     public void TheStatesThatGetCorrections_GetCopiesToo()
         => Assert.Empty(TaxBanditsForms.CorrectionStates.Except(TaxBanditsForms.CopyStates));
 

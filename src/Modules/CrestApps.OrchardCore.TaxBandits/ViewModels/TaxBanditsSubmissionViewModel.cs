@@ -28,6 +28,17 @@ public class TaxBanditsSubmissionViewModel
     [BindNever]
     public bool AsksExplanation { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the employer approved TaxBandits on the site of Vermont's Department of Labor.
+    /// </summary>
+    public bool VermontApproved { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to ask for that approval.
+    /// </summary>
+    [BindNever]
+    public bool AsksVermontApproval { get; set; }
+
     /// <summary>Gets or sets why payments are exempt from FUTA tax.</summary>
     public IList<string> ExemptPayments { get; set; } = [];
 

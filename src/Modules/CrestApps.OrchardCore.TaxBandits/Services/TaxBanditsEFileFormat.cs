@@ -194,9 +194,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
                 return payload;
             }
 
-            TaxBanditsStateFormWriter writer = filing.Form.ToUpperInvariant() is "US-ME-941ME" or "US-NY-NYS45"
-                ? new TaxBanditsStatePeopleWriter(filing, employer, detail, submission.Options, payload.Problems, S)
-                : new TaxBanditsStateReturnWriter(filing, employer, detail, submission.Options, payload.Problems, S);
+            var writer = TaxBanditsStateReturns.CreateWriter(filing, employer, detail, submission.Options, payload.Problems, S);
 
             payload.Content = JsonSerializer.SerializeToUtf8Bytes(writer.Write(), _options);
 

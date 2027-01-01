@@ -221,18 +221,25 @@ public sealed class TaxBanditsEFileTransportTests
     private static string Answer(string status, string errors = "null", string reference = "null")
         => $$"""{ "StatusCode": 200, "StatusName": "Ok", "SubmissionId": "sub-1", "Form941Records": { "SuccessRecords": [{ "SequenceId": "1", "RecordId": "rec-1", "RecordStatus": "{{status}}", "FilingReference": {{reference}}, "Errors": {{errors}} }], "ErrorRecords": null }, "Errors": null }""";
 
-    internal static Task<EFilingResult> SubmitAsync(CalendarTestHarness harness, string filingId, bool isTest = false)
+    internal static Task<EFilingResult> SubmitAsync(CalendarTestHarness harness, string filingId, bool isTest = false, string choice = null)
         => harness.RunAsync(async services =>
         {
             var eFiling = services.GetRequiredService<IEFilingService>();
 
-            return await eFiling.SubmitAsync(new EFileSubmissionRequest
+            var request = new EFileSubmissionRequest
             {
                 Target = await eFiling.FindTargetAsync(PayrollConstants.FilingEFileTargetType, filingId),
                 Format = TaxBanditsConstants.FormatName,
                 Transport = TaxBanditsConstants.TransportName,
                 IsTest = isTest,
-            }, _filer);
+            };
+
+            if (choice is not null)
+            {
+                request.Options[choice] = bool.TrueString;
+            }
+
+            return await eFiling.SubmitAsync(request, _filer);
         });
 
     internal static Task<EFileSubmission> CheckAsync(CalendarTestHarness harness, string submissionId)
@@ -281,6 +288,7 @@ public sealed class TaxBanditsEFileTransportTests
             services.AddSingleton<ILocalClock>(new CrestApps.OrchardCore.Tests.Doubles.FixedOffsetLocalClock(() => _now, TimeSpan.Zero));
             services.AddTaxReturnsCore();
             services.AddEFilingCore();
+            services.AddPayrollFileLayoutsCore();
             services.AddScoped<ICatalogEntryHandler<EFileSubmission>, EFileSubmissionHandler>();
             services.AddEFileTargetProvider<PayrollFilingEFileTargetProvider>();
             services.AddEFileFormat<PayrollFilingJsonEFileFormat>();

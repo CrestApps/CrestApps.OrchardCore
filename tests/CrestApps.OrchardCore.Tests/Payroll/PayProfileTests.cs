@@ -435,6 +435,9 @@ public sealed class PayProfileTests
             profile.TippedOccupationCodes = ["102", "000"];
             profile.ExemptFromFederalOvertime = true;
             profile.FarmWorker = true;
+            profile.OccupationCode = "43-3031";
+            profile.WorkAreaCode = "31";
+            profile.Gender = PayProfileGender.Female;
             profile.WithholdFromFirstPayment = true;
             profile.UnemploymentJurisdiction = "US-NV";
             profile.ExemptPrograms = ["US-FUTA"];

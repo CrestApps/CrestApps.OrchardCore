@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// <summary>
 /// What the United States forms need to know of a person that no pay statement holds, with United States Payroll Filings
 /// on: the occupations of their tips (a W-2's box 14b, a 1099-NEC's box 1c), whether the federal overtime
-/// rule leaves them out and whether they do farm work.
+/// rule leaves them out, whether they do farm work, and what a few states' wage reports ask of each employee.
 /// </summary>
 internal sealed class PayProfileUnitedStatesDisplayDriver : DisplayDriver<EmployeePayProfile>
 {
@@ -44,6 +44,15 @@ internal sealed class PayProfileUnitedStatesDisplayDriver : DisplayDriver<Employ
                 model.SecondTippedOccupation = codes.ElementAtOrDefault(1);
                 model.ExemptFromFederalOvertime = profile.ExemptFromFederalOvertime;
                 model.FarmWorker = profile.FarmWorker;
+                model.OccupationCode = profile.OccupationCode;
+                model.WorkAreaCode = profile.WorkAreaCode;
+                model.Gender = profile.Gender;
+                model.Genders =
+                [
+                    new SelectListItem(S["Not recorded"], nameof(PayProfileGender.Unspecified)),
+                    new SelectListItem(S["Female"], nameof(PayProfileGender.Female)),
+                    new SelectListItem(S["Male"], nameof(PayProfileGender.Male)),
+                ];
 
                 // A code the list no longer has is still offered, so saving the page doesn't lose it.
                 model.Occupations =
@@ -68,6 +77,9 @@ internal sealed class PayProfileUnitedStatesDisplayDriver : DisplayDriver<Employ
         profile.TippedOccupationCodes = [.. new[] { model.TippedOccupation, model.SecondTippedOccupation }.Where(code => !string.IsNullOrEmpty(code)).Distinct(StringComparer.Ordinal)];
         profile.ExemptFromFederalOvertime = model.ExemptFromFederalOvertime;
         profile.FarmWorker = model.FarmWorker;
+        profile.OccupationCode = model.OccupationCode;
+        profile.WorkAreaCode = model.WorkAreaCode;
+        profile.Gender = model.Gender;
 
         return Edit(profile, context);
     }

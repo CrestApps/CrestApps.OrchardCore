@@ -263,6 +263,85 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(card.GetByLabel("What the adjustment corrects")).ToHaveValueAsync("Typed wrong in the last quarter");
         await page.CheckAsync("taxbandits-state-return-missing");
 
+        // A state's unemployment return asks facts of each person's pay profile.
+        var profileId = await _payroll.InTenantAsync(async services => (await services.GetRequiredService<IPayProfileManager>().GetAllAsync()).First().ItemId);
+
+        await page.GotoPrivateAsync("Admin/payroll/employees/edit/" + profileId);
+
+        var occupation = page.Page.GetByLabel("Occupation code");
+
+        await occupation.FillAsync("43-3031");
+        await page.Page.GetByLabel("Work area code").FillAsync("31");
+        await page.Page.GetByLabel("Gender").SelectOptionAsync("Female");
+        await occupation.ScrollIntoViewIfNeededAsync();
+        await page.CheckAsync("taxbandits-profile");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).First.ClickAsync();
+        await page.Page.WaitForLoadStateAsync();
+        await page.GotoPrivateAsync("Admin/payroll/employees/edit/" + profileId);
+        await Assertions.Expect(occupation).ToHaveValueAsync("43-3031");
+        await Assertions.Expect(page.Page.GetByLabel("Gender")).ToHaveValueAsync("Female");
+
+        // Vermont's asks whether the employer approved TaxBandits there, and Maine's for a license on the employer.
+        var vermontId = await _payroll.InTenantAsync(async services =>
+        {
+            var forms = services.GetRequiredService<ITaxFormManager>();
+
+            if (await forms.FindByNameAsync("US-VT-C101") is null)
+            {
+                var form = await forms.NewAsync();
+
+                form.Name = "US-VT-C101";
+                form.DisplayName = "Vermont Form C-101";
+                form.Jurisdiction = "US-VT";
+                form.Enabled = true;
+                await forms.CreateAsync(form);
+            }
+
+            var employers = services.GetRequiredService<IEmployerManager>();
+            var employer = await employers.FindByIdAsync(_payroll.EmployerId);
+
+            employer.Registrations = [.. employer.Registrations.Where(registration => registration.Jurisdiction != "US-ME"), new EmployerTaxRegistration { Jurisdiction = "US-ME", AccountId = "4535434512" }];
+            await employers.UpdateAsync(employer);
+
+            var filings = services.GetRequiredService<IPayrollFilingManager>();
+            var filing = await filings.NewAsync();
+
+            filing.EmployerId = _payroll.EmployerId;
+            filing.Form = "US-VT-C101";
+            filing.Year = year;
+            filing.Quarter = quarter;
+            await filings.CreateAsync(filing);
+
+            return filing.ItemId;
+        });
+
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + vermontId);
+        await card.GetByLabel("File as").SelectOptionAsync(await option.GetAttributeAsync("value"));
+
+        var approved = card.GetByLabel("The employer approved TaxBandits on Vermont's site");
+
+        await approved.CheckAsync();
+        await card.ScrollIntoViewIfNeededAsync();
+        await page.CheckAsync("taxbandits-vermont");
+        await card.GetByRole(AriaRole.Button, new() { Name = "File electronically" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("tax code US-VT-SUI").First).ToBeVisibleAsync();
+        await Assertions.Expect(approved).ToBeCheckedAsync();
+
+        await page.GotoPrivateAsync("Admin/payroll/company");
+
+        var license = page.Page.GetByLabel("Maine payroll processor license");
+
+        await license.FillAsync("ans19");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).First.ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("Maine's license number has 7 characters.").First).ToBeVisibleAsync();
+        await license.ScrollIntoViewIfNeededAsync();
+        await page.CheckAsync("taxbandits-maine-missing");
+        await license.FillAsync("ans1983");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).First.ClickAsync();
+        await page.Page.WaitForLoadStateAsync();
+        await page.GotoPrivateAsync("Admin/payroll/company");
+        await Assertions.Expect(license).ToHaveValueAsync("ANS1983");
+
         Task<string> AmendAsync(string id)
             => _payroll.InTenantAsync(async services =>
             {

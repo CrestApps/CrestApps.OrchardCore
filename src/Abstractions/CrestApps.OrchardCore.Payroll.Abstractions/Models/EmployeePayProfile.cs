@@ -62,6 +62,23 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     public bool FarmWorker { get; set; }
 
     /// <summary>
+    /// Gets or sets the code of the person's job in the Standard Occupational Classification, such as 43-3031, for a state
+    /// whose quarterly wage report asks for it, such as Alaska's.
+    /// </summary>
+    public string OccupationCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code of the area the person works in, from the state's own list, for a state whose quarterly wage
+    /// report asks for it, such as Alaska's.
+    /// </summary>
+    public string WorkAreaCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the person's gender, for a state whose quarterly wage report asks for it, such as Vermont's.
+    /// </summary>
+    public PayProfileGender Gender { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a contractor's payments are withheld on (the agency said so); a contractor with no tax id on
     /// file is withheld on anyway.
     /// </summary>

@@ -273,7 +273,13 @@
           "RecipientCondition": null,
           "MissingTaxIdNote": null,
           "Enabled": true,
-          "Values": [],
+          "Values": [
+            {
+              "Name": "CreditWeekWages",
+              "Year": 2026,
+              "Amount": 116
+            }
+          ],
           "FilingInstructions": "Due: April 30, July 31, October 31 and January 31; the next business day. Electronic filing: Required; payment too once $5,000 or more is due for a period. Type these lines when they apply, because the records can't tell them: 7, 8.",
           "FilingUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/dli/documents/uc/uc-forms/uc-2ins.pdf",
           "Checks": [

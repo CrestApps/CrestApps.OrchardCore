@@ -118,6 +118,14 @@ public sealed class PayProfileHandler : CatalogEntryHandlerBase<EmployeePayProfi
             context.Result.Fail(new ValidationResult(S["A tipped occupation code has three digits, such as 102."], [nameof(EmployeePayProfile.TippedOccupationCodes)]));
         }
 
+        item.OccupationCode = string.IsNullOrWhiteSpace(item.OccupationCode) ? null : item.OccupationCode.Trim();
+        item.WorkAreaCode = string.IsNullOrWhiteSpace(item.WorkAreaCode) ? null : item.WorkAreaCode.Trim();
+
+        if (item.OccupationCode is { } occupation && !OccupationCodes.IsCode(occupation))
+        {
+            context.Result.Fail(new ValidationResult(S["An occupation code has two digits, a dash and four digits, such as 43-3031."], [nameof(EmployeePayProfile.OccupationCode)]));
+        }
+
         item.UnemploymentJurisdiction = string.IsNullOrWhiteSpace(item.UnemploymentJurisdiction) ? null : item.UnemploymentJurisdiction.Trim().ToUpperInvariant();
         item.ExemptPrograms = [.. (item.ExemptPrograms ?? [])
             .Where(program => !string.IsNullOrWhiteSpace(program))

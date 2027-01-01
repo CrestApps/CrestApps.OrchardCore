@@ -34,4 +34,7 @@ public static class TaxBanditsOptions
 
     /// <summary>What happened with the employees' share of it: <c>REPAID</c>, <c>CONSENT</c> or <c>NOTWITHHELD</c>.</summary>
     public const string EmployeeShare = "TaxBandits.EmployeeShare";
+
+    /// <summary>Whether the employer approved TaxBandits on the site of Vermont's Department of Labor.</summary>
+    public const string VermontApproved = "TaxBandits.VermontApproved";
 }

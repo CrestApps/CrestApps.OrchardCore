@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Payroll.Core;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.TaxBandits.Models;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -12,6 +13,8 @@ namespace CrestApps.OrchardCore.TaxBandits.Services;
 /// </summary>
 internal abstract class TaxBanditsStateFormWriter
 {
+    private const int NameLength = 20;
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -298,4 +301,77 @@ internal abstract class TaxBanditsStateFormWriter
     /// <returns>The count.</returns>
     protected int Count(string number)
         => (int)Filing.Boxes.GetValueOrDefault(number);
+
+    /// <summary>
+    /// Gets the rate the state gave the employer for its unemployment insurance, and says so when it is missing.
+    /// </summary>
+    /// <returns>The rate, as a percent.</returns>
+    protected decimal UnemploymentRate()
+    {
+        // A return without wages needs it too.
+        if (Detail.UnemploymentRate is null)
+        {
+            Problems.Add(S["Enter the unemployment insurance rate the state gave the employer, tax code {0}, on the employer.", $"{Filing.Form[..5]}-SUI"]);
+        }
+
+        return Detail.UnemploymentRate ?? 0;
+    }
+
+    /// <summary>
+    /// Writes a rate as a text.
+    /// </summary>
+    /// <param name="rate">The rate, as a percent.</param>
+    /// <returns>The text.</returns>
+    protected static string RateText(decimal rate)
+        => rate.ToString("0.####", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Writes who a person is.
+    /// </summary>
+    /// <param name="person">The person.</param>
+    /// <param name="sequence">The name of the field that tells the people of a return apart.</param>
+    /// <param name="needsAddress">Whether the form has the person's address.</param>
+    /// <returns>The person.</returns>
+    protected JsonObject Person(TaxBanditsStatePerson person, string sequence, bool needsAddress = true)
+    {
+        var (first, middle, last, suffix) = PersonNames.Split(person.Name);
+
+        if (person.Profile is null)
+        {
+            Problems.Add(S["{0} no longer has a pay profile, which has the tax id of the form.", person.Name]);
+        }
+        else if (needsAddress && !TaxBanditsText.IsComplete(person.Profile.HomeAddress))
+        {
+            Problems.Add(S["{0} needs a complete address in the United States on the pay profile, with a two-letter state and a ZIP code.", person.Name]);
+        }
+
+        if (string.IsNullOrEmpty(first) || string.IsNullOrEmpty(last) || first.Length > NameLength || last.Length > NameLength)
+        {
+            Problems.Add(S["{0} needs a first and a last name of at most {1} characters each.", person.Name, NameLength]);
+        }
+
+        return new JsonObject
+        {
+            // The tax id is added as it is sent, by the profile's id.
+            [sequence] = person.Profile?.ItemId,
+            ["SSN"] = null,
+            ["FirstNm"] = first,
+            ["MiddleNm"] = TaxBanditsText.Fit(middle, NameLength),
+            ["LastNm"] = last,
+            ["Suffix"] = suffix,
+        };
+    }
+
+    /// <summary>
+    /// Says so when the amounts of each person don't add up to a line.
+    /// </summary>
+    /// <param name="total">What they add up to.</param>
+    /// <param name="line">The number of the line.</param>
+    protected void RequirePeople(decimal total, string line)
+    {
+        if (Round(total) != Line(line))
+        {
+            Problems.Add(S["Line {0} says {1}, and the amounts of each employee add up to {2}. Prepare the form again.", line, Line(line), total]);
+        }
+    }
 }

@@ -13,8 +13,6 @@ namespace CrestApps.OrchardCore.TaxBandits.Services;
 /// </summary>
 internal sealed class TaxBanditsStatePeopleWriter : TaxBanditsStateFormWriter
 {
-    private const int NameLength = 20;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="TaxBanditsStatePeopleWriter"/> class.
     /// </summary>
@@ -126,11 +124,7 @@ internal sealed class TaxBanditsStatePeopleWriter : TaxBanditsStateFormWriter
         RequirePeople(people.Sum(person => person.Tax + person.CityTax + person.YonkersTax), "24");
         RequirePeople(people.Sum(person => person.InsuredWages), "1");
 
-        if (Detail.UnemploymentRate is null && Line("3") != 0)
-        {
-            Problems.Add(S["Enter the unemployment insurance rate New York gave the employer, tax code {0}, on the employer.", "US-NY-SUI"]);
-        }
-
+        var rate = UnemploymentRate();
         var owed = Line("8") - Line("9");
         var withholding = Line("20") - Line("21");
         var tax = new JsonObject
@@ -167,7 +161,7 @@ internal sealed class TaxBanditsStatePeopleWriter : TaxBanditsStateFormWriter
                 ["TotWages"] = Line("1"),
                 ["TotExcessWages"] = Line("2"),
                 ["TotTaxableWages"] = Line("3"),
-                ["UITaxRate"] = (Detail.UnemploymentRate ?? 0).ToString("0.###", CultureInfo.InvariantCulture),
+                ["UITaxRate"] = RateText(rate),
                 ["UITaxDue"] = Line("4"),
                 ["TotReEmpContrib"] = Line("5"),
                 ["UISubTotal"] = Line("6"),
@@ -205,43 +199,5 @@ internal sealed class TaxBanditsStatePeopleWriter : TaxBanditsStateFormWriter
             ["TotYonkersWH"] = Line("23j"),
             ["TotTaxWH"] = Line("24"),
         };
-    }
-
-    private JsonObject Person(TaxBanditsStatePerson person, string sequence)
-    {
-        var (first, middle, last, suffix) = PersonNames.Split(person.Name);
-
-        if (person.Profile is null)
-        {
-            Problems.Add(S["{0} no longer has a pay profile, which has the address and the tax id of the form.", person.Name]);
-        }
-        else if (!TaxBanditsText.IsComplete(person.Profile.HomeAddress))
-        {
-            Problems.Add(S["{0} needs a complete address in the United States on the pay profile, with a two-letter state and a ZIP code.", person.Name]);
-        }
-
-        if (string.IsNullOrEmpty(first) || string.IsNullOrEmpty(last) || first.Length > NameLength || last.Length > NameLength)
-        {
-            Problems.Add(S["{0} needs a first and a last name of at most {1} characters each.", person.Name, NameLength]);
-        }
-
-        return new JsonObject
-        {
-            // The tax id is added as it is sent, by the profile's id.
-            [sequence] = person.Profile?.ItemId,
-            ["SSN"] = null,
-            ["FirstNm"] = first,
-            ["MiddleNm"] = TaxBanditsText.Fit(middle, NameLength),
-            ["LastNm"] = last,
-            ["Suffix"] = suffix,
-        };
-    }
-
-    private void RequirePeople(decimal total, string line)
-    {
-        if (Round(total) != Line(line))
-        {
-            Problems.Add(S["Line {0} says {1}, and the amounts of each employee add up to {2}. Prepare the form again.", line, Line(line), total]);
-        }
     }
 }

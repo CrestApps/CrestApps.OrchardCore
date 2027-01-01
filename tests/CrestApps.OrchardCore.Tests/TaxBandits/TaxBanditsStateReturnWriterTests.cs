@@ -183,7 +183,7 @@ public sealed class TaxBanditsStateReturnWriterTests
     internal static EmployeePayProfile Profile(string state)
         => new() { ItemId = "ann", HomeAddress = new Address { Country = "US", Region = state, AddressLine1 = "1 Main St", City = "Town", PostalCode = "04330" } };
 
-    private static (JsonNode Record, IList<string> Problems) Write(string form, string schedule, string lines, Dictionary<string, string> choices = null, TaxBanditsStateDetail detail = null, Employer employer = null)
+    internal static (JsonNode Record, IList<string> Problems) Write(string form, string schedule, string lines, Dictionary<string, string> choices = null, TaxBanditsStateDetail detail = null, Employer employer = null)
     {
         var problems = new List<string>();
         var filing = new PayrollFiling
@@ -197,19 +197,17 @@ public sealed class TaxBanditsStateReturnWriterTests
         detail ??= Detail(schedule, 100);
         employer ??= Employer();
 
-        TaxBanditsStateFormWriter writer = form is "US-ME-941ME" or "US-NY-NYS45"
-            ? new TaxBanditsStatePeopleWriter(filing, employer, detail, choices, problems, _localizer)
-            : new TaxBanditsStateReturnWriter(filing, employer, detail, choices, problems, _localizer);
+        var writer = TaxBanditsStateReturns.CreateWriter(filing, employer, detail, choices, problems, _localizer);
 
         return (writer.Write().Single().Value.AsArray().Single(), problems);
     }
 
-    private static Employer Employer()
+    internal static Employer Employer()
     {
         var employer = TaxBanditsReturnWriterTests.Employer();
 
         employer.Put(new TaxBanditsEmployerSettings { BusinessType = "CORP", SignerTitle = "PRESIDENT" });
-        employer.Registrations = [.. new[] { "AL", "AZ", "CT", "DC", "GA", "IA", "ME", "MN", "NC", "NY", "OK", "PA", "SC", "VA", "VT" }.Select(state => new EmployerTaxRegistration { Jurisdiction = $"US-{state}", AccountId = "ACCOUNT" })];
+        employer.Registrations = [.. new[] { "AK", "AL", "AZ", "CA", "CT", "DC", "FL", "GA", "IA", "IL", "ME", "MN", "NC", "NY", "OK", "PA", "SC", "VA", "VT" }.Select(state => new EmployerTaxRegistration { Jurisdiction = $"US-{state}", AccountId = "ACCOUNT" })];
 
         return employer;
     }
@@ -224,7 +222,7 @@ public sealed class TaxBanditsStateReturnWriterTests
         };
 
     // One line a value, by name, without the empty ones and with amounts written one way.
-    private static List<string> Plain(JsonNode node, string path = "")
+    internal static List<string> Plain(JsonNode node, string path = "")
         => node switch
         {
             null => [],

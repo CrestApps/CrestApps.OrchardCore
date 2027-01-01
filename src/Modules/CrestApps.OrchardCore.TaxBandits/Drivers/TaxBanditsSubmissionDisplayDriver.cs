@@ -49,6 +49,8 @@ internal sealed class TaxBanditsSubmissionDisplayDriver : DisplayDriver<EFileSub
 
             model.Explanation = request.Options.TryGetValue(TaxBanditsOptions.Explanation, out var explanation) ? explanation : null;
             model.AsksExplanation = AsksExplanation(filing);
+            model.VermontApproved = request.Options.ContainsKey(TaxBanditsOptions.VermontApproved);
+            model.AsksVermontApproval = AsksVermontApproval(filing);
 
             if (due > 0)
             {
@@ -105,6 +107,7 @@ internal sealed class TaxBanditsSubmissionDisplayDriver : DisplayDriver<EFileSub
             Set(TaxBanditsOptions.Overpayment, model.Overpayment);
             Set(TaxBanditsOptions.UnemploymentState, model.UnemploymentState);
             Set(TaxBanditsOptions.Explanation, model.Explanation);
+            Set(TaxBanditsOptions.VermontApproved, model.VermontApproved && AsksVermontApproval(filing) ? bool.TrueString : null);
             Set(TaxBanditsOptions.ExemptPayments, string.Join(',', (model.ExemptPayments ?? []).Where(TaxBanditsChoices.ExemptPayments.Contains)));
         }
 
@@ -120,7 +123,7 @@ internal sealed class TaxBanditsSubmissionDisplayDriver : DisplayDriver<EFileSub
     }
 
     private static bool Asks(PayrollFiling filing)
-        => string.IsNullOrEmpty(filing.AmendsId) && (TaxBanditsForms.BalanceOf(filing) is not (<= 0, <= 0) || AsksState(filing) || AsksExempt(filing) || AsksExplanation(filing));
+        => string.IsNullOrEmpty(filing.AmendsId) && (TaxBanditsForms.BalanceOf(filing) is not (<= 0, <= 0) || AsksState(filing) || AsksExempt(filing) || AsksExplanation(filing) || AsksVermontApproval(filing));
 
     // Schedule A lists the states of an employer that needs one.
     private static bool AsksState(PayrollFiling filing)
@@ -132,6 +135,9 @@ internal sealed class TaxBanditsSubmissionDisplayDriver : DisplayDriver<EFileSub
     // Georgia asks the reason of an adjustment.
     private static bool AsksExplanation(PayrollFiling filing)
         => string.Equals(filing.Form, "US-GA-G7", StringComparison.OrdinalIgnoreCase) && filing.Boxes.GetValueOrDefault("C") != 0;
+
+    private static bool AsksVermontApproval(PayrollFiling filing)
+        => TaxBanditsForms.NameOf(filing.Form) == TaxBanditsStateReturns.VermontWages;
 
     // The state of the employer's registrations when there is only one.
     private async Task<string> StateOfAsync(PayrollFiling filing)

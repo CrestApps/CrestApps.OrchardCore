@@ -1,12 +1,12 @@
 ---
 sidebar_label: TaxBandits
 title: TaxBandits
-description: "File federal payroll forms and the withholding returns of 15 states through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
+description: "File federal payroll forms, the withholding returns of 15 states and the unemployment returns of 7 through TaxBandits: keys, signature PINs, tests, answers and what isn't covered."
 user_manual:
   - user-manual/finance/payroll-filings
 ---
 
-The **TaxBandits** module files the federal payroll returns and the Forms 1099-NEC of [Payroll](payroll.md) with the Internal Revenue Service, its Forms W-2 with the Social Security Administration, and the withholding returns of [15 states](#withholding-returns-of-the-states), through the site's own [TaxBandits](https://www.taxbandits.com) account. It adds a format and a channel to [Tax E-Filing](taxation.md#e-filing); Payroll and Taxation never name it, and a second provider is another module with its own `IEFileFormat` and `IEFileTransport`.
+The **TaxBandits** module files the federal payroll returns and the Forms 1099-NEC of [Payroll](payroll.md) with the Internal Revenue Service, its Forms W-2 with the Social Security Administration, the withholding returns of [15 states](#withholding-returns-of-the-states) and the unemployment returns of [7 states](#unemployment-returns-of-the-states), through the site's own [TaxBandits](https://www.taxbandits.com) account. It adds a format and a channel to [Tax E-Filing](taxation.md#e-filing); Payroll and Taxation never name it, and a second provider is another module with its own `IEFileFormat` and `IEFileTransport`.
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ The settings can go in a recipe without the keys themselves, naming the secrets 
 
 ## How a return is filed
 
-1. `TaxBanditsEFileFormat` writes the filing's boxes as TaxBandits' JSON (API version 1.7.3, or 2.0.0 for most states' withholding returns). What is missing is listed on the page, and nothing is sent.
+1. `TaxBanditsEFileFormat` writes the filing's boxes as TaxBandits' JSON (API version 1.7.3, or 2.0.0 for most states' withholding returns and for the unemployment returns). What is missing is listed on the page, and nothing is sent.
 2. `TaxBanditsEFileTransport` adds the signature PIN, saves the return (`Create`) and sends it (`Transmit`). The file kept with the submission has no PIN.
 3. The **Tax e-filing acknowledgements** background task asks for the answer (`Status`) every 15 minutes. An accepted return marks the filing as filed, with the agency's reference number when TaxBandits gives one, or else TaxBandits' record ID.
 4. A rejected return shows the agency's reasons. After the draft is corrected, filing it again replaces the same return at TaxBandits (`Update`) instead of making another.
@@ -145,6 +145,40 @@ TaxBandits refuses some right returns, or asks what the filing doesn't have. The
 
 For developers: these returns use version 2.0.0 of the API, whose field names TaxBandits ignores without a word when they are wrong, so each shape was read back from the sandbox. New York's is only documented for version 1.7.3. `TaxBanditsStateReturns` has the address of each, and `TaxBanditsStateDetailReader` reads the pay runs.
 
+## Unemployment returns of the states
+
+The quarterly returns of Alaska, California, Florida, Illinois, Maine, Pennsylvania and Vermont go to the state with the wages of each employee, from the filing's own page. California's combines withholding and disability insurance with them.
+
+- The employer needs its unemployment insurance account on its tax registration with the state, and the rate the state gave it (tax code such as `US-PA-SUI`), also for a quarter without wages.
+- Each employee's wages come from the pay runs as the form is sent. When they don't add up to the form, the page asks to prepare it again.
+- Each employee needs a social security number. All but California, Pennsylvania and Vermont also get the address. The file kept with the submission has no number.
+
+What a state asks for besides:
+
+| State | What it asks for |
+| --- | --- |
+| Alaska | The **Occupation code** and **Work area code** of each employee, on the pay profile |
+| California | A wage plan code, which comes from the layout of the state's wage file. Run the recipe **United States payroll: the layouts of state wage files** if the page says it is missing |
+| Maine | The **Maine payroll processor license**, on the employer's **TaxBandits** card, which shows it once the employer is registered with Maine. TaxBandits takes no return without one, so a company that files only for itself uses ReEmployME |
+| Pennsylvania | The credit weeks of each employee. They are counted from the pay runs, with the least wages of a credit week that the form's recipe has for the year |
+| Vermont | The **Gender** of each employee, on the pay profile, and the employer's approval of TaxBandits |
+
+**Vermont's approval** is needed once for each employer:
+
+1. File the form. TaxBandits saves it, and asks Vermont's Department of Labor to make TaxBandits the employer's third-party administrator. The page says that the form isn't sent yet.
+2. Approve the request on the department's site.
+3. Mark **The employer approved TaxBandits on Vermont's site** and file again.
+
+File these on the state's own site:
+
+| State | What can't be sent |
+| --- | --- |
+| Florida | A quarter without wages |
+| Illinois | The lower contribution of an employer with small wages (line 5A): TaxBandits takes only the employer's full rate |
+| Maine | The return of a company without a payroll processor license |
+
+For developers: `TaxBanditsStateWageWriter` writes these returns, `StateCreditWeeks` in `CrestApps.OrchardCore.Payroll.Core` counts Pennsylvania's weeks, and `TaxBanditsClient.AuthorizeAsync` asks for Vermont's approval.
+
 ## Which forms can be e-filed
 
 These tables list every payroll form this software makes, compared with [TaxBandits' API documentation](https://developer.taxbandits.com/supported-forms) on December 31, 2026. "TaxBandits takes it" is what that documentation says. Only the forms of the first table were sent to its sandbox.
@@ -184,20 +218,13 @@ The **Electronic filing** card of a filing says so when no connected service sen
 | `US-SC-WH1606` | South Carolina Form WH-1606 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
 | `US-VA-VA5` | Virginia Form VA-5 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
 | `US-VT-WHT436` | Vermont Form WHT-436 | Taken and sent in the TaxBandits sandbox on January 1, 2027. Not answered yet |
-
-### TaxBandits takes it, but this software doesn't send it yet
-
-File these on the agency's site, on the TaxBandits site, or with the file Payroll makes, until they are added here.
-
-| Form | Name | What TaxBandits files |
-| --- | --- | --- |
-| `US-AK-TQ01C` | Alaska Form TQ01C | Quarterly contribution report |
-| `US-CA-DE9` | California Form DE 9 | Forms DE 9 and DE 9C |
-| `US-FL-RT6` | Florida Form RT-6 | Form RT-6 |
-| `US-IL-UI340` | Illinois Form UI-3/40 | Form UI-3/40 |
-| `US-ME-UC1` | Maine Form ME UC-1 | Form ME UC-1 |
-| `US-PA-UC2` | Pennsylvania Form UC-2 | Forms UC-2 and UC-2A |
-| `US-VT-C101` | Vermont Form C-101 | Form C-101 |
+| `US-AK-TQ01C` | Alaska Form TQ01C | Taken and sent in the TaxBandits sandbox on January 1, 2027, with each employee. Not answered yet |
+| `US-CA-DE9` | California Form DE 9 | Forms DE 9 and DE 9C together. Taken and sent in the TaxBandits sandbox on January 1, 2027, with each employee. Not answered yet |
+| `US-FL-RT6` | Florida Form RT-6 | Taken and sent in the TaxBandits sandbox on January 1, 2027, with each employee. Not answered yet |
+| `US-IL-UI340` | Illinois Form UI-3/40 | Taken and sent in the TaxBandits sandbox on January 1, 2027, with each employee. Not answered yet |
+| `US-ME-UC1` | Maine Form ME UC-1 | Taken and sent in the TaxBandits sandbox on January 1, 2027, with each employee. Not answered yet |
+| `US-PA-UC2` | Pennsylvania Form UC-2 | Forms UC-2 and UC-2A together. Taken and sent in the TaxBandits sandbox on January 1, 2027, with each employee. Not answered yet |
+| `US-VT-C101` | Vermont Form C-101 | Taken and sent in the TaxBandits sandbox on January 1, 2027, with each employee. Not answered yet. The sandbox first asked for the employer's approval of TaxBandits |
 
 ### Not clear from TaxBandits' documentation
 

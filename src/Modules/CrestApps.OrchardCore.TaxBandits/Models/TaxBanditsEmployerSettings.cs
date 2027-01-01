@@ -44,6 +44,11 @@ public sealed class TaxBanditsEmployerSettings
     /// </summary>
     public string KindOfPayer { get; set; }
 
+    /// <summary>
+    /// Gets or sets the number of the payroll processor's license Maine gave, which its unemployment return asks for.
+    /// </summary>
+    public string MaineProcessorLicense { get; set; }
+
     internal StoredSecret StoredPin
         => new(Pin, PinSecretName);
 }

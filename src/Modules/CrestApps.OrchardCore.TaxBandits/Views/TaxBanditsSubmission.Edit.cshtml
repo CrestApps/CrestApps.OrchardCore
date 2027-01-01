@@ -34,6 +34,18 @@
         </div>
     </div>
 }
+@if (Model.AsksVermontApproval)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="VermontApproved" type="checkbox" class="form-check-input" />
+                <label asp-for="VermontApproved" class="form-check-label">@T["The employer approved TaxBandits on Vermont's site"]</label>
+                <span class="hint dashed">@T["Needed once. File the form without it first: TaxBandits then asks Vermont's Department of Labor to be the employer's third-party administrator. Approve the request there, mark this and file again."]</span>
+            </div>
+        </div>
+    </div>
+}
 @if (Model.UnemploymentStates.Count > 0)
 {
     <div class="ocat-wrapper">

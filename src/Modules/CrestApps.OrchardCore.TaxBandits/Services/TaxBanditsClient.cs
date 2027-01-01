@@ -129,6 +129,19 @@ public sealed class TaxBanditsClient
     }
 
     /// <summary>
+    /// Asks a state to let TaxBandits file for an employer, or says that the employer approved it there.
+    /// </summary>
+    /// <param name="keys">The keys.</param>
+    /// <param name="formName">The state's return.</param>
+    /// <param name="businessId">The employer's id at TaxBandits.</param>
+    /// <param name="account">The employer's account with the state.</param>
+    /// <param name="isApproved">Whether the employer approved it.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The answer.</returns>
+    public Task<TaxBanditsAnswer> AuthorizeAsync(TaxBanditsKeys keys, string formName, string businessId, string account, bool isApproved, CancellationToken cancellationToken = default)
+        => SendAsync(keys, HttpMethod.Post, formName, isApproved ? TaxBanditsStateReturns.ApproveAction : TaxBanditsStateReturns.RequestAction, new JsonObject { ["Businesses"] = new JsonArray(new JsonObject { ["BusinessId"] = businessId, ["UIIdNum"] = account }) }, cancellationToken);
+
+    /// <summary>
     /// Asks where a return is.
     /// </summary>
     /// <param name="keys">The keys.</param>

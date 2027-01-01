@@ -226,6 +226,14 @@ Sending a state its copies doesn't mark the filing as filed: the Social Security
 
 Maine and New York get each employee's name, address and social security number, so each pay profile needs them.
 
+**Unemployment returns of 7 states**, with each employee's wages, go to the state the same way: Alaska, California, Florida, Illinois, Maine, Pennsylvania and Vermont. Add the employer's unemployment insurance account and its rate first. Some states ask for more:
+
+- **Alaska**: the **Occupation code** and **Work area code** on each pay profile, under **United States tax forms**.
+- **Maine**: a **Maine payroll processor license** on the employer's **TaxBandits** card. Without one, file on ReEmployME.
+- **Vermont**: the **Gender** on each pay profile, and your approval of TaxBandits. The first time, file the form, approve the request on the Department of Labor's site, mark **The employer approved TaxBandits on Vermont's site**, and file again.
+
+[What a state asks for, and what can't be sent](../../modules/taxbandits.md#unemployment-returns-of-the-states), is listed for each state.
+
 **To correct a filed Form 941**, choose **Amend** and check the **Form 941-X** the page shows. Then file the amendment like any other form, and answer these questions on the **Electronic filing** card:
 
 1. **Mistake found on**: the day you found it, after the quarter ended.
@@ -253,7 +261,7 @@ Filing a form doesn't pay it. Make the deposit or payment yourself.
 
 If the page says TaxBandits didn't confirm that it sent the form, don't file it another way: wait for the answer. Other amended forms, a final return and a refund by direct deposit aren't covered; file those on the TaxBandits site or on paper.
 
-Every other form is filed outside this site for now. [Which forms can be e-filed](../../modules/taxbandits.md#which-forms-can-be-e-filed) lists each payroll form: what the site files, what TaxBandits takes but the site doesn't send yet, and what has to be filed on the agency's own site.
+Every other form is filed outside this site for now. [Which forms can be e-filed](../../modules/taxbandits.md#which-forms-can-be-e-filed) lists each payroll form: what the site files, what isn't clear yet, and what has to be filed on the agency's own site.
 
 ### A state's combined return
 
