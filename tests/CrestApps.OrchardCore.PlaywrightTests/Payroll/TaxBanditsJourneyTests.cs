@@ -331,11 +331,8 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
 
         var license = page.Page.GetByLabel("Maine payroll processor license");
 
-        await license.FillAsync("ans19");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).First.ClickAsync();
-        await Assertions.Expect(page.Page.GetByText("Maine's license number has 7 characters.").First).ToBeVisibleAsync();
         await license.ScrollIntoViewIfNeededAsync();
-        await page.CheckAsync("taxbandits-maine-missing");
+        await page.CheckAsync("taxbandits-maine-license");
         await license.FillAsync("ans1983");
         await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).First.ClickAsync();
         await page.Page.WaitForLoadStateAsync();

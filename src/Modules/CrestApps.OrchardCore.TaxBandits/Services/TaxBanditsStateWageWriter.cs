@@ -14,6 +14,7 @@ namespace CrestApps.OrchardCore.TaxBandits.Services;
 internal sealed class TaxBanditsStateWageWriter : TaxBanditsStateFormWriter
 {
     private const string Sequence = "EmployeeSequenceId";
+    private const int MaineLicenseLength = 7;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TaxBanditsStateWageWriter"/> class.
@@ -241,6 +242,10 @@ internal sealed class TaxBanditsStateWageWriter : TaxBanditsStateFormWriter
         if (string.IsNullOrEmpty(license))
         {
             Problems.Add(S["TaxBandits asks for the number of Maine's payroll processor license: enter it on the employer's TaxBandits card. A company without one files the form on ReEmployME."]);
+        }
+        else if (license.Length != MaineLicenseLength)
+        {
+            Problems.Add(S["Maine's license number has {0} characters: correct it on the employer's TaxBandits card.", MaineLicenseLength]);
         }
 
         return new JsonObject

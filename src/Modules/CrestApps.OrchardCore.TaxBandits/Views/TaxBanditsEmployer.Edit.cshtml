@@ -52,12 +52,11 @@
 </div>
 @if (Model.AsksMaineProcessorLicense)
 {
-    <div class="ocat-wrapper" asp-validation-class-for="MaineProcessorLicense">
+    <div class="ocat-wrapper">
         <label asp-for="MaineProcessorLicense" class="ocat-label">@T["Maine payroll processor license"]</label>
         <div class="ocat-end">
             <input asp-for="MaineProcessorLicense" maxlength="7" class="form-control" />
-            <span asp-validation-for="MaineProcessorLicense" class="text-danger"></span>
-            <span class="hint">@T["Only for Maine's unemployment return, which TaxBandits doesn't take without it. A company that files only for itself has none: it files on ReEmployME."]</span>
+            <span class="hint">@T["Only for Maine's unemployment return, which TaxBandits doesn't take without it. It has 7 characters. A company that files only for itself has none: it files on ReEmployME."]</span>
         </div>
     </div>
 }

@@ -112,6 +112,16 @@ public sealed class TaxBanditsStateWageWriterTests
         Assert.False(person.ContainsKey("HourlyRate") || person.ContainsKey("NumberOfHoursWorked"));
     }
 
+    [Theory]
+    [InlineData(null, "TaxBandits asks for the number of Maine's payroll processor license")]
+    [InlineData("ANS19", "Maine's license number has 7 characters")]
+    public void Maine_NeedsALicenseOfTheRightLength(string license, string problem)
+    {
+        var (_, problems) = Write("US-ME-UC1", "3=9000;5=7000", Detail("US-ME-UC1", 1), license);
+
+        Assert.StartsWith(problem, Assert.Single(problems), StringComparison.Ordinal);
+    }
+
     private static TaxBanditsStateDetail Detail(string form, decimal rate)
     {
         var profile = TaxBanditsStateReturnWriterTests.Profile(form[3..5]);
@@ -137,11 +147,11 @@ public sealed class TaxBanditsStateWageWriterTests
         };
     }
 
-    private static (JsonNode Record, IList<string> Problems) Write(string form, string lines, TaxBanditsStateDetail detail)
+    private static (JsonNode Record, IList<string> Problems) Write(string form, string lines, TaxBanditsStateDetail detail, string license = "ANS1983")
     {
         var employer = TaxBanditsStateReturnWriterTests.Employer();
 
-        employer.Put(new TaxBanditsEmployerSettings { BusinessType = "CORP", SignerTitle = "PRESIDENT", MaineProcessorLicense = "ANS1983" });
+        employer.Put(new TaxBanditsEmployerSettings { BusinessType = "CORP", SignerTitle = "PRESIDENT", MaineProcessorLicense = license });
 
         return TaxBanditsStateReturnWriterTests.Write(form, null, lines, detail: detail, employer: employer);
     }

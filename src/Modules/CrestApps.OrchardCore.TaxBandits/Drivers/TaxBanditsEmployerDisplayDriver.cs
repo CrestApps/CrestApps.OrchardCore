@@ -21,8 +21,6 @@ internal sealed class TaxBanditsEmployerDisplayDriver : DisplayDriver<Employer>
 {
     private static readonly LocalizationSource _cardSource = LocalizationSource.Create<TaxBanditsEmployerDisplayDriver>("TaxBandits");
 
-    private const int LicenseLength = 7;
-
     private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
@@ -111,14 +109,10 @@ internal sealed class TaxBanditsEmployerDisplayDriver : DisplayDriver<Employer>
 
         if (AsksMaineProcessorLicense(employer))
         {
+            // Its length is checked before a return is sent, as for one a recipe brings.
             var license = model.MaineProcessorLicense?.Trim();
 
             settings.MaineProcessorLicense = string.IsNullOrEmpty(license) ? null : license.ToUpperInvariant();
-
-            if (settings.MaineProcessorLicense is { Length: not LicenseLength })
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaineProcessorLicense), S["Maine's license number has {0} characters.", LicenseLength]);
-            }
         }
 
         employer.Put(settings);
