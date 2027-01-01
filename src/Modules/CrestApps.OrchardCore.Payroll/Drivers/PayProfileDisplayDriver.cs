@@ -328,7 +328,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             return sets;
         }
 
-        var states = (await manager.ListAsync()).Select(agreement => agreement.Work).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var states = await manager.GetStatesOfWorkAsync();
 
         return [.. sets.Select(set => set.Jurisdiction.EndsWith('*') || states.Contains(set.Jurisdiction) ? set : Only(set, field => !IsCertificate(field)))];
 

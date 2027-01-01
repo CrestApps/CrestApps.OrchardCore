@@ -818,6 +818,7 @@ Rules for every item:
 - **01-P9-2 Reciprocity agreements** (size M; needs 01-P9-1)
   - Build: a dated agreement record (home, work, certificate, first and last day). The provider reads records in place of `IncomeTaxReciprocityOptions`.
   - Checks: the 60 two-state cases; an agreement that ends on a day applies to a pay date of that day and not the next.
+  - Built: `IncomeTaxReciprocity` records, the recipe `payroll-tax-reciprocity-us.recipe.json` (the same 60 agreements as the C# list, compared before it was deleted) and `CatalogRecipeSeeder`, which the next items use to add their records.
 - **01-P9-3 The taxes to expect** (size L; needs 01-P9-1)
   - Build: a record per tax with what `IncomeTaxCoverage` holds, plus dates, so a program that starts on a day is expected from that day. The gate, the coverage page, the missing taxes page and the employer's tax choices read records.
   - Checks: the gate's tests; no records stops a pay run; a tax with a future first day is not asked for before it.

@@ -1,7 +1,7 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<IncomeTaxReciprocity>>
 
 <zone Name="Title">
-    <breadcrumb name="IncomeTaxReciprocity" title="@T["Reciprocity agreements"]" />
+    <breadcrumb name="ReciprocityAgreements" title="@T["Reciprocity agreements"]" />
 </zone>
 
 <p class="text-muted">@T["With an agreement and the person's certificate of nonresidence on file, the state a person works in doesn't withhold its income tax: only the state they live in does."]</p>
@@ -24,7 +24,7 @@
         </div>
     </div>
 
-    <admin-list name="IncomeTaxReciprocity" context="Model.List"
+    <admin-list name="ReciprocityAgreements" context="Model.List"
                 show-select-all="false"
                 empty-message="@T["<strong>Nothing here!</strong> No reciprocity agreement has been added yet. 'United States Income Tax' adds the agreements between the states."]">
         <admin-list-list item-css-class="list-group-item" />

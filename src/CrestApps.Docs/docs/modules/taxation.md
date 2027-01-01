@@ -670,7 +670,7 @@ Each state and year is a recipe, `income-tax-us-{state}-{year}.recipe.json`, wit
 
 **Places.** `IncomeTaxRequest.Places` splits a pay by where it was earned, each with its jurisdictions, share and hours. A rule by place of work is worked out on its share. `UnemploymentJurisdiction` names the one state whose unemployment insurance covers the person.
 
-**Reciprocity.** `IncomeTaxReciprocityOptions` holds the agreements between states. With the certificate on file (`ReciprocityCertificate` on the election of the state of work), only the home state withholds.
+**Reciprocity.** The agreements between states are records (`IncomeTaxReciprocity`: `Home`, `Work`, `Certificate`, `EffectiveFrom`, `EffectiveTo`), edited under **Commerce > Taxation > Reciprocity agreements**. United States Income Tax adds the 60 agreements between states from the recipe `payroll-tax-reciprocity-us.recipe.json` when it is turned on or updated, and keeps what the site changed. The `IncomeTaxReciprocity` recipe and deployment step carries them. An agreement applies by pay date, on its first and last day too. With the certificate on file (`ReciprocityCertificate` on the election of the state of work), only the home state withholds.
 
 **Taxes by code.** A place that has no address of its own (a Pennsylvania school district, an Indiana county) has its rate or amount in the rule's parameters by code: `LocalRate` and its resident and nonresident variants. The person's codes are `LocalCode` and `WorkLocalCode` on the state's election (`IncomeTaxLocalCodes`). A missing or unknown code is the problem `NoLocalCode`.
 

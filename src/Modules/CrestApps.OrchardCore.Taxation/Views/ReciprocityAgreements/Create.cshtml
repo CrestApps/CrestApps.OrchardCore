@@ -3,8 +3,8 @@
 @model EditCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="IncomeTaxReciprocityEdit" title="@T["Edit {0}", Model.DisplayName]">
-        <breadcrumb-item id="IncomeTaxReciprocity" action="Index" controller="IncomeTaxReciprocity" area="CrestApps.OrchardCore.Taxation" permission="@TaxationPermissions.ManageIncomeTaxRules.Name">@T["Reciprocity agreements"]</breadcrumb-item>
+    <breadcrumb name="ReciprocityAgreementsCreate" title="@T["New reciprocity agreement"]">
+        <breadcrumb-item id="ReciprocityAgreements" action="Index" controller="ReciprocityAgreements" area="CrestApps.OrchardCore.Taxation" permission="@TaxationPermissions.ManageIncomeTaxRules.Name">@T["Reciprocity agreements"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

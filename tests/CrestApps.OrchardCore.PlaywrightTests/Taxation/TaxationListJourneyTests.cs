@@ -91,6 +91,46 @@ public sealed class TaxationListJourneyTests
 
     [Theory]
     [MemberData(nameof(Viewports))]
+    public async Task Administrator_SearchesEditsAndAddsReciprocityAgreements_WhenUnitedStatesIncomeTaxIsOn(string viewportName)
+    {
+        // Arrange: turning the feature on adds the agreements from their recipe.
+        var tenant = await CreateTenantAsync(TaxationConstants.Feature.IncomeTaxUnitedStates);
+
+        await using var page = await OpenAsync(tenant, viewportName);
+        var list = new AdminListPage(page);
+
+        // Act and assert
+        await page.GotoAsync("Admin/taxation/reciprocity-agreements");
+        await list.AssertHasItsScriptsAndStylesAsync();
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(60);
+        await list.SearchAsync("nj-165");
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(1);
+        await list.CheckAsync("reciprocity-agreements");
+
+        // An agreement that ends gets a last day.
+        await list.VisibleRows.First.GetByRole(AriaRole.Link, new() { Name = "US-NJ for residents of US-PA" }).ClickAsync();
+        await page.Page.GetByLabel("To", new() { Exact = true }).FillAsync("2027-06-30");
+        await page.ScreenshotAsync("reciprocity-agreement-edit");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("The reciprocity agreement has been updated.")).ToBeVisibleAsync();
+
+        // The same two states can't have two agreements on one day.
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add reciprocity agreement" }).ClickAsync();
+        await page.Page.GetByLabel("State of work").FillAsync("us-nj");
+        await page.Page.GetByLabel("State of residence").FillAsync("us-pa");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(page.Page.Locator(".text-danger").GetByText("There is already an agreement of these two states on some of these days.")).ToBeVisibleAsync();
+        await page.ScreenshotAsync("reciprocity-agreement-refused");
+
+        await page.Page.GetByLabel("From", new() { Exact = true }).FillAsync("2027-07-01");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("The reciprocity agreement has been added.")).ToBeVisibleAsync();
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(61);
+        Assert.Empty(page.Problems);
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
     public async Task Administrator_OpensTheEmptyTaxForms_WhenOnlyTaxFormsIsOn(string viewportName)
     {
         // Arrange

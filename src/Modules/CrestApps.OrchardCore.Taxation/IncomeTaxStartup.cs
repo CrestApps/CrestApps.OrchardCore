@@ -220,11 +220,6 @@ internal sealed class IncomeTaxAdminMenu : AdminNavigationProvider
                 .Action("Index", "IncomeTaxRules", "CrestApps.OrchardCore.Taxation")
                 .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
                 .LocalNav())
-            .Add(S["Reciprocity agreements"], S["Reciprocity agreements"].PrefixPosition(), agreements => agreements
-                .Id("taxationReciprocityAgreements")
-                .Action("Index", "IncomeTaxReciprocity", "CrestApps.OrchardCore.Taxation")
-                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
-                .LocalNav())
             .Add(S["Payroll tax coverage"], S["Payroll tax coverage"].PrefixPosition(), coverage => coverage
                 .Id("taxationPayrollTaxCoverage")
                 .Action("Index", "PayrollTaxCoverage", "CrestApps.OrchardCore.Taxation")
@@ -233,6 +228,11 @@ internal sealed class IncomeTaxAdminMenu : AdminNavigationProvider
             .Add(S["Payroll tax updates"], S["Payroll tax updates"].PrefixPosition(), updates => updates
                 .Id("taxationPayrollTaxUpdates")
                 .Action("Index", "IncomeTaxUpdates", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Reciprocity agreements"], S["Reciprocity agreements"].PrefixPosition(), agreements => agreements
+                .Id("taxationReciprocityAgreements")
+                .Action("Index", "ReciprocityAgreements", "CrestApps.OrchardCore.Taxation")
                 .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
                 .LocalNav()));
 

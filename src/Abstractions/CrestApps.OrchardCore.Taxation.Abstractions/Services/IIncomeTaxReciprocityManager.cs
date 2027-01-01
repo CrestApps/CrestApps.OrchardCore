@@ -14,4 +14,12 @@ public interface IIncomeTaxReciprocityManager : ICatalogManager<IncomeTaxRecipro
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The agreements.</returns>
     Task<IReadOnlyList<IncomeTaxReciprocity>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the states that leave the tax on the wages of some nonresidents to their home state, whatever the days of the
+    /// agreement: those whose certificate asks for a certificate of nonresidence.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The states.</returns>
+    Task<IReadOnlySet<string>> GetStatesOfWorkAsync(CancellationToken cancellationToken = default);
 }

@@ -85,7 +85,7 @@ public sealed partial class IncomeTaxRulesProvider
 
     // Whether a rule is for the payer, the kind of income and the person, whatever its dates. A rule that would apply
     // but for not knowing where the person is adds its place to the unplaced ones.
-    private bool IsFor(IncomeTaxRule rule, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced, IReadOnlySet<string> reciprocal)
+    private static bool IsFor(IncomeTaxRule rule, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced, IReadOnlySet<string> reciprocal)
     {
         if (!registered.Contains(rule.CollectedBy ?? rule.Jurisdiction) || !rule.AppliesTo(request.IncomeKind) || !IsForPayer(rule, request))
         {

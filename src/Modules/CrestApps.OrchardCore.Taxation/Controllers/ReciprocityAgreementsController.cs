@@ -21,16 +21,16 @@ namespace CrestApps.OrchardCore.Taxation.Controllers;
 /// </summary>
 [Admin]
 [Feature(TaxationConstants.Feature.IncomeTax)]
-public sealed class IncomeTaxReciprocityController : CatalogAdminController<IncomeTaxReciprocity>
+public sealed class ReciprocityAgreementsController : CatalogAdminController<IncomeTaxReciprocity>
 {
-    public IncomeTaxReciprocityController(
+    public ReciprocityAgreementsController(
         IIncomeTaxReciprocityManager manager,
         IAuthorizationService authorizationService,
         IUpdateModelAccessor updateModelAccessor,
         IDisplayManager<IncomeTaxReciprocity> displayManager,
         INotifier notifier,
-        IHtmlLocalizer<IncomeTaxReciprocityController> htmlLocalizer,
-        IStringLocalizer<IncomeTaxReciprocityController> stringLocalizer)
+        IHtmlLocalizer<ReciprocityAgreementsController> htmlLocalizer,
+        IStringLocalizer<ReciprocityAgreementsController> stringLocalizer)
         : base(manager, authorizationService, updateModelAccessor, displayManager, notifier, htmlLocalizer, stringLocalizer)
     {
     }
@@ -61,32 +61,32 @@ public sealed class IncomeTaxReciprocityController : CatalogAdminController<Inco
     protected override IEnumerable<IncomeTaxReciprocity> OrderAll(IEnumerable<IncomeTaxReciprocity> entries)
         => entries.OrderBy(entry => entry.Work, StringComparer.Ordinal).ThenBy(entry => entry.Home, StringComparer.Ordinal).ThenBy(entry => entry.EffectiveFrom);
 
-    [Admin("taxation/reciprocity-agreements", "IncomeTaxReciprocityIndex")]
+    [Admin("taxation/reciprocity-agreements", "ReciprocityAgreementsIndex")]
     public Task<IActionResult> Index()
         => IndexAllAsync();
 
-    [Admin("taxation/reciprocity-agreements/create", "IncomeTaxReciprocityCreate")]
+    [Admin("taxation/reciprocity-agreements/create", "ReciprocityAgreementsCreate")]
     public Task<IActionResult> Create()
         => CreateAsync();
 
     [HttpPost]
     [ActionName(nameof(Create))]
-    [Admin("taxation/reciprocity-agreements/create", "IncomeTaxReciprocityCreate")]
+    [Admin("taxation/reciprocity-agreements/create", "ReciprocityAgreementsCreate")]
     public Task<IActionResult> CreatePost()
         => CreatePostAsync();
 
-    [Admin("taxation/reciprocity-agreements/edit/{id}", "IncomeTaxReciprocityEdit")]
+    [Admin("taxation/reciprocity-agreements/edit/{id}", "ReciprocityAgreementsEdit")]
     public Task<IActionResult> Edit(string id)
         => EditAsync(id);
 
     [HttpPost]
     [ActionName(nameof(Edit))]
-    [Admin("taxation/reciprocity-agreements/edit/{id}", "IncomeTaxReciprocityEdit")]
+    [Admin("taxation/reciprocity-agreements/edit/{id}", "ReciprocityAgreementsEdit")]
     public Task<IActionResult> EditPost(string id)
         => EditPostAsync(id);
 
     [HttpPost]
-    [Admin("taxation/reciprocity-agreements/delete/{id}", "IncomeTaxReciprocityDelete")]
+    [Admin("taxation/reciprocity-agreements/delete/{id}", "ReciprocityAgreementsDelete")]
     public Task<IActionResult> Delete(string id)
         => DeleteAsync(id);
 }
