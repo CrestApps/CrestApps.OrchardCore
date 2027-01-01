@@ -42,7 +42,6 @@ using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
-using OrchardCore.Recipes.Events;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
 
@@ -221,9 +220,6 @@ public sealed class McpServerStartup : StartupBase
             .AddSiteDisplayDriver<McpServerHostSettingsDisplayDriver>()
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, McpServerPermissionsProvider.ManageMcpServerSettings);
-
-        // A recipe may carry the API key in plain text; the site keeps only its hash.
-        services.AddTransient<IRecipeEventHandler, McpServerApiKeyRecipeEvents>();
 
         // A recipe that changes who may use the server is recorded as the settings page records it.
         services

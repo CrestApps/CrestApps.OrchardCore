@@ -784,7 +784,7 @@ public sealed class OrderDocumentBridge
             order.Invoice is null ||
             order.Status is not (OrderStatus.Draft or OrderStatus.AwaitingPayment) ||
             order.Quote is { } quote && quote.Status != OrderQuoteStatus.Accepted && !quote.CanAccept(_clock.UtcNow) ||
-            order.Approval?.Status is OrderApprovalStatus.Pending or OrderApprovalStatus.Rejected)
+            order.GetOwnApproval()?.Status is OrderApprovalStatus.Pending or OrderApprovalStatus.Rejected)
         {
             return null;
         }

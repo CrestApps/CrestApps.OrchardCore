@@ -512,7 +512,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             }
         }
 
-        if (context.InvoiceChanged)
+        if (context.InvoiceChanged || context.CheckoutChanged)
         {
             session.ModifiedUtc = _clock.UtcNow;
 

@@ -71,9 +71,10 @@ public sealed class OrderViewController : Controller
         var order = string.IsNullOrEmpty(orderId) ? null : await _orderStore.FindByIdAsync(orderId);
 
         // A link that was altered, expired or names an order that was never placed shows nothing about any order. An
-        // order the store sent the buyer to pay shows before it's paid, also one whose pay link staff sent by hand.
+        // order the store sent the buyer to pay shows before it's paid, also one whose pay link staff sent by hand, or that
+        // waits for an approval.
         if (order is null || order.Status == OrderStatus.Canceled ||
-            (order.Status == OrderStatus.Draft && order.Invoice?.SentUtc is null && !payLinks.IsWaitingForPayment(order)))
+            (order.Status == OrderStatus.Draft && order.Invoice?.SentUtc is null && order.GetOwnApproval() is null && !payLinks.IsWaitingForPayment(order)))
         {
             return View("Invalid", await _shapeFactory.CreateAsync("GuestOrderInvalid"));
         }

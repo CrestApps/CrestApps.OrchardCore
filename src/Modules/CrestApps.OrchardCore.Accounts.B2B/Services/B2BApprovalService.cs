@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -24,7 +25,9 @@ namespace CrestApps.OrchardCore.Accounts.B2B.Services;
 /// <remarks>
 /// The budget counts what the account's orders this month spent or committed: paid orders, orders waiting for approval
 /// or approved and not paid yet, and orders being paid, which <see cref="B2BApprovalPaymentGate"/> marks with a
-/// <see cref="Order.BudgetHold"/> under the account's lock (<see cref="GetBudgetLockKey"/>) as their payment begins.
+/// <see cref="Order.BudgetHold"/> under the account's lock (<see cref="GetBudgetLockKey"/>) as their payment begins. A
+/// canceled order counts too while a payment of it may still go through, as one a newer order of the same cart replaced can
+/// be paid, and for what the store kept of it when it was paid.
 /// </remarks>
 public sealed class B2BApprovalService
 {
@@ -40,7 +43,9 @@ public sealed class B2BApprovalService
 
     private const string BudgetLockPrefix = "B2B_BUDGET_";
 
-    private static readonly OrderStatus[] _unpaidStatuses = [OrderStatus.AwaitingPayment, OrderStatus.Draft];
+    // A canceled order is listed with both: it can have been paid first, or still be being paid.
+    private static readonly OrderStatus[] _paidStatuses = [OrderStatus.Paid, OrderStatus.Canceled];
+    private static readonly OrderStatus[] _unpaidStatuses = [OrderStatus.AwaitingPayment, OrderStatus.Draft, OrderStatus.Canceled];
 
     private readonly IOrderStore _orders;
     private readonly IOrderService _orderService;
@@ -51,6 +56,8 @@ public sealed class B2BApprovalService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly LinkGenerator _linkGenerator;
     private readonly ILiveCheckoutLookup _checkouts;
+    private readonly KeptOrderMoneyService _keptMoney;
+    private readonly IOrderLinkService _orderLinks;
 
     internal readonly IStringLocalizer S;
 
@@ -64,7 +71,9 @@ public sealed class B2BApprovalService
         IShopperCurrency shopperCurrency,
         IHttpContextAccessor httpContextAccessor,
         LinkGenerator linkGenerator,
-        ILiveCheckoutLookup checkouts)
+        ILiveCheckoutLookup checkouts,
+        KeptOrderMoneyService keptMoney,
+        IOrderLinkService orderLinks)
     {
         _orders = orders;
         _orderService = orderService;
@@ -75,39 +84,73 @@ public sealed class B2BApprovalService
         _httpContextAccessor = httpContextAccessor;
         _linkGenerator = linkGenerator;
         _checkouts = checkouts;
+        _keptMoney = keptMoney;
+        _orderLinks = orderLinks;
         S = stringLocalizer;
     }
 
     /// <summary>
     /// Returns why a buyer's order of <paramref name="total"/> needs an account admin's approval, or
-    /// <see langword="null"/> when it doesn't.
+    /// <see langword="null"/> when it doesn't. An order whose buyer isn't known to the account
+    /// (<see cref="B2BAccountService.GetForOrderAsync"/>) has the account's budget only. Limits and budgets are in the
+    /// store's currency: an order in one that can't be converted into it needs approval, and so does an order for an account
+    /// with a budget once part of what it spent this month can't be.
     /// </summary>
-    public async Task<string> GetReasonAsync(B2BAccount account, AccountBuyer buyer, decimal total, string currency, string excludeOrderId = null, CancellationToken cancellationToken = default)
+    /// <param name="account">The account the order belongs to.</param>
+    /// <param name="buyer">The buyer whose limits the order has, or <see langword="null"/> when the account doesn't know them.</param>
+    /// <param name="total">What the order comes to.</param>
+    /// <param name="currency">The currency of the total.</param>
+    /// <param name="excludeOrderId">The order itself, which isn't counted as spent.</param>
+    /// <param name="forBuyer">Whether the reason speaks to the buyer, rather than to others about them.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<string> GetReasonAsync(B2BAccount account, AccountBuyer buyer, decimal total, string currency, string excludeOrderId = null, bool forBuyer = true, CancellationToken cancellationToken = default)
     {
-        if (account is null || buyer is null || buyer.Role == AccountMemberRole.Admin || (buyer.OrderLimit is null && account.MonthlyBudget is null))
+        if (account is null || buyer?.Role == AccountMemberRole.Admin || (buyer?.OrderLimit is null && account.MonthlyBudget is null))
         {
             return null;
         }
 
         var storeCurrency = (await _siteService.GetSettingsAsync<CheckoutSettings>()).Currency;
-        var amount = await ToStoreCurrencyAsync(total, currency, storeCurrency, cancellationToken);
 
-        if (buyer.OrderLimit is { } limit && amount > limit)
+        if (await ToStoreCurrencyAsync(total, currency, storeCurrency, cancellationToken) is not { } amount)
         {
-            return S["it's over your order limit of {0}", ProductPriceFormatter.Format(limit, storeCurrency)];
+            return S["its total is in {0}, which can't be converted to {1}, the currency of the account's limits", currency, storeCurrency];
+        }
+
+        if (buyer?.OrderLimit is { } limit && amount > limit)
+        {
+            return forBuyer
+                ? S["it's over your order limit of {0}", ProductPriceFormatter.Format(limit, storeCurrency)]
+                : S["it's over {0}'s order limit of {1}", buyer.UserName ?? buyer.Email, ProductPriceFormatter.Format(limit, storeCurrency)];
         }
 
         if (account.MonthlyBudget is { } budget)
         {
             var spent = await GetSpentThisMonthAsync(account, storeCurrency, excludeOrderId, cancellationToken);
 
-            if (spent + amount > budget)
+            if (spent.Amount + amount > budget)
             {
-                return S["it takes {0} past its monthly budget of {1}, with {2} spent this month", account.Name, ProductPriceFormatter.Format(budget, storeCurrency), ProductPriceFormatter.Format(spent, storeCurrency)];
+                return S["it takes {0} past its monthly budget of {1}, with {2} spent this month", account.Name, ProductPriceFormatter.Format(budget, storeCurrency), ProductPriceFormatter.Format(spent.Amount, storeCurrency)];
+            }
+
+            // An order that costs nothing takes nothing from the budget, whatever was spent.
+            if (amount > 0m && spent.NotConverted.Count > 0)
+            {
+                return S["{0} also spent {1} this month, which can't be converted to {2}, the currency of its monthly budget", account.Name, FormatNotConverted(spent), storeCurrency];
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Returns the amounts of a month's spending that couldn't be converted, each in its own currency, such as "€40, £10".
+    /// </summary>
+    public static string FormatNotConverted(B2BMonthSpending spending)
+    {
+        ArgumentNullException.ThrowIfNull(spending);
+
+        return string.Join(", ", spending.NotConverted.Select(entry => ProductPriceFormatter.Format(entry.Value, entry.Key)));
     }
 
     /// <summary>
@@ -121,14 +164,15 @@ public sealed class B2BApprovalService
     }
 
     /// <summary>
-    /// Returns what the account's orders this calendar month (in UTC) spent or committed, in the store's currency: orders
-    /// paid this month, orders asked to be approved this month and waiting or approved but not paid, and orders whose
+    /// Returns what the account's orders this calendar month (in UTC) spent or committed, in the store's currency, and
+    /// apart from it what can't be converted into that currency: orders paid this month, orders asked to be approved this month and waiting or approved but not paid, and orders whose
     /// payment began this month (their budget hold) in a checkout that hasn't ended. An order counts in the month it was
     /// paid, asked for or held, not the month it was made, so a checkout opened on a month's last day and paid after
     /// midnight counts in the new month. An open checkout that committed nothing doesn't count; the abandoned order sweep
-    /// cancels it.
+    /// cancels it. A canceled order counts for what was paid this month and not given back, or for its hold while the payment
+    /// that made it may still take the money, unless the store, its buyer or its approver ended the order.
     /// </summary>
-    public async Task<decimal> GetSpentThisMonthAsync(B2BAccount account, string storeCurrency, string excludeOrderId = null, CancellationToken cancellationToken = default)
+    public async Task<B2BMonthSpending> GetSpentThisMonthAsync(B2BAccount account, string storeCurrency, string excludeOrderId = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
 
@@ -140,33 +184,72 @@ public sealed class B2BApprovalService
         var (_, paid) = await _orders.PageAsync(new OrderQuery
         {
             AccountId = account.AccountId,
-            Statuses = [OrderStatus.Paid],
+            Statuses = _paidStatuses,
             PaidOnOrAfter = monthStart,
         }, 0, int.MaxValue, cancellationToken);
 
         // An unpaid order may have been made in any month; when it was asked for or held decides, so only those asked for
         // or held this month are read.
-        var (_, unpaid) = await _orders.PageAsync(new OrderQuery
+        var (_, committedUnpaid) = await _orders.PageAsync(new OrderQuery
         {
             AccountId = account.AccountId,
             Statuses = _unpaidStatuses,
             BudgetCommittedOnOrAfter = monthStart,
         }, 0, int.MaxValue, cancellationToken);
 
+        var unpaid = committedUnpaid.Where(order => order.Status != OrderStatus.Canceled).ToList();
+        var canceled = paid.Concat(committedUnpaid).Where(order => order.Status == OrderStatus.Canceled).DistinctBy(order => order.ItemId, StringComparer.Ordinal);
+
         // A hold stops counting once its checkout ended. Nothing is written to the order then: another page of it may be saving
         // it, and the checkout's coupon and gift card holds are let go in the same commit, which that save would undo.
         var endedCheckouts = await _checkouts.ListEndedSessionIdsAsync(unpaid.Where(order => order.BudgetHold is not null).Select(GetHoldingSessionId), cancellationToken);
         var spent = 0m;
+        var notConverted = new SortedDictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var order in paid.Concat(unpaid).Where(order => order.ItemId != excludeOrderId))
+        foreach (var order in paid.Where(order => order.Status == OrderStatus.Paid).Concat(unpaid).Concat(canceled).Where(order => order.ItemId != excludeOrderId))
         {
-            if (GetCommitted(order, monthStart, endedCheckouts) is { } committed)
+            var committed = order.Status == OrderStatus.Canceled
+                ? await GetCommittedCanceledAsync(order, monthStart, cancellationToken)
+                : GetCommitted(order, monthStart, endedCheckouts);
+
+            if (committed is not { } counted)
             {
-                spent += await ToStoreCurrencyAsync(committed.Amount, committed.Currency, storeCurrency, cancellationToken);
+                continue;
+            }
+
+            if (await ToStoreCurrencyAsync(counted.Amount, counted.Currency, storeCurrency, cancellationToken) is { } converted)
+            {
+                spent += converted;
+            }
+            else
+            {
+                notConverted[counted.Currency] = notConverted.GetValueOrDefault(counted.Currency) + counted.Amount;
             }
         }
 
-        return spent;
+        return new B2BMonthSpending { Amount = spent, NotConverted = notConverted };
+    }
+
+    // What a canceled order takes from the month's budget. One paid this month, what the store kept of it. One that wasn't, what its payment holds while that payment may still take the money: it then pays the order
+    // (OrderPayability). A payment that was declined holds nothing, so a buyer who checks the same cart out again isn't
+    // stopped by it; begun again, it is checked again first.
+    private async Task<(decimal Amount, string Currency)?> GetCommittedCanceledAsync(Order order, DateTime monthStart, CancellationToken cancellationToken)
+    {
+        if (order.PaidUtc is { } paidUtc)
+        {
+            return paidUtc >= monthStart && await _keptMoney.GetAsync(order, cancellationToken) is > 0m and var kept
+                ? (kept, order.Currency)
+                : null;
+        }
+
+        if (order.BudgetHold is not { } held || Since(held.HeldUtc, order) < monthStart || OrderPayability.IsClosed(order))
+        {
+            return null;
+        }
+
+        return await _checkouts.MayStillTakeMoneyAsync(new CheckoutPaymentHold { SessionId = GetHoldingSessionId(order), HeldUtc = held.HeldUtc }, cancellationToken)
+            ? (held.Amount, held.Currency ?? order.Currency)
+            : null;
     }
 
     /// <summary>
@@ -205,11 +288,6 @@ public sealed class B2BApprovalService
             return (order.Total ?? order.Subtotal, order.Currency);
         }
 
-        if (order.Status is not (OrderStatus.AwaitingPayment or OrderStatus.Draft))
-        {
-            return null;
-        }
-
         var heldThisMonth = order.BudgetHold is { } held && Since(held.HeldUtc, order) >= monthStart &&
             !endedCheckouts.Contains(GetHoldingSessionId(order));
 
@@ -235,9 +313,28 @@ public sealed class B2BApprovalService
         => utc == default ? order.CreatedUtc : utc;
 
     /// <summary>
-    /// Asks the account's admins to approve the order: it waits, kept as an order to pay, and they're emailed.
+    /// Returns whether the payment of an order that began last may still go through, in another checkout than this one.
     /// </summary>
-    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, CancellationToken cancellationToken = default)
+    /// <param name="order">The order.</param>
+    /// <param name="checkoutSessionId">This checkout, or <see langword="null"/>.</param>
+    /// <param name="holds">Ends a payment that was left unfinished for long, or <see langword="null"/> to only look.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> MayBePaidElsewhereAsync(Order order, string checkoutSessionId = null, ICheckoutPaymentHoldService holds = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        return order.TryGet<CheckoutPaymentHold>(out var paying) &&
+            !string.Equals(paying.SessionId, checkoutSessionId, StringComparison.Ordinal) &&
+            (holds is null
+                ? await _checkouts.MayStillTakeMoneyAsync(paying, cancellationToken)
+                : await holds.IsHeldByAnotherAsync(paying, checkoutSessionId, cancellationToken: cancellationToken));
+    }
+
+    /// <summary>
+    /// Asks the account's admins to approve the order: it waits, kept as an order to pay, and they're emailed. The caller gives
+    /// the order the account first (<see cref="B2BAccountService.AssignAsync"/>).
+    /// </summary>
+    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, string checkoutSessionId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(order);
@@ -250,11 +347,14 @@ public sealed class B2BApprovalService
             Currency = currency,
             RequestedUtc = _clock.UtcNow,
             RequestedBy = buyerName,
+            CheckoutSessionId = checkoutSessionId,
+
+            // It can name the account's limits and what it spent, which the page of someone who doesn't buy for it leaves out.
+            HidesReasonFromBuyer = account.FindBuyer(order.UserId) is null,
         };
 
         // An order to pay, so it's kept when its checkout ends, and paid from the buyer's orders once approved.
-        order.Invoice ??= new OrderInvoice { CreatedBy = buyerName };
-        order.AccountId ??= account.AccountId;
+        order.Invoice ??= new OrderInvoice { IsForApproval = true };
         order.ModifiedUtc = _clock.UtcNow;
 
         await _orderService.AddNoteAsync(order, S["{0} asked {1} to approve the order: {2}.", buyerName, account.Name, reason], OrderNoteKind.Event, buyerName, cancellationToken);
@@ -264,15 +364,17 @@ public sealed class B2BApprovalService
             order,
             account.Buyers.Where(buyer => buyer.Role == AccountMemberRole.Admin).Select(buyer => buyer.Email),
             S["Order {0} needs your approval", order.OrderNumber],
-            S["{0} placed order {1} for {2}, which needs your approval: {3}. Approve or reject it on your account page.", buyerName, order.OrderNumber, ProductPriceFormatter.Format(total, currency), reason],
-            "BusinessAccount",
+            S["{0} asked you to approve order {1} for {2}: {3}. Approve or reject it on your account page.", buyerName, order.OrderNumber, ProductPriceFormatter.Format(total, currency), reason],
+            GetUrl("BusinessAccount"),
             cancellationToken);
     }
 
     /// <summary>
-    /// Records an account admin's decision. A rejected order is canceled. Returns whether the order was waiting.
+    /// Records an account admin's decision. A rejected order is canceled, unless the store sent it to someone who buys for no
+    /// account and only one of this account's buyers meant to pay it: it then stays for who it was for. Returns whether the
+    /// order was waiting.
     /// </summary>
-    public async Task<bool> DecideAsync(Order order, bool approve, string adminName, string note, CancellationToken cancellationToken = default)
+    public async Task<bool> DecideAsync(B2BAccount account, Order order, bool approve, string adminName, string note, CancellationToken cancellationToken = default)
     {
         if (order?.Approval is not { Status: OrderApprovalStatus.Pending } approval || order.Status is not (OrderStatus.Draft or OrderStatus.AwaitingPayment))
         {
@@ -289,6 +391,8 @@ public sealed class B2BApprovalService
 
         await _orderService.AddNoteAsync(order, approve ? S["{0} approved the order.", adminName] : S["{0} rejected the order.", adminName], OrderNoteKind.Event, adminName, cancellationToken);
 
+        var isForPayersAccount = order.IsHeldForPayer();
+
         if (approve)
         {
             order.ModifiedUtc = _clock.UtcNow;
@@ -296,36 +400,106 @@ public sealed class B2BApprovalService
         }
         else
         {
-            await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
+            await RejectAsync(order, isForPayersAccount, cancellationToken);
         }
 
-        await EmailAsync(
-            ApprovalDecidedEmailKind,
-            order,
-            [order.CustomerEmail],
-            approve ? S["Order {0} was approved", order.OrderNumber] : S["Order {0} was rejected", order.OrderNumber],
-            approve
-                ? S["{0} approved order {1}. Pay it from your orders to place it.", adminName, order.OrderNumber]
-                : S["{0} rejected order {1}. {2}", adminName, order.OrderNumber, approval.Note ?? string.Empty],
-            "AccountOrders",
-            cancellationToken);
+        // The order's buyer is told, unless one of this account's buyers only meant to pay it, and so is the buyer who asked for
+        // an order that isn't theirs: they pay it from its link, like someone without an account.
+        var asker = account?.FindBuyer(await _checkouts.FindOwnerIdAsync(approval.CheckoutSessionId, cancellationToken));
+        var isAskersOwn = !isForPayersAccount && string.Equals(asker?.UserId, order.UserId, StringComparison.Ordinal);
+        var customer = isForPayersAccount ? null : string.IsNullOrWhiteSpace(order.CustomerEmail) ? account?.FindBuyer(order.UserId)?.Email : order.CustomerEmail;
+
+        await EmailDecisionAsync(order, approval, customer, paysFromOrders: !string.IsNullOrEmpty(order.UserId), hidesDetails: approval.HidesReasonFromBuyer || (account is not null && account.FindBuyer(order.UserId) is null), isAsker: false, cancellationToken);
+
+        if (!isAskersOwn && !string.Equals(asker?.Email, customer, StringComparison.OrdinalIgnoreCase))
+        {
+            await EmailDecisionAsync(order, approval, asker?.Email, paysFromOrders: false, hidesDetails: false, isAsker: true, cancellationToken);
+        }
 
         return true;
     }
 
-    private async Task<decimal> ToStoreCurrencyAsync(decimal amount, string currency, string storeCurrency, CancellationToken cancellationToken)
+    // A rejected order is canceled. One that the account's buyer only meant to pay stays when it is someone else's, who placed it
+    // or whom the store made it for, or when someone else may have paid it already: that payment isn't the account's to refuse.
+    // What a buyer of the account began to pay before they asked still counts for it.
+    private async Task RejectAsync(Order order, bool isForPayersAccount, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(currency) || string.IsNullOrEmpty(storeCurrency) || string.Equals(currency, storeCurrency, StringComparison.OrdinalIgnoreCase))
+        var isMadeByStore = order.Invoice is { IsForApproval: false } or { SentUtc: not null } || order.Quote is not null;
+        var isBeingPaid = isForPayersAccount && await MayBePaidElsewhereAsync(order, cancellationToken: cancellationToken);
+        var isSomeoneElses = isForPayersAccount &&
+            (isMadeByStore || !string.IsNullOrEmpty(order.UserId) || (isBeingPaid && order.PayersAccount.IsPaidByAnother));
+
+        if (!isSomeoneElses)
+        {
+            await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
+
+            return;
+        }
+
+        if (!isBeingPaid)
+        {
+            B2BAccountService.Release(order, account: null);
+        }
+
+        if (!isMadeByStore && order.Status != OrderStatus.Draft)
+        {
+            // Without the invoice that came with asking, it ends with its checkout again when it isn't paid. One whose checkout
+            // ended keeps it, so that it stays open to who placed it.
+            order.Invoice = null;
+        }
+
+        order.ModifiedUtc = _clock.UtcNow;
+        await _orders.UpdateAsync(order, cancellationToken);
+    }
+
+    // A buyer the account doesn't have isn't told who decided, or their note, as on the order's page. Who asked for an order that
+    // isn't theirs signs in first: someone who isn't signed in pays it for no account.
+    private async Task EmailDecisionAsync(Order order, OrderApproval approval, string to, bool paysFromOrders, bool hidesDetails, bool isAsker, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(to))
+        {
+            return;
+        }
+
+        var isApproved = approval.Status == OrderApprovalStatus.Approved;
+        var payText = paysFromOrders
+            ? S["Pay it from your orders to place it."]
+            : isAsker
+                ? S["Sign in and open its pay link to pay it."]
+                : S["Open its pay link to pay it."];
+        var text = (isApproved, hidesDetails) switch
+        {
+            (true, true) => S["Order {0} was approved. {1}", order.OrderNumber, payText],
+            (true, false) => S["{0} approved order {1}. {2}", approval.DecidedBy, order.OrderNumber, payText],
+            (false, true) => S["Order {0} was rejected.", order.OrderNumber],
+            (false, false) => S["{0} rejected order {1}. {2}", approval.DecidedBy, order.OrderNumber, approval.Note ?? string.Empty],
+        };
+
+        await EmailAsync(
+            ApprovalDecidedEmailKind,
+            order,
+            [to],
+            isApproved ? S["Order {0} was approved", order.OrderNumber] : S["Order {0} was rejected", order.OrderNumber],
+            text,
+            paysFromOrders ? GetUrl("AccountOrders") : isApproved ? await _orderLinks.CreatePayUrlAsync(order) : null,
+            cancellationToken);
+    }
+
+    // The amount in the store's currency, or nothing when it can't be converted: it is never taken for the same number.
+    private async Task<decimal?> ToStoreCurrencyAsync(decimal amount, string currency, string storeCurrency, CancellationToken cancellationToken)
+    {
+        if (amount == 0m || string.IsNullOrEmpty(currency) || string.IsNullOrEmpty(storeCurrency) || string.Equals(currency, storeCurrency, StringComparison.OrdinalIgnoreCase))
         {
             return amount;
         }
 
-        return await _shopperCurrency.ConvertAsync(amount, currency, storeCurrency, isPrice: false, cancellationToken) is { } converted
-            ? converted
-            : amount;
+        return await _shopperCurrency.ConvertAsync(amount, currency, storeCurrency, isPrice: false, cancellationToken);
     }
 
-    private async Task EmailAsync(string kind, Order order, IEnumerable<string> recipients, string subject, string text, string routeName, CancellationToken cancellationToken)
+    private string GetUrl(string routeName)
+        => _httpContextAccessor.HttpContext is { } httpContext ? _linkGenerator.GetUriByRouteValues(httpContext, routeName, values: null) : null;
+
+    private async Task EmailAsync(string kind, Order order, IEnumerable<string> recipients, string subject, string text, string url, CancellationToken cancellationToken)
     {
         var to = string.Join(",", recipients.Where(email => !string.IsNullOrWhiteSpace(email)).Distinct(StringComparer.OrdinalIgnoreCase));
 
@@ -333,9 +507,6 @@ public sealed class B2BApprovalService
         {
             return;
         }
-
-        var httpContext = _httpContextAccessor.HttpContext;
-        var url = httpContext is null ? null : _linkGenerator.GetUriByRouteValues(httpContext, routeName, values: null);
 
         await _emailSender.SendAsync(new CommerceEmail
         {

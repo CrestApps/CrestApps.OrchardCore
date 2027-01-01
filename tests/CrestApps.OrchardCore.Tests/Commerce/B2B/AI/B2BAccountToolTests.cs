@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Tests.Agent;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
@@ -480,7 +481,7 @@ public sealed class B2BAccountToolTests
 
         var b2bStore = new Mock<IB2BAccountStore>();
         var accountService = new B2BAccountService(b2bStore.Object, new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal() } });
-        services.AddSingleton(new AccountTermsService(transactions.Object, accountService, siteService.Object));
+        services.AddSingleton(new AccountTermsService(transactions.Object, accountService, Mock.Of<IOrderStore>(), siteService.Object));
 
         var users = new Dictionary<string, bool> { ["u-jane"] = true, ["u-tom"] = false };
         var userManager = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);

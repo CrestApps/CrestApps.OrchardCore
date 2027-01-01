@@ -316,7 +316,7 @@ public sealed class McpSiteFixture : IAsyncLifetime
 
         if (release)
         {
-            // The server reads its options once; a recipe does not refresh them.
+            // As saving the localization settings of the recipe does.
             await Host.ShellHost.ReleaseShellContextAsync(Host.GetSettings(tenant));
         }
     }

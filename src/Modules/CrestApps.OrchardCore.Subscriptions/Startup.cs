@@ -30,6 +30,7 @@ using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -260,6 +261,7 @@ public sealed class TenantProvisioningStartup : StartupBase
             .UseDisplayDriver<TenantOnboardingPartDisplayDriver>();
 
         services.AddDataMigration<TenantOnboardingMigrations>();
+        services.AddResumableStep<OnboardingSettingsStep>();
         services.AddSiteDisplayDriver<SubscriptionOnboardingSettingsDisplayDriver>();
 
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(SubscriptionConstants.TenantProvisioningCollectionName));

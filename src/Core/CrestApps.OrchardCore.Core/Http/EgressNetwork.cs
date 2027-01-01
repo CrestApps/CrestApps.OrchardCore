@@ -596,8 +596,13 @@ public static class EgressNetwork
         return tunnel;
     }
 
-    // Whether this connection goes to the proxy the request is sent through, rather than to its destination.
+    // Whether this connection goes to the proxy the request is sent through, rather than to its destination. A ws://
+    // destination is reached through a tunnel too, but by the proxy of http:// addresses, which may be another one.
     private static bool IsProxyConnection(DnsEndPoint endPoint, Uri destination, IWebProxy proxy)
+        => IsProxyOf(endPoint, destination, proxy) ||
+            (destination.Scheme == Uri.UriSchemeHttps && IsProxyOf(endPoint, new UriBuilder(destination) { Scheme = Uri.UriSchemeHttp }.Uri, proxy));
+
+    private static bool IsProxyOf(DnsEndPoint endPoint, Uri destination, IWebProxy proxy)
     {
         if (proxy.IsBypassed(destination) || proxy.GetProxy(destination) is not { } proxyUri)
         {
