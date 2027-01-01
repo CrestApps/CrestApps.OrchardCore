@@ -7,6 +7,7 @@ namespace CrestApps.OrchardCore.ReferenceCompany;
 public sealed class ReferenceAnswers
 {
     private readonly Lazy<SalesAnswers> _sales;
+    private readonly Lazy<MoneyAnswers> _money;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ReferenceAnswers"/> class.
@@ -21,6 +22,7 @@ public sealed class ReferenceAnswers
         ArgumentOutOfRangeException.ThrowIfLessThan(Moment, ReferenceCompanyOptions.DefaultMoment, nameof(moment));
 
         _sales = new Lazy<SalesAnswers>(() => new SalesAnswers(tables, Moment));
+        _money = new Lazy<MoneyAnswers>(() => new MoneyAnswers(tables, Moment));
     }
 
     /// <summary>
@@ -32,4 +34,9 @@ public sealed class ReferenceAnswers
     /// Gets the answers about products, stock, orders, returns and gift cards.
     /// </summary>
     public SalesAnswers Sales => _sales.Value;
+
+    /// <summary>
+    /// Gets the answers about invoices, what customers owe, which invoices may be chased and what November still has to bill.
+    /// </summary>
+    public MoneyAnswers Money => _money.Value;
 }

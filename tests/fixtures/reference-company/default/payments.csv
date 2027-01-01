@@ -1,0 +1,73 @@
+key,invoice,part,receivedAt,amount,method,reference
+pay001,inv-kestrel-oct,,2026-12-06 18:20,all,Bank transfer,TRF-774120
+pay002,inv-prairie-wind-plan,1,2026-09-29 10:00,all,Bank transfer,TRF-919929
+pay003,inv-prairie-wind-plan,2,2026-10-30 15:30,all,Bank transfer,CHK 6368
+pay004,inv-prairie-wind-plan,3,2026-11-30 09:45,all,Bank transfer,TRF-807512
+pay005,inv-stonebridge-plan,1,2026-10-14 16:10,all,Check,CHK 7929
+pay006,inv-tidewater-sep,,2026-11-03 10:15,900.00,Check,CHK 6867
+pay007,inv-tidewater-sep,,2026-11-24 11:30,650.00,Bank transfer,TRF-525894
+pay008,inv-redbud-aug,,2026-09-08 14:00,all,Bank transfer,TRF-924944
+pay009,inv-juniper-jul,,2026-08-11 10:30,all,Bank transfer,TRF-607560
+pay010,dep-ironwood,,2026-11-06 12:00,all,Bank transfer,TRF-276175
+pay011,inv-lakeline-month-end,,2026-11-30 22:40,all,Card,TRF-452160
+pay012,inv-copper-kettle-aug,,2026-10-09 10:20,300.00,Check,CHK 4075
+pay013,inv-cedar-hollow-sep,,2026-09-30 10:10,all,Card,TRF-611851
+pay014,inv-evergreen-big,,2026-10-29 13:00,all,Bank transfer,TRF-172788
+pay015,plan-office-supplies@2026-09-10,,2026-09-25 12:45,all,Bank transfer,TRF-658650
+pay016,plan-print-room@2026-09-09,,2026-09-28 11:43,all,Card,CHK 5737
+pay017,plan-print-room@2026-09-23,,2026-10-10 14:19,all,Check,CHK 5412
+pay018,plan-print-room@2026-10-09,,2026-10-29 12:26,all,Bank transfer,TRF-517710
+pay019,plan-tool-rental@2026-05-12,,2026-06-03 14:40,all,Bank transfer,TRF-126709
+pay020,plan-tool-rental@2026-06-12,,2026-07-08 16:21,all,Card,TRF-405764
+pay021,plan-tool-rental@2026-07-12,,2026-08-03 13:24,all,Bank transfer,TRF-423630
+pay022,plan-tool-rental@2026-08-12,,2026-09-08 11:35,all,Check,CHK 3522
+pay023,plan-tool-rental@2026-09-12,,2026-09-22 15:07,all,Bank transfer,TRF-572585
+pay024,plan-tool-rental@2026-10-12,,2026-10-30 10:14,all,Card,TRF-334252
+pay025,plan-first-aid@2026-05-20,,2026-06-16 09:25,all,Bank transfer,TRF-760056
+pay026,plan-first-aid@2026-08-20,,2026-09-05 10:38,all,Check,TRF-399730
+pay027,plan-filter-change@2026-07-18,,2026-08-05 16:18,all,Card,TRF-255745
+pay028,plan-filter-change@2026-10-18,,2026-11-08 10:32,all,Check,CHK 5618
+pay029,plan-paused@2026-08-11,,2026-09-06 13:30,all,Check,TRF-449781
+pay030,plan-paused@2026-09-11,,2026-10-07 13:13,all,Check,TRF-848299
+pay031,plan-ended@2026-08-25,,2026-09-08 12:52,all,Card,CHK 2207
+pay032,plan-ended@2026-09-25,,2026-10-14 15:51,all,Check,CHK 7285
+pay033,plan-ended@2026-10-25,,2026-11-12 11:02,all,Bank transfer,TRF-495663
+pay034,plan-canceled@2026-08-08,,2026-08-19 10:15,all,Bank transfer,CHK 5447
+pay035,plan-canceled@2026-09-08,,2026-09-21 10:10,all,Bank transfer,TRF-744129
+pay036,agr-northwest@2026-08-31,,2026-09-11 09:17,all,Bank transfer,TRF-404010
+pay037,agr-northwest@2026-09-30,,2026-10-27 12:09,all,Card,TRF-916436
+pay038,agr-summit-ridge@2026-09-30,,2026-10-12 11:40,all,Bank transfer,CHK 9055
+pay039,agr-pecan-street@2026-08-31,,2026-09-15 16:04,all,Bank transfer,CHK 9737
+pay040,agr-pecan-street@2026-09-30,,2026-10-11 09:50,all,Card,TRF-609371
+pay041,agr-pecan-street@2026-10-31,,2026-11-14 12:28,all,Bank transfer,CHK 1586
+pay042,agr-cedar-hollow@2026-09-30,,2026-10-25 13:39,all,Check,TRF-930947
+pay043,inv-007,,2026-06-27 14:01,all,Check,TRF-169873
+pay044,inv-008,,2026-06-29 15:14,all,Bank transfer,TRF-732373
+pay045,inv-009,,2026-06-21 10:59,all,Bank transfer,TRF-328550
+pay046,inv-010,,2026-07-06 13:42,all,Bank transfer,TRF-552455
+pay047,inv-011,,2026-07-05 16:46,all,Bank transfer,CHK 2652
+pay048,inv-012,,2026-07-12 16:05,all,Bank transfer,CHK 1270
+pay049,inv-013,,2026-08-05 14:13,all,Card,CHK 7791
+pay050,inv-014,,2026-08-10 11:46,all,Card,TRF-139596
+pay051,inv-015,,2026-07-29 14:06,all,Bank transfer,CHK 8276
+pay052,inv-016,,2026-07-23 13:19,all,Card,CHK 1850
+pay053,inv-017,,2026-08-28 16:12,all,Bank transfer,TRF-647693
+pay054,inv-018,,2026-09-01 11:07,all,Bank transfer,TRF-719621
+pay055,inv-019,,2026-08-23 09:08,all,Card,CHK 9467
+pay056,inv-020,,2026-09-11 14:57,all,Bank transfer,TRF-569191
+pay057,inv-021,,2026-09-14 15:22,all,Card,TRF-563312
+pay058,inv-022,,2026-09-09 14:58,all,Bank transfer,TRF-181265
+pay059,inv-023,,2026-09-28 15:52,all,Card,CHK 5678
+pay060,inv-024,,2026-10-01 16:38,all,Bank transfer,TRF-647688
+pay061,inv-025,,2026-09-08 09:56,all,Card,CHK 9524
+pay062,inv-026,,2026-10-07 12:30,all,Bank transfer,TRF-109358
+pay063,inv-027,,2026-10-17 10:23,all,Check,CHK 3829
+pay064,inv-028,,2026-09-30 13:51,all,Card,TRF-959168
+pay065,inv-029,,2026-10-12 09:35,all,Bank transfer,CHK 8838
+pay066,inv-030,,2026-10-19 15:44,all,Check,CHK 2147
+pay067,inv-031,,2026-10-27 16:01,all,Bank transfer,TRF-974225
+pay068,inv-032,,2026-11-10 14:08,all,Bank transfer,CHK 3568
+pay069,inv-033,,2026-11-19 16:08,all,Bank transfer,CHK 3386
+pay070,inv-034,,2026-11-13 12:04,all,Check,CHK 4652
+pay071,inv-035,,2026-12-01 16:41,all,Bank transfer,TRF-746366
+pay072,inv-036,,2026-11-25 16:18,all,Bank transfer,TRF-634456

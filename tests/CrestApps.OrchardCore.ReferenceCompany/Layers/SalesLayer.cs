@@ -390,13 +390,16 @@ internal sealed class SalesLayer : ReferenceLayer
             yield return (row.Time("refundedAt").Value, services => RefundOrderAsync(services, row));
         }
 
+        // The staff give back what the buyer paid, which the store does not suggest for an order with a coupon.
+        var refunds = new ReferenceAnswers(tables).Sales.ReturnValues;
+
         foreach (var row in tables["order-returns"])
         {
             yield return (row.Time("requestedAt").Value, services => RequestReturnAsync(services, tables, row));
 
             if (row["closedAt"] is not null)
             {
-                yield return (row.Time("closedAt").Value, services => HandleReturnAsync(services, tables, row));
+                yield return (row.Time("closedAt").Value, services => HandleReturnAsync(services, tables, row, refunds[row.Key]));
             }
         }
 
@@ -540,9 +543,18 @@ internal sealed class SalesLayer : ReferenceLayer
 
         await sessions.SaveAsync(session);
 
-        if (row["status"] is "Draft" or "Canceled")
+        switch (row["status"])
         {
-            return;
+            case "Draft":
+            case "Canceled":
+                return;
+
+            case "Paid":
+            case "CanceledByStore":
+                break;
+
+            default:
+                throw Failed(row, $"The status '{row["status"]}' of an order is unknown.");
         }
 
         var begun = await engine.BeginPaymentAsync(session.SessionId, new BeginPaymentOptions { ProviderKey = TestCheckoutPaymentProvider.ProviderKey });
@@ -624,7 +636,7 @@ internal sealed class SalesLayer : ReferenceLayer
         Check(row, problems.Count == 0 ? null : string.Join(" ", problems));
     }
 
-    private static async Task HandleReturnAsync(IServiceProvider services, ReferenceTables tables, ReferenceRow row)
+    private static async Task HandleReturnAsync(IServiceProvider services, ReferenceTables tables, ReferenceRow row, decimal refund)
     {
         var returns = services.GetRequiredService<OrderReturnService>();
         var orderReturn = (await services.GetRequiredService<IOrderReturnStore>().ListByOrderAsync(ReferenceId.For("order", row["order"])))
@@ -654,10 +666,13 @@ internal sealed class SalesLayer : ReferenceLayer
                 {
                     Check(row, row["resolution"] == "Exchange"
                         ? Describe(await returns.CompleteExchangeAsync(orderReturn, row["message"], Actor))
-                        : string.Join(" ", await returns.RefundAsync(orderReturn, orderReturn.Lines.Sum(line => line.UnitPrice * line.Quantity), Actor)));
+                        : string.Join(" ", await returns.RefundAsync(orderReturn, refund, Actor)));
                 }
 
                 break;
+
+            default:
+                throw Failed(row, $"The status '{row["status"]}' of a return that is closed is unknown.");
         }
 
         static string Describe(bool done)

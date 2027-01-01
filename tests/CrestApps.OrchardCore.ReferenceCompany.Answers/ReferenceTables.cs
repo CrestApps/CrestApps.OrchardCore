@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace CrestApps.OrchardCore.ReferenceCompany;
@@ -74,6 +75,15 @@ public sealed class ReferenceTables
     /// <returns>Its JSON.</returns>
     public JsonNode ReadJson(string name)
         => JsonNode.Parse(File.ReadAllText(Path.Combine(_folder, name + ".json")));
+
+    /// <summary>
+    /// Reads a file of the pack that is not a table, such as <c>money</c>.
+    /// </summary>
+    /// <typeparam name="T">What it holds.</typeparam>
+    /// <param name="name">The file's name, without its extension.</param>
+    /// <returns>What it holds.</returns>
+    public T ReadJson<T>(string name)
+        => ReadJson(name).Deserialize<T>(JsonSerializerOptions.Web);
 
     /// <summary>
     /// Works out the SHA-256 of every file of the pack, except the manifest itself. Line endings are read as LF, so that a

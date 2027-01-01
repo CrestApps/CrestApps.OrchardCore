@@ -1,0 +1,5 @@
+key,name,kind,days
+due-on-receipt,Due on receipt,DueOnReceipt,0
+net-15,Net 15,NetDays,15
+net-30,Net 30,NetDays,30
+net-45,Net 45,NetDays,45

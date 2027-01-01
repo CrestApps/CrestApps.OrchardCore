@@ -522,6 +522,11 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
 
             await services.GetRequiredService<IRecipeExecutor>().ExecuteAsync(Guid.NewGuid().ToString("n"), descriptor, new Dictionary<string, object>(), CancellationToken.None);
         }
+        catch (RecipeExecutionException exception)
+        {
+            // Its own message does not say what was wrong.
+            throw new InvalidOperationException($"The recipe step '{exception.StepResult?.StepName}' failed: {string.Join(" ", exception.StepResult?.Errors ?? [])}", exception);
+        }
         finally
         {
             Directory.Delete(folder, recursive: true);

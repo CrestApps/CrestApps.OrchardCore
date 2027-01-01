@@ -14,4 +14,9 @@ public static class ReferenceLayers
     /// Products, stock in two locations, suppliers and purchase orders, orders, refunds and returns, gift cards and coupons.
     /// </summary>
     public const string Sales = "sales";
+
+    /// <summary>
+    /// Invoices in every state, recurring plans, agreements, payments, credit, late fees and the rules for chasing them.
+    /// </summary>
+    public const string Money = "money";
 }

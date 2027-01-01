@@ -9,9 +9,9 @@ namespace CrestApps.OrchardCore.Testing.Simulation;
 /// </summary>
 /// <remarks>
 /// An email address that sends through an SMTP server of its own can't send: that transport is taken out. What opens a
-/// connection of its own is not caught, so a test doesn't use it: testing the mail server of an email address, connecting,
+/// connection of its own, past the site's HTTP clients, is not caught, so a test doesn't use it. That is at least: testing the mail server of an email address, connecting,
 /// disconnecting or setting up the domain of a Stripe account, and the web sockets of a custom voice model and of an Asterisk
-/// telephone system.
+/// telephone system, and the clients of Elasticsearch, Azure and other services that bring their own.
 /// </remarks>
 public sealed class OutboundRecorder
 {

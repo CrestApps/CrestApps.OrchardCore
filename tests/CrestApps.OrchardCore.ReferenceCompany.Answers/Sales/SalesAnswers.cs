@@ -151,7 +151,8 @@ public sealed class SalesAnswers
             .Where(line => line["return"] == orderReturn.Key)
             .Sum(line => prices[_tables.Find("order-lines", line["orderLine"])["product"]] * line.Integer("quantity"));
 
-        return Math.Round(listed * order.Total / order.Subtotal, 2, MidpointRounding.AwayFromZero);
+        // Rounding each return of an order can add up to a cent more than was paid.
+        return Math.Min(order.Total, Math.Round(listed * order.Total / order.Subtotal, 2, MidpointRounding.AwayFromZero));
     }
 
     private decimal GetDiscount(string couponKey, decimal subtotal)
@@ -172,7 +173,7 @@ public sealed class SalesAnswers
     {
         var lines = _tables["order-lines"].ToLookup(row => row["product"], StringComparer.Ordinal);
         var orders = _tables["orders"].ToDictionary(row => row.Key, StringComparer.Ordinal);
-        var returned = _tables["order-return-lines"].Where(row => row.Flag("restocked")).ToLookup(row => row["orderLine"], row => row.Integer("quantity"), StringComparer.Ordinal);
+        var returned = _tables["order-return-lines"].Where(row => row.Flag("restocked") && _tables.Find("order-returns", row["return"])["status"] is ("Received" or "Completed")).ToLookup(row => row["orderLine"], row => row.Integer("quantity"), StringComparer.Ordinal);
         var purchaseLines = _tables["purchase-order-lines"].ToLookup(row => row["product"], StringComparer.Ordinal);
         var stock = new Dictionary<string, StockAnswer>(StringComparer.Ordinal);
 

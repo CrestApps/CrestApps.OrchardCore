@@ -1,0 +1,6 @@
+{
+  "approvalThreshold": 5000.0,
+  "chaseAfterDaysLate": 7,
+  "billedThrough": "2026-10-31",
+  "agreementTerm": "net-30"
+}

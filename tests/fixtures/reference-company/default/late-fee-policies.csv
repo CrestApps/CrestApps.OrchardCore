@@ -1,0 +1,2 @@
+key,name,percent,graceDays,minimumBalance,cap,maxFees,assessedAt
+standard,"Late fee, 1.5%",1.5,30,100.00,75.00,1,2026-12-01 07:00

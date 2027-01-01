@@ -13,6 +13,7 @@ public static class ReferenceCompany
     [
         new CoreLayer(),
         new SalesLayer(),
+        new MoneyLayer(),
     ];
 
     /// <summary>
