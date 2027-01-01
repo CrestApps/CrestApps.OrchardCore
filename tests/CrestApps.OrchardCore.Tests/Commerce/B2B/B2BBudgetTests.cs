@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,7 +51,7 @@ public sealed class B2BBudgetTests
         harness.Add(new Order { ItemId = "rejected", Status = OrderStatus.Canceled, Subtotal = 70m, Approval = Approval(OrderApprovalStatus.Rejected, 70m) });
 
         // Act
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
 
         // Assert
         Assert.Equal(90m, spent);
@@ -65,7 +66,7 @@ public sealed class B2BBudgetTests
         harness.Add(new Order { ItemId = "waiting", Status = OrderStatus.AwaitingPayment, Subtotal = 30m, Approval = Approval(OrderApprovalStatus.Pending, 30m) });
 
         // Act
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", excludeOrderId: "waiting", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", excludeOrderId: "waiting", cancellationToken: TestContext.Current.CancellationToken)).Amount;
 
         // Assert
         Assert.Equal(0m, spent);
@@ -97,7 +98,7 @@ public sealed class B2BBudgetTests
 
         // Act
         var began = await harness.BeginPaymentAsync(first);
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
         var refused = await harness.BeginPaymentAsync(second);
 
         harness.Order("order-a").Status = OrderStatus.Canceled;
@@ -130,7 +131,7 @@ public sealed class B2BBudgetTests
 
         // Act
         var refused = await harness.BeginPaymentAsync(harness.OpenAgain(first, "session-again"));
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
 
         // Assert
         Assert.True(refused.IsRefused);
@@ -195,6 +196,11 @@ public sealed class B2BBudgetTests
                 .AddSingleton(orders.Object)
                 .AddSingleton(checkouts.Object)
                 .AddSingleton(orderService.Object)
+                .AddSingleton(Mock.Of<ITransactionStore>())
+                .AddSingleton(Mock.Of<IPaymentAttemptStore>())
+                .AddSingleton(Mock.Of<ICheckoutTenderLedger>())
+                .AddSingleton<KeptOrderMoneyService>()
+                .AddSingleton(Mock.Of<IOrderLinkService>())
                 .AddSingleton(siteService.Object)
                 .AddSingleton<ICommerceEmailSender>(CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()))
                 .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == DateTime.UtcNow))

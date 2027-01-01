@@ -247,6 +247,9 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
             quote.RespondedUtc = _clock.UtcNow;
         }
 
+        // Before anything hears of the sale, such as what hands the order's goods to its account.
+        order.LeaveAccountPaidByAnother();
+
         await _orderStore.UpdateAsync(order);
 
         // In the same unit of work: a handler that can't record the sale, such as one that can't sell the stock just

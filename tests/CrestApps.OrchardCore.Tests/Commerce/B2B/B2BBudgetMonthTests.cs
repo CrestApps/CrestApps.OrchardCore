@@ -19,6 +19,7 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -530,7 +531,7 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
         await using var session = _store.CreateSession();
         await using var services = CreateServices(session);
 
-        return await services.GetRequiredService<B2BApprovalService>().GetSpentThisMonthAsync(TestB2BAccounts.Create(id: AccountId), "USD", cancellationToken: TestContext.Current.CancellationToken);
+        return (await services.GetRequiredService<B2BApprovalService>().GetSpentThisMonthAsync(TestB2BAccounts.Create(id: AccountId), "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
     }
 
     // The B2B services over the real order store, and the checkout handlers of the Orders and Accounts B2B features.
@@ -548,6 +549,11 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
             .AddLogging()
             .AddSingleton<IOrderStore>(new OrderStore(session))
             .AddSingleton(Mock.Of<IOrderService>())
+            .AddSingleton(Mock.Of<ITransactionStore>())
+            .AddSingleton(Mock.Of<IPaymentAttemptStore>())
+            .AddSingleton(Mock.Of<ICheckoutTenderLedger>())
+            .AddSingleton<KeptOrderMoneyService>()
+            .AddSingleton(Mock.Of<IOrderLinkService>())
             .AddSingleton(siteService.Object)
             .AddSingleton<ICommerceEmailSender>(CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()))
             .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == _now))

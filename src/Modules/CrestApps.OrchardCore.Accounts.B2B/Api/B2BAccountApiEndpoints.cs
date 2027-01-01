@@ -101,7 +101,8 @@ internal static class B2BAccountApiEndpoints
         ApiB2BAccountStepRequest request,
         HttpContext httpContext,
         ICheckoutSessionStore store,
-        B2BCheckoutStepService step)
+        B2BCheckoutStepService step,
+        ICheckoutPaymentHoldService holds)
     {
         if (await CheckoutApi.FindOpenAsync(store, id, httpContext.RequestAborted) is not { } session)
         {
@@ -113,7 +114,7 @@ internal static class B2BAccountApiEndpoints
             return ApiProblems.NotFound("This checkout isn't for an account.");
         }
 
-        var problems = await step.SaveAsync(session, request?.PurchaseOrderNumber, request?.RequestApproval == true, httpContext.RequestAborted);
+        var problems = await step.SaveAsync(session, request?.PurchaseOrderNumber, request?.RequestApproval == true, holds, httpContext.RequestAborted);
 
         if (problems.Count > 0)
         {
@@ -157,7 +158,7 @@ internal static class B2BAccountApiEndpoints
             return ApiProblems.NotFound();
         }
 
-        if (!await approvals.DecideAsync(order, decision?.Approve == true, buyer.UserName ?? buyer.Email, decision?.Note, httpContext.RequestAborted))
+        if (!await approvals.DecideAsync(account, order, decision?.Approve == true, buyer.UserName ?? buyer.Email, decision?.Note, httpContext.RequestAborted))
         {
             return ApiProblems.Conflict(ApiProblems.Codes.Unsupported, "The order isn't waiting for approval.");
         }

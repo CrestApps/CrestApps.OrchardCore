@@ -1,11 +1,16 @@
 using CrestApps.OrchardCore.Checkout.Core.Indexes;
+using CrestApps.OrchardCore.Checkout.Core.Models;
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Transactions.Services;
+using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
 using YesSql;
 using YesSql.Services;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
 /// <summary>
-/// The default <see cref="ILiveCheckoutLookup"/>, over <see cref="CheckoutSessionIndex"/>.
+/// The default <see cref="ILiveCheckoutLookup"/>, over <see cref="CheckoutSessionIndex"/> and the payment attempts.
 /// </summary>
 public sealed class LiveCheckoutLookup : ILiveCheckoutLookup
 {
@@ -13,14 +18,27 @@ public sealed class LiveCheckoutLookup : ILiveCheckoutLookup
     private const int BatchSize = 500;
 
     private readonly ISession _session;
+    private readonly IPaymentAttemptStore _attempts;
+    private readonly IDistributedLock _distributedLock;
+    private readonly IClock _clock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LiveCheckoutLookup"/> class.
     /// </summary>
     /// <param name="session">The YesSql session.</param>
-    public LiveCheckoutLookup(ISession session)
+    /// <param name="attempts">The payment attempts.</param>
+    /// <param name="distributedLock">The lock a checkout's begin holds while it talks to the provider.</param>
+    /// <param name="clock">The clock.</param>
+    public LiveCheckoutLookup(
+        ISession session,
+        IPaymentAttemptStore attempts,
+        IDistributedLock distributedLock,
+        IClock clock)
     {
         _session = session;
+        _attempts = attempts;
+        _distributedLock = distributedLock;
+        _clock = clock;
     }
 
     /// <inheritdoc/>
@@ -76,4 +94,24 @@ public sealed class LiveCheckoutLookup : ILiveCheckoutLookup
 
         return ended;
     }
+
+    /// <inheritdoc/>
+    public async Task<bool> MayStillTakeMoneyAsync(CheckoutPaymentHold hold, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(hold?.SessionId))
+        {
+            return false;
+        }
+
+        var sessionId = hold.SessionId;
+        var holder = await _session.QueryIndex<CheckoutSessionIndex>(index => index.SessionId == sessionId).FirstOrDefaultAsync(cancellationToken);
+
+        return await CheckoutPaymentHoldStates.GetAsync(hold, holder?.Status, _attempts, _distributedLock, _clock.UtcNow, cancellationToken: cancellationToken) != CheckoutPaymentHoldState.Free;
+    }
+
+    /// <inheritdoc/>
+    public async Task<string> FindOwnerIdAsync(string sessionId, CancellationToken cancellationToken = default)
+        => string.IsNullOrEmpty(sessionId)
+            ? null
+            : (await _session.QueryIndex<CheckoutSessionIndex>(index => index.SessionId == sessionId).FirstOrDefaultAsync(cancellationToken))?.OwnerId;
 }

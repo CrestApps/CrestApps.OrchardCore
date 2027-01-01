@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.Accounts.B2B.Services
 @using CrestApps.OrchardCore.Products.Core.Services
 @model BusinessAccountViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
@@ -51,7 +52,11 @@
                 }
                 @if (Model.Account.MonthlyBudget is { } budget)
                 {
-                    <div class="small text-body-secondary">@T["Monthly budget: {0}, {1} spent or committed this month.", ProductPriceFormatter.Format(budget, Model.Currency), ProductPriceFormatter.Format(Model.SpentThisMonth ?? 0m, Model.Currency)]</div>
+                    <div class="small text-body-secondary">@T["Monthly budget: {0}, {1} spent or committed this month.", ProductPriceFormatter.Format(budget, Model.Currency), ProductPriceFormatter.Format(Model.SpentThisMonth?.Amount ?? 0m, Model.Currency)]</div>
+                    @if (Model.SpentThisMonth is { NotConverted.Count: > 0 } spending)
+                    {
+                        <div class="small text-body-secondary">@T["Also spent or committed: {0}. It can't be converted to {1}, so buyers' orders need an admin's approval this month.", B2BApprovalService.FormatNotConverted(spending), Model.Currency]</div>
+                    }
                 }
                 @if (!string.IsNullOrEmpty(Model.Account.TaxId))
                 {

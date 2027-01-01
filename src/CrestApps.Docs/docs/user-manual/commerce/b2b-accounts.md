@@ -90,9 +90,15 @@ Two settings send a buyer's order to the account's admins before it can be paid:
 - a buyer's **Order limit**: an order over it;
 - the account's **Monthly budget**: an order that takes what the account has spent or committed this month past it.
 
-An admin's own orders never need approval.
+An admin's own orders never need approval, and neither does an order an admin pays.
 
-What counts against the budget is the account's orders this month that are paid, waiting for approval, approved but not paid yet, or being paid (from the moment the buyer begins paying until the order is paid or canceled, or its checkout ends without a payment). A checkout that was opened and left doesn't count. Two buyers paying at the same moment take turns, so they can't both spend what's left of the budget: the second one's order is checked with the first one's counted.
+The order's own account and the buyer who placed it decide, whoever pays it. Someone who opens the order's pay link without signing in, or who doesn't buy for the account, sees the **Business account** step too. They can ask for approval there, aren't told the account's limits or what it spent, and don't have to give a purchase order number. Once an admin approves, the pay link opens the checkout again; a buyer without an account gets it in the email.
+
+A buyer who is signed in and continues a checkout that a shopping assistant started buys for the account too: the checkout has the **Business account** step, and the order counts against the budget.
+
+Limits and budgets are in your store's currency. An order in another currency is converted at your [market's](markets.md) rate. When there is no rate for it, a buyer's order needs approval, and the step says so. The same goes for every buyer's order for an account with a monthly budget while part of what it spent this month is in a currency without a rate: the admin's **Business account** page shows that amount apart. Add a market in that currency, and its orders are converted again.
+
+What counts against the budget is the account's orders this month that are paid, waiting for approval, approved but not paid yet, or being paid (from the moment the buyer begins paying until the order is paid, or its checkout ends without a payment). A checkout that was opened and left doesn't count. When a buyer checks the same cart out again, the first order still counts while its payment may go through, so the new order can need approval until that payment is finished or its checkout expires; a declined payment doesn't count. An order you cancel after it was paid counts for what the store kept: what you refunded or wrote off, or lost in a dispute, doesn't count. Two buyers paying at the same moment take turns, so they can't both spend what's left of the budget: the second one's order is checked with the first one's counted.
 
 When an order needs approval, the buyer's **Business account** step says why and has an **Ask for approval** box to tick. Once they ask, the account's admins are emailed, and the order waits under the buyer's orders as *Waiting for approval*; it can't be paid yet.
 
@@ -101,7 +107,7 @@ An admin approves or rejects it from the **Business account** page of their own 
 - **Approved**: the order shows *... approved this order. Pay it to place it.*, with the admin's note, and **Pay now**. **Pay now** opens the checkout at the **Business account** step again, where the buyer enters the purchase order number once more.
 - **Rejected**: the order is canceled.
 
-An order that grows past the total that was approved, such as with more items, needs approval again. The admin's **Business account** page also shows the monthly budget and what's been spent or committed.
+An order that grows past the total that was approved, such as with more items, needs approval again. One of the account's buyers asks for it, signed in: someone else who opens the pay link can't. The admin's **Business account** page also shows the monthly budget and what's been spent or committed.
 
 ## Quotes
 

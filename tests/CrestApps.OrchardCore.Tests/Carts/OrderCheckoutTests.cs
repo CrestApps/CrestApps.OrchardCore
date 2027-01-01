@@ -444,6 +444,43 @@ public sealed class OrderCheckoutTests
         listening.Verify(h => h.OversoldAsync(It.IsAny<OrderOversoldContext>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// An account that only meant to pay an order has it when its own buyer paid, and not when someone else did: what hears of
+    /// the sale, such as what hands the order's goods to its account, already finds it so.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "account-1", "PO-123")]
+    [InlineData(true, null, "OWN-1")]
+    public async Task AnOrderAnAccountMeantToPay_IsItsWhenItsSaleIsTold_OnlyIfItsBuyerPaid(bool isPaidByAnother, string accountId, string number)
+    {
+        // Arrange
+        var cart = CreateCart(("mug", 1, 12m));
+        _carts.Carts.Add(cart);
+
+        var order = (await CreateService().CreateFromCartAsync(CreatePricing(cart), TestContext.Current.CancellationToken)).Order;
+        order.AccountId = "account-1";
+        order.PurchaseOrderNumber = "PO-123";
+        order.PayersAccount = new OrderPayersAccount { PurchaseOrderNumber = "OWN-1", IsPaidByAnother = isPaidByAnother };
+
+        var session = await StartCheckoutAsync(order);
+        session.Put(new CheckoutInvoice { Currency = "USD", GrandTotal = 12m, LineItems = [new CheckoutLineItem { ItemId = "mug", Quantity = 1, UnitPrice = 12m }] });
+
+        (string AccountId, string Number)? told = null;
+        var listening = new Mock<IOrderEventHandler>();
+        listening
+            .Setup(handler => handler.PaidAsync(It.IsAny<OrderPaidContext>(), It.IsAny<CancellationToken>()))
+            .Callback<OrderPaidContext, CancellationToken>((context, _) => told = (context.Order.AccountId, context.Order.PurchaseOrderNumber))
+            .Returns(Task.CompletedTask);
+
+        var handler = new OrderCheckoutHandler(_orders, CreateService(), [listening.Object], _carts, Mock.Of<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProviderResolver>(), Clock(), NullLogger<OrderCheckoutHandler>.Instance, new PassThroughStringLocalizer<OrderCheckoutHandler>());
+
+        // Act
+        await handler.CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(session)));
+
+        // Assert
+        Assert.Equal((accountId, number), told);
+    }
+
     private async Task<CheckoutSession> StartCheckoutAsync(Order order)
     {
         var session = new CheckoutSession { SessionId = "session-" + order.ItemId, ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = order.ItemId };

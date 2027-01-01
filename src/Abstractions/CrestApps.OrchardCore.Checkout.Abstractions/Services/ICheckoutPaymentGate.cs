@@ -68,6 +68,12 @@ public sealed class CheckoutPaymentBeginningContext
     public bool InvoiceChanged { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether a gate changed something else of the checkout, such as a step the buyer has to
+    /// see, so it is kept although the payment is refused. What the checkout costs is the same.
+    /// </summary>
+    public bool CheckoutChanged { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether a gate refused the payment because this checkout can't take one any more,
     /// whatever the payer does, while a new checkout of the same purchase can.
     /// </summary>

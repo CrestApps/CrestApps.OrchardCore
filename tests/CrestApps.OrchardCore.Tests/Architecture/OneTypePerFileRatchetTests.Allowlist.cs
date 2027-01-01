@@ -354,7 +354,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Core/CrestApps.OrchardCore.Orders.Core/Indexes/OrderIndex.cs"] = 2,
         ["src/Core/CrestApps.OrchardCore.Orders.Core/Indexes/OrderReturnIndex.cs"] = 2,
         ["src/Core/CrestApps.OrchardCore.Orders.Core/Models/GiftCard.cs"] = 3,
-        ["src/Core/CrestApps.OrchardCore.Orders.Core/Models/Order.cs"] = 19,
+        ["src/Core/CrestApps.OrchardCore.Orders.Core/Models/Order.cs"] = 17,
         ["src/Core/CrestApps.OrchardCore.Orders.Core/Models/OrderReturn.cs"] = 4,
         ["src/Core/CrestApps.OrchardCore.Orders.Core/OrderConstants.cs"] = 5,
         ["src/Core/CrestApps.OrchardCore.Orders.Core/Services/GiftCardStore.cs"] = 4,
