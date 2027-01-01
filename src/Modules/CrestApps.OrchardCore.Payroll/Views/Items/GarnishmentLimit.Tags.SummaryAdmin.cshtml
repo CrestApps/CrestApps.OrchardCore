@@ -1,0 +1,29 @@
+@model ShapeViewModel<GarnishmentLimit>
+@using System.Globalization
+
+@{
+    var limit = Model.Value;
+    var highest = limit.PercentFor(otherDependents: false, arrearsOver12Weeks: true);
+    var lowest = limit.PercentFor(otherDependents: true, arrearsOver12Weeks: false);
+}
+
+@if (highest is { } most && lowest is { } least)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The most it may take of disposable earnings"]">@(most == least ? T["{0}%", most.ToString("0.##", CultureInfo.CurrentCulture)] : T["{0}% to {1}%", least.ToString("0.##", CultureInfo.CurrentCulture), most.ToString("0.##", CultureInfo.CurrentCulture)])</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal">@T["No percent limit"]</span>
+}
+@if (limit.ProtectedWeeklyAmount is { } left)
+{
+    <span class="badge ta-badge fw-normal">@T["Leaves {0} a week", left.ToString("N2", CultureInfo.CurrentCulture)]</span>
+}
+@if (limit.FirstDay is { } first)
+{
+    <span class="badge ta-badge fw-normal">@T["From {0}", first.ToString("d", CultureInfo.CurrentCulture)]</span>
+}
+@if (limit.LastDay is { } last)
+{
+    <span class="badge ta-badge fw-normal">@T["To {0}", last.ToString("d", CultureInfo.CurrentCulture)]</span>
+}

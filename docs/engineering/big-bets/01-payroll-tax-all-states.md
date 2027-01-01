@@ -834,6 +834,7 @@ Rules for every item:
 - **01-P9-6 Garnishments and overtime** (size M; needs 01-P9-1)
   - Build: dated limits per kind of order (percent, protected weekly amount, priority, the support steps), and the hours and premium of qualified overtime.
   - Checks: the garnishment tests; an order that has its own limits keeps them; a new minimum wage changes only orders added after it.
+  - Built: `GarnishmentLimit` records and the recipe `payroll-garnishment-limits-us.recipe.json` (7 kinds, checked against the Department of Labor's Fact Sheet #30, except the 25% of a state tax levy, for which federal law sets no percent, and the order among the kinds). The overtime figures are the parameters `QualifiedOvertime.Hours` and `QualifiedOvertime.Premium` of the federal income tax rule, not a record of their own; `QualifiedOvertimeMigrations` adds them to the federal rules a site has.
 - **01-P9-7 Pay code treatments, tipped occupations and new hires** (size M; needs 01-P9-1)
   - Build: records for the three lists.
   - Checks: the wage tests of California, New Jersey, Ohio and Pennsylvania; Form 1099-NEC and W-2 occupation codes.

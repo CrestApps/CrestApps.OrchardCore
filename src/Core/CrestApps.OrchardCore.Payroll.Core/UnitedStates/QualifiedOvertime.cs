@@ -3,20 +3,36 @@ using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
+using CrestApps.OrchardCore.Taxation.Models;
 
 namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 
 /// <summary>
 /// Qualified overtime compensation (Form W-2, box 12 code TT): the part of overtime pay above the regular rate that
-/// federal law requires, which is half the regular rate for each hour worked over 40 in a week. Overtime only a state,
+/// federal law requires, which is half the regular rate for each hour worked over 40 in a week: the federal income tax rule has both figures. Overtime only a state,
 /// a contract or the employer's own policy asks for (over 8 hours a day in a week of 40, the second half of double time)
 /// is left out.
 /// </summary>
 public static class QualifiedOvertime
 {
-    // 29 U.S.C. 207(a)(1): one and a half times the regular rate for hours over forty in a workweek.
-    private const decimal WeekHours = 40;
-    private const decimal Premium = 0.5m;
+    /// <summary>
+    /// Reads the hours and the premium from the federal income tax rule in effect on a day.
+    /// </summary>
+    /// <param name="rules">The income tax rules.</param>
+    /// <param name="day">The day.</param>
+    /// <returns>The rule, or <see langword="null"/> when no federal rule of the day has both figures.</returns>
+    public static QualifiedOvertimeRule RuleOn(IEnumerable<IncomeTaxRule> rules, DateOnly day)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        return rules
+            .Where(rule => string.Equals(rule.Method, UnitedStatesIncomeTax.FormW4Method, StringComparison.OrdinalIgnoreCase) && rule.AppliesOn(day))
+            .Select(rule => rule.Parameters.TryGetValue(UnitedStatesIncomeTax.QualifiedOvertimeHours, out var hours) && rule.Parameters.TryGetValue(UnitedStatesIncomeTax.QualifiedOvertimePremium, out var premium)
+                ? new QualifiedOvertimeRule(hours, premium)
+                : null)
+            .FirstOrDefault(rule => rule is not null);
+    }
 
     /// <summary>
     /// Gets whether the federal overtime rule covers a person's pay.
@@ -28,7 +44,8 @@ public static class QualifiedOvertime
 
     /// <summary>
     /// Records on each overtime line of a calculation the part of it that is qualified. A line it can't tell for (an
-    /// amount with no hours, or the overtime of a person paid a salary, whose hours aren't all entered) is left without
+    /// amount with no hours, the overtime of a person paid a salary, whose hours aren't all entered, or a pay date whose
+    /// federal rule has no figures) is left without
     /// one, so the year's W-2 asks a person to look at it.
     /// </summary>
     /// <param name="context">The calculation, after the regular rate steps.</param>
@@ -50,10 +67,15 @@ public static class QualifiedOvertime
             return;
         }
 
+        if (context.QualifiedOvertime is not { } rule)
+        {
+            return;
+        }
+
         foreach (var line in lines.Where(line => !string.IsNullOrEmpty(line.RetroFor)))
         {
             line.QualifiedOvertime = context.History.FirstOrDefault(statement => statement.ItemId == line.RetroFor) is { } earlier
-                ? context.Round(PremiumOf(line, context.Codes) * ShareOf([earlier], context.Codes, context.Profile))
+                ? context.Round(PremiumOf(line, context.Codes) * ShareOf([earlier], context.Codes, context.Profile, rule))
                 : null;
         }
 
@@ -68,12 +90,12 @@ public static class QualifiedOvertime
         {
             // A week that began in the period before: what was over 40 hours then is on that period's statement.
             var before = week.Start < context.PeriodStart ? HoursBefore(context, week.Start) : 0;
-            var overtime = Math.Max(0, before + week.Hours - WeekHours) - Math.Max(0, before - WeekHours);
+            var overtime = Math.Max(0, before + week.Hours - rule.WeekHours) - Math.Max(0, before - rule.WeekHours);
             var paid = week.Entries
                 .Where(entry => entry.Code.Multiplier > 1)
                 .Sum(entry => (entry.Code.Multiplier - 1) * Math.Max(entry.Rate, week.RegularRate) * entry.Hours);
 
-            amount += Math.Min(Premium * week.RegularRate * overtime, paid);
+            amount += Math.Min(rule.Premium * week.RegularRate * overtime, paid);
         }
 
         // The hours lines and the premiums on the regular rate, which have no hours; an amount someone entered has a source.
@@ -87,14 +109,15 @@ public static class QualifiedOvertime
     /// <param name="statements">The statements.</param>
     /// <param name="codes">The pay codes, by id.</param>
     /// <param name="profile">The person's pay profile, or <see langword="null"/>.</param>
+    /// <param name="rule">When overtime is qualified, for the lines that recorded nothing, or <see langword="null"/> to count only what was recorded.</param>
     /// <returns>The amount.</returns>
-    public static decimal Of(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, EmployeePayProfile profile)
+    public static decimal Of(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, EmployeePayProfile profile, QualifiedOvertimeRule rule)
     {
         ArgumentNullException.ThrowIfNull(statements);
         ArgumentNullException.ThrowIfNull(codes);
 
         // A voided statement and its reversal cancel out, whatever is worked out for each.
-        return PayrollFilingSums.WithoutVoided(statements).Sum(statement => Of(statement, codes, profile));
+        return PayrollFilingSums.WithoutVoided(statements).Sum(statement => Of(statement, codes, profile, rule));
     }
 
     /// <summary>
@@ -120,26 +143,27 @@ public static class QualifiedOvertime
     /// <param name="statements">The statements.</param>
     /// <param name="codes">The pay codes, by id.</param>
     /// <param name="profile">The person's pay profile, or <see langword="null"/>.</param>
+    /// <param name="rule">When overtime is qualified, for the lines that recorded nothing, or <see langword="null"/> to count only what was recorded.</param>
     /// <returns>A share from zero to one.</returns>
-    internal static decimal ShareOf(IReadOnlyList<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, EmployeePayProfile profile)
+    internal static decimal ShareOf(IReadOnlyList<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, EmployeePayProfile profile, QualifiedOvertimeRule rule)
     {
         var premium = statements.Sum(statement => statement.Lines.Where(line => IsOvertime(line, codes)).Sum(line => PremiumOf(line, codes)));
 
-        return premium <= 0 ? 0 : Math.Clamp(Of(statements, codes, profile) / premium, 0, 1);
+        return premium <= 0 ? 0 : Math.Clamp(Of(statements, codes, profile, rule) / premium, 0, 1);
     }
 
-    private static decimal Of(PayStatement statement, IReadOnlyDictionary<string, PayCode> codes, EmployeePayProfile profile)
+    private static decimal Of(PayStatement statement, IReadOnlyDictionary<string, PayCode> codes, EmployeePayProfile profile, QualifiedOvertimeRule rule)
     {
         var overtime = statement.Lines.Where(line => IsOvertime(line, codes)).ToList();
         var unknown = overtime.Where(line => line.QualifiedOvertime is null).ToList();
         var recorded = overtime.Sum(line => line.QualifiedOvertime ?? 0);
 
-        return unknown.Count == 0 || !Covers(profile) ? recorded : recorded + Estimate(statement, unknown, codes);
+        return unknown.Count == 0 || rule is null || !Covers(profile) ? recorded : recorded + Estimate(statement, unknown, codes, rule);
     }
 
     // What the federal rule asks for the lines of a statement that recorded none, from its hours and rates: by week when
     // the lines kept their hours by day, or else over the period's weeks together. A reversal gives the same, below zero.
-    private static decimal Estimate(PayStatement statement, List<PayStatementLine> unknown, IReadOnlyDictionary<string, PayCode> codes)
+    private static decimal Estimate(PayStatement statement, List<PayStatementLine> unknown, IReadOnlyDictionary<string, PayCode> codes, QualifiedOvertimeRule rule)
     {
         var sign = statement.VoidOf is null ? 1 : -1;
         var worked = statement.Lines
@@ -162,11 +186,11 @@ public static class QualifiedOvertime
             overtime = worked
                 .SelectMany(pair => pair.Line.RatedHours)
                 .GroupBy(day => (day.Date.DayNumber - statement.PeriodStart.DayNumber) / 7)
-                .Sum(week => Math.Max(0, week.Sum(day => day.Hours) - WeekHours));
+                .Sum(week => Math.Max(0, week.Sum(day => day.Hours) - rule.WeekHours));
         }
         else
         {
-            overtime = Math.Max(0, hours - (WeekHours * Math.Ceiling((statement.PeriodEnd.DayNumber - statement.PeriodStart.DayNumber + 1) / 7m)));
+            overtime = Math.Max(0, hours - (rule.WeekHours * Math.Ceiling((statement.PeriodEnd.DayNumber - statement.PeriodStart.DayNumber + 1) / 7m)));
         }
 
         var other = statement.Lines
@@ -176,7 +200,7 @@ public static class QualifiedOvertime
         var straight = worked.Sum(pair => Math.Abs(pair.Line.Amount) / (pair.Code.Multiplier > 0 ? pair.Code.Multiplier : 1));
         var paid = unknown.Sum(line => Math.Abs(PremiumOf(line, codes)));
 
-        return sign * Math.Round(Math.Min(Premium * ((straight + other) / hours) * overtime, paid), 2, MidpointRounding.AwayFromZero);
+        return sign * Math.Round(Math.Min(rule.Premium * ((straight + other) / hours) * overtime, paid), 2, MidpointRounding.AwayFromZero);
     }
 
     private static bool IsOvertime(PayStatementLine line, IReadOnlyDictionary<string, PayCode> codes)

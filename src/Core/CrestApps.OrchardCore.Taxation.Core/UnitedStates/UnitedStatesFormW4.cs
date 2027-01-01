@@ -99,6 +99,17 @@ public static class UnitedStatesIncomeTax
     /// paid before 2020.
     /// </summary>
     public const string NonresidentAlienAdditionOlderForm = "NonresidentAlienAddition.2019";
+
+    /// <summary>
+    /// The hours of a week after which overtime pay is qualified overtime compensation (Form W-2, box 12 code TT), of the
+    /// federal income tax rule.
+    /// </summary>
+    public const string QualifiedOvertimeHours = "QualifiedOvertime.Hours";
+
+    /// <summary>
+    /// The part of the regular rate that is qualified for each of those hours, such as 0.5.
+    /// </summary>
+    public const string QualifiedOvertimePremium = "QualifiedOvertime.Premium";
 }
 
 /// <summary>
@@ -131,6 +142,8 @@ public sealed class UnitedStatesFormW4WithholdingMethod : IIncomeTaxWithholdingM
         new(UnitedStatesIncomeTax.Adjustment, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Line 1g adjustment, other statuses")),
         new(UnitedStatesIncomeTax.NonresidentAlienAddition, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Amount added to a nonresident alien's year of wages"), Required: false),
         new(UnitedStatesIncomeTax.NonresidentAlienAdditionOlderForm, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("The same, with a form from 2019 or earlier"), Required: false),
+        new(UnitedStatesIncomeTax.QualifiedOvertimeHours, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Hours a week before overtime is qualified (Form W-2, code TT)"), Required: false),
+        new(UnitedStatesIncomeTax.QualifiedOvertimePremium, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Part of the regular rate that is qualified, such as 0.5"), Required: false),
     ];
 
     /// <inheritdoc />

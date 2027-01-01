@@ -124,7 +124,7 @@ public sealed class UnitedStatesFormsTests
             Statement("kim", "Kim Ross", new DateOnly(2026, 11, 20), Regular(), Overtime(null)),
         };
 
-        var filing = PayrollTaxFormRecipes.Prepare(w2, statements, _codes, 2026, profiles: Profiles(("lee", []), ("kim", [])));
+        var filing = PayrollTaxFormRecipes.Prepare(w2, statements, _codes, 2026, profiles: Profiles(("lee", []), ("kim", [])), rules: CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Read("united-states-2026").Rules);
         var (kim, lee) = (filing.People[0], filing.People[1]);
 
         Assert.Equal((100m, 1900m), (lee.Boxes["12TT"], lee.Boxes["1"]));

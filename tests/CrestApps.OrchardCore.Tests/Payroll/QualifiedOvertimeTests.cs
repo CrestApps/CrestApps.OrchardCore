@@ -19,6 +19,9 @@ public sealed class QualifiedOvertimeTests
     private static readonly PayCode _bonus = Code("bonus", PayCodeKinds.Bonus);
     private static readonly Dictionary<string, PayCode> _codes = new[] { _regular, _overtime, _doubleTime, _bonus }.ToDictionary(code => code.ItemId, StringComparer.Ordinal);
 
+    // The figures of the shipped federal rule, never a copy of them.
+    private static readonly QualifiedOvertimeRule _rule = QualifiedOvertime.RuleOn(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Read("united-states-2026").Rules, new DateOnly(2026, 11, 20));
+
     private static readonly DateOnly _sunday = new(2026, 11, 1);
 
     [Fact]
@@ -141,19 +144,38 @@ public sealed class QualifiedOvertimeTests
 
         var profile = new EmployeePayProfile();
 
-        Assert.Equal(100m, QualifiedOvertime.Of([byDay], _codes, profile));
-        Assert.Equal(100m, QualifiedOvertime.Of([byPeriod], _codes, profile));
-        Assert.Equal(-100m, QualifiedOvertime.Of([reversal], _codes, profile));
-        Assert.Equal(100m, QualifiedOvertime.Of([byDay, byPeriod, reversal], _codes, profile));
+        Assert.Equal(100m, QualifiedOvertime.Of([byDay], _codes, profile, _rule));
+        Assert.Equal(100m, QualifiedOvertime.Of([byPeriod], _codes, profile, _rule));
+        Assert.Equal(-100m, QualifiedOvertime.Of([reversal], _codes, profile, _rule));
+        Assert.Equal(100m, QualifiedOvertime.Of([byDay, byPeriod, reversal], _codes, profile, _rule));
         Assert.False(QualifiedOvertime.IsRecorded([byDay], _codes, profile));
 
         // A bonus paid later for those weeks raises their overtime: all of a time and a half premium qualifies.
-        Assert.Equal(1m, QualifiedOvertime.ShareOf([byDay], _codes, profile));
+        Assert.Equal(1m, QualifiedOvertime.ShareOf([byDay], _codes, profile, _rule));
 
         // The federal rule leaves the person out: nothing, and nothing to check.
         profile.ExemptFromFederalOvertime = true;
-        Assert.Equal(0m, QualifiedOvertime.Of([byDay], _codes, profile));
+        Assert.Equal(0m, QualifiedOvertime.Of([byDay], _codes, profile, _rule));
         Assert.True(QualifiedOvertime.IsRecorded([byDay], _codes, profile));
+    }
+
+    [Fact]
+    public async Task WithoutTheFiguresOnTheFederalRule_NothingIsRecorded_AndAnUpdateAddsThemOnce()
+    {
+        var context = await CalculateAsync([Hours("reg", 40, 1), Hours("ot", 10, 5)], configure: context => context.QualifiedOvertime = null);
+
+        Assert.All(context.Lines, line => Assert.Null(line.QualifiedOvertime));
+        Assert.False(QualifiedOvertime.IsRecorded([Statement(context)], _codes, context.Profile));
+
+        // A federal rule from before the figures were on it, and one a site has changed.
+        var rule = CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Read("united-states-2026").Rules.Single(rule => rule.TaxCode == "US-FIT");
+
+        rule.Parameters.Remove("QualifiedOvertime.Hours");
+        rule.Parameters["QualifiedOvertime.Premium"] = 0.6m;
+        Assert.Null(QualifiedOvertime.RuleOn([rule], new DateOnly(2026, 11, 20)));
+        Assert.True(CrestApps.OrchardCore.Taxation.Migrations.QualifiedOvertimeMigrations.Complete(rule, 40, 0.5m));
+        Assert.Equal(new QualifiedOvertimeRule(40, 0.6m), QualifiedOvertime.RuleOn([rule], new DateOnly(2026, 11, 20)));
+        Assert.False(CrestApps.OrchardCore.Taxation.Migrations.QualifiedOvertimeMigrations.Complete(rule, 40, 0.5m));
     }
 
     private static async Task<PayCalculationContext> CalculateAsync(PayInput[] inputs, Action<EmployeePayProfile> profile = null, Action<PayCalculationContext> configure = null)
@@ -168,6 +190,7 @@ public sealed class QualifiedOvertimeTests
             PayDate = _sunday.AddDays(19),
             Pay = new CrestApps.OrchardCore.Staff.Models.StaffPayRates { Rates = [new CrestApps.OrchardCore.Staff.Models.StaffPayRate { EffectiveFrom = new DateOnly(2020, 1, 1), HourlyRate = 20 }] },
             Codes = _codes,
+            QualifiedOvertime = _rule,
             Inputs = [.. inputs],
         };
 
@@ -190,7 +213,7 @@ public sealed class QualifiedOvertimeTests
     }
 
     private static decimal Total(PayCalculationContext context)
-        => QualifiedOvertime.Of([Statement(context)], _codes, context.Profile);
+        => QualifiedOvertime.Of([Statement(context)], _codes, context.Profile, _rule);
 
     private static PayStatement Statement(PayCalculationContext context)
         => new() { ItemId = "statement", Status = PayStatementStatus.Paid, PeriodStart = context.PeriodStart, PeriodEnd = context.PeriodEnd, Lines = [.. context.Lines] };

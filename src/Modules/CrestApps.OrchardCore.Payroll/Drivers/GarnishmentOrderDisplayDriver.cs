@@ -35,6 +35,7 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
 
     private readonly IPayProfileManager _profiles;
     private readonly IPayCodeManager _codes;
+    private readonly IGarnishmentLimitManager _limits;
     private readonly IPayrollScopeService _scope;
     private readonly PayrollNames _names;
     private readonly IAddressEditorService _addressEditor;
@@ -48,6 +49,7 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
     public GarnishmentOrderDisplayDriver(
         IPayProfileManager profiles,
         IPayCodeManager codes,
+        IGarnishmentLimitManager limits,
         IPayrollScopeService scope,
         PayrollNames names,
         IAddressEditorService addressEditor,
@@ -59,6 +61,7 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
     {
         _profiles = profiles;
         _codes = codes;
+        _limits = limits;
         _scope = scope;
         _names = names;
         _addressEditor = addressEditor;
@@ -137,7 +140,7 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
         var typeChanged = context.IsNew || type != order.Type;
 
         // A support limit that was the one the old answers gave follows the new answers.
-        var derivedLimit = GarnishmentDefaults.LimitPercentFor(order);
+        var derivedLimit = (await _limits.FindForAsync(order))?.PercentFor(order.OtherDependents, order.ArrearsOver12Weeks);
 
         order.Type = type;
         order.CaseNumber = model.CaseNumber?.Trim();
@@ -163,16 +166,16 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
         // An empty start date is the handler's to refuse, as for a recipe.
         order.StartDate = model.StartDate ?? default;
 
-        if (type == GarnishmentType.Support && !typeChanged && order.LimitPercent == derivedLimit)
+        if (type == GarnishmentType.Support && !typeChanged && derivedLimit is not null && order.LimitPercent == derivedLimit)
         {
             order.LimitPercent = null;
-            GarnishmentOrderHandler.Defaults(order);
+            GarnishmentOrderHandler.Defaults(order, await _limits.FindForAsync(order));
         }
 
         // A new kind brings its own limits where the form left them empty.
         if (typeChanged)
         {
-            GarnishmentOrderHandler.Defaults(order);
+            GarnishmentOrderHandler.Defaults(order, await _limits.FindForAsync(order));
         }
 
         var address = new GarnishmentPayeeAddressViewModel();

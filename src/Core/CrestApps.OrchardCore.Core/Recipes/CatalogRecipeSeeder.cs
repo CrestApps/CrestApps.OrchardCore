@@ -46,20 +46,15 @@ public sealed class CatalogRecipeSeeder
             .SelectMany(step => (step[entriesName] as JsonArray ?? []).OfType<JsonObject>());
 
     /// <summary>
-    /// Adds the records of a module's recipe that the site doesn't have yet.
+    /// Reads the records of a module's recipe.
     /// </summary>
-    /// <typeparam name="TEntry">The type of the records.</typeparam>
-    /// <param name="manager">The manager the records are added through.</param>
     /// <param name="moduleId">The module whose Recipes folder has the recipe.</param>
     /// <param name="recipeFileName">The recipe's file name.</param>
     /// <param name="stepName">The name of the recipe step.</param>
     /// <param name="entriesName">The member of the step that holds the records.</param>
-    /// <returns>How many records were added.</returns>
-    /// <exception cref="InvalidOperationException">The module has no such recipe, or the recipe has no such record.</exception>
-    public async Task<int> SeedAsync<TEntry>(ICatalogManager<TEntry> manager, string moduleId, string recipeFileName, string stepName, string entriesName)
-        where TEntry : CatalogItem
+    /// <returns>The records; none when the module has no such recipe.</returns>
+    public async Task<IReadOnlyList<JsonObject>> ReadAsync(string moduleId, string recipeFileName, string stepName, string entriesName)
     {
-        ArgumentNullException.ThrowIfNull(manager);
         ArgumentException.ThrowIfNullOrEmpty(moduleId);
         ArgumentException.ThrowIfNullOrEmpty(recipeFileName);
 
@@ -78,7 +73,28 @@ public sealed class CatalogRecipeSeeder
             recipe = await JsonNode.ParseAsync(stream);
         }
 
-        var entries = Entries(recipe, stepName, entriesName).ToList();
+        return [.. Entries(recipe, stepName, entriesName)];
+    }
+
+    /// <summary>
+    /// Adds the records of a module's recipe that the site doesn't have yet.
+    /// </summary>
+    /// <typeparam name="TEntry">The type of the records.</typeparam>
+    /// <param name="manager">The manager the records are added through.</param>
+    /// <param name="moduleId">The module whose Recipes folder has the recipe.</param>
+    /// <param name="recipeFileName">The recipe's file name.</param>
+    /// <param name="stepName">The name of the recipe step.</param>
+    /// <param name="entriesName">The member of the step that holds the records.</param>
+    /// <returns>How many records were added.</returns>
+    /// <exception cref="InvalidOperationException">The module has no such recipe, or the recipe has no such record.</exception>
+    public async Task<int> SeedAsync<TEntry>(ICatalogManager<TEntry> manager, string moduleId, string recipeFileName, string stepName, string entriesName)
+        where TEntry : CatalogItem
+    {
+        ArgumentNullException.ThrowIfNull(manager);
+        ArgumentException.ThrowIfNullOrEmpty(moduleId);
+        ArgumentException.ThrowIfNullOrEmpty(recipeFileName);
+
+        var entries = await ReadAsync(moduleId, recipeFileName, stepName, entriesName);
 
         // The migration fails and runs again, rather than leaving a site without data it needs and no word about it.
         return entries.Count == 0

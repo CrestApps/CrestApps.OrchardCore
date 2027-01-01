@@ -1,0 +1,16 @@
+@model ShapeViewModel<GarnishmentLimit>
+
+@{
+    var kind = Model.Value.Type switch
+    {
+        GarnishmentType.Support => T["Support"],
+        GarnishmentType.FederalTaxLevy => T["Federal tax levy"],
+        GarnishmentType.StateTaxLevy => T["State tax levy"],
+        GarnishmentType.Bankruptcy => T["Bankruptcy"],
+        GarnishmentType.StudentLoan => T["Student loan"],
+        GarnishmentType.Creditor => T["Creditor"],
+        _ => T["Other"],
+    };
+}
+
+<a asp-action="Edit" asp-route-id="@Model.Value.ItemId">@kind</a>

@@ -118,6 +118,12 @@ public sealed class PayCalculationContext
     /// </summary>
     public IReadOnlyList<PaySiteHours> SalariedHours { get; set; }
 
+    /// <summary>
+    /// Gets or sets when overtime pay is qualified overtime compensation, or <see langword="null"/> when no federal income
+    /// tax rule of the pay date says.
+    /// </summary>
+    public QualifiedOvertimeRule QualifiedOvertime { get; set; }
+
     /// <summary>Gets the lines the steps added.</summary>
     public List<PayStatementLine> Lines { get; } = [];
 

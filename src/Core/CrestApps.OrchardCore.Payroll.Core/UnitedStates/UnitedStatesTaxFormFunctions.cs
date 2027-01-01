@@ -38,12 +38,12 @@ public sealed class UnitedStatesTaxFormFunctions : ITaxFormFunctionProvider
             Name = "QUALIFIEDOVERTIME",
             Category = Category,
             Signature = "QUALIFIEDOVERTIME()",
-            Description = "The part of the person's overtime pay that federal law requires above the regular rate: half the regular rate for each hour over 40 in a week.",
+            Description = "The part of the person's overtime pay that federal law requires above the regular rate: the part and the hours a week of the federal income tax rule, such as half the regular rate for each hour over 40.",
             MinArguments = 0,
             MaxArguments = 0,
             ReturnType = _ => DataFieldType.Decimal,
             Invoke = (_, expression) => TaxFormFormulaContext.DataOf<PayrollTaxFormData>(expression) is { } data
-                ? QualifiedOvertime.Of(data.Statements, data.Codes, data.Profile)
+                ? QualifiedOvertime.Of(data.Statements, data.Codes, data.Profile, QualifiedOvertime.RuleOn(data.Rules, data.To))
                 : null,
         };
         yield return new ExpressionFunction

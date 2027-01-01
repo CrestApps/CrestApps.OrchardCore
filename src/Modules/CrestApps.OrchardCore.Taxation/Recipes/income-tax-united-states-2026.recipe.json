@@ -445,7 +445,9 @@
             "AdjustmentMarriedFilingJointly": 12900,
             "Adjustment": 8600,
             "NonresidentAlienAddition": 16100,
-            "NonresidentAlienAddition.2019": 11800
+            "NonresidentAlienAddition.2019": 11800,
+            "QualifiedOvertime.Hours": 40,
+            "QualifiedOvertime.Premium": 0.5
           },
           "SourceId": "p15t-2026",
           "Evidence": "Compared",

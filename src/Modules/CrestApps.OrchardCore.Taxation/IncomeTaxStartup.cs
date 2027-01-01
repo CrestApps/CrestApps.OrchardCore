@@ -190,6 +190,7 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
         services.AddDataMigration<UnitedStatesReciprocityMigrations>();
         services.AddDataMigration<UnitedStatesCoverageMigrations>();
         services.AddDataMigration<UnitedStatesCertificateMigrations>();
+        services.AddDataMigration<QualifiedOvertimeMigrations>();
         services.AddIncomeTaxRuleSource(
             UnitedStatesIncomeTax.StateFormulaMethod,
             global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("State income tax (state formula)"),

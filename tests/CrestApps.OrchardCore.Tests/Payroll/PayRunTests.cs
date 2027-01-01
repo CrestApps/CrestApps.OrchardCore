@@ -703,7 +703,7 @@ public sealed class PayRunTests
         });
     }
 
-    internal static async Task<CalendarTestHarness> CreateHarnessAsync(Action<IServiceCollection> configure = null, bool withTaxAgencies = true)
+    internal static async Task<CalendarTestHarness> CreateHarnessAsync(Action<IServiceCollection> configure = null, bool withShippedRecords = true)
     {
         var harness = await WorkforceTests.CreateAsync(
             services =>
@@ -733,6 +733,7 @@ public sealed class PayRunTests
                 await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxCertificateIndexSchema.CreateAsync(schemaBuilder);
                 await GarnishmentOrderIndexSchema.CreateAsync(schemaBuilder);
+                await CrestApps.OrchardCore.Payroll.Core.Indexes.GarnishmentLimitIndexSchema.CreateAsync(schemaBuilder);
                 await PayrollFilingIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Payroll.Core.Indexes.TaxAgencyIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexSchema.CreateAsync(schemaBuilder);
@@ -740,12 +741,13 @@ public sealed class PayRunTests
                 await CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider(), new GarnishmentOrderIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.TaxAgencyIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.TaxHolidayIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Canada.RecordOfEmploymentIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexProvider()],
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider(), new GarnishmentOrderIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.GarnishmentLimitIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.TaxAgencyIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.TaxHolidayIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Canada.RecordOfEmploymentIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexProvider()],
             collections: [CrestApps.OrchardCore.Taxation.TaxationConstants.TaxReturnsCollectionName]);
 
-        if (withTaxAgencies)
+        if (withShippedRecords)
         {
             await ShippedTaxAgencies.SeedAsync(harness, ShippedTaxAgencies.UnitedStates);
+            await ShippedGarnishmentLimits.SeedAsync(harness);
         }
 
         return harness;

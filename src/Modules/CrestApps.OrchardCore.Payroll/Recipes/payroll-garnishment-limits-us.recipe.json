@@ -1,0 +1,90 @@
+{
+  "name": "PayrollUnitedStatesGarnishmentLimits",
+  "displayName": "United States payroll: the limits of garnishments",
+  "description": "What federal law lets each kind of garnishment order take from a pay, the pay a week it leaves, and the kinds withheld first. They are added when Garnishments is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "united states",
+    "payroll",
+    "garnishments"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Payroll.Garnishments"
+      ]
+    },
+    {
+      "name": "PayrollGarnishmentLimits",
+      "Limits": [
+        {
+          "ItemId": "4y62mx22x3sn50t80hebfs0h2t",
+          "Type": "Support",
+          "Priority": 10,
+          "LimitPercent": 60,
+          "LimitPercentWithDependents": 50,
+          "ArrearsPoints": 5,
+          "Source": "dol-fact-sheet-30-2024-12",
+          "SourcePage": "Limitations for child support and alimony"
+        },
+        {
+          "ItemId": "4sxwbascsbmbn6gqrccwj6ha3e",
+          "Type": "FederalTaxLevy",
+          "Priority": 20,
+          "Source": "dol-fact-sheet-30-2024-12",
+          "SourcePage": "The percent limits do not apply to a federal or state tax debt"
+        },
+        {
+          "ItemId": "4aw54fawg31wr42p7j54y4wkjz",
+          "Type": "StateTaxLevy",
+          "Priority": 30,
+          "LimitPercent": 25,
+          "ProtectedWeeklyAmount": 217.5,
+          "Source": "dol-fact-sheet-30-2024-12",
+          "SourcePage": "The percent limits do not apply to a federal or state tax debt"
+        },
+        {
+          "ItemId": "4fmy9xb5dszcwg7ydpkmf8s6wn",
+          "Type": "Bankruptcy",
+          "Priority": 40,
+          "Source": "dol-fact-sheet-30-2024-12",
+          "SourcePage": "The percent limits do not apply to certain bankruptcy court orders"
+        },
+        {
+          "ItemId": "4ysxm65gdbnwrpg38y80w4j6sr",
+          "Type": "StudentLoan",
+          "Priority": 50,
+          "LimitPercent": 15,
+          "ProtectedWeeklyAmount": 217.5,
+          "Source": "dol-fact-sheet-30-2024-12",
+          "SourcePage": "Non-tax debts owed to federal agencies"
+        },
+        {
+          "ItemId": "4y5mwhswa21w2xt7e4m6bxd2pt",
+          "Type": "Creditor",
+          "Priority": 60,
+          "LimitPercent": 25,
+          "ProtectedWeeklyAmount": 217.5,
+          "Source": "dol-fact-sheet-30-2024-12",
+          "SourcePage": "Limitations on the amount of earnings that may be garnished (general)"
+        },
+        {
+          "ItemId": "4am6pbxynwwzpab4tpx9767agx",
+          "Type": "Other",
+          "Priority": 70,
+          "LimitPercent": 25,
+          "ProtectedWeeklyAmount": 217.5,
+          "Source": "dol-fact-sheet-30-2024-12",
+          "SourcePage": "Limitations on the amount of earnings that may be garnished (general)"
+        }
+      ]
+    }
+  ]
+}

@@ -17,7 +17,7 @@ public sealed class TaxAgencyTests
     [Fact]
     public async Task TheRecipes_AddEveryRecord_Once_AndLeaveAnEditedOneAlone()
     {
-        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore(), withTaxAgencies: false);
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore(), withShippedRecords: false);
 
         var agencies = ShippedTaxAgencies.Data(ShippedTaxAgencies.UnitedStates, PayrollConstants.TaxAgenciesRecipeStepName, TaxAgenciesRecipeStep.EntriesName)
             .Concat(ShippedTaxAgencies.Data(ShippedTaxAgencies.Canada, PayrollConstants.TaxAgenciesRecipeStepName, TaxAgenciesRecipeStep.EntriesName))

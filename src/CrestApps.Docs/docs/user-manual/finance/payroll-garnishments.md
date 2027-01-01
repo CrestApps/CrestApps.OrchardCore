@@ -23,7 +23,7 @@ A **garnishment order** tells an employer to withhold part of a person's pay and
 1. Open **Payroll** → **Garnishments** and choose **Add garnishment**.
 2. Under **Order**, choose the **Person** (the person and the employer that withholds), the **Kind**, the **Case number** and the **Court or agency**, and the **Pay code** it shows as on statements (**GARN Garnishment** is added for you). Enter the day it was **Received** and the first pay date it applies to under **From**.
 3. Under **Amount**, enter the **Amount each pay**, a **Percent of disposable earnings**, or both, and the **Total owed** when the order has an end amount.
-4. Leave the limits empty to take the kind's: a student loan 15%, a creditor 25% while leaving 217.50 a week. For support, check **Supports another spouse or child** and **Arrears over 12 weeks old** when they apply: the limit is 60%, 50% with another spouse or child, and 5 points more for old arrears (so 50, 55, 60 or 65). An order may ask for less, never more. A federal tax levy needs the **Exempt each pay** amount from its notice.
+4. Leave the limits empty to take the kind's: a student loan 15%, a creditor 25% while leaving 217.50 a week. For support, check **Supports another spouse or child** and **Arrears over 12 weeks old** when they apply: the limit is 60%, 50% with another spouse or child, and 5 points more for old arrears (so 50, 55, 60 or 65). An order may ask for less, never more. For a state tax levy, enter what its notice says: federal law sets no percent for it. A federal tax levy needs the **Exempt each pay** amount from its notice.
 5. Under **Payee**, enter the payee's name and choose how it is paid: a **Check** (enter the mailing address), a **Deposit to the payee's bank account** (the account is added under **Banking** with the payee as its owner; a staff member's or a user's personal account is refused), or **Outside payroll** when you pay it another way, such as a state's portal.
 6. Choose **Save**.
 
@@ -34,6 +34,15 @@ A **garnishment order** tells an employer to withhold part of a person's pay and
 <YouTube video="payroll-garnishments" title="Video of the payee" start={202} end={251} />
 
 When a person has several orders, support is withheld first, then tax levies, bankruptcy, student loans and creditors; orders of the same kind by the day they were received. A creditor order gets only what is left of its limit after the orders before it.
+
+## When a limit changes
+
+The limits of each kind are under **Payroll** → **Management** → **Garnishment limits**. When one changes, such as the pay left each week after a new minimum wage:
+
+1. Open the limit of the kind, enter its **Last day** and choose **Save**.
+2. Choose **Add garnishment limit**, choose the same **Kind**, enter the **First day** and the new figures, then choose **Save**.
+
+An order takes the limit in effect on its first day. The orders you already have keep theirs: open each one to change it.
 
 ## What happens in a pay run
 

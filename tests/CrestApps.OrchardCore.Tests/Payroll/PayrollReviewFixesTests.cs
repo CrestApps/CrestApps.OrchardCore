@@ -134,7 +134,7 @@ public sealed class PayrollReviewFixesTests
                 };
 
                 change(order);
-                GarnishmentOrderHandler.Defaults(order);
+                GarnishmentOrderHandler.Defaults(order, ShippedGarnishmentLimits.For(order));
 
                 return order;
             }
@@ -161,7 +161,7 @@ public sealed class PayrollReviewFixesTests
         // The limit follows the answers: 50, 55, 60 or 65.
         Assert.Equal(
             [50m, 55m, 60m, 65m],
-            new[] { (true, false), (true, true), (false, false), (false, true) }.Select(answers => GarnishmentDefaults.SupportLimitPercent(answers.Item1, answers.Item2)));
+            new[] { (true, false), (true, true), (false, false), (false, true) }.Select(answers => ShippedGarnishmentLimits.For(new GarnishmentOrder { Type = GarnishmentType.Support }).PercentFor(answers.Item1, answers.Item2).Value));
     }
 
     [Fact]
@@ -274,7 +274,7 @@ public sealed class PayrollReviewFixesTests
             order.PayeeName = "State disbursement unit";
             order.PayeeAddress = new CrestApps.OrchardCore.Addresses.Models.Address { AddressLine1 = "1 Main St", City = "Springfield", Region = "IL", PostalCode = "62701", Country = "US" };
             order.PaymentMethod = GarnishmentPaymentMethod.Check;
-            GarnishmentOrderHandler.Defaults(order);
+            GarnishmentOrderHandler.Defaults(order, ShippedGarnishmentLimits.For(order));
             await manager.CreateAsync(order);
 
             return order.ItemId;

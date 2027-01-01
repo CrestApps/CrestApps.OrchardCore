@@ -112,6 +112,11 @@ public static class PayrollConstants
     public const string TaxAgenciesRecipeStepName = "PayrollTaxAgencies";
 
     /// <summary>
+    /// The recipe step that imports the limits of garnishment orders.
+    /// </summary>
+    public const string GarnishmentLimitsRecipeStepName = "PayrollGarnishmentLimits";
+
+    /// <summary>
     /// The recipe step that imports the legal holidays that move a tax deposit.
     /// </summary>
     public const string TaxHolidaysRecipeStepName = "PayrollTaxHolidays";

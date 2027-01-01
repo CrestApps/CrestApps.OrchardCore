@@ -96,6 +96,20 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "dol-fact-sheet-30-2024-12",
+      "jurisdictions": [
+        "US"
+      ],
+      "agency": "U.S. Department of Labor, Wage and Hour Division",
+      "title": "Fact Sheet #30: Wage Garnishment Protections of the Consumer Credit Protection Act (CCPA)",
+      "edition": "December 2024",
+      "url": "https://www.dol.gov/agencies/whd/fact-sheets/30-cppa",
+      "sha256": "886d4f35127bf7e37463b172dff2d6dd431f25376cca6a3a7aef891c72154dc3",
+      "fetched": "2027-01-01",
+      "pages": 1,
+      "note": "25% and 30 times the minimum wage of 7.25 a week for ordinary orders, 50% or 60% and 5 points more for support, and 15% for defaulted federal student loans. It sets no limit for tax levies and no order among the kinds."
+    },
+    {
       "id": "f1099msc",
       "jurisdictions": [
         "US"

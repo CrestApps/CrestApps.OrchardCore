@@ -4,6 +4,10 @@ using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
+using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Teams.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,6 +77,8 @@ public sealed class PayCalculationContextFactory
     private readonly IPayAccumulatorService _accumulators;
     private readonly IStaffDirectory _staff;
     private readonly IServiceProvider _services;
+
+    private IReadOnlyList<IncomeTaxRule> _federalRules;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PayCalculationContextFactory"/> class.
@@ -167,6 +173,7 @@ public sealed class PayCalculationContextFactory
                 : [],
             Accumulators = Corrected(await _accumulators.GetAsync(profile.StaffMemberId, profile.EmployerId, request.PayDate, request.PeriodStart, request.PeriodEnd, cancellationToken), inputs, request.PayDate.Year),
             SupplementalMethod = request.SupplementalMethod,
+            QualifiedOvertime = QualifiedOvertime.RuleOn(await FederalRulesAsync(cancellationToken), request.PayDate),
             MinimumNet = settings?.MinimumNetPay ?? 0,
             HomeJurisdictions = await HomeAsync(profile, request.PayDate, cancellationToken),
             WorkJurisdictions = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken),
@@ -245,6 +252,12 @@ public sealed class PayCalculationContextFactory
 
         return count;
     }
+
+    // Kept for the request: a run asks once for each person.
+    private async Task<IReadOnlyList<IncomeTaxRule>> FederalRulesAsync(CancellationToken cancellationToken)
+        => _federalRules ??= _services.GetService<IIncomeTaxRuleManager>() is { } rules
+            ? [.. (await rules.ListAsync(cancellationToken)).Where(rule => string.Equals(rule.Method, UnitedStatesIncomeTax.FormW4Method, StringComparison.OrdinalIgnoreCase))]
+            : [];
 
     // The jurisdictions of the home address, such as US, US-MI and US-MI-DETROIT.
     private async Task<List<string>> HomeAsync(EmployeePayProfile profile, DateOnly payDate, CancellationToken cancellationToken)

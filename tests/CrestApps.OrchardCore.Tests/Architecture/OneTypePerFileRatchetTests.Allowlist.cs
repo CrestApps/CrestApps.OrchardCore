@@ -1008,7 +1008,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/PayrollConstants.cs"] = 2,
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Services/IEmployerManager.cs"] = 6, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Services/IGarnishmentObserver.cs"] = 3,
-        ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Services/IGarnishmentOrderManager.cs"] = 2,
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Services/IPayInputSource.cs"] = 2,
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Services/IPayProfileManager.cs"] = 8,
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Services/IPayRunObserver.cs"] = 3,
@@ -1043,7 +1042,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Indexes/PayStatementIndexes.cs"] = 5,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Indexes/PayrollIndexes.cs"] = 7,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/EmployerServices.cs"] = 6,
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/Garnishments.cs"] = 13,
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/Garnishments.cs"] = 12,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayDetailsChangedNotificationObserver.cs"] = 2,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayProfileServices.cs"] = 10,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayRunInputImporter.cs"] = 2,

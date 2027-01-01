@@ -287,7 +287,7 @@ public sealed class EarnedRegularRatePayCalculationStep : IPayCalculationStep
                 PayCodeId = overtimeCode.ItemId,
                 Description = S["{0}: premium on the regular rate raised by {1} earned {2} to {3}", overtimeCode.Name, code.Name, input.EarnedFrom.Value.ToString("d", CultureInfo.CurrentCulture), input.EarnedTo.Value.ToString("d", CultureInfo.CurrentCulture)],
                 Amount = premium,
-                QualifiedOvertime = context.Round(premium * QualifiedOvertime.ShareOf(overlapping, context.Codes, context.Profile)),
+                QualifiedOvertime = context.QualifiedOvertime is { } qualified ? context.Round(premium * QualifiedOvertime.ShareOf(overlapping, context.Codes, context.Profile, qualified)) : null,
                 Allocation = context.Profile?.DefaultAllocation,
             });
         }
