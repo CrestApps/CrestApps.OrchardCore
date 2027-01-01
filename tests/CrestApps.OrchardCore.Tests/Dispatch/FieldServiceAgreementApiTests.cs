@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Dispatch.Api;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Dispatch;
@@ -64,8 +65,40 @@ public sealed class FieldServiceAgreementApiTests
         Assert.Equal(5000m, (decimal)Item(agreement, "entitlements")["amount"]);
         Assert.Equal(1000m, (decimal)Item(agreement, "entitlements")["topUp"]["amount"]);
         Assert.Equal(60m, (decimal)Item(agreement, "closedPeriods")["used"]);
-        // The visits' terms follow the Work Orders permissions.
+        // 'View agreements' is enough to see the price per visit, as on the admin's service agreement page.
         Assert.Equal(120m, (decimal)agreement["properties"][nameof(WorkOrderAgreementTerms)][nameof(WorkOrderAgreementTerms.PricePerVisit)]);
+    }
+
+    [Fact]
+    public async Task GetAgreement_WithoutTheViewPermission_AnswersForbiddenWithAProblem()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var stranger = CalendarTestHarness.User("stranger");
+
+        // Act
+        var result = await harness.RunAsync(services => FieldServiceApiEndpoints.GetAgreementAsync(AgreementId, Context(services, stranger)), commit: false);
+
+        // Assert: a status and a body, not a challenge the site's cookie scheme turns into a redirect.
+        var problem = Assert.IsType<ProblemHttpResult>(result);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, problem.StatusCode);
+    }
+
+    [Fact]
+    public async Task ListAssets_WithoutAPermission_AnswersForbiddenWithAProblem()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var stranger = CalendarTestHarness.User("stranger");
+
+        // Act
+        var result = await harness.RunAsync(services => AssetsApiEndpoints.ListAsync(null, null, null, null, null, Context(services, stranger)), commit: false);
+
+        // Assert
+        var problem = Assert.IsType<ProblemHttpResult>(result);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, problem.StatusCode);
     }
 
     [Fact]

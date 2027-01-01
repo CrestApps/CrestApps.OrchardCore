@@ -466,7 +466,12 @@ internal static partial class FieldServiceApiEndpoints
     }
 
     private static async Task<IResult> DeniedAsync(HttpContext httpContext, Permission permission)
-        => await httpContext.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(httpContext.User, permission) ? null : Results.Forbid();
+        => await httpContext.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(httpContext.User, permission) ? null : Forbidden();
+
+    // Results.Forbid() hands the refusal to the site's cookie authentication, which redirects to the access-denied
+    // page; a client that follows it gets the page with a 200. This writes the status and a problem body instead.
+    internal static IResult Forbidden()
+        => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden);
 
     private static object Summary(WorkOrder workOrder) => new
     {
