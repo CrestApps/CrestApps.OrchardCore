@@ -83,6 +83,20 @@ Alabama, Connecticut, Idaho, Maryland and West Virginia take one yearly reconcil
 - **Idaho** asks how often the employer deposits, which is on its tax registration. **Maryland** asks for the industry code (NAICS) and the exemptions of each employee's Form MW507.
 - A form that counts Forms 1099 isn't sent, because the state's copies of those aren't.
 
+### A state's copies without a yearly form
+
+Every other state with an income tax, except California and New York, gets its copies apart. The **States' copies of Forms W-2** card on the page of the year's **W-2** filing lists each state with an amount on the forms and where its copies stand, and opens a page for each one:
+
+- A state's copies have their own submissions and answer. Sending them doesn't mark the filing as filed, which only the Social Security Administration's answer does.
+- **Massachusetts** also gets each person's paid family and medical leave contribution, **Oregon** the statewide transit tax, and **New Jersey** the unemployment and workforce contributions, the 401(k) deferrals and whether the person has a retirement plan. TaxBandits takes New Jersey's family leave and disability contributions only with the number of a private plan, so they are sent only for an employer that has one.
+- **Missouri** gets Form MO W-3, which TaxBandits files from the totals of the copies.
+- A local tax says whether it is a city's, a county's or a school district's, and Ohio's school districts have their number.
+- Several states still want a yearly form of their own, such as Oregon's Form WR. The page shows what TaxBandits says of it once the copies are accepted.
+- Kansas and Maine have a field for public retirement contributions (KPERS and MEPERS). Payroll doesn't know which deductions those are, so they aren't sent: a public employer there files on the state's own site.
+- TaxBandits sends California and New York no copies. The card says so.
+
+For developers: `TaxBanditsStateCopiesTargetProvider` gives each state its own kind of document, such as `TaxBanditsStateCopies-NJ`, and `PayrollFiling` shapes of the `DetailAdmin` display type show on a filing's page, so another module can add a card with a display driver.
+
 ## Which forms can be e-filed
 
 These tables list every payroll form this software makes, compared with [TaxBandits' API documentation](https://developer.taxbandits.com/supported-forms) on December 31, 2026. "TaxBandits takes it" is what that documentation says. Only the forms of the first table were sent to its sandbox.
@@ -99,7 +113,7 @@ The **Electronic filing** card of a filing says so when no connected service sen
 | `US-943` | Form 943 (annual federal return for farm workers) | Filed and accepted in the TaxBandits sandbox |
 | `US-944` | Form 944 (annual federal return of a small employer) | Filed and accepted in the TaxBandits sandbox |
 | `US-945` | Form 945 (annual return of withheld federal income tax) | Taken and sent in the TaxBandits sandbox on January 1, 2027, by month, by day and below $2,500. The sandbox had not answered any return that day, a Form 941 included |
-| `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Filed in the TaxBandits sandbox: accepted, and rejected and sent again, with an employee in two states. Five states get their copies with their own form below. The other states' copies and the corrections on Form W-2c aren't sent |
+| `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Filed in the TaxBandits sandbox: accepted, and rejected and sent again, with an employee in two states. Five states get their copies with their own form below, and 35 get them apart, which the sandbox accepted for each. The corrections on Form W-2c aren't sent |
 | `US-AL-A3` | Alabama Form A-3 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
 | `US-CT-CTW3` | Connecticut Form CT-W3 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
 | `US-ID-967` | Idaho Form 967 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |

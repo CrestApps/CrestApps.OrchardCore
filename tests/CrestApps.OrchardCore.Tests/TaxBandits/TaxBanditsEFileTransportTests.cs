@@ -293,6 +293,7 @@ public sealed class TaxBanditsEFileTransportTests
             services.AddScoped<TaxBanditsStatementSender>();
             services.AddEFileFormat<TaxBanditsEFileFormat>();
             services.AddEFileTransport<TaxBanditsEFileTransport>();
+            services.AddTaxBanditsStateCopies();
             services.AddSingleton(provider =>
             {
                 TaxBanditsKeySet Keys(string client) => new() { ClientId = client, ClientSecret = Protect(provider, "secret"), UserToken = Protect(provider, "user") };

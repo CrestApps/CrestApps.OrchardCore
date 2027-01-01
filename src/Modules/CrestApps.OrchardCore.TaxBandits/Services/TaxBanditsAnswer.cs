@@ -50,7 +50,8 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
                     Text(pair.Record, "SequenceId"),
                     Text(pair.Record, "RecordId"),
                     (Text(pair.Return, "Status") ?? Text(pair.Record, "Status"))?.ToUpperInvariant(),
-                    ListErrors(pair.Record, pair.Return))),
+                    ListErrors(pair.Record, pair.Return),
+                    Text(pair.Return, "Info"))),
         ];
 
     internal static string Text(JsonObject node, string name)

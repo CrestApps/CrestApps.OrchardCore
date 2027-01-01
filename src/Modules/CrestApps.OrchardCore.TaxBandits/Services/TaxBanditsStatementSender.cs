@@ -204,6 +204,12 @@ public sealed class TaxBanditsStatementSender
             result.Messages.Add(S["The agency accepted these forms with errors and expects a correction."]);
         }
 
+        // Such as the state's own yearly form, which TaxBandits doesn't file.
+        foreach (var info in statements.Where(statement => statement.IsAccepted && state is not null).Select(statement => statement.Info).Where(info => info is not null).Distinct(StringComparer.Ordinal))
+        {
+            result.Messages.Add(info);
+        }
+
         return result;
     }
 

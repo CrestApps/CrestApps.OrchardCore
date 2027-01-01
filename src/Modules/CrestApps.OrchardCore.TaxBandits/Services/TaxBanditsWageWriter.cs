@@ -58,6 +58,19 @@ internal class TaxBanditsWageWriter : TaxBanditsStatementWriter
     protected virtual IEnumerable<PayrollFilingJurisdictionAmount> StateAmounts(PayrollFilingPerson person)
         => person.JurisdictionAmounts.Where(amount => amount.Wages != 0 || amount.Tax != 0);
 
+    /// <summary>
+    /// Writes a local tax.
+    /// </summary>
+    /// <param name="amount">The amounts of the place.</param>
+    /// <returns>The entry.</returns>
+    protected virtual JsonObject Locality(PayrollFilingJurisdictionAmount amount)
+        => new()
+        {
+            ["LocalWages"] = Round(amount.Wages),
+            ["LocalTax"] = Round(amount.Tax),
+            ["LocalityNm"] = TaxBanditsText.Fit(amount.Name ?? amount.LocalCode ?? amount.Jurisdiction, 20),
+        };
+
     private JsonObject Amounts(PayrollFilingPerson person)
     {
         if (person.Boxes.Any(box => box.Value < 0))
@@ -152,12 +165,7 @@ internal class TaxBanditsWageWriter : TaxBanditsStatementWriter
             ["B15StateIdNum"] = account?.Trim(),
             ["B16StateWages"] = Round(state.Sum(amount => amount.Wages)),
             ["B17StateTax"] = Round(state.Sum(amount => amount.Tax)),
-            ["LocalityData"] = new JsonArray([.. amounts.Where(amount => amount.IsLocal).Select(amount => (JsonNode)new JsonObject
-            {
-                ["LocalWages"] = Round(amount.Wages),
-                ["LocalTax"] = Round(amount.Tax),
-                ["LocalityNm"] = TaxBanditsText.Fit(amount.Name ?? amount.LocalCode ?? amount.Jurisdiction, 20),
-            })]),
+            ["LocalityData"] = new JsonArray([.. amounts.Where(amount => amount.IsLocal).Select(amount => (JsonNode)Locality(amount))]),
         };
     }
 }

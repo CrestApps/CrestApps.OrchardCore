@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.TaxBandits.Models;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.Extensions.Localization;
@@ -68,7 +69,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
 
     /// <inheritdoc />
     public bool CanWrite(EFileTarget target)
-        => TaxBanditsForms.CanFile(target?.Document as PayrollFiling);
+        => TaxBanditsForms.CanFile(target);
 
     /// <inheritdoc />
     public async Task<EFilePayload> WriteAsync(EFileTarget target, EFileSubmission submission, CancellationToken cancellationToken = default)
@@ -78,7 +79,9 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
 
         var payload = new EFilePayload { ContentType = "application/json" };
 
-        if (!CanWrite(target) || target.Document is not PayrollFiling filing || await _employers.FindByIdAsync(filing.EmployerId, cancellationToken) is not { } employer)
+        var copies = target.Document as TaxBanditsStateCopies;
+
+        if (!CanWrite(target) || (copies?.Filing ?? target.Document as PayrollFiling) is not { } filing || await _employers.FindByIdAsync(filing.EmployerId, cancellationToken) is not { } employer)
         {
             payload.Problems.Add(S["The document is not a payroll filing TaxBandits files."]);
 
@@ -92,14 +95,18 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
                 : S["TaxBandits is not set up: enter the live keys under 'Settings' › 'TaxBandits'."]);
         }
 
-        payload.FileName = $"{filing.Form}-{filing.Year}{(filing.Quarter == 0 ? string.Empty : $"-Q{filing.Quarter}")}-TaxBandits.json";
+        payload.FileName = $"{filing.Form}-{filing.Year}{(filing.Quarter == 0 ? string.Empty : $"-Q{filing.Quarter}")}{(copies is null ? string.Empty : $"-{copies.State}")}-TaxBandits.json";
 
         if (TaxBanditsForms.IsStatements(TaxBanditsForms.NameOf(filing.Form)))
         {
             var wages = filing;
             TaxBanditsStatementWriter writer;
 
-            if (TaxBanditsForms.StateOf(filing.Form) is { } state)
+            if (copies is not null)
+            {
+                writer = new TaxBanditsStateCopyWriter(wages, copies.State, reconciliation: null, employer, payload.Problems, S);
+            }
+            else if (TaxBanditsForms.StateOf(filing.Form) is { } state)
             {
                 wages = await _filings.FindCurrentAsync(filing.EmployerId, UnitedStatesTaxForms.FormW2, filing.Year, 0, cancellationToken);
 
@@ -115,7 +122,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
                     .ToList();
                 var reconciliation = new TaxBanditsReconciliationWriter(filing, employer, payload.Problems, S).Write(deposits, submission.Options.GetValueOrDefault(TaxBanditsOptions.Overpayment));
 
-                writer = new TaxBanditsStateCopyWriter(wages, state, reconciliation, employer.GetTaxBanditsSettings(), payload.Problems, S);
+                writer = new TaxBanditsStateCopyWriter(wages, state, reconciliation, employer, payload.Problems, S);
             }
             else if (TaxBanditsForms.NameOf(filing.Form) == TaxBanditsForms.FormW2)
             {

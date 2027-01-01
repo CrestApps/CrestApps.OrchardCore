@@ -110,6 +110,43 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(card.Locator("[data-not-sent-from-here]")).ToBeVisibleAsync();
         await page.CheckAsync("taxbandits-filing-not-sent");
 
+        // The year's Forms W-2 list the states that get copies, each with a page that sends them.
+        var wagesId = await _payroll.InTenantAsync(async services =>
+        {
+            var filings = services.GetRequiredService<IPayrollFilingManager>();
+            var wages = await filings.NewAsync();
+
+            wages.EmployerId = _payroll.EmployerId;
+            wages.Form = UnitedStatesTaxForms.FormW2;
+            wages.Year = year;
+            wages.People = [new PayrollFilingPerson
+            {
+                ProfileId = (await services.GetRequiredService<IPayProfileManager>().GetAllAsync()).First().ItemId,
+                Name = name,
+                Boxes = new() { ["1"] = 50000, ["2"] = 5000 },
+                JurisdictionAmounts = [.. new[] { "US-AL", "US-CA", "US-OH" }.Select(state => new PayrollFilingJurisdictionAmount { Jurisdiction = state, Wages = 20000, Tax = 500 })],
+            }];
+            await filings.CreateAsync(wages);
+
+            return wages.ItemId;
+        });
+
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + wagesId);
+
+        var states = page.Page.Locator("[data-state-copies]");
+
+        await Assertions.Expect(states.GetByText("Sent with the state's yearly form, which isn't prepared yet")).ToBeVisibleAsync();
+        await Assertions.Expect(states.GetByText("TaxBandits sends this state no copies")).ToBeVisibleAsync();
+        await states.ScrollIntoViewIfNeededAsync();
+        await page.CheckAsync("taxbandits-states");
+        await states.GetByRole(AriaRole.Link, new() { Name = "Open the copies for OH" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByRole(AriaRole.Cell, new() { Name = name })).ToBeVisibleAsync();
+        await page.CheckAsync("taxbandits-state-copies");
+        await card.GetByRole(AriaRole.Button, new() { Name = "File electronically" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("The employer has no account ID for US-OH").First).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page).ToHaveURLAsync(new Regex("/state-copies/OH$"));
+        await page.CheckAsync("taxbandits-state-copies-missing");
+
         Task<string> AmendAsync(string id)
             => _payroll.InTenantAsync(async services =>
             {

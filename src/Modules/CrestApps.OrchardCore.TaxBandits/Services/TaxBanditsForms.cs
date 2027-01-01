@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.TaxBandits.Models;
+using CrestApps.OrchardCore.Taxation.Models;
 
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
@@ -17,6 +19,25 @@ internal static class TaxBanditsForms
     /// The form of each employee.
     /// </summary>
     public const string FormW2 = "FormW2";
+
+    private static readonly Dictionary<string, string> _stateForms = new(StringComparer.Ordinal)
+    {
+        ["AL"] = "US-AL-A3",
+        ["CT"] = "US-CT-CTW3",
+        ["ID"] = "US-ID-967",
+        ["MD"] = "US-MD-MW508",
+        ["WV"] = "US-WV-IT103",
+    };
+
+    /// <summary>
+    /// The states TaxBandits sends copies of Forms W-2 without a yearly form of the state. It sends California and New York
+    /// none, and the others with an income tax take theirs with the form <see cref="StateOf"/> names.
+    /// </summary>
+    public static readonly IReadOnlyList<string> CopyStates =
+    [
+        "AR", "AZ", "CO", "DC", "DE", "GA", "HI", "IA", "IL", "IN", "KS", "KY", "LA", "MA", "ME", "MI", "MN", "MO",
+        "MS", "MT", "NC", "ND", "NE", "NJ", "NM", "OH", "OK", "OR", "PA", "RI", "SC", "UT", "VA", "VT", "WI",
+    ];
 
     // The API's oldest year.
     private const int FirstYear = 2024;
@@ -46,15 +67,40 @@ internal static class TaxBanditsForms
     /// <param name="form">The form's stored name, such as US-AL-A3.</param>
     /// <returns>The state's two letters, or <see langword="null"/> for any other form.</returns>
     public static string StateOf(string form)
-        => form?.ToUpperInvariant() switch
-        {
-            "US-AL-A3" => "AL",
-            "US-CT-CTW3" => "CT",
-            "US-ID-967" => "ID",
-            "US-MD-MW508" => "MD",
-            "US-WV-IT103" => "WV",
-            _ => null,
-        };
+        => form is null ? null : _stateForms.FirstOrDefault(pair => string.Equals(pair.Value, form, StringComparison.OrdinalIgnoreCase)).Key;
+
+    /// <summary>
+    /// Gets the yearly form that goes with a state's copies of Forms W-2.
+    /// </summary>
+    /// <param name="state">The state's two letters.</param>
+    /// <returns>The form's stored name, or <see langword="null"/> when TaxBandits files none.</returns>
+    public static string FormOf(string state)
+        => _stateForms.GetValueOrDefault(state);
+
+    /// <summary>
+    /// Lists the states with an amount on a filing's Forms W-2, whether TaxBandits sends them copies or not.
+    /// </summary>
+    /// <param name="filing">The filing.</param>
+    /// <returns>The states' two letters, or none when the filing isn't the year's Forms W-2.</returns>
+    public static IReadOnlyList<string> StatesOf(PayrollFiling filing)
+        => !string.Equals(filing?.Form, UnitedStatesTaxForms.FormW2, StringComparison.OrdinalIgnoreCase) || !CanFile(filing)
+            ? []
+            : [.. filing.People
+                .SelectMany(person => person.JurisdictionAmounts)
+                .Where(amount => amount.Wages != 0 || amount.Tax != 0)
+                .Select(amount => amount.Region?.ToUpperInvariant())
+                .Where(region => region is { Length: 5 } && region.StartsWith("US-", StringComparison.Ordinal))
+                .Select(region => region[3..])
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// Gets whether a document can go through TaxBandits: a filing, or a state's copies of Forms W-2.
+    /// </summary>
+    /// <param name="target">The document.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    public static bool CanFile(EFileTarget target)
+        => target?.Document is TaxBanditsStateCopies || CanFile(target?.Document as PayrollFiling);
 
     /// <summary>
     /// Gets whether a form is a set of statements, one for each person. Nobody signs them, and each has an answer of its

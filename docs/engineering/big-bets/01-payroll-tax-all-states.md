@@ -871,7 +871,7 @@ Rules for every item:
 - **01-P10-4 Forms W-2 and W-3** (size L; needs 01-P10-1)
   - Build: the form with its state records, and the reconciliation TaxBandits files with them (Alabama, Connecticut, Idaho, Maryland, West Virginia). The unclear forms are asked of TaxBandits.
   - Checks: as 01-P10-3, with an employee in two states.
-  - Built: the federal forms, with each state's amounts on them, and the kinds of employer and payer of Form W-3 on the employer. The sandbox accepted an employee in two states, and rejected a wrong tax id and a wrong employer number. The reconciliations of Alabama, Connecticut, Idaho, Maryland and West Virginia are filed from their own filing, each with the state's copies, and the sandbox accepted all five. Still open: the other states' copies.
+  - Built: the federal forms, with each state's amounts on them, and the kinds of employer and payer of Form W-3 on the employer. The sandbox accepted an employee in two states, and rejected a wrong tax id and a wrong employer number. The reconciliations of Alabama, Connecticut, Idaho, Maryland and West Virginia are filed from their own filing, each with the state's copies, and the sandbox accepted all five. The copies of 35 other states are sent from a page of their own for each state, and the sandbox accepted each of them. California and New York take none through TaxBandits. Not sent: the public retirement contributions of Kansas and Maine, which Payroll doesn't tell apart.
 - **01-P10-5 Corrections: Forms 941-X and W-2c** (size L; needs 01-P10-4)
   - Build: from the amended filing Payroll already makes. Try 941-X for 2025 and 2026 first, because TaxBandits' pages disagree on the years.
 - **01-P10-6 State withholding returns** (size L; needs 01-P10-1)

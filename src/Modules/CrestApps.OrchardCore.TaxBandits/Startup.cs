@@ -41,10 +41,12 @@ public sealed class Startup : StartupBase
         services.AddScoped<TaxBanditsStatementSender>();
         services.AddEFileFormat<TaxBanditsEFileFormat>();
         services.AddEFileTransport<TaxBanditsEFileTransport>();
+        services.AddTaxBanditsStateCopies();
 
         services.AddSiteDisplayDriver<TaxBanditsSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(TaxBanditsConstants.SettingsGroupId, TaxBanditsPermissions.ManageTaxBanditsSettings);
         services.AddDisplayDriver<Employer, TaxBanditsEmployerDisplayDriver>();
+        services.AddDisplayDriver<PayrollFiling, TaxBanditsStateCopiesDisplayDriver>();
         services.AddDisplayDriver<EFileSubmissionRequest, TaxBanditsSubmissionDisplayDriver>();
         services.AddPermissionProvider<TaxBanditsPermissionProvider>();
         services.AddNavigationProvider<TaxBanditsAdminMenu>();
