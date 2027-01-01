@@ -44,7 +44,7 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Maine | Compared | Compared | Entered | Not included | Maine competitive skills scholarship fund, Maine unemployment program administrative fund, Maine paid family and medical leave |
 | Maryland | Compared | Not included | Entered | Not included | Maryland family and medical leave insurance (FAMLI) |
 | Massachusetts | Compared | Not included | Entered | Not included | Massachusetts COVID-19 recovery assessment, Massachusetts workforce training fund, Massachusetts employer medical assistance contribution, Massachusetts paid family and medical leave |
-| Michigan | Entered | Not included | Entered | Entered | — |
+| Michigan | Entered | Entered | Entered | Entered | — |
 | Minnesota | Compared | Compared | Entered | Entered | Minnesota additional assessment |
 | Mississippi | Compared | Entered | Entered | Not included | — |
 | Missouri | Compared | Compared | Entered | Entered | — |

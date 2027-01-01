@@ -11,12 +11,14 @@ namespace CrestApps.OrchardCore.Tests.Taxation;
 public sealed class MichiganAndVermontTests
 {
     [Theory]
-    // (2,000 - 2 x 5,900 / 26) x 4.25%.
-    [InlineData("2", "65.71")]
+    // (2,000 - 2 x 5,900 / 26) x 4.25%, and the same with 2027's 6,100.
+    [InlineData(2026, "2", "65.71")]
+    [InlineData(2027, "2", "65.06")]
     // Without Form MI-W4 there are no exemptions: 2,000 x 4.25%.
-    [InlineData(null, "85")]
-    public async Task Michigan_TakesTheExemptionsOffThePay(string exemptions, string expected)
-        => Assert.Equal(Amount(expected), await TaxAsync("mi", 2026, 2000m, 0m, 26, exemptions is null ? [] : [("Exemptions", exemptions)]));
+    [InlineData(2026, null, "85")]
+    [InlineData(2027, null, "85")]
+    public async Task Michigan_TakesTheExemptionsOffThePay(int year, string exemptions, string expected)
+        => Assert.Equal(Amount(expected), await TaxAsync("mi", year, 2000m, 0m, 26, exemptions is null ? [] : [("Exemptions", exemptions)]));
 
     [Theory]
     // The top of the yearly tables: (16,600.93 + 8.75% of 312,000 - 260,225) / 26, and (18,915.55 + 8.75% of 338,000 - 323,825) / 26.
@@ -38,6 +40,7 @@ public sealed class MichiganAndVermontTests
 
     [Theory]
     [InlineData("mi", 2026, "42.50")]
+    [InlineData("mi", 2027, "42.50")]
     // 30% of the federal 22%.
     [InlineData("vt", 2026, "66")]
     [InlineData("vt", 2027, "66")]

@@ -6374,6 +6374,22 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-mi-calendar-year-2027",
+      "jurisdictions": [
+        "US-MI"
+      ],
+      "agency": "Michigan Department of Treasury",
+      "title": "Withholding Tax Information by Calendar Year",
+      "edition": "2027",
+      "url": "https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information",
+      "sha256": "b48846f279028a6cbd248403c963e50e453f20cd523125046bf7e0bc71527d96",
+      "fetched": "2027-01-01",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read from a screenshot of the page, whose hash this is, because the page refuses automated requests (HTTP 403)."
+    },
+    {
       "id": "us-mi-icesa-miui-2026",
       "jurisdictions": [
         "US-MI"
