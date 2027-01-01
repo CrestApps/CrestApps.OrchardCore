@@ -1,8 +1,11 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Locking.Distributed;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Shipping.AI;
 
@@ -36,10 +39,13 @@ internal sealed class DeleteShipmentTool : ShippingAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Removes a shipment that has not left yet and puts its items back among those still to ship.";
+    public override string Description => "Removes a shipment that has not left yet and puts its items back among those still to ship. A shipment with a label that was paid for is not removed from here.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
+
+    /// <inheritdoc/>
+    protected override bool ChangesShipments => true;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
@@ -51,16 +57,39 @@ internal sealed class DeleteShipmentTool : ShippingAIToolBase
             return error;
         }
 
-        var result = await services.GetRequiredService<IShipmentService>().DeleteAsync(shipment, cancellationToken);
+        // Nothing is removed while a label is being bought for it.
+        var (locker, locked) = await ShipmentLabels.TryLockAsync(services.GetRequiredService<IDistributedLock>(), shipment.ItemId);
+
+        if (!locked)
+        {
+            return $"Nothing was done: a label is being bought for shipment {shipment.Number} right now. Read the shipment again with getOrderFulfillment in your next message.";
+        }
+
+        await using (locker)
+        {
+            // Let go of, so it is read again as it is inside the lock.
+            services.GetRequiredService<ISession>().Detach(shipment, ShippingConstants.CollectionName);
+            (shipment, error) = await FindShipmentAsync(services, arguments, cancellationToken);
+
+            return shipment is null ? error : await DeleteAsync(shipment, services);
+        }
+    }
+
+    private static async Task<object> DeleteAsync(Shipment shipment, IServiceProvider services)
+    {
+        // A label that was paid for goes with its shipment, which only a person confirms, on the order's page.
+        var result = await services.GetRequiredService<ShipmentSaver>().TryDeleteAsync(services.GetRequiredService<IShipmentService>(), shipment);
+
+        if (result is null)
+        {
+            return ChangedMessage;
+        }
 
         if (!result.Succeeded)
         {
-            return $"Nothing was done: shipment {shipment.Number} is {ToCamel(shipment.Status.ToString())}; only a shipment that has not left can be removed.";
-        }
-
-        if (await CommitAsync(services, cancellationToken) is { } commitError)
-        {
-            return commitError;
+            return result.Error == ShipmentError.HasLabel
+                ? Explain(result.Error)
+                : $"Nothing was done: shipment {shipment.Number} is {ToCamel(shipment.Status.ToString())}; only a shipment that has not left can be removed.";
         }
 
         return Json(new

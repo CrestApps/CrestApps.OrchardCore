@@ -65,15 +65,16 @@ internal sealed class TenantProvisioningRecorder
         _logger = logger;
     }
 
-    // Whether workflows are still to be told of a finished job. It isn't attempted any more, so its next time is theirs.
+    // Whether workflows are still to be told of a finished job, or of one that waits for a person. A finished job isn't attempted
+    // any more, so its next time is theirs. One that waits is checked again, so it says itself whether they were told.
     private static bool IsEventOwed(TenantProvisioningJob job)
-        => job is { IsTerminal: true, NextAttemptUtc: not null };
+        => job is { IsTerminal: true, NextAttemptUtc: not null } or { IsWaitingForPerson: true, IsWaitAnnounced: false };
 
     /// <summary>
     /// Tells workflows of an outcome that is already saved. A workflow that fails on the database takes neither that outcome
     /// nor the next job of the sweep with it, also when the error only shows as the unit of work closes.
     /// </summary>
-    /// <param name="job">The finished job.</param>
+    /// <param name="job">The finished job, or the one that waits for a person.</param>
     public async Task RaiseAsync(TenantProvisioningJob job)
     {
         try
@@ -92,12 +93,22 @@ internal sealed class TenantProvisioningRecorder
             {
                 var told = await jobStore.FindByIdAsync(job.ItemId, CancellationToken.None);
 
-                if (IsEventOwed(told))
+                if (told is { IsTerminal: false, WaitingForPersonSinceUtc: not null, IsWaitAnnounced: false })
+                {
+                    // Its next time stays: it is checked again then. Staff may have queued it while their workflows ran.
+                    told.IsWaitAnnounced = true;
+                }
+                else if (IsEventOwed(told))
                 {
                     told.NextAttemptUtc = null;
-                    await jobStore.UpdateAsync(told, CancellationToken.None);
-                    await session.SaveChangesAsync(CancellationToken.None);
                 }
+                else
+                {
+                    return;
+                }
+
+                await jobStore.UpdateAsync(told, CancellationToken.None);
+                await session.SaveChangesAsync(CancellationToken.None);
             });
         }
         catch (Exception exception)
@@ -156,9 +167,21 @@ internal sealed class TenantProvisioningRecorder
                 ? await followUp.InspectSiteAsync(job, cancellationToken)
                 : (SoldSiteState?)null;
 
-            if (site is not (null or SoldSiteState.CreatedByJob))
+            if (site == SoldSiteState.NotSetUp)
             {
-                TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _clock.UtcNow, siteExists: site != SoldSiteState.NotSetUp);
+                var isMadeByHand = await followUp.IsMadeByHandAsync(job, cancellationToken);
+                var isGivenUp = await followUp.GiveUpEndedAsync(job, isMadeByHand, cancellationToken);
+
+                // It is looked at again when the refund could not be recorded. Otherwise staff are only told of a site that may run
+                // on with nobody paying for it.
+                job.NextAttemptUtc = !isGivenUp
+                    ? _clock.UtcNow + _leftoverRecheck
+                    : isMadeByHand ? _clock.UtcNow + _eventRecheck : null;
+                claim = new ProvisioningClaim(job, isGivenUp ? SubscriptionsTelemetry.ProvisioningAbandoned : SubscriptionsTelemetry.ProvisioningSkipped, isGivenUp && IsEventOwed(job));
+            }
+            else if (site is not (null or SoldSiteState.CreatedByJob))
+            {
+                TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _clock.UtcNow, siteExists: true);
 
                 // Staff are told of a site that may run on with nobody paying for it.
                 job.NextAttemptUtc = site == SoldSiteState.Unproven ? _clock.UtcNow + _eventRecheck : null;
@@ -338,6 +361,7 @@ internal sealed class TenantProvisioningRecorder
         job.CompletedUtc = now;
         job.NextAttemptUtc = null;
         job.LastError = null;
+        job.EndWait();
         job.SiteUrl = BuildSiteUrl(job, _shellHost.TryGetSettings(job.TenantName, out var tenant) ? tenant : null);
 
         // The password was only needed to create the administrator. Keeping it afterwards means holding
@@ -364,7 +388,7 @@ internal sealed class TenantProvisioningRecorder
 
         job.LastError = failure;
 
-        if (result.Next == ProvisioningNext.WaitForPerson ||
+        if (result.Next is ProvisioningNext.WaitForPerson or ProvisioningNext.KeepWaiting ||
             (result.Next == ProvisioningNext.Retry && (IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))))
         {
             // A tenant of the same name that this job didn't create is a person's to remove, and nothing a retry can
@@ -375,8 +399,31 @@ internal sealed class TenantProvisioningRecorder
             job.AttemptCount = Math.Max(0, job.AttemptCount - 1);
             job.NextAttemptUtc = now + _leftoverRecheck;
             job.Status = TenantProvisioningStatus.Failed;
+
+            if (result.Next == ProvisioningNext.WaitForPerson)
+            {
+                if (job.IsWaitRetried && !string.Equals(job.WaitReason, failure, StringComparison.Ordinal))
+                {
+                    // Staff corrected what they were told of, and something else is in the way now. A wait always has its reason: both
+                    // begin here.
+                    job.EndWait();
+                }
+
+                job.WaitReason ??= failure;
+                job.LastRefusal = failure;
+                job.IsWaitRetried = false;
+
+                // Since the first refusal, so staff are told once and see how long the customer has been waiting. An attempt
+                // that ended in an error doesn't start the wait: nothing was refused yet, and staff would be told of the error.
+                job.WaitingForPersonSinceUtc ??= now;
+            }
+
+            return;
         }
-        else if (job.AttemptCount >= MaxAttempts)
+
+        job.EndWait();
+
+        if (job.AttemptCount >= MaxAttempts)
         {
             // The customer has paid, so this is not a failure the site can shrug off. It is escalated to
             // a state a person has to resolve, and the secret is dropped rather than retained.
@@ -454,6 +501,9 @@ internal enum ProvisioningNext
     // The site was refused before anything was set up, for the plan, the recipe or the onboarding rules. Only a person can
     // change that, so the job waits without counting its attempts.
     WaitForPerson,
+
+    // The site was refused before, and checking it again failed. The job goes on waiting for the reason it has.
+    KeepWaiting,
 
     // The site exists. A person can change what keeps it from being recorded, or a later attempt can record it. The
     // attempts are counted, also without a feature profile, so the job reaches the state a person can close it in.

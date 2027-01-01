@@ -1,0 +1,15 @@
+@model ShapeViewModel<VendorPayout>
+
+@{
+    // Why it failed, or what is known of one still pending; the transfer of one that was paid.
+    var payout = Model.Value;
+    var isPaid = payout.Status == VendorPayoutStatus.Paid;
+}
+@if (!isPaid && !string.IsNullOrEmpty(payout.Failure))
+{
+    <div class="admin-list-secondary">@payout.Failure</div>
+}
+else if (isPaid && !string.IsNullOrEmpty(payout.TransferId))
+{
+    <div class="admin-list-secondary">@T["Transfer {0}", payout.TransferId]</div>
+}

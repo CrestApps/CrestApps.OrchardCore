@@ -14,6 +14,10 @@ namespace CrestApps.OrchardCore.Checkout.Core.Services;
 public sealed partial class DefaultCheckoutEngine
 {
     private const string SupersededReason = "The total changed before it was paid.";
+    private const string OtherMethodReason = "The buyer paid with another payment method.";
+
+    // Said to the buyer too: neither trying again nor another payment method would help until the first one is back.
+    private const string ProviderUnavailableMessage = "A payment for this checkout was started with a payment method that isn't available right now, so it can't be paid another way yet. Try again later, or contact the store.";
 
     // The attempts of one obligation and provider that are over: declined, canceled or set aside.
     private static int CountEndedAttempts(IEnumerable<PaymentAttempt> attempts, string obligationId, string providerKey)
@@ -85,9 +89,31 @@ public sealed partial class DefaultCheckoutEngine
         return true;
     }
 
-    // Sets aside the live attempts other providers made for this obligation. Returns false, leaving everything as it
-    // is, when one of them was paid, can't be checked, or its provider won't confirm it's canceled.
-    private async Task<bool> TryReleaseOtherProvidersAsync(
+    // Why no payment may be begun next to the ones other providers made for this obligation, or null once they are all set
+    // aside.
+    private async Task<BegunObligation> RefuseSecondPaymentAsync(
+        CheckoutSession session,
+        string providerKey,
+        string obligationId,
+        List<PaymentAttempt> existingAttempts,
+        CancellationToken cancellationToken)
+        => await ReleaseOtherProvidersAsync(session, providerKey, obligationId, existingAttempts, cancellationToken) switch
+        {
+            CheckoutPaymentReleaseResult.Released => null,
+            CheckoutPaymentReleaseResult.ProviderUnavailable => new BegunObligation
+            {
+                ProviderError = ProviderUnavailableMessage,
+                BuyerMessage = ProviderUnavailableMessage,
+            },
+            _ => new BegunObligation
+            {
+                ProviderError = "A payment for this checkout is already under way with another payment method. Finish it, or try again in a few minutes.",
+            },
+        };
+
+    // Sets aside the live attempts other providers made for this obligation. Everything is left as it is when one of them was
+    // paid, can't be checked, or its provider won't confirm it's canceled.
+    private async Task<CheckoutPaymentReleaseResult> ReleaseOtherProvidersAsync(
         CheckoutSession session,
         string providerKey,
         string obligationId,
@@ -104,20 +130,33 @@ public sealed partial class DefaultCheckoutEngine
 
         foreach (var other in others)
         {
-            if (other.State == PaymentAttemptState.Succeeded || _providerResolver.GetProvider(other.ProviderKey) is not { } otherProvider)
+            if (other.State == PaymentAttemptState.Succeeded)
             {
-                return false;
+                return CheckoutPaymentReleaseResult.PaymentInProgress;
             }
 
-            // An attempt still Created, with no reference, is one whose begin may have ended without the provider's
-            // answer (a server error, a timeout): the provider may have charged it anyway. Until the provider can be
-            // expected to find it, nothing is set aside.
-            if (other.State == PaymentAttemptState.Created &&
-                string.IsNullOrEmpty(other.ProviderReference) &&
-                other.CreatedUtc != default &&
-                _clock.UtcNow - other.CreatedUtc < _unansweredBeginWindow)
+            if (MayHaveReachedProvider(other, _clock.UtcNow))
             {
-                return false;
+                return CheckoutPaymentReleaseResult.PaymentInProgress;
+            }
+
+            if (_providerResolver.GetProvider(other.ProviderKey) is not { } otherProvider)
+            {
+                // Turned off or uninstalled, so the payment can be neither checked nor canceled. One that is on its way, or
+                // that reached the provider, may still take the money; one that never did holds nothing there.
+                if (other.IsInFlight())
+                {
+                    return CheckoutPaymentReleaseResult.PaymentInProgress;
+                }
+
+                if (ReachedProvider(other))
+                {
+                    return CheckoutPaymentReleaseResult.ProviderUnavailable;
+                }
+
+                await SetAsideForAnotherMethodAsync(other, existingAttempts, cancellationToken);
+
+                continue;
             }
 
             try
@@ -130,12 +169,12 @@ public sealed partial class DefaultCheckoutEngine
                     {
                         _logger.LogWarning("Attempt '{AttemptId}' of checkout '{SessionId}' was paid through '{ProviderKey}', so no payment is begun with '{NewProviderKey}'.", other.ItemId, session.SessionId, other.ProviderKey, providerKey);
 
-                        return false;
+                        return CheckoutPaymentReleaseResult.PaymentInProgress;
                     }
 
                     if (verification.Status == PaymentStatus.Processing)
                     {
-                        return false;
+                        return CheckoutPaymentReleaseResult.PaymentInProgress;
                     }
                 }
 
@@ -144,7 +183,7 @@ public sealed partial class DefaultCheckoutEngine
                     {
                         Session = session,
                         Attempt = other,
-                        Reason = "The buyer paid with another payment method.",
+                        Reason = OtherMethodReason,
 
                         // A payment taken between the check above and this cancel stands; it is never refunded here.
                         VoidOnly = true,
@@ -153,25 +192,39 @@ public sealed partial class DefaultCheckoutEngine
 
                 if (!canceled.Succeeded)
                 {
-                    return false;
+                    return CheckoutPaymentReleaseResult.PaymentInProgress;
                 }
             }
             catch (Exception exception)
             {
                 _logger.LogWarning(exception, "Could not set aside attempt '{AttemptId}' of checkout '{SessionId}', so no payment is begun with '{ProviderKey}'.", other.ItemId, session.SessionId, providerKey);
 
-                return false;
+                return CheckoutPaymentReleaseResult.PaymentInProgress;
             }
 
-            other.State = PaymentAttemptState.Canceled;
-            other.IsSuperseded = true;
-            other.FailureReason = "The buyer paid with another payment method.";
-
-            await _attemptStore.UpdateAsync(other, cancellationToken);
-            existingAttempts.Remove(other);
+            await SetAsideForAnotherMethodAsync(other, existingAttempts, cancellationToken);
         }
 
-        return true;
+        return CheckoutPaymentReleaseResult.Released;
+    }
+
+    // An attempt still Created, with no reference, is one whose begin may have ended without the provider's answer (a server
+    // error, a timeout): the provider may have charged it anyway. Until the provider can be expected to find it, nothing is set
+    // aside.
+    internal static bool MayHaveReachedProvider(PaymentAttempt attempt, DateTime utcNow)
+        => attempt.State == PaymentAttemptState.Created &&
+            string.IsNullOrEmpty(attempt.ProviderReference) &&
+            attempt.CreatedUtc != default &&
+            utcNow - attempt.CreatedUtc < _unansweredBeginWindow;
+
+    private async Task SetAsideForAnotherMethodAsync(PaymentAttempt attempt, List<PaymentAttempt> existingAttempts, CancellationToken cancellationToken)
+    {
+        attempt.State = PaymentAttemptState.Canceled;
+        attempt.IsSuperseded = true;
+        attempt.FailureReason = OtherMethodReason;
+
+        await _attemptStore.UpdateAsync(attempt, cancellationToken);
+        existingAttempts.Remove(attempt);
     }
 
     // A checkout that ended while its provider wouldn't confirm the cancellation still has a payment that may settle. The

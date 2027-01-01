@@ -29,7 +29,7 @@ internal sealed class ListSiteProvisioningJobsTool : SubscriptionsAIToolBase
         "status": {
           "type": "string",
           "enum": ["pending", "running", "succeeded", "failed", "abandoned", "awaitingPayment"],
-          "description": "Only jobs in this status. An abandoned job is a site the store stopped trying to create; its lastError says why, such as a site that was never paid for. An awaitingPayment job is created once its payment arrives. Leave it out for every status."
+          "description": "Only jobs in this status. An abandoned job is a site the store stopped trying to create; its lastError says why, such as a site that was never paid for. An awaitingPayment job is created once its payment arrives. A failed job is tried again; one with needsAttentionSince was refused and waits for a person. Leave it out for every status."
         },
         "tenantName": {
           "type": "string",
@@ -53,7 +53,7 @@ internal sealed class ListSiteProvisioningJobsTool : SubscriptionsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the jobs that create sold sites, with their status, attempts, last error, tenant name and site URL, optionally filtered by status. Use it to find paid customers whose site was not created (status Abandoned).";
+    public override string Description => "Lists the jobs that create sold sites, with their status, attempts, last error, tenant name and site URL, optionally filtered by status. Use it to find paid customers whose site was not created (status abandoned, or needsAttentionSince is set).";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -88,6 +88,7 @@ internal sealed class ListSiteProvisioningJobsTool : SubscriptionsAIToolBase
                 attempts = job.AttemptCount,
                 // A finished job isn't attempted again: its next time is when its workflow event is raised.
                 nextAttempt = job.IsTerminal ? null : await LocalTimeAsync(services, job.NextAttemptUtc),
+                needsAttentionSince = job.IsWaitingForPerson ? await LocalTimeAsync(services, job.WaitingForPersonSinceUtc) : null,
                 lastError = Truncate(job.LastError),
                 siteUrl = job.SiteUrl,
                 subscriptionId = job.SubscriptionId,

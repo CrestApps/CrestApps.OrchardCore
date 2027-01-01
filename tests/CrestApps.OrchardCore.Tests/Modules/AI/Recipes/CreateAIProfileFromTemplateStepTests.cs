@@ -2,8 +2,10 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI;
+using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
@@ -12,9 +14,12 @@ using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Recipes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell.Builders;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
 
@@ -84,6 +89,49 @@ public sealed class CreateAIProfileFromTemplateStepTests
         Assert.False(existing.GetOrCreate<AppliedMarker>().IsNew);
         Assert.Same(existing, Assert.Single(manager.Invocations, invocation => invocation.Method.Name == nameof(IAIProfileManager.UpdateAsync)).Arguments[0]);
         manager.Verify(m => m.CreateAsync(It.IsAny<AIProfile>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AnExistingProfile_KeepsTheOverridesOfItsConnectionOwnerAuthorAndCreationDate()
+    {
+        // Arrange
+#pragma warning disable CS0618 // Type or member is obsolete - an older profile, and a recipe exported from it, still name a connection.
+        var existing = new AIProfile { ItemId = "p1", Name = "support", ConnectionName = "old", OwnerId = "owner-old", Author = "old", CreatedUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) };
+        var manager = Manager(existing, valid: true);
+        var context = Context(new JsonObject
+        {
+            ["TemplateId"] = "template",
+            ["Name"] = "support",
+            ["ConnectionName"] = "new",
+            ["OwnerId"] = "owner-new",
+            ["Author"] = "new",
+            ["CreatedUtc"] = "2026-06-01T08:30:00Z",
+        });
+        await using var services = ProfileHandlers();
+
+        // Act: in the tenant's scope, where the profile's own handler applies the overrides, as on a site.
+        await new ShellScope(new ShellContext { ServiceProvider = services }).UsingServiceScopeAsync(_ => ExecuteAsync(Step(manager.Object, []), context));
+
+        // Assert
+        Assert.Empty(context.Errors);
+        Assert.Equal(("new", "owner-new", "new"), (existing.ConnectionName, existing.OwnerId, existing.Author));
+        Assert.Equal(new DateTime(2026, 6, 1, 8, 30, 0, DateTimeKind.Utc), existing.CreatedUtc);
+    }
+
+    [Fact]
+    public async Task AnExistingProfile_KeepsItsConnectionOwnerAuthorAndCreationDate_WhenTheRecipeNamesNone()
+    {
+        // Arrange
+        var created = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var existing = new AIProfile { ItemId = "p1", Name = "support", ConnectionName = "old", OwnerId = "owner-old", Author = "old", CreatedUtc = created };
+        var manager = Manager(existing, valid: true);
+
+        // Act
+        await ExecuteAsync(Step(manager.Object, []), Context(new JsonObject { ["TemplateId"] = "template", ["Name"] = "support" }));
+
+        // Assert
+        Assert.Equal(("old", "owner-old", "old", created), (existing.ConnectionName, existing.OwnerId, existing.Author, existing.CreatedUtc));
+#pragma warning restore CS0618
     }
 
     [Fact]
@@ -220,6 +268,19 @@ public sealed class CreateAIProfileFromTemplateStepTests
             NullLogger<CreateAIProfileFromTemplateStep>.Instance,
             new PassThroughStringLocalizer<CreateAIProfileFromTemplateStep>());
     }
+
+    private static ServiceProvider ProfileHandlers()
+        => new ServiceCollection()
+            .AddLogging()
+            .AddLocalization()
+            .AddHttpContextAccessor()
+            .AddSingleton(TimeProvider.System)
+            .AddSingleton(Mock.Of<IAIProfileStore>())
+            .AddSingleton(Mock.Of<IAIDeploymentStore>())
+            .AddSingleton(services => (ICatalogEntryHandler<AIProfile>)ActivatorUtilities.CreateInstance(
+                services,
+                typeof(DefaultAIProfileManager).Assembly.GetType("CrestApps.Core.AI.Handlers.AIProfileHandler", throwOnError: true)))
+            .BuildServiceProvider();
 
     private static RecipeExecutionContext Context(JsonObject entry)
         => new()

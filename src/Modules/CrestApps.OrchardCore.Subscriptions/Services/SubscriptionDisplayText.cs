@@ -90,6 +90,23 @@ public sealed class SubscriptionDisplayText
         };
 
     /// <summary>
+    /// Gets the label for where a site provisioning job stands: its status, or that it waits for a person.
+    /// </summary>
+    /// <param name="job">The job.</param>
+    public string ProvisioningStatusName(TenantProvisioningJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        return job.IsWaitingForPerson ? NeedsAttention : ProvisioningStatusName(job.Status);
+    }
+
+    /// <summary>
+    /// Gets the label for a site provisioning job that waits for a person.
+    /// </summary>
+    public string NeedsAttention
+        => S["Needs attention"];
+
+    /// <summary>
     /// Gets how often a subscription bills, for example "every month" or "every 3 months".
     /// </summary>
     /// <param name="count">The number of <paramref name="type"/> units in one cycle.</param>

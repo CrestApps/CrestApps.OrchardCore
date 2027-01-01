@@ -33,7 +33,7 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
     /// Initializes a new instance of the <see cref="TenantSubscriptionEntitlementApplier"/> class.
     /// </summary>
     /// <param name="shellHost">The shell host used to read and update the tenant's state.</param>
-    /// <param name="shellSettingsManager">The settings manager used to save a tenant's settings under a version chosen here.</param>
+    /// <param name="shellSettingsManager">The settings manager that tells how a tenant is stored, and saves its settings under a version chosen here.</param>
     /// <param name="shellSettings">The settings of the tenant this code runs on.</param>
     /// <param name="jobStore">The provisioning jobs, which tell which site a subscription bought.</param>
     /// <param name="logger">The logger.</param>
@@ -56,11 +56,45 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
 
     /// <inheritdoc/>
     public Task ApplyAsync(SubscriptionEntitlementContext context)
-        => SetStateAsync(context, TenantState.Running);
+        => SetStateOrForgetItAsync(context, TenantState.Running);
 
     /// <inheritdoc/>
     public Task RevokeAsync(SubscriptionEntitlementContext context)
-        => SetStateAsync(context, TenantState.Disabled);
+        => SetStateOrForgetItAsync(context, TenantState.Disabled);
+
+    // The settings the shell host holds are changed before they are saved, as Orchard Core's own Tenants page does. When the
+    // save fails they say what was asked for while the site is stored, and runs, as it was. The next try would then find
+    // nothing left to do, so the site is loaded again as it is stored.
+    private async Task SetStateOrForgetItAsync(SubscriptionEntitlementContext context, TenantState state)
+    {
+        try
+        {
+            await SetStateAsync(context, state);
+        }
+        catch
+        {
+            await ForgetUnsavedStateAsync(context.Entitlement.Value);
+
+            throw;
+        }
+    }
+
+    private async Task ForgetUnsavedStateAsync(string tenantName)
+    {
+        try
+        {
+            if (_shellHost.TryGetSettings(tenantName, out var held) &&
+                await _shellSettingsManager.LoadSettingsAsync(held.Name) is { } stored &&
+                stored.State != held.State)
+            {
+                await _shellHost.ReloadShellContextAsync(stored, eventSource: false);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Tenant '{TenantName}' could not be loaded again after its state could not be saved. Until it is, the store takes it for changed.", tenantName);
+        }
+    }
 
     private async Task SetStateAsync(SubscriptionEntitlementContext context, TenantState state)
     {

@@ -55,7 +55,7 @@ public sealed partial class DefaultTransactionCommandService
         }
 
         if (closed is not { Status: CheckoutCompletionStatus.Pending or CheckoutCompletionStatus.AlreadyCompleted } &&
-            !await HasOpenAttemptAsync(previous.SessionId, cancellationToken))
+            !await HasOpenAttemptAsync(_serviceProvider, previous.SessionId, cancellationToken))
         {
             return null;
         }

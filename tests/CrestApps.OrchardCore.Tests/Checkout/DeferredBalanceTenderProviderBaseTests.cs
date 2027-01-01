@@ -41,6 +41,7 @@ public sealed class DeferredBalanceTenderProviderBaseTests
         Assert.Equal((PartyKinds.Account, "a1"), (invoice.PayerKind, invoice.PayerId));
         Assert.Equal(_now.AddDays(30), invoice.DueUtc);
         Assert.Equal(1, tender.Debited);
+        Assert.True(tender.DefersPayment);
     }
 
     [Fact]

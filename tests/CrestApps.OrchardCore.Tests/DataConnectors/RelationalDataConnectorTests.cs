@@ -5,6 +5,8 @@ using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Relational;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.DataSources;
 
 namespace CrestApps.OrchardCore.Tests.DataConnectors;
@@ -264,6 +266,8 @@ public sealed class RelationalDataConnectorTests : IDisposable
         {
             _connectionString = connectionString;
         }
+
+        protected override ILogger Logger => NullLogger.Instance;
 
         protected override string ListResourcesSql =>
             "SELECT NULL, name, CASE type WHEN 'view' THEN 'View' ELSE 'Table' END FROM sqlite_master WHERE type IN ('table', 'view') ORDER BY name";

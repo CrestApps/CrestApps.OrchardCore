@@ -35,6 +35,30 @@ public sealed class RealtimeControllerVoicesTests
         Assert.IsType<JsonResult>(result);
     }
 
+    // The profile, template and persona editors show the list, and a custom role that manages only one of them has none of
+    // the permissions to use a profile.
+    [Theory]
+    [InlineData(nameof(AIPermissions.ManageAIProfiles))]
+    [InlineData(nameof(AIPermissions.ManageAIProfileTemplates))]
+    [InlineData(nameof(AIPermissions.ManageAIPersonas))]
+    public async Task Voices_ForARoleThatEditsWhatShowsTheList_IsNotForbidden(string permission)
+    {
+        var result = await CreateController(new Permission(permission)).Voices("missing");
+
+        Assert.IsType<JsonResult>(result);
+    }
+
+    [Theory]
+    [InlineData(nameof(AIPermissions.ManageAIDeployments))]
+    [InlineData(nameof(AIPermissions.ManageAIDataSources))]
+    [InlineData(nameof(AIPermissions.ViewChatAnalytics))]
+    public async Task Voices_ForARoleWithAnotherAIPermission_IsForbidden(string permission)
+    {
+        var result = await CreateController(new Permission(permission)).Voices("missing");
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
     [Fact]
     public async Task Voices_ForAUserWithNeither_IsForbidden()
     {

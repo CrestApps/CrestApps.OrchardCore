@@ -1186,7 +1186,7 @@ public sealed partial class DefaultTransactionCommandService : ITransactionComma
 
             // The provider took the charge, so while its payment is open the money may be taken, whatever kept the checkout
             // from completing.
-            if (completion.IsCompleted || completion.Status == CheckoutCompletionStatus.Pending || await HasOpenAttemptAsync(sessionId, cancellationToken))
+            if (completion.IsCompleted || completion.Status == CheckoutCompletionStatus.Pending || await HasOpenAttemptAsync(_serviceProvider, sessionId, cancellationToken))
             {
                 return await ChargedAsync(result, transactionId, completion.IsCompleted, savedId, paymentMethods, cancellationToken);
             }
@@ -1507,8 +1507,8 @@ public sealed partial class DefaultTransactionCommandService : ITransactionComma
             (await FindSharedOpenAsync(attemptStore, transaction.ItemId, cancellationToken)).FirstOrDefault();
     }
 
-    private async Task<bool> HasOpenAttemptAsync(string sessionId, CancellationToken cancellationToken)
-        => _serviceProvider.GetService<IPaymentAttemptStore>() is { } attemptStore &&
+    private static async Task<bool> HasOpenAttemptAsync(IServiceProvider services, string sessionId, CancellationToken cancellationToken)
+        => services.GetService<IPaymentAttemptStore>() is { } attemptStore &&
             (await attemptStore.GetBySessionAsync(sessionId, cancellationToken) ?? []).Any(attempt => attempt.IsOpen());
 
     private async Task<PaymentAttempt> FindInFlightAsync(string transactionId, CancellationToken cancellationToken)
@@ -1713,7 +1713,7 @@ public sealed partial class DefaultTransactionCommandService : ITransactionComma
                 closed = true;
 
                 // Its checkout ends with it.
-                await checkoutEngine.TryCompleteAsync(attempt.SessionId, cancellationToken);
+                await EndCheckoutAsync(attempt.SessionId, cancellationToken);
             }
         }
 

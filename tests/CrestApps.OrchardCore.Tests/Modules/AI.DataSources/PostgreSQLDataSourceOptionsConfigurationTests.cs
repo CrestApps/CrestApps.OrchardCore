@@ -1,10 +1,10 @@
-using System.Reflection;
 using CrestApps.Core;
 using CrestApps.Core.AI.DataSources;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Services;
+using CrestApps.OrchardCore.Tests.DataConnectors;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
@@ -111,26 +111,13 @@ public sealed class PostgreSQLDataSourceOptionsConfigurationTests
         return dataSource;
     }
 
-    private static IAIDataSourceSourceHandler CreateHandler(string globalConnectionString)
-    {
-        var type = typeof(CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Startup).Assembly
-            .GetType("CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Services.PostgreSQLAIDataSourceSourceHandler", throwOnError: true)!;
-
-        var constructor = type.GetConstructors(BindingFlags.Public | BindingFlags.Instance)[0];
-        var loggerType = typeof(NullLogger<>).MakeGenericType(type);
-
-        // NullLogger<T>.Instance is a field, unlike the property on the non-generic NullLogger.
-        var logger = loggerType.GetField("Instance", BindingFlags.Public | BindingFlags.Static)?.GetValue(null)
-            ?? loggerType.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null);
-
-        return (IAIDataSourceSourceHandler)constructor.Invoke(
-        [
+    private static PostgreSQLAIDataSourceSourceHandler CreateHandler(string globalConnectionString)
+        => new(
             SecretServices.Create(new EphemeralDataProtectionProvider()),
             Options.Create(new PostgreSQLDataSourceOptions { ConnectionString = globalConnectionString }),
-            logger,
-            new PostgreSQLConnectionGuard(new ShellSettings { Name = ShellSettings.DefaultShellName }, Options.Create(new PostgreSQLSharedConnectionOptions())),
-        ]);
-    }
+            NullLogger<PostgreSQLAIDataSourceSourceHandler>.Instance,
+            new PostgreSQLConnectionPools(new FixedClock()),
+            new PostgreSQLConnectionGuard(new ShellSettings { Name = ShellSettings.DefaultShellName }, Options.Create(new PostgreSQLSharedConnectionOptions())));
 
     private static PostgreSQLDataSourceOptions Configure(Dictionary<string, string> configurationValues)
     {

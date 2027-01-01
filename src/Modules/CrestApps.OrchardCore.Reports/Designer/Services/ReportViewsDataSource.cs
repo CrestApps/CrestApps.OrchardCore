@@ -122,7 +122,7 @@ public sealed class ReportViewsDataSource : IDataSource
             // refresh. A view whose first refresh has not happened yet runs too.
             // A result whose rows depended on the owner's access is the owner's alone; any other reader runs the view, so
             // the data sets apply that reader's own row restrictions.
-            var rowsRestricted = snapshot?.RowsRestricted != false;
+            var rowsRestricted = snapshot is null || AreOwnersRows(snapshot, plan);
 
             if (snapshot?.RefreshedUtc is not null &&
                 ReportViewSnapshotData.Matches(snapshot, ReportViewRunner.DescribeFields(plan)) &&
@@ -131,6 +131,11 @@ public sealed class ReportViewsDataSource : IDataSource
                 if (rowsRestricted)
                 {
                     ReportRowScope.MarkRestricted(query.Context);
+                }
+
+                if (snapshot.RowsNarrowed == true)
+                {
+                    ReportRowScope.MarkNarrowed(query.Context);
                 }
 
                 ReportTelemetry.RecordViewRead("snapshot");
@@ -164,6 +169,14 @@ public sealed class ReportViewsDataSource : IDataSource
         var view = await _views.FindByIdAsync(viewId, cancellationToken);
 
         return view is not null && await CanReadAsync(context, view) ? view : null;
+    }
+
+    // What another view reads is known once this view is refreshed, so until its result says so the rows are the owner's.
+    private static bool AreOwnersRows(ReportViewSnapshot snapshot, ReportQueryPlan plan)
+    {
+        return snapshot.RowsRestricted != false ||
+            ReportViewRunner.ReadsReaderRows(plan) ||
+            (snapshot.RowsNarrowed is null && plan.DataSets.Any(dataSet => string.Equals(dataSet.Reference.Source, ReportsConstants.ViewsDataSource, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static bool IsOwner(DataSourceContext context, ReportView view)

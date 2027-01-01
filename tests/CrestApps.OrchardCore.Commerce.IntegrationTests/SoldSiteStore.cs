@@ -1,19 +1,25 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
+using OrchardCore.Entities;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
 /// <summary>
 /// Makes the Default tenant of a test host a store that sells sites on a prefix of its own address: a plan with a setup
-/// recipe and a feature profile, paid for with the test provider. The site tests and the browser journeys share it.
+/// recipe and a feature profile, paid for with the test provider or with Pay Later. The site tests and the browser journeys
+/// share it.
 /// </summary>
 internal static class SoldSiteStore
 {
@@ -30,6 +36,7 @@ internal static class SoldSiteStore
         CheckoutConstants.Features.TestProvider,
         SubscriptionConstants.Features.Tenants,
         "OrchardCore.Tenants.FeatureProfiles",
+        "CrestApps.OrchardCore.PayLater",
     ];
 
     /// <summary>
@@ -43,7 +50,7 @@ internal static class SoldSiteStore
           "name": "SoldSites",
           "steps": [
             { "name": "FeatureProfiles", "FeatureProfiles": { "sold-site": { "Id": "sold-site", "Name": "Sold site", "FeatureRules": [ { "Rule": "Exclude", "Expression": "OrchardCore.Tenants*" } ] } } },
-            { "name": "Settings", "SubscriptionOnboardingSettings": { "AllowPrefixOnStoreHost": true } },
+            { "name": "Settings", "SubscriptionOnboardingSettings": { "AllowPrefixOnStoreHost": true }, "PayLaterSettings": { "Enabled": true } },
             {
               "name": "ContentDefinition",
               "ContentTypes": [
@@ -118,6 +125,42 @@ internal static class SoldSiteStore
 
             subscription.Entitlements.Clear();
             await subscriptions.UpdateAsync(subscription, cancellationToken: cancellationToken);
+        });
+
+    /// <summary>
+    /// Reserves a prefix, as the store's owner can on the 'Tenant onboarding' tab, so a site bought on it before is refused.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="prefix">The prefix.</param>
+    public static Task ReservePrefixAsync(OrchardTestHost host, string prefix)
+        => host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        {
+            var siteService = services.GetRequiredService<ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            var settings = site.GetOrCreate<SubscriptionOnboardingSettings>();
+
+            settings.ReservedPrefixes = [.. settings.ReservedPrefixes ?? SubscriptionOnboardingSettings.DefaultReservedPrefixes, prefix];
+            site.Put(settings);
+
+            await siteService.UpdateSiteSettingsAsync(site);
+        });
+
+    /// <summary>
+    /// Marks what a site bought with Pay Later costs as paid without telling anybody, which is what a payment recorded while
+    /// the Sites feature is off leaves: the job goes on waiting for it.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="bought">The site's job.</param>
+    public static Task PayUnnoticedAsync(OrchardTestHost host, TenantProvisioningJob bought)
+        => host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var transactions = services.GetRequiredService<ITransactionStore>();
+            var balance = Assert.Single(await transactions.GetByCheckoutSessionAsync(bought.CheckoutSessionId, cancellationToken));
+
+            balance.AmountPaid = balance.TotalAmount;
+            balance.Status = TransactionStatus.Paid;
+            await transactions.UpdateAsync(balance, cancellationToken);
         });
 
     /// <summary>

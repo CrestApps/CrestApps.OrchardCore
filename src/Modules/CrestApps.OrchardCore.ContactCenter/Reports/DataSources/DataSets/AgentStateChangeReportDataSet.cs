@@ -112,6 +112,9 @@ public sealed class AgentStateChangeReportDataSet : IndexedReportDataSet<Interac
     }
 
     /// <inheritdoc/>
+    protected override bool RowsDependOnReader => false;
+
+    /// <inheritdoc/>
     protected override Task<Func<IQueryIndex<InteractionEventIndex>, IQueryIndex<InteractionEventIndex>>> RestrictAsync(
         DataSourceContext context,
         CancellationToken cancellationToken)

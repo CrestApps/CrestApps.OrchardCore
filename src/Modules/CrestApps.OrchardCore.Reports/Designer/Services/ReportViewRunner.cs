@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
@@ -14,6 +15,13 @@ public sealed class ReportViewRunner
 {
     private const string StackKey = "ReportViews:Stack";
     private const int MaximumDepth = 8;
+
+    // Orchard Core's data sources that return what their reader may see. Its users are the same for every reader.
+    private static readonly HashSet<string> _readerSources = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ReportsConstants.ContentsDataSource,
+        "Queries",
+    };
 
     private readonly Lazy<ReportQueryPlanner> _planner;
     private readonly Lazy<ReportQueryEngine> _engine;
@@ -98,6 +106,8 @@ public sealed class ReportViewRunner
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(context);
 
+        MarkReaderRows(plan, context);
+
         var executionContext = await _contextFactory.CreateAsync(context.User, context);
 
         executionContext.Source = source;
@@ -164,6 +174,8 @@ public sealed class ReportViewRunner
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(context);
+
+        MarkReaderRows(plan, context);
 
         var executionContext = await _contextFactory.CreateAsync(context.User, context);
 
@@ -270,6 +282,21 @@ public sealed class ReportViewRunner
                     column.Field.FieldName.EndsWith("Id", StringComparison.Ordinal),
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// Gets whether a view reads content items or saved queries of Orchard Core, whose rows depend on their reader.
+    /// </summary>
+    /// <param name="plan">The plan of the view's query.</param>
+    internal static bool ReadsReaderRows(ReportQueryPlan plan)
+        => plan.DataSets.Any(dataSet => _readerSources.Contains(dataSet.Reference.Source));
+
+    private static void MarkReaderRows(ReportQueryPlan plan, DataSourceContext context)
+    {
+        if (ReadsReaderRows(plan))
+        {
+            ReportRowScope.MarkRestricted(context);
+        }
     }
 
     // A row of the view's result with its date-times, which a run keeps in the tenant time zone, in UTC.
