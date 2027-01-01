@@ -101,7 +101,11 @@ public sealed class SalesAnswers
         // A return is refunded when it is completed; one that is exchanged moves goods, not money.
         foreach (var row in _tables["order-returns"].Where(row => row["status"] == "Completed" && row["resolution"] == "Refund"))
         {
-            events.Add((row.Time("closedAt").Value, () => Refund(row["order"], GetReturnValue(row, orders[row["order"]], prices))));
+            events.Add((row.Time("closedAt").Value, () =>
+            {
+                _returnValues[row.Key] = GetReturnValue(row, orders[row["order"]], prices);
+                Refund(row["order"], _returnValues[row.Key]);
+            }));
         }
 
         foreach (var (_, apply) in events.OrderBy(entry => entry.Time))
@@ -109,7 +113,7 @@ public sealed class SalesAnswers
             apply();
         }
 
-        foreach (var row in _tables["order-returns"])
+        foreach (var row in _tables["order-returns"].Where(row => !_returnValues.ContainsKey(row.Key)))
         {
             _returnValues[row.Key] = GetReturnValue(row, orders[row["order"]], prices);
         }
@@ -151,8 +155,8 @@ public sealed class SalesAnswers
             .Where(line => line["return"] == orderReturn.Key)
             .Sum(line => prices[_tables.Find("order-lines", line["orderLine"])["product"]] * line.Integer("quantity"));
 
-        // Rounding each return of an order can add up to a cent more than was paid.
-        return Math.Min(order.Total, Math.Round(listed * order.Total / order.Subtotal, 2, MidpointRounding.AwayFromZero));
+        // Rounding each return of an order can add up to a cent more than was paid, so the last one gets what is left.
+        return Math.Min(order.Refundable, Math.Round(listed * order.Total / order.Subtotal, 2, MidpointRounding.AwayFromZero));
     }
 
     private decimal GetDiscount(string couponKey, decimal subtotal)

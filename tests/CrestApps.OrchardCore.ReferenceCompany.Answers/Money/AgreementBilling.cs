@@ -8,7 +8,7 @@ internal static class AgreementBilling
     public static IEnumerable<(DateOnly Day, decimal Total)> Periods(ReferenceTables tables, ReferenceRow agreement, DateOnly last)
     {
         var starts = agreement.Date("startsOn").Value;
-        var ends = agreement.Date("endsOn").Value;
+        var ends = agreement.Date("endsOn") ?? DateOnly.MaxValue;
         var nets = new SortedDictionary<DateOnly, Dictionary<decimal, decimal>>();
 
         foreach (var line in tables["agreement-lines"].Where(line => line["agreement"] == agreement.Key))

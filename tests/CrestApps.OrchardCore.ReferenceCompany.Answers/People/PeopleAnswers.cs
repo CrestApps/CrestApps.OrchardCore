@@ -155,8 +155,8 @@ public sealed class PeopleAnswers
             var staff = _tables.Find("staff", person.Key);
             var left = person["profileStatus"] == "OnLeave" && person.Date("profileStatusOn") <= end;
 
-            // A run that is finished had no one in it who was hired or had left their job by then.
-            if (run is not null && (left || staff.Date("hireDate") > end))
+            // Nobody is paid for a period they didn't work here in. A finished run has nobody on leave in it either.
+            if (staff.Date("hireDate") > end || staff.Date("terminationDate") < start || (run is not null && left))
             {
                 continue;
             }
@@ -201,6 +201,11 @@ public sealed class PeopleAnswers
     {
         if (person["basis"] == "Salary")
         {
+            if (staff.Date("hireDate") > start || staff.Date("terminationDate") < end)
+            {
+                throw new InvalidOperationException($"The calculator pays whole salaries only, and '{person.Key}' starts or leaves within the period.");
+            }
+
             yield return new PayLineAnswer("SAL", null, null, Round(person.Number("amount") / _rules.Schedule.PeriodsPerYear));
         }
 
@@ -226,6 +231,11 @@ public sealed class PeopleAnswers
             // An advance stops once it is paid back.
             if (item.NumberOrNull("goal") is { } goal)
             {
+                if (item.NumberOrNull("amount") is null)
+                {
+                    throw new InvalidOperationException($"The calculator knows advances of a fixed amount only, and '{item.Key}' takes a percentage.");
+                }
+
                 var before = _tables["pay-runs"].Count(row => row.Date("payDate") < payDate && row.Date("payDate") >= item.Date("startsOn"));
 
                 amount = Math.Min(amount, Math.Max(0m, goal - (before * amount)));

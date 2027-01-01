@@ -161,7 +161,9 @@ public sealed class MoneyAnswers
 
     private IEnumerable<ExpectedInvoice> ReadExpected()
     {
-        var (from, to) = (_rules.BilledThrough.AddDays(1), _rules.BilledThrough.AddMonths(1));
+        // To the end of the month after, also when the month before it is shorter.
+        var from = _rules.BilledThrough.AddDays(1);
+        var to = from.AddMonths(1).AddDays(-1);
 
         foreach (var plan in _tables["recurring-plans"].Where(row => row["status"] == "Active"))
         {
@@ -286,7 +288,10 @@ public sealed class MoneyAnswers
             : [(Days: _today.DayNumber - (invoice.DueOn ?? _today).DayNumber, invoice.Due)];
         var late = lateParts.Where(part => part.Days > 0 && part.Due > 0m).ToList();
 
-        return new InvoiceAnswer(key, invoice.Account, account.Currency, invoice.Status, invoice.Total, invoice.IssuedOn, invoice.DueOn, invoice.Paid, invoice.Credited, invoice.GivenBack, invoice.Due, invoice.Due > 0m ? late.Sum(part => part.Due) : 0m, [.. Blocks()]);
+        // A credit note takes off the whole invoice, not one part, so the late parts can add up to more than is still owed.
+        var lateAmount = Math.Clamp(late.Sum(part => part.Due), 0m, invoice.Due);
+
+        return new InvoiceAnswer(key, invoice.Account, account.Currency, invoice.Status, invoice.Total, invoice.IssuedOn, invoice.DueOn, invoice.Paid, invoice.Credited, invoice.GivenBack, invoice.Due, lateAmount, [.. Blocks()]);
 
         IEnumerable<ChaseBlock> Blocks()
         {

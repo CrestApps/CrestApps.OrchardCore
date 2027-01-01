@@ -577,6 +577,12 @@ internal sealed class MoneyLayer : ReferenceLayer
         await manager.CreateAsync(agreement);
         await services.GetRequiredService<ISession>().SaveChangesAsync();
 
+        // One that was suspended or has ended since was active first.
+        if (row["status"] is not ("Active" or "Suspended" or "Ended"))
+        {
+            throw Failed(row, $"The layer writes no agreement with the status '{row["status"]}'.");
+        }
+
         Check(row, (await services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, AgreementAction.Activate)).Errors);
     }
 

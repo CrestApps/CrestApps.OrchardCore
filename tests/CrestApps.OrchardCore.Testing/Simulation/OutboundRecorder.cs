@@ -74,12 +74,17 @@ public sealed class OutboundRecorder
 
         var (emails, texts, notifications, requests) = (Emails, Texts, Notifications, Requests);
 
-        await operation();
-
-        Restore(_emails, emails);
-        Restore(_texts, texts);
-        Restore(_notifications, notifications);
-        Restore(_requests, requests);
+        try
+        {
+            await operation();
+        }
+        finally
+        {
+            Restore(_emails, emails);
+            Restore(_texts, texts);
+            Restore(_notifications, notifications);
+            Restore(_requests, requests);
+        }
 
         static void Restore<T>(ConcurrentQueue<T> queue, IReadOnlyList<T> entries)
         {
