@@ -1,0 +1,143 @@
+{
+  "name": "TrainingFollowUpManagerSurveyTemplate",
+  "displayName": "Manager follow-up survey template",
+  "description": "Adds the survey template a learner's manager answers some time after a course.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [],
+  "tags": [],
+  "steps": [
+    {
+      "name": "SurveyTemplates",
+      "Templates": [
+        {
+          "ItemId": "4tmgvwph8p0tv19q5krq9s67y7",
+          "Name": "training-follow-up-manager",
+          "Title": "Follow-up for the manager",
+          "Description": "Ask a learner's manager, some time after a course, whether it shows at work.",
+          "Kind": "Survey",
+          "Icon": "fa-solid fa-user-tie",
+          "Position": 53,
+          "Definition": {
+            "SchemaVersion": 1,
+            "Title": "Follow-up for the manager",
+            "Pages": [
+              {
+                "Id": "4vgx1dx5f6h825ezncf2ewav56",
+                "Name": "page_1",
+                "Title": null,
+                "Description": "<p>These questions are about {var:learner} and {var:course}. {var:readers}</p>",
+                "Questions": [
+                  {
+                    "Id": "43wgrv5ke6ansh47pgycdr9zh8",
+                    "Name": "used",
+                    "ControlType": "SingleChoice",
+                    "Title": "How often do you see {var:learner} use what the course taught?",
+                    "Required": true,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "4esdw1ne26xn0enqhgsv3eepy8",
+                        "Value": "often",
+                        "Text": "Every week"
+                      },
+                      {
+                        "Id": "43y3na7648btxxkgn3549xvqne",
+                        "Value": "sometimes",
+                        "Text": "A few times"
+                      },
+                      {
+                        "Id": "4d6d2h9r3n57phq4geqgd31yrv",
+                        "Value": "not_yet",
+                        "Text": "Not yet"
+                      },
+                      {
+                        "Id": "44qm0cfrh4c2wwew805pt82kw9",
+                        "Value": "unknown",
+                        "Text": "I can't tell"
+                      }
+                    ]
+                  },
+                  {
+                    "Id": "4jykkddxkrxtmyy3njn5anmrd9",
+                    "Name": "effect",
+                    "ControlType": "Rating",
+                    "Title": "How much has the course improved their work?",
+                    "Required": false,
+                    "Settings": {
+                      "Min": 1,
+                      "Max": 5,
+                      "Style": "Stars",
+                      "Metric": "None"
+                    }
+                  },
+                  {
+                    "Id": "420hp21ztbmyhzaezasjvjezyb",
+                    "Name": "support",
+                    "ControlType": "LongText",
+                    "Title": "What would help them to use it more?",
+                    "Required": false,
+                    "Settings": {
+                      "Rows": 5
+                    }
+                  },
+                  {
+                    "Id": "4jc722kqjhg3p1r0r9srekgz4j",
+                    "Name": "recommend",
+                    "ControlType": "Rating",
+                    "Title": "How likely are you to recommend the course for other people on your team?",
+                    "Required": false,
+                    "Settings": {
+                      "Min": 0,
+                      "Max": 10,
+                      "Style": "Numbers",
+                      "Metric": "Nps"
+                    }
+                  }
+                ]
+              }
+            ],
+            "Endings": [
+              {
+                "Id": "4rbanh1t7rytq4z0wv4r8g36ke",
+                "Name": "thank_you",
+                "Title": "Thank you",
+                "Message": "<p>Thank you for your response.</p>",
+                "Outcome": "Completed",
+                "IsDefault": true
+              }
+            ],
+            "Variables": [
+              {
+                "Name": "course",
+                "Kind": "Hidden",
+                "DefaultValue": "the course they completed",
+                "AcceptFromUrl": false,
+                "DataType": "Text"
+              },
+              {
+                "Name": "learner",
+                "Kind": "Hidden",
+                "DefaultValue": "your team member",
+                "AcceptFromUrl": false,
+                "DataType": "Text"
+              },
+              {
+                "Name": "readers",
+                "Kind": "Hidden",
+                "DefaultValue": "",
+                "AcceptFromUrl": false,
+                "DataType": "Text"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

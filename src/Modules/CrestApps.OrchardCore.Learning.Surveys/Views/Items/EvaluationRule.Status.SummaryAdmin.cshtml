@@ -1,0 +1,10 @@
+@model ShapeViewModel<EvaluationRule>
+
+@if (Model.Value.Enabled)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-check text-success me-1" aria-hidden="true"></i>@T["Enabled"]</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-ban text-secondary me-1" aria-hidden="true"></i>@T["Disabled"]</span>
+}

@@ -1,0 +1,157 @@
+{
+  "name": "TrainingFollowUpLearnerSurveyTemplate",
+  "displayName": "Learner follow-up survey template",
+  "description": "Adds the survey template a learner answers some time after a course.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [],
+  "tags": [],
+  "steps": [
+    {
+      "name": "SurveyTemplates",
+      "Templates": [
+        {
+          "ItemId": "4r25hmp2m38q3r99xzbnt068cn",
+          "Name": "training-follow-up-learner",
+          "Title": "Follow-up for the learner",
+          "Description": "Ask a learner, some time after a course, whether they use what they learned.",
+          "Kind": "Survey",
+          "Icon": "fa-solid fa-user-clock",
+          "Position": 52,
+          "Definition": {
+            "SchemaVersion": 1,
+            "Title": "Follow-up for the learner",
+            "Pages": [
+              {
+                "Id": "4x2sy7p1kkpjv2dnc1zq6hjrnw",
+                "Name": "page_1",
+                "Title": null,
+                "Description": "<p>These questions are about {var:course}.</p>",
+                "Questions": [
+                  {
+                    "Id": "4qttk8xqc670bzxpk50m67j0d5",
+                    "Name": "used",
+                    "ControlType": "SingleChoice",
+                    "Title": "How often have you used what you learned?",
+                    "Required": true,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "4sz51fkx1vsaehrn2921x61s10",
+                        "Value": "often",
+                        "Text": "Every week"
+                      },
+                      {
+                        "Id": "4nnxzxy8mhbt45grkysysyxmsp",
+                        "Value": "sometimes",
+                        "Text": "A few times"
+                      },
+                      {
+                        "Id": "4m5mtq9x27q5f798mg6vkp3wsz",
+                        "Value": "not_yet",
+                        "Text": "Not yet"
+                      }
+                    ]
+                  },
+                  {
+                    "Id": "465p9vraqms7ngteg1p40nhvx5",
+                    "Name": "barrier",
+                    "ControlType": "LongText",
+                    "Title": "What has kept you from using it?",
+                    "Required": false,
+                    "Settings": {
+                      "Rows": 5
+                    },
+                    "Visibility": {
+                      "Mode": "ShowWhen",
+                      "Rule": {
+                        "Match": "All",
+                        "Conditions": [
+                          {
+                            "Source": "4qttk8xqc670bzxpk50m67j0d5",
+                            "Operator": "Is",
+                            "Values": [
+                              "4m5mtq9x27q5f798mg6vkp3wsz"
+                            ]
+                          }
+                        ],
+                        "Groups": []
+                      }
+                    }
+                  },
+                  {
+                    "Id": "48b5tsbf85fxxyg6xn344q8sjq",
+                    "Name": "effect",
+                    "ControlType": "Rating",
+                    "Title": "How much has the course improved your work?",
+                    "Required": false,
+                    "Settings": {
+                      "Min": 1,
+                      "Max": 5,
+                      "Style": "Stars",
+                      "Metric": "None"
+                    }
+                  },
+                  {
+                    "Id": "4bmxbv112tpy9g19zp6147w259",
+                    "Name": "example",
+                    "ControlType": "LongText",
+                    "Title": "Give an example of something you do differently now.",
+                    "Required": false,
+                    "Settings": {
+                      "Rows": 5
+                    }
+                  },
+                  {
+                    "Id": "44qvxfys8gybpxvhdgj8ts1kmn",
+                    "Name": "recommend",
+                    "ControlType": "Rating",
+                    "Title": "How likely are you to recommend the course to a colleague?",
+                    "Required": false,
+                    "Settings": {
+                      "Min": 0,
+                      "Max": 10,
+                      "Style": "Numbers",
+                      "Metric": "Nps"
+                    }
+                  }
+                ]
+              }
+            ],
+            "Endings": [
+              {
+                "Id": "4q3v0h0vmd5bv7kxj0d83g4fns",
+                "Name": "thank_you",
+                "Title": "Thank you",
+                "Message": "<p>Thank you for your response.</p>",
+                "Outcome": "Completed",
+                "IsDefault": true
+              }
+            ],
+            "Variables": [
+              {
+                "Name": "course",
+                "Kind": "Hidden",
+                "DefaultValue": "the course you completed",
+                "AcceptFromUrl": false,
+                "DataType": "Text"
+              },
+              {
+                "Name": "learner",
+                "Kind": "Hidden",
+                "DefaultValue": "",
+                "AcceptFromUrl": false,
+                "DataType": "Text"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ using OrchardCore.Environment.Shell;
 using OrchardCore.Html.Models;
 using OrchardCore.Lists.Models;
 using OrchardCore.Media;
+using OrchardCore.Modules;
 using OrchardCore.Notifications;
 using OrchardCore.Title.Models;
 
@@ -63,6 +64,8 @@ public sealed class LearningSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Learning.Coursework.CourseworkConstants.Feature,
         "CrestApps.OrchardCore.Surveys",
         CrestApps.OrchardCore.Learning.Surveys.LearningSurveysConstants.Feature,
+        CrestApps.OrchardCore.Learning.Surveys.LearningSurveysConstants.EvaluationsFeature,
+        CrestApps.OrchardCore.Staff.StaffConstants.Features.Staff,
         CrestApps.OrchardCore.Learning.Packages.PackagesConstants.Features.Scorm,
         "OrchardCore.OpenId",
         "OrchardCore.OpenId.Management",
@@ -84,6 +87,11 @@ public sealed class LearningSiteFixture : IAsyncLifetime
     ];
 
     private OrchardTestHost _host;
+
+    /// <summary>
+    /// Gets the site's clock. A test that moves it puts it back, because every test of the site shares it.
+    /// </summary>
+    public TestClock Clock { get; } = new();
 
     public IShellHost ShellHost => _host.ShellHost;
 
@@ -127,7 +135,7 @@ public sealed class LearningSiteFixture : IAsyncLifetime
             Name = "learning",
 
             // A delivery method of the tests' own, so notification preferences have a method to choose (no e-mail is set up).
-            ConfigureOrchard = orchardCore => orchardCore.ConfigureServices(services => services.AddScoped<INotificationMethodProvider, TestNotificationMethodProvider>()),
+            ConfigureOrchard = orchardCore => orchardCore.ConfigureServices(services => services.AddScoped<INotificationMethodProvider, TestNotificationMethodProvider>().AddSingleton<IClock>(Clock), 1000),
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);

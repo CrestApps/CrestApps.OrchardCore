@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Learning.ViewModels;
 
@@ -31,4 +32,9 @@ public class EnrollmentDetailViewModel
     public string ApprovalRole { get; set; }
 
     public List<EnrollmentReviewAction> ReviewActions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets what other features add to the page.
+    /// </summary>
+    public IShape Additions { get; set; }
 }

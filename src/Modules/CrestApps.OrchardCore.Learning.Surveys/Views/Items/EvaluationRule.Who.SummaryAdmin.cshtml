@@ -1,0 +1,5 @@
+@model ShapeViewModel<EvaluationRule>
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Who answers"]">
+    <i class="fa-solid fa-user text-secondary me-1" aria-hidden="true"></i>@(Model.Value.Who == EvaluationRespondent.Manager ? T["The learner's manager"] : T["The learner"])
+</span>

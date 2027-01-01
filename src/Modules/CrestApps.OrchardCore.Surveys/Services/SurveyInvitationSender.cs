@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Surveys.Services;
 /// <summary>
 /// Delivers survey invitations and reminders: a notification to a user of the site, an e-mail to anyone else. The
 /// collector's subject and message are restricted Liquid (<see cref="RestrictedLiquid"/>): a fixed set of filters, a
-/// step limit, the site's time zone, and only the values Survey (Name, Title), Invitation (DisplayName, Email,
+/// step limit, the site's time zone, and only the values Survey (Name, Title), Invitation (DisplayName, Email, About,
 /// ExpiresUtc), Link and UnsubscribeLink; the site's Liquid objects and filters (users, content, queries) are out of
 /// reach of a message that may go to thousands of people.
 /// </summary>
@@ -67,6 +67,12 @@ internal sealed class SurveyInvitationSender : ISurveyInvitationSender
 
         var settings = SurveyInvitationService.Settings(collector);
         var title = string.IsNullOrWhiteSpace(survey.Title) ? survey.Name : survey.Title;
+
+        if (SurveyInvitationDetails.Of(invitation).About is { } about)
+        {
+            title = S["{0} ({1})", title, about].Value;
+        }
+
         var subject = await RenderAsync(settings.Subject, survey, invitation, link)
             ?? (isReminder ? S["Reminder: {0}", title].Value : S["You are invited: {0}", title].Value);
         var message = await RenderAsync(settings.Message, survey, invitation, link)
@@ -144,7 +150,7 @@ internal sealed class SurveyInvitationSender : ISurveyInvitationSender
             var values = new Dictionary<string, FluidValue>(StringComparer.Ordinal)
             {
                 ["Survey"] = FluidValue.Create(new Dictionary<string, object> { ["Name"] = survey.Name, ["Title"] = survey.Title }, options),
-                ["Invitation"] = FluidValue.Create(new Dictionary<string, object> { ["DisplayName"] = invitation.DisplayName, ["Email"] = invitation.Email, ["ExpiresUtc"] = invitation.ExpiresUtc }, options),
+                ["Invitation"] = FluidValue.Create(new Dictionary<string, object> { ["DisplayName"] = invitation.DisplayName, ["Email"] = invitation.Email, ["About"] = SurveyInvitationDetails.Of(invitation).About, ["ExpiresUtc"] = invitation.ExpiresUtc }, options),
                 ["Link"] = StringValue.Create(link),
                 ["UnsubscribeLink"] = StringValue.Create(UnsubscribeLink(link)),
             };

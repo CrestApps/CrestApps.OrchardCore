@@ -1,0 +1,45 @@
+@model EvaluationRuleViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Who">
+    <label asp-for="Who" class="ocat-label">@T["Who answers"]</label>
+    <div class="ocat-end">
+        <select asp-for="Who" class="form-select">
+            <option value="@EvaluationRespondent.Learner">@T["The learner"]</option>
+            <option value="@EvaluationRespondent.Manager">@T["The learner's manager"]</option>
+        </select>
+        <span asp-validation-for="Who" class="text-danger"></span>
+        <span class="hint">@T["The manager comes from the learner's staff record. Nobody is asked when the learner has none."]</span>
+        @if (!Model.HasStaff)
+        {
+            <div class="alert alert-info mt-2 mb-0">@T["The Staff feature is off, so no learner has a manager to ask."]</div>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="DaysAfterCompletion">
+    <label asp-for="DaysAfterCompletion" class="ocat-label">@T["Days after the completion"]</label>
+    <div class="ocat-end">
+        <input asp-for="DaysAfterCompletion" type="number" min="0" max="@EvaluationRule.MaximumDays" step="1" class="form-control" />
+        <span asp-validation-for="DaysAfterCompletion" class="text-danger"></span>
+        <span class="hint">@T["A change applies to the courses that are completed from now on."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="MinimumDaysBetween">
+    <label asp-for="MinimumDaysBetween" class="ocat-label">@T["Days before this rule asks about the same learner again"]</label>
+    <div class="ocat-end">
+        <input asp-for="MinimumDaysBetween" type="number" min="0" max="@EvaluationRule.MaximumDays" step="1" class="form-control" />
+        <span asp-validation-for="MinimumDaysBetween" class="text-danger"></span>
+        <span class="hint">@T["Spares a learner who completes several courses in a short time. 0 asks about every course."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="ShareWithLearner" />
+            <label class="form-check-label" asp-for="ShareWithLearner">@T["The learner can read what their manager answered"]</label>
+            <span class="hint dashed">@T["Only for answers the manager is asked for while this is on, and never for an anonymous survey. The 'Follow-up for the manager' template tells the manager who can read the answers."]</span>
+        </div>
+    </div>
+</div>

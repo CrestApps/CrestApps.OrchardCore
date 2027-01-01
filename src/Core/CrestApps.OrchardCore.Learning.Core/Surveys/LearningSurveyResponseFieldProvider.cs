@@ -39,9 +39,7 @@ public sealed class LearningSurveyResponseFieldProvider : ISurveyResponseFieldPr
         ArgumentNullException.ThrowIfNull(row);
 
         var courseId = SurveyResponseProperties.ReadString(response, LearningSurveyContexts.CourseIdProperty);
-        var enrollmentId = response?.Context is { } context && string.Equals(context.Kind, LearningSurveyContexts.EnrollmentKind, StringComparison.Ordinal)
-            ? context.Id
-            : null;
+        var enrollmentId = LearningSurveyContexts.EnrollmentIdOf(response) ?? LearningSurveyContexts.EvaluatedEnrollmentIdOf(response);
 
         row["CourseId"] = courseId;
         row["EnrollmentId"] = enrollmentId;

@@ -1,0 +1,7 @@
+@model dynamic
+
+@* What other features add to the page of an enrollment, such as its follow-ups. *@
+@if (Model.Content != null)
+{
+    @await DisplayAsync(Model.Content)
+}

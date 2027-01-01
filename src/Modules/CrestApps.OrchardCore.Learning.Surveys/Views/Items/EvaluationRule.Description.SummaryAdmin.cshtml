@@ -1,0 +1,12 @@
+@model EvaluationRuleRowViewModel
+
+<div class="admin-list-secondary">
+    @if (string.IsNullOrEmpty(Model.SurveyTitle))
+    {
+        <text>@T["Its survey no longer exists."]</text>
+    }
+    else
+    {
+        <text>@T["Survey: {0}", Model.SurveyTitle]</text>
+    }
+</div>

@@ -261,7 +261,11 @@ public sealed class EnrollmentsController : Controller
     /// <returns>The page.</returns>
     [HttpGet]
     [Admin("learning/enrollments/{id}", "LearningEnrollmentsDetail")]
-    public async Task<IActionResult> Detail(string id, [FromServices] IEnumerable<IEnrollmentReviewActionProvider> reviewActionProviders)
+    public async Task<IActionResult> Detail(
+        string id,
+        [FromServices] IEnumerable<IEnrollmentReviewActionProvider> reviewActionProviders,
+        [FromServices] IDisplayManager<Enrollment> displayManager,
+        [FromServices] IUpdateModelAccessor updateModelAccessor)
     {
         var enrollment = await _enrollmentStore.FindByIdAsync(id);
 
@@ -287,6 +291,7 @@ public sealed class EnrollmentsController : Controller
             ActorNames = names,
             SourceNames = _sourceOptions.Sources.ToDictionary(pair => pair.Key, pair => pair.Value?.Value ?? pair.Key, StringComparer.OrdinalIgnoreCase),
             CanManage = await _authorizationService.AuthorizeAsync(User, LearningPermissions.ManageEnrollments, enrollment),
+            Additions = await displayManager.BuildDisplayAsync(enrollment, updateModelAccessor.ModelUpdater, LearningConstants.EnrollmentDetailDisplayType),
         };
 
         model.NeedsStaffApproval = enrollment.Status == EnrollmentStatus.Active

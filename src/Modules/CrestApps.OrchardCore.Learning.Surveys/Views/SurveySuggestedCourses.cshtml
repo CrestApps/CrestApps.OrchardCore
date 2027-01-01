@@ -1,0 +1,12 @@
+@model SuggestedCoursesViewModel
+
+<section class="mt-4" aria-labelledby="survey-suggested-courses" data-suggested-courses>
+    <h2 class="h5" id="survey-suggested-courses">@T["Courses for you"]</h2>
+    <p class="text-body-secondary">@T["We chose these from your answers."]</p>
+    <ul class="list-group">
+        @foreach (var course in Model.Courses)
+        {
+            <li class="list-group-item"><a display-for="@course">@course.DisplayText</a></li>
+        }
+    </ul>
+</section>

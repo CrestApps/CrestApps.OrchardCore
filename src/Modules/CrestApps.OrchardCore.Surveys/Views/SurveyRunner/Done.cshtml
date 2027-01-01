@@ -52,6 +52,12 @@
             </p>
         }
 
+        @* A kiosk's next visitor must not see what the page says about this one. *@
+        @if (string.IsNullOrEmpty(Model.KioskToken))
+        {
+            @await Component.InvokeAsync("SurveyEndingAdditions", new { survey = Model.Survey, response = Model.Response })
+        }
+
         <div class="d-flex gap-2">
             @if (!string.IsNullOrEmpty(Model.ReturnUrl))
             {

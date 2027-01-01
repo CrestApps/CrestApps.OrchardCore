@@ -295,6 +295,16 @@ public static class SurveysServiceCollectionExtensions
         where TProvider : class, ISurveyOwnerLinkProvider
         => services.AddEnumerable<ISurveyOwnerLinkProvider, TProvider>();
 
+    /// <summary>
+    /// Registers a rule that lets someone other than the respondent read the answers of a completed response.
+    /// </summary>
+    /// <typeparam name="TReader">The type of the reader.</typeparam>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddSurveyResponseReader<TReader>(this IServiceCollection services)
+        where TReader : class, ISurveyResponseReader
+        => services.AddEnumerable<ISurveyResponseReader, TReader>();
+
     private static IServiceCollection AddEnumerable<TService, TImplementation>(this IServiceCollection services)
         where TService : class
         where TImplementation : class, TService

@@ -1,0 +1,5 @@
+@model ShapeViewModel<EvaluationRule>
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["When the survey is sent"]">
+    <i class="fa-solid fa-clock text-secondary me-1" aria-hidden="true"></i>@(Model.Value.DaysAfterCompletion == 0 ? T["On completion"] : T.Plural(Model.Value.DaysAfterCompletion, "1 day after", "{0} days after"))
+</span>

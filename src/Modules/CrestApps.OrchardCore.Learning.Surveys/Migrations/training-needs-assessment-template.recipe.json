@@ -1,0 +1,521 @@
+{
+  "name": "TrainingNeedsAssessmentSurveyTemplate",
+  "displayName": "Training needs assessment survey template",
+  "description": "Adds the survey template that finds out which training people need.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [],
+  "tags": [],
+  "steps": [
+    {
+      "name": "SurveyTemplates",
+      "Templates": [
+        {
+          "ItemId": "44f0qy3j0zns5a5v9cspqghy1n",
+          "Name": "training-needs-assessment",
+          "Title": "Training needs assessment",
+          "Description": "Find out which training people need. Each subject is a score category, so the answers can suggest courses.",
+          "Kind": "Survey",
+          "Icon": "fa-solid fa-clipboard-question",
+          "Position": 51,
+          "Definition": {
+            "SchemaVersion": 1,
+            "Title": "Training needs assessment",
+            "Pages": [
+              {
+                "Id": "49x2kprk79h4q9vcajde1w65cf",
+                "Name": "about",
+                "Title": "About your work",
+                "Description": null,
+                "Questions": [
+                  {
+                    "Id": "4nvebxghcxf12ce5kcr89cscgh",
+                    "Name": "role",
+                    "ControlType": "ShortText",
+                    "Title": "What is your role?",
+                    "Required": false,
+                    "Settings": {}
+                  },
+                  {
+                    "Id": "4hybcwt0jayshqjcakry7g78b5",
+                    "Name": "challenge",
+                    "ControlType": "LongText",
+                    "Title": "Which task would you most like to do better?",
+                    "Required": false,
+                    "Settings": {
+                      "Rows": 5
+                    }
+                  }
+                ]
+              },
+              {
+                "Id": "4nhe3h1xxvdmyvpxzpm58p91yy",
+                "Name": "communication",
+                "Title": "Communication",
+                "Description": null,
+                "Questions": [
+                  {
+                    "Id": "4sp3wnammqy3z3gh18fm2v8eep",
+                    "Name": "need_communication",
+                    "ControlType": "SingleChoice",
+                    "Title": "How much would training in communicating with colleagues and customers help you in your job?",
+                    "Required": false,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "42asr49xkaepfa3yn3zd7menej",
+                        "Value": "not",
+                        "Text": "Not at all"
+                      },
+                      {
+                        "Id": "4x1z0p3h6hkxwm8gh8yffv7fnf",
+                        "Value": "little",
+                        "Text": "A little"
+                      },
+                      {
+                        "Id": "42zx95dfqqf1432zbw26xc548w",
+                        "Value": "much",
+                        "Text": "Quite a lot"
+                      },
+                      {
+                        "Id": "40danyqgs7apyy1vqe2szk58kx",
+                        "Value": "very",
+                        "Text": "Very much"
+                      }
+                    ],
+                    "Scoring": {
+                      "CategoryId": "4vr15vq9gdyf0m9pj6bn75jp86",
+                      "ChoicePoints": {
+                        "42asr49xkaepfa3yn3zd7menej": 0,
+                        "4x1z0p3h6hkxwm8gh8yffv7fnf": 1,
+                        "42zx95dfqqf1432zbw26xc548w": 2,
+                        "40danyqgs7apyy1vqe2szk58kx": 3
+                      }
+                    }
+                  },
+                  {
+                    "Id": "462pfjqqhgjmmph38na73aaxe2",
+                    "Name": "confidence_communication",
+                    "ControlType": "SingleChoice",
+                    "Title": "How confident do you feel about communicating with colleagues and customers?",
+                    "Required": false,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "4nqzafvng72f1z6b6s3prjrxqm",
+                        "Value": "very",
+                        "Text": "Very confident"
+                      },
+                      {
+                        "Id": "495x8ncqn93vky08b59eg326v8",
+                        "Value": "fairly",
+                        "Text": "Fairly confident"
+                      },
+                      {
+                        "Id": "4p0kqj3vksrrsjc083m0w5xqen",
+                        "Value": "little",
+                        "Text": "A little confident"
+                      },
+                      {
+                        "Id": "4sy3n2qy1dnxc9hp4rpg931jbb",
+                        "Value": "not",
+                        "Text": "Not confident"
+                      }
+                    ],
+                    "Scoring": {
+                      "CategoryId": "4vr15vq9gdyf0m9pj6bn75jp86",
+                      "ChoicePoints": {
+                        "4nqzafvng72f1z6b6s3prjrxqm": 0,
+                        "495x8ncqn93vky08b59eg326v8": 1,
+                        "4p0kqj3vksrrsjc083m0w5xqen": 2,
+                        "4sy3n2qy1dnxc9hp4rpg931jbb": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "Id": "418sa3hsnnvkpynh1hhzfq5tkv",
+                "Name": "leadership",
+                "Title": "Leadership",
+                "Description": null,
+                "Questions": [
+                  {
+                    "Id": "49cy4jmtbf898bjm8kw1rqvgy1",
+                    "Name": "need_leadership",
+                    "ControlType": "SingleChoice",
+                    "Title": "How much would training in leading people and projects help you in your job?",
+                    "Required": false,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "4zy022dgmeqws8hpeerhmatyfn",
+                        "Value": "not",
+                        "Text": "Not at all"
+                      },
+                      {
+                        "Id": "40xq4vvgb203ma8dhtgj7nvrec",
+                        "Value": "little",
+                        "Text": "A little"
+                      },
+                      {
+                        "Id": "4jz9a724k49hnq3476r24mc1t6",
+                        "Value": "much",
+                        "Text": "Quite a lot"
+                      },
+                      {
+                        "Id": "4sb2t3pb6w6zcadvmg8p61fnmb",
+                        "Value": "very",
+                        "Text": "Very much"
+                      }
+                    ],
+                    "Scoring": {
+                      "CategoryId": "4hywk6cmg46dcmew4w5g69qq6w",
+                      "ChoicePoints": {
+                        "4zy022dgmeqws8hpeerhmatyfn": 0,
+                        "40xq4vvgb203ma8dhtgj7nvrec": 1,
+                        "4jz9a724k49hnq3476r24mc1t6": 2,
+                        "4sb2t3pb6w6zcadvmg8p61fnmb": 3
+                      }
+                    }
+                  },
+                  {
+                    "Id": "4h5akzhtte4p3f5bvr2fqm6nzr",
+                    "Name": "confidence_leadership",
+                    "ControlType": "SingleChoice",
+                    "Title": "How confident do you feel about leading people and projects?",
+                    "Required": false,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "4t71h73f6p202414rza0mc6by0",
+                        "Value": "very",
+                        "Text": "Very confident"
+                      },
+                      {
+                        "Id": "43s9d5ybrdhy385ktm9kr410yk",
+                        "Value": "fairly",
+                        "Text": "Fairly confident"
+                      },
+                      {
+                        "Id": "4vrjxg28td8ewk37m31z8gxwpw",
+                        "Value": "little",
+                        "Text": "A little confident"
+                      },
+                      {
+                        "Id": "46gd4bqng1a32r2wp22nmaha2w",
+                        "Value": "not",
+                        "Text": "Not confident"
+                      }
+                    ],
+                    "Scoring": {
+                      "CategoryId": "4hywk6cmg46dcmew4w5g69qq6w",
+                      "ChoicePoints": {
+                        "4t71h73f6p202414rza0mc6by0": 0,
+                        "43s9d5ybrdhy385ktm9kr410yk": 1,
+                        "4vrjxg28td8ewk37m31z8gxwpw": 2,
+                        "46gd4bqng1a32r2wp22nmaha2w": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "Id": "4vwm09r55wxfq2g4zeb15a8871",
+                "Name": "digital",
+                "Title": "Digital skills",
+                "Description": null,
+                "Questions": [
+                  {
+                    "Id": "4q0sn7b5ptgz229j5dktqtv2vk",
+                    "Name": "need_digital",
+                    "ControlType": "SingleChoice",
+                    "Title": "How much would training in working with the software and systems of your job help you in your job?",
+                    "Required": false,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "4jcp6cbrdtrryevec8871bdx1p",
+                        "Value": "not",
+                        "Text": "Not at all"
+                      },
+                      {
+                        "Id": "4qtaykd8fs4p88axg227e2q4ss",
+                        "Value": "little",
+                        "Text": "A little"
+                      },
+                      {
+                        "Id": "400bhzgbq2x7tq58vst1ma4pep",
+                        "Value": "much",
+                        "Text": "Quite a lot"
+                      },
+                      {
+                        "Id": "4xby62y0vc1ehcsy0as95rp7hm",
+                        "Value": "very",
+                        "Text": "Very much"
+                      }
+                    ],
+                    "Scoring": {
+                      "CategoryId": "4dc9kstqswmze47y9dz6d27c4z",
+                      "ChoicePoints": {
+                        "4jcp6cbrdtrryevec8871bdx1p": 0,
+                        "4qtaykd8fs4p88axg227e2q4ss": 1,
+                        "400bhzgbq2x7tq58vst1ma4pep": 2,
+                        "4xby62y0vc1ehcsy0as95rp7hm": 3
+                      }
+                    }
+                  },
+                  {
+                    "Id": "4rjz99sqj790xqt9f5e7eb73ma",
+                    "Name": "confidence_digital",
+                    "ControlType": "SingleChoice",
+                    "Title": "How confident do you feel about working with the software and systems of your job?",
+                    "Required": false,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "40qa8da3sdrzevxa144gjgxmw7",
+                        "Value": "very",
+                        "Text": "Very confident"
+                      },
+                      {
+                        "Id": "4m3scn6hczggyyqp5d52pwf5hm",
+                        "Value": "fairly",
+                        "Text": "Fairly confident"
+                      },
+                      {
+                        "Id": "4kczttjfz2xm89gm5dn1cy4q2k",
+                        "Value": "little",
+                        "Text": "A little confident"
+                      },
+                      {
+                        "Id": "4m2706c9yrk618wazqtm5arbw5",
+                        "Value": "not",
+                        "Text": "Not confident"
+                      }
+                    ],
+                    "Scoring": {
+                      "CategoryId": "4dc9kstqswmze47y9dz6d27c4z",
+                      "ChoicePoints": {
+                        "40qa8da3sdrzevxa144gjgxmw7": 0,
+                        "4m3scn6hczggyyqp5d52pwf5hm": 1,
+                        "4kczttjfz2xm89gm5dn1cy4q2k": 2,
+                        "4m2706c9yrk618wazqtm5arbw5": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "Id": "45zzjc6f98p5wgx68bpv8vdacx",
+                "Name": "safety",
+                "Title": "Safety and compliance",
+                "Description": null,
+                "Questions": [
+                  {
+                    "Id": "4888mhz38cw7hjtsv97w4zryc3",
+                    "Name": "need_safety",
+                    "ControlType": "SingleChoice",
+                    "Title": "How much would training in working safely and within the rules help you in your job?",
+                    "Required": false,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "48qw7hfhz7f5nzxtb62pkjkf6f",
+                        "Value": "not",
+                        "Text": "Not at all"
+                      },
+                      {
+                        "Id": "43ev1q11yrpb3m19msee3ejj00",
+                        "Value": "little",
+                        "Text": "A little"
+                      },
+                      {
+                        "Id": "4grwggy9rd6qbg92xv52t42qx6",
+                        "Value": "much",
+                        "Text": "Quite a lot"
+                      },
+                      {
+                        "Id": "4eevaf96m5728b6wnnrfz808s2",
+                        "Value": "very",
+                        "Text": "Very much"
+                      }
+                    ],
+                    "Scoring": {
+                      "CategoryId": "4tgv501469gc1kmpyh26ey2t4e",
+                      "ChoicePoints": {
+                        "48qw7hfhz7f5nzxtb62pkjkf6f": 0,
+                        "43ev1q11yrpb3m19msee3ejj00": 1,
+                        "4grwggy9rd6qbg92xv52t42qx6": 2,
+                        "4eevaf96m5728b6wnnrfz808s2": 3
+                      }
+                    }
+                  },
+                  {
+                    "Id": "40rwrpafxm1hsrhay2cd53hkrj",
+                    "Name": "confidence_safety",
+                    "ControlType": "SingleChoice",
+                    "Title": "How confident do you feel about working safely and within the rules?",
+                    "Required": false,
+                    "Settings": {
+                      "Display": "Radio",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "46gd9f67esbhht6vaaz9v40ter",
+                        "Value": "very",
+                        "Text": "Very confident"
+                      },
+                      {
+                        "Id": "4ce6zqtkn30d741thbb33teg8f",
+                        "Value": "fairly",
+                        "Text": "Fairly confident"
+                      },
+                      {
+                        "Id": "4z7eybmsd56gkbx805e2xndhnv",
+                        "Value": "little",
+                        "Text": "A little confident"
+                      },
+                      {
+                        "Id": "408cmz6we8b5wqygx40jymm0qy",
+                        "Value": "not",
+                        "Text": "Not confident"
+                      }
+                    ],
+                    "Scoring": {
+                      "CategoryId": "4tgv501469gc1kmpyh26ey2t4e",
+                      "ChoicePoints": {
+                        "46gd9f67esbhht6vaaz9v40ter": 0,
+                        "4ce6zqtkn30d741thbb33teg8f": 1,
+                        "4z7eybmsd56gkbx805e2xndhnv": 2,
+                        "408cmz6we8b5wqygx40jymm0qy": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "Id": "4jb62p0t9mm7qxsd44jetmjx88",
+                "Name": "learning",
+                "Title": "How you learn",
+                "Description": null,
+                "Questions": [
+                  {
+                    "Id": "4m222gzbskxcb6cpng1dbb4s1b",
+                    "Name": "format",
+                    "ControlType": "MultipleChoice",
+                    "Title": "How do you prefer to learn?",
+                    "Required": false,
+                    "Settings": {
+                      "Display": "Checkboxes",
+                      "Columns": 1
+                    },
+                    "Choices": [
+                      {
+                        "Id": "463w0a4ewzvks6e52zg7fx17ry",
+                        "Value": "self_paced",
+                        "Text": "Online, at my own pace"
+                      },
+                      {
+                        "Id": "4fj1nwj80de8p0eys1jsj7kv3g",
+                        "Value": "live_online",
+                        "Text": "Live online, with an instructor"
+                      },
+                      {
+                        "Id": "4nysh9pkeq00zmd651e039rk1m",
+                        "Value": "classroom",
+                        "Text": "In a classroom"
+                      },
+                      {
+                        "Id": "4chqkb4hpqtvbz17a69ad5g2b2",
+                        "Value": "on_the_job",
+                        "Text": "On the job, with a colleague"
+                      }
+                    ]
+                  },
+                  {
+                    "Id": "4nmwcfp0sd1vcbd13a9evk9mkq",
+                    "Name": "other",
+                    "ControlType": "LongText",
+                    "Title": "What else should we know?",
+                    "Required": false,
+                    "Settings": {
+                      "Rows": 5
+                    }
+                  }
+                ]
+              }
+            ],
+            "Endings": [
+              {
+                "Id": "4aj5j0avxz5j2e3tn1kf8ebkmf",
+                "Name": "thank_you",
+                "Title": "Thank you",
+                "Message": "<p>Thank you for your response.</p>",
+                "Outcome": "Completed",
+                "IsDefault": true
+              }
+            ],
+            "ScoreCategories": [
+              {
+                "Id": "4vr15vq9gdyf0m9pj6bn75jp86",
+                "Name": "communication",
+                "Title": "Communication"
+              },
+              {
+                "Id": "4hywk6cmg46dcmew4w5g69qq6w",
+                "Name": "leadership",
+                "Title": "Leadership"
+              },
+              {
+                "Id": "4dc9kstqswmze47y9dz6d27c4z",
+                "Name": "digital",
+                "Title": "Digital skills"
+              },
+              {
+                "Id": "4tgv501469gc1kmpyh26ey2t4e",
+                "Name": "safety",
+                "Title": "Safety and compliance"
+              }
+            ],
+            "Scoring": {
+              "Enabled": true,
+              "ShowScoreToRespondent": false
+            },
+            "Review": {
+              "During": "None",
+              "ImmediatelyAfter": "Responses",
+              "LaterWhileOpen": "Responses",
+              "AfterClose": "Responses",
+              "ResultsVisibility": "Never"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

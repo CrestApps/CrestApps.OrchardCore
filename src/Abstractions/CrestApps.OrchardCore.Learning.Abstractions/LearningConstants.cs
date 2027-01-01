@@ -12,6 +12,11 @@ public static class LearningConstants
     public const string CollectionName = "Learning";
 
     /// <summary>
+    /// The display type of an enrollment on its admin page, where other features add what they know about it.
+    /// </summary>
+    public const string EnrollmentDetailDisplayType = "DetailAdmin";
+
+    /// <summary>
     /// The number series of enrollment numbers.
     /// </summary>
     public const string EnrollmentNumberSeries = "LearningEnrollment";

@@ -364,7 +364,7 @@ public sealed class SurveyInvitationService : ISurveyInvitationService
             return new SurveyInvitationResult { Error = SurveyErrorCode.InvitationInvalid };
         }
 
-        var existing = hasRecipient ? await FindForRecipientAsync(collector.ItemId, request.UserId, request.Recipient, email, cancellationToken) : null;
+        var existing = hasRecipient ? await SurveyInvitationRecipients.FindAsync(_invitationStore, collector.ItemId, request.UserId, request.Recipient, email, request.Reference, cancellationToken) : null;
 
         if (existing is not null && existing.Status == SurveyInvitationStatus.Completed)
         {
@@ -399,6 +399,8 @@ public sealed class SurveyInvitationService : ISurveyInvitationService
 
             // Inviting again also gives reminders that failed for good another chance.
             invitation.Properties.Remove(nameof(SurveyInvitationReminderFailures));
+
+            SurveyInvitationDetails.Set(invitation, request);
 
             if (request.Context is { IsEmpty: false } context)
             {
@@ -1668,41 +1670,6 @@ public sealed class SurveyInvitationService : ISurveyInvitationService
         var rows = await _participationStore.ListAsync(survey.ItemId, key, DateOnly.MinValue, cancellationToken);
 
         return rows.Any(row => row.CompletedCount > 0);
-    }
-
-    private async Task<SurveyInvitation> FindForRecipientAsync(string collectorId, string userId, PartyRef? recipient, string email, CancellationToken cancellationToken)
-    {
-        // Read by the index, one kind of recipient at a time, so a bulk invite doesn't read the whole collector for each
-        // recipient. The user is matched first, then the recipient, then (with neither) the e-mail address.
-        if (!string.IsNullOrEmpty(userId))
-        {
-            var byUser = (await _invitationStore.ListForRecipientAsync(collectorId, userId, null, null, cancellationToken))
-                .FirstOrDefault(invitation => string.Equals(invitation.UserId, userId, StringComparison.Ordinal));
-
-            if (byUser is not null)
-            {
-                return byUser;
-            }
-        }
-
-        if (recipient is not null)
-        {
-            var byRecipient = (await _invitationStore.ListForRecipientAsync(collectorId, null, recipient.Value.ToString(), null, cancellationToken))
-                .FirstOrDefault(invitation => invitation.Recipient == recipient);
-
-            if (byRecipient is not null)
-            {
-                return byRecipient;
-            }
-        }
-
-        if (email is null || !string.IsNullOrEmpty(userId) || recipient is not null)
-        {
-            return null;
-        }
-
-        return (await _invitationStore.ListForRecipientAsync(collectorId, null, null, email, cancellationToken))
-            .FirstOrDefault(invitation => string.Equals(invitation.Email, email, StringComparison.OrdinalIgnoreCase));
     }
 
     // What a delivery did, and the invitation as it stands now: a copy loaded again when another request changed it.
