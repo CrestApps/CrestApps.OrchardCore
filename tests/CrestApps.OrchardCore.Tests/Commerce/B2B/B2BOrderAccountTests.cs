@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
+using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 
@@ -302,5 +303,57 @@ public sealed class B2BOrderAccountTests
 
         // Assert
         Assert.Equal("PO-9", harness.Order("order-a").PurchaseOrderNumber);
+    }
+
+    [Fact]
+    public async Task ACheckoutGivenToABuyerLater_IsTheirAccounts_WithItsStepAndItsBudget()
+    {
+        // Arrange: a shopping agent started it for nobody, and the buyer who continued it is signed in.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", buyerId: null, 60m, payerId: null);
+
+        harness.Order("order-a").AccountId = null;
+        await harness.ActivateAsync(session);
+        Assert.Empty(session.Steps);
+
+        session.OwnerId = "buyer-a";
+        harness.Order("order-a").UserId = "buyer-a";
+
+        // Act
+        await harness.LoadAsync(session);
+        await harness.LoadAsync(session);
+
+        var problems = await harness.Step.SaveAsync(session, null, TestContext.Current.CancellationToken);
+        var accepted = await harness.BeginPaymentAsync(session);
+        var next = await harness.BeginPaymentAsync(harness.Checkout("order-b", "buyer-b", 60m));
+
+        // Assert
+        Assert.Single(session.Steps, step => step.Key == B2BCheckoutStepService.StepKey);
+        Assert.Empty(problems);
+        Assert.False(accepted.IsRefused);
+        Assert.Equal(AccountId, harness.Order("order-a").AccountId);
+        Assert.True(next.IsRefused);
+    }
+
+    [Theory]
+    [InlineData(CheckoutSessionStatus.AwaitingProvider, "buyer-a")]
+    [InlineData(CheckoutSessionStatus.PaymentPending, "buyer-a")]
+    [InlineData(CheckoutSessionStatus.Completed, "buyer-a")]
+    [InlineData(CheckoutSessionStatus.Pending, "stranger")]
+    [InlineData(CheckoutSessionStatus.Pending, null)]
+    public async Task ALoadedCheckout_GetsNoStep_WhenItIsBeingPaidOrNoBuyers(CheckoutSessionStatus status, string ownerId)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", buyerId: null, 60m, payerId: ownerId);
+
+        harness.Order("order-a").AccountId = null;
+        session.Status = status;
+
+        // Act
+        await harness.LoadAsync(session);
+
+        // Assert
+        Assert.Empty(session.Steps);
     }
 }

@@ -38,6 +38,23 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
         _step.AddStep(context.Session, account, await _orders.FindByIdAsync((context.Session as CheckoutSession)?.ReferenceId));
     }
 
+    // A checkout opened for nobody, such as one a shopping agent started, has no step yet when a buyer who signed in takes it
+    // over. One that is being paid is left as it is: a step to fill in would keep its payment from completing.
+    public override async Task InitializingAsync(CheckoutFlowInitializingContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (context.Flow.Session is not CheckoutSession { Status: CheckoutSessionStatus.Pending } session ||
+            session.Steps.Any(step => step.Key == B2BCheckoutStepService.StepKey) ||
+            !await _step.BuysForAnAccountAsync(session.OwnerId) ||
+            await _step.GetB2BAccountAsync(session) is not { } account)
+        {
+            return;
+        }
+
+        _step.AddStep(session, account, await _orders.FindByIdAsync(session.ReferenceId));
+    }
+
     public override async Task CompletingAsync(CheckoutFlowCompletingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

@@ -23,13 +23,14 @@ internal sealed record BusinessAccount(string AccountId, string AdminName, strin
     /// </summary>
     /// <param name="site">The site.</param>
     /// <param name="monthlyBudget">The account's monthly budget.</param>
-    public static async Task<BusinessAccount> CreateAsync(SiteFixture site, decimal monthlyBudget = 5000m)
+    /// <param name="tenantName">The tenant it is in, or <see langword="null"/> for the site's Default one.</param>
+    public static async Task<BusinessAccount> CreateAsync(SiteFixture site, decimal monthlyBudget = 5000m, string tenantName = null)
     {
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var adminName = "owner" + suffix;
         var buyerName = "buyer" + suffix;
 
-        return await site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        return await site.Host.InTenantAsync(tenantName ?? ShellSettings.DefaultShellName, async services =>
         {
             var adminId = await OrchardTestHost.CreateUserAsync(services, adminName);
             var buyerId = await OrchardTestHost.CreateUserAsync(services, buyerName);

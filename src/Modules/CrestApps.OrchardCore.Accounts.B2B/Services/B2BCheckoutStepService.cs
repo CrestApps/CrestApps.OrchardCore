@@ -79,6 +79,14 @@ public sealed class B2BCheckoutStepService
     }
 
     /// <summary>
+    /// Returns whether a user buys for an account.
+    /// </summary>
+    /// <param name="userId">The user id, or <see langword="null"/> for a guest.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> BuysForAnAccountAsync(string userId, CancellationToken cancellationToken = default)
+        => await _accounts.GetForUserAsync(userId, cancellationToken) is not null;
+
+    /// <summary>
     /// Returns whether who is paying a checkout buys for the account, rather than a guest or someone else who opened the
     /// order's pay link.
     /// </summary>

@@ -2,9 +2,12 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Accounts.B2B;
+using CrestApps.OrchardCore.PlaywrightTests.Accounts;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
+using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
@@ -87,12 +90,7 @@ public sealed class AssistantCheckoutJourneyTests
         await FillContactAsync(shopper);
         await ContinueAsync(shopper, "#Shipping_Address_Country");
 
-        await shopper.Page.Locator("#Shipping_Address_Country").SelectOptionAsync("US");
-        await shopper.Page.Locator("#Shipping_Address_Name").FillAsync("Sam Shopper");
-        await shopper.Page.Locator("#Shipping_Address_AddressLine1").FillAsync("500 Pine St");
-        await shopper.Page.Locator("#Shipping_Address_City").FillAsync("Seattle");
-        await shopper.Page.Locator("select[name='Shipping.Address.Region']").SelectOptionAsync("WA");
-        await shopper.Page.Locator("#Shipping_Address_PostalCode").FillAsync("98101");
+        await FillAddressAsync(shopper);
         await ContinueAsync(shopper, "input[name='Shipping.RateId']");
 
         await shopper.Page.Locator("input[name='Shipping.RateId']").First.CheckAsync();
@@ -145,6 +143,62 @@ public sealed class AssistantCheckoutJourneyTests
         await Assertions.Expect(Heading(shopper)).ToHaveTextAsync("Members' Trail Guide: Five Quiet Routes");
     }
 
+    /// <summary>
+    /// A buyer of a business account continues a checkout an outside assistant started. Signed in, they buy for the account:
+    /// the checkout asks what the account's orders are asked, and the approval this one needs reaches the account's admin.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task ABusinessBuyer_ContinuesTheAssistantsCheckout_ForTheirAccount(string viewportName)
+    {
+        // Arrange
+        if (_site.SkipReason is not null || _site.Host is null)
+        {
+            Assert.Skip(_site.SkipReason ?? "The journey sets up a store of its own on the hosted site.");
+        }
+
+        var store = await GetStoreAsync();
+
+        await _site.Host.EnableFeaturesAsync(store.Name, UsersConstants.Feature.Account, B2BAccountsConstants.Feature);
+
+        var account = await BusinessAccount.CreateAsync(_site, monthlyBudget: 1m, store.Name);
+        var link = await AskTheAssistantToBuyAsync(store);
+
+        await using var buyer = await _site.OpenAsync(store.BaseAddress, Viewport.Named(viewportName));
+        await buyer.SignInAsync(account.BuyerName, TestSiteLogin.Password);
+
+        // Act 1: they continue it, and give their details.
+        await buyer.GotoAsync(link);
+        await buyer.Page.GetByRole(AriaRole.Button, new() { Name = "Continue", Exact = true }).ClickAsync();
+        await Assertions.Expect(buyer.Page).ToHaveURLAsync(new Regex("/Checkout/[^/]+", RegexOptions.IgnoreCase), new() { Timeout = 60_000 });
+        await buyer.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Assertions.Expect(buyer.Page.Locator("main")).ToContainTextAsync("Business account");
+        await buyer.ScreenshotAsync("assistant-checkout-business");
+        await FillContactAsync(buyer);
+        await ContinueAsync(buyer, "#Shipping_Address_Country");
+        await FillAddressAsync(buyer);
+        await ContinueAsync(buyer, "input[name='Shipping.RateId']");
+        await buyer.Page.Locator("input[name='Shipping.RateId']").First.CheckAsync();
+        await ContinueAsync(buyer, "[name$='PurchaseOrderNumber']");
+
+        // Assert 1
+        await Assertions.Expect(buyer.Page.GetByText("You're ordering for Fabrikam Ltd.")).ToBeVisibleAsync();
+        await Assertions.Expect(buyer.Page.Locator(".alert-warning")).ToContainTextAsync("it takes Fabrikam Ltd past its monthly budget of $1");
+        await CheckAsync(buyer, "assistant-checkout-business-step");
+
+        // Act 2: they ask for the approval.
+        await buyer.Page.GetByLabel("Ask for approval").CheckAsync();
+        await ContinueAsync(buyer, ".alert-info");
+        await Assertions.Expect(buyer.Page.Locator("main")).ToContainTextAsync("Sent for approval.");
+
+        // Assert 2: the account's admin finds the order waiting.
+        await using var admin = await _site.OpenAsync(store.BaseAddress, Viewport.Named(viewportName));
+        await admin.SignInAsync(account.AdminName, TestSiteLogin.Password);
+        await admin.GotoAsync("account/business");
+        await Assertions.Expect(admin.Page.Locator(".card.border-warning")).ToContainTextAsync("1 order waiting for your approval");
+        await CheckAsync(admin, "assistant-checkout-business-admin");
+    }
+
     // Presses Continue with the keyboard, clicks it again while the answer is on its way, and returns how often it was sent.
     private static async Task<int> PressTwiceAsync(SitePage page, ILocator button)
     {
@@ -190,6 +244,19 @@ public sealed class AssistantCheckoutJourneyTests
     {
         await page.Page.Locator("#Contact_Name").FillAsync("Sam Shopper");
         await page.Page.Locator("#Contact_Email").FillAsync("sam.shopper@example.com");
+    }
+
+    private static async Task FillAddressAsync(SitePage page)
+    {
+        // The country lays the address out again, with its own regions: what is typed before that would be lost.
+        await page.Page.Locator("#Shipping_Address_Country").SelectOptionAsync("US");
+        await page.Page.Locator("select[name='Shipping.Address.Region']").WaitForAsync();
+        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.Page.Locator("#Shipping_Address_Name").FillAsync("Sam Shopper");
+        await page.Page.Locator("#Shipping_Address_AddressLine1").FillAsync("500 Pine St");
+        await page.Page.Locator("#Shipping_Address_City").FillAsync("Seattle");
+        await page.Page.Locator("select[name='Shipping.Address.Region']").SelectOptionAsync("WA");
+        await page.Page.Locator("#Shipping_Address_PostalCode").FillAsync("98101");
     }
 
     private static async Task PayAsync(SitePage page, string screenshot)

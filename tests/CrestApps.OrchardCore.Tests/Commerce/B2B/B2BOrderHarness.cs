@@ -177,6 +177,10 @@ internal sealed class B2BOrderHarness
     public Task ActivateAsync(CheckoutSession session)
         => ActivatorUtilities.CreateInstance<B2BCheckoutHandler>(_services).ActivatingAsync(new CheckoutFlowActivatingContext(session));
 
+    // Loads the checkout, as each of its pages does.
+    public Task LoadAsync(CheckoutSession session)
+        => ActivatorUtilities.CreateInstance<B2BCheckoutHandler>(_services).InitializingAsync(new CheckoutFlowInitializingContext(new CheckoutFlow(session)));
+
     // Completes the checkout's flow, as the engine does once it is paid.
     public Task CompleteAsync(CheckoutSession session)
         => ActivatorUtilities.CreateInstance<B2BCheckoutHandler>(_services).CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(session)));
