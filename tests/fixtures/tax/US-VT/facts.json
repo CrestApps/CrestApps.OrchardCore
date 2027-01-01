@@ -454,7 +454,10 @@
       },
       "noCertificate": "The employer may use the federal Form W-4, and then adds 30% of its extra withholding [p. 3]. Vermont strongly recommends that employers require Form W-4VT, so the rule doesn't read the federal form: without a W-4VT it withholds as for a single person with no allowances.",
       "supplemental": "Withholding on non-periodic payments can be estimated at 30% of the federal withholding [p. 4]: 30% of the federal 22% is 6.6%. Over $1 million a year in supplemental wages the federal rate is 37%, which this rate doesn't follow. Payments of a nonqualified deferred compensation plan: 6% [p. 4].",
-      "rounding": "None stated. The percentage tables and the daily charts are to the cent, the other charts to the dollar"
+      "rounding": "None stated. The percentage tables and the daily charts are to the cent, the other charts to the dollar",
+      "extraNotes": [
+        "The rule uses the year's schedule and allowance over the pay periods, not the rounded schedule of each pay period: with it all but one of the 19,800 amounts the charts print are reproduced, with the schedules of the pay periods 244 are off. The guide's worked example uses the weekly schedule and is 1 or 2 cents higher."
+      ]
     },
     {
       "source": "us-vt-gb1210-2027",
@@ -878,7 +881,10 @@
       },
       "noCertificate": "The employer may use the federal Form W-4, and then adds 30% of its extra withholding [p. 3]. Vermont strongly recommends that employers require Form W-4VT, so the rule doesn't read the federal form: without a W-4VT it withholds as for a single person with no allowances.",
       "supplemental": "Withholding on non-periodic payments can be estimated at 30% of the federal withholding [p. 5]: 30% of the federal 22% is 6.6%. Over $1 million a year in supplemental wages the federal rate is 37%, which this rate doesn't follow. Payments of a nonqualified deferred compensation plan: 6% [p. 5].",
-      "rounding": "None stated. The percentage tables and the daily charts are to the cent, the other charts to the dollar"
+      "rounding": "None stated. The percentage tables and the daily charts are to the cent, the other charts to the dollar",
+      "extraNotes": [
+        "The rule uses the year's schedule and allowance over the pay periods, not the rounded schedule of each pay period: with it all but one of the 19,800 amounts the charts print are reproduced, with the schedules of the pay periods 244 are off. The guide's worked example uses the weekly schedule and is 1 or 2 cents higher."
+      ]
     }
   ],
   "certificate": {
@@ -925,10 +931,13 @@
     "annual": "Form WHT-434 with the Forms W-2 and 1099 by January 31, electronically for 10 or more forms and for payroll filing services [p. 6]"
   },
   "check": {
-    "cells": 0,
-    "matched": 0,
+    "cells": 19800,
+    "matched": 19799,
     "examples": 2,
-    "matchedExamples": 2,
-    "differences": []
+    "matchedExamples": 0,
+    "differences": [
+      "2027, daily: one amount is a cent off, at exactly half a cent",
+      "The example of each year is 1 (2026) or 2 (2027) cents higher, made with the weekly schedule"
+    ]
   }
 }

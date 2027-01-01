@@ -542,14 +542,10 @@ def utah(r, f, b):
 
 
 def vermont(r, f, b):
-    # The guide has its own rounded table and allowance for each pay period, the day among them.
+    # The year's schedule over the pay periods gives the charts the guide prints; the schedules of the pay periods, whose
+    # limits are rounded to whole dollars, are up to a dollar off in one of eighty.
+    r.table("Brackets.Single", brackets(b["annual/single"], lambda row: row["base"])).table("Brackets.Married", brackets(b["annual/married"], lambda row: row["base"]))
     r.set(Allowance=value(f["allowance"])["annual"])
-    per_period(r, "Allowance", value(f["allowance"]))
-    r.put("Allowance/260", value(f["allowance"])["daily"])
-    for status, ours in (("single", "Single"), ("married", "Married")):
-        for period, count in (*PERIODS.items(), ("daily", 260), ("annual", 1)):
-            if f"{period}/{status}" in b:
-                r.table(f"Brackets.{ours}" + ("" if count == 1 else f"/{count}"), brackets(b[f"{period}/{status}"], lambda row: row["base"]))
     r.field(SupplementalRate=percent(value(f["supplementalShareOfFederal"]) * value(f["federalSupplementalRate"])))
 
 

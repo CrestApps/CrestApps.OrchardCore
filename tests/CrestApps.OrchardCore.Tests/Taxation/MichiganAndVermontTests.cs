@@ -19,13 +19,13 @@ public sealed class MichiganAndVermontTests
         => Assert.Equal(Amount(expected), await TaxAsync("mi", 2026, 2000m, 0m, 26, exemptions is null ? [] : [("Exemptions", exemptions)]));
 
     [Theory]
-    // The top of the tables: 638.52 + 8.75% of 12,000 - 10,009, and 727.52 + 8.75% of 13,000 - 12,455.
-    [InlineData(2026, "12000", "Single", "812.73")]
-    [InlineData(2026, "13000", "Married", "775.21")]
+    // The top of the yearly tables: (16,600.93 + 8.75% of 312,000 - 260,225) / 26, and (18,915.55 + 8.75% of 338,000 - 323,825) / 26.
+    [InlineData(2026, "12000", "Single", "812.74")]
+    [InlineData(2026, "13000", "Married", "775.23")]
     // "Withhold at the higher single rate" is the Single table.
-    [InlineData(2026, "12000", "MarriedSingleRate", "812.73")]
+    [InlineData(2026, "12000", "MarriedSingleRate", "812.74")]
     // Without Form W-4VT the Single table applies, with no allowances.
-    [InlineData(2026, "12000", null, "812.73")]
+    [InlineData(2026, "12000", null, "812.74")]
     public async Task Vermont_HighBiweeklyWages(int year, string wages, string status, string expected)
         => Assert.Equal(Amount(expected), await TaxAsync("vt", year, Amount(wages), 0m, 26, status is null ? [] : [("FilingStatus", status)]));
 
