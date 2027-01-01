@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.TaxBandits.Models;
@@ -109,7 +110,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         {
             try
             {
-                return await _statements.SendAsync(keys, formName, filing, JsonNode.Parse(payload.Content).AsObject(), await FindHeldAsync(submission, cancellationToken), cancellationToken);
+                return await _statements.SendAsync(keys, formName, await FormsOfAsync(filing, cancellationToken), TaxBanditsForms.StateOf(filing.Form), JsonNode.Parse(payload.Content).AsObject(), await ListHeldAsync(submission, cancellationToken), cancellationToken);
             }
             catch (TaxBanditsSignInException exception)
             {
@@ -169,7 +170,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
 
         if (TaxBanditsForms.IsStatements(formName))
         {
-            return await CompleteAsync(submission, await _statements.CheckAsync(keys, formName, filing, id, submission.SubmittedUtc, _unsentAfter, cancellationToken));
+            return await CompleteAsync(submission, await _statements.CheckAsync(keys, formName, await FormsOfAsync(filing, cancellationToken), TaxBanditsForms.StateOf(filing.Form), id, submission.SubmittedUtc, _unsentAfter, cancellationToken));
         }
 
         var answer = await _client.GetStatusAsync(keys, formName, id, cancellationToken);
@@ -304,12 +305,22 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         };
     }
 
+    // A state's reconciliation goes with its copies of the year's Forms W-2, which another filing has.
+    private async Task<PayrollFiling> FormsOfAsync(PayrollFiling filing, CancellationToken cancellationToken)
+        => TaxBanditsForms.StateOf(filing.Form) is null
+            ? filing
+            : await _filings.FindCurrentAsync(filing.EmployerId, UnitedStatesTaxForms.FormW2, filing.Year, 0, cancellationToken) ?? filing;
+
     // The return TaxBandits holds from an earlier attempt that wasn't accepted.
     private async Task<TaxBanditsReturnId> FindHeldAsync(EFileSubmission submission, CancellationToken cancellationToken)
-        => (await _submissions.ListAsync(submission.TargetType, submission.TargetId, cancellationToken))
+        => await ListHeldAsync(submission, cancellationToken) is [var last, ..] ? last : null;
+
+    // The last one first, as the submissions are listed.
+    private async Task<IReadOnlyList<TaxBanditsReturnId>> ListHeldAsync(EFileSubmission submission, CancellationToken cancellationToken)
+        => [.. (await _submissions.ListAsync(submission.TargetType, submission.TargetId, cancellationToken))
             .Where(earlier => earlier.Transport == Name && earlier.IsTest == submission.IsTest && earlier.Status is EFileSubmissionStatus.Rejected or EFileSubmissionStatus.Failed)
             .Select(earlier => TaxBanditsReturnId.Parse(earlier.ExternalId))
-            .FirstOrDefault(id => id is not null);
+            .Where(id => id is not null)];
 
     private async Task<(string FormName, PayrollFiling Filing, Employer Employer)> FindAsync(EFileSubmission submission, CancellationToken cancellationToken)
     {

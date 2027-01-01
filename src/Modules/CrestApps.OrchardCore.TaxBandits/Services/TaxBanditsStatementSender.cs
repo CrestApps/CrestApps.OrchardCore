@@ -49,15 +49,19 @@ public sealed class TaxBanditsStatementSender
     /// </summary>
     /// <param name="keys">The keys of the account.</param>
     /// <param name="formName">The form as TaxBandits names it.</param>
-    /// <param name="filing">The filing.</param>
+    /// <param name="filing">The filing the forms are of.</param>
+    /// <param name="state">The state that gets its copies, or <see langword="null"/> for the federal agency.</param>
     /// <param name="content">The forms, without the tax ids.</param>
-    /// <param name="held">What TaxBandits holds from an earlier attempt, or <see langword="null"/>.</param>
+    /// <param name="attempts">What TaxBandits holds from earlier attempts, the last one first.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>What happened.</returns>
-    public async Task<EFileTransportResult> SendAsync(TaxBanditsKeys keys, string formName, PayrollFiling filing, JsonObject content, TaxBanditsReturnId held, CancellationToken cancellationToken = default)
+    public async Task<EFileTransportResult> SendAsync(TaxBanditsKeys keys, string formName, PayrollFiling filing, string state, JsonObject content, IReadOnlyList<TaxBanditsReturnId> attempts, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filing);
         ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(attempts);
+
+        var held = attempts.Count > 0 ? attempts[0] : null;
 
         string submissionId;
         IReadOnlyList<string> recordIds;
@@ -80,11 +84,22 @@ public sealed class TaxBanditsStatementSender
 
             if (held is not null)
             {
-                var earlier = (await _client.GetStatusAsync(keys, formName, held, cancellationToken)).ListStatements().Where(statement => statement.ProfileId is not null && statement.RecordId is not null).ToList();
+                var earlier = new List<TaxBanditsStatement>();
+                var last = 0;
+
+                foreach (var attempt in attempts.DistinctBy(attempt => attempt.SubmissionId))
+                {
+                    earlier.AddRange((await _client.GetStatusAsync(keys, formName, attempt, cancellationToken)).ListStatements(state).Where(statement => statement.ProfileId is not null && statement.RecordId is not null));
+                    last = attempt == held ? earlier.Count : last;
+                }
 
                 if (earlier.Count > 0)
                 {
-                    kept = Continue(content, records, held, earlier);
+                    // TaxBandits takes the correction of a state's copy but doesn't send it again, so the rejected ones go
+                    // in a submission of their own.
+                    var again = last == 0 || (state is not null && earlier.Take(last).Any(statement => statement.IsRejected));
+
+                    kept = Continue(records, earlier, again ? 0 : last);
 
                     if (records.Count == 0)
                     {
@@ -92,13 +107,17 @@ public sealed class TaxBanditsStatementSender
                         return Sent(held, S["The forms were sent before. Their answer is asked for automatically."]);
                     }
 
-                    answer = await _client.SaveAsync(keys, formName, content, isUpdate: true, cancellationToken);
+                    if (!again)
+                    {
+                        content["SubmissionManifest"]["SubmissionId"] = held.SubmissionId;
+                        answer = await _client.SaveAsync(keys, formName, content, isUpdate: true, cancellationToken);
+                    }
                 }
             }
 
             answer ??= await _client.SaveAsync(keys, formName, content, isUpdate: false, cancellationToken);
 
-            var saved = answer.ListStatements();
+            var saved = answer.ListStatements(state);
 
             submissionId = answer.SubmissionId ?? held?.SubmissionId;
             recordIds = [.. saved.Where(statement => statement.RecordId is not null && statement.Errors.Count == 0).Select(statement => statement.RecordId)];
@@ -116,7 +135,7 @@ public sealed class TaxBanditsStatementSender
             return Failed(held, [S["TaxBandits could not be reached, so nothing was sent to the agency. Try again later."]]);
         }
 
-        var result = await TransmitAsync(keys, formName, filing, new TaxBanditsReturnId(submissionId), recordIds);
+        var result = await TransmitAsync(keys, formName, filing, new TaxBanditsReturnId(submissionId), recordIds, state);
 
         if (kept > 0)
         {
@@ -134,20 +153,21 @@ public sealed class TaxBanditsStatementSender
     /// </summary>
     /// <param name="keys">The keys of the account.</param>
     /// <param name="formName">The form as TaxBandits names it.</param>
-    /// <param name="filing">The filing.</param>
+    /// <param name="filing">The filing the forms are of.</param>
+    /// <param name="state">The state that got its copies, or <see langword="null"/> for the federal agency.</param>
     /// <param name="id">The forms at TaxBandits.</param>
     /// <param name="sentUtc">When they were sent.</param>
     /// <param name="unsentAfter">How long a form that was sent may still show as only saved.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Where the forms stand.</returns>
-    public async Task<EFileTransportResult> CheckAsync(TaxBanditsKeys keys, string formName, PayrollFiling filing, TaxBanditsReturnId id, DateTime? sentUtc, TimeSpan unsentAfter, CancellationToken cancellationToken = default)
+    public async Task<EFileTransportResult> CheckAsync(TaxBanditsKeys keys, string formName, PayrollFiling filing, string state, TaxBanditsReturnId id, DateTime? sentUtc, TimeSpan unsentAfter, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filing);
 
         var people = filing.People.Select(person => person.ProfileId).ToHashSet(StringComparer.Ordinal);
 
         // A form of someone no longer in the filing says nothing of it.
-        var statements = (await _client.GetStatusAsync(keys, formName, id, cancellationToken)).ListStatements()
+        var statements = (await _client.GetStatusAsync(keys, formName, id, cancellationToken)).ListStatements(state)
             .Where(statement => people.Contains(statement.ProfileId ?? string.Empty))
             .ToList();
 
@@ -187,27 +207,23 @@ public sealed class TaxBanditsStatementSender
         return result;
     }
 
-    // Keeps the forms that may be sent, each in place of the one TaxBandits holds, and counts the ones the agency has.
-    private static int Continue(JsonObject content, JsonArray records, TaxBanditsReturnId held, List<TaxBanditsStatement> earlier)
+    // Keeps the forms that may be sent, each in place of the one in the last attempt when that one goes on, and counts the
+    // ones the agency has.
+    private static int Continue(JsonArray records, List<TaxBanditsStatement> earlier, int last)
     {
         var all = records.Count;
 
-        content["SubmissionManifest"]["SubmissionId"] = held.SubmissionId;
-
         foreach (var record in records.OfType<JsonObject>().ToList())
         {
-            if (earlier.FirstOrDefault(statement => statement.ProfileId == TaxBanditsAnswer.Text(record, "SequenceId")) is not { } statement)
-            {
-                continue;
-            }
+            var profileId = TaxBanditsAnswer.Text(record, "SequenceId");
 
-            if (statement.CanBeSent)
-            {
-                record["RecordId"] = statement.RecordId;
-            }
-            else
+            if (earlier.Any(statement => statement.ProfileId == profileId && !statement.CanBeSent))
             {
                 records.Remove(record);
+            }
+            else if (earlier.Take(last).FirstOrDefault(statement => statement.ProfileId == profileId) is { } statement)
+            {
+                record["RecordId"] = statement.RecordId;
             }
         }
 
@@ -216,7 +232,7 @@ public sealed class TaxBanditsStatementSender
 
     // From here on the forms may reach the agency, so the call isn't cancelled, and an answer that didn't come counts as
     // sent: it is asked for later, and never sent twice.
-    private async Task<EFileTransportResult> TransmitAsync(TaxBanditsKeys keys, string formName, PayrollFiling filing, TaxBanditsReturnId id, IReadOnlyList<string> recordIds)
+    private async Task<EFileTransportResult> TransmitAsync(TaxBanditsKeys keys, string formName, PayrollFiling filing, TaxBanditsReturnId id, IReadOnlyList<string> recordIds, string state)
     {
         try
         {
@@ -232,7 +248,7 @@ public sealed class TaxBanditsStatementSender
             {
                 return Failed(
                     id,
-                    Messages(filing, answer.ListStatements()),
+                    Messages(filing, answer.ListStatements(state)),
                     answer,
                     answer.StatusCode == HttpStatusCode.PaymentRequired
                         ? S["TaxBandits did not send the forms: the account has too few credits."]

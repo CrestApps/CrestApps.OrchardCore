@@ -40,13 +40,15 @@ internal abstract class TaxBanditsStatementWriter
     /// <returns>The body of the call that saves them.</returns>
     public JsonObject Write(Employer employer, IReadOnlyDictionary<string, TaxBanditsRecipient> recipients)
     {
-        if (Filing.People.Count == 0)
+        var people = People.ToList();
+
+        if (people.Count == 0)
         {
             Problems.Add(S["The filing has no one to report."]);
         }
-        else if (Filing.People.Count > MaximumForms)
+        else if (people.Count > MaximumForms)
         {
-            Problems.Add(S["TaxBandits takes at most {0} forms at a time, and the filing has {1}: file it on the agency's own site.", MaximumForms, Filing.People.Count]);
+            Problems.Add(S["TaxBandits takes at most {0} forms at a time, and the filing has {1}: file it on the agency's own site.", MaximumForms, people.Count]);
         }
 
         var manifest = new JsonObject
@@ -61,15 +63,29 @@ internal abstract class TaxBanditsStatementWriter
 
         Complete(manifest);
 
-        return new JsonObject
+        var content = new JsonObject
         {
             ["SubmissionManifest"] = manifest,
             ["ReturnHeader"] = new JsonObject { ["Business"] = Business(new TaxBanditsBusinessWriter(Problems, S), employer) },
-            ["ReturnData"] = new JsonArray([.. Filing.People.Select(person => (JsonNode)Form(person, recipients.GetValueOrDefault(person.ProfileId)))]),
+            ["ReturnData"] = new JsonArray([.. people.Select(person => (JsonNode)Form(person, recipients.GetValueOrDefault(person.ProfileId)))]),
         };
+
+        Finish(content, employer);
+
+        return content;
     }
 
+    /// <summary>
+    /// Gets the people to report.
+    /// </summary>
+    protected virtual IEnumerable<PayrollFilingPerson> People
+        => Filing.People;
+
     protected virtual void Complete(JsonObject manifest)
+    {
+    }
+
+    protected virtual void Finish(JsonObject content, Employer employer)
     {
     }
 

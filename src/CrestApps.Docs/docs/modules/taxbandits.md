@@ -53,7 +53,7 @@ Forms 1099-NEC and W-2 differ, because nobody signs them and the agency answers 
 - Nothing is sent until TaxBandits has taken every form. When it refuses one, the page names the person.
 - The answer counts once no form is waiting. When the agency rejects one, the page names the person and why, and filing again sends only the rejected forms. A change to a form the agency already accepted isn't sent: it needs a corrected form, and the page says so.
 - A form accepted with errors counts as filed, and the page says that the agency expects a correction.
-- One filing has at most 250 forms. The states' copies aren't sent.
+- One filing has at most 250 forms.
 
 Of Forms W-2:
 
@@ -72,6 +72,17 @@ TaxBandits knows an employer by its identification number alone. The site sends 
 
 The return isn't offered to **Download and file by hand** (`IEFileFormat.CanFileByHand` is false): the file is only for TaxBandits.
 
+### A state's yearly reconciliation with its Forms W-2
+
+Alabama, Connecticut, Idaho, Maryland and West Virginia take one yearly reconciliation together with the state's copies of Forms W-2. File it from the page of the state's own filing, such as Alabama Form A-3:
+
+- The copies come from the year's **W-2** filing, which has to be prepared first. They cover the people with wages or tax of that state, and only that state's amounts. The Social Security Administration doesn't get them again.
+- The lines of the state's filing become the reconciliation. The state's answer counts, apart from the federal one.
+- When the state rejects a copy, filing again sends only the rejected ones, in a new submission. TaxBandits doesn't send a corrected copy again in the same one.
+- **Alabama** asks for each month's payment, so the recorded deposits have to add up to line 1. An overpayment from 100 can be refunded or kept as a credit.
+- **Idaho** asks how often the employer deposits, which is on its tax registration. **Maryland** asks for the industry code (NAICS) and the exemptions of each employee's Form MW507.
+- A form that counts Forms 1099 isn't sent, because the state's copies of those aren't.
+
 ## Which forms can be e-filed
 
 These tables list every payroll form this software makes, compared with [TaxBandits' API documentation](https://developer.taxbandits.com/supported-forms) on December 31, 2026. "TaxBandits takes it" is what that documentation says. Only the forms of the first table were sent to its sandbox.
@@ -88,7 +99,12 @@ The **Electronic filing** card of a filing says so when no connected service sen
 | `US-943` | Form 943 (annual federal return for farm workers) | Filed and accepted in the TaxBandits sandbox |
 | `US-944` | Form 944 (annual federal return of a small employer) | Filed and accepted in the TaxBandits sandbox |
 | `US-945` | Form 945 (annual return of withheld federal income tax) | Taken and sent in the TaxBandits sandbox on January 1, 2027, by month, by day and below $2,500. The sandbox had not answered any return that day, a Form 941 included |
-| `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Filed in the TaxBandits sandbox: accepted and rejected, with an employee in two states. The states' copies and the corrections on Form W-2c aren't sent |
+| `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Filed in the TaxBandits sandbox: accepted, and rejected and sent again, with an employee in two states. Five states get their copies with their own form below. The other states' copies and the corrections on Form W-2c aren't sent |
+| `US-AL-A3` | Alabama Form A-3 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
+| `US-CT-CTW3` | Connecticut Form CT-W3 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
+| `US-ID-967` | Idaho Form 967 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
+| `US-MD-MW508` | Maryland Form MW508 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2. A form with tax due or an overpayment isn't sent, because TaxBandits refuses a right one |
+| `US-WV-IT103` | West Virginia Form WV/IT-103 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
 
 ### TaxBandits takes it, but this software doesn't send it yet
 
@@ -98,18 +114,14 @@ File these on the agency's site, on the TaxBandits site, or with the file Payrol
 | --- | --- | --- |
 | `US-AK-TQ01C` | Alaska Form TQ01C | Quarterly contribution report |
 | `US-AL-A1` | Alabama Form A-1 | Form A-1 |
-| `US-AL-A3` | Alabama Form A-3 | With the W-2 records of the state |
 | `US-AZ-A1QRT` | Arizona Form A1-QRT | Form A1-QRT |
 | `US-CA-DE9` | California Form DE 9 | Forms DE 9 and DE 9C |
 | `US-CT-CT941` | Connecticut Form CT-941 | Form CT-941 |
-| `US-CT-CTW3` | Connecticut Form CT-W3 | With the W-2 records of the state |
 | `US-DC-FR900Q` | District of Columbia Form FR-900Q | Form FR-900Q |
 | `US-FL-RT6` | Florida Form RT-6 | Form RT-6 |
 | `US-GA-G7` | Georgia Form G-7 | Form G-7 |
 | `US-IA-44095` | Iowa Form 44-095 | Form 44-095 |
-| `US-ID-967` | Idaho Form 967 | With the W-2 records of the state |
 | `US-IL-UI340` | Illinois Form UI-3/40 | Form UI-3/40 |
-| `US-MD-MW508` | Maryland Form MW508 | With the W-2 records of the state |
 | `US-ME-941ME` | Maine Form 941ME | Form 941ME |
 | `US-ME-UC1` | Maine Form ME UC-1 | Form ME UC-1 |
 | `US-MN-Quarter` | Minnesota withholding tax return | Quarterly withholding return |
@@ -123,7 +135,6 @@ File these on the agency's site, on the TaxBandits site, or with the file Payrol
 | `US-VA-VA5` | Virginia Form VA-5 | Form VA-5Q |
 | `US-VT-C101` | Vermont Form C-101 | Form C-101 |
 | `US-VT-WHT436` | Vermont Form WHT-436 | Form WHT-436 |
-| `US-WV-IT103` | West Virginia Form WV/IT-103 | With the W-2 records of the state |
 
 TaxBandits also takes Form 941-X, the correction of Form 941. One of its pages says only for quarters of 2024, and another shows a 2026 return, so it has to be tried in the sandbox.
 
@@ -185,7 +196,7 @@ File these on the agency's own site. The filing in Payroll has the amount of eac
 ## What isn't covered
 
 - Amended returns, such as Form 941-X, and corrections of Forms 1099-NEC and W-2.
-- The states' copies of Forms 1099-NEC and W-2, and a person with an address outside the United States. Send a state its Forms W-2 with [the state's file](../user-manual/finance/payroll-filings.md#send-forms-w-2-to-a-state).
+- The states' copies of Forms 1099-NEC, and of Forms W-2 but for the five states above. A person with an address outside the United States isn't covered either. Send any other state its Forms W-2 with [the state's file](../user-manual/finance/payroll-filings.md#send-forms-w-2-to-a-state).
 - A final return, a business that was sold, and a seasonal employer.
 - Payment by debit from a bank account, and an overpayment refunded by direct deposit. Filing a return doesn't pay it.
 - An employer with an address outside the United States.
