@@ -3,9 +3,12 @@ using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Migrations;
+using CrestApps.OrchardCore.Tests.Checkout;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
-using Microsoft.Extensions.Logging.Abstractions;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
+using Microsoft.Extensions.Logging;
 using YesSql;
 using YesSql.Indexes;
 using YesSql.Provider.Sqlite;
@@ -14,9 +17,9 @@ using YesSql.Sql;
 namespace CrestApps.OrchardCore.Tests.Commerce;
 
 /// <summary>
-/// The deferred task of orders migration 5, which indexes the unpaid orders again, while live traffic saves the same
-/// orders. The orders are in a real SQLite store; a second session saves an order while the backfill is saving its page,
-/// after the backfill read it and before its page commits.
+/// The step that indexes the unpaid orders again (<see cref="UnpaidOrderBudgetsStep"/>), and the index backfill it is built
+/// on, while live traffic saves the same orders. The orders are in a real SQLite store; a second session saves an order
+/// after the backfill read it and before the backfill commits it.
 /// </summary>
 public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
 {
@@ -24,6 +27,7 @@ public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-order-backfill-{Guid.NewGuid():N}.db");
     private readonly ConcurrentSaveIndexProvider _hook = new();
+    private readonly RecordingLogger<UnpaidOrderBudgetsStep> _log = new();
     private IStore _store;
 
     public async ValueTask InitializeAsync()
@@ -66,14 +70,13 @@ public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
         await AddAsync("order-1", OrderStatus.AwaitingPayment);
         await AddAsync("order-2", OrderStatus.AwaitingPayment);
 
-        // The webhook saves order-1 as Paid while the backfill saves the page it read.
+        // The webhook saves order-1 as Paid while the backfill saves the copy it read.
         _hook.Arm("order-1", () => PayAsync("order-1"));
 
+        await ResumableStepKit.ClearAsync<OrderIndex>(_store, OrderConstants.CollectionName, nameof(OrderIndex.BudgetCommittedUtc));
+
         // Act
-        await using (var session = _store.CreateSession())
-        {
-            await OrderMigrations.ReindexUnpaidAsync(session, NullLogger.Instance);
-        }
+        await RunToEndAsync();
 
         // Assert
         Assert.True(_hook.Fired);
@@ -102,7 +105,7 @@ public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
             await AddAsync(itemId, OrderStatus.AwaitingPayment);
         }
 
-        await ClearBudgetColumnAsync();
+        await ResumableStepKit.ClearAsync<OrderIndex>(_store, OrderConstants.CollectionName, nameof(OrderIndex.BudgetCommittedUtc));
 
         // order-1 is paid while the first page (order-1 and order-2) is saved, so it leaves the unpaid orders.
         _hook.Arm("order-2", () => PayAsync("order-1"));
@@ -120,28 +123,141 @@ public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
         // Assert
         Assert.True(_hook.Fired);
 
-        await using var check = _store.CreateSession();
-        var indexed = (await check.QueryIndex<OrderIndex>(index => index.BudgetCommittedUtc != null, OrderConstants.CollectionName).ListAsync(TestContext.Current.CancellationToken))
-            .Select(index => index.ItemId)
-            .Order(StringComparer.Ordinal);
-
-        Assert.Equal(itemIds, indexed);
+        Assert.Equal(itemIds, await IndexedAsync());
     }
 
-    private async Task ClearBudgetColumnAsync()
+    /// <summary>
+    /// Issue #1802: the work ran in a deferred task, which a restart lost for good.
+    /// </summary>
+    [Fact]
+    public async Task ARunStoppedPartWay_GoesOnFromItsCursor()
+    {
+        // Arrange
+        await AddUnpaidAsync(5);
+        await using var session = _store.CreateSession();
+        var document = new ResumableStepsDocument { Pending = { [UnpaidOrderBudgetsStep.StepName] = new ResumableStepContext() } };
+
+        // Act: the site stops after the first pass, and one of its orders loses its date again.
+        var pending = await ResumableStepKit.PassAsync(document, Step(session));
+        var afterFirst = await IndexedAsync();
+
+        await ResumableStepKit.ClearAsync<OrderIndex>(_store, OrderConstants.CollectionName, nameof(OrderIndex.BudgetCommittedUtc), "order-1");
+
+        while (await ResumableStepKit.PassAsync(document, Step(session)))
+        {
+        }
+
+        // Assert: the next passes start after them.
+        Assert.True(pending);
+        Assert.Equal(["order-1", "order-2"], afterFirst);
+        Assert.Equal(["order-2", "order-3", "order-4", "order-5"], await IndexedAsync());
+    }
+
+    [Fact]
+    public async Task ASecondFullRun_ChangesNothing()
+    {
+        // Arrange: an order that committed nothing, or whose approval was rejected, has no date to fill in and is never saved.
+        await AddUnpaidAsync(3);
+        await AddAsync("order-4", OrderStatus.Draft, held: false);
+        await AddAsync("order-5", OrderStatus.Draft, held: false, new OrderApproval { Status = OrderApprovalStatus.Rejected, RequestedUtc = _heldUtc });
+        var uncommitted = (await ResumableStepKit.SnapshotAsync(_store, OrderConstants.CollectionName)).TakeLast(2);
+        await RunToEndAsync();
+        var before = await ResumableStepKit.SnapshotAsync(_store, OrderConstants.CollectionName);
+
+        // Act
+        await RunToEndAsync();
+
+        // Assert
+        Assert.Equal(["order-1", "order-2", "order-3"], await IndexedAsync());
+        Assert.Equal(before, await ResumableStepKit.SnapshotAsync(_store, OrderConstants.CollectionName));
+        Assert.Equal(uncommitted, before.TakeLast(2));
+    }
+
+    [Fact]
+    public async Task AnOrderThatCannotBeRead_IsSkippedAndLogged()
+    {
+        // Arrange
+        await AddUnpaidAsync(4);
+        await ResumableStepKit.CorruptAsync<OrderIndex>(_store, OrderConstants.CollectionName, "order-2");
+
+        // Act
+        await RunToEndAsync();
+
+        // Assert
+        Assert.Equal(["order-1", "order-3", "order-4"], await IndexedAsync());
+        Assert.Contains("order-2", Assert.Single(_log.At(LogLevel.Warning)), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The orders an upgraded site has not indexed again yet have no date in the index. While the step is pending they are
+    /// read as well, for the caller to look at the order itself; once it is done, only the ones that match are.
+    /// </summary>
+    [Fact]
+    public async Task OrdersTheStepStillHasToIndex_AreReadWithTheOnesThatMatch()
+    {
+        // Arrange
+        await AddUnpaidAsync(3);
+        await AddAsync("order-4", OrderStatus.Draft, held: false);
+        var document = new ResumableStepsDocument { Pending = { [UnpaidOrderBudgetsStep.StepName] = new ResumableStepContext() } };
+        await using var session = _store.CreateSession();
+        await ResumableStepKit.PassAsync(document, Step(session));
+
+        // Act
+        var whilePending = await CommittedSinceAsync(document, _heldUtc);
+        var laterWhilePending = await CommittedSinceAsync(document, _heldUtc.AddDays(1));
+
+        while (await ResumableStepKit.PassAsync(document, Step(session)))
+        {
+        }
+
+        var afterwards = await CommittedSinceAsync(document, _heldUtc);
+
+        // Assert
+        Assert.Equal(["order-1", "order-2", "order-3", "order-4"], whilePending);
+        Assert.Equal(["order-3", "order-4"], laterWhilePending);
+        Assert.Equal(["order-1", "order-2", "order-3"], afterwards);
+    }
+
+    private async Task<string[]> CommittedSinceAsync(ResumableStepsDocument steps, DateTime sinceUtc)
     {
         await using var session = _store.CreateSession();
-        var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        var dialect = _store.Configuration.SqlDialect;
-        await using var command = transaction.Connection.CreateCommand();
+        var (_, orders) = await new OrderStore(session, steps: CheckoutMigrationTestHelper.Steps(steps))
+            .PageAsync(new OrderQuery { BudgetCommittedOnOrAfter = sinceUtc }, 0, 10, TestContext.Current.CancellationToken);
 
-        command.Transaction = transaction;
-        command.CommandText = $"UPDATE {dialect.QuoteForTableName(OrderConstants.CollectionName + "_" + nameof(OrderIndex), _store.Configuration.Schema)} SET {dialect.QuoteForColumnName(nameof(OrderIndex.BudgetCommittedUtc))} = NULL";
-        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
-        await transaction.CommitAsync(TestContext.Current.CancellationToken);
+        return [.. orders.Select(order => order.ItemId).Order(StringComparer.Ordinal)];
     }
 
-    private async Task AddAsync(string itemId, OrderStatus status)
+    private UnpaidOrderBudgetsStep Step(ISession session)
+        => new(session, _log) { BatchSize = 2 };
+
+    private async Task RunToEndAsync()
+    {
+        await using var session = _store.CreateSession();
+
+        await ResumableStepKit.RunToEndAsync(Step(session));
+    }
+
+    // Unpaid orders with a hold, indexed as they were before the index had the budget column.
+    private async Task AddUnpaidAsync(int orders)
+    {
+        for (var number = 1; number <= orders; number++)
+        {
+            await AddAsync($"order-{number}", OrderStatus.AwaitingPayment);
+        }
+
+        await ResumableStepKit.ClearAsync<OrderIndex>(_store, OrderConstants.CollectionName, nameof(OrderIndex.BudgetCommittedUtc));
+    }
+
+    private async Task<string[]> IndexedAsync()
+    {
+        await using var session = _store.CreateSession();
+
+        return [.. (await session.QueryIndex<OrderIndex>(index => index.BudgetCommittedUtc != null, OrderConstants.CollectionName).ListAsync(TestContext.Current.CancellationToken))
+            .Select(index => index.ItemId)
+            .Order(StringComparer.Ordinal)];
+    }
+
+    private async Task AddAsync(string itemId, OrderStatus status, bool held = true, OrderApproval approval = null)
     {
         await using var session = _store.CreateSession();
         await new OrderStore(session).CreateAsync(new Order
@@ -151,7 +267,8 @@ public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
             Currency = "USD",
             Subtotal = 30m,
             CreatedUtc = _heldUtc.AddDays(-1),
-            BudgetHold = new OrderBudgetHold { Amount = 30m, Currency = "USD", HeldUtc = _heldUtc },
+            BudgetHold = held ? new OrderBudgetHold { Amount = 30m, Currency = "USD", HeldUtc = _heldUtc } : null,
+            Approval = approval,
         }, TestContext.Current.CancellationToken);
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }

@@ -202,14 +202,17 @@ public sealed class GatewayBillingSubscriptionLifecycleHandlerTests
     /// <summary>
     /// Resuming a suspended agreement puts it back on the gateway's schedule.
     /// </summary>
-    [Fact]
-    public async Task ChangedAsync_WhenResumedFromPaused_ResumesCollection()
+    /// <param name="status">What it was resumed to: active, or its trial while that still runs.</param>
+    [Theory]
+    [InlineData(SubscriptionStatus.Active)]
+    [InlineData(SubscriptionStatus.Trialing)]
+    public async Task ChangedAsync_WhenResumedFromPaused_ResumesCollection(SubscriptionStatus status)
     {
         var provider = new RecordingRecurringProvider();
         var handler = CreateHandler(provider);
 
         await handler.ChangedAsync(new SubscriptionLifecycleContext(
-            CreateSubscription(SubscriptionStatus.Active, cancelAtPeriodEnd: false),
+            CreateSubscription(status, cancelAtPeriodEnd: false),
             SubscriptionStatus.Paused));
 
         Assert.False(Assert.Single(provider.Collection).Paused);

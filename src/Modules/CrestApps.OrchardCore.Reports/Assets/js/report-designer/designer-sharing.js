@@ -278,6 +278,14 @@
                 })))));
         };
         var loadLinks = function () {
+            // Only a published report has links: the server knows nothing of a draft's yet.
+            if (app.history && app.history.unpublished) {
+                linkCache = [];
+                renderLinks();
+
+                return;
+            }
+
             ui.request(app.url('links', { id: design.id })).then(function (links) {
                 linkCache = links || [];
                 renderLinks();

@@ -61,7 +61,8 @@
                 <div class="ocat-wrapper">
                     <label for="decide-note" class="ocat-label">@T["Note"]</label>
                     <div class="ocat-end">
-                        <input id="decide-note" name="note" class="form-control" />
+                        @* Several lines: in a one-line field, Enter would press Approve. *@
+                        <textarea id="decide-note" name="note" class="form-control" rows="3"></textarea>
                     </div>
                 </div>
                 <div class="ocat-wrapper mb-0">
@@ -134,7 +135,7 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
         <ul class="mb-0">
             @foreach (var (issue, staffName) in Model.Issues)
             {
-                <li>@(issue.IsBlocker ? "⛔ " : string.Empty)@(staffName is null ? string.Empty : staffName + ": ")@issue.Message</li>
+                <li>@(issue.IsBlocker ? "⛔ " : string.Empty)@(staffName is null ? string.Empty : staffName + ": ")<span style="white-space: pre-line">@issue.Message</span></li>
             }
         </ul>
     </div>

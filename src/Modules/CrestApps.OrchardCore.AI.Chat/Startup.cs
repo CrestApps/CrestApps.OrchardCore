@@ -73,6 +73,7 @@ public sealed class Startup : StartupBase
             .AddScoped<AIChatUIConfiguration>()
             .AddSingleton<IAIProfileAdminMenuCacheService, DefaultAIProfileAdminMenuCacheService>()
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileAdminMenuCacheHandler>()
+            .AddScoped<IAIProfileTemplateApplicationHandler, AIProfileMenuTemplateApplicationHandler>()
             .AddDisplayDriver<AIChatSessionListOptions, AIChatSessionListOptionsDisplayDriver>()
             .AddDisplayDriver<AIChatSession, AIChatSessionDisplayDriver>()
             .AddDisplayDriver<AIChatSessionEntry, AIChatSessionEntryDisplayDriver>()

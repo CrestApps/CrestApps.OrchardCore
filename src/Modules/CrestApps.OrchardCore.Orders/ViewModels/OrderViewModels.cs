@@ -97,6 +97,11 @@ public class OrderDetailViewModel
     /// Gets or sets the link the buyer pays an order the store made for them from, or <see langword="null"/>.
     /// </summary>
     public string PayUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether staff have to check the order, which has no currency, before it can be paid.
+    /// </summary>
+    public bool WaitsForStore { get; set; }
 }
 
 public class OrderRefundInputModel
@@ -243,6 +248,11 @@ public class OrderViewViewModel
     /// Gets or sets the link to pay what is still owed on the order, or <see langword="null"/>.
     /// </summary>
     public string PayUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the store has to check the order, which has no currency, before it can be paid.
+    /// </summary>
+    public bool WaitsForStore { get; set; }
 
     public string RegisterUrl { get; set; }
 
@@ -415,6 +425,11 @@ public class DraftOrderEditViewModel
     public DateTime? DueDate { get; set; }
 
     public string AddsToOrderId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the currency the page showed the order in, which the prices staff set on it are in.
+    /// </summary>
+    public string ShownCurrency { get; set; }
 
     public List<DraftOrderLineViewModel> Lines { get; set; } = [];
 

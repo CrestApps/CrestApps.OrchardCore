@@ -55,6 +55,8 @@ public sealed class ImportRunSupervisorTests
             (monitor, token) =>
             {
                 runToken = token;
+                monitor.ReadRow(104_901, startsBatch: true);
+                monitor.ReadRow(105_000, startsBatch: false);
                 monitor.BeginRow(104_967);
 
                 return neverEnds.Task;
@@ -67,11 +69,39 @@ public sealed class ImportRunSupervisorTests
 
         Assert.True(run.Abandoned);
         Assert.Equal(104_967, run.StalledRowIndex);
+        Assert.Equal(new ImportRowRange(104_901, 105_000), run.Batch);
         Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(5));
 
         // Cancelled, so if the run ever wakes up it cannot save progress over the run that replaces it.
         Assert.True(runToken.IsCancellationRequested);
         Assert.Contains(logger.At(LogLevel.Error), message => message.Contains("104967") && message.Contains(EntryId));
+
+        neverEnds.SetResult(false);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunAsync_TellsWhetherTheRunWasStuckOnAWholeBatch(bool isWholeBatch)
+    {
+        var neverEnds = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var run = await ImportRunSupervisor.RunAsync(
+            (monitor, _) =>
+            {
+                monitor.BeginRow(1, isWholeBatch: !isWholeBatch);
+                monitor.EndRow();
+                monitor.BeginRow(4, isWholeBatch);
+
+                return neverEnds.Task;
+            },
+            _limits,
+            new ConcurrentLogger(),
+            EntryId,
+            TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal((4, isWholeBatch), (run.StalledRowIndex, run.IsWholeBatch));
 
         neverEnds.SetResult(false);
     }

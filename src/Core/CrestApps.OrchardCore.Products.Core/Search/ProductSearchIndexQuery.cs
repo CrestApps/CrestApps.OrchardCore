@@ -24,6 +24,12 @@ public sealed class ProductSearchIndexQuery
     public IReadOnlyList<string> Cultures { get; private init; } = [];
 
     /// <summary>
+    /// The content item ids of the products to leave out of the page, the total and every facet. There can be thousands,
+    /// so a provider writes them in the way of its server that takes a long list.
+    /// </summary>
+    public IReadOnlyList<string> ExcludedContentItemIds { get; private init; } = [];
+
+    /// <summary>
     /// The trimmed keyword, or <see langword="null"/>.
     /// </summary>
     public string Keyword { get; private init; }
@@ -105,6 +111,7 @@ public sealed class ProductSearchIndexQuery
         {
             ContentTypes = query.ContentTypes?.Where(type => !string.IsNullOrEmpty(type)).Distinct(StringComparer.Ordinal).ToArray() ?? [],
             Cultures = string.IsNullOrEmpty(query.Culture) ? [] : [query.Culture, ProductSearchIndexFields.NeutralCulture],
+            ExcludedContentItemIds = query.ExcludedContentItemIds?.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray() ?? [],
             Keyword = string.IsNullOrWhiteSpace(query.Keyword) ? null : query.Keyword.Trim(),
             Filters = filters,
             Facets = (query.Facets ?? [])

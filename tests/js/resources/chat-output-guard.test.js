@@ -692,6 +692,24 @@ describe('an answer that carries an approval id (the AG-UI approval click)', () 
     });
 });
 
+// The guard hardens the page's one DOMPurify, so the documentation tells a page's own script to make its own instance.
+describe('a page with a script that sanitizes its own markup', () => {
+    it('keeps its markup with an instance of its own, while the page\'s instance drops it', () => {
+        const { window } = new JSDOM('', { runScripts: 'outside-only' });
+
+        pages.push({ window });
+        window.eval(libraries.purify);
+        hardenSanitizer(window.DOMPurify);
+
+        const own = window.DOMPurify(window);
+        const markup = '<label for="city" id="city-label" data-field="city">City</label>';
+
+        expect(window.DOMPurify.sanitize(markup)).toBe('City');
+        expect(own.sanitize(markup)).toBe(markup);
+        expect(own.sanitize('<img src="x" onerror="alert(1)"><script>alert(2)</script>')).toBe('<img src="x">');
+    });
+});
+
 describe('isAllowedAttribute', () => {
     it('refuses every chat configuration attribute and any id but a chart canvas one', () => {
         expect(isAllowedAttribute('DIV', 'data-coreai-chat-config', '{}')).toBe(false);

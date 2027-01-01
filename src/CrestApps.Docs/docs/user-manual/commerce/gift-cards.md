@@ -66,7 +66,7 @@ A gift card is sold like any product, and your [tax setup](taxes.md) applies to 
 | --- | --- |
 | **Amount** | What the card holds. Required, more than zero. |
 | **Currency** | The three-letter currency code, such as *USD*. A card only pays toward orders in its currency. |
-| **Code** | Optional. Leave it blank to have a 16-character code made up, which nobody can guess. Or type your own, 8 to 32 letters and digits, such as a code printed on a physical card. Two cards can't share a code. |
+| **Code** | Optional. Leave it blank to have a 16-character code made up, which nobody can guess. Or type your own, 8 to 32 letters and digits, such as a code printed on a physical card. Codes with letters and digits are harder to guess, so give a code of digits only at least 12. Two cards can't share a code. |
 | **Recipient's name** | Who the card is for. Used to greet them in the email. |
 | **Recipient's email** | Where the card is sent. Required when **Email the card** is ticked. |
 | **Expires** | Optional date and time, in the site's time zone, after which the card can't be used. Leave blank for a card that never expires; some places require that. |
@@ -123,7 +123,7 @@ Under **Email the card**, click **Send** to send the code to the recipient's ema
 
 <YouTube video="gift-cards" title="Paying with a gift card" start={242} end={273} />
 
-On the checkout's **Payment** step, the buyer types the code in the **Gift card** box under the order summary and clicks **Apply**. Dashes, spaces and capital letters don't matter. The box then lists the card by its last four characters, with how much it pays (*$30 used*) and what will be left on it (*$20 left after this order*), and the summary shows the new amount **Due now**. The buyer can add another card, or click **Remove** to take one off. See [Checkout](checkout.md#gift-cards-store-credit-and-points).
+On the checkout's **Payment** step, the buyer types the code in the **Gift card** box under the order summary and clicks **Apply** or presses Enter. Dashes, spaces and capital letters don't matter. The box then lists the card by its last four characters, with how much it pays (*$30 used*) and what will be left on it (*$20 left after this order*), and the summary shows the new amount **Due now**. The buyer can add another card, or click **Remove** to take one off. See [Checkout](checkout.md#gift-cards-store-credit-and-points).
 
 A card pays the one-time part of an order, up to what's on it. When the cards pay everything, no card payment is needed, and the button reads **Place order**. A card can't pay toward a subscription's recurring charges, a payment of an existing balance (a transaction or a pay link), or a payment plan that saves a card to charge later.
 

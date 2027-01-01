@@ -5,7 +5,7 @@
 <div class="card border-0">
     <form method="post" asp-action="Page" asp-controller="SurveyDesigner" asp-route-id="@Model.SurveyId" asp-route-pageId="@Model.PageId" data-survey-panel-form data-survey-panel-kind="page" data-survey-panel-id="@Model.PageId" class="survey-page-editor">
         <div class="d-flex align-items-center mb-2">
-            <h6 class="mb-0 me-auto">@T["Page"]</h6>
+            <h2 class="h6 mb-0 me-auto">@T["Page"]</h2>
             @if (Model.Saved)
             {
                 <span class="text-success small" role="status"><i class="fa-solid fa-check" aria-hidden="true"></i> @T["Saved."]</span>
@@ -77,7 +77,7 @@
                         </select>
                     </div>
                 </div>
-                <div class="ocat-wrapper" data-rule-field data-rule-sources="@Model.PageRuleSources">
+                <div class="ocat-wrapper" data-part-label="@T["Shows"]" data-rule-field data-rule-sources="@Model.PageRuleSources">
                     <div class="ocat-end-offset">
                         <input type="hidden" asp-for="VisibilityRule" data-rule-value />
                         <div data-rule-builder></div>
@@ -96,7 +96,7 @@
 
         <div class="card mb-3">
             <div class="card-header">@T["Branches"]</div>
-            <div class="card-body" data-repeater data-repeater-prefix="@Html.NameFor(m => m.Branches)" data-rule-sources="@Model.BranchRuleSources">
+            <div class="card-body" data-repeater data-part-label="@T["Branch {0}"].Value" data-repeater-prefix="@Html.NameFor(m => m.Branches)" data-rule-sources="@Model.BranchRuleSources">
                 <p class="hint">@T["When respondents leave the page, the first branch whose rule holds sends them to a later page or an ending."]</p>
                 <div data-repeater-items>
                     @for (var i = 0; i < Model.Branches.Count; i++)
@@ -113,7 +113,7 @@
 
         <div class="card mb-3">
             <div class="card-header">@T["Question pools"]</div>
-            <div class="card-body" data-repeater data-repeater-prefix="@Html.NameFor(m => m.Pools)">
+            <div class="card-body" data-repeater data-part-label="@T["Pool {0}"].Value" data-repeater-prefix="@Html.NameFor(m => m.Pools)">
                 <p class="hint">@T["A pool shows each respondent a random number of its questions. Put a question in a pool from the question editor, or draw from a question bank."]</p>
                 <div data-repeater-items>
                     @for (var i = 0; i < Model.Pools.Count; i++)

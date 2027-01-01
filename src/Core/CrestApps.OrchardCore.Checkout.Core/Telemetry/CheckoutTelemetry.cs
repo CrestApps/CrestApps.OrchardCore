@@ -98,6 +98,12 @@ public static class CheckoutTelemetry
     public const string CompensationRefunded = "refunded";
 
     /// <summary>
+    /// The refund of a settled payment was asked for and isn't finished: the provider has yet to confirm it, or an operator
+    /// has to make it.
+    /// </summary>
+    public const string CompensationPending = "pending";
+
+    /// <summary>
     /// A settled payment could not be given back automatically and has to be refunded by hand.
     /// </summary>
     public const string CompensationFailed = "failed";
@@ -168,7 +174,8 @@ public static class CheckoutTelemetry
 
     /// <summary>
     /// The number of settled payments given back because their checkout could not complete, tagged with the
-    /// <c>provider</c> and the <c>result</c>: <see cref="CompensationRefunded"/> or <see cref="CompensationFailed"/>.
+    /// <c>provider</c> and the <c>result</c>: <see cref="CompensationRefunded"/>, <see cref="CompensationPending"/> or
+    /// <see cref="CompensationFailed"/>.
     /// </summary>
     public static Counter<long> Compensations { get; } = Meter.CreateCounter<long>(
         "crestapps.checkout.compensations",
@@ -339,7 +346,8 @@ public static class CheckoutTelemetry
     /// Records a settled payment that was given back, or could not be.
     /// </summary>
     /// <param name="provider">The key of the provider that took the payment.</param>
-    /// <param name="result"><see cref="CompensationRefunded"/> or <see cref="CompensationFailed"/>.</param>
+    /// <param name="result"><see cref="CompensationRefunded"/>, <see cref="CompensationPending"/> or
+    /// <see cref="CompensationFailed"/>.</param>
     public static void RecordCompensation(string provider, string result)
     {
         Add(Compensations, provider, result);

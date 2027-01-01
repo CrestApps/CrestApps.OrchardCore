@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -18,6 +19,7 @@ using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Environment.Shell;
 using Xunit;
 
 namespace CrestApps.OrchardCore.Tests.Subscriptions;
@@ -198,15 +200,14 @@ public sealed class DeferredPaymentReleaseTests
         var release = CreateRelease(jobs, new FakeTransactionStore(transaction));
 
         // Act
-        var whileUnpaid = await release.TryReleaseAsync(job, TestContext.Current.CancellationToken);
+        var whileUnpaid = await release.ReleaseByStaffAsync(job, TestContext.Current.CancellationToken);
 
         transaction.Status = TransactionStatus.Paid;
 
-        var oncePaid = await release.TryReleaseAsync(job, TestContext.Current.CancellationToken);
+        var oncePaid = await release.ReleaseByStaffAsync(job, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.False(whileUnpaid);
-        Assert.True(oncePaid);
+        Assert.Equal((SiteReleaseResult.NotPaid, SiteReleaseResult.Queued), (whileUnpaid, oncePaid));
         Assert.Equal(TenantProvisioningStatus.Pending, job.Status);
     }
 
@@ -301,13 +302,19 @@ public sealed class DeferredPaymentReleaseTests
         InMemorySubscriptionStore subscriptions = null,
         InMemoryInstallmentPlanStore plans = null,
         IPaymentIssueRecorder issues = null)
-        => new(
+    {
+        transactions ??= new FakeTransactionStore();
+
+        return new(
             jobs,
-            [transactions ?? new FakeTransactionStore()],
+            [transactions],
             new SubscriptionManager(subscriptions ?? new InMemorySubscriptionStore(), [], NullLogger<CatalogManager<Subscription>>.Instance),
             plans is null ? [] : [plans],
             issues ?? Mock.Of<IPaymentIssueRecorder>(),
+            TestSoldSitePayments.Create(transactions, plans),
+            Mock.Of<IShellHost>(),
             new TestClock(_now));
+    }
 
     /// <summary>
     /// Round 4 (Medium): a site waiting for its payment held its name until its subscription ended, and a site bought once has
@@ -391,22 +398,89 @@ public sealed class DeferredPaymentReleaseTests
         Assert.True(TenantProvisioningJobActions.CanAbandon(job));
 
         // Act
-        var abandoned = await release.AbandonAwaitingPaymentAsync(job, TestContext.Current.CancellationToken);
+        var result = await release.AbandonByStaffAsync(job, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.True(abandoned);
+        Assert.Equal(SiteAbandonResult.Abandoned, result);
         Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
         Assert.Null(job.ProtectedAdminPassword);
         Assert.False(TenantProvisioningJobActions.CanAbandon(job));
-        Assert.False(await release.AbandonAwaitingPaymentAsync(job, TestContext.Current.CancellationToken));
+        Assert.Equal(SiteAbandonResult.NotAllowed, await release.AbandonByStaffAsync(job, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    /// Issue 1799: staff could give up a waiting site that was paid for already, such as when the payment was recorded while
+    /// the Sites feature was off. The payment is looked for first, and a site that is paid for is queued instead.
+    /// </summary>
+    [Fact]
+    public async Task AbandoningAWaitingSiteThatIsPaidFor_QueuesItInstead()
+    {
+        // Arrange
+        var job = new TenantProvisioningJob
+        {
+            ItemId = "job-1",
+            CheckoutSessionId = "session-1",
+            TenantName = "shop1",
+            ProtectedAdminPassword = "protected",
+            Status = TenantProvisioningStatus.AwaitingPayment,
+        };
+        var balance = new Transaction { ItemId = "site", CheckoutSessionId = "session-1", ObligationId = CheckoutObligations.OneTime, Status = TransactionStatus.Paid };
+        var release = CreateRelease(new InMemoryTenantProvisioningJobStore(job), new FakeTransactionStore(balance));
+
+        // Act
+        var result = await release.AbandonByStaffAsync(job, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SiteAbandonResult.Queued, result);
+        Assert.Equal(TenantProvisioningStatus.Pending, job.Status);
+        Assert.Equal("protected", job.ProtectedAdminPassword);
+        Assert.Null(job.LastError);
+        Assert.Equal(TransactionStatus.Paid, balance.Status);
+    }
+
+    /// <summary>
+    /// A job was given up because its subscription had ended, although its site is there. Once the subscription is restored
+    /// its payments are due, but the customer still doesn't have the site: staff are told, and not to refund them.
+    /// </summary>
+    [Fact]
+    public async Task APaymentOfARestoredSubscription_WhoseSiteIsNotRecorded_AsksStaffToRecordTheSite()
+    {
+        // Arrange
+        var obligation = CheckoutObligations.Recurring(new BillingDurationKey(DurationType.Month, 1));
+        var job = new TenantProvisioningJob { ItemId = "job-1", CheckoutSessionId = "session-1", TenantName = "shop1" };
+        TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _now, siteExists: true);
+
+        var subscription = new Subscription { ItemId = "subscription-1", CheckoutSessionId = "session-1", ObligationId = obligation, Status = SubscriptionStatus.Active };
+        var issues = new List<PaymentIssue>();
+        var recorder = new Mock<IPaymentIssueRecorder>();
+        recorder.Setup(value => value.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .Callback((PaymentIssue issue, CancellationToken _) => issues.Add(issue))
+            .ReturnsAsync(true);
+        var release = CreateRelease(new InMemoryTenantProvisioningJobStore(job), subscriptions: new InMemorySubscriptionStore(subscription), issues: recorder.Object);
+
+        // Act
+        await new TenantProvisioningPaymentReceivedHandler(release).StatusChangedAsync(
+            new Transaction { ItemId = "next-cycle", CheckoutSessionId = "session-1", ObligationId = obligation, AmountPaid = 20m, Currency = "USD", Status = TransactionStatus.Paid },
+            TransactionStatus.Outstanding,
+            TransactionStatus.Paid,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        var recorded = Assert.Single(issues);
+        Assert.Contains("Don't refund it.", recorded.Message);
+        Assert.Contains("'Mark as created'", recorded.Message);
+        Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
     }
 
     /// <summary>
     /// Round 4 (Medium): canceling a subscription that waited for its first payment gave up its site, and a payment that
-    /// arrived afterwards was kept with nothing built and nothing recorded. It is recorded as a payment issue now.
+    /// arrived afterwards was kept with nothing built and nothing recorded. It is recorded as a payment issue now, also when
+    /// a site is there that its job couldn't record.
     /// </summary>
-    [Fact]
-    public async Task APaymentForASiteAlreadyGivenUp_IsRecordedAsAPaymentIssue()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APaymentForASiteAlreadyGivenUp_IsRecordedAsAPaymentIssue(bool siteExists)
     {
         // Arrange
         var planObligation = CheckoutObligations.Recurring(new BillingDurationKey(DurationType.Month, 1));
@@ -435,7 +509,14 @@ public sealed class DeferredPaymentReleaseTests
 
         await new TenantProvisioningSubscriptionEndedHandler(release).ChangedAsync(new SubscriptionLifecycleContext(subscription, SubscriptionStatus.Incomplete));
 
-        Assert.Equal(TenantProvisioningStatus.Abandoned, Assert.Single(jobs.Jobs).Status);
+        var job = Assert.Single(jobs.Jobs);
+
+        Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
+
+        if (siteExists)
+        {
+            TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _now, siteExists: true);
+        }
 
         // Act: the buyer pays the first cycle anyway.
         await new TenantProvisioningPaymentReceivedHandler(release).StatusChangedAsync(
@@ -447,6 +528,7 @@ public sealed class DeferredPaymentReleaseTests
         // Assert
         var recorded = Assert.Single(issues);
         Assert.Equal(PaymentIssueKinds.PaymentNotApplied, recorded.Kind);
+        Assert.Contains(siteExists ? "The site exists." : "so the site was not created.", recorded.Message);
         Assert.Equal(("Transaction", "first-cycle", 20m), (recorded.ReferenceType, recorded.ReferenceId, recorded.Amount));
         Assert.Equal(TenantProvisioningStatus.Abandoned, Assert.Single(jobs.Jobs).Status);
     }

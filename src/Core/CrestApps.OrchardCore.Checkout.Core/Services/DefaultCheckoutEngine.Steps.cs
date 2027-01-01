@@ -1,15 +1,19 @@
+using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Core.Telemetry;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Models;
+using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
 // The steps of beginning a payment and of completing a checkout, each with a name of its own.
 public sealed partial class DefaultCheckoutEngine
 {
+    private const string DeclinedMessage = "The payment was declined. Please try again or choose another payment method.";
+
     // The provider refused an obligation. The attempts that were already created are left in place: they are durable
     // records of real remote resources and the reconciliation sweep resolves them. They are committed here, inside the
     // lock, so a retry that starts the instant this request returns sees them and resumes instead of creating a second set.
@@ -38,10 +42,10 @@ public sealed partial class DefaultCheckoutEngine
         await _session.SaveChangesAsync(cancellationToken);
 
         var failure = PaymentBeginOutcome.Failure(declined
-            ? "The payment was declined. Please try again or choose another payment method."
-            : waits
+            ? DeclinedMessage
+            : begunObligation.BuyerMessage ?? (waits
                 ? "The payment provider hasn't confirmed this payment yet. We'll keep checking, so please don't pay again."
-                : "The payment could not be started. Please try again or choose another payment method.");
+                : "The payment could not be started. Please try again or choose another payment method."));
 
         failure.ProviderErrorMessage = begunObligation.ProviderError;
         failure.Declined = declined;
@@ -129,7 +133,7 @@ public sealed partial class DefaultCheckoutEngine
     }
 
     // The answer for a checkout that is missing or already finished, or null when it can still be completed.
-    private static CheckoutCompletionResult GetFinishedResult(CheckoutSession session)
+    internal static CheckoutCompletionResult GetFinishedResult(CheckoutSession session)
     {
         if (session is null)
         {
@@ -148,10 +152,41 @@ public sealed partial class DefaultCheckoutEngine
                 Status = session.Status == CheckoutSessionStatus.Canceled
                     ? CheckoutCompletionStatus.Canceled
                     : CheckoutCompletionStatus.Failed,
+                ErrorMessage = session.TryGet<CheckoutFailure>(out var failure) ? failure.Reason : null,
             };
         }
 
         return null;
+    }
+
+    // The buyer's payment was declined before this check and nothing was paid. They were told then, and the checkout is still
+    // theirs to pay: a check that comes before their next payment (a status poll, the sweep) must not end it. It goes back to
+    // where a checkout waits for its buyer, so it expires with the others when they don't come back.
+    private async Task<CheckoutCompletionResult> AskToPayAgainAsync(CheckoutSession session, CheckoutReconciliationResult reconciliation, CancellationToken cancellationToken)
+    {
+        // A checkout can take two payments. While one is on its way, nobody is asked to pay for the other: what becomes of the
+        // checkout is known only once the first is settled or failed.
+        if (reconciliation.HasPaymentUnderWay)
+        {
+            return await WaitForProviderAsync(session, reconciliation, cancellationToken);
+        }
+
+        if (session.Status != CheckoutSessionStatus.Pending)
+        {
+            // Its time is left as it is: the buyer did nothing, so it expires no later than it would have.
+            session.Status = CheckoutSessionStatus.Pending;
+
+            await _sessionStore.SaveAsync(session, cancellationToken);
+        }
+
+        await _session.SaveChangesAsync(cancellationToken);
+
+        return new CheckoutCompletionResult
+        {
+            Status = CheckoutCompletionStatus.Blocked,
+            BlockingStepKey = CheckoutConstants.PaymentStepKey,
+            ErrorMessage = DeclinedMessage,
+        };
     }
 
     // Not every obligation is settled yet.

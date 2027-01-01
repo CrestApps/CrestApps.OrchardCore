@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Reports.DataSources;
 using CrestApps.OrchardCore.ContactCenter.Reports.DataSources.DataSets;
+using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
 using CrestApps.OrchardCore.Tests.Utilities;
@@ -160,6 +161,25 @@ public sealed class ContactCenterLogReportDataSetTests : IAsyncLifetime
         Assert.Equal(
             ["state-signed-out", "state-unreadable", "state-audit", "state-signed-in"],
             Rows(table).Select(row => row[ContactCenterReportDataSets.ItemIdField]));
+    }
+
+    // Only what is no state change is left out, for everybody, so a scheduled report view may give the stored rows to every
+    // reader of the Contact Center reports.
+    [Fact]
+    public async Task AgentStateChanges_AreTheSameForEveryReader()
+    {
+        // Arrange
+        await using var session = _store.CreateSession();
+        var source = Source(session);
+        var query = Query(ContactCenterReportDataSets.AgentStateChanges, ContactCenterReportDataSets.ItemIdField);
+
+        // Act
+        var table = await ReportDesignerTestServices.ReadAsync(source, query, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(4, table.Rows.Count);
+        Assert.False(ReportRowScope.IsRestricted(query.Context));
+        Assert.True(ReportRowScope.IsNarrowed(query.Context));
     }
 
     [Fact]

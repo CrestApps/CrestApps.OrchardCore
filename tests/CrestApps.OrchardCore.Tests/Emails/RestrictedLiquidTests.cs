@@ -36,6 +36,19 @@ public sealed class RestrictedLiquidTests
     }
 
     [Fact]
+    public async Task Now_IsTheSitesClock_InItsTimeZone()
+    {
+        // Arrange: it is already the 8th in UTC, and still the evening of the 7th in Chicago.
+        var context = await RestrictedLiquidContexts.CreateAsync(LiquidTestClocks.In("America/Chicago", new DateTimeOffset(2026, 12, 8, 3, 0, 0, TimeSpan.Zero)));
+
+        // Act
+        var text = await RestrictedLiquid.RenderAsync("""{{ "now" | date: "%A, %B %-d, %Y %H:%M" }}""", [], NullEncoder.Default, context);
+
+        // Assert
+        Assert.Equal("Monday, December 7, 2026 21:00", text);
+    }
+
+    [Fact]
     public async Task T_LocalizesWithItsArguments()
     {
         // Arrange

@@ -1,7 +1,15 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Products.Core.Listing;
 using CrestApps.OrchardCore.Products.Indexes;
 using CrestApps.OrchardCore.Products.Services;
 using CrestApps.OrchardCore.Tests.Utilities;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using OrchardCore.Environment.Cache;
+using OrchardCore.Environment.Shell;
 using Xunit;
 using YesSql;
 using YesSql.Provider.Sqlite;
@@ -260,6 +268,123 @@ public sealed class SqlProductSearchServiceTests : IAsyncLifetime
         Assert.DoesNotContain("en", french.ContentItemIds);
         Assert.Contains("p1", french.ContentItemIds);
         Assert.Equal(8, everything.Total);
+    }
+
+    [Fact]
+    public async Task ExcludedProducts_AreLeftOutOfThePage_TheTotal_AndEveryFacet()
+    {
+        // The dearest boot, the only product of its brand and color, and the cheapest tee.
+        var result = await SearchAsync(query =>
+        {
+            query.ExcludedContentItemIds = ["p5", "p1", "not-a-product"];
+            query.Take = 2;
+            query.Sort = new ProductListingSort { Key = "price-asc", AttributeKey = ProductAttributeKeys.Price };
+            query.Facets.Add(new ProductFacetRequest { Key = "color", AttributeKey = Color });
+            query.Facets.Add(new ProductFacetRequest { Key = "brand", AttributeKey = Brand });
+            query.Facets.Add(new ProductFacetRequest { Key = "price", AttributeKey = ProductAttributeKeys.Price, IsRange = true });
+        });
+
+        Assert.Equal(["p2", "p3"], result.ContentItemIds);
+        Assert.Equal(4, result.Total);
+        Assert.Equal(new Dictionary<string, int> { ["Navy"] = 2, ["White"] = 1, ["Black"] = 1 }, Counts(result, "color"));
+        Assert.Equal(new Dictionary<string, int> { ["Contoso"] = 2, ["Northwind"] = 1, ["Tailspin"] = 1 }, Counts(result, "brand"));
+        Assert.Equal(22m, result.Facets["price"].Min);
+        Assert.Equal(145m, result.Facets["price"].Max);
+    }
+
+    [Fact]
+    public async Task ExcludedProducts_StayOutOfAFacetsOwnOptions_WhenItHasASelection()
+    {
+        var result = await SearchAsync(query =>
+        {
+            query.ExcludedContentItemIds = ["p5"];
+            query.Filters.Add(Filter("brand", Brand, "Fabrikam"));
+            query.Facets.Add(new ProductFacetRequest { Key = "brand", AttributeKey = Brand });
+        });
+
+        Assert.Empty(result.ContentItemIds);
+        Assert.Equal(0, result.Total);
+        Assert.DoesNotContain("Fabrikam", Counts(result, "brand").Keys);
+    }
+
+    [Theory]
+    [InlineData(SqlProductSearchService.MaxExcludedParameters)]
+    [InlineData(3_200)]
+    public async Task ThousandsOfExcludedProducts_AreLeftOut(int count)
+    {
+        // Arrange: more than the parameters SQL Server takes, or as many as are sent as parameters.
+        var hidden = Enumerable.Range(0, count).Select(index => $"hidden{index:D6}").ToArray();
+
+        await using (var session = _store.CreateSession())
+        {
+            foreach (var id in hidden)
+            {
+                await session.SaveAsync(new ProductSearchDocument
+                {
+                    ContentItemId = id,
+                    ContentType = "Apparel",
+                    Title = id,
+                    Price = 500m,
+                    Attributes = [new ProductAttributeValue { Key = Color, Text = "Purple" }, new ProductAttributeValue { Key = ProductAttributeKeys.Price, Number = 500m }],
+                }, cancellationToken: TestContext.Current.CancellationToken);
+            }
+
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var everything = await SearchAsync(_ => { });
+        var result = await SearchAsync(query =>
+        {
+            query.ExcludedContentItemIds = hidden;
+            query.Take = 5;
+            query.Facets.Add(new ProductFacetRequest { Key = "color", AttributeKey = Color });
+            query.Facets.Add(new ProductFacetRequest { Key = "price", AttributeKey = ProductAttributeKeys.Price, IsRange = true });
+        });
+
+        // Assert
+        Assert.Equal(count + 6, everything.Total);
+        Assert.Equal(["p6", "p5", "p4", "p3", "p2"], result.ContentItemIds);
+        Assert.Equal(6, result.Total);
+        Assert.DoesNotContain("Purple", Counts(result, "color").Keys);
+        Assert.Equal(160m, result.Facets["price"].Max);
+    }
+
+    [Fact]
+    public async Task ACachedResult_IsSharedByVisitorsWithTheSameRights_AndByNoOneElse()
+    {
+        // Arrange: the restriction hides p5 and p6 from guests; the ids come back in another order each time.
+        var hidden = new Dictionary<string, string[]> { ["guest"] = ["p6", "p5"], ["another-guest"] = ["p5", "p6"], ["member"] = [] };
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        await using var session = _store.CreateSession();
+        var router = new ProductSearchRouter(new SqlProductSearchService(session), new ServiceCollection().BuildServiceProvider(), NullLogger<ProductSearchRouter>.Instance);
+        var restriction = new Mock<IContentListRestriction>();
+        restriction.Setup(candidate => candidate.GetHiddenIdsAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyCollection<string> _, ClaimsPrincipal visitor, CancellationToken _) => hidden[visitor.Identity.Name]);
+        var search = new ProductListingSearch(new CachedProductSearchService(router, memoryCache, new Signal(), new ShellSettings { Name = "Default" }), [restriction.Object]);
+
+        Task<ProductSearchResult> VisitAsync(string name)
+            => search.SearchAsync(
+                new ProductSearchQuery { ContentTypes = ["Footwear"] },
+                new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, name)], "Test")),
+                TestContext.Current.CancellationToken);
+
+        // Act
+        var guest = await VisitAsync("guest");
+        var member = await VisitAsync("member");
+        var anotherGuest = await VisitAsync("another-guest");
+        var entries = memoryCache.Count;
+
+        // A product is restricted, or opened: the next visit already asks for another result.
+        hidden["guest"] = ["p5"];
+        var afterTheChange = await VisitAsync("guest");
+
+        // Assert
+        Assert.Equal(1, guest.Total);
+        Assert.Equal(3, member.Total);
+        Assert.Same(guest, anotherGuest);
+        Assert.Equal(2, entries);
+        Assert.Equal(2, afterTheChange.Total);
     }
 
     private async Task MerchandiseAsync(params (string Id, bool Featured, int? Position)[] products)

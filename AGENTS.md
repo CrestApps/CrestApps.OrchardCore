@@ -339,6 +339,7 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 * Mark destructive and rarely used buttons (**Delete**, **Preview**, a second "receive everything" action) with `action-bar-secondary`, so they move into the bar's ellipsis menu in the **Menu** actions layout (**Configuration → Settings → Admin → Actions layout**) and on small screens.
 * One bar per page. Hints or warnings that sat under the buttons go above the bar in their own `ocat-end-offset` row.
 * Modals, sub-forms inside a card or an accordion, list filters and row actions, and storefront/customer pages keep their buttons inline. A partial shared by a page and a modal renders the bar only on the page.
+* Enter in a field must press **Save**. A button in a card that posts to an address of its own submits an empty form of its own (`form="its-id"`), never the editor's form, where it would come first; `tests/js/lint/enter-presses-save.test.js` guards it.
 * `tests/js/lint/admin-forms-use-action-bar.test.js` guards the rule. Check the page in both actions layouts and at phone width before you hand it off.
 
 #### Front-End Pages (the CrestApps Theme)
@@ -346,6 +347,7 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 - Views use Bootstrap's classes and variables (`btn-primary`, `text-body-secondary`, `var(--bs-border-color)`), never fixed colors, so they follow the site's color scheme and both color modes and still work in other Bootstrap themes. Check a page in light and in dark mode.
 - A module never depends on the theme. The site's logo and name come from `IThemeBrandingService`, and the schemes from `IThemeSchemeService` (`CrestApps.OrchardCore.Theming.Abstractions`); don't add another logo or color setting for the site's header.
 - See `src/CrestApps.Docs/docs/modules/theming.md`.
+- A field with a submit button of its own inside a bigger form (a promotion code in the checkout) takes Enter for that button: `data-enter-box` on the element around both, and the `crestapps-browser` script. Otherwise Enter presses the form's first submit button, which pays. `tests/js/lint/enter-boxes-load-their-script.test.js` guards the pair.
 
 #### Quality Enforcement
 
@@ -744,6 +746,11 @@ public sealed class FeatureStartup : StartupBase
 - Mock interfaces with test implementations (e.g., `TestCatalogEntryHandler<T>`)
 - Use Func<> delegates for flexible test behavior
 
+### Ratchets
+- A ratchet test records today's offenders with a number each (lines, copies, parameters) and fails when one grows or a new one appears. Never add an entry or raise a number to get green.
+- When your change makes an offender shrink, run `./tests/lower-ratchets.ps1` and commit the lower numbers. What happens when you don't is one switch for every ratchet, `whenAnOffenderShrinks` in `tests/ratchets.json`: `Warn` passes with a warning, `Fail` fails everywhere, `FailOnMain` fails in the build of main. Until the numbers are lowered, the offender may grow back to the old one without a failure.
+- A new ratchet keeps its numbers in a `_known...` dictionary and reports what shrank with `Ratchet.AssertNothingStale`, or in JavaScript with `exceptionsNotNeeded` or `dropsThatFail` of `tests/js/lint/ratchet-policy.js`, so the switch and the script cover it. `RatchetTests` and `ratchet-policy.test.js` check that.
+
 ### Site and Browser Tests
 - A test that needs a running site hosts it with `OrchardTestHost` from `tests/CrestApps.OrchardCore.Testing`: tenants set up from a setup recipe (on SQLite, or SQL Server when `CRESTAPPS_TEST_SQLSERVER_CONNECTION` is set), code run inside a tenant, recipes run from JSON, users, and a cookie HTTP client that signs in. Never write another `WebApplication` host, setup call or antiforgery-token reader in a test project; add what is missing to `OrchardTestHost`.
 - A browser test uses `tests/CrestApps.OrchardCore.Testing.Playwright`: `BrowserPool` (Chromium installed once; tests skip without a browser unless `CRESTAPPS_PLAYWRIGHT_REQUIRED=true`, which CI sets), `SitePage` (a page at a `Viewport` that records console errors, script errors, and failed requests and 4xx/5xx responses from the site itself; other hosts are ignored), `AccessibilityChecker`, `UxChecker` and `ScreenshotArtifacts`.
@@ -961,6 +968,9 @@ services.AddScoped<IEventHandler, MyEventHandler>();
 ```csharp
 services.AddDataMigration<MyMigrations>();
 ```
+Data work that visits stored records goes in a resumable step (`IResumableStep`) that the migration asks for with `ResumableSteps.RequestAtActivationAsync`, never in `ShellScope.AddDeferredTask`: a restart loses a deferred task's work for good. (A task that only runs a step the migration also asked for loses nothing.) The step's first batch runs before the site answers, as a deferred task's work did; the background task does the rest.
+
+A migration never creates or publishes content items. The migrations of all features enabled together share one transaction, and the content handlers of a feature whose tables don't exist yet fail in it: Orchard Core only logs that, and the tables of every feature are rolled back. Ask for an `IResumableStep` instead (`AddResumableStep<T>()`, `ResumableSteps.RequestAsync(name)`), and check in it that the items were really saved. When people expect the content at once, also run the step from a deferred task, as `CountrySeedMigrations` does; the pending step is what runs it again after a failure.
 
 ### Navigation
 ```csharp

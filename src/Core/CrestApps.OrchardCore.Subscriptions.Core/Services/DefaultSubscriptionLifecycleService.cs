@@ -92,7 +92,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             subscription.GraceEndsUtc = null;
             subscription.Status = SubscriptionStatus.Active;
 
-            var reachedLimit = ReachedCycleLimit(subscription);
+            var reachedLimit = SubscriptionTransitionRules.ReachedCycleLimit(subscription);
 
             // An agreement that reached its agreed number of cycles, or one the customer already asked to
             // end, must stop scheduling a next bill even though this cycle succeeded.
@@ -208,42 +208,17 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             return SubscriptionTransition.Changed;
         }, cancellationToken, source);
 
-    // Whether every cycle the agreement was sold for was billed.
-    private static bool ReachedCycleLimit(Subscription subscription)
-        => subscription.BillingCycleLimit.HasValue && subscription.CyclesBilled >= subscription.BillingCycleLimit.Value;
-
-    // The end of the current period before anything cut it short. Before the first cycle that period is the trial, which has
-    // its own length.
-    private static DateTime GetFullPeriodEnd(Subscription subscription)
-    {
-        var periodEnd = subscription.CyclesBilled == 0 && subscription.TrialEndsUtc is { } trialEndsUtc
-            ? trialEndsUtc
-            : subscription.Advance(subscription.CurrentPeriodStartUtc);
-
-        return periodEnd > subscription.CurrentPeriodEndUtc ? periodEnd : subscription.CurrentPeriodEndUtc;
-    }
-
     /// <inheritdoc/>
     public Task<Subscription> ResumeAsync(string subscriptionId, CancellationToken cancellationToken = default)
         => MutateAsync(SubscriptionsTelemetry.OperationResume, subscriptionId, subscription =>
         {
-            // An expired offline agreement can be restored, for example once its overdue invoice was paid after the grace
-            // window. One a gateway billed is not: the gateway owns that schedule, and an agreement active here that the
-            // gateway no longer bills would be access given away. Neither is one that billed every cycle it was sold for and
-            // whose last period is over: nothing is left to bill, so it would run on for free.
-            var restorable = subscription.Status is SubscriptionStatus.PastDue or SubscriptionStatus.Paused or SubscriptionStatus.Incomplete ||
-                (subscription.Status == SubscriptionStatus.Expired &&
-                    OfflineSubscriptionBilling.IsOffline(subscription, _providerResolver) &&
-                    subscription.CanceledUtc is null &&
-                    !subscription.CancelAtPeriodEnd &&
-                    !(ReachedCycleLimit(subscription) && GetFullPeriodEnd(subscription) <= _clock.UtcNow));
+            var now = _clock.UtcNow;
 
-            if (!restorable)
+            // The first payment of one that waits for it resumes it too.
+            if (subscription.Status != SubscriptionStatus.Incomplete && !SubscriptionTransitionRules.CanResume(subscription, _providerResolver, now))
             {
                 return SubscriptionTransition.NoChange;
             }
-
-            var now = _clock.UtcNow;
 
             // One bought with a promise to pay starts when its first payment arrives, and its first period starts then too:
             // the period set when it was made may be mostly or wholly over by the time a buyer on payment terms pays for it.
@@ -268,7 +243,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             // Expiring cut the period short. The whole period was invoiced, so the agreement gets what is left of it.
             if (subscription.Status == SubscriptionStatus.Expired)
             {
-                subscription.CurrentPeriodEndUtc = GetFullPeriodEnd(subscription);
+                subscription.CurrentPeriodEndUtc = SubscriptionTransitionRules.GetFullPeriodEnd(subscription);
             }
 
             // Pausing says no payments are taken until it is resumed, and this site invoices an agreement it bills itself
@@ -278,7 +253,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             var wasExpired = subscription.Status == SubscriptionStatus.Expired;
             var skipsTimeOff = (wasExpired || subscription.Status == SubscriptionStatus.Paused) &&
                 !subscription.CancelAtPeriodEnd &&
-                !ReachedCycleLimit(subscription) &&
+                !SubscriptionTransitionRules.ReachedCycleLimit(subscription) &&
                 subscription.CurrentPeriodEndUtc < now &&
                 OfflineSubscriptionBilling.IsOffline(subscription, _providerResolver);
 
@@ -287,7 +262,10 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
                 subscription.CurrentPeriodEndUtc = now;
             }
 
-            subscription.Status = SubscriptionStatus.Active;
+            // A trial that still runs goes on: nothing was billed yet, and its first cycle starts when it ends.
+            var inTrial = SubscriptionTransitionRules.IsInTrial(subscription, now);
+
+            subscription.Status = inTrial ? SubscriptionStatus.Trialing : SubscriptionStatus.Active;
             subscription.PastDueSinceUtc = null;
             subscription.GraceEndsUtc = null;
             subscription.NextBillingUtc = subscription.CancelAtPeriodEnd ? null : subscription.CurrentPeriodEndUtc;
@@ -298,7 +276,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
                 Type = SubscriptionEventType.Resumed,
                 Message = skipsTimeOff
                     ? $"The subscription was returned to active. The time it was {(wasExpired ? "expired" : "paused")} is not billed; its next billing period starts now."
-                    : "The subscription was returned to active.",
+                    : inTrial ? "The subscription was returned to its trial." : "The subscription was returned to active.",
             });
 
             return SubscriptionTransition.Changed;

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.PhoneNumbers;
 using CrestApps.OrchardCore.YesSql.Core.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using YesSql;
 using YesSql.Services;
 
@@ -107,7 +108,9 @@ public sealed class OrderQuery
 
     /// <summary>
     /// Gets or sets the date on or after which the orders were asked to be approved or had their payment hold made
-    /// (<see cref="OrderIndex.BudgetCommittedUtc"/>). An order that did neither doesn't match.
+    /// (<see cref="OrderIndex.BudgetCommittedUtc"/>). An order that did neither doesn't match, except while
+    /// <see cref="OrderConstants.UnpaidOrderBudgetsStepName"/> is pending: then the index can still lack the date, so
+    /// every order without one matches and the caller looks at the order itself.
     /// </summary>
     public DateTime? BudgetCommittedOnOrAfter { get; set; }
 
@@ -148,6 +151,7 @@ public sealed class OrderStore : DocumentCatalog<Order, OrderIndex>, IOrderStore
     protected override bool CheckConcurrency => true;
 
     private readonly IPhoneNumberService _phoneNumberService;
+    private readonly ResumableSteps _steps;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OrderStore"/> class.
@@ -155,10 +159,12 @@ public sealed class OrderStore : DocumentCatalog<Order, OrderIndex>, IOrderStore
     /// <param name="session">The session.</param>
     /// <param name="phoneNumberServices">The phone number service, when the Phone Numbers feature is on, which keeps the
     /// buyer's phone in E.164 form.</param>
-    public OrderStore(ISession session, IEnumerable<IPhoneNumberService> phoneNumberServices = null)
+    /// <param name="steps">The pending upgrade steps, which tell whether an order can still lack a date in the index.</param>
+    public OrderStore(ISession session, IEnumerable<IPhoneNumberService> phoneNumberServices = null, ResumableSteps steps = null)
         : base(session)
     {
         _phoneNumberService = phoneNumberServices?.FirstOrDefault();
+        _steps = steps;
         CollectionName = OrderConstants.CollectionName;
     }
 
@@ -246,7 +252,9 @@ public sealed class OrderStore : DocumentCatalog<Order, OrderIndex>, IOrderStore
 
         if (query.BudgetCommittedOnOrAfter is { } committedOnOrAfter)
         {
-            orders = orders.Where(index => index.BudgetCommittedUtc != null && index.BudgetCommittedUtc >= committedOnOrAfter);
+            orders = _steps is not null && await _steps.IsPendingAsync(OrderConstants.UnpaidOrderBudgetsStepName)
+                ? orders.Where(index => index.BudgetCommittedUtc == null || index.BudgetCommittedUtc >= committedOnOrAfter)
+                : orders.Where(index => index.BudgetCommittedUtc != null && index.BudgetCommittedUtc >= committedOnOrAfter);
         }
 
         if (query.NotAnonymized)

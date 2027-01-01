@@ -5,7 +5,7 @@
     var categories = Html.NameFor(m => m.Categories).ToString();
 }
 
-<div data-repeater data-repeater-prefix="@categories">
+<div data-repeater data-part-label="@T["Category {0}"].Value" data-repeater-prefix="@categories">
     <p class="hint">@T["Questions can add their points to a category, such as a skill, to score each part apart."]</p>
     <div data-repeater-items>
         @for (var i = 0; i < Model.Categories.Count; i++)

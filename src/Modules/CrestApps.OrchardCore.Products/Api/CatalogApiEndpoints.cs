@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Commerce.Api;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Products.Core.Listing;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
@@ -51,6 +52,7 @@ internal static class CatalogApiEndpoints
         ProductAttributeCatalog attributeCatalog,
         IContentManager contentManager,
         IAuthorizationService authorizationService,
+        IEnumerable<IContentListRestriction> restrictions,
         CatalogApiProductReader reader)
     {
         var types = new List<string>();
@@ -76,6 +78,7 @@ internal static class CatalogApiEndpoints
         var result = await searchService.SearchAsync(new ProductSearchQuery
         {
             ContentTypes = types,
+            ExcludedContentItemIds = await restrictions.GetHiddenIdsAsync(types, httpContext.User, httpContext.RequestAborted),
             Keyword = string.IsNullOrWhiteSpace(q) ? null : q.Trim(),
             Sort = GetSort(sort),
             Skip = pageSkip,
@@ -88,7 +91,9 @@ internal static class CatalogApiEndpoints
 
         foreach (var id in result.ContentItemIds)
         {
-            if (byId.TryGetValue(id, out var item) && await reader.ReadSummaryAsync(item, httpContext) is { } summary)
+            if (byId.TryGetValue(id, out var item) &&
+                await authorizationService.AuthorizeAsync(httpContext.User, CommonPermissions.ViewContent, item) &&
+                await reader.ReadSummaryAsync(item, httpContext) is { } summary)
             {
                 summaries.Add(summary);
             }

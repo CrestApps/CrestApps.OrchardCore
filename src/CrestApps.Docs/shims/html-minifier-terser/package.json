@@ -1,0 +1,8 @@
+{
+  "name": "html-minifier-stub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stands in for html-minifier-terser, which has open security advisories and no patched release.",
+  "license": "MIT",
+  "main": "index.js"
+}

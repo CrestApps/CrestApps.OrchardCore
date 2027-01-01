@@ -112,6 +112,9 @@ public sealed class StaffMembersReportDataSet : IndexedReportDataSet<StaffMember
             ["ItemId"] = index => index.ItemId,
         };
 
+    /// <inheritdoc />
+    protected override bool RowsDependOnReader => false;
+
     /// <summary>
     /// Reads the team and staff names once per run.
     /// </summary>

@@ -12,7 +12,7 @@ window.checkoutPayment = (function () {
     var handlers = {};
     var config = null;
 
-    // Carries a message across the reload that shows a changed total.
+    // Carries a message across the load that shows the page again, such as with a changed total.
     var noticeKey = 'checkout-payment-notice';
 
     /**
@@ -145,6 +145,19 @@ window.checkoutPayment = (function () {
         return { ok: response.ok, status: response.status, retryAfter: Number(response.headers.get('Retry-After')) || 0, payload: payload };
     }
 
+    // Loads the page again and has it show a message. It is loaded, not reloaded, because the page may be the answer to a
+    // post (applying a code), which a reload would send again. The fragment is left out: with one, such as after the
+    // theme's skip link, the browser would only scroll to it.
+    function showPageAgain(message) {
+        try {
+            window.sessionStorage.setItem(noticeKey, message || '');
+        } catch (e) {
+            // Without storage the page is still shown as it is now.
+        }
+
+        window.location.assign(window.location.pathname + window.location.search);
+    }
+
     // Asks the server whether the checkout settled. The provider may still be finalizing, so a pending answer
     // is retried rather than treated as a failure; giving up too early would tell a customer whose payment
     // actually succeeded that it did not.
@@ -181,7 +194,8 @@ window.checkoutPayment = (function () {
             }
 
             if (payload.status === 'Blocked') {
-                window.location.reload();
+                // The step is shown again, saying why when there is something to say, such as a payment that was declined.
+                showPageAgain(payload.errorMessage);
 
                 return true;
             }
@@ -254,16 +268,9 @@ window.checkoutPayment = (function () {
 
             if (!begun.ok) {
                 // The total changed, such as a promotion code that ran out: the page is loaded again with the new
-                // total, and the message. It is loaded, not reloaded, because the page may be the answer to a post
-                // (applying a code), which a reload would send again.
+                // total, and the message.
                 if (begun.payload && begun.payload.invoiceChanged) {
-                    try {
-                        window.sessionStorage.setItem(noticeKey, begun.payload.errorMessage || '');
-                    } catch (e) {
-                        // Without storage the page still shows the new total.
-                    }
-
-                    window.location.assign(window.location.href);
+                    showPageAgain(begun.payload.errorMessage);
 
                     return false;
                 }

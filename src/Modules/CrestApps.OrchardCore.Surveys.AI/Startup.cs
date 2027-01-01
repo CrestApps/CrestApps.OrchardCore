@@ -81,5 +81,13 @@ public sealed class AIToolsStartup : StartupBase
             .AsWrite()
             .RequirePermission(SurveysPermissions.ManageOwnSurveys)
             .Selectable();
+
+        services.AddCoreAITool<AddSurveyPagesTool>(SurveysAIConstants.Tools.AddSurveyPages)
+            .WithTitle(S["Add survey pages"])
+            .WithDescription(S["Drafts more pages of a survey from instructions or a document and adds them to its draft, for the user to review and publish."])
+            .WithCategory(S["Surveys"])
+            .AsWrite()
+            .RequirePolicy<ManageSurveyPolicy>()
+            .Selectable();
     }
 }

@@ -75,14 +75,28 @@ internal sealed class SurveyResultsReport : IReport
         var durations = finished.Select(row => (decimal)(row.CompletedUtc.Value - row.StartedUtc).TotalSeconds).Where(seconds => seconds >= 0).Order().ToList();
         var median = SurveyNumberSummary.Median(durations);
 
-        var document = new ReportDocument()
-            .Add(ReportSection.ForMetrics(scope.Survey.Title,
-            [
-                new ReportMetric(S["Completed responses"].Value, ReportFormat.Number(completed)),
-                new ReportMetric(S["Started"].Value, ReportFormat.Number(rows.Count), S["Responses started in these days, finished or not."].Value),
-                new ReportMetric(S["Completion rate"].Value, rows.Count == 0 ? "-" : ReportFormat.Percent((double)finished.Count / rows.Count)),
-                new ReportMetric(S["Median time"].Value, median is { } seconds ? ReportFormat.Duration((double)seconds) : "-"),
-            ]));
+        // Screened-out people did all the survey asked of them, so they don't count against the completion rate. In an
+        // anonymous survey a few of them are a group too small to show, and taking them out of the rate would tell how many.
+        // Test responses never make such a group large enough.
+        var screenedOut = rows.Where(row => row.Status == nameof(SurveyResponseStatus.ScreenedOut)).ToList();
+        var showsScreenedOut = screenedOut.Count > 0 && !scope.IsTooSmall(screenedOut.Count(row => !row.IsTest));
+        var expected = rows.Count - (showsScreenedOut ? screenedOut.Count : 0);
+
+        var metrics = new List<ReportMetric>
+        {
+            new(S["Completed responses"].Value, ReportFormat.Number(completed)),
+            new(S["Started"].Value, ReportFormat.Number(rows.Count), S["Responses started in these days, finished or not."].Value),
+        };
+
+        if (showsScreenedOut)
+        {
+            metrics.Add(new ReportMetric(S["Screened out"].Value, ReportFormat.Number(screenedOut.Count), S["Responses the survey ended early because the person is not one it looks for."].Value));
+        }
+
+        metrics.Add(new ReportMetric(S["Completion rate"].Value, expected == 0 ? "-" : ReportFormat.Percent((double)finished.Count / expected), showsScreenedOut ? S["Of the responses that were not screened out."].Value : null));
+        metrics.Add(new ReportMetric(S["Median time"].Value, median is { } seconds ? ReportFormat.Duration((double)seconds) : "-"));
+
+        var document = new ReportDocument().Add(ReportSection.ForMetrics(scope.Survey.Title, metrics));
 
         var analysis = new SurveyAnalysisContext
         {

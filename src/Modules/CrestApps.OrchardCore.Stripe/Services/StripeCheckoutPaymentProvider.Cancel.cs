@@ -1,4 +1,6 @@
+using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Stripe.Core.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.Logging;
@@ -26,6 +28,18 @@ public sealed partial class StripeCheckoutPaymentProvider
             if (subscription is null || subscription.LatestInvoicePaid || !string.Equals(subscription.Status, "incomplete", StringComparison.Ordinal))
             {
                 return PaymentCancelResult.Failure($"The Stripe subscription is '{subscription?.Status}', not waiting for its first payment.");
+            }
+
+            // Waiting for its first payment isn't the same as waiting for a card: the payment of the first invoice may be with
+            // the buyer's bank (3-D Secure), processing or just taken, which Stripe shows on the payment first.
+            if (IsPaymentIntentReference(subscription.LatestPaymentId))
+            {
+                var payment = await _paymentIntentService.RetrieveAsync(new RetrievePaymentIntentRequest { PaymentIntentId = subscription.LatestPaymentId });
+
+                if (payment?.Status != AwaitingCardStatus)
+                {
+                    return PaymentCancelResult.Failure($"The first payment of the Stripe subscription is '{payment?.Status}', not waiting for another card.");
+                }
             }
 
             // Canceling the subscription leaves its open first invoice payable, so that invoice is voided too, which ends
@@ -84,4 +98,41 @@ public sealed partial class StripeCheckoutPaymentProvider
             return PaymentCancelResult.Failure("The Stripe subscription could not be canceled.");
         }
     }
+
+    // Whether nothing is taken until the payer enters a card or confirms the payment. One they are approving at their bank, or
+    // that Stripe is processing, may be taken at any moment.
+    private static bool AwaitsPayer(PaymentIntentDetails payment)
+        => payment?.Status is AwaitingCardStatus or "requires_confirmation";
+
+    // The same for the first payment of an agreement, which only the payment shows: the agreement is incomplete all along.
+    private async Task<bool> AwaitsPayerAsync(SubscriptionDetails subscription)
+    {
+        if (!string.Equals(subscription.Status, "incomplete", StringComparison.Ordinal) || !IsPaymentIntentReference(subscription.LatestPaymentId))
+        {
+            return false;
+        }
+
+        try
+        {
+            return AwaitsPayer(await _paymentIntentService.RetrieveAsync(new RetrievePaymentIntentRequest { PaymentIntentId = subscription.LatestPaymentId }));
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "The first payment '{PaymentIntentId}' of the Stripe subscription '{SubscriptionId}' couldn't be read, so it may be on its way.", subscription.LatestPaymentId, subscription.Id);
+
+            return false;
+        }
+    }
+
+    // What Stripe canceled, or let run out of time, ended without a card being declined. A decline leaves the payment waiting
+    // for another card, and is reported when it happens.
+    private static PaymentVerificationResult EndedWithoutDecline(string transactionId, string currency, GatewayMode gatewayMode)
+        => new()
+        {
+            Status = PaymentStatus.Failed,
+            EndedWithoutDecline = true,
+            TransactionId = transactionId,
+            Currency = currency,
+            GatewayMode = gatewayMode,
+        };
 }

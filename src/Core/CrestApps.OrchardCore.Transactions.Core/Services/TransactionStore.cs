@@ -95,6 +95,16 @@ public sealed class TransactionStore : DocumentCatalog<Transaction, TransactionI
             records = records.Where(x => x.Status == query.Status.Value);
         }
 
+        if (query.UpdatedFromUtc is { } updatedFromUtc)
+        {
+            records = records.Where(x => x.UpdatedUtc >= updatedFromUtc);
+        }
+
+        if (query.UpdatedBeforeUtc is { } updatedBeforeUtc)
+        {
+            records = records.Where(x => x.UpdatedUtc < updatedBeforeUtc);
+        }
+
         if (!string.IsNullOrEmpty(query.Search))
         {
             records = records.Where(x => x.Title.Contains(query.Search));

@@ -92,7 +92,7 @@ Two settings send a buyer's order to the account's admins before it can be paid:
 
 An admin's own orders never need approval.
 
-What counts against the budget is the account's orders this month that are paid, waiting for approval, approved but not paid yet, or being paid (from the moment the buyer begins paying until the order is paid or canceled). A checkout that was opened and left doesn't count. Two buyers paying at the same moment take turns, so they can't both spend what's left of the budget: the second one's order is checked with the first one's counted.
+What counts against the budget is the account's orders this month that are paid, waiting for approval, approved but not paid yet, or being paid (from the moment the buyer begins paying until the order is paid or canceled, or its checkout ends without a payment). A checkout that was opened and left doesn't count. Two buyers paying at the same moment take turns, so they can't both spend what's left of the budget: the second one's order is checked with the first one's counted.
 
 When an order needs approval, the buyer's **Business account** step says why and has an **Ask for approval** box to tick. Once they ask, the account's admins are emailed, and the order waits under the buyer's orders as *Waiting for approval*; it can't be paid yet.
 

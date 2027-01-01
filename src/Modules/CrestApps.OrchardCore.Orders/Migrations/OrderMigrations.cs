@@ -1,14 +1,9 @@
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
-using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using OrchardCore.Data.Migration;
-using OrchardCore.Environment.Shell.Scope;
-using YesSql;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Orders.Migrations;
@@ -65,7 +60,7 @@ internal sealed class OrderMigrations : DataMigration
 
         await CreateReportIndexAsync();
 
-        return 6;
+        return 7;
     }
 
     /// <summary>
@@ -127,8 +122,8 @@ internal sealed class OrderMigrations : DataMigration
     /// <summary>
     /// Adds when an order last committed part of its account's budget to the order index, so a business account's monthly
     /// budget reads only the unpaid orders asked for or held this month rather than every unpaid order. The unpaid orders
-    /// saved before this step are indexed again once the tenant has started, outside activation; the abandoned order sweep
-    /// keeps them few.
+    /// saved before this step are indexed again in the background, by the <see cref="UnpaidOrderBudgetsStep"/> that
+    /// <see cref="UnpaidOrderBudgetsMigrations"/> asks for.
     /// </summary>
     /// <returns>The migration version number.</returns>
     public async Task<int> UpdateFrom5Async()
@@ -137,24 +132,20 @@ internal sealed class OrderMigrations : DataMigration
             .AddColumn<DateTime>("BudgetCommittedUtc", column => column.Nullable()),
             collection: OrderConstants.CollectionName);
 
-        ShellScope.AddDeferredTask(scope => ReindexUnpaidAsync(
-            scope.ServiceProvider.GetRequiredService<ISession>(),
-            scope.ServiceProvider.GetRequiredService<ILogger<OrderMigrations>>()));
-
         return 6;
     }
 
     /// <summary>
-    /// Maps the unpaid orders (drafts and orders awaiting payment) again, so their budget column is filled in.
+    /// Gives the orders stored without a currency theirs. The step runs in the background, some pages of orders a minute until
+    /// none is left.
     /// </summary>
-    /// <param name="session">The session.</param>
-    /// <param name="logger">The logger an order that can't be indexed again is logged to.</param>
-    internal static Task<int> ReindexUnpaidAsync(ISession session, ILogger logger)
-        => CatalogIndexBackfill.ReindexAsync<Order, OrderIndex>(
-            session,
-            OrderConstants.CollectionName,
-            logger: logger,
-            filter: index => index.Status == OrderStatus.Draft || index.Status == OrderStatus.AwaitingPayment);
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom6Async()
+    {
+        await _steps.RequestAsync(OrderCurrencyStep.StepName);
+
+        return 7;
+    }
 
     private Task<bool> CreateReportIndexAsync()
     {

@@ -1,0 +1,13 @@
+@model OrderPayRefusedViewModel
+
+@* A pay link has no page of its own: it opens the checkout. This one says why it didn't, and nothing about the order. *@
+
+<div class="alert alert-danger" role="alert">
+    @T.Plural(Model.MinutesToWait, "This order can't be paid right now: too many checkouts were started in a short time. Try again in 1 minute.", "This order can't be paid right now: too many checkouts were started in a short time. Try again in {0} minutes.")
+</div>
+
+<a class="btn btn-primary" href="@Model.PayUrl">@T["Try again"]</a>
+@if (!string.IsNullOrEmpty(Model.OrderUrl))
+{
+    <a class="btn btn-link" href="@Model.OrderUrl">@T["View the order"]</a>
+}

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -187,6 +188,25 @@ public sealed class B2BAccountsTests
     }
 
     [Fact]
+    public async Task ANoteOfSeveralLines_IsKeptWhole_UpToWhatThePageAllows()
+    {
+        // The page takes 1000 characters and counts a line break as one, but the browser posts it as two.
+        var typed = string.Join('\n', Enumerable.Repeat(new string('a', 99), 10)) + "!";
+        var order = new Order
+        {
+            ItemId = "order-1",
+            OrderNumber = "261020-APPRV3",
+            Status = OrderStatus.AwaitingPayment,
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
+        };
+
+        Assert.Equal(1000, typed.Length);
+        Assert.True(await Approvals(PaidThisMonth(0m).Object).DecideAsync(order, approve: true, "admin", typed.Replace("\n", "\r\n", StringComparison.Ordinal), TestContext.Current.CancellationToken));
+
+        Assert.Equal(typed, order.Approval.Note);
+    }
+
+    [Fact]
     public async Task ASaleAtARegister_IsntABusinessOrder_EvenWhenTheCashierBuysForOne()
     {
         var orders = new Mock<IOrderStore>();
@@ -195,6 +215,28 @@ public sealed class B2BAccountsTests
         var step = new B2BCheckoutStepService(B2BAccounts(Account(new AccountTerms())), orders.Object, Approvals(orders.Object), new PassThroughStringLocalizer<B2BCheckoutStepService>());
 
         Assert.Null(await step.GetB2BAccountAsync(Flow().Session, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    /// Issue #1802: the store can return orders that committed nothing along with the ones that did, so the budget reads
+    /// all of an account's unpaid orders, however many there are.
+    /// </summary>
+    [Fact]
+    public async Task TheBudget_CountsAHeldOrder_BehindAThousandOpenOnes()
+    {
+        // Arrange
+        var held = new Order { ItemId = "held", Status = OrderStatus.AwaitingPayment, BudgetHold = new OrderBudgetHold { Amount = 40m, Currency = "USD", HeldUtc = DateTime.UtcNow } };
+        Order[] unpaid = [.. Enumerable.Range(1, 1000).Select(number => new Order { ItemId = $"open-{number}", Status = OrderStatus.Draft }), held];
+        var orders = new Mock<IOrderStore>();
+        orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((OrderQuery query, int skip, int take, CancellationToken _) =>
+                query.Statuses.Contains(OrderStatus.Paid) ? (0, []) : (unpaid.Length, unpaid.Skip(skip).Take(take).ToArray()));
+
+        // Act
+        var spent = await Approvals(orders.Object).GetSpentThisMonthAsync(Account(new AccountTerms()), "USD", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(40m, spent);
     }
 
     private static Mock<IOrderStore> PaidThisMonth(decimal total)
@@ -216,6 +258,10 @@ public sealed class B2BAccountsTests
         var clock = new Mock<global::OrchardCore.Modules.IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(DateTime.UtcNow);
 
+        // No checkout ended, which the lookup answers with an empty list.
+        var checkouts = new Mock<ILiveCheckoutLookup>();
+        checkouts.Setup(lookup => lookup.ListEndedSessionIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
         return new B2BApprovalService(
             orders,
             orderService.Object,
@@ -225,7 +271,8 @@ public sealed class B2BAccountsTests
             new PassThroughStringLocalizer<B2BApprovalService>(),
             Mock.Of<IShopperCurrency>(),
             Mock.Of<IHttpContextAccessor>(),
-            Mock.Of<LinkGenerator>());
+            Mock.Of<LinkGenerator>(),
+            checkouts.Object);
     }
 
     private static ISiteService SiteService()

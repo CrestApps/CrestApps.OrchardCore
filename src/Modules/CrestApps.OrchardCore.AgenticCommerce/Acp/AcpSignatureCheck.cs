@@ -159,7 +159,7 @@ public static class AcpSignatureCheck
             return AcpOperationResult.Error(StatusCodes.Status503ServiceUnavailable, "service_unavailable", "The signature couldn't be checked right now. Send the request again.");
         }
 
-        return AcpOperationResult.Error(StatusCodes.Status401Unauthorized, ErrorCode, "The signature was used before. Sign each request anew.");
+        return AcpOperationResult.Error(StatusCodes.Status401Unauthorized, ErrorCode, "The signature was used before. Sign each request anew, with fractional seconds in its timestamp, so two equal requests in the same second differ.");
     }
 
     /// <summary>

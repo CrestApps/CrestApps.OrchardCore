@@ -165,7 +165,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
                 {
                     if (run.StalledRowIndex > 0)
                     {
-                        await RecordStalledRowAsync(serviceProvider, entry.EntryId, run.StalledRowIndex, logger, cancellationToken);
+                        await RecordStalledRowAsync(serviceProvider, entry.EntryId, run.StalledRowIndex, run.Batch, run.IsWholeBatch, logger, cancellationToken);
                     }
 
                     // The lock is released as this iteration ends. The next scheduled run resumes the import rather
@@ -299,9 +299,27 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
     private static async Task<ImportEntryRunOutcome> ProcessEntryInScopeAsync(IServiceProvider serviceProvider, string entryId, ImportRunMonitor monitor, CancellationToken cancellationToken)
     {
-        await using var scope = serviceProvider.CreateAsyncScope();
+        // The open file outlives the scopes the batches run in, so it is read with the services of a scope of its own.
+        await using var fileScope = serviceProvider.CreateAsyncScope();
+        await using var file = new ImportRunFile(
+            fileScope.ServiceProvider.GetRequiredService<IContentTransferFileStore>(),
+            fileScope.ServiceProvider.GetServices<IContentTransferFileFormatProvider>(),
+            fileScope.ServiceProvider.GetServices<IContentTransferFileReaderTransformer>(),
+            fileScope.ServiceProvider.GetRequiredService<IClock>().UtcNow + MaxRunDuration);
 
-        return await ProcessEntryAsync(scope.ServiceProvider, entryId, monitor, cancellationToken);
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            await using var scope = serviceProvider.CreateAsyncScope();
+
+            var outcome = await ProcessEntryAsync(scope.ServiceProvider, entryId, file, monitor, cancellationToken);
+
+            if (outcome != ImportEntryRunOutcome.ContinueInRun)
+            {
+                return outcome;
+            }
+        }
+
+        return ImportEntryRunOutcome.Stop;
     }
 
     /// <summary>
@@ -334,54 +352,6 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
         }
     }
 
-    /// <summary>
-    /// Remembers the row an abandoned run was stuck on, so a row that stops run after run is skipped instead of holding
-    /// the import at the same place forever. The entry is saved with a concurrency check: if the abandoned run managed
-    /// to save a batch after all, its progress stands and the row is not recorded.
-    /// </summary>
-    private static async Task RecordStalledRowAsync(IServiceProvider serviceProvider, string entryId, int rowIndex, ILogger logger, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await using var scope = serviceProvider.CreateAsyncScope();
-            var session = scope.ServiceProvider.GetRequiredService<ISession>();
-            var entry = await session.Query<ContentTransferEntry, ContentTransferEntryIndex>(x => x.EntryId == entryId).FirstOrDefaultAsync(cancellationToken);
-
-            if (entry == null || entry.Status.ShouldStopImport())
-            {
-                return;
-            }
-
-            var progressPart = entry.GetOrCreate<ImportFileProcessStatsPart>();
-            RecordStalledRow(progressPart, rowIndex);
-            entry.Put(progressPart);
-
-            await session.SaveAsync(entry, true, collection: null, cancellationToken);
-            await session.SaveChangesAsync(cancellationToken);
-
-            ContentTransferDiagnostics.Add(ContentTransferDiagnostics.ImportStalledRows, 1, CrestAppsOrchardCoreTelemetry.ResultTag, "recorded");
-
-            if (logger.IsEnabled(LogLevel.Warning))
-            {
-                logger.LogWarning(
-                    "Row {RowIndex} of the import of entry '{EntryId}' has now stopped {Attempts} of the {MaxAttempts} runs allowed before it is skipped.",
-                    rowIndex,
-                    entryId,
-                    progressPart.StalledRowAttempts,
-                    MaxStalledRowAttempts);
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            ContentTransferDiagnostics.Add(ContentTransferDiagnostics.ImportStalledRows, 1, CrestAppsOrchardCoreTelemetry.ResultTag, "unrecorded");
-
-            if (logger.IsEnabled(LogLevel.Warning))
-            {
-                logger.LogWarning(ex, "Could not record that the import of entry '{EntryId}' stopped on row {RowIndex}.", entryId, rowIndex);
-            }
-        }
-    }
-
     internal static void RecordStalledRow(ImportFileProcessStatsPart progressPart, int rowIndex)
     {
         if (progressPart.StalledRow == rowIndex)
@@ -402,9 +372,10 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
     /// <summary>
     /// Imports rows of one entry until the file is done, the import stops, or the run reaches
     /// <see cref="MaxRunDuration"/>. Returns <see cref="ImportEntryRunOutcome.Continue"/> only in the last case, when rows
-    /// remain and the progress up to the last batch is saved.
+    /// remain and the progress up to the last batch is saved, and <see cref="ImportEntryRunOutcome.ContinueInRun"/> when a row
+    /// could not be saved and its batch was rolled back: the run then goes on in another scope, from the same open file.
     /// </summary>
-    private static async Task<ImportEntryRunOutcome> ProcessEntryAsync(IServiceProvider serviceProvider, string entryId, ImportRunMonitor monitor, CancellationToken cancellationToken)
+    private static async Task<ImportEntryRunOutcome> ProcessEntryAsync(IServiceProvider serviceProvider, string entryId, ImportRunFile file, ImportRunMonitor monitor, CancellationToken cancellationToken)
     {
         var session = serviceProvider.GetRequiredService<ISession>();
         var clock = serviceProvider.GetRequiredService<IClock>();
@@ -422,8 +393,6 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
         {
             return ImportEntryRunOutcome.Stop;
         }
-
-        var runDeadlineUtc = clock.UtcNow + MaxRunDuration;
 
         // A target that is not a content type, such as skills, saves its rows itself; a content type is imported by the
         // content item pipeline below, as before.
@@ -480,8 +449,9 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
             progressPart.CurrentRow = 0;
             progressPart.TotalProcessed = 0;
             progressPart.ImportedCount = 0;
-            progressPart.StalledRow = 0;
-            progressPart.StalledRowAttempts = 0;
+
+            // The row that stopped an earlier run is kept: a row of the first batch stops the run before any row is saved,
+            // and forgetting it here made every run start over and stop at it, for good.
             progressPart.Errors.Clear();
             progressPart.ErrorMessages.Clear();
             progressPart.ErrorCategories.Clear();
@@ -519,12 +489,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
         try
         {
-            await using var fileStream = await fileStore.OpenSeekableReadStreamAsync(fileInfo, cancellationToken);
-
-            // Two formats may share an extension when they import different content types, such as a package of
-            // questions and another system's export, so the format is the one that imports this content type.
-            var formatProvider = ContentImportRowTypes.ResolveImportFormat(serviceProvider.GetServices<IContentTransferFileFormatProvider>(), entry.StoredFileName, entry.ContentType)
-                ?? throw new InvalidOperationException(localizer["Unsupported file format: {0}", Path.GetExtension(entry.StoredFileName)]);
+            await file.OpenAsync(entry, fileInfo, contentTypeDefinition, localizer, cancellationToken);
 
             var filterInitContext = new ContentImportRowFilterInitContext()
             {
@@ -544,8 +509,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
             result = await ProcessFileInBatchesAsync(
                 serviceProvider,
-                fileStream,
-                formatProvider,
+                file,
                 entry,
                 progressPart,
                 contentTypeDefinition,
@@ -556,7 +520,6 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
                 session,
                 clock,
                 batchSize,
-                runDeadlineUtc,
                 monitor,
                 logger,
                 localizer,
@@ -568,7 +531,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
         {
             // The host is stopping or the watchdog gave up on this run, or the batch failed. Nothing of the batch may be
             // committed, and the failure is recorded in a scope of its own.
-            return await HandleFailedRunAsync(serviceProvider, session, entry.EntryId, ex, localizer, logger, cancellationToken);
+            return await HandleFailedRunAsync(serviceProvider, session, entry.EntryId, monitor.Batch, ex, localizer, logger, cancellationToken);
         }
 
         if (cancellationToken.IsCancellationRequested)
@@ -640,8 +603,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
     private static async Task<ImportRunResult> ProcessFileInBatchesAsync(
         IServiceProvider serviceProvider,
-        Stream stream,
-        IContentTransferFileFormatProvider formatProvider,
+        ImportRunFile file,
         ContentTransferEntry entry,
         ImportFileProcessStatsPart progressPart,
         ContentTypeDefinition contentTypeDefinition,
@@ -652,7 +614,6 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
         ISession session,
         IClock clock,
         int batchSize,
-        DateTime runDeadlineUtc,
         ImportRunMonitor monitor,
         ILogger logger,
         IStringLocalizer localizer,
@@ -660,37 +621,23 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
         string format,
         CancellationToken cancellationToken)
     {
-        // Another system's layout, such as a store's product export, is read as the content type's columns.
-        using var reader = await ContentTransferFileReaders.TransformAsync(
-            recordImporter is null ? serviceProvider.GetServices<IContentTransferFileReaderTransformer>() : [],
-            () =>
-            {
-                stream.Position = 0;
-
-                return formatProvider.CreateReader(stream);
-            },
-            contentTypeDefinition,
-            cancellationToken);
-
         var pacingOptions = serviceProvider.GetService<IOptions<BackgroundWorkPacingOptions>>()?.Value;
 
-        var columnNames = reader.GetColumnNames();
         using var dataTable = new DataTable();
 
-        foreach (var columnName in columnNames)
+        foreach (var columnName in file.ColumnNames)
         {
-            var name = columnName;
-            var occurrences = dataTable.Columns.Cast<DataColumn>().Count(c => c.ColumnName.Equals(name, StringComparison.OrdinalIgnoreCase));
+            var name = columnName ?? string.Empty;
 
-            if (occurrences > 0)
+            for (var number = 2; dataTable.Columns.Contains(name); number++)
             {
-                name += " " + (occurrences + 1);
+                name = $"{columnName} {number}";
             }
 
             dataTable.Columns.Add(new DataColumn(name));
         }
 
-        progressPart.TotalRecords = reader.GetRowCount();
+        progressPart.TotalRecords = file.RowCount;
 
         if (progressPart.CurrentRow == 0)
         {
@@ -702,25 +649,20 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
         var indexOfKeyColumn = dataTable.Columns.IndexOf(nameof(ContentItem.ContentItemId));
         var newRecords = new Dictionary<int, DataRow>();
-        var existingRows = new Dictionary<string, KeyValuePair<int, DataRow>>(StringComparer.OrdinalIgnoreCase);
+        var existingRows = new ImportItemRows();
         var pendingRows = new List<ContentImportRowFilterContext>();
 
-        var rowIndex = 1;
         var hasFilters = activeRowFilters.Count > 0;
         var importInterrupted = false;
         var firstRowOfRun = progressPart.CurrentRow;
 
-        foreach (var rowValues in reader.ReadRows())
+        await FilterSavedRowsAgainAsync(file, dataTable, activeRowFilters, contentTypeDefinition, entry, progressPart, monitor, cancellationToken);
+
+        foreach (var (rowIndex, rowValues) in file.ReadAfter(progressPart.CurrentRow, cancellationToken))
         {
             if (cancellationToken.IsCancellationRequested)
             {
                 break;
-            }
-
-            if (rowIndex <= progressPart.CurrentRow)
-            {
-                rowIndex++;
-                continue;
             }
 
             // Checked before every row, not only after a batch: rows a filter skips (a duplicate phone number, a
@@ -730,30 +672,11 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
             // The deadline counts from the start of the run, and reading the file and preparing the filters come
             // first. A run whose preparation took past the deadline used to stop before its first row, save nothing
             // new, and start over the same way for ever; each run now reads at least one row before it stops.
-            if (clock.UtcNow >= runDeadlineUtc && progressPart.CurrentRow > firstRowOfRun)
+            if (clock.UtcNow >= file.DeadlineUtc && progressPart.CurrentRow > firstRowOfRun)
             {
                 await FilterPendingRowsAsync(pendingRows, activeRowFilters, contentTypeDefinition, entry, progressPart, indexOfKeyColumn, newRecords, existingRows, monitor, cancellationToken, runTelemetry);
 
-                var progressSaved = await BackgroundWorkPacer.RunBatchAsync(
-                    token => ProcessBatchAsync(
-                        serviceProvider,
-                        entry,
-                        dataTable,
-                        newRecords,
-                        existingRows,
-                        contentTypeDefinition,
-                        contentManager,
-                        contentImportManager,
-                        recordImporter,
-                        progressPart,
-                        session,
-                        clock,
-                        monitor,
-                        localizer,
-                        runTelemetry,
-                        token),
-                    pacingOptions,
-                    cancellationToken);
+                var progressSaved = await BackgroundWorkPacer.RunBatchAsync(SaveRowsAsync, pacingOptions, cancellationToken);
 
                 return progressSaved
                     ? ImportRunResult.TimeLimitReached
@@ -762,41 +685,16 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
             progressPart.TotalProcessed++;
             progressPart.CurrentRow = rowIndex;
+            monitor.ReadRow(rowIndex, startsBatch: pendingRows.Count + newRecords.Count + existingRows.Count == 0);
 
             // A row that stopped one run after another, or whose save failed part way, is skipped with its error.
             if (SkipRow(progressPart, rowIndex, entry.EntryId, logger, localizer, runTelemetry))
             {
-                rowIndex++;
                 continue;
             }
 
-            var dataRow = dataTable.NewRow();
-            var isEmpty = true;
-
-            for (var colIndex = 0; colIndex < rowValues.Length && colIndex < dataTable.Columns.Count; colIndex++)
+            if (CreateRowContext(dataTable, rowIndex, rowValues, contentTypeDefinition, entry) is { } rowContext)
             {
-                var value = NormalizeCellValue(rowValues[colIndex]);
-
-                // A DataRow cannot hold null; DBNull is its null, and reads back as no text like an empty cell.
-                dataRow[colIndex] = (object)value ?? DBNull.Value;
-
-                if (!string.IsNullOrWhiteSpace(value))
-                {
-                    isEmpty = false;
-                }
-            }
-
-            if (!isEmpty)
-            {
-                var rowContext = new ContentImportRowFilterContext()
-                {
-                    Row = dataRow,
-                    Columns = dataTable.Columns,
-                    ContentTypeDefinition = contentTypeDefinition,
-                    Entry = entry,
-                    RowIndex = rowIndex,
-                };
-
                 if (hasFilters)
                 {
                     // The rows are filtered a batch at a time, so a filter can look up what it needs for the whole
@@ -827,26 +725,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
             {
                 // Batches used to run back to back, holding the database at its limit for the whole import. The
                 // batch runs through the gate every tenant's bulk work shares, which keeps that work to its share.
-                var batchProcessed = await BackgroundWorkPacer.RunBatchAsync(
-                    token => ProcessBatchAsync(
-                        serviceProvider,
-                        entry,
-                        dataTable,
-                        newRecords,
-                        existingRows,
-                        contentTypeDefinition,
-                        contentManager,
-                        contentImportManager,
-                        recordImporter,
-                        progressPart,
-                        session,
-                        clock,
-                        monitor,
-                        localizer,
-                        runTelemetry,
-                        token),
-                    pacingOptions,
-                    cancellationToken);
+                var batchProcessed = await BackgroundWorkPacer.RunBatchAsync(SaveRowsAsync, pacingOptions, cancellationToken);
 
                 if (!batchProcessed)
                 {
@@ -857,10 +736,9 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
                 newRecords.Clear();
                 existingRows.Clear();
                 dataTable.Rows.Clear();
+                file.Saved(progressPart.CurrentRow);
                 runTelemetry.LogProgress(progressPart.CurrentRow, progressPart.TotalRecords);
             }
-
-            rowIndex++;
         }
 
         if (importInterrupted || cancellationToken.IsCancellationRequested)
@@ -872,31 +750,38 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
         if (newRecords.Count + existingRows.Count > 0)
         {
-            var lastBatchProcessed = await ProcessBatchAsync(
-                serviceProvider,
-                entry,
-                dataTable,
-                newRecords,
-                existingRows,
-                contentTypeDefinition,
-                contentManager,
-                contentImportManager,
-                recordImporter,
-                progressPart,
-                session,
-                clock,
-                monitor,
-                localizer,
-                runTelemetry,
-                cancellationToken);
-
-            if (!lastBatchProcessed)
+            if (!await SaveRowsAsync(cancellationToken))
             {
                 return ImportRunResult.Stopped;
             }
         }
 
         return ImportRunResult.Completed;
+
+        // A target that imports its rows itself keeps its batches after a failure: it may make one record of several rows.
+        Task<bool> SaveRowsAsync(CancellationToken token)
+            => ImportFilesBackgroundTask.SaveRowsAsync(
+                recordImporter is null && IsRowByRow(progressPart, monitor.Batch),
+                newRecords,
+                existingRows,
+                progressPart,
+                (created, updated) => ProcessBatchAsync(
+                    serviceProvider,
+                    entry,
+                    dataTable,
+                    created,
+                    updated,
+                    contentTypeDefinition,
+                    contentManager,
+                    contentImportManager,
+                    recordImporter,
+                    progressPart,
+                    session,
+                    clock,
+                    monitor,
+                    localizer,
+                    runTelemetry,
+                    token));
     }
 
     /// <summary>
@@ -1069,7 +954,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
         }
 
         // The importer saves the batch at once, so the batch is watched as its first row.
-        monitor.BeginRow(rows[0].RowIndex);
+        monitor.BeginRow(rows[0].RowIndex, isWholeBatch: true);
 
         try
         {
@@ -1200,7 +1085,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
         ImportFileProcessStatsPart progressPart,
         int indexOfKeyColumn,
         Dictionary<int, DataRow> newRecords,
-        Dictionary<string, KeyValuePair<int, DataRow>> existingRows,
+        ImportItemRows existingRows,
         ImportRunMonitor monitor,
         CancellationToken cancellationToken,
         ImportRunTelemetry runTelemetry = null)
@@ -1219,7 +1104,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
         // A filter may call out of the application, such as a do-not-call registry or the database, so the watchdog
         // watches this work as it watches the import of a row.
-        monitor?.BeginRow(pendingRows[0].RowIndex);
+        monitor?.BeginRow(pendingRows[0].RowIndex, isWholeBatch: true);
 
         try
         {
@@ -1299,13 +1184,13 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
         ContentImportRowFilterContext rowContext,
         int indexOfKeyColumn,
         Dictionary<int, DataRow> newRecords,
-        Dictionary<string, KeyValuePair<int, DataRow>> existingRows)
+        ImportItemRows existingRows)
     {
         var contentItemId = GetImportContentItemId(rowContext.Row, indexOfKeyColumn);
 
         if (!string.IsNullOrEmpty(contentItemId))
         {
-            existingRows[contentItemId] = new KeyValuePair<int, DataRow>(rowContext.RowIndex, rowContext.Row);
+            existingRows.Set(contentItemId, rowContext.RowIndex, rowContext.Row);
         }
         else
         {
@@ -1468,6 +1353,7 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
     private static async Task<ImportEntryRunOutcome> RecordImportFailureAsync(
         IServiceProvider serviceProvider,
         string entryId,
+        ImportRowRange batch,
         Exception exception,
         IStringLocalizer localizer,
         CancellationToken cancellationToken)
@@ -1499,6 +1385,10 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
                 return ImportEntryRunOutcome.Stop;
             }
 
+            var progressPart = entry.GetOrCreate<ImportFileProcessStatsPart>();
+            GoOnRowByRow(progressPart, batch);
+            entry.Put(progressPart);
+
             if (isTransient)
             {
                 entry.Error = localizer["A call the import made did not respond in time. The import will resume automatically: {0}", exception.Message];
@@ -1511,8 +1401,6 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
                 return ImportEntryRunOutcome.RetryAfterFailure;
             }
-
-            var progressPart = entry.GetOrCreate<ImportFileProcessStatsPart>();
 
             if (!RecordFailedRun(progressPart))
             {
@@ -1609,6 +1497,9 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
         /// <summary>The run reached its time limit with rows left; run again under a fresh lock.</summary>
         Continue,
+
+        /// <summary>A row's save failed, so its batch was rolled back; the run goes on in another scope, its file still open.</summary>
+        ContinueInRun,
 
         /// <summary>The run failed but the import is still in Processing; run again after a pause.</summary>
         RetryAfterFailure,
