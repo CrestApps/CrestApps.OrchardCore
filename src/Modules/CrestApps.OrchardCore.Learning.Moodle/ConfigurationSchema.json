@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps Learning Moodle configuration",
+  "description": "The settings of the Learning Moodle module read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "Learning": {
+              "type": "object",
+              "properties": {
+                "MoodleImport": {
+                  "type": "object",
+                  "description": "The limits a Moodle course backup is read within. A backup over one of them is refused.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "MaxEntries": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 100000,
+                      "description": "The most files a backup may hold. A backup keeps the extracted files of its SCORM packages, so it can hold many."
+                    },
+                    "MaxExpandedBytes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 5368709120,
+                      "description": "The most bytes a backup may take once it is extracted."
+                    },
+                    "MaxXmlCharacters": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 100000000,
+                      "description": "The most characters one XML file of a backup may keep in memory. People's records, such as attempts, are not kept and don't count."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

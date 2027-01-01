@@ -114,7 +114,7 @@ public sealed class FileSizeRatchetTests
         ["src/Core/CrestApps.OrchardCore.Learning.Xapi.Core/Services/XapiStatementService.cs"] = 951,
         ["src/Core/CrestApps.OrchardCore.Learning.Xapi.Core/Validation/XapiStatementValidator.cs"] = 879,
         ["src/Core/CrestApps.OrchardCore.Scheduling.Core/Services/DefaultSchedulingSessionService.cs"] = 843,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/ContentTransfer/Moodle/MoodleImportHandler.cs"] = 1200, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Learning.Moodle/ContentTransfer/MoodleImportHandler.cs"] = 1192, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
 
         // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
         // baselined when PR #1319 merged main; remove as it is paid down.

@@ -154,13 +154,11 @@ public sealed partial class MethodLengthRatchetTests
 
         // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;
         // remove as it is paid down.
-        ["src/Core/CrestApps.OrchardCore.Learning.Core/Moodle/MoodleBackupReader.cs: ReadActivities"] = 152,
         ["src/Core/CrestApps.OrchardCore.Learning.Core/Services/DefaultLearnerProgressService.cs: UpdateCoreAsync"] = 239, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Learning.Coursework.Core/Services/DefaultSubmissionService.cs: SubmitAsync"] = 168,
         ["src/Core/CrestApps.OrchardCore.Learning.Packages.Core/Cmi5/Cmi5LaunchService.cs: LaunchAsync"] = 158,
         ["src/Core/CrestApps.OrchardCore.Learning.Packages.Core/Cmi5/Cmi5Rules.cs: CheckAndApply"] = 151,
         ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Controllers/AdminController.cs: ImportPOST"] = 154,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/ContentTransfer/Moodle/MoodleCourseRows.cs: Write"] = 184,
 
         // Existing debt from main's #1359-#1365 (Plaid, Taxation returns and e-filing, Report Builder, Banking checks, Payroll),
         // baselined when PR #1319 merged main; remove as it is paid down.

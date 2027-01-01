@@ -829,6 +829,7 @@ const sidebars = {
             items: [
                 'modules/learning-business',
                 'modules/learning-assessments',
+                'modules/learning-moodle',
                 'modules/learning-certifications',
                 'modules/learning-classes',
                 'modules/learning-commerce',

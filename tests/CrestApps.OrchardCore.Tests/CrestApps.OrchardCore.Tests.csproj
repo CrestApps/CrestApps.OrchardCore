@@ -58,6 +58,7 @@
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.SigningKeys.Core/CrestApps.OrchardCore.SigningKeys.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Programs.Core/CrestApps.OrchardCore.Learning.Programs.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Commerce.Core/CrestApps.OrchardCore.Learning.Commerce.Core.csproj" />
+    <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Moodle.Core/CrestApps.OrchardCore.Learning.Moodle.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Pdf.Core/CrestApps.OrchardCore.Pdf.Core.csproj" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Learning.Abstractions/CrestApps.OrchardCore.Learning.Abstractions.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Assessments.Core/CrestApps.OrchardCore.Learning.Assessments.Core.csproj" />
@@ -74,6 +75,7 @@
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.Lti/CrestApps.OrchardCore.Learning.Lti.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.Programs/CrestApps.OrchardCore.Learning.Programs.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.Commerce/CrestApps.OrchardCore.Learning.Commerce.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.Moodle/CrestApps.OrchardCore.Learning.Moodle.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.AI/CrestApps.OrchardCore.Learning.AI.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Abstractions/CrestApps.OrchardCore.Abstractions.csproj" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Wizard.Abstractions/CrestApps.OrchardCore.Wizard.Abstractions.csproj" />
@@ -343,5 +345,10 @@
       <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'Microsoft.AspNetCore.OpenApi'" />
     </ItemGroup>
   </Target>
+
+  <ItemGroup>
+    <!-- Course backups made by the real Moodle sites of the test lab. -->
+    <None Include="../moodle-lab/backups/**/*.mbz" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>

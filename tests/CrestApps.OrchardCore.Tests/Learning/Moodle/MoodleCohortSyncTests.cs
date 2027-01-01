@@ -1,5 +1,5 @@
-using CrestApps.OrchardCore.Learning.Assessments.ContentTransfer.Moodle;
-using CrestApps.OrchardCore.Learning.Core.Moodle;
+using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
+using CrestApps.OrchardCore.Learning.Moodle.Core;
 using Microsoft.Extensions.Localization;
 using Moq;
 

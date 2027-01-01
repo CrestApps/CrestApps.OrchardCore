@@ -441,6 +441,73 @@
     ],
     "courses": [
         {
+            "shortname": "ALL",
+            "fullname": "Every activity",
+            "idnumber": "",
+            "category": [
+                "Office"
+            ],
+            "visible": "1",
+            "enablecompletion": "1",
+            "startdate": "2025-01-02T12:00:00Z",
+            "activities": [
+                {
+                    "type": "book",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "A book"
+                },
+                {
+                    "type": "data",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "A database"
+                },
+                {
+                    "type": "folder",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "A folder"
+                },
+                {
+                    "type": "lesson",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "A lesson"
+                },
+                {
+                    "type": "lti",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "An outside tool"
+                },
+                {
+                    "type": "quiz",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "Every question"
+                },
+                {
+                    "type": "resource",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "A file"
+                },
+                {
+                    "type": "wiki",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "A wiki"
+                },
+                {
+                    "type": "workshop",
+                    "visible": "1",
+                    "completion": "0",
+                    "name": "A workshop"
+                }
+            ]
+        },
+        {
             "shortname": "FIRE",
             "fullname": "Fire safety",
             "idnumber": "",
@@ -1657,7 +1724,7 @@
             "course": "FORK-1",
             "person": "ada",
             "attempt": "1",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.core.lesson_status",
             "value": "failed"
         },
@@ -1666,7 +1733,7 @@
             "course": "FORK-1",
             "person": "ada",
             "attempt": "1",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.core.score.raw",
             "value": "40"
         },
@@ -1675,7 +1742,7 @@
             "course": "FORK-1",
             "person": "ada",
             "attempt": "1",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.core.total_time",
             "value": "00:10:00"
         },
@@ -1684,7 +1751,7 @@
             "course": "FORK-1",
             "person": "ada",
             "attempt": "1",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "x.start.time",
             "value": "1737201600"
         },
@@ -1693,7 +1760,7 @@
             "course": "FORK-1",
             "person": "ada",
             "attempt": "2",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.core.lesson_status",
             "value": "passed"
         },
@@ -1702,7 +1769,7 @@
             "course": "FORK-1",
             "person": "ada",
             "attempt": "2",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.core.score.raw",
             "value": "90"
         },
@@ -1711,7 +1778,7 @@
             "course": "FORK-1",
             "person": "ada",
             "attempt": "2",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.core.total_time",
             "value": "00:12:30"
         },
@@ -1720,7 +1787,7 @@
             "course": "FORK-1",
             "person": "ada",
             "attempt": "2",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "x.start.time",
             "value": "1737288000"
         },
@@ -1729,7 +1796,7 @@
             "course": "FORK-1",
             "person": "bruno",
             "attempt": "1",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.core.lesson_location",
             "value": "3"
         },
@@ -1738,7 +1805,7 @@
             "course": "FORK-1",
             "person": "bruno",
             "attempt": "1",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.core.lesson_status",
             "value": "incomplete"
         },
@@ -1747,7 +1814,7 @@
             "course": "FORK-1",
             "person": "bruno",
             "attempt": "1",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.core.total_time",
             "value": "00:04:00"
         },
@@ -1756,7 +1823,7 @@
             "course": "FORK-1",
             "person": "bruno",
             "attempt": "1",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "cmi.suspend_data",
             "value": "page=3;seen=1,2"
         },
@@ -1765,7 +1832,7 @@
             "course": "FORK-1",
             "person": "bruno",
             "attempt": "1",
-            "sco": "item_1",
+            "sco": "ITEM-1",
             "element": "x.start.time",
             "value": "1737374400"
         }
@@ -2113,12 +2180,12 @@
         "cohort_members": 5,
         "groups": 1,
         "groups_members": 2,
-        "course": 5,
-        "course_modules": 16,
+        "course": 6,
+        "course_modules": 25,
         "user_enrolments": 20,
         "course_modules_completion": 11,
         "course_completions": 10,
-        "grade_items": 11,
+        "grade_items": 17,
         "grade_grades": 33,
         "quiz_attempts": 5,
         "question_attempts": 30,

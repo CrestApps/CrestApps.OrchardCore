@@ -1,6 +1,4 @@
-using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Core.ModelBinding;
-using CrestApps.OrchardCore.Learning.Assessments.ContentTransfer.Moodle;
 using CrestApps.OrchardCore.Learning.Assessments.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Assessments.Core.Services;
 using CrestApps.OrchardCore.Learning.Assessments.Deployments;
@@ -20,7 +18,6 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
-using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -93,34 +90,5 @@ public sealed class AssessmentsRecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, LearningGradeScalesRecipeStepSchema>();
         services.AddDeploymentStepSchema<LearningGradeScalesDeploymentStepSchema>();
         services.AddScoped<IContentSchemaDefinition, QuizPartSchemaDefinition>();
-    }
-}
-
-/// <summary>
-/// Registers the Moodle course backup import.
-/// </summary>
-[Feature(AssessmentsConstants.Features.MoodleImport)]
-public sealed class MoodleImportStartup : StartupBase
-{
-    private readonly IShellConfiguration _configuration;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MoodleImportStartup"/> class.
-    /// </summary>
-    /// <param name="configuration">The tenant configuration.</param>
-    public MoodleImportStartup(IShellConfiguration configuration)
-    {
-        _configuration = configuration;
-    }
-
-    /// <inheritdoc />
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.Configure<MoodleImportOptions>(_configuration.GetSection("CrestApps:Learning:MoodleImport"));
-        services.AddSingleton<MoodleWorkspaces>();
-        services.AddSingleton<IContentTransferFileFormatProvider, MoodleFileFormatProvider>();
-        services.AddScoped<IContentImportHandler, MoodleImportHandler>();
-        services.AddScoped<IContentImportRowFilter, MoodleSourceRowFilter>();
-        services.AddScoped<IContentImportRowTypeProvider, MoodleRowTypeProvider>();
     }
 }

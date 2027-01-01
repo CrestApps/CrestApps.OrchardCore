@@ -65,8 +65,9 @@ up() {
   "${compose[@]}" exec -T moodle bash -c 'mkdir -p /var/www/moodledata /var/www/phpunitdata && chown www-data /var/www/moodledata /var/www/phpunitdata'
   moodle php admin/cli/install_database.php --agree-license --lang=en --adminuser=admin --adminpass=Lab-password-1 --adminemail=admin@lab.test --fullname='Moodle lab' --shortname=lab > "$LAB_OUTPUT/install.log"
   moodle php /lab/seed/seed.php --root="/var/www/html/$LAB_PUBLIC"
-  moodle php /lab/seed/backup.php --destination=/lab/output
   moodle php /lab/seed/answers.php > "$LAB_OUTPUT/answers.json"
+  moodle php /lab/seed/extras.php
+  moodle php /lab/seed/backup.php --destination=/lab/output
 
 
   if diff -u expected.json "$LAB_OUTPUT/answers.json"; then

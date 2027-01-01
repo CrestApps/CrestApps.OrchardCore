@@ -59,7 +59,6 @@ public sealed partial class ConfigurationSchemaCoverageTests
 
         // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;
         // remove as it is paid down.
-        ["CrestApps.OrchardCore.Learning.Assessments: CrestApps:Learning:MoodleImport"] = 1,
         ["CrestApps.OrchardCore.Learning.Coursework: CrestApps:Learning:Coursework"] = 1,
 
         // Existing debt from main (dce900131): sections the libraries in src/Core and src/Abstractions bound before the

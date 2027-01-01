@@ -1,0 +1,90 @@
+---
+sidebar_label: Learning Moodle
+title: Learning Moodle
+description: "Moves courses from Moodle: course backups (.mbz) become courses with their items, quizzes and questions."
+user_manual:
+  - user-manual/learning/moodle-import
+---
+
+**Learning Moodle** (`CrestApps.OrchardCore.Learning.Moodle`, with `Learning.Moodle.Abstractions` and `Learning.Moodle.Core`) is the one home of everything that reads Moodle. It builds on [Learning](learning.md), [Learning Assessments](learning-assessments.md), [Learning Packages](learning-packages.md) and [Content Transfer](content-transfer.md), and none of them knows about Moodle.
+
+## Features
+
+| Feature | Id | Adds |
+| --- | --- | --- |
+| Learning Moodle Import | `CrestApps.OrchardCore.Learning.Assessments.MoodleImport` | Imports Moodle course backups as courses through Content Transfer. |
+
+## Supported versions
+
+The import is checked against backups that real Moodle 4.1, 4.5 and 5.3 sites made, kept with the test lab in `tests/moodle-lab`. Backups of other Moodle 3.x, 4.x and 5.x versions have the same layout and are read the same way.
+
+## Course backup import
+
+The **Learning Moodle Import** feature (`CrestApps.OrchardCore.Learning.Assessments.MoodleImport`, an id it keeps from when it was part of Learning Assessments; depends on Learning Assessments, Learning SCORM Packages, Course Categories, Content Transfer and Media) imports Moodle course backups (`.mbz`) as courses. It is a [Content Transfer](content-transfer.md) file format (`MoodleFileFormatProvider`), import only, offered on the import page of the **Course** type: one backup is one course, with the same background import, progress, failed rows and permissions as a spreadsheet. Its rows may be of the Course, Learning package, Quiz, File lesson, Link lesson, Page lesson and Text types, and, while their features are on, Coursework, Feedback survey and Choice (`MoodleRowTypeProvider`, which offers a type only while its course item kind is registered); the person needs to be allowed to import each.
+
+### Reading the backup
+
+`MoodleBackupReader` (`Learning.Moodle.Core`) reads both kinds of `.mbz`: the zip archive and the gzip-compressed tar archive Moodle 2.6 and later write. The archive is extracted by the safe archive rules of learning packages (`PackageArchiveExtractor.Extract`, and `ExtractTarGz` with the same checks for tar: every path through `PackagePath`, links, devices and other special entries refused, duplicates refused, entries and bytes counted as read), within `MoodleImportOptions` (configuration section `CrestApps:Learning:MoodleImport`: `MaxEntries` 100,000, `MaxExpandedBytes` 5 GB and `MaxXmlCharacters` 100 million, because a backup keeps the extracted files of its SCORM packages). Every XML file is read with DTDs prohibited and no resolver. People's records (attempts, submissions, grades, completions, posts, tracks) are passed over while a file is read, so a backup with hundreds of thousands of attempts takes no more memory than its content, and the size limit counts only what is kept, and the directories the backup names must stay inside it. Read: `moodle_backup.xml` (a course backup only), `course/course.xml`, `course/enrolments.xml`, `completion.xml` (at the root of the backup, where Moodle writes it, or in `course/` when the root has none), `gradebook.xml`, `sections/section_*/section.xml`, `activities/<type>_<id>/` (`module.xml`, `<type>.xml`, `inforef.xml`, `grades.xml`), `questions.xml` (Moodle 4 question bank entries with the latest ready version of each, or Moodle 3 questions) and `files.xml`, whose files are under `files/` by content hash. An enrolment password is never read, only whether there is one.
+
+The extracted backup stays in a temporary folder while the import's reader is open (`MoodleWorkspaces`); every row carries a random token for it, and the handlers act only on rows of a file the Moodle format read. A file that is not a readable course backup is one failed row with the reason.
+
+### Rows and mapping
+
+The course is the first row, then each activity in section order as the item that fits it (`MoodleCourseRows`); `MoodleImportHandler` imports them:
+
+| Moodle | Becomes |
+| --- | --- |
+| Course | Title, summary (plain text in `CoursePart.Summary`, sanitized HTML in the body), code (the id number, or the short name when it differs from the title), start and end dates, its category (found by name in the course categories, added when missing: a backup keeps only the category's own name), enrolment and completion (below). |
+| Course picture | The overview file becomes the course's `Cover` (media library, `mediafields/Course/<id>/`); the pictures of the summary go there too and the summary's links point at them (`MoodleFiles.Rewrite`). |
+| Sections | Outline sections `moodle-<section id>` in order, with their summaries; a subsection (Moodle 4.5 and later) is a section right after the one it was in; sections and items of the course's own are kept. |
+| `scorm` (stored in the backup) | A learning package through `LearningPackageImporter`, with the checks of an upload; a refusal is a failed row with the reason the upload page gives (`PackageImportErrorText`). Its new window (`popup`), attempt limit (`maxattempt`) and grading method (`whatgrade`) are kept (`MoodleScormSettings`). |
+| `imscp` | A learning package from the package as it was uploaded (file area `backup`), or rebuilt from the files Moodle extracted (`content`); it plays without the run-time API and completes when viewed. |
+| `quiz` | A quiz whose owned survey gets the settings: time limit, attempt limit, navigation, open and close dates, pass mark (grade to pass over the most points), questions per page, immediate feedback for Moodle's immediate feedback and interactive behaviours, and the review options per moment from Moodle's review bits (`MoodleQuizSettings`); the grading method goes on the quiz. Fixed questions in slot order on the survey's page; a question is worth the points the quiz gives it; random slots become question pools that draw from the Surveys question bank of their category, and from those of its subcategories when Moodle does, which get every question of the category. When the import publishes, the survey is published. |
+| Questions | `MoodleQuestionMapper` maps them onto the QTI item model, and the Surveys QTI mapper (`QtiQuestionMapper`) turns them into survey questions; a question's id comes from its Moodle source, so importing again keeps the answers given. Each Moodle question category becomes a Surveys question bank (titled after the course and the category). Multiple choice becomes single or multiple choice, with the part of the points each answer gives; true/false, short answer (the answers worth the full mark, case), numerical (answer and tolerance; an answer worth part of the points is left out of either, and reported), essay (grader information as guidance) and matching keep their kind; a multiple choice with no answer worth points becomes a survey question (every answer counts); drag into text and gap select keep their kind, with the choices no blank uses as distractors, and so do the answers of a matching question that no question takes; a description becomes a description worth nothing. |
+| `resource` | A file lesson; the files go to the media library under `mediafields/FileLesson/<item id>/`, shown by their own names, within the media library's allowed extensions and largest size. |
+| `url` | A link lesson (http and https only). |
+| `page` | A page lesson. |
+| `label` | A Text item, with its pictures in the media library. |
+| `assign` | Coursework (Learning Coursework): due date, points (a scale is flagged and graded out of 100), online text and/or files or, with neither, a grade-only sign-off, at most 20 files, the largest file, resubmission; it completes on hand-in when Moodle does, else when graded (`MoodleAssignments`). |
+| `feedback` | A feedback survey (Learning Surveys) whose owned survey gets the questions: radio, check box, drop-down and rated items become choice questions, a number item a number question with its bounds, and text items written ones; labels, information and page breaks are left out and anything else (a captcha) is flagged; anonymity, change of answer and close date (`MoodleSurveys`). |
+| `choice` | A Choice whose owned survey gets one question (the description), its options, several answers or one, change of answer, close date, anonymity and when the totals show. |
+
+The text of an item (description, page content, label) keeps its pictures: the files of the activity's text areas go to the media library under the item and the `@@PLUGINFILE@@` links point at them; a picture whose file is missing is left out. A restriction by e-mail address or user name (Moodle's profile condition "is equal to") becomes the `People` release rule with the site's users that have it, and an opening date the `Date` rule; other conditions are flagged (`MoodleRestrictions`). A hidden activity is optional in the outline.
+
+**Enrolment:** self enrolment with a key becomes the key mode, and the key is never imported (a failed row says to set one, and the course editor asks for it); self enrolment without a key is open; manual enrolment only is closed; Moodle's `apply` plugin is approval; a self enrolment duration is the access length.
+
+**Completion:** the activities of the course completion criteria are required in the outline and the others optional; a course without any criteria never completes, and its tracked activities are required. A course grade to pass becomes the **Minimum grade** rule, as a percentage of the course's most points, and every quiz, SCORM package and assignment with points in Moodle counts toward the course grade (a course with that rule and nothing that gives points never completes, and the report says so); manual completion by a role becomes **Staff approval** by the matching course staff role (`editingteacher` Instructor, `teacher` Assistant, any other role its short name, which is flagged); a course without completion criteria never completes (`NeverCompletes`). Moodle leaves `completion.xml` out when an activity was left out of the backup: when completion tracking is on and the file is missing, the report says so, a new course never completes, and a course imported before keeps its completion rules and required items. **Cohort sync** becomes the course's cohort sync (Enrollment by Cohort, `LearningCohortsPart`): the site's cohort whose id is the Moodle cohort's id number or id, or whose name is the cohort's or the enrolment's name (`MoodleCohorts.Match`; a backup always keeps the Moodle cohort id in `customint1`, its name and id number only when it carries them); a cohort the site does not have, an importer without **Manage enrollments** (both in the same words, so the report never tells which cohorts exist), or Cohorts turned off, is a failed row; the import links a cohort only for an importer who may manage enrollments and records them as `LearningCohortsPart.LinkedBy`. Per item (`MoodleCompletion`): a SCORM package with a required score completes at that score (**Minimum score**), one with a passing grade passes at the grade to pass, and otherwise completes on the status it reports; manual completion is marked done; a quiz with a passing grade is passed, with a grade graded, otherwise submitted; files, links and pages are viewed.
+
+Each item joins the course (`ContainedPart`) and its place in its section, after the items that come before it in Moodle.
+
+### What is reported
+
+A question bank (`qbank`, Moodle 5) is a place for questions and not reported. Each other one is a failed row naming the course and the activity, in the category **Not imported from Moodle** or **Needs attention after the Moodle import**: activity types the site has no item for (forum, glossary, database, MooTyper, book, wiki...), an item whose feature is off (coursework, surveys), SCORM packages kept outside the backup or refused, questions of other types (embedded answers, calculated, drag and drop onto an image...), questions whose text shows a picture, answers with pictures, short answers with a wildcard, questions the backup lacks; a cohort the site does not have or the importer may not link, guest access and other enrolment methods, completion on a date, a duration, unenrolment, self completion or other courses, and "any condition" completion; and what to finish by hand: the enrollment key, a quiz password, hidden courses and activities (imported, optional), an assignment graded on a scale, feedback items such as a captcha, restriction conditions other than people and dates, a completion role no course staff role matches (kept on the course, and kept by the course editor, but nobody approves until you choose who does), and several completion roles (only the first is imported).
+
+### Importing again
+
+`MoodleSourceRowFilter` gives a row the id of the course or item an earlier import made (`LearningSourceIndex`, of the row's type, editable by the person who queued the import), so the import updates it. Activities added since join their section in their place. Bank questions are matched by their source identifier, and survey questions keep ids made from their source. A SCORM package is imported again each time, and its earlier file stays in the protected store.
+
+### Not built
+
+The web-services path (`core_course_get_contents`); pictures in questions; section summary pictures (section summaries are plain text); users, enrolments and attempts; competencies and groups; restrictions on other profile fields, groups, grades and completion; question categories no quiz uses.
+
+## Configuration
+
+`ConfigurationSchema.json` in the module describes the section, under `OrchardCore` in the host's or a tenant's settings:
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "Learning": {
+        "MoodleImport": {
+          "MaxEntries": 100000,
+          "MaxExpandedBytes": 5368709120,
+          "MaxXmlCharacters": 100000000
+        }
+      }
+    }
+  }
+}
+```

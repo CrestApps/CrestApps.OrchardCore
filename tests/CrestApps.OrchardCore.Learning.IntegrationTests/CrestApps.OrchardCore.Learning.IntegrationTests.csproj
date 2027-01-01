@@ -34,6 +34,13 @@
   <ItemGroup>
     <!-- The synthetic Moodle backups are shared with the unit tests. -->
     <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/MoodleBackupBuilder.cs" Link="Moodle/MoodleBackupBuilder.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/MoodleLabBackups.cs" Link="Moodle/MoodleLabBackups.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Tests/Learning/Moodle/TempFolder.cs" Link="Moodle/TempFolder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Course backups made by the real Moodle sites of the test lab. -->
+    <None Include="../moodle-lab/backups/**/*.mbz" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

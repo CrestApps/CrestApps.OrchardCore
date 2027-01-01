@@ -1,10 +1,7 @@
 using CrestApps.OrchardCore.Learning;
-using CrestApps.OrchardCore.Learning.Assessments.ContentTransfer.Moodle;
-using CrestApps.OrchardCore.Learning.Assessments.Core.Moodle;
-using CrestApps.OrchardCore.Learning.Core.Moodle;
 using CrestApps.OrchardCore.Learning.Models;
-using Microsoft.Extensions.Localization;
-using Moq;
+using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
+using CrestApps.OrchardCore.Learning.Moodle.Core;
 
 namespace CrestApps.OrchardCore.Tests.Learning.Moodle;
 
@@ -58,7 +55,7 @@ public sealed class MoodleCourseCompletionTests
 
         // Act
         var backup = await ReadAsync(builder);
-        var rows = MoodleCourseRows.Write(backup, "token", Localizer());
+        var rows = MoodleCourseRows.Write(backup, "token", MoodleTestLocalizer.Create());
 
         // Assert
         Assert.Equal(enableCompletion, backup.Course.CompletionCriteriaMissing);
@@ -126,14 +123,5 @@ public sealed class MoodleCourseCompletionTests
         Assert.True(result.Succeeded, result.Error + " " + result.ErrorDetail);
 
         return result.Backup;
-    }
-
-    private static IStringLocalizer Localizer()
-    {
-        var localizer = new Mock<IStringLocalizer>();
-        localizer.Setup(value => value[It.IsAny<string>()]).Returns((string name) => new LocalizedString(name, name));
-        localizer.Setup(value => value[It.IsAny<string>(), It.IsAny<object[]>()]).Returns((string name, object[] arguments) => new LocalizedString(name, string.Format(System.Globalization.CultureInfo.InvariantCulture, name, arguments)));
-
-        return localizer.Object;
     }
 }

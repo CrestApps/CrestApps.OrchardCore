@@ -56,6 +56,7 @@ final class lab_seeder {
         $this->forklift_course();
         $this->fire_course();
         $this->plain_courses();
+        $this->every_activity();
         $this->roles();
         $this->competencies();
         $this->badges();
@@ -152,7 +153,7 @@ final class lab_seeder {
         $page = $this->activity('page', 'page', $course, ['name' => 'Before you drive', 'section' => 1, 'content' => '<p>Look around the truck &ndash; then get in.</p>', 'completion' => $automatic, 'completionview' => 1]);
         $quiz = $this->activity('quiz', 'quiz', $course, ['name' => 'Forklift quiz', 'section' => 1, 'sumgrades' => 0, 'grade' => 10, 'attempts' => 3, 'grademethod' => QUIZ_GRADEHIGHEST, 'preferredbehaviour' => 'deferredfeedback', 'completion' => $automatic, 'completionusegrade' => 1, 'completiongradeitemnumber' => 0]);
         $assign = $this->activity('assign', 'assign', $course, ['name' => 'Inspection report', 'section' => 2, 'grade' => 100, 'assignsubmission_onlinetext_enabled' => 1, 'assignsubmission_file_enabled' => 1, 'assignsubmission_file_maxfiles' => 2, 'assignsubmission_file_maxsizebytes' => 1048576, 'assignfeedback_comments_enabled' => 1, 'assignfeedback_file_enabled' => 1, 'attemptreopenmethod' => 'manual', 'maxattempts' => 3, 'submissiondrafts' => 0, 'duedate' => lab_day(20), 'completion' => $automatic, 'completionsubmit' => 1]);
-        $scorm = $this->activity('scorm', 'scorm', $course, ['name' => 'Load limits package', 'section' => 2, 'maxattempt' => 0, 'whatgrade' => HIGHESTATTEMPT, 'grademethod' => GRADEHIGHEST, 'maxgrade' => 100, 'completion' => $automatic, 'completionstatusrequired' => 2]);
+        $scorm = $this->activity('scorm', 'scorm', $course, ['name' => 'Load limits package', 'section' => 2, 'packagefile' => $this->package_file(), 'maxattempt' => 0, 'whatgrade' => HIGHESTATTEMPT, 'grademethod' => GRADEHIGHEST, 'maxgrade' => 100, 'completion' => $automatic, 'completionstatusrequired' => 2]);
         $feedback = $this->activity('feedback', 'feedback', $course, ['name' => 'Course feedback', 'section' => 3, 'anonymous' => FEEDBACK_ANONYMOUS_NO, 'completion' => $manual]);
         $anonymous = $this->activity('anonymous', 'feedback', $course, ['name' => 'Anonymous feedback', 'section' => 3, 'anonymous' => FEEDBACK_ANONYMOUS_YES]);
         $choice = $this->activity('choice', 'choice', $course, ['name' => 'Pick a training day', 'section' => 3, 'option' => ['Monday', 'Tuesday', 'Friday'], 'allowupdate' => 1]);
@@ -253,11 +254,7 @@ final class lab_seeder {
         global $DB;
 
         $generator = $this->gen->get_plugin_generator('core_question');
-        // Up to 4.5 a course has its own question bank; from 5.0 banks are activities.
-        $context = class_exists('\core_question\local\bank\question_bank_helper')
-            ? context_module::instance(\core_question\local\bank\question_bank_helper::get_default_open_instance_system_type($course, true)->id)
-            : context_course::instance($course->id);
-        $category = $generator->create_question_category(['contextid' => $context->id, 'name' => 'Forklift questions']);
+        $category = $generator->create_question_category(['contextid' => $this->bank($course)->id, 'name' => 'Forklift questions']);
         $questions = [
             'truefalse' => $generator->create_question('truefalse', 'true', ['category' => $category->id, 'name' => 'True or false', 'defaultmark' => 1]),
             'multichoice' => $generator->create_question('multichoice', 'one_of_four', ['category' => $category->id, 'name' => 'One of four', 'shuffleanswers' => 1]),
@@ -558,6 +555,83 @@ final class lab_seeder {
         $office = $this->course('van', ['fullname' => 'Forklift basics', 'shortname' => 'VAN', 'category' => $this->courses['office-vehicles']->id, 'enablecompletion' => 0, 'numsections' => 1]);
         $this->activity('vanpage', 'page', $office, ['name' => 'Keys', 'section' => 1, 'content' => '<p>At the desk.</p>']);
         $this->gen->enrol_user($this->users['chen']->id, $office->id, 'student', 'manual', lab_day(3));
+    }
+
+    /** A SCORM 1.2 package of one page, in the place Moodle looks for an uploaded file. */
+    private function package_file(): int {
+        global $USER;
+
+        $path = make_request_directory() . '/load-limits.zip';
+        $zip = new ZipArchive();
+        $zip->open($path, ZipArchive::CREATE);
+        $zip->addFromString('imsmanifest.xml', '<?xml version="1.0" encoding="UTF-8"?><manifest identifier="LAB-LOAD" version="1.0" xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2" xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"><metadata><schema>ADL SCORM</schema><schemaversion>1.2</schemaversion></metadata><organizations default="ORG"><organization identifier="ORG"><title>Load limits</title><item identifier="ITEM-1" identifierref="RES-1"><title>Load limits</title></item></organization></organizations><resources><resource identifier="RES-1" type="webcontent" adlcp:scormtype="sco" href="index.html"><file href="index.html"/></resource></resources></manifest>');
+        $zip->addFromString('index.html', '<!DOCTYPE html><html lang="en"><title>Load limits</title><p>Read the plate on the truck.</p></html>');
+        $zip->close();
+
+        $draft = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_pathname(['component' => 'user', 'filearea' => 'draft', 'contextid' => context_user::instance($USER->id)->id, 'itemid' => $draft, 'filename' => 'load-limits.zip', 'filepath' => '/'], $path);
+
+        return $draft;
+    }
+
+    /** One of each activity and question the other courses don't have. Nobody is enrolled. */
+    private function every_activity(): void {
+        $course = $this->course('all', ['fullname' => 'Every activity', 'shortname' => 'ALL', 'category' => $this->courses['office']->id, 'numsections' => 2]);
+
+        $book = $this->activity('book', 'book', $course, ['name' => 'A book', 'section' => 1]);
+        $books = $this->gen->get_plugin_generator('mod_book');
+        $books->create_chapter(['bookid' => $book->id, 'title' => 'First chapter', 'content' => '<p>One.</p>', 'pagenum' => 1]);
+        $books->create_chapter(['bookid' => $book->id, 'title' => 'A part of it', 'content' => '<p>Two.</p>', 'pagenum' => 2, 'subchapter' => 1]);
+        $this->activity('folder', 'folder', $course, ['name' => 'A folder', 'section' => 1, 'files' => $this->draft(['one.txt' => 'One.', 'two.txt' => 'Two.'])]);
+        $this->activity('resource', 'resource', $course, ['name' => 'A file', 'section' => 1, 'files' => $this->draft(['checklist.txt' => 'Check the tires.'])]);
+
+        $lesson = $this->activity('lesson', 'lesson', $course, ['name' => 'A lesson', 'section' => 1]);
+        $lessons = $this->gen->get_plugin_generator('mod_lesson');
+        $lessons->create_content($lesson, ['title' => 'Read this', 'contents_editor' => ['text' => '<p>A page of a lesson.</p>', 'format' => FORMAT_HTML, 'itemid' => 0]]);
+        $lessons->create_question_truefalse($lesson, ['title' => 'True or not']);
+
+        $wiki = $this->activity('wiki', 'wiki', $course, ['name' => 'A wiki', 'section' => 2]);
+        $this->gen->get_plugin_generator('mod_wiki')->create_first_page($wiki, ['content' => 'The first page.']);
+        $data = $this->activity('data', 'data', $course, ['name' => 'A database', 'section' => 2]);
+        $this->gen->get_plugin_generator('mod_data')->create_field((object) ['name' => 'Truck', 'type' => 'text'], $data);
+        $this->activity('workshop', 'workshop', $course, ['name' => 'A workshop', 'section' => 2]);
+        $this->activity('lti', 'lti', $course, ['name' => 'An outside tool', 'section' => 2, 'toolurl' => 'https://example.com/launch']);
+
+        $quiz = $this->activity('allquiz', 'quiz', $course, ['name' => 'Every question', 'section' => 2, 'sumgrades' => 0, 'grade' => 10]);
+        $generator = $this->gen->get_plugin_generator('core_question');
+        $category = $generator->create_question_category(['contextid' => $this->bank($course)->id, 'name' => 'Every question']);
+        $pool = $generator->create_question_category(['contextid' => $this->bank($course)->id, 'name' => 'Random ones', 'parent' => $category->id]);
+
+        foreach ([['description', 'info'], ['multichoice', 'two_of_four'], ['multianswer', 'twosubq'], ['gapselect', 'missingchoiceno'], ['ddwtos', 'fox'], ['calculated', 'sum'], ['ddimageortext', 'xsection']] as [$type, $which]) {
+            quiz_add_quiz_question($generator->create_question($type, $which, ['category' => $category->id, 'name' => "A $type question"])->id, $quiz, 1);
+        }
+
+        $generator->create_question('truefalse', 'true', ['category' => $pool->id, 'name' => 'Random one']);
+        $generator->create_question('truefalse', 'true', ['category' => $pool->id, 'name' => 'Random two']);
+
+        if (method_exists('\\mod_quiz\\structure', 'add_random_questions')) {
+            \mod_quiz\quiz_settings::create($quiz->id)->get_structure()->add_random_questions(2, 1, ['filter' => ['category' => ['jointype' => 1, 'values' => [$pool->id], 'filteroptions' => ['includesubcategories' => false]]]]);
+        } else {
+            quiz_add_random_questions($quiz, 2, $pool->id, 1, false);
+        }
+    }
+
+    private function draft(array $files): int {
+        global $USER;
+        $draft = file_get_unused_draft_itemid();
+
+        foreach ($files as $name => $content) {
+            get_file_storage()->create_file_from_string(['component' => 'user', 'filearea' => 'draft', 'contextid' => context_user::instance($USER->id)->id, 'itemid' => $draft, 'filename' => $name, 'filepath' => '/'], $content);
+        }
+
+        return $draft;
+    }
+
+    /** The place of a course's questions: the course up to 4.5, an activity from 5.0. */
+    private function bank(stdClass $course): context {
+        return class_exists('\core_question\local\bank\question_bank_helper')
+            ? context_module::instance(\core_question\local\bank\question_bank_helper::get_default_open_instance_system_type($course, true)->id)
+            : context_course::instance($course->id);
     }
 
     private function roles(): void {

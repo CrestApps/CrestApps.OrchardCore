@@ -43,7 +43,9 @@ The newest release of each version is downloaded once into `~/.cache/crestapps-m
 - **Roles:** a site manager, teachers, a teacher for a whole category, and a role the site made itself.
 - **Forklift basics:** a page, a quiz, an assignment, a SCORM package, two feedback forms, a choice, a forum, a glossary, a link, a label and a hidden page. Somebody has two enrolment methods, one is suspended in the course, one's period has ended. The quiz has an open attempt, and a question that was edited after the attempts.
 - **Fire safety:** a weighted course total, a category that drops its lowest grade, a grade by scale, a grade and a course total changed by hand, and a grade left out of the total.
+- **Every activity** has one of each other activity and question type: a book, a folder, a file, a lesson, a wiki, a database, a workshop, an outside tool, and a quiz with a random question.
 - **Next year's course** is hidden. **A second "Forklift basics"** in another category tracks no completion.
+- **A course with subsections** is in the backups of the versions that have them (4.5 and later), and left out of `answers.json`.
 - **Everywhere:** completions, competencies with plans and templates, a badge, certificates, groups, and cohorts with cohort enrolment.
 
 The custom certificate plug-in does not come with Moodle. Where it is missing, the seed makes its two tables with the columns a move reads, so its records are there but its activity is not in the backups.

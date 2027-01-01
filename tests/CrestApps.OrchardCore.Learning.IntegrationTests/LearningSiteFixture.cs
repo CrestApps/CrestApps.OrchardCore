@@ -78,7 +78,7 @@ public sealed class LearningSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Learning.Credentials.CredentialsConstants.Features.DigitalCredentials,
         "OrchardCore.Media",
         "CrestApps.OrchardCore.ContentTransfer",
-        CrestApps.OrchardCore.Learning.Assessments.AssessmentsConstants.Features.MoodleImport,
+        CrestApps.OrchardCore.Learning.Moodle.MoodleConstants.ImportFeature,
         CrestApps.OrchardCore.AIFeatureIds.Area,
         CrestApps.OrchardCore.AIFeatureIds.Agent,
         CrestApps.OrchardCore.AI.Core.AIConstants.Feature.DataSources,

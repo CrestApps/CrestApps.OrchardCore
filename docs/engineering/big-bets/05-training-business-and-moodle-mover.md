@@ -358,6 +358,20 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 - **05-P0-5 Today's importer against real backups** (size S; needs 05-P0-4)
   - Build: import the lab's course backups with today's feature; list what breaks per version.
   - Checks: a table of version by activity type with result; each defect becomes a failing test in 05-P5-1.
+  - Findings (2027-01-01, the 17 backups of `tests/moodle-lab/backups`, two databases): the three versions give the same course; they differ only in two kinds that older versions don't have. Every defect is fixed in 05-P5-1 and has a test in `MoodleLabBackupTests` or `MoodleLabImportTests`.
+
+    | Activity | 4.1 | 4.5 | 5.3 | Defect found |
+    | --- | --- | --- | --- | --- |
+    | Page, URL, file, label, IMS package | Imported | Imported | Imported | None |
+    | SCORM package | Imported | Imported | Imported | Its points didn't count toward the course grade |
+    | Quiz | Imported | Imported | Imported | Its points didn't count toward the course grade; the points a quiz gives a question and the part each choice gives were lost; random questions from subcategories were dropped; an answer worth part of the points was dropped without a word; a matching question with extra answers was refused; choices got new ids on each import |
+    | Assignment, choice | Imported | Imported | Imported | None |
+    | Feedback | Imported | Imported | Imported | A number became a long text |
+    | Subsection | Not in this version | Imported | Imported | Reported as lost, and its items came last |
+    | Question bank (`qbank`) | Not in this version | Not in this version | Nothing to import | Reported as a lost activity |
+    | Forum, glossary, book, folder, lesson, wiki, database, workshop, external tool | Reported | Reported | Reported | None: the site has no item for them |
+
+    Course completion had two defects: a course that completes on a grade or a role also asked for every tracked activity, and one that needs a grade nothing in it gives completed without it.
 - **05-P0-6 Read course completion where Moodle writes it** (size S; needs nothing)
   - Build: `MoodleBackupReader` reads `completion.xml` at the root of the backup, and the old place only when the root has none; `MoodleBackupBuilder` writes it at the root; the completion file is named in the report when it is missing from a course that has completion turned on; the documentation page lists the right path.
   - Checks: a test with the root path fails before the change and passes after; a course with an activity criterion, a grade criterion and a role criterion imports all three; a course without the file and with completion on is reported instead of silently set to never complete (Moodle also leaves the file out when an activity was left out of the backup); confirmed on the first backup of 05-P0-4.
