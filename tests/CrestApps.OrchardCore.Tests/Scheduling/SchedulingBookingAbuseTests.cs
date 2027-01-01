@@ -7,8 +7,10 @@ using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.RateLimits;
@@ -157,12 +159,16 @@ public sealed class SchedulingBookingAbuseTests
     [InlineData("10.0.0.4", SelfServiceRateLimitsStartup.BookingsPerSharedNetworkPerWindow)]
     [InlineData(null, SelfServiceRateLimitsStartup.BookingsPerSharedNetworkPerWindow)]
     [InlineData("203.0.113.9", SelfServiceRateLimitsStartup.BookingsPerWindow)]
-    public void TheRateLimitsFeature_TakesMorePosts_FromAnAddressEveryVisitorMayShare(string address, int posts)
+    [InlineData("10.0.0.4", SelfServiceRateLimitsStartup.ChangesPerSharedNetworkPerWindow, SchedulingConstants.RateLimitGroups.ManageBooking)]
+    [InlineData("203.0.113.9", SelfServiceRateLimitsStartup.ChangesPerWindow, SchedulingConstants.RateLimitGroups.ManageBooking)]
+    public void TheRateLimitsFeature_TakesMorePosts_FromAnAddressEveryVisitorMayShare(string address, int posts, string group = SchedulingConstants.RateLimitGroups.Booking)
     {
         // Arrange
         var services = new ServiceCollection();
         new SelfServiceRateLimitsStartup().ConfigureServices(services);
-        var limit = Assert.Single(services.BuildServiceProvider().GetRequiredService<IOptions<RateLimitsOptions>>().Value.GroupRateLimits);
+        var limit = Assert.Single(
+            services.BuildServiceProvider().GetRequiredService<IOptions<RateLimitsOptions>>().Value.GroupRateLimits,
+            candidate => candidate.GroupName == group);
         var httpContext = new DefaultHttpContext();
         httpContext.Connection.RemoteIpAddress = address is null ? null : IPAddress.Parse(address);
         var partition = limit.Partitioner(httpContext);
@@ -195,5 +201,33 @@ public sealed class SchedulingBookingAbuseTests
         Assert.True(options.Policies.TryGetValue(SchedulingConstants.AttemptPolicies.BookingProxy, out var shared));
         Assert.True(shared.PermitLimit > policy.PermitLimit);
         Assert.NotNull(group);
+    }
+
+    [Fact]
+    public void EveryPostOfTheBookingPages_IsInAGroup_AndHasARouteName()
+    {
+        var posts = typeof(BookingPagesController).GetMethods().Where(method => method.GetCustomAttribute<HttpPostAttribute>() is not null).ToList();
+
+        Assert.Equal(3, posts.Count);
+        Assert.All(posts, post => Assert.Equal(
+            [post.Name == nameof(BookingPagesController.BookPost) ? SchedulingConstants.RateLimitGroups.Booking : SchedulingConstants.RateLimitGroups.ManageBooking],
+            post.GetCustomAttribute<RateLimitGroupAttribute>()?.GroupNames ?? []));
+        Assert.All(posts, post => Assert.False(string.IsNullOrEmpty(post.GetCustomAttribute<HttpPostAttribute>().Name)));
+    }
+
+    [Fact]
+    public void TheAITools_BringTheBookingLimit_WithoutTheBookingPages()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        new AIToolsStartup(RecipeRoundTrip.Localizer<AIToolsStartup>()).ConfigureServices(services);
+
+        // Assert
+        var options = services.BuildServiceProvider().GetRequiredService<IOptions<AttemptLimitOptions>>().Value;
+
+        Assert.Equal(SelfServiceStartup.BookingsPerNetwork, options.Policies[SchedulingConstants.AttemptPolicies.BookingNetwork].PermitLimit);
+        Assert.Equal(SelfServiceStartup.BookingsPerSharedNetwork, options.Policies[SchedulingConstants.AttemptPolicies.BookingProxy].PermitLimit);
     }
 }

@@ -48,6 +48,13 @@ public sealed class PaymentBeginOutcome
     public bool InvoiceChanged { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the payment was refused because this checkout can't take one any more, whatever
+    /// the payer does, such as one that bills another currency than its order is in now. A client that starts checkouts itself
+    /// closes it and starts a new one.
+    /// </summary>
+    public bool RequiresNewCheckout { get; set; }
+
+    /// <summary>
     /// Gets or sets the brand of the card the provider charged or tried to charge
     /// (<see cref="PaymentBeginResult.CardBrand"/>), when it said.
     /// </summary>

@@ -1,9 +1,15 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.Carts.Core.Models;
+using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.PointOfSale;
 using CrestApps.OrchardCore.PointOfSale.Models;
 using CrestApps.OrchardCore.PointOfSale.Services;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.Entities;
@@ -93,5 +99,62 @@ public sealed class PointOfSaleTests
         };
 
         Assert.Equal(170m, shift.GetExpectedCash(cashKeptForSales: 66m));
+    }
+
+    /// <summary>
+    /// The till shows its drawer's currency and the shift adds it up, so a sale is priced in it: a register without a currency
+    /// of its own used to sell a product priced in another currency at the same number, and stored the sale without one. A till
+    /// that names a market sells in the market's.
+    /// </summary>
+    [Theory]
+    [InlineData(null, false, null, "USD")]
+    [InlineData(null, true, null, "USD")]
+    [InlineData("CAD", false, null, "CAD")]
+    [InlineData("CAD", true, null, "CAD")]
+    [InlineData(null, false, "EUR", "EUR")]
+    public async Task ASale_IsPricedInItsDrawersCurrency_OrTheMarketsATillNames(string registerCurrency, bool withDepartment, string market, string expected)
+    {
+        // Arrange: the cart service prices in the market's currency, or else in the cart's.
+        string asked = null;
+        var carts = new Mock<ICartService>();
+        carts
+            .Setup(service => service.PriceAsync(It.IsAny<Cart>(), It.IsAny<CancellationToken>()))
+            .Callback((Cart cart, CancellationToken _) => asked = cart.Currency)
+            .ReturnsAsync((Cart cart, CancellationToken _) => new CartPricing
+            {
+                Cart = cart,
+                Currency = market ?? cart.Currency,
+                Lines = [new CartLinePricing { Line = cart.Lines[0], Title = "Mug", UnitPrice = 20m, LineTotal = 20m }],
+            });
+
+        var departments = new Mock<IPosDepartmentStore>();
+        departments
+            .Setup(store => store.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new PosDepartment { ItemId = "bakery", Name = "Bakery" }]);
+
+        // The order isn't made, so the sale ends there.
+        CartPricing sold = null;
+        var orders = new Mock<IOrderService>();
+        orders
+            .Setup(service => service.CreateFromCartAsync(It.IsAny<CartPricing>(), It.IsAny<Action<Order>>(), It.IsAny<CancellationToken>()))
+            .Callback((CartPricing pricing, Action<Order> _, CancellationToken _) => sold = pricing)
+            .ReturnsAsync(new OrderCreationResult(new Order(), ["Stop here."]));
+        var service = new PosSaleService(carts.Object, departments.Object, orders.Object, null, null, null, null, null, new StubClock(new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc)), new PassThroughStringLocalizer<PosSaleService>());
+        var register = new Register { ItemId = "register-1", Currency = registerCurrency };
+        var shift = new RegisterShift { ItemId = "shift-1", Currency = registerCurrency ?? "USD" };
+        var lines = new List<PosSaleLine> { new() { ProductId = "mug", Quantity = 1 } };
+
+        if (withDepartment)
+        {
+            lines.Add(new PosSaleLine { DepartmentId = "bakery", Amount = 4m, Quantity = 1 });
+        }
+
+        // Act
+        var result = await service.StartAsync(register, shift, lines, buyer: null, new ClaimsPrincipal(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["Stop here."], result.Problems);
+        Assert.Equal(registerCurrency ?? "USD", asked);
+        Assert.Equal(expected, sold.Currency);
     }
 }

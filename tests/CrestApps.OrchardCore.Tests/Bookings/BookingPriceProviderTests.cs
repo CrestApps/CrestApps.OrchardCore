@@ -54,6 +54,38 @@ public sealed class BookingPriceProviderTests
         Assert.Equal([210m], prices);
     }
 
+    /// <summary>
+    /// A stay without a weekend night can be sold in a currency the weekend price has no exchange rate for.
+    /// </summary>
+    [Theory]
+    [InlineData(new[] { "2026-12-08", "2026-12-09" }, new int[0])]
+    [InlineData(new[] { "2026-12-10", "2026-12-12" }, new[] { 90 })]
+    [InlineData(new[] { "2026-12-10", "2026-12-11" }, new[] { 90, 140 })]
+    public async Task OnlyThePricesOfTheNightsBooked_AreConverted(string[] nights, int[] expected)
+    {
+        // Arrange: Thursday the 10th has its own price, and Saturday the 12th is free. Friday the 11th costs the weekend price.
+        var converted = new List<decimal>();
+
+        // Act
+        await new BookingPricing([], Mock.Of<IHttpContextAccessor>()).GetPricesAsync(new BookingPriceRequest
+        {
+            Part = new BookingPart { Kind = BookingKind.Nightly, WeekendPrice = 140m },
+            SlotKeys = nights,
+            Slots = [new BookingSlot { SlotKey = "2026-12-10", Price = 90m }, new BookingSlot { SlotKey = "2026-12-12", Price = 0m }],
+            Currency = "EUR",
+            ProductPrice = 100m,
+            Convert = (amount, _) =>
+            {
+                converted.Add(amount);
+
+                return Task.FromResult(amount);
+            },
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected.Select(amount => (decimal)amount), converted.Order());
+    }
+
     [Fact]
     public async Task ALine_ThatNoProviderChanges_CostsItsOwnWeekendOrProductPrices()
     {
