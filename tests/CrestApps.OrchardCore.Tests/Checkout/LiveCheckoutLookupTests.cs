@@ -158,6 +158,8 @@ public sealed class LiveCheckoutLookupTests
             Assert.Equal(["Created", "Pending", "Succeeded"], may);
             Assert.True(justBegun);
             Assert.False(await lookup.MayStillTakeMoneyAsync(null, TestContext.Current.CancellationToken));
+            Assert.Null(await lookup.FindOwnerIdAsync(null, TestContext.Current.CancellationToken));
+            Assert.Null(await lookup.FindOwnerIdAsync("gone", TestContext.Current.CancellationToken));
         }
         finally
         {

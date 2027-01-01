@@ -29,6 +29,11 @@ public sealed class OrderApproval
 
     public string RequestedBy { get; set; }
 
+    /// <summary>
+    /// Gets or sets the checkout it was asked from, which knows who asked.
+    /// </summary>
+    public string CheckoutSessionId { get; set; }
+
     public DateTime? DecidedUtc { get; set; }
 
     public string DecidedBy { get; set; }

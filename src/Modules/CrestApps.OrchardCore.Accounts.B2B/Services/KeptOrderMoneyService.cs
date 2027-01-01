@@ -93,13 +93,20 @@ public sealed class KeptOrderMoneyService
 
         // What the store waived or wrote off never came in either. A refund put back on what is owed is taken off its invoice
         // that way too, and counts once.
-        var adjusted = ledger.Sum(transaction => transaction.AmountAdjusted);
+        var adjusted = ledger.Sum(GetTakenOff);
         var waived = adjusted > 0m ? Math.Max(0m, adjusted - await GetPutBackAsync(order, owedLater, cancellationToken)) : 0m;
 
         var unpaid = Math.Min(owed + waived, atRisk - gone);
 
         return kept - gone - (unpaid > 0m ? Math.Max(0m, unpaid - await GetPaidByPlansAsync(order, cancellationToken)) : 0m);
     }
+
+    // What was taken off a debt without being paid. A credit on an invoice is for what the order's checkout already took off its
+    // total, such as a promotion code.
+    private static decimal GetTakenOff(Transaction transaction)
+        => string.Equals(transaction.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal)
+            ? transaction.AmountAdjusted
+            : Math.Max(0m, transaction.AmountAdjusted - (transaction.Events ?? []).Where(entry => entry.AdjustmentKind == TransactionAdjustmentKind.Credit).Sum(entry => entry.Amount ?? 0m));
 
     // What the ledger has of the order: what was owed for the order itself, and for its checkout, such as on an invoice another
     // module made for it. The later cycles of a recurring plan still point at the order that started it, and aren't owed for it.

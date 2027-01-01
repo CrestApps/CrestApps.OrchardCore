@@ -36,4 +36,12 @@ public interface ILiveCheckoutLookup
     /// <param name="hold">The hold, or <see langword="null"/> when there is none.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<bool> MayStillTakeMoneyAsync(CheckoutPaymentHold hold, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the user id of the customer a checkout belongs to, or <see langword="null"/> for a guest's and for one that is
+    /// gone.
+    /// </summary>
+    /// <param name="sessionId">The checkout session id, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<string> FindOwnerIdAsync(string sessionId, CancellationToken cancellationToken = default);
 }

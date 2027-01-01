@@ -108,4 +108,10 @@ public sealed class LiveCheckoutLookup : ILiveCheckoutLookup
 
         return await CheckoutPaymentHoldStates.GetAsync(hold, holder?.Status, _attempts, _distributedLock, _clock.UtcNow, cancellationToken: cancellationToken) != CheckoutPaymentHoldState.Free;
     }
+
+    /// <inheritdoc/>
+    public async Task<string> FindOwnerIdAsync(string sessionId, CancellationToken cancellationToken = default)
+        => string.IsNullOrEmpty(sessionId)
+            ? null
+            : (await _session.QueryIndex<CheckoutSessionIndex>(index => index.SessionId == sessionId).FirstOrDefaultAsync(cancellationToken))?.OwnerId;
 }

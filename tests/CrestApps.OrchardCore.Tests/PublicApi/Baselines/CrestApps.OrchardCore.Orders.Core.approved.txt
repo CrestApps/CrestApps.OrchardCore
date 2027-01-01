@@ -212,6 +212,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     {
         public OrderApproval() { }
         public decimal Amount { get; set; }
+        public string CheckoutSessionId { get; set; }
         public string Currency { get; set; }
         public string DecidedBy { get; set; }
         public System.DateTime? DecidedUtc { get; set; }

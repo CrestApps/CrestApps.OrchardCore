@@ -330,6 +330,49 @@ public sealed class B2BReplacedOrderBudgetTests
         Assert.Equal(kept, spent.Amount);
     }
 
+    /// <summary>
+    /// A code of 20 made an invoice of 120 an order of 100, half of it on the account's terms: the credit the invoice got for it
+    /// isn't taken off twice, and what was written off is.
+    /// </summary>
+    [Theory]
+    [InlineData(TransactionAdjustmentKind.Credit, 100)]
+    [InlineData(TransactionAdjustmentKind.WriteOff, 80)]
+    public async Task ACreditOnTheInvoiceOfACanceledOrder_IsntTakenOffTwice(TransactionAdjustmentKind kind, int kept)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
+
+        harness.Add(new Order
+        {
+            ItemId = "invoiced",
+            Status = OrderStatus.Paid,
+            Subtotal = 120m,
+            Total = 100m,
+            PaidUtc = DateTime.UtcNow,
+            CheckoutSessionId = "session-1",
+            Tenders = [new OrderTender { ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = 50m }],
+        });
+        harness.Cancel("invoiced", OrderCancelReason.CanceledByStore);
+        harness.TenderHolds.Add(new CheckoutTenderHold { SessionId = "session-1", ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = 50m });
+        harness.Transactions.Add(new Transaction
+        {
+            ItemId = "of-the-invoice",
+            ReferenceType = "Invoice",
+            ReferenceId = "invoice-1",
+            CheckoutSessionId = "session-1",
+            TotalAmount = 120m,
+            AmountPaid = 100m,
+            AmountAdjusted = 20m,
+            Events = [new TransactionEvent { Type = TransactionEventType.Adjusted, AdjustmentKind = kind, Amount = 20m }],
+        });
+
+        // Act
+        var spent = await harness.GetSpentAsync();
+
+        // Assert
+        Assert.Equal(kept, spent.Amount);
+    }
+
     [Fact]
     public async Task ACanceledOrderPaidLater_CountsForWhatCameIn()
     {

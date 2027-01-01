@@ -334,7 +334,7 @@ public sealed class B2BApprovalService
     /// Asks the account's admins to approve the order: it waits, kept as an order to pay, and they're emailed. The caller gives
     /// the order the account first (<see cref="B2BAccountService.AssignAsync"/>).
     /// </summary>
-    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, CancellationToken cancellationToken = default)
+    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, string checkoutSessionId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(order);
@@ -347,6 +347,7 @@ public sealed class B2BApprovalService
             Currency = currency,
             RequestedUtc = _clock.UtcNow,
             RequestedBy = buyerName,
+            CheckoutSessionId = checkoutSessionId,
 
             // It can name the account's limits and what it spent, which the page of someone who doesn't buy for it leaves out.
             HidesReasonFromBuyer = account.FindBuyer(order.UserId) is null,
@@ -404,7 +405,7 @@ public sealed class B2BApprovalService
 
         // The order's buyer is told, unless one of this account's buyers only meant to pay it, and so is the buyer who asked for
         // an order that isn't theirs: they pay it from its link, like someone without an account.
-        var asker = FindAsker(account, approval.RequestedBy);
+        var asker = account?.FindBuyer(await _checkouts.FindOwnerIdAsync(approval.CheckoutSessionId, cancellationToken));
         var isAskersOwn = !isForPayersAccount && string.Equals(asker?.UserId, order.UserId, StringComparison.Ordinal);
         var customer = isForPayersAccount ? null : string.IsNullOrWhiteSpace(order.CustomerEmail) ? account?.FindBuyer(order.UserId)?.Email : order.CustomerEmail;
 
@@ -416,21 +417,6 @@ public sealed class B2BApprovalService
         }
 
         return true;
-    }
-
-    /// <summary>
-    /// Returns what a buyer who asks for an approval is called, for the account's admins.
-    /// </summary>
-    /// <param name="buyer">The buyer.</param>
-    public static string GetAskerName(AccountBuyer buyer)
-        => buyer?.UserName ?? buyer?.Email;
-
-    private static AccountBuyer FindAsker(B2BAccount account, string name)
-    {
-        var named = (account?.Buyers ?? []).Where(buyer => string.Equals(GetAskerName(buyer), name, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
-
-        // Two buyers can have one name, such as after one left it: nobody is told rather than the wrong one.
-        return !string.IsNullOrEmpty(name) && named.Count == 1 ? named[0] : null;
     }
 
     // A rejected order is canceled. One that the account's buyer only meant to pay stays when it is someone else's, who placed it

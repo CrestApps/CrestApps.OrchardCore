@@ -89,6 +89,9 @@ internal sealed class B2BOrderHarness
                 DateTime.UtcNow,
                 cancellationToken: cancellationToken) != CheckoutPaymentHoldState.Free);
 
+        checkouts.Setup(lookup => lookup.FindOwnerIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string id, CancellationToken cancellationToken) => (await _sessions.GetAsync(id, cancellationToken))?.OwnerId);
+
         var currency = new Mock<IShopperCurrency>();
         currency.Setup(value => value.ConvertAsync(It.IsAny<decimal>(), "EUR", "USD", false, It.IsAny<CancellationToken>()))
             .Returns((decimal amount, string _, string _, bool _, CancellationToken _) => ValueTask.FromResult(euroRate is { } rate ? amount * rate : (decimal?)null));
