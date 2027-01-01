@@ -1,0 +1,11 @@
+@model ShapeViewModel<MoodleSource>
+
+<a asp-controller="MoodleMoves" asp-action="Details" asp-route-id="@Model.Value.ItemId" class="btn btn-primary btn-sm">@T["Open"]</a>
+
+<a asp-controller="MoodleMoves"
+   asp-action="Delete"
+   asp-route-id="@Model.Value.ItemId"
+   class="btn btn-danger btn-sm"
+   data-url-af="RemoveUrl UnsafeUrl"
+   data-title="@T["Delete"]"
+   data-message="@T["Delete these course backups? What runs carried from them stays."]">@T["Delete"]</a>

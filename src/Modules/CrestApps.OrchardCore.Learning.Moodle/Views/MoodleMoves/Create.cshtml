@@ -1,0 +1,25 @@
+@model MoodleUploadViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleMovesCreate" title="@T["Add course backups"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="card mb-3">
+    <div class="card-header">@T["Upload"]</div>
+    <div class="card-body">
+        <partial name="_MoodleUpload" model="Model" />
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">@T["How to make the backups in Moodle"]</div>
+    <div class="card-body">
+        <ol class="mb-0">
+            <li>@T["Open the course in Moodle as an administrator, and choose 'Course reuse', then 'Backup'."]</li>
+            <li>@T["Keep 'Include enrolled users' on, and 'Anonymize user information' off. Otherwise the people and their results stay behind."]</li>
+            <li>@T["Perform the backup and download the .mbz file. Do this for each course."]</li>
+        </ol>
+    </div>
+</div>

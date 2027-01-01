@@ -1,0 +1,54 @@
+using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Drivers;
+using CrestApps.OrchardCore.Learning.Moodle.Migrations;
+using CrestApps.OrchardCore.Learning.Moodle.Services;
+using CrestApps.OrchardCore.Learning.Moodle.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using OrchardCore.BackgroundTasks;
+using OrchardCore.Data.Migration;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Environment.Shell.Configuration;
+using OrchardCore.Modules;
+using OrchardCore.Navigation;
+using OrchardCore.ResourceManagement;
+using OrchardCore.Security.Permissions;
+
+namespace CrestApps.OrchardCore.Learning.Moodle;
+
+/// <summary>
+/// Registers the move of a whole Moodle site.
+/// </summary>
+[Feature(MoodleConstants.MoveFeature)]
+public sealed class MoveStartup : StartupBase
+{
+    private readonly IShellConfiguration _configuration;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MoveStartup"/> class.
+    /// </summary>
+    /// <param name="configuration">The tenant configuration.</param>
+    public MoveStartup(IShellConfiguration configuration)
+    {
+        _configuration = configuration;
+    }
+
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<MoodleMoveOptions>(_configuration.GetSection(MoodleConstants.MoveConfigurationSection));
+        services.AddSingleton(serviceProvider => serviceProvider.GetRequiredService<IOptions<MoodleImportOptions>>().Value.ToLimits());
+        services.AddMoodleMove();
+        services.AddDataMigration<MoodleMoveMigrations>();
+        services.AddPermissionProvider<MoodlePermissionProvider>();
+        services.AddSingleton<IBackgroundTask, MoodleMoveBackgroundTask>();
+        services.AddScoped<MoodleMovePages>();
+        services.AddNavigationProvider<MoodleAdminMenu>();
+        services.AddResourceConfiguration<MoodleResourceConfiguration>();
+        services.AddDisplayDriver<MoodleSource, MoodleSourceDisplayDriver>();
+        services.AddDisplayDriver<MoodleFileRow, MoodleFileRowDisplayDriver>();
+        services.AddDisplayDriver<MoodleRunRow, MoodleRunRowDisplayDriver>();
+        services.AddDisplayDriver<MoodleQuestionnaire, MoodleQuestionnaireDisplayDriver>();
+    }
+}

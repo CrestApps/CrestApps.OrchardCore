@@ -1,0 +1,6 @@
+@model ShapeViewModel<MoodleFileRow>
+
+@if (Model.Value.File.Course.TakenUtc is { } taken)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Backup made"]"><i class="fa-regular fa-calendar text-secondary me-1" aria-hidden="true"></i>@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(taken, DateTimeKind.Utc), Format: "g"))</span>
+}

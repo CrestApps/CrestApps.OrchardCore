@@ -1,0 +1,23 @@
+@model ImportRunStatus
+
+@switch (Model)
+{
+    case ImportRunStatus.Waiting:
+        <span class="badge text-bg-secondary">@T["Waiting"]</span>
+        break;
+    case ImportRunStatus.Running:
+        <span class="badge text-bg-primary">@T["Running"]</span>
+        break;
+    case ImportRunStatus.Paused:
+        <span class="badge text-bg-warning">@T["Paused"]</span>
+        break;
+    case ImportRunStatus.Stopped:
+        <span class="badge text-bg-danger">@T["Stopped"]</span>
+        break;
+    case ImportRunStatus.Completed:
+        <span class="badge text-bg-success">@T["Completed"]</span>
+        break;
+    case ImportRunStatus.Canceled:
+        <span class="badge text-bg-secondary">@T["Canceled"]</span>
+        break;
+}

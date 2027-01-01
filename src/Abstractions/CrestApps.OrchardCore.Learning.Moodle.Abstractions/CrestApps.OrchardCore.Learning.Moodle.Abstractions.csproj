@@ -12,4 +12,8 @@
     <PackageTags>$(PackageTags) OrchardCoreCMS Learning LMS Moodle Abstractions</PackageTags>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
 </Project>

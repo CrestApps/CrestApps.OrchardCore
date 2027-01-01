@@ -1,0 +1,7 @@
+@model ShapeViewModel<MoodleRunRow>
+
+<span class="badge ta-badge fw-normal" title="@T["Started"]"><i class="fa-regular fa-calendar text-secondary me-1" aria-hidden="true"></i>@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Value.Run.CreatedUtc, DateTimeKind.Utc), Format: "g"))</span>
+@if (!string.IsNullOrEmpty(Model.Value.StartedBy))
+{
+    <span class="badge ta-badge fw-normal" title="@T["Started by"]"><i class="fa-regular fa-user text-secondary me-1" aria-hidden="true"></i>@Model.Value.StartedBy</span>
+}

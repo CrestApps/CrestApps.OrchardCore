@@ -1,0 +1,58 @@
+@model MoodleQuestionSetViewModel
+
+<p class="text-body-secondary">@Model.Description</p>
+
+@for (var i = 0; i < Model.Questions.Count; i++)
+{
+    var item = Model.Questions[i];
+    var question = item.Question;
+
+    <div class="ocat-wrapper" data-moodle-question asp-validation-class-for="Questions[i].Answer">
+        <label asp-for="Questions[i].Answer" class="ocat-label">
+            @question.Title
+            @if (question.Count is { } count)
+            {
+                <span class="badge ta-badge fw-normal" title="@T["Records this is about"]">@count.ToString("N0")</span>
+            }
+        </label>
+        <div class="ocat-end">
+            <input asp-for="Questions[i].Key" type="hidden" />
+            <select asp-for="Questions[i].Answer" class="form-select">
+                @if (string.IsNullOrEmpty(question.Suggestion) || item.IsMissing)
+                {
+                    <option value="">@T["Choose an answer"]</option>
+                }
+                @foreach (var option in question.Options)
+                {
+                    <option value="@option.Value" selected="@(option.Value == item.Answer)" data-warning="@option.Warning">@option.Text</option>
+                }
+            </select>
+            <span asp-validation-for="Questions[i].Answer" class="text-danger"></span>
+            @if (!string.IsNullOrEmpty(question.Detail))
+            {
+                <span class="hint">@question.Detail</span>
+            }
+            @if (item.IsMissing)
+            {
+                <span class="hint text-danger">@T["A run needs this answer. A dry run does not."]</span>
+            }
+            else if (item.IsSuggestion)
+            {
+                <span class="hint">@T["Suggested. Save the page to keep it."]</span>
+            }
+            @if (question.Options.Any(option => option.Warning is not null))
+            {
+                var warning = question.FindOption(item.Answer)?.Warning;
+
+                <div class="alert alert-warning mt-2 mb-0@(warning is null ? " d-none" : string.Empty)" data-moodle-warning>
+                    <p class="mb-2" data-moodle-warning-text>@warning</p>
+                    <div class="form-check">
+                        <input asp-for="Questions[i].Confirmed" class="form-check-input" />
+                        <label asp-for="Questions[i].Confirmed" class="form-check-label">@T["Yes, that is what I want"]</label>
+                    </div>
+                    <span asp-validation-for="Questions[i].Confirmed" class="text-danger"></span>
+                </div>
+            }
+        </div>
+    </div>
+}

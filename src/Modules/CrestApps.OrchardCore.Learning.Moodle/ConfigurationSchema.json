@@ -37,6 +37,56 @@
                       "description": "The most characters one XML file of a backup may keep in memory. People's records, such as attempts, are not kept and don't count."
                     }
                   }
+                },
+                "MoodleMove": {
+                  "type": "object",
+                  "description": "How the move of a whole Moodle site works.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "BatchSize": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 200,
+                      "description": "How many records are carried and saved together."
+                    },
+                    "TimeSlice": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "00:02:00",
+                      "description": "How long a run works before it lets the other background work have its turn."
+                    },
+                    "Lease": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "00:10:00",
+                      "description": "How long a server may take for one batch before another server takes the run over."
+                    },
+                    "MinimumFailures": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 20,
+                      "description": "How many records have to fail before a run may stop itself."
+                    },
+                    "MaximumFailureRate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "default": 0.1,
+                      "description": "The share of failed records a run stops itself at. 0.1 is one in ten."
+                    },
+                    "MaximumFiles": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 500,
+                      "description": "The most course backups one move may have."
+                    },
+                    "WorkspaceLifetime": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "02:00:00",
+                      "description": "How long extracted backups stay on the disk of a server after they were last read."
+                    }
+                  }
                 }
               }
             }

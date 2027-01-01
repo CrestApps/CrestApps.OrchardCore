@@ -1,0 +1,13 @@
+@model ShapeViewModel<MoodleFileRow>
+
+@if (Model.Value.CanRemove)
+{
+    <a asp-controller="MoodleMoves"
+       asp-action="RemoveFile"
+       asp-route-id="@Model.Value.SourceId"
+       asp-route-fileId="@Model.Value.File.Id"
+       class="btn btn-danger btn-sm"
+       data-url-af="RemoveUrl UnsafeUrl"
+       data-title="@T["Remove"]"
+       data-message="@T["Remove the backup of '{0}'? What runs carried from it stays.", Model.Value.File.Course.FullName]">@T["Remove"]</a>
+}

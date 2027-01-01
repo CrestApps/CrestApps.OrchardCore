@@ -54,6 +54,11 @@ public sealed class WebhookPublisher : IWebhookPublisher
     {
         ArgumentException.ThrowIfNullOrEmpty(eventName);
 
+        if (QuietWork.IsActive)
+        {
+            return;
+        }
+
         try
         {
             // Only events an enabled module declares are sent, so a subscription to every event never receives one from

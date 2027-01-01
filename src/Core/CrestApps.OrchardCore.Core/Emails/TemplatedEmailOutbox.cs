@@ -95,7 +95,8 @@ public sealed class TemplatedEmailOutbox : ITemplatedEmailOutbox
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(buildAsync);
 
-        if (string.IsNullOrWhiteSpace(email.To) || _emailService is null)
+        // An email kept for later would go out once the quiet work is over, so it isn't kept either.
+        if (string.IsNullOrWhiteSpace(email.To) || _emailService is null || QuietWork.IsActive)
         {
             return Skipped();
         }

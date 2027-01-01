@@ -1,0 +1,60 @@
+@model MoodleRunViewModel
+
+@{
+    var run = Model.Run;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleRunsDetails" title="@(run.IsDryRun ? T["Dry run"] : T["Run"])">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        @if (Model.Source is not null)
+        {
+            <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" asp-route-id="@Model.Source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@Model.Source.Title</breadcrumb-item>
+        }
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @T["Started"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(run.CreatedUtc, DateTimeKind.Utc), Format: "g"))
+    @if (!string.IsNullOrEmpty(Model.StartedBy))
+    {
+        <span>· @Model.StartedBy</span>
+    }
+    @if (run.EndedUtc is { } ended)
+    {
+        <span>· @T["Ended"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(ended, DateTimeKind.Utc), Format: "g"))</span>
+    }
+    <span>· @(Model.Work.MappingVersion > 0 ? T["With version {0} of the answers", Model.Work.MappingVersion] : T["With the suggested answers"])</span>
+</p>
+
+<div data-moodle-run="@(Model.IsActive ? Url.Action("Progress", new { runId = run.ItemId }) : null)">
+    <partial name="_Progress" model="Model" />
+</div>
+
+@* The buttons post with this form's antiforgery token. *@
+<form method="post" class="no-multisubmit">
+    <div class="action-bar-bottom">
+        @if (Model.IsActive)
+        {
+            <a class="btn btn-primary" role="button" asp-action="Pause" asp-route-runId="@run.ItemId" data-url-af="UnsafeUrl">@T["Pause"]</a>
+        }
+        @if (run.Status is ImportRunStatus.Paused or ImportRunStatus.Stopped)
+        {
+            <a class="btn btn-primary" role="button" asp-action="Resume" asp-route-runId="@run.ItemId" data-url-af="UnsafeUrl">@T["Go on"]</a>
+        }
+        @if (!run.Status.IsEnded())
+        {
+            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Cancel" asp-route-runId="@run.ItemId" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Cancel the run"]" data-message="@T["End this run now? What was carried so far stays, and another run can go on from it."]">@T["Cancel the run"]</a>
+        }
+        @if (Model.Source is not null)
+        {
+            <a class="btn btn-secondary cancel" role="button" asp-controller="MoodleMoves" asp-action="Details" asp-route-id="@Model.Source.ItemId">@T["Back"]</a>
+        }
+        else
+        {
+            <a class="btn btn-secondary cancel" role="button" asp-controller="MoodleMoves" asp-action="Index">@T["Back"]</a>
+        }
+    </div>
+</form>
+
+<script asp-name="moodle-move" at="Foot"></script>

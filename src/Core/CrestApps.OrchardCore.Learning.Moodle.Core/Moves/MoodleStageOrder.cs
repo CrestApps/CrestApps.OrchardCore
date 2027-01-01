@@ -1,0 +1,82 @@
+namespace CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+
+/// <summary>
+/// The order of the stages of a run: what a record needs comes before it.
+/// </summary>
+public static class MoodleStageOrder
+{
+    /// <summary>
+    /// The people.
+    /// </summary>
+    public const int People = 100;
+
+    /// <summary>
+    /// The roles in the whole site.
+    /// </summary>
+    public const int SiteRoles = 200;
+
+    /// <summary>
+    /// The course categories.
+    /// </summary>
+    public const int Categories = 300;
+
+    /// <summary>
+    /// The cohorts.
+    /// </summary>
+    public const int Cohorts = 400;
+
+    /// <summary>
+    /// The people of the cohorts.
+    /// </summary>
+    public const int CohortMembers = 410;
+
+    /// <summary>
+    /// The courses.
+    /// </summary>
+    public const int Courses = 500;
+
+    /// <summary>
+    /// The course staff.
+    /// </summary>
+    public const int CourseStaff = 600;
+
+    /// <summary>
+    /// The enrolments.
+    /// </summary>
+    public const int Enrolments = 700;
+
+    /// <summary>
+    /// The completed activities.
+    /// </summary>
+    public const int ActivityCompletion = 800;
+
+    /// <summary>
+    /// The attempts, submissions and package tracks.
+    /// </summary>
+    public const int Attempts = 900;
+
+    /// <summary>
+    /// The grades.
+    /// </summary>
+    public const int Grades = 1000;
+
+    /// <summary>
+    /// The completed courses.
+    /// </summary>
+    public const int CourseCompletion = 1100;
+
+    /// <summary>
+    /// The certificates and badges.
+    /// </summary>
+    public const int Certificates = 1200;
+
+    /// <summary>
+    /// The competencies and learning plans.
+    /// </summary>
+    public const int Competencies = 1300;
+
+    /// <summary>
+    /// What is kept as a read-only archive.
+    /// </summary>
+    public const int Archive = 1400;
+}

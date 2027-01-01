@@ -1,0 +1,106 @@
+@model MoodleMoveViewModel
+
+@{
+    var source = Model.Source;
+    var hasFiles = source.Files.Count > 0;
+    var canStart = hasFiles && Model.OpenRun is null;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleMovesDetails" title="@(source.Title is null ? T["Course backups"] : T["{0}", source.Title])">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (Model.OpenRun is { } open)
+{
+    <div class="alert alert-info d-flex flex-wrap gap-2 align-items-center">
+        <span class="me-auto">
+            @if (Model.IsInUse)
+            {
+                @T["A run is reading these backups. They can't change until it has ended."]
+            }
+            else
+            {
+                @T["A run of other backups has not ended. One run at a time is possible."]
+            }
+        </span>
+        <a class="btn btn-sm btn-primary" asp-controller="MoodleRuns" asp-action="Details" asp-route-runId="@open.Run.ItemId">@T["Show the run"]</a>
+    </div>
+}
+
+<section class="mb-4" aria-labelledby="moodle-files-title">
+    <h2 class="h5" id="moodle-files-title">@T["1. Course backups"]</h2>
+    <admin-list name="LearningMoodleFiles" context="Model.Files"
+                show-select-all="false"
+                empty-message="@T["<strong>No backups.</strong> Upload a course backup below."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Course"]" />
+            <admin-list-column name="People" position="30" title="@T["People"]" width="auto" />
+            <admin-list-column name="Taken" position="40" title="@T["Backup made"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+    @if (!Model.IsInUse)
+    {
+        <div class="card mt-3">
+            <div class="card-body">
+                <partial name="_MoodleUpload" model="Model.Upload" />
+            </div>
+        </div>
+    }
+</section>
+
+@if (hasFiles)
+{
+    <section class="mb-4" aria-labelledby="moodle-questions-title">
+        <h2 class="h5" id="moodle-questions-title">@T["2. Questions"]</h2>
+        <p>
+            @T["Say what each role, profile field and category of Moodle becomes here."]
+            @if (Model.Mapping is { } mapping)
+            {
+                @T["Answers were saved last on"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(mapping.CreatedUtc, DateTimeKind.Utc), Format: "g"))
+                <span>@T["(version {0}).", mapping.Version]</span>
+            }
+            else
+            {
+                @T["Nobody has answered yet, so a run would use the suggested answers."]
+            }
+        </p>
+        <a class="btn btn-secondary" asp-controller="MoodleQuestions" asp-action="Edit" asp-route-id="@source.ItemId">@(Model.Mapping is null ? T["Answer the questions"] : T["Change the answers"])</a>
+    </section>
+
+    <section class="mb-4" aria-labelledby="moodle-runs-title">
+        <h2 class="h5" id="moodle-runs-title">@T["3. Runs"]</h2>
+        <p>@T["A dry run writes nothing and tells what a run would do with every record. A run can be repeated: it updates what it brought before and never doubles it. Nobody gets an email or a notification from either."]</p>
+        <admin-list name="LearningMoodleRuns" context="Model.Runs"
+                    show-select-all="false"
+                    empty-message="@T["<strong>No runs yet.</strong> Start with a dry run."]">
+            <admin-list-list item-css-class="list-group-item" />
+            <admin-list-grid>
+                <admin-list-column name="Name" position="20" title="@T["Kind"]" width="auto" />
+                <admin-list-column name="Status" position="30" title="@T["Status"]" width="auto" />
+                <admin-list-column name="Outcomes" position="40" title="@T["Records"]" />
+                <admin-list-column name="Started" position="50" title="@T["Started"]" width="auto" />
+                <admin-list-column type="Actions" title="@T["Actions"]" />
+            </admin-list-grid>
+        </admin-list>
+    </section>
+}
+
+@* The buttons, and the ones of the lists, post with this form's antiforgery token. *@
+<form method="post" class="no-multisubmit">
+    <div class="action-bar-bottom">
+        @if (canStart)
+        {
+            <a class="btn btn-primary" role="button" asp-controller="MoodleRuns" asp-action="Start" asp-route-id="@source.ItemId" asp-route-isDryRun="true" data-url-af="UnsafeUrl">@T["Start dry run"]</a>
+            <a class="btn btn-secondary" role="button" asp-controller="MoodleRuns" asp-action="Start" asp-route-id="@source.ItemId" asp-route-isDryRun="false" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Start run"]" data-message="@T["Bring the records of {0} to this site now? Courses stay unpublished until you publish them.", T.Plural(source.Files.Count, "1 course", "{0} courses").Value]">@T["Start run"]</a>
+        }
+        @if (!Model.IsInUse)
+        {
+            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Delete" asp-route-id="@source.ItemId" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete these course backups? What runs carried from them stays."]">@T["Delete the backups"]</a>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back"]</a>
+    </div>
+</form>

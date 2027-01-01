@@ -1,0 +1,13 @@
+@model ShapeViewModel<MoodleRunRow>
+
+@{
+    var totals = Model.Value.Run.Totals;
+    var carried = totals.Where(total => total.Outcome is ImportOutcome.Created or ImportOutcome.Matched or ImportOutcome.Updated or ImportOutcome.Unchanged).Sum(total => total.Count);
+    var failed = totals.Where(total => total.Outcome == ImportOutcome.Failed).Sum(total => total.Count);
+    var others = totals.Sum(total => total.Count) - carried - failed;
+}
+
+@if (totals.Count > 0)
+{
+    <div class="admin-list-secondary">@(Model.Value.Run.IsDryRun ? T["{0:N0} would be carried, {1:N0} not, {2:N0} would fail", carried, others, failed] : T["{0:N0} carried, {1:N0} not, {2:N0} failed", carried, others, failed])</div>
+}

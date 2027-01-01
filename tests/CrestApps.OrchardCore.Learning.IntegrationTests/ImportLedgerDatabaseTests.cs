@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
+using CrestApps.OrchardCore.Learning.Moodle;
 using CrestApps.OrchardCore.Testing;
 using Dapper;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +39,7 @@ public sealed class ImportLedgerDatabaseTests
             Name = "import-ledger",
             Database = database,
         });
-        await host.SetupTenantAsync(ShellSettings.DefaultShellName, "Blank", ImportLedgerConstants.Feature);
+        await host.SetupTenantAsync(ShellSettings.DefaultShellName, "Blank", MoodleConstants.MoveFeature);
         await host.InTenantAsync(ShellSettings.DefaultShellName, SeedAsync);
 
         // Act & Assert

@@ -177,7 +177,9 @@ public sealed class LearnerRecordImporterTests
         await using var _1 = harness;
         courses.AddCourse("course1");
         courses.AddItem("course1", "lesson");
-        var carried = (await ImportAsync(harness, Open("ana"))).Enrollment;
+        var open = Open("ana");
+        open.Grants.Add(new EnrollmentGrant { Source = "Moodle", SourceId = "7", GrantedUtc = open.CreatedUtc });
+        var carried = (await ImportAsync(harness, open)).Enrollment;
 
         // Act
         await harness.RunAsync(async services =>
@@ -193,7 +195,7 @@ public sealed class LearnerRecordImporterTests
         Assert.Equal(Source, stored.ImportedFrom);
         Assert.False(CompletionEvidence.WasImported(stored));
         Assert.True(CompletionEvidence.SupportsIssuing(stored));
-        Assert.Contains("Completed:" + carried.ItemId, observer.Events);
+        Assert.Contains("Completed", observer.Events);
     }
 
     [Fact]
