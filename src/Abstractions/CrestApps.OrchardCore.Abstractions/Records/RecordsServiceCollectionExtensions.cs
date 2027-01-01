@@ -38,4 +38,37 @@ public static class RecordsServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers a source that knows which record here an outside record is, and the <see cref="IExternalRecordLookup"/>
+    /// that reads every source.
+    /// </summary>
+    /// <typeparam name="TSource">The source.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddExternalRecordSource<TSource>(this IServiceCollection services)
+        where TSource : class, IExternalRecordSource
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddExternalRecordLookup();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IExternalRecordSource, TSource>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the <see cref="IExternalRecordLookup"/> once, for a feature that looks outside records up without
+    /// knowing any itself.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddExternalRecordLookup(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddScoped<IExternalRecordLookup, ExternalRecordLookup>();
+
+        return services;
+    }
 }

@@ -1,0 +1,144 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps Content Transfer configuration",
+  "description": "The settings of the Content Transfer module read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "ContentTransfer": {
+              "type": "object",
+              "description": "Bulk import and export.",
+              "properties": {
+                "ImportBatchSize": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 100,
+                  "description": "How many rows an import saves at a time."
+                },
+                "AllowAllContentTypes": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "Whether every content type can be imported and exported. When false, only those in AllowedContentTypes can."
+                },
+                "AllowedContentTypes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "default": [],
+                  "description": "The content types that can be imported and exported when AllowAllContentTypes is false."
+                },
+                "RequireEditPermissionPerItem": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "Whether a row that names an existing item also needs the uploader to be allowed to edit that item."
+                },
+                "ExportBatchSize": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 200,
+                  "description": "How many items an export reads at a time."
+                },
+                "ExportQueueThreshold": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 500,
+                  "description": "The number of records from which an export runs in the background instead of being downloaded at once."
+                },
+                "MaxUploadFileSize": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 1073741824,
+                  "description": "The most bytes of an uploaded import file. 0 turns the check off."
+                },
+                "MaxUploadChunkSize": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 26214400,
+                  "description": "The most bytes of one request when a file is uploaded in chunks. 0 turns chunks off."
+                },
+                "TemporaryFileLifetime": {
+                  "type": "string",
+                  "default": "01:00:00",
+                  "description": "How long the temporary file of an abandoned upload is kept."
+                },
+                "MaxColumns": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 1000,
+                  "description": "The most columns an imported file may have."
+                },
+                "MaxRows": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 1048576,
+                  "description": "The most data rows an imported spreadsheet may have."
+                },
+                "MaxCsvRows": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 0,
+                  "description": "The most data rows an imported CSV file may have. 0 sets no limit."
+                },
+                "MaxCellLength": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 1048576,
+                  "description": "The most characters one cell of an imported file may hold."
+                },
+                "MaxSharedStrings": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 2000000,
+                  "description": "The most shared strings an imported workbook may hold."
+                },
+                "MaxSharedStringCharacters": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 50000000,
+                  "description": "The most characters all shared strings of an imported workbook may hold together."
+                },
+                "MaxCellsPerRow": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 16384,
+                  "description": "The most cells one row of an imported workbook may have."
+                },
+                "MaxDecompressedSize": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 2147483648,
+                  "description": "The most bytes an imported workbook may take once it is decompressed."
+                },
+                "MaxCompressionRatio": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 100,
+                  "description": "The highest ratio of decompressed to compressed size a part of an imported workbook may have."
+                },
+                "ImportLedger": {
+                  "type": "object",
+                  "description": "The Import Ledger feature.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "DryRunRetentionDays": {
+                      "type": "number",
+                      "minimum": 0,
+                      "default": 30,
+                      "description": "How many days the rows of a dry run are kept. 0 keeps them. The run, its totals and the rows of real runs always stay."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

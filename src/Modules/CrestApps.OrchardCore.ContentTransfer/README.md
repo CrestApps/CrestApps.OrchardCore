@@ -7,6 +7,7 @@ Provides bulk content import and export with pluggable file format support.
 | Feature | Id | Description |
 | --- | --- | --- |
 | Content Transfer | `CrestApps.OrchardCore.ContentTransfer` | Provides bulk content import and export with pluggable file format support. |
+| Import Ledger | `CrestApps.OrchardCore.ContentTransfer.ImportLedger` | Keeps one outcome for every record an importer brings from another system: what it became here, why it was left out, and the totals of each run. Importers that need it enable it. |
 
 Enable a feature under **Configuration > Features**, or with the `Feature` step of a recipe.
 
@@ -25,6 +26,10 @@ Enabling a feature of this module enables the features it depends on:
 - `IContentImportHandlerResolver` (CrestApps.OrchardCore.ContentTransfer.Abstractions): Resolves import/export handlers for content parts and fields by their type name.
 - `IContentImportManager` (CrestApps.OrchardCore.ContentTransfer.Abstractions): The main service that orchestrates the import and export of content items.
 - and 13 more contracts in the same projects.
+
+## Import ledger
+
+An importer that brings records from another system writes down one outcome for each of them with `IImportLedger`, in an `ImportRun` of its own. See [Import ledger](../../CrestApps.Docs/docs/modules/content-transfer.md#import-ledger) in the technical manual.
 
 ## Import safety
 

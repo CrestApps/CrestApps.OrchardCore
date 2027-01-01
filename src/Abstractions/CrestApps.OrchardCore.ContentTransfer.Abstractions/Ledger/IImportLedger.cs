@@ -1,0 +1,68 @@
+using CrestApps.OrchardCore.Records;
+
+namespace CrestApps.OrchardCore.ContentTransfer.Ledger;
+
+/// <summary>
+/// The account of an import: one outcome for every record of the other system. The report, the totals, a repeated run
+/// and the old addresses all read it, so they can't disagree.
+/// </summary>
+public interface IImportLedger
+{
+    /// <summary>
+    /// Writes down what a run did with a batch of outside records, in the current session. A record the run wrote down
+    /// before is brought up to date, so a batch that is done again after a crash counts once.
+    /// </summary>
+    /// <param name="run">The run. A dry run writes entries of its own.</param>
+    /// <param name="results">The outcomes, at most one for each outside record.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A task.</returns>
+    Task RecordAsync(ImportRun run, IReadOnlyCollection<ImportLedgerResult> results, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds what is known of outside records.
+    /// </summary>
+    /// <param name="keys">The outside records.</param>
+    /// <param name="run">The run that asks. A dry run sees its own entries before those of the real runs; without a run,
+    /// only the real ones are read.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The entries, by outside record. An unknown one is left out.</returns>
+    Task<IReadOnlyDictionary<ExternalRecordKey, ImportLedgerEntry>> FindAsync(
+        IReadOnlyCollection<ExternalRecordKey> keys,
+        ImportRun run = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the outside records a record here came from, in the real runs.
+    /// </summary>
+    /// <param name="target">The record here.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The entries.</returns>
+    Task<IReadOnlyList<ImportLedgerEntry>> FindByTargetAsync(RecordRef target, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Counts the rows of a run in the database, by kind, outcome, reason and group.
+    /// </summary>
+    /// <param name="runId">The run.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The totals, by kind and outcome.</returns>
+    Task<IReadOnlyList<ImportLedgerTotal>> GetTotalsAsync(string runId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns a page of the rows of a run, in the order they were first written down.
+    /// </summary>
+    /// <param name="query">Which rows.</param>
+    /// <param name="skip">How many rows to skip.</param>
+    /// <param name="take">How many rows to return.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>How many rows match, and the page of them.</returns>
+    Task<(int Count, IReadOnlyList<ImportLedgerEntry> Items)> PageAsync(ImportLedgerQuery query, int skip, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads every row of a run a batch at a time, in a session of its own, so a download of a million rows holds only a
+    /// few hundred in memory.
+    /// </summary>
+    /// <param name="query">Which rows.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The rows.</returns>
+    IAsyncEnumerable<ImportLedgerEntry> ReadAsync(ImportLedgerQuery query, CancellationToken cancellationToken = default);
+}

@@ -39,7 +39,6 @@ public sealed partial class ConfigurationSchemaCoverageTests
         ["CrestApps.OrchardCore.ContactCenter: CrestApps:ContactCenter:Topology"] = 1,
         ["CrestApps.OrchardCore.ContactCenter: CrestApps:ContactCenter:WebhookIngress"] = 1,
         ["CrestApps.OrchardCore.ContentTransfer: CrestApps:BackgroundWork:Pacing"] = 1,
-        ["CrestApps.OrchardCore.ContentTransfer: CrestApps:ContentTransfer"] = 1,
         ["CrestApps.OrchardCore.DataConnectors: CrestApps:DataConnectors"] = 1,
         ["CrestApps.OrchardCore.DataConnectors: CrestApps:DataConnectors:Network"] = 1,
         ["CrestApps.OrchardCore.DncRegistry: CrestApps:BackgroundWork:Pacing"] = 1,

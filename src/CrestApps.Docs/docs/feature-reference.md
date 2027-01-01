@@ -174,6 +174,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.ContentFields.ConditionalFields` | Conditional Fields | [Content Fields](modules/content-fields.md#conditional-fields) |
 | `CrestApps.OrchardCore.ContentAccessControl` | Content Access Control | [Content Access Control](modules/content-access-control.md) |
 | `CrestApps.OrchardCore.ContentTransfer` | Content Transfer | [Content Transfer](modules/content-transfer.md) |
+| `CrestApps.OrchardCore.ContentTransfer.ImportLedger` | Import Ledger | [Content Transfer](modules/content-transfer.md#import-ledger) |
 | `CrestApps.OrchardCore.ContentTransfer.OpenXml` | Content Transfer (OpenXml) | [Content Transfer](modules/content-transfer.md) |
 | `CrestApps.OrchardCore.ContentTransfer.Azure` | Content Transfer - Azure Blob Storage | [Content Transfer](modules/content-transfer.md#store-import-and-export-files-in-azure-blob-storage) |
 | `CrestApps.OrchardCore.ProtectedFiles.Azure` | Protected Files - Azure Blob Storage | [Protected Files](modules/protected-files.md#store-protected-files-in-azure-blob-storage) |
