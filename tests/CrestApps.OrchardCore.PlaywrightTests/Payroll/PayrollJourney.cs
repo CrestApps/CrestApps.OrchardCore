@@ -26,6 +26,7 @@ internal static class PayrollJourney
     /// <param name="statements">The statements, given the pay codes by code.</param>
     /// <param name="configureProfile">Changes the pay profile before it is saved, or <see langword="null"/>.</param>
     /// <param name="configureEmployer">Changes the employer before it is saved, or <see langword="null"/>.</param>
+    /// <param name="tenant">The tenant, or <see langword="null"/> for the shared site.</param>
     /// <param name="features">More features to enable.</param>
     /// <returns>The ids of the employer and the pay profile.</returns>
     public static async Task<PayrollJourneyIds> SeedAsync(
@@ -34,6 +35,7 @@ internal static class PayrollJourney
         Func<IReadOnlyDictionary<string, PayCode>, IEnumerable<PayStatement>> statements,
         Action<EmployeePayProfile> configureProfile = null,
         Action<Employer> configureEmployer = null,
+        string tenant = null,
         params string[] features)
     {
         if (site.Host is null)
@@ -45,9 +47,9 @@ internal static class PayrollJourney
 
         try
         {
-            await site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, [PayrollConstants.Features.Payroll, PayrollConstants.Features.MultipleEmployers, PayrollConstants.Features.UnitedStates, .. features]);
+            await site.Host.EnableFeaturesAsync(tenant ?? ShellSettings.DefaultShellName, [PayrollConstants.Features.Payroll, PayrollConstants.Features.MultipleEmployers, PayrollConstants.Features.UnitedStates, .. features]);
 
-            return await site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+            return await site.Host.InTenantAsync(tenant ?? ShellSettings.DefaultShellName, async services =>
             {
                 var staff = services.GetRequiredService<IStaffMemberManager>();
                 var person = await staff.NewAsync();
@@ -119,9 +121,10 @@ internal static class PayrollJourney
     /// <param name="form">The form.</param>
     /// <param name="year">The year.</param>
     /// <param name="quarter">The quarter, or zero for a yearly form.</param>
+    /// <param name="tenant">The tenant, or <see langword="null"/> for the shared site.</param>
     /// <returns>The filing's id.</returns>
-    public static Task<string> PrepareAsync(SiteFixture site, PayrollJourneyIds ids, string form, int year, int quarter)
-        => site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+    public static Task<string> PrepareAsync(SiteFixture site, PayrollJourneyIds ids, string form, int year, int quarter, string tenant = null)
+        => site.Host.InTenantAsync(tenant ?? ShellSettings.DefaultShellName, async services =>
         {
             var employer = await services.GetRequiredService<IEmployerManager>().FindByIdAsync(ids.EmployerId);
             var result = await services.GetRequiredService<IPayrollFilingService>().PrepareAsync(employer, form, year, quarter, new System.Security.Claims.ClaimsPrincipal());

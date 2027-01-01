@@ -176,8 +176,7 @@ public sealed class CanadaPayrollJourneyTests
                 employer.Registrations = [new EmployerTaxRegistration { Jurisdiction = CanadaTaxAgencies.Federal, Agency = "CRA", AccountId = "123456789RP0001", DepositFrequency = DepositSchedules.Monthly }];
                 employer.Put(new CanadaEmployerSettings { DentalBenefitsCode = 3 });
             },
-            PayrollConstants.Features.Canada,
-            CrestApps.OrchardCore.Taxation.TaxationConstants.Feature.IncomeTaxCanada);
+            features: [PayrollConstants.Features.Canada, CrestApps.OrchardCore.Taxation.TaxationConstants.Feature.IncomeTaxCanada]);
 
     private static PayStatement Statement(DateOnly payDate, PayCode code)
         => PayrollJourney.Statement(

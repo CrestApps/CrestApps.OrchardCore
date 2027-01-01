@@ -1,6 +1,8 @@
+using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Playwright;
 
@@ -25,17 +27,30 @@ public sealed class W2OvertimeJourneyTests
     [MemberData(nameof(Viewports))]
     public async Task OvertimeThatWasntRecorded_IsAskedAbout_AndTheTypedAmountSettlesIt(string viewportName)
     {
-        // Arrange: 80 hours at 20.00 and 10 at 1.5 in two weeks, with nothing recorded on the overtime line.
+        // Arrange: a site of its own with the federal income tax rule of 2026, which has the hours and the premium of
+        // qualified overtime, so no other journey gets the rule.
+        if (_site.Host is null)
+        {
+            Assert.Skip("The test sets up a tenant on the hosted site.");
+        }
+
+        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, "OrchardCore.Recipes", PayrollConstants.Features.UnitedStates);
+
+        await _site.Host.InTenantAsync(tenant.Name, services => OrchardTestHost.RunHarvestedRecipeAsync(services, "IncomeTaxUnitedStatesFederal2026"));
+
+        // 80 hours at 20.00 and 10 at 1.5 in two weeks, with nothing recorded on the overtime line.
         var ids = await PayrollJourney.SeedAsync(_site, "w2overtime-" + viewportName, codes =>
         [
             PayrollJourney.Statement(new DateOnly(2026, 11, 20),
                 PayrollJourney.Earn(codes["REG"], 1600, 80, 20),
                 PayrollJourney.Earn(codes["OT"], 300, 10, 30),
                 PayrollJourney.Tax(UnitedStatesTaxCodes.IncomeTax, "US", 1900, 150)),
-        ]);
-        var filingId = await PayrollJourney.PrepareAsync(_site, ids, UnitedStatesTaxForms.FormW2, 2026, 0);
+        ], tenant: tenant.Name);
+        var filingId = await PayrollJourney.PrepareAsync(_site, ids, UnitedStatesTaxForms.FormW2, 2026, 0, tenant.Name);
 
-        await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
+        await using var page = await _site.OpenAsync(tenant.BaseAddress, Viewport.Named(viewportName));
+
+        await page.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
 
         await PayrollJourney.OpenAsync(page, $"Admin/payroll/filings/{filingId}", "w2-overtime-to-check");
         await Assertions.Expect(page.Page.GetByText("12TT: 100.00")).ToBeVisibleAsync();
