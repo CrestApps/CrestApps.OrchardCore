@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Commerce.Api;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 
 namespace CrestApps.OrchardCore.Orders.Api;
 
@@ -258,8 +259,8 @@ internal static class OrderApiMapper
             order.RegisterName,
             currency,
             order.Culture,
-            order.AccountId,
-            order.PurchaseOrderNumber,
+            forStaff || !order.IsHeldForPayer() ? order.AccountId : null,
+            forStaff ? order.PurchaseOrderNumber : order.GetOwnPurchaseOrderNumber(),
             order.Quote is { } quote
                 ? new ApiOrderQuote(ToCamel(quote.Status.ToString()), quote.Message, quote.RequestedUtc, quote.SentUtc, quote.ExpiresUtc, quote.RespondedUtc)
                 : null,

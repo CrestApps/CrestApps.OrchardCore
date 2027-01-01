@@ -207,7 +207,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public decimal? Total { get; set; }
         public string UserId { get; set; }
         public void Anonymize(System.DateTime now) { }
-        public CrestApps.OrchardCore.Orders.Core.Models.OrderApproval GetOwnApproval() { }
     }
     public sealed class OrderApproval
     {
@@ -907,6 +906,13 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
     public static class OrderPayability
     {
         public static bool IsClosed(CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+    }
+    public static class OrderPayersAccountExtensions
+    {
+        public static CrestApps.OrchardCore.Orders.Core.Models.OrderApproval GetOwnApproval(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static string GetOwnPurchaseOrderNumber(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static bool IsHeldForPayer(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static void LeaveAccount(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
     }
     public sealed class OrderQuery
     {

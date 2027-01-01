@@ -1,0 +1,96 @@
+using CrestApps.OrchardCore.Carts.Core.Models;
+using CrestApps.OrchardCore.Carts.Core.Services;
+using CrestApps.OrchardCore.Orders.Api;
+using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Orders.Services;
+using CrestApps.OrchardCore.Products.Core.Models;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using OrchardCore.Users;
+
+namespace CrestApps.OrchardCore.Tests.Orders;
+
+/// <summary>
+/// Whose account an order is when staff change who it is for, and what its own buyer sees while another account pays it.
+/// </summary>
+public sealed class DraftOrderAccountTests
+{
+    [Theory]
+    [InlineData("ana", "account-1")]
+    [InlineData("bob", null)]
+    [InlineData(null, null)]
+    public async Task ADraftForSomeoneElse_IsntTheFirstBuyersAccounts(string customerId, string expected)
+    {
+        // Arrange
+        var order = new Order
+        {
+            ItemId = "order-1",
+            OrderNumber = "D-1",
+            Status = OrderStatus.Draft,
+            Channel = OrderChannels.Draft,
+            Currency = "USD",
+            UserId = "ana",
+            AccountId = "account-1",
+            PurchaseOrderNumber = "PO-7",
+            Invoice = new OrderInvoice(),
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
+            Lines = [new OrderLine { LineId = "saved", ContentItemId = "blanket", Quantity = 1 }],
+        };
+        var carts = new Mock<ICartService>();
+        carts.Setup(service => service.PriceAsync(It.IsAny<Cart>(), It.IsAny<CancellationToken>())).ReturnsAsync(new CartPricing
+        {
+            Cart = new Cart { ItemId = "cart-1", UserId = customerId },
+            Currency = "USD",
+            Lines = [new CartLinePricing { Line = new CartLine { LineId = "saved", ContentItemId = "blanket", Quantity = 1 }, Price = new PriceResult(20m, "USD", 1), UnitPrice = 20m }],
+        });
+
+        var clock = new StubClock(new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc));
+        var orders = new OrderService(Mock.Of<IOrderStore>(), [], new InMemoryNumberSequence(), new InMemoryTimelineService(), clock, NullLogger<OrderService>.Instance);
+        var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
+        var service = new DraftOrderService(carts.Object, orders, Mock.Of<IOrderStore>(), null, users.Object, new ServiceCollection().BuildServiceProvider(), null, clock, new PassThroughStringLocalizer<DraftOrderService>(), null);
+
+        // Act
+        var (saved, problems) = await service.SaveAsync(
+            order,
+            new DraftOrderInput { CustomerEmail = "pat@example.com", ShownCurrency = "USD", Lines = [new DraftOrderLineInput("saved", "blanket", VariantId: null, Quantity: 1)] },
+            "staff",
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Empty(problems);
+        Assert.Equal(customerId, saved.UserId);
+        Assert.Equal(expected, saved.AccountId);
+        Assert.Equal(expected is not null, saved.Approval is not null);
+        Assert.Equal("PO-7", saved.PurchaseOrderNumber);
+    }
+
+    [Theory]
+    [InlineData(false, null, "OWN-1")]
+    [InlineData(true, "account-1", "PO-123")]
+    public void AnOrderAnotherAccountPays_ShowsItsOwnBuyerNothingOfThatAccount(bool forStaff, string accountId, string number)
+    {
+        // Arrange
+        var order = new Order
+        {
+            Currency = "USD",
+            AccountId = "account-1",
+            PurchaseOrderNumber = "PO-123",
+            PayersAccount = new OrderPayersAccount { PurchaseOrderNumber = "OWN-1" },
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
+        };
+
+        // Act
+        var shown = OrderApiMapper.ToApi(order, isOwed: true, payUrl: null, forStaff);
+        order.PaidUtc = DateTime.UtcNow;
+        var paid = OrderApiMapper.ToApi(order, isOwed: false, payUrl: null, forStaff);
+
+        // Assert: once that account paid it, it is theirs.
+        Assert.Equal((accountId, number, forStaff), (shown.AccountId, shown.PurchaseOrderNumber, shown.Approval is not null));
+        Assert.Equal(("account-1", "PO-123"), (paid.AccountId, paid.PurchaseOrderNumber));
+    }
+}

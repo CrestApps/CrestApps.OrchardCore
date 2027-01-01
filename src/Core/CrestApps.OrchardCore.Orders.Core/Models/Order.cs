@@ -318,13 +318,6 @@ public sealed class Order : CatalogItem
             : Total.HasValue && RefundedAmount >= Total.Value ? OrderRefundStatus.Refunded : OrderRefundStatus.PartiallyRefunded;
 
     /// <summary>
-    /// Returns the approval the order waits for, got or was refused, or <see langword="null"/>. One that the payer's account
-    /// was asked for (<see cref="PayersAccount"/>) is about that payer only, so it keeps nobody else from paying the order.
-    /// </summary>
-    public OrderApproval GetOwnApproval()
-        => PayersAccount is not null && PaidUtc is null ? null : Approval;
-
-    /// <summary>
     /// Removes who the order was for: the name, email and phone, what was entered in the store's checkout fields, and the
     /// billing address but its country and region, which tax records need. The lines, totals and dates stay for the
     /// store's accounts.

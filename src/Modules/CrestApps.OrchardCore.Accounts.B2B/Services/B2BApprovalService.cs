@@ -391,7 +391,7 @@ public sealed class B2BApprovalService
         await _orderService.AddNoteAsync(order, approve ? S["{0} approved the order.", adminName] : S["{0} rejected the order.", adminName], OrderNoteKind.Event, adminName, cancellationToken);
 
         // Who asked to pay someone else's order pays it from its link, like someone without an account.
-        var isForPayersAccount = B2BAccountService.IsHeldForPayer(order);
+        var isForPayersAccount = order.IsHeldForPayer();
 
         if (approve || isForPayersAccount)
         {
@@ -413,7 +413,7 @@ public sealed class B2BApprovalService
         // an order that isn't theirs. They pay it from its link, like someone without an account.
         var asked = account?.FindBuyer(approval.RequestedByUserId)?.Email;
         var isAskersOwn = !isForPayersAccount && string.Equals(approval.RequestedByUserId, order.UserId, StringComparison.Ordinal);
-        var customer = isForPayersAccount ? null : string.IsNullOrWhiteSpace(order.CustomerEmail) && isAskersOwn ? asked : order.CustomerEmail;
+        var customer = isForPayersAccount ? null : string.IsNullOrWhiteSpace(order.CustomerEmail) ? account?.FindBuyer(order.UserId)?.Email : order.CustomerEmail;
 
         await EmailDecisionAsync(order, approval, customer, paysFromOrders: !string.IsNullOrEmpty(order.UserId), approval.HidesReasonFromBuyer, cancellationToken);
 

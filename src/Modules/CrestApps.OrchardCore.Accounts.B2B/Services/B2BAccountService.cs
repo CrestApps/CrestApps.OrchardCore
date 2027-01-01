@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.AspNetCore.Http;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.Services;
@@ -117,16 +118,12 @@ public sealed class B2BAccountService
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        if (!IsHeldForPayer(order) || IsOf(order, account))
+        if (!order.IsHeldForPayer() || IsOf(order, account))
         {
             return false;
         }
 
-        order.AccountId = null;
-        order.PurchaseOrderNumber = order.PayersAccount.PurchaseOrderNumber;
-        order.PayersAccount = null;
-        order.BudgetHold = null;
-        order.Approval = null;
+        order.LeaveAccount();
 
         return true;
     }
@@ -145,7 +142,7 @@ public sealed class B2BAccountService
     /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
     /// <param name="account">The account.</param>
     public static string GetPurchaseOrderNumber(Order order, B2BAccount account)
-        => order is not null && IsHeldForPayer(order) && !IsOf(order, account) ? order.PayersAccount.PurchaseOrderNumber : order?.PurchaseOrderNumber;
+        => IsOf(order, account) ? order?.PurchaseOrderNumber : order.GetOwnPurchaseOrderNumber();
 
     /// <summary>
     /// Returns whether an order has an account now, for good or while one of its buyers pays it.
@@ -155,15 +152,8 @@ public sealed class B2BAccountService
     public static bool IsOf(Order order, B2BAccount account)
         => string.Equals(order?.AccountId, account?.AccountId, StringComparison.Ordinal);
 
-    /// <summary>
-    /// Returns whether an order is an account's only while one of its buyers pays it.
-    /// </summary>
-    /// <param name="order">The order.</param>
-    public static bool IsHeldForPayer(Order order)
-        => order is { PayersAccount: not null, PaidUtc: null };
-
     private static string GetPlacedFor(Order order)
-        => order is null || IsHeldForPayer(order) ? null : order.AccountId;
+        => order.IsHeldForPayer() ? null : order?.AccountId;
 
     /// <summary>
     /// Returns the account the signed-in user buys for and the buyer they are, or nulls.

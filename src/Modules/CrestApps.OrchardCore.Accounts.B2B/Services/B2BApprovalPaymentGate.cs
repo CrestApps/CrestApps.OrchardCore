@@ -134,7 +134,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
     {
         var isChanged = await _accounts.AssignAsync(order, account, cancellationToken);
 
-        if (!B2BAccountService.IsHeldForPayer(order) ||
+        if (!order.IsHeldForPayer() ||
             B2BCheckoutStepService.GetPurchaseOrderNumber(session) is not { Length: > 0 } number ||
             string.Equals(order.PurchaseOrderNumber, number, StringComparison.Ordinal))
         {

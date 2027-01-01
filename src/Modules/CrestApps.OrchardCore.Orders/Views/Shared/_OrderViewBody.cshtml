@@ -30,9 +30,9 @@
         }
         <p class="text-muted">
             @(order.Quote is not null && order.Status is not OrderStatus.Paid ? T["Asked for {0:D}", await LocalAsync(order.Quote.RequestedUtc)] : T["Placed {0:D}", await LocalAsync(order.CreatedUtc)])
-            @if (!string.IsNullOrWhiteSpace(order.PurchaseOrderNumber))
+            @if (!string.IsNullOrWhiteSpace(order.GetOwnPurchaseOrderNumber()))
             {
-                <span class="d-block">@T["Purchase order {0}", order.PurchaseOrderNumber]</span>
+                <span class="d-block">@T["Purchase order {0}", order.GetOwnPurchaseOrderNumber()]</span>
             }
         </p>
     </div>
@@ -82,17 +82,19 @@
 
 @if (order.GetOwnApproval() is { } approval && order.Status is not (OrderStatus.Paid or OrderStatus.Canceled))
 {
+    @* The reason and the note can name a business account's limits, so the page opened from the order's link doesn't show them. *@
+    var showsApproval = Model.InAccount && !approval.HidesReasonFromBuyer;
+
     <div class="alert @(approval.Status == OrderApprovalStatus.Approved ? "alert-success" : "alert-info")" role="status">
         @if (approval.Status == OrderApprovalStatus.Pending)
         {
-            @* The reason can name a business account's limits, so the page opened from the order's link doesn't show it. *@
-            @(Model.InAccount && !approval.HidesReasonFromBuyer ? T["Waiting for approval: {0}. We'll email you when it's decided.", approval.Reason] : T["Waiting for approval. We'll email you when it's decided."])
+            @(showsApproval ? T["Waiting for approval: {0}. We'll email you when it's decided.", approval.Reason] : T["Waiting for approval. We'll email you when it's decided."])
         }
         else if (approval.Status == OrderApprovalStatus.Approved)
         {
-            @(approval.HidesReasonFromBuyer ? T["This order was approved. Pay it to place it."] : T["{0} approved this order. Pay it to place it.", approval.DecidedBy])
+            @(showsApproval ? T["{0} approved this order. Pay it to place it.", approval.DecidedBy] : T["This order was approved. Pay it to place it."])
         }
-        @if (!approval.HidesReasonFromBuyer && !string.IsNullOrWhiteSpace(approval.Note))
+        @if (showsApproval && !string.IsNullOrWhiteSpace(approval.Note))
         {
             <span class="d-block small mt-1" style="white-space: pre-line">@approval.Note</span>
         }
