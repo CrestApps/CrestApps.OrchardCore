@@ -96,6 +96,29 @@ public sealed class DraftOrderAccountTests
     }
 
     [Theory]
+    [InlineData("staff", false, false, false)]
+    [InlineData("staff", true, false, true)]
+    [InlineData(null, false, true, true)]
+    public void ADraft_IsOpenToItsBuyer_OnceSentOrKeptForAnApproval(string createdBy, bool isSent, bool isForApproval, bool expected)
+    {
+        // Arrange: another account was asked to approve that it pays the order.
+        var order = new Order
+        {
+            Status = OrderStatus.Draft,
+            AccountId = "account-1",
+            PayersAccount = new OrderPayersAccount(),
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
+            Invoice = new OrderInvoice { CreatedBy = createdBy, SentUtc = isSent ? DateTime.UtcNow : null, IsForApproval = isForApproval },
+        };
+
+        // Act
+        var isOpen = order.IsOpenToBuyer();
+
+        // Assert
+        Assert.Equal(expected, isOpen);
+    }
+
+    [Theory]
     [InlineData(false, null, "OWN-1")]
     [InlineData(true, "account-1", "PO-123")]
     public void AnOrderAnotherAccountPays_ShowsItsOwnBuyerNothingOfThatAccount(bool forStaff, string accountId, string number)

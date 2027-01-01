@@ -89,7 +89,7 @@ public sealed class OrderPayController : Controller
         }
 
         // As AccountOrdersController.Detail decides it.
-        var opensUnsent = order.Quote is not null || order.GetOwnApproval() is not null;
+        var opensUnsent = order.IsOpenToBuyer();
 
         return await PayAsync(order, Url.RouteUrl("AccountOrder", new { orderId }), Url.RouteUrl("AccountOrderPay", new { orderId }), opensUnsent);
     }

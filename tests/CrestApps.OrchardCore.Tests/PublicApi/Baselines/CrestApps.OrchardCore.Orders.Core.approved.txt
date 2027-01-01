@@ -917,6 +917,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public static CrestApps.OrchardCore.Orders.Core.Models.OrderApproval GetOwnApproval(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public static string GetOwnPurchaseOrderNumber(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public static bool IsHeldForPayer(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+        public static bool IsOpenToBuyer(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public static void LeaveAccount(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public static void LeaveAccountPaidByAnother(this CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
     }

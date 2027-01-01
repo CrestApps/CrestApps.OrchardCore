@@ -836,6 +836,31 @@ public sealed class B2BOrderAccountTests
     }
 
     [Fact]
+    public async Task SomeoneElsesCheckout_StaysTheirs_WhenThePayersAccountRejectsIt()
+    {
+        // Arrange: a customer placed it, and a buyer of the account opened it.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "stranger", 160m, payerId: "buyer-a");
+        var order = harness.Order("order-a");
+
+        order.AccountId = null;
+        await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Their checkout can end meanwhile, and the order is still among theirs.
+        order.Status = OrderStatus.Draft;
+        var isOpen = order.IsOpenToBuyer();
+
+        // Act
+        await harness.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
+
+        // Assert
+        harness.OrderService.Verify(service => service.CancelAsync(order, It.IsAny<OrderCancelReason>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.True(isOpen);
+        Assert.Null(order.AccountId);
+        Assert.Null(order.Invoice);
+    }
+
+    [Fact]
     public async Task AnUnsentDraftOfTheStores_StaysOpen_WhenThePayersAccountRejectsIt()
     {
         // Arrange: staff shared its pay link by hand.

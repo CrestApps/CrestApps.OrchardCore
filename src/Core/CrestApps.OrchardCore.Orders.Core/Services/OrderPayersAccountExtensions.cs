@@ -24,6 +24,15 @@ public static class OrderPayersAccountExtensions
         => order.IsHeldForPayer() ? null : order?.Approval;
 
     /// <summary>
+    /// Returns whether an order that isn't placed is open to its own buyer: a quote, one the store sent them, or one kept since
+    /// an approval was asked for. A draft the store still puts together isn't.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    public static bool IsOpenToBuyer(this Order order)
+        => order is not null &&
+            (order.Quote is not null || order.GetOwnApproval() is not null || order.Invoice is { SentUtc: not null } or { IsForApproval: true });
+
+    /// <summary>
     /// Returns the order's purchase order number, without the one the payer's account gave it.
     /// </summary>
     /// <param name="order">The order.</param>

@@ -427,15 +427,17 @@ public sealed class B2BApprovalService
         return true;
     }
 
-    // A rejected order is canceled. One that the account's buyer only meant to pay stays when the store made it for someone else,
-    // or when someone else may have paid it already: that payment isn't the account's to refuse. What a buyer of the account
-    // began to pay before they asked still counts for it.
+    // A rejected order is canceled. One that the account's buyer only meant to pay stays when it is someone else's, who placed it
+    // or whom the store made it for, or when someone else may have paid it already: that payment isn't the account's to refuse.
+    // What a buyer of the account began to pay before they asked still counts for it.
     private async Task RejectAsync(Order order, bool isForPayersAccount, CancellationToken cancellationToken)
     {
-        var isTheStores = order.Invoice is { IsForApproval: false } or { SentUtc: not null } || order.Quote is not null;
+        var isMadeByStore = order.Invoice is { IsForApproval: false } or { SentUtc: not null } || order.Quote is not null;
         var isBeingPaid = isForPayersAccount && await MayBePaidElsewhereAsync(order, cancellationToken: cancellationToken);
+        var isSomeoneElses = isForPayersAccount &&
+            (isMadeByStore || !string.IsNullOrEmpty(order.UserId) || (isBeingPaid && order.PayersAccount.IsPaidByAnother));
 
-        if (!isForPayersAccount || (!isTheStores && !(isBeingPaid && order.PayersAccount.IsPaidByAnother)))
+        if (!isSomeoneElses)
         {
             await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
 
@@ -446,9 +448,10 @@ public sealed class B2BApprovalService
         {
             B2BAccountService.Release(order, account: null);
         }
-        else if (!isTheStores)
+
+        if (!isMadeByStore)
         {
-            // Without the invoice that came with asking, it ends with its checkout when that payment doesn't complete.
+            // Without the invoice that came with asking, it ends with its checkout again when it isn't paid.
             order.Invoice = null;
         }
 
