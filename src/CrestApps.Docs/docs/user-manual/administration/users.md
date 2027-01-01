@@ -141,7 +141,11 @@ Your site's email must be set up in Orchard Core's email settings for the codes 
 
 ### Let a person's sign-ins work again
 
-After someone signs in with an emailed code, the account's password, external logins and passkeys are paused until that person confirms which are theirs. Turning on two-factor authentication doesn't resume them: that person uses **Forgot password** to set a new password from the mailbox, and keeps two-factor authentication. If they can't do that, for example because they no longer reach the mailbox, their page under **Access Control** → **Users** shows **Sign-ins paused**.
+After someone signs in with an emailed code, the account's password, external logins and passkeys are paused until that person confirms which are theirs. Someone who tries them on the login page is told so, and sent to sign in with an emailed code. When a code can't sign in to the account, for example because it uses two-factor authentication or can open the admin panel, the message links to the page behind **Forgot your password?** instead. No email is sent until they ask for one there. Setting a new password from that email resumes the password and removes the external logins and passkeys nobody has proved are the owner's; other two-factor methods stay. An account whose only two-factor method is a passkey keeps it: setting a new password resumes and removes nothing there, and the message says to contact an administrator. To help that person, choose **Disable two-factor authentication** in the menu of their row on the **Users** page. They can then set a new password as above, and turn on two-factor authentication again. Turning on two-factor authentication alone doesn't resume anything.
+
+Someone who logs in with another service that isn't linked to the account yet is asked for the account's password first, and sees the message after it.
+
+When your site doesn't let users reset their password, doesn't let them sign in with one, or sends them from the login page straight to its only external provider, the message only says to contact an administrator. You can also help someone who no longer reaches the mailbox. Their page under **Access Control** → **Users** shows **Sign-ins paused**.
 
 1. Make sure the password, external logins and passkeys all belong to the account's owner. Whoever set or added them can sign in once you resume them, and setting a new password removes only the old password. If you aren't sure, leave them paused.
 2. Select **Resume sign-ins**, then **Resume**.

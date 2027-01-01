@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Shipping.Models;
+using CrestApps.OrchardCore.Shipping.Services;
 using CrestApps.OrchardCore.Shipping.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -246,7 +247,7 @@ public sealed class ShippingSettingsDisplayDriver : SiteDisplayDriver<ShippingSe
             .ToList();
 
     private static bool IsWebLink(string value)
-        => Uri.TryCreate(value.Replace("{0}", "0", StringComparison.Ordinal), UriKind.Absolute, out var url) && url.Scheme is "http" or "https";
+        => ShipmentLabels.GetWebLink(value.Replace("{0}", "0", StringComparison.Ordinal)) is not null;
 
     internal static List<string> ParseClasses(string text)
         => (text ?? string.Empty)

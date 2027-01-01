@@ -40,16 +40,19 @@ public sealed class TenantProvisioningJobStore : DocumentCatalog<TenantProvision
     }
 
     /// <inheritdoc/>
-    public Task<TenantProvisioningJob> GetByTenantNameAsync(string tenantName, CancellationToken cancellationToken = default)
+    public async Task<TenantProvisioningJob> GetByTenantNameAsync(string tenantName, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(tenantName);
 
         // Only a job that succeeded created the tenant: a failed "name in use" job for the same name belongs to another
         // buyer, and taking the first match, unordered, could resolve a legacy entitlement to the wrong subscription.
-        return Session
+        // A name is sold a few times at most.
+        var jobs = await Session
             .Query<TenantProvisioningJob, TenantProvisioningJobIndex>(x => x.TenantName == tenantName && x.Status == TenantProvisioningStatus.Succeeded, collection: CollectionName)
             .OrderByDescending(x => x.CreatedUtc)
-            .FirstOrDefaultAsync(cancellationToken);
+            .ListAsync(cancellationToken);
+
+        return jobs.FirstOrDefault(job => !job.IsSiteUnlinked);
     }
 
     /// <inheritdoc/>

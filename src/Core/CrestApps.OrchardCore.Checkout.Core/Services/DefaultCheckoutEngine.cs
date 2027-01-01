@@ -443,6 +443,11 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
             var reconciliation = await _reconciliationService.ReconcileAsync(session, expectedObligations, cancellationToken);
 
+            if (reconciliation.HasOnlyEarlierDeclines && reconciliation.SettledObligationIds.Count == 0)
+            {
+                return await AskToPayAgainAsync(session, reconciliation, cancellationToken);
+            }
+
             if (reconciliation.FailedObligationIds.Count > 0)
             {
                 await CompensateAsync(session, reconciliation.SettledObligationIds, cancellationToken);
@@ -462,29 +467,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
             if (shortfall is not null)
             {
-                _logger.LogWarning(
-                    "Obligation '{ObligationId}' of checkout '{SessionId}' settled {Paid} {Currency} but the invoice now asks {Due}; the checkout is not completed and the payment is refunded.",
-                    shortfall.Value.ObligationId,
-                    session.SessionId,
-                    shortfall.Value.Paid,
-                    invoice.Currency,
-                    shortfall.Value.Due);
-
-                await _paymentIssues.RecordAsync(new PaymentIssue
-                {
-                    Kind = PaymentIssueKinds.PaymentShortOfInvoice,
-                    Message = "The checkout changed after its payment was begun and the payment no longer covered it, so the checkout was not completed and the payment was refunded.",
-                    ReferenceType = "CheckoutSession",
-                    ReferenceId = session.SessionId,
-                    ProviderKey = shortfall.Value.ProviderKey,
-                    ProviderReference = shortfall.Value.TransactionId,
-                    Amount = shortfall.Value.Paid,
-                    Currency = invoice.Currency,
-                }, cancellationToken);
-
-                await CompensateAsync(session, reconciliation.SettledObligationIds, cancellationToken);
-
-                return await FailAsync(session, flow, "The checkout changed after the payment was started, so the payment was refunded. Please pay again for the new total.", cancellationToken);
+                return await UndoShortPaymentAsync(session, flow, invoice, shortfall.Value, reconciliation.SettledObligationIds, cancellationToken);
             }
 
             // Every obligation is confirmed. That fact is committed before anything is fulfilled, so a
@@ -851,12 +834,9 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
         // One obligation is paid one way. A payment begun with another provider (an agent's card waiting on the bank,
         // then the buyer paying with something else in the browser) is set aside first, and only when that provider
         // confirms it's canceled; otherwise both could settle and the buyer would pay twice.
-        if (attempt is null && !await TryReleaseOtherProvidersAsync(session, provider.Key, obligationId, existingAttempts, cancellationToken))
+        if (attempt is null && await RefuseSecondPaymentAsync(session, provider.Key, obligationId, existingAttempts, cancellationToken) is { } refusal)
         {
-            return new BegunObligation
-            {
-                ProviderError = "A payment for this checkout is already under way with another payment method. Finish it, or try again in a few minutes.",
-            };
+            return refusal;
         }
 
         attempt ??= await CreateStoredAttemptAsync(session, invoice, provider, obligationId, existingAttempts, options, cancellationToken);
@@ -1005,6 +985,9 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
         public PaymentBeginStep Step { get; init; }
 
         public string ProviderError { get; init; }
+
+        // What the buyer is told instead of "try again or choose another payment method", when neither would help.
+        public string BuyerMessage { get; init; }
 
         public bool Declined { get; init; }
 
@@ -1376,68 +1359,6 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             Status = CheckoutCompletionStatus.Failed,
             ErrorMessage = errorMessage,
         };
-    }
-
-    // Returns money already collected for a checkout that cannot complete. Without this a customer whose
-    // second obligation was declined would keep paying for the first one forever.
-    private async Task CompensateAsync(CheckoutSession session, IEnumerable<string> settledObligationIds, CancellationToken cancellationToken)
-    {
-        var settled = settledObligationIds.ToHashSet(StringComparer.Ordinal);
-
-        if (settled.Count == 0)
-        {
-            return;
-        }
-
-        var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
-
-        foreach (var attempt in attempts)
-        {
-            if (attempt.State != PaymentAttemptState.Succeeded ||
-                string.IsNullOrEmpty(attempt.TransactionId) ||
-                !settled.Contains(attempt.ObligationId))
-            {
-                continue;
-            }
-
-            try
-            {
-                // Refunds go through the durable refund service, never straight to the gateway, so the
-                // refund is recorded before it is issued and the gateway's own refund notification
-                // correlates to it instead of being quarantined for manual review.
-                await _refundService.RequestRefundAsync(
-                    new RequestPaymentRefundContext
-                    {
-                        SessionId = session.SessionId,
-                        OriginalTransactionId = attempt.TransactionId,
-                        Reason = "The checkout could not be completed, so the settled obligations were returned.",
-                    },
-                    cancellationToken);
-
-                CheckoutTelemetry.RecordCompensation(attempt.ProviderKey, CheckoutTelemetry.CompensationRefunded);
-            }
-            catch (Exception exception)
-            {
-                CheckoutTelemetry.RecordCompensation(attempt.ProviderKey, CheckoutTelemetry.CompensationFailed);
-
-                // The customer's money is at stake, so a failure here is loud: an operator has to resolve it, so it is
-                // listed as a payment issue as well as logged.
-                _logger.LogError(exception, "Failed to compensate settled obligation '{ObligationId}' of checkout '{SessionId}'. This payment must be refunded manually.", attempt.ObligationId, session.SessionId);
-
-                await _paymentIssues.RecordAsync(new PaymentIssue
-                {
-                    Kind = PaymentIssueKinds.RefundFailed,
-                    Message = "Refund this payment in the payment provider's dashboard: the checkout could not be completed and the automatic refund failed.",
-                    Error = exception.Message,
-                    ReferenceType = "CheckoutSession",
-                    ReferenceId = session.SessionId,
-                    ProviderKey = attempt.ProviderKey,
-                    ProviderReference = attempt.TransactionId,
-                    Amount = attempt.ConfirmedAmount > 0m ? attempt.ConfirmedAmount : attempt.ExpectedAmount,
-                    Currency = attempt.Currency,
-                }, cancellationToken);
-            }
-        }
     }
 
     private static CheckoutFlowStep GetFirstIncompleteStep(CheckoutSession session)

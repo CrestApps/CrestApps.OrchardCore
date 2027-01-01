@@ -14,9 +14,12 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// mailbox, as a right code shows. The reset is recorded as the proof of the address, keeping the new password and, as
 /// every first proof does (<see cref="EmailOwnershipProof"/>), removing the external logins and passkeys nobody proved
 /// are the owner's, so whoever registered with the address can't sign back in through them once the hold ends. This is
-/// how an account a code can no longer sign in to (one that gained a protected role, or on a site with local sign-in
-/// off) gets its owner back in (review 4, Medium 4). The page Orchard Core shows after the reset says only that the password
-/// was reset, so a notice on it names what was removed (#1800).
+/// how an account a code can no longer sign in to, such as one that gained a protected role, gets its owner back in
+/// (review 4, Medium 4). The page Orchard Core shows after the reset says only that the password was reset, so a notice on
+/// it names what was removed (#1800). Where a normal visit to the login page doesn't show the password form, because local
+/// sign-in is off or the page goes to the site's only external provider by itself, the owner is sent to an administrator
+/// instead (<see cref="PasswordResetPage"/>). So is the owner of an account whose only second factor is a passkey
+/// (<see cref="PasskeySecondFactor"/>): the account keeps it, and the hold stays until an administrator ends it.
 /// <para>
 /// Only a reset from that link counts. Orchard Core's admin <b>Edit Password</b> page raises
 /// <see cref="PasswordResetAsync"/> too, and a password an administrator typed proves nothing about who reads the
@@ -34,6 +37,7 @@ public sealed class EmailOwnershipPasswordResetEvents : PasswordRecoveryFormEven
     private static readonly object _resetFromEmailedLinkKey = new();
 
     private readonly EmailOwnershipProof _proof;
+    private readonly PasskeySecondFactor _passkeySecondFactor;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly INotifier _notifier;
     private readonly ILogger _logger;
@@ -42,12 +46,14 @@ public sealed class EmailOwnershipPasswordResetEvents : PasswordRecoveryFormEven
 
     public EmailOwnershipPasswordResetEvents(
         EmailOwnershipProof proof,
+        PasskeySecondFactor passkeySecondFactor,
         IHttpContextAccessor httpContextAccessor,
         INotifier notifier,
         IHtmlLocalizer<EmailOwnershipPasswordResetEvents> htmlLocalizer,
         ILogger<EmailOwnershipPasswordResetEvents> logger)
     {
         _proof = proof;
+        _passkeySecondFactor = passkeySecondFactor;
         _httpContextAccessor = httpContextAccessor;
         _notifier = notifier;
         H = htmlLocalizer;
@@ -78,6 +84,14 @@ public sealed class EmailOwnershipPasswordResetEvents : PasswordRecoveryFormEven
         if (_httpContextAccessor.HttpContext?.Items.ContainsKey(_resetFromEmailedLinkKey) != true)
         {
             _logger.LogInformation("The password of an account whose credentials are held was reset other than from the e-mailed link, so the hold stays until the address's owner proves it.");
+
+            return;
+        }
+
+        // The proof removes the passkeys, and an account that uses two-factor sign-in keeps its second factor.
+        if (await _passkeySecondFactor.IsTheOnlyOneAsync(account))
+        {
+            _logger.LogInformation("The password of an account whose credentials are held was reset, and a passkey is its only second factor, so the hold stays until an administrator ends it.");
 
             return;
         }

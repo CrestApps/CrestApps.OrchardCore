@@ -58,7 +58,7 @@ public sealed class ShipmentsReportDataSet : IndexedReportDataSet<Shipment, Ship
         AddField("LineCount", S["Lines"], DataFieldType.Integer, record => record.Lines?.Count ?? 0, shipment);
         AddField(nameof(Shipment.ItemCount), S["Units"], DataFieldType.Integer, record => record.Lines?.Sum(line => line.Quantity) ?? 0, shipment);
 
-        AddField("HasLabel", S["Label bought"], DataFieldType.Boolean, record => !string.IsNullOrEmpty(record.LabelUrl), label);
+        AddField("HasLabel", S["Label bought"], DataFieldType.Boolean, record => record.HasLabel, label);
         AddField("Currency", S["Label currency"], DataFieldType.Text, record => record.LabelCurrency, label);
         AddField(nameof(Shipment.LabelCost), S["Label cost"], DataFieldType.Decimal, record => record.LabelCost, label).Description = S["What the carrier's label cost, in the label's currency."].Value;
 

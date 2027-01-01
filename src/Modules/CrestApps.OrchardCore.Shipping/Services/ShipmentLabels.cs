@@ -33,6 +33,52 @@ internal static class ShipmentLabels
     }
 
     /// <summary>
+    /// Gets a link when it is a web address (<c>http</c> or <c>https</c>), or <see langword="null"/>.
+    /// </summary>
+    /// <param name="link">The link.</param>
+    /// <returns>The link, or <see langword="null"/>.</returns>
+    public static string GetWebLink(string link)
+        => Uri.TryCreate(link, UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? link : null;
+
+    /// <summary>
+    /// Tells a chat where the label of a shipment is printed.
+    /// </summary>
+    /// <param name="shipment">The shipment, which has a label.</param>
+    /// <returns>The sentence.</returns>
+    public static string DescribeWhereToPrint(Shipment shipment)
+    {
+        ArgumentNullException.ThrowIfNull(shipment);
+
+        return string.IsNullOrEmpty(shipment.LabelUrl) ? "Print it in the carrier account." : "Print it from the shipment.";
+    }
+
+    /// <summary>
+    /// Gets what to ship a waiting shipment with, for a caller that may leave out what doesn't change: the tracking given or,
+    /// when none is, the shipment's own. A carrier or a number given alone is joined with the other one the shipment has only
+    /// when it is the shipment's own too; otherwise it is another parcel's. A label's tracking is replaced only by another
+    /// tracking number.
+    /// </summary>
+    /// <param name="shipment">The waiting shipment.</param>
+    /// <param name="carrier">The carrier given, if any.</param>
+    /// <param name="trackingNumber">The tracking number given, if any.</param>
+    /// <param name="trackingUrl">The tracking link given, if any.</param>
+    /// <param name="note">The note given, or <see langword="null"/> to keep the shipment's.</param>
+    /// <returns>The details.</returns>
+    public static ShipmentDetails GetShipDetails(Shipment shipment, string carrier, string trackingNumber, string trackingUrl, string note = null)
+    {
+        ArgumentNullException.ThrowIfNull(shipment);
+
+        var sameCarrier = string.IsNullOrWhiteSpace(carrier) || string.Equals(carrier.Trim(), shipment.Carrier, StringComparison.OrdinalIgnoreCase);
+        var sameParcel = string.IsNullOrWhiteSpace(trackingNumber)
+            ? sameCarrier || shipment.HasLabel
+            : sameCarrier && string.Equals(trackingNumber.Trim(), shipment.TrackingNumber, StringComparison.OrdinalIgnoreCase);
+
+        return sameParcel
+            ? new ShipmentDetails(shipment.Carrier, shipment.TrackingNumber, trackingUrl, note ?? shipment.Note)
+            : new ShipmentDetails(carrier, trackingNumber, trackingUrl, note ?? shipment.Note);
+    }
+
+    /// <summary>
     /// Gets the shipping settings' ship-from address, or the store's address when it is empty.
     /// </summary>
     /// <param name="siteService">The site service.</param>

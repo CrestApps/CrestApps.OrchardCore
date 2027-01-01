@@ -53,6 +53,10 @@ public abstract class DeferredBalanceTenderProviderBase : ICheckoutTenderProvide
     public virtual bool PaysWithSavedPaymentMethod
         => false;
 
+    /// <inheritdoc/>
+    public bool DefersPayment
+        => true;
+
     /// <summary>
     /// Gets the obligation the invoice is recorded under in the checkout's session.
     /// </summary>

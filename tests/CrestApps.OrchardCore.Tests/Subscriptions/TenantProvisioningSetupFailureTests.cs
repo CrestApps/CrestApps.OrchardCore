@@ -1,3 +1,4 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
@@ -214,13 +215,15 @@ public sealed class TenantProvisioningSetupFailureTests
                 NullLogger<TenantProvisioningService>.Instance,
                 new TenantPurchaseRulesProvider(siteService, shellHost, httpContextAccessor, Options.Create(new AdminOptions()), new SoldTenantProfiles(), CreateSessionStore(), StoreRoutes.Create(), jobs),
                 new TenantProvisioningFollowUp(
-                    Mock.Of<ISubscriptionManager>(),
+                    CreateSubscriptions(),
                     jobs,
                     shellHost,
                     settingsManager,
                     new FixedClock(_now),
                     [],
                     [],
+                    TestPaymentRelease.Create(jobs, CreateSubscriptions(), shellHost, new FixedClock(_now)),
+                    siteService,
                     NullLogger<TenantProvisioningFollowUp>.Instance));
 
             harness.Service = service;
@@ -228,6 +231,10 @@ public sealed class TenantProvisioningSetupFailureTests
 
             return harness;
         }
+
+        // A site bought once, with no subscription.
+        private static SubscriptionManager CreateSubscriptions()
+            => new(new InMemorySubscriptionStore(), [], NullLogger<CatalogManager<Subscription>>.Instance);
 
         // Two buyers of the same name: the second checkout passed its checks before the first buyer's failed setup left a
         // tenant behind.

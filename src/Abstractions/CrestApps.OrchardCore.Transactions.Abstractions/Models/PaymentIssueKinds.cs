@@ -98,8 +98,9 @@ public static class PaymentIssueKinds
     public const string CompletionNotAnnounced = "CompletionNotAnnounced";
 
     /// <summary>
-    /// An order paid later was paid, and something it held back until then (a download, a membership, a gift card) could
-    /// not be delivered. The payment stands: give the buyer what is missing by hand.
+    /// What was paid for could not be delivered: something an order paid later held back until its payment (a download, a
+    /// membership, a gift card), or a site that was given up. The payment stands: give the buyer what is missing by hand, or
+    /// refund it.
     /// </summary>
     public const string OrderNotDelivered = "OrderNotDelivered";
 

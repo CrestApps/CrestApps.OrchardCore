@@ -243,7 +243,7 @@ public sealed class CalendarReportDataSourceTests
         await using var harness = await CreateAsync();
         await using var session = harness.Store.CreateSession();
         var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        var migrations = new CalendarMigrations { SchemaBuilder = new SchemaBuilder(harness.Store.Configuration, transaction) };
+        var migrations = new CalendarMigrations(steps: null) { SchemaBuilder = new SchemaBuilder(harness.Store.Configuration, transaction) };
 
         // Act
         var first = await migrations.UpdateFrom2Async();

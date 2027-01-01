@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Fulfillment.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Tests.Fulfillment;
 
@@ -204,6 +205,157 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
         Assert.Null(result.Request.ShipmentId);
         Assert.Empty(await _harness.LoadShipmentsAsync());
         Assert.Single(_harness.Attention);
+    }
+
+    /// <summary>
+    /// Staff bought a label for the shipment a request reserves. When the partner refuses the order, the shipment and the label
+    /// that was paid for stay, and a person is asked.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_PartnerRefusesAShipmentThatHasALabel_KeepsTheLabelAndAsksAPerson()
+    {
+        // Arrange
+        await _harness.RecordAsync();
+        _provider.OnSubmit = async _ =>
+        {
+            var reserved = Assert.Single(await _harness.LoadShipmentsAsync());
+
+            reserved.LabelUrl = "https://labels.example.com/1.pdf";
+            await _harness.SaveShipmentAsync(reserved);
+
+            return FulfillmentSubmitResult.Refused("The address is not valid.");
+        };
+
+        // Act
+        var result = await _harness.SendAsync(Partner);
+
+        // Assert
+        var kept = Assert.Single(await _harness.LoadShipmentsAsync());
+
+        Assert.Equal("https://labels.example.com/1.pdf", kept.LabelUrl);
+        Assert.Equal((FulfillmentRequestStatus.NeedsAttention, kept.ItemId), (result.Request.Status, result.Request.ShipmentId));
+        Assert.Single(_harness.Attention);
+    }
+
+    /// <summary>
+    /// Someone changes the shipment as a refused request frees its units. What the partner said is saved before that, so a person
+    /// sees it, and the shipment stays with the request.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_WhenTheShipmentChangesAsItIsReleased_KeepsWhatThePartnerSaid()
+    {
+        // Arrange
+        await _harness.RecordAsync();
+        _harness.ReleaseCollides = true;
+        _provider.OnSubmit = _ => Task.FromResult(FulfillmentSubmitResult.Refused("The address is not valid."));
+
+        // Act
+        await _harness.SendAsync(Partner);
+
+        // Assert
+        var request = Assert.Single(await _harness.LoadRequestsAsync());
+        var shipment = Assert.Single(await _harness.LoadShipmentsAsync());
+
+        Assert.Single(_harness.Attention);
+        Assert.Equal((FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.Refused, "The address is not valid."), (request.Status, request.Reason, request.Message));
+        Assert.Equal(shipment.ItemId, request.ShipmentId);
+    }
+
+    /// <summary>
+    /// Staff ship the reserved shipment by hand while the partner takes the order. The request is sent, and the shipment keeps what
+    /// staff entered, their note too.
+    /// </summary>
+    /// <param name="entered">The note staff left on the shipment.</param>
+    /// <param name="expected">The note it has afterwards.</param>
+    [Theory]
+    [InlineData("Sent to Fake", "Sent to Fake, order partner-1")]
+    [InlineData(null, "Sent to Fake, order partner-1")]
+    [InlineData("Box 2 of 2", "Box 2 of 2 · Sent to Fake, order partner-1")]
+    public async Task SendAsync_WhenTheShipmentChangesWhileThePartnerAccepts_KeepsTheChangeAndTheOutcome(string entered, string expected)
+    {
+        // Arrange
+        await _harness.RecordAsync();
+        _provider.OnSubmit = async _ =>
+        {
+            var reserved = Assert.Single(await _harness.LoadShipmentsAsync());
+
+            reserved.Status = ShipmentStatus.Shipped;
+            reserved.Carrier = "UPS";
+            reserved.TrackingNumber = "1Z999";
+            reserved.Note = entered;
+            await _harness.SaveShipmentAsync(reserved);
+
+            return FulfillmentSubmitResult.Sent("partner-1", "Accepted.");
+        };
+
+        // Act
+        await _harness.SendAsync(Partner);
+
+        // Assert
+        var request = Assert.Single(await _harness.LoadRequestsAsync());
+        var shipment = Assert.Single(await _harness.LoadShipmentsAsync());
+
+        Assert.Equal((FulfillmentRequestStatus.Sent, "partner-1", shipment.ItemId), (request.Status, request.ExternalOrderId, request.ShipmentId));
+        Assert.Equal((ShipmentStatus.Shipped, "UPS", "1Z999", expected), (shipment.Status, shipment.Carrier, shipment.TrackingNumber, shipment.Note));
+    }
+
+    /// <summary>
+    /// Staff remove the reserved shipment while the partner takes the order. The partner has the order, so the request says so, with
+    /// the partner's number for it. What staff didn't pack themselves is reserved again, and the log says how many items they did pack.
+    /// </summary>
+    /// <param name="firstPacked">How many of the two units of the first line staff packed themselves.</param>
+    /// <param name="secondPacked">How many of the one unit of the second line staff packed themselves.</param>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    public async Task SendAsync_WhenTheShipmentIsRemovedWhileThePartnerAccepts_KeepsTheOutcomeAndReservesWhatIsLeft(int firstPacked, int secondPacked)
+    {
+        // Arrange
+        await _harness.RecordAsync();
+        _provider.OnSubmit = async _ =>
+        {
+            await using var session = _harness.Store.CreateSession();
+            var store = new ShipmentStore(session);
+            var reserved = Assert.Single(await store.ListByOrderAsync(_harness.Order.ItemId, TestContext.Current.CancellationToken));
+
+            await store.DeleteAsync(reserved, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            if (firstPacked + secondPacked > 0)
+            {
+                await _harness.SaveShipmentAsync(new Shipment { ItemId = "by-hand", OrderId = _harness.Order.ItemId, Number = 1, Lines = [new ShipmentLine { LineId = "l1", Quantity = firstPacked }, new ShipmentLine { LineId = "l2", Quantity = secondPacked }] });
+            }
+
+            return FulfillmentSubmitResult.Sent("partner-1", "Accepted.");
+        };
+
+        // Act
+        await _harness.SendAsync(Partner);
+
+        // Assert
+        var request = Assert.Single(await _harness.LoadRequestsAsync());
+        var made = (await _harness.LoadShipmentsAsync()).Where(shipment => shipment.ItemId != "by-hand").ToArray();
+        var warnings = _harness.Logger.Entries.Where(entry => entry.Level == LogLevel.Warning).ToArray();
+
+        Assert.Equal((FulfillmentRequestStatus.Sent, "partner-1"), (request.Status, request.ExternalOrderId));
+        Assert.Equal(
+            new[] { ("l1", 2 - firstPacked), ("l2", 1 - secondPacked) }.Where(line => line.Item2 > 0),
+            made.SelectMany(shipment => shipment.Lines).Select(line => (line.LineId, line.Quantity)));
+        Assert.All(made, shipment => Assert.Equal((ShipmentStatus.Pending, "Sent to Fake, order partner-1", request.ShipmentId), (shipment.Status, shipment.Note, shipment.ItemId)));
+
+        if (firstPacked + secondPacked == 0)
+        {
+            Assert.Empty(warnings);
+        }
+        else
+        {
+            var warning = Assert.Single(warnings);
+
+            Assert.Contains($"'{_harness.Order.OrderNumber}'", warning.Message, StringComparison.Ordinal);
+            Assert.Contains("'partner-1'", warning.Message, StringComparison.Ordinal);
+            Assert.Contains($" {firstPacked + secondPacked} of its items", warning.Message, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

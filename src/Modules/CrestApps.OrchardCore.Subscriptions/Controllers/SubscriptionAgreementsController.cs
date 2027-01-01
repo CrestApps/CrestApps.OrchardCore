@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
@@ -13,6 +15,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
 
@@ -169,7 +172,12 @@ public sealed class SubscriptionAgreementsController : Controller
     /// Displays one agreement and its history.
     /// </summary>
     /// <param name="itemId">The subscription identifier.</param>
-    public async Task<IActionResult> Detail(string itemId)
+    /// <param name="providerResolver">The payment providers, which tell an agreement billed here from one a gateway bills.</param>
+    /// <param name="clock">The clock.</param>
+    public async Task<IActionResult> Detail(
+        string itemId,
+        [FromServices] ICheckoutPaymentProviderResolver providerResolver,
+        [FromServices] IClock clock)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
         {
@@ -187,6 +195,7 @@ public sealed class SubscriptionAgreementsController : Controller
         {
             Subscription = subscription,
             OwnerName = await ResolveOwnerNameAsync(subscription.OwnerId),
+            CanResume = SubscriptionTransitionRules.CanResume(subscription, providerResolver, clock.UtcNow),
         });
     }
 
@@ -211,15 +220,26 @@ public sealed class SubscriptionAgreementsController : Controller
             return NotFound();
         }
 
-        await _lifecycleService.CancelAsync(
+        // Read before the call: the service changes this same record.
+        var before = (subscription.Status, subscription.CancelAtPeriodEnd);
+
+        var changed = await _lifecycleService.CancelAsync(
             itemId,
             atPeriodEnd,
             string.IsNullOrWhiteSpace(reason) ? S["Canceled by an administrator."].Value : reason.Trim(),
             User.FindFirstValue(ClaimTypes.NameIdentifier));
 
-        await _notifier.SuccessAsync(atPeriodEnd
-            ? H["The subscription will end when the paid period does."]
-            : H["The subscription was canceled."]);
+        if (changed is not { Status: SubscriptionStatus.Canceled } || (changed.Status, changed.CancelAtPeriodEnd) == before)
+        {
+            await _notifier.WarningAsync(H["The subscription was not canceled: it has already ended, or something else was changing it. Check its status and try again if you need to."]);
+        }
+        else
+        {
+            // One with no paid period to run to, such as a paused one, ends at once whatever was asked.
+            await _notifier.SuccessAsync(changed.CancelAtPeriodEnd
+                ? H["The subscription will end when the paid period does."]
+                : H["The subscription was canceled."]);
+        }
 
         return RedirectToAction(nameof(Detail), new { itemId });
     }
@@ -252,15 +272,24 @@ public sealed class SubscriptionAgreementsController : Controller
             return RedirectToAction(nameof(Detail), new { itemId });
         }
 
-        await _lifecycleService.PauseAsync(itemId, string.IsNullOrWhiteSpace(reason) ? S["Paused by an administrator."].Value : reason.Trim());
+        // Read before the call: the service changes this same record.
+        var before = subscription.Status;
+        var changed = await _lifecycleService.PauseAsync(itemId, string.IsNullOrWhiteSpace(reason) ? S["Paused by an administrator."].Value : reason.Trim());
 
-        await _notifier.SuccessAsync(H["Billing was suspended."]);
+        if (before != SubscriptionStatus.Paused && changed?.Status == SubscriptionStatus.Paused)
+        {
+            await _notifier.SuccessAsync(H["Billing was suspended."]);
+        }
+        else
+        {
+            await _notifier.WarningAsync(H["Billing was not suspended: the subscription is paused already, has ended, or something else was changing it. Check its status and try again if you need to."]);
+        }
 
         return RedirectToAction(nameof(Detail), new { itemId });
     }
 
     /// <summary>
-    /// Returns a paused or past-due agreement to active.
+    /// Returns a paused, past-due or restorable expired agreement to active, or to its trial while that runs.
     /// </summary>
     /// <param name="itemId">The subscription identifier.</param>
     [HttpPost]
@@ -287,9 +316,20 @@ public sealed class SubscriptionAgreementsController : Controller
             return RedirectToAction(nameof(Detail), new { itemId });
         }
 
-        await _lifecycleService.ResumeAsync(itemId);
+        // Read before the call: the service changes this same record.
+        var before = subscription.Status;
+        var changed = await _lifecycleService.ResumeAsync(itemId);
 
-        await _notifier.SuccessAsync(H["The subscription is active again."]);
+        if (changed is null || changed.Status == before || changed.Status is not (SubscriptionStatus.Active or SubscriptionStatus.Trialing))
+        {
+            await _notifier.WarningAsync(H["The subscription was not resumed: it is active already, has ended, or something else was changing it. Check its status and try again if you need to."]);
+        }
+        else
+        {
+            await _notifier.SuccessAsync(changed.Status == SubscriptionStatus.Trialing
+                ? H["The subscription is in its trial again."]
+                : H["The subscription is active again."]);
+        }
 
         return RedirectToAction(nameof(Detail), new { itemId });
     }

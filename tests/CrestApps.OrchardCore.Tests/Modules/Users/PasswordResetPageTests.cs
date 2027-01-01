@@ -1,7 +1,14 @@
+using System.Diagnostics;
+using System.Reflection;
 using CrestApps.OrchardCore.Users.Controllers;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Entities;
@@ -15,7 +22,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.Users;
 /// whose login page doesn't offer it, or where the new password signs nobody in. They name an administrator there. Both
 /// controllers run over Orchard Core's user store on SQLite.
 /// </summary>
-public sealed class PasswordResetOfferTests
+public sealed class PasswordResetPageTests
 {
     private const string Email = "pat@example.test";
     private const string Reset = "set a new password with \"Forgot your password?\".";
@@ -96,6 +103,51 @@ public sealed class PasswordResetOfferTests
         Assert.Empty(confirming.Notifier.Entries);
     }
 
+    /// <summary>
+    /// The page is found from the pages of Orchard Core's Users module, such as the login page, and from this module's own,
+    /// with ASP.NET Core's own routing: a route is looked up in the area of the request unless the link names another one.
+    /// </summary>
+    [Theory]
+    [InlineData("OrchardCore.Users", "Account", "Login")]
+    [InlineData("CrestApps.OrchardCore.Users", "EmailOwnership", "ConfirmCode")]
+    [InlineData("CrestApps.OrchardCore.Users", "EmailSignIn", "Code")]
+    public async Task GetUrlAsync_FindsThePage_FromThePagesOfBothModules(string area, string controller, string action)
+    {
+        // Arrange
+        await using var services = CreateRouting();
+        var page = EmailSignInHarness.CreatePasswordResetPage(CreateSiteService(mayReset: true, disableLocalLogin: false), services.GetRequiredService<LinkGenerator>());
+        var httpContext = new DefaultHttpContext { RequestServices = services };
+        httpContext.Request.PathBase = "/shop";
+        httpContext.Request.RouteValues = new RouteValueDictionary { ["area"] = area, ["controller"] = controller, ["action"] = action };
+
+        // Act
+        var url = await page.GetUrlAsync(httpContext);
+
+        // Assert
+        Assert.Equal("/shop/ForgotPassword", url);
+    }
+
+    // The route as Orchard Core's Users Reset Password feature maps it.
+    private static ServiceProvider CreateRouting()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(new DiagnosticListener("Tests"));
+        services.AddControllers().ConfigureApplicationPartManager(manager =>
+        {
+            manager.ApplicationParts.Clear();
+            manager.FeatureProviders.Add(new ResetPageFeature());
+        });
+
+        var provider = services.BuildServiceProvider();
+
+        new ApplicationBuilder(provider)
+            .UseRouting()
+            .UseEndpoints(endpoints => endpoints.MapAreaControllerRoute("ForgotPassword", "OrchardCore.Users", "ForgotPassword", new { controller = "ResetPassword", action = nameof(ResetPasswordController.ForgotPassword) }));
+
+        return provider;
+    }
+
     private static string Message(EmailSignInHarness harness)
         => Assert.IsType<LocalizedHtmlString>(Assert.Single(harness.Notifier.Entries).Message).Value;
 
@@ -137,5 +189,17 @@ public sealed class PasswordResetOfferTests
         await harness.InRequestAsync(services => harness.CreateConfirmController(services, "user-1").Confirm(new EmailSignInViewModel()));
 
         return Assert.Single(harness.Sender.Sent).Code;
+    }
+
+    private sealed class ResetPageFeature : IApplicationFeatureProvider<ControllerFeature>
+    {
+        public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)
+            => feature.Controllers.Add(typeof(ResetPasswordController).GetTypeInfo());
+    }
+
+    [Area("OrchardCore.Users")]
+    private sealed class ResetPasswordController : ControllerBase
+    {
+        public OkResult ForgotPassword() => Ok();
     }
 }

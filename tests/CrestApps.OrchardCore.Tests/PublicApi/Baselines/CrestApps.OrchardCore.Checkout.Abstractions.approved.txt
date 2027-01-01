@@ -959,12 +959,15 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         Released = 0,
         PaymentInProgress = 1,
+        ProviderUnavailable = 2,
     }
     public sealed class CheckoutReconciliationResult
     {
         public CheckoutReconciliationResult() { }
         public System.Collections.Generic.IList<string> FailedObligationIds { get; }
         public bool HasAttempts { get; set; }
+        public bool HasOnlyEarlierDeclines { get; set; }
+        public bool HasPaymentUnderWay { get; set; }
         public bool IsFullySettled { get; set; }
         public System.Collections.Generic.IList<string> OutstandingObligationIds { get; }
         public System.Collections.Generic.IList<string> SettledObligationIds { get; }
@@ -1086,6 +1089,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
         CrestApps.OrchardCore.Checkout.CheckoutSession Session { get; }
         System.Threading.Tasks.Task CommitAsync(System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentReleaseResult> ReleaseAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<bool> SaveReleaseAsync(System.Threading.CancellationToken cancellationToken = default);
     }
     public interface ICheckoutPaymentGate
     {
@@ -1199,6 +1203,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     }
     public interface ICheckoutTenderProvider
     {
+        bool DefersPayment { get; }
         string Key { get; }
         bool PaysWithSavedPaymentMethod { get; }
         System.Threading.Tasks.Task CreditAsync(string reference, decimal amount, string currency, string reason, System.Threading.CancellationToken cancellationToken = default);
@@ -1445,8 +1450,10 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         public PaymentVerificationResult() { }
         public decimal Amount { get; set; }
+        public bool AwaitsPayer { get; set; }
         public bool CouldNotCheck { get; set; }
         public string Currency { get; set; }
+        public bool EndedWithoutDecline { get; set; }
         public string FailureKind { get; set; }
         public string FailureReason { get; set; }
         public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; set; }

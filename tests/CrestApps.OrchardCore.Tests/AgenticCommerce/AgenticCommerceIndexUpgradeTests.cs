@@ -7,9 +7,11 @@ using CrestApps.OrchardCore.AgenticCommerce.Indexes;
 using CrestApps.OrchardCore.AgenticCommerce.Migrations;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
+using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using YesSql;
@@ -20,12 +22,13 @@ using YesSql.Sql;
 namespace CrestApps.OrchardCore.Tests.AgenticCommerce;
 
 /// <summary>
-/// The agentic commerce migration's version 2: a site made with version 1 gets the profile host and origin columns, and
+/// The agentic commerce migration's versions 2 and 3: a site made with version 1 gets the profile host and origin columns, and
 /// the platforms and checkouts saved before them are indexed again, so they are found by host and counted by origin.
 /// </summary>
 public sealed class AgenticCommerceIndexUpgradeTests : IAsyncLifetime
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-agentic-upgrade-{Guid.NewGuid():N}.db");
+    private readonly ResumableStepsDocument _steps = new();
     private IStore _store;
 
     public async ValueTask InitializeAsync()
@@ -74,14 +77,26 @@ public sealed class AgenticCommerceIndexUpgradeTests : IAsyncLifetime
         await ClearAsync("AgentPlatformIndex", "ProfileHost");
         await ClearAsync("AgentCheckoutIndex", "PlatformOrigin");
 
-        // Act: the deferred task the upgrade schedules.
+        // Act: the steps the upgrade asks for. The platform is found by its host before they ran, too.
+        string before;
+        string otherHost;
+
         await using (var session = _store.CreateSession())
         {
-            await AgenticCommerceMigrations.ReindexAsync(session, NullLogger.Instance);
+            var platforms = new AgentPlatformStore(session);
+
+            before = (await platforms.FindByProfileHostAsync("xn--bcher-kva.example", cancellationToken))?.ItemId;
+            otherHost = (await platforms.FindByProfileHostAsync("example", cancellationToken))?.ItemId;
         }
+
+        await RunStepsAsync();
 
         // Assert
         await using var check = _store.CreateSession();
+
+        Assert.Equal("p1", before);
+        Assert.Null(otherHost);
+        Assert.Equal(["p1"], await IndexedAsync());
 
         Assert.Equal("p1", (await new AgentPlatformStore(check).FindByProfileHostAsync("xn--bcher-kva.example", cancellationToken))?.ItemId);
         Assert.Equal(1, await new AgentCheckoutStore(check).CountOpenFromSameOriginAsync(AgentPlatformAddress.GetOriginKey(UnregisteredProfileUrl), cancellationToken));
@@ -112,13 +127,11 @@ public sealed class AgenticCommerceIndexUpgradeTests : IAsyncLifetime
 
         await ClearAsync("AgentPlatformIndex", "ProfileHost");
 
-        await using (var session = _store.CreateSession())
-        {
-            await AgenticCommerceMigrations.ReindexAsync(session, NullLogger.Instance);
-        }
+        await RunStepsAsync();
 
         await using var check = _store.CreateSession();
 
+        Assert.Equal(["p1"], await IndexedAsync());
         Assert.Equal("p1", (await new AgentPlatformStore(check).FindByProfileHostAsync("agent.example", cancellationToken))?.ItemId);
     }
 
@@ -172,14 +185,37 @@ public sealed class AgenticCommerceIndexUpgradeTests : IAsyncLifetime
         var store = new AgentPlatformStore(check);
 
         Assert.Equal(3, saved);
+        Assert.Equal(["p0", "p2", "p3"], await IndexedAsync());
         Assert.Equal("p0", (await store.FindByProfileHostAsync("a0.example", cancellationToken))?.ItemId);
-        Assert.Null(await store.FindByProfileHostAsync("a1.example", cancellationToken));
+        Assert.Equal("p1", (await store.FindByProfileHostAsync("a1.example", cancellationToken))?.ItemId);
         Assert.Equal("p2", (await store.FindByProfileHostAsync("a2.example", cancellationToken))?.ItemId);
         Assert.Equal("p3", (await store.FindByProfileHostAsync("a3.example", cancellationToken))?.ItemId);
         Assert.Contains(logger.At(LogLevel.Warning), message => message.Contains("p1", StringComparison.Ordinal));
     }
 
-    // Creates the version 1 tables and runs the upgrade to version 2.
+    // The platforms whose host the index has.
+    private async Task<string[]> IndexedAsync()
+    {
+        await using var session = _store.CreateSession();
+
+        return [.. (await session.QueryIndex<AgentPlatformIndex>(index => index.ProfileHost != null, AgenticCommerceStorage.CollectionName).ListAsync(TestContext.Current.CancellationToken))
+            .Select(index => index.ItemId)
+            .Order(StringComparer.Ordinal)];
+    }
+
+    private async Task RunStepsAsync()
+    {
+        Assert.Equal([AgentCheckoutOriginsStep.StepName, AgentPlatformHostsStep.StepName], _steps.Pending.Keys.Order(StringComparer.Ordinal));
+
+        await using var session = _store.CreateSession();
+
+        while (await ResumableStepKit.PassAsync(_steps, new AgentPlatformHostsStep(session, NullLogger<AgentPlatformHostsStep>.Instance)) |
+            await ResumableStepKit.PassAsync(_steps, new AgentCheckoutOriginsStep(session, NullLogger<AgentCheckoutOriginsStep>.Instance)))
+        {
+        }
+    }
+
+    // Creates the version 1 tables and runs the upgrade to version 3.
     private async Task UpgradeFromVersion1Async()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -207,11 +243,14 @@ public sealed class AgenticCommerceIndexUpgradeTests : IAsyncLifetime
                 .Column<DateTime>("ExpiresUtc"),
                 collection: AgenticCommerceStorage.CollectionName);
 
-            var version = await new AgenticCommerceMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
+            var migrations = new AgenticCommerceMigrations(CheckoutMigrationTestHelper.Steps(_steps)) { SchemaBuilder = schemaBuilder };
+            var columns = await migrations.UpdateFrom1Async();
+            var steps = await migrations.UpdateFrom2Async();
 
             await transaction.CommitAsync(cancellationToken);
 
-            Assert.Equal(2, version);
+            Assert.Equal(2, columns);
+            Assert.Equal(3, steps);
         }
     }
 
