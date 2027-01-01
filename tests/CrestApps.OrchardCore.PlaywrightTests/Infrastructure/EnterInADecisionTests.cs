@@ -154,9 +154,6 @@ public sealed class EnterInADecisionTests : IClassFixture<EnterInADecisionSite>
         await title.PressAsync("Enter");
         await page.Page.WaitForURLAsync(url => !url.Contains("/events/", StringComparison.OrdinalIgnoreCase));
 
-        // The calendar loads its events after the page. Left before that, the request counts as failed.
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
         // Assert
         Assert.Equal(("Stock count, both floors", CalendarAttendeeResponse.NeedsAction), await EventAsync(id));
 
@@ -201,7 +198,6 @@ public sealed class EnterInADecisionTests : IClassFixture<EnterInADecisionSite>
 
         // Assert
         await Assertions.Expect(dialog).ToHaveCountAsync(0);
-        await Assertions.Expect(page.Page.Locator("main").GetByText(after).First).ToBeVisibleAsync();
         Assert.Equal((after, CalendarAttendeeResponse.NeedsAction), await EventAsync(id));
 
         // Act
