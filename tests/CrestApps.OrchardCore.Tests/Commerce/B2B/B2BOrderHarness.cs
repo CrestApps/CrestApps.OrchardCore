@@ -102,6 +102,9 @@ internal sealed class B2BOrderHarness
                 return new PageResult<Transaction> { Count = entries.Length, Entries = entries };
             });
 
+        transactions.Setup(store => store.GetByParentReferenceAsync(CheckoutReferenceTypes.Order, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, string id, CancellationToken _) => [.. Transactions.Where(transaction => transaction.ParentReferenceId == id)]);
+
         var links = new Mock<IOrderLinkService>();
         links.Setup(service => service.CreatePayUrlAsync(It.IsAny<Order>())).ReturnsAsync((Order order) => "https://store.example/pay/" + order.ItemId);
 

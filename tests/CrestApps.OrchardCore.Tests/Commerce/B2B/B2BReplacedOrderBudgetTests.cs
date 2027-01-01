@@ -292,6 +292,37 @@ public sealed class B2BReplacedOrderBudgetTests
         Assert.Equal(kept, spent.Amount);
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(40, 40)]
+    [InlineData(100, 100)]
+    public async Task ACanceledOrderPaidByAnInstallmentPlan_CountsForWhatThePlanCollected(int collected, int kept)
+    {
+        // Arrange: a plan replaced what the order owed on the account's terms.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
+
+        harness.Add(new Order
+        {
+            ItemId = "plan",
+            Status = OrderStatus.Paid,
+            Subtotal = 100m,
+            Total = 100m,
+            PaidUtc = DateTime.UtcNow,
+            CheckoutSessionId = "session-1",
+            Tenders = [new OrderTender { ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = 100m }],
+        });
+        harness.Cancel("plan", OrderCancelReason.CanceledByStore);
+        harness.Transactions.Add(new Transaction { ReferenceId = "plan", TotalAmount = 100m, Status = TransactionStatus.Canceled });
+        harness.Transactions.Add(new Transaction { ReferenceId = "plan-1", ParentReferenceId = "plan", TotalAmount = 50m, AmountPaid = Math.Min(collected, 50) });
+        harness.Transactions.Add(new Transaction { ReferenceId = "plan-1", ParentReferenceId = "plan", TotalAmount = 50m, AmountPaid = Math.Max(0, collected - 50) });
+
+        // Act
+        var spent = await harness.GetSpentAsync();
+
+        // Assert
+        Assert.Equal(kept, spent.Amount);
+    }
+
     [Fact]
     public async Task ACanceledOrderPaidLater_CountsForWhatCameIn()
     {

@@ -31,7 +31,7 @@ public static class OrderPayersAccountExtensions
         => order.IsHeldForPayer() ? order.PayersAccount.PurchaseOrderNumber : order?.PurchaseOrderNumber;
 
     /// <summary>
-    /// Removes who asked for the order's approval, also as who made the invoice that came with asking.
+    /// Removes who asked for the order's approval.
     /// </summary>
     /// <param name="order">The order.</param>
     public static void ForgetWhoAsked(this Order order)
@@ -40,11 +40,6 @@ public static class OrderPayersAccountExtensions
 
         order.Approval?.RequestedBy = null;
         order.Approval?.RequestedByUserId = null;
-
-        if (order.Invoice is { IsForApproval: true })
-        {
-            order.Invoice.CreatedBy = null;
-        }
     }
 
     /// <summary>

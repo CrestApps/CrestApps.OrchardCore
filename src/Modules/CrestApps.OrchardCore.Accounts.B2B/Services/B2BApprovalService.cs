@@ -354,7 +354,7 @@ public sealed class B2BApprovalService
         };
 
         // An order to pay, so it's kept when its checkout ends, and paid from the buyer's orders once approved.
-        order.Invoice ??= new OrderInvoice { CreatedBy = buyerName, IsForApproval = true };
+        order.Invoice ??= new OrderInvoice { IsForApproval = true };
         order.ModifiedUtc = _clock.UtcNow;
 
         await _orderService.AddNoteAsync(order, S["{0} asked {1} to approve the order: {2}.", buyerName, account.Name, reason], OrderNoteKind.Event, buyerName, cancellationToken);

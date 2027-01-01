@@ -100,8 +100,14 @@ public sealed class KeptOrderMoneyService
         var adjusted = ledger.Sum(transaction => transaction.AmountAdjusted);
         var waived = adjusted > 0m ? Math.Max(0m, adjusted - await GetPutBackAsync(order, owedLater, cancellationToken)) : 0m;
 
-        return kept - gone - Math.Min(owed + waived, atRisk - gone);
+        var unpaid = Math.Min(owed + waived, atRisk - gone);
+
+        return kept - gone - (unpaid > 0m ? Math.Max(0m, unpaid - await GetPaidByPlansAsync(order, cancellationToken)) : 0m);
     }
+
+    // What came in through an installment plan that replaced what the order owed: its payments name the order they are for.
+    private async Task<decimal> GetPaidByPlansAsync(Order order, CancellationToken cancellationToken)
+        => (await _transactions.GetByParentReferenceAsync(CheckoutReferenceTypes.Order, order.ItemId, cancellationToken) ?? []).Sum(payment => payment.AmountPaid);
 
     // What refunds put back on what is owed later, rather than on a gift card or a card: what the checkout put there less what
     // is left of it.
