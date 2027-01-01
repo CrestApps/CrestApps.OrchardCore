@@ -184,9 +184,9 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return false;
         }
 
-        if (order.Status == OrderStatus.Canceled)
+        if (_step.DescribeNoRequest(order, account, session) is { } refusal)
         {
-            context.Refuse(_step.DescribeCanceled(order));
+            context.Refuse(refusal);
 
             return true;
         }

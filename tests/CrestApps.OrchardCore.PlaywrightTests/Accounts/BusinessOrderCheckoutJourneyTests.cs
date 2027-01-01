@@ -131,6 +131,36 @@ public sealed class BusinessOrderCheckoutJourneyTests
     }
 
     /// <summary>
+    /// An order the account approved for a smaller total: who opens its link is told that, and has no box to ask for an approval.
+    /// </summary>
+    /// <param name="viewportName">The viewport.</param>
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task APayLink_OfAnOrderApprovedForLess_LeavesAskingAgainToTheAccountsBuyers(string viewportName)
+    {
+        // Arrange
+        await using var guest = await OpenAsync(viewportName);
+        var account = await BusinessAccount.CreateAsync(_site, monthlyBudget: 500m);
+        var order = await AddOrderAsync(account, "FAB-302", OrderStatus.Draft, 640m, "USD", (order, now) =>
+        {
+            order.Invoice = new OrderInvoice { CreatedBy = "Store", SentUtc = now };
+            order.Approval = new OrderApproval { Status = OrderApprovalStatus.Approved, Amount = 600m, Currency = "USD", RequestedUtc = now, DecidedUtc = now };
+        });
+
+        // Act
+        await OpenPayLinkAsync(guest, order.ItemId);
+
+        // Assert
+        await Expect(guest.Page.Locator(".alert-warning")).ToContainTextAsync("An account admin approved this order for another total.");
+        await Expect(guest.Page.GetByLabel("Ask for approval")).ToHaveCountAsync(0);
+        await CheckAsync(guest, "business-pay-link-approved-for-less");
+
+        await ContinueAsync(guest);
+        await Expect(guest.Page.Locator("main")).ToContainTextAsync("have a buyer of Fabrikam Ltd ask for the new total");
+        Assert.Equal((OrderApprovalStatus.Approved, 600m), ((await FindOrderAsync(order.ItemId)).Approval.Status, (await FindOrderAsync(order.ItemId)).Approval.Amount));
+    }
+
+    /// <summary>
     /// The budget is in USD and the store has no rate for euros: the step says so to the buyer, and the account page lists
     /// what was spent in euros apart.
     /// </summary>

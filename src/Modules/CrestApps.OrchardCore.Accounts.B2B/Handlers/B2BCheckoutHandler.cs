@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
@@ -70,6 +71,7 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
             B2BCheckoutStepService.GetPurchaseOrderNumber(session) is not { } number ||
             !string.Equals(session.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal) ||
             await _orders.FindByIdAsync(session.ReferenceId) is not { } order ||
+            !IsOpenOrPaidBy(order, session) ||
             string.Equals(order.PurchaseOrderNumber, number, StringComparison.Ordinal))
         {
             return;
@@ -84,4 +86,10 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
         order.PurchaseOrderNumber = number;
         await _orders.UpdateAsync(order);
     }
+
+    // The order is paid already by the time this runs for the checkout that paid it. What another checkout paid, or what was
+    // canceled, stays as it is.
+    private static bool IsOpenOrPaidBy(Order order, CheckoutSession session)
+        => B2BCheckoutStepService.IsOpen(order) ||
+            (order.Status == OrderStatus.Paid && string.Equals(order.CheckoutSessionId, session.SessionId, StringComparison.Ordinal));
 }

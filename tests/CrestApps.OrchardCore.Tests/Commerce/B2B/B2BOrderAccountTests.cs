@@ -315,6 +315,111 @@ public sealed class B2BOrderAccountTests
         Assert.Equal("PO-9", harness.Order("order-a").PurchaseOrderNumber);
     }
 
+    [Theory]
+    [InlineData("buyer-a", OrderStatus.Paid)]
+    [InlineData("buyer-a", OrderStatus.Canceled)]
+    [InlineData(null, OrderStatus.Paid)]
+    [InlineData(null, OrderStatus.Canceled)]
+    public async Task AnOrderThatWasPaidOrCanceled_StaysAsItIs_WhenItsStepIsSavedInAnotherCheckout(string payerId, OrderStatus status)
+    {
+        // Arrange: the order's link was opened twice.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+
+        harness.Checkout("order-a", "buyer-a", 60m);
+
+        var second = harness.CheckoutAgain("order-a", 60m, payerId, sessionId: "session-second");
+        var order = harness.Order("order-a");
+
+        order.Status = status;
+        order.AccountId = null;
+
+        // Act
+        var problems = await harness.Step.SaveAsync(second, "PO-2", TestContext.Current.CancellationToken);
+
+        await harness.CompleteAsync(second);
+
+        // Assert
+        Assert.Empty(problems);
+        Assert.Equal(((string)null, (string)null), (order.PurchaseOrderNumber, order.AccountId));
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.AwaitingPayment, "session-second", "PO-2")]
+    [InlineData(OrderStatus.Paid, "session-second", "PO-2")]
+    [InlineData(OrderStatus.Paid, "session-order-a", "PO-1")]
+    [InlineData(OrderStatus.Canceled, "session-second", "PO-1")]
+    public async Task ACompletedCheckout_PutsItsNumberOnTheOrder_OnlyWhenItPaidIt(OrderStatus status, string paidBySessionId, string expected)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+
+        harness.Checkout("order-a", "buyer-a", 60m);
+
+        var second = harness.CheckoutAgain("order-a", 60m, "buyer-a", sessionId: "session-second");
+        var order = harness.Order("order-a");
+
+        await harness.Step.SaveAsync(second, "PO-2", TestContext.Current.CancellationToken);
+        order.PurchaseOrderNumber = "PO-1";
+        order.Status = status;
+        order.CheckoutSessionId = paidBySessionId;
+
+        // Act
+        await harness.CompleteAsync(second);
+
+        // Assert
+        Assert.Equal(expected, order.PurchaseOrderNumber);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("stranger")]
+    [InlineData("other-buyer")]
+    public async Task AnApprovedOrder_KeepsItsApproval_WhenSomeoneElseWouldPayMore(string payerId)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var own = harness.Checkout("order-a", "buyer-a", 160m);
+        var order = harness.Order("order-a");
+
+        await harness.Step.SaveAsync(own, null, requestApproval: true, TestContext.Current.CancellationToken);
+        await harness.DecideAsync(order, approve: true, "admin", null, TestContext.Current.CancellationToken);
+
+        var another = harness.CheckoutAgain("order-a", 200m, payerId, sessionId: "session-another");
+
+        // Act
+        var problems = await harness.Step.SaveAsync(another, null, requestApproval: true, TestContext.Current.CancellationToken);
+        var refused = await harness.BeginPaymentAsync(another);
+
+        await harness.Step.SaveAsync(own, null, TestContext.Current.CancellationToken);
+
+        var accepted = await harness.BeginPaymentAsync(own);
+
+        // Assert
+        Assert.Contains("approved this order for another total", problems["approval"]);
+        Assert.Contains("approved this order for another total", refused.ErrorMessage);
+        Assert.Equal((OrderApprovalStatus.Approved, 160m), (order.Approval.Status, order.Approval.Amount));
+        Assert.False(accepted.IsRefused);
+    }
+
+    [Theory]
+    [InlineData("buyer-a")]
+    [InlineData("buyer-b")]
+    public async Task ABuyerOfTheAccount_AsksAgain_WhenAnApprovedOrderComesToMore(string payerId)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "buyer-a", 200m, payerId);
+        var order = harness.Order("order-a");
+
+        order.Approval = new OrderApproval { Status = OrderApprovalStatus.Approved, Amount = 160m, Currency = "USD", RequestedUtc = DateTime.UtcNow };
+
+        // Act
+        await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((OrderApprovalStatus.Pending, 200m), (order.Approval.Status, order.Approval.Amount));
+    }
+
     [Fact]
     public async Task ACheckoutGivenToABuyerLater_IsTheirAccounts_WithItsStepAndItsBudget()
     {

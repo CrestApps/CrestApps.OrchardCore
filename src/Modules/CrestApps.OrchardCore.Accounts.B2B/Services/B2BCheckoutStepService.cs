@@ -187,8 +187,8 @@ public sealed class B2BCheckoutStepService
         var keepsNumber = !isBuyer && IsGivenByBuyer(order, account, session);
 
         // An order that was placed for no account, or that another account began to pay, isn't this one's until its payment
-        // begins: the step keeps the number until then.
-        if (order is not null && (isBuyer || reason is null) &&
+        // begins: the step keeps the number until then. One that was paid or canceled meanwhile stays as it is.
+        if (IsOpen(order) && (isBuyer || reason is null) &&
             (B2BAccountService.IsOf(order, account) || (string.IsNullOrEmpty(order.AccountId) && !await _accounts.IsOnlyForPayerAsync(order, cancellationToken))))
         {
             order.PurchaseOrderNumber = keepsNumber ? order.PurchaseOrderNumber : number;
@@ -199,9 +199,9 @@ public sealed class B2BCheckoutStepService
 
         if (reason is not null)
         {
-            if (order.Status == OrderStatus.Canceled)
+            if (DescribeNoRequest(order, account, session) is { } refusal)
             {
-                problems["approval"] = DescribeCanceled(order);
+                problems["approval"] = refusal;
             }
             else if (B2BAccountService.GetApproval(order, account)?.Status == OrderApprovalStatus.Pending)
             {
@@ -224,9 +224,16 @@ public sealed class B2BCheckoutStepService
                 // Ending a payment that was left commits, and the order it loaded is an old copy then.
                 order = await _orders.FindByIdAsync(session.ReferenceId, cancellationToken);
 
-                if (order is not { Status: OrderStatus.Draft or OrderStatus.AwaitingPayment })
+                if (!IsOpen(order))
                 {
                     problems["approval"] = S["This order was paid or canceled meanwhile, so it needs no approval."];
+
+                    return problems;
+                }
+
+                if (DescribeNoRequest(order, account, session) is { } decidedMeanwhile)
+                {
+                    problems["approval"] = decidedMeanwhile;
 
                     return problems;
                 }
@@ -337,21 +344,42 @@ public sealed class B2BCheckoutStepService
             !string.Equals(number, GetPurchaseOrderNumber(session), StringComparison.Ordinal);
 
     /// <summary>
-    /// Returns what to tell who pays an order that was canceled and that needs an approval: no admin is asked to approve it any
-    /// more.
+    /// Returns whether an order can still change before it is paid: it was neither paid nor canceled.
+    /// </summary>
+    /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
+    public static bool IsOpen(Order order)
+        => order is { Status: OrderStatus.Draft or OrderStatus.AwaitingPayment };
+
+    /// <summary>
+    /// Returns what to tell who pays an order that needs an approval they can't ask for, or <see langword="null"/> when they can:
+    /// no admin is asked to approve a canceled order, and once the account approved an order, only its buyers ask for another
+    /// total.
     /// </summary>
     /// <param name="order">The order.</param>
-    public string DescribeCanceled(Order order)
+    /// <param name="account">The account the order belongs to.</param>
+    /// <param name="session">The checkout.</param>
+    public string DescribeNoRequest(Order order, B2BAccount account, ICheckoutFlowSession session)
     {
         ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(account);
 
-        return order.CancelReason switch
+        if (order.Status == OrderStatus.Canceled)
+        {
+            return DescribeCanceled(order);
+        }
+
+        return !IsPaidByABuyer(account, session) && B2BAccountService.GetApproval(order, account)?.Status == OrderApprovalStatus.Approved
+            ? S["An account admin approved this order for another total. Go back to what was approved, or have a buyer of {0} ask for the new total.", account.Name]
+            : null;
+    }
+
+    private string DescribeCanceled(Order order)
+        => order.CancelReason switch
         {
             OrderCancelReason.Replaced => S["This order was replaced when its cart was checked out again, and it would need an approval now. Pay the newer order instead."],
             OrderCancelReason.Rejected => S["An account admin rejected this order, so it can't be paid."],
             _ => S["This order was canceled, so it can't be paid."],
         };
-    }
 
     /// <summary>
     /// Returns what to tell a buyer who pays an order that another account was asked to approve
