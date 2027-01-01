@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.SigningKeys;
 using CrestApps.OrchardCore.Stripe.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
@@ -61,7 +62,9 @@ public sealed class Startup : StartupBase
         services
             .AddIndexProvider<AgentPlatformIndexProvider>()
             .AddIndexProvider<AgentCheckoutIndexProvider>()
-            .AddDataMigration<AgenticCommerceMigrations>();
+            .AddDataMigration<AgenticCommerceMigrations>()
+            .AddResumableStep<AgentPlatformHostsStep>()
+            .AddResumableStep<AgentCheckoutOriginsStep>();
 
         services.AddDisplayDriver<AgentPlatform, AgentPlatformDisplayDriver>();
         services.AddPermissionProvider<AgenticCommercePermissionProvider>();

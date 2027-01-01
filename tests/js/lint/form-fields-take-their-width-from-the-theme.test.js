@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { exceptionsNotNeeded } from './ratchet-policy.js';
 
 // The admin theme sizes every field from the ocat-* classes: a field fills its column (ocat-end), a short one sits in
 // a limited row (ocat-limited-wrapper > ocat-label + ocat-limited), and the "Horizontal form layout" of an admin
@@ -123,13 +124,9 @@ describe('form fields', () => {
     });
 
     it('lists only reviewed exceptions that still exist and still need one', () => {
-        const stale = [...reviewedExceptions].filter(([key, { fields }]) => {
-            const view = all.find(candidate => candidate.key === key);
+        const count = key => fieldsWithInlineWidth(all.find(view => view.key === key)?.text ?? '').length;
 
-            return !view || fieldsWithInlineWidth(view.text).length < fields;
-        }).map(([key]) => key);
-
-        expect(stale).toEqual([]);
+        expect(exceptionsNotNeeded(reviewedExceptions, 'fields', count, __filename), 'Run ./tests/lower-ratchets.ps1').toEqual([]);
     });
 
     it('use one ocat row part per element', () => {

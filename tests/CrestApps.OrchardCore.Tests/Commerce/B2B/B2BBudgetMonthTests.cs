@@ -198,10 +198,10 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
 
         Assert.Equal(0m, await GetSpentThisMonthAsync());
 
-        // Act: the deferred task the upgrade schedules.
+        // Act: the step the upgrade asks for.
         await using (var session = _store.CreateSession())
         {
-            Assert.Equal(1, await OrderMigrations.ReindexUnpaidAsync(session, NullLogger.Instance));
+            await ResumableStepKit.RunToEndAsync(new UnpaidOrderBudgetsStep(session, NullLogger<UnpaidOrderBudgetsStep>.Instance));
         }
 
         // Assert

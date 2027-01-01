@@ -13,11 +13,23 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// </summary>
 public sealed partial class BackgroundTaskConventionTests
 {
+    // The key of the one entry below, which writes it out because ./tests/lower-ratchets.ps1 finds an entry by its text.
+    private const string EveryMinuteTasks = "tasks that run every minute";
+
     /// <summary>
     /// The number of tasks scheduled every minute when the ratchet was set. Lower it when one moves to a slower
     /// schedule or merges into another; never raise it.
     /// </summary>
-    private const int KnownEveryMinuteTasks = 57; // raised for main's #1330 (ResumableSteps, ServiceLevelMonitor, TicketEmailOutbox; WorkOrders' SLA monitor gone), #1338 (FulfillmentBackgroundTask) and #1343 (Learning's AttemptDeadlineBackgroundTask, now Surveys' SurveyDeadlineBackgroundTask) and #1372 (MessagingRoutingRulesBackgroundTask) and #1379-#1390 (EmailMailboxBackgroundTask) and #1369 (MailingListSyncBackgroundTask) and #1646 (FollowUpBackgroundTask), #1650 (SignatureFollowUpBackgroundTask), #1654 (PaymentAuthorizationFollowUpBackgroundTask), #1656 (TestPaymentReturnBackgroundTask) and #1664 (BankDebitWorkBackgroundTask) when PR #1319 merged main; lower as it is paid down
+    private static readonly Dictionary<string, int> _knownEveryMinuteTasks = new(StringComparer.Ordinal)
+    {
+        // Raised when PR #1319 merged main, for main's #1330 (ResumableSteps, ServiceLevelMonitor, TicketEmailOutbox;
+        // WorkOrders' SLA monitor gone), #1338 (FulfillmentBackgroundTask), #1343 (Learning's AttemptDeadlineBackgroundTask,
+        // now Surveys' SurveyDeadlineBackgroundTask), #1372 (MessagingRoutingRulesBackgroundTask), #1379-#1390
+        // (EmailMailboxBackgroundTask), #1369 (MailingListSyncBackgroundTask), #1646 (FollowUpBackgroundTask), #1650
+        // (SignatureFollowUpBackgroundTask), #1654 (PaymentAuthorizationFollowUpBackgroundTask), #1656
+        // (TestPaymentReturnBackgroundTask) and #1664 (BankDebitWorkBackgroundTask).
+        ["tasks that run every minute"] = 57,
+    };
 
     private static readonly Lazy<List<BackgroundTaskDeclaration>> _tasks = new(ScanSources);
 
@@ -42,13 +54,17 @@ public sealed partial class BackgroundTaskConventionTests
     {
         // Arrange
         var everyMinute = _tasks.Value.Where(task => task.RunsEveryMinute).Select(task => $"{task.RelativePath}: {task.Name}").ToList();
+        var known = _knownEveryMinuteTasks.GetValueOrDefault(EveryMinuteTasks);
 
         // Assert
-        Assert.True(everyMinute.Count <= KnownEveryMinuteTasks, Ratchet.BuildMessage(
-            $"{everyMinute.Count} background tasks run every minute, more than the {KnownEveryMinuteTasks} recorded. Run the new one less often, or merge it into a task that already runs:",
+        Assert.True(everyMinute.Count <= known, Ratchet.BuildMessage(
+            $"{everyMinute.Count} background tasks run every minute, more than the {known} recorded. Run the new one less often, or merge it into a task that already runs:",
             everyMinute));
-        Assert.True(everyMinute.Count >= KnownEveryMinuteTasks,
-            $"{everyMinute.Count} background tasks run every minute, fewer than the {KnownEveryMinuteTasks} recorded. Lower {nameof(KnownEveryMinuteTasks)} to {everyMinute.Count} so the gain is kept.");
+
+        Ratchet.AssertNothingStale(
+            new Dictionary<string, int> { [EveryMinuteTasks] = everyMinute.Count },
+            _knownEveryMinuteTasks,
+            $"{nameof(BackgroundTaskConventionTests)}.{nameof(_knownEveryMinuteTasks)}");
     }
 
     [Theory]

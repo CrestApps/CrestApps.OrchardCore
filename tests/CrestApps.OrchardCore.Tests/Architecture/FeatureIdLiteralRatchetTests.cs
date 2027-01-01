@@ -66,27 +66,7 @@ public sealed partial class FeatureIdLiteralRatchetTests
     [Fact]
     public void EveryKnownLiteral_StillExists()
     {
-        // Arrange
-        var actual = ScanSources();
-        var stale = new List<string>();
-
-        // Act
-        foreach (var (file, allowed) in _knownLiterals)
-        {
-            var count = actual.GetValueOrDefault(file);
-
-            if (count < allowed)
-            {
-                stale.Add(count == 0
-                    ? $"{file} has no feature id literal any more. Delete its entry."
-                    : $"{file} has {count} feature id literals, not {allowed}. Lower its count to {count}.");
-            }
-        }
-
-        // Assert
-        Assert.True(stale.Count == 0, BuildMessage(
-            $"Feature id literals were replaced. Update {nameof(FeatureIdLiteralRatchetTests)}._knownLiterals so they cannot come back:",
-            stale));
+        Ratchet.AssertNothingStale(ScanSources(), _knownLiterals, $"{nameof(FeatureIdLiteralRatchetTests)}.{nameof(_knownLiterals)}");
     }
 
     [Theory]

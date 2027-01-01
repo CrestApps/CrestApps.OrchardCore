@@ -66,17 +66,9 @@ public sealed partial class ProcessWideStateRatchetTests
             }
         }
 
-        foreach (var (file, known) in _known)
-        {
-            var count = actual.TryGetValue(file, out var value) ? value : 0;
-
-            if (count < known)
-            {
-                problems.Add($"{file} now has {count}; lower or remove its entry so the gain is locked in.");
-            }
-        }
-
         Assert.True(problems.Count == 0, new StringBuilder().AppendLine().AppendJoin(Environment.NewLine, problems.Order(StringComparer.Ordinal)).ToString());
+
+        Ratchet.AssertNothingStale(actual, _known, $"{nameof(ProcessWideStateRatchetTests)}.{nameof(_known)}");
     }
 
     private static Dictionary<string, int> Scan()
