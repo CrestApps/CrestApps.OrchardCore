@@ -54,7 +54,7 @@ public sealed class TrainingSetupGuideTests : IClassFixture<TrainingSetupGuideTe
     public async Task TheStepsOfANewSite_AreDoneOneByOne_FromWhatTheSiteHas()
     {
         // Arrange
-        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.Recipes.TrainingBusiness);
+        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.SetupRecipe);
 
         foreach (var name in _trainingSteps)
         {
@@ -116,7 +116,7 @@ public sealed class TrainingSetupGuideTests : IClassFixture<TrainingSetupGuideTe
     public async Task TheResultOfAPackage_CountsTowardTheCertificate_OnlyWhenTheOwnerChoosesIt(string choice, bool counts)
     {
         // Arrange
-        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.Recipes.TrainingBusiness);
+        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.SetupRecipe);
         await RunAsync(site, "first-course", [], Package("Working at heights"));
         var course = await SingleAsync(site, LearningConstants.ContentTypes.Course);
 
@@ -134,7 +134,7 @@ public sealed class TrainingSetupGuideTests : IClassFixture<TrainingSetupGuideTe
     public async Task ACourseStartedEmpty_StaysADraft_UntilTheOwnerPublishesIt()
     {
         // Arrange
-        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.Recipes.TrainingBusiness);
+        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.SetupRecipe);
 
         // Act
         await RunAsync(site, "first-course", new() { ["title"] = "Ladder safety" });
@@ -159,7 +159,7 @@ public sealed class TrainingSetupGuideTests : IClassFixture<TrainingSetupGuideTe
     public async Task WhatIsWrong_IsRefusedWithAReason_AndChangesNothing()
     {
         // Arrange
-        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.Recipes.TrainingBusiness);
+        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.SetupRecipe);
 
         // Act and assert
         await RefuseAsync(site, "brand", []);
@@ -191,7 +191,7 @@ public sealed class TrainingSetupGuideTests : IClassFixture<TrainingSetupGuideTe
     public async Task SettingUpTheStore_IsNotEnoughToChangeWhatOtherPermissionsProtect()
     {
         // Arrange: someone who may open the guide, and nothing else.
-        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.Recipes.TrainingBusiness);
+        var site = await _host.Site.CreateTenantAsync(LearningBusinessConstants.SetupRecipe);
         await RunAsync(site, "first-course", [], Package("Forklifts"));
         var course = await SingleAsync(site, LearningConstants.ContentTypes.Course);
         await _host.Site.InTenantAsync(site.Name, async services =>

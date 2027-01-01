@@ -306,6 +306,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Learning.Assessments.MoodleImport` | Learning Moodle Import | [Learning Assessments](modules/learning-assessments.md#moodle-import) |
 | `CrestApps.OrchardCore.Learning.AI` | Learning Assistant | [Learning AI](modules/learning-ai.md) |
 | `CrestApps.OrchardCore.Learning.AI.Authoring` | Learning Authoring Assistant | [Learning AI](modules/learning-ai.md#author-prompts) |
+| `CrestApps.OrchardCore.Learning.Business` | Training Business | [Training Business](modules/learning-business.md) |
 | `CrestApps.OrchardCore.Learning.Certifications` | Learning Certifications | [Learning Certifications](modules/learning-certifications.md) |
 | `CrestApps.OrchardCore.Learning.Classes` | Learning Classes | [Learning Classes](modules/learning-classes.md) |
 | `CrestApps.OrchardCore.Learning.Commerce` | Learning Commerce | [Learning Commerce](modules/learning-commerce.md) |
@@ -315,6 +316,8 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Learning.Xapi` | Learning Record Store | [Learning Record Store](modules/learning-xapi.md) |
 | `CrestApps.OrchardCore.Learning.Lti` | External Tools | [Learning External Tools](modules/learning-lti.md) |
 | `CrestApps.OrchardCore.Learning.Credentials` | Digital Credentials | [Learning Digital Credentials](modules/learning-credentials.md) |
+| `CrestApps.OrchardCore.Learning.Surveys` | Learning Surveys | [Learning Surveys](modules/learning-surveys.md) |
+| `CrestApps.OrchardCore.Learning.Surveys.Evaluations` | Training Evaluation | [Learning Surveys](modules/learning-surveys.md#training-evaluation) |
 | `CrestApps.OrchardCore.Learning.Programs` | Learning Paths | [Learning Programs](modules/learning-programs.md) |
 | `CrestApps.OrchardCore.Learning.Programs.RequiredLearning` | Required Learning | [Learning Programs](modules/learning-programs.md#required-learning) |
 | `CrestApps.OrchardCore.Learning.Programs.TeamLearning` | Team Learning | [Learning Programs](modules/learning-programs.md#team-learning) |

@@ -15,6 +15,7 @@ The video below shows both items in a course, from building the survey to readin
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Learning Surveys | `CrestApps.OrchardCore.Learning.Surveys` | Learning, Surveys |
+| Training Evaluation | `CrestApps.OrchardCore.Learning.Surveys.Evaluations` | Learning Surveys, Survey Invitations, Follow-ups |
 
 ## The survey items
 
@@ -53,6 +54,56 @@ The survey panel of the course player (`CourseSurveyPartLearnerDisplayDriver`) s
 ## Totals
 
 The totals are the Surveys reports filtered to the survey: **Survey Results** for counts, averages and written answers (with the minimum group size of anonymous surveys), **Survey responses** for each response. They open to people who may view the survey's responses; course staff reach them through `LearningSurveyAccessProvider`. Learners see the totals on the runner when the survey's results visibility allows it.
+
+## Survey templates
+
+Besides **Course feedback**, the feature seeds three templates. Each question keeps its name in every survey made from a template, so a report joins the answers of many courses.
+
+| Template | Name (`LearningSurveysConstants`) | For |
+| --- | --- | --- |
+| Training needs assessment | `NeedsAssessmentTemplate` | Which training people need. Each subject is a score category. |
+| Follow-up for the learner | `LearnerFollowUpTemplate` | What the learner uses, weeks after the course. |
+| Follow-up for the manager | `ManagerFollowUpTemplate` | What the manager sees, weeks after the course. |
+
+**Course feedback** asks about the venue and has a recommendation question from 0 to 10, which reports with the Surveys Net Promoter Score metric. On a site that has the template already, the migration adds the new templates and the two questions once. It leaves a template that an administrator changed as it is, and doesn't bring back one that was deleted.
+
+## Training evaluation
+
+An **evaluation rule** (`EvaluationRule`, **Learning** → **Training evaluation**, permission **Manage training evaluations**) asks about a course after it is completed: a survey, the courses or categories it is for (none for every course), who answers (the learner, or the manager on the learner's [Staff](staff.md) record), how many days after the completion, and how many days the same rule leaves the same learner alone.
+
+1. `EvaluationEnrollmentObserver` hears the completion and schedules the follow-up kind `LearningEvaluation` on the enrollment (`RecordRef` kind `LearningEnrollment`), one step for each rule that is for the course. A completion that is written without notices, such as by an import, schedules nothing.
+2. When the step is due, `EvaluationFollowUpHandler` looks at the rule, the enrollment, the survey and the manager again, and invites through `ISurveyInvitationService`. Opt-outs, reminders, the notification and the personal link are those of [Survey Invitations](surveys/collecting.md#invitations). Follow-ups are sent in the site's send window, which is working hours unless **Settings** → **Follow-ups** says otherwise.
+3. The step says who was invited, or why nobody was: the rule is off, the survey isn't open, the learner was asked recently, or there is no manager. Staff read it in the **Follow-ups** of the enrollment's page.
+
+The response carries the enrollment as its context (`LearningSurveyContexts.Evaluation`), so the `SurveyResponses` data set has its `CourseId`, `CourseTitle` and `EnrollmentId`.
+
+**The learner can read what their manager answered** is off for a new rule. It is kept with the invitation: an answer is shown only when the manager was told so when they were asked, the rule still shares it, and the survey isn't anonymous. The completed course then links to the answers (`EvaluationResponseSharing`).
+
+Rules move with the `LearningEvaluationRules` recipe and deployment step:
+
+```json
+{
+  "name": "LearningEvaluationRules",
+  "Rules": [
+    {
+      "ItemId": "4t9xk2m7q5v8w1y3z6b0c4d2f9",
+      "DisplayText": "Ask the manager after 90 days",
+      "SurveyId": "4h3n8p6r2s5t9v1w7x0y4z8a3b",
+      "CourseIds": [],
+      "CategoryIds": [],
+      "Who": "Manager",
+      "DaysAfterCompletion": 90,
+      "MinimumDaysBetween": 30,
+      "ShareWithLearner": false,
+      "Enabled": true
+    }
+  ]
+}
+```
+
+## Course suggestions
+
+On a survey's **Access and settings** page, **Suggested courses** maps a score category to courses, with the points from which they are suggested (`SurveyCourseSuggestions`, in the survey's properties). The ending page then lists the published courses of every category that reached its points (`SurveyCourseSuggestionService`). The needs assessment template has a category for each subject, ready to map.
 
 ## Data and personal data
 

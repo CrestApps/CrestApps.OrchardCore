@@ -118,7 +118,7 @@ public sealed class FileSizeRatchetTests
 
         // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
         // baselined when PR #1319 merged main; remove as it is paid down.
-        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Invitations/SurveyInvitationService.cs"] = 1724, // raised for main's #1628 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Invitations/SurveyInvitationService.cs"] = 1691, // raised for main's #1628 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Qti/QtiItemParser.cs"] = 1244,
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyMaintenanceService.cs"] = 1011,
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResponseService.cs"] = 2328,

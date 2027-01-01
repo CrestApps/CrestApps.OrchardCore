@@ -7,13 +7,15 @@
     var index = i;
     var row = Model.Categories[index];
 
-    <fieldset class="ocat-wrapper" data-course-suggestion="@row.Category">
-        <legend class="ocat-label fs-6">@row.Title</legend>
+    var titleId = Html.IdFor(m => m.Categories[index].Category) + "_Title";
+
+    <div class="ocat-wrapper" role="group" aria-labelledby="@titleId" data-course-suggestion="@row.Category">
+        <div class="ocat-label" id="@titleId">@row.Title</div>
         <div class="ocat-end">
             <input type="hidden" asp-for="Categories[index].Category" />
             <div class="row g-2">
                 <div class="col-md-8">
-                    @await Component.InvokeAsync("ItemSelector", new { id = Html.IdFor(m => m.Categories[index].CourseIds).ToString(), label = T["Courses for {0}", row.Title].Value, inputName = Html.NameFor(m => m.Categories[index].CourseIds).ToString(), endpoint = Url.RouteUrl("LearningCourseSearch"), initialItemsJson = row.CoursesJson, multiple = true, buttonText = T["No course"].Value, searchPlaceholder = T["Search courses by title"].Value, emptyResultsText = T["No course has this title."].Value, smallButton = false })
+                    @await Component.InvokeAsync("ItemSelector", new { id = Html.IdFor(m => m.Categories[index].CourseIds).ToString(), label = T.GetString("Courses for {0}", row.Title).Value, inputName = Html.NameFor(m => m.Categories[index].CourseIds).ToString(), endpoint = Url.RouteUrl("LearningCourseSearch"), initialItemsJson = row.CoursesJson, multiple = true, buttonText = T["No course"].Value, searchPlaceholder = T["Search courses by title"].Value, emptyResultsText = T["No course has this title."].Value, smallButton = false })
                 </div>
                 <div class="col-md-4">
                     <label asp-for="Categories[index].MinimumPoints" class="form-label">@T["From how many points"]</label>
@@ -21,5 +23,5 @@
                 </div>
             </div>
         </div>
-    </fieldset>
+    </div>
 }

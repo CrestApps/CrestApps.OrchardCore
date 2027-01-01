@@ -45,7 +45,7 @@ public sealed partial class TrainingSetupGuideJourneyTests
 
         // Arrange
         var viewport = Viewport.Named(viewportName);
-        var tenant = await _site.Host.CreateTenantAsync(LearningBusinessConstants.Recipes.TrainingBusiness, CheckoutConstants.Features.TestProvider);
+        var tenant = await _site.Host.CreateTenantAsync(LearningBusinessConstants.SetupRecipe, CheckoutConstants.Features.TestProvider);
         await _site.Host.InTenantAsync(tenant.Name, services => OrchardTestHost.CreateUserAsync(services, Learner));
 
         // Act 1: the owner goes through the guide.

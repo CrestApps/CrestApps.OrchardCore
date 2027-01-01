@@ -24,8 +24,10 @@ user_manual: user-manual/commerce/set-up-your-store
   - What the step is for: `Title`, `Description`, `Status` and `IsOptional`.
   - Whether it's done: `IsDone`, which is `null` for a step that's done once its quick action has run.
   - The page where it's done in full: `Url`, an app path such as `~/Admin/shipping/zones`, and `UrlText`.
-  - An optional quick action: its `Fields` (text, email, number, textarea or select) and its `ActionText`.
-- `RunAsync` does the quick action with the posted field values (`StoreSetupActionContext.GetValue`) and returns a `StoreSetupActionResult`. The default implementation returns `null`, for a step without one.
+  - An optional quick action: its `Fields` (text, email, number, textarea, select or file) and its `ActionText`. A `file` field says which files it takes in `Accept`.
+- `RunAsync` does the quick action with the posted field values (`StoreSetupActionContext.GetValue` and `GetFile`) and returns a `StoreSetupActionResult`. The default implementation returns `null`, for a step without one.
+
+**Set up the store** opens the guide, and no more. A step checks the permission of what it changes against `StoreSetupActionContext.User`, the person who runs it. A `StoreSetupFile` has the uploaded name without a folder, its size and its content: check all three before you keep it. The AI tool that runs steps refuses one that needs a file, and says where to do it.
 
 The guide keeps the steps whose quick action succeeded and those the owner skipped in `StoreSetupSettings` (site settings). It opens the first step that's neither done nor skipped, the required ones first.
 
@@ -49,6 +51,8 @@ services.AddScoped<IStoreSetupStep, MyIntegrationSetupStep>();
 | 60 | `products` | Products | A product type has a published item | Adds a `Product` type when there's no product type |
 | 80 | `test-order` | Orders | A paid order exists | |
 | 90 | `staff-roles` (optional) | Commerce, with Roles on | The four staff roles exist | Adds them |
+
+A training site has more steps: see [Training Business](learning-business.md#setup-guide-steps).
 
 ## Staff role presets
 

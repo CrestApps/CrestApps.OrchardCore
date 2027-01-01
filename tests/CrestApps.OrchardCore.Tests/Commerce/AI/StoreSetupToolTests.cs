@@ -181,6 +181,53 @@ public sealed class StoreSetupToolTests
         Assert.Equal(BankAccount, Assert.Single(bank.Runs)["instructions"]);
     }
 
+    [Theory]
+    [InlineData(true, null, "needs a file for 'package'")]
+    [InlineData(false, "course.zip", "takes a file")]
+    public async Task RunStoreSetupStep_NeverTakesAFile_AndSendsThePersonToThePage(bool required, string value, string expected)
+    {
+        // Arrange
+        var course = CourseStep(required);
+        var arguments = new Dictionary<string, object> { ["step"] = course.Name };
+
+        if (value is not null)
+        {
+            arguments["values"] = new Dictionary<string, object> { ["package"] = value };
+        }
+
+        // Act
+        var result = await InvokeAsync(RunStoreSetupStepTool.TheName, Build(extraSteps: [course]), arguments);
+
+        // Assert
+        Assert.Contains(expected, result, StringComparison.Ordinal);
+        Assert.Contains("on the store setup page", result, StringComparison.Ordinal);
+        Assert.Empty(course.Contexts);
+        Assert.Empty(_progress.Completed);
+    }
+
+    [Fact]
+    public async Task RunStoreSetupStep_WithAnOptionalFile_RunsWithoutIt_AsThePersonWhoAsked()
+    {
+        // Arrange: each step checks the permission of what it changes, so it has to know who runs it.
+        var course = CourseStep(required: false);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(RunStoreSetupStepTool.TheName, Build(extraSteps: [course]), new() { ["step"] = course.Name }));
+
+        // Assert
+        Assert.True(json.GetProperty("done").GetBoolean());
+        var context = Assert.Single(course.Contexts);
+        Assert.Null(context.GetFile("package"));
+        Assert.True(context.User.Identity.IsAuthenticated);
+    }
+
+    private static FakeStep CourseStep(bool required)
+        => new("first-course", 51, isDone: false)
+        {
+            Fields = [new StoreSetupField { Name = "package", Required = required, Type = "file" }],
+            HasAction = true,
+        };
+
     private const string BankAccount = "IBAN DE89 3704 0044 0532 0130 00";
 
     private static FakeStep BankStep(string instructions)
@@ -253,7 +300,9 @@ public sealed class StoreSetupToolTests
 
         public bool Fail { get; set; }
 
-        public List<IReadOnlyDictionary<string, string>> Runs { get; } = [];
+        public List<StoreSetupActionContext> Contexts { get; } = [];
+
+        public IReadOnlyList<IReadOnlyDictionary<string, string>> Runs => Contexts.ConvertAll(context => context.Values);
 
         public Task<StoreSetupStepDescription> DescribeAsync(CancellationToken cancellationToken = default)
             => Task.FromResult(new StoreSetupStepDescription
@@ -278,7 +327,7 @@ public sealed class StoreSetupToolTests
                 return Task.FromResult(StoreSetupActionResult.Failure(new LocalizedString("Failed", "That did not work.")));
             }
 
-            Runs.Add(context.Values);
+            Contexts.Add(context);
 
             return Task.FromResult(StoreSetupActionResult.Success(new LocalizedString("Done", "Done.")));
         }

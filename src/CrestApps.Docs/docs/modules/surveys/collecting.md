@@ -145,6 +145,12 @@ Sending invitations needs **Manage survey invitations**, or **Manage invitations
 
 `ISurveyInvitationService` creates and sends invitations from code, and `ISurveyLinkService.CreateLinkAsync` makes a personal link for a respondent and a context (used by the **Create survey link** workflow task).
 
+A `SurveyInvitationRequest` can say what it is for:
+
+- `Reference` is what the invitation is for, such as one completion of one course. A person gets one invitation of a collector for each reference, so they can be asked again about something else. Without one they get a single invitation, which inviting them again sends again. `About` is shown in the subject, so that two invitations to one survey can be told apart. `{{ Invitation.About }}` is the same text in a collector's own subject or message.
+- `Variables` are the survey variables of the response that is started from the link, such as the name of the course. They are set by the site, not read from the address.
+- `Properties` and `Context` are kept on that response, for the module that reads it.
+
 ### Opt-outs and unsubscribes
 
 Survey Invitations depends on **Outreach**, so turning it on turns Outreach on. Invitations are sent by the invitation service and its hourly task rather than as Outreach runs, but every e-mail invitation and reminder honors the same opt-outs as an Outreach run:

@@ -10,7 +10,7 @@ A **feedback survey** asks learners what they thought of a course. A **choice** 
 
 | | |
 | --- | --- |
-| **Menu** | A course's list of lessons (create a **Feedback survey** or a **Choice**); on the lesson, **Edit questions**, **Access and settings** and **Totals** |
+| **Menu** | **Learning** → **Training evaluation** for the rules that ask after a course. For surveys in a course: a course's list of lessons (create a **Feedback survey** or a **Choice**); on the lesson, **Edit questions**, **Access and settings** and **Totals** |
 | **Permission** | Manage courses, or Manage the courses you teach for the course's staff, to build surveys and read the totals; Access learning to answer |
 | **Feature** | Learning Surveys (with Surveys) |
 
@@ -52,6 +52,32 @@ An anonymous survey tells learners that the course staff see their answers witho
 On the lesson's editor, select **Totals**. The **Survey Results** report opens for the survey: how many answered, the count and share of each choice, averages, and the written answers. Anonymous surveys hide groups smaller than the survey's minimum group size.
 
 <YouTube video="learning-course-surveys" title="Video of reading the totals" start={309} end={339} />
+
+## Find out which training people need
+
+Create a survey in **Surveys** and choose the **Training needs assessment** template. It asks, subject by subject, how much training would help.
+
+To suggest courses at the end, open the survey's **Access and settings**. Under **Suggested courses**, choose the courses for each subject and the points from which they are suggested. Whoever reaches the points sees the courses on the last page.
+
+## Ask after the course
+
+An evaluation rule asks a learner or their manager about a course some time after it was completed. It needs the **Training Evaluation** feature and the permission **Manage training evaluations**.
+
+1. Create a survey in **Surveys** from the template **Follow-up for the learner** or **Follow-up for the manager**, and publish it.
+2. Open **Learning** → **Training evaluation** and click **Add evaluation rule**.
+3. Enter a name and choose the survey.
+4. Choose the courses or categories. Leave both empty to ask about every course.
+5. Choose who answers, and how many days after the completion, such as 90.
+6. Enter how many days to leave the same learner alone, so that someone who completes three courses in a week isn't asked three times.
+7. Save.
+
+The person gets a notification and an email with a link to the survey. To see who was asked and when, or why nobody was, open the enrollment under **Learning** → **Enrollments** and look at **Follow-ups**.
+
+The manager is the one on the learner's staff record. A learner without one is skipped.
+
+### Let learners read what their manager answered
+
+Learners don't see what their manager answered. To share it, tick **The learner can read what their manager answered** on the rule. The survey from the template tells the manager so before they answer. The learner finds the answers on the completed course. Answers given before you ticked it stay private.
 
 ## Moodle activities
 

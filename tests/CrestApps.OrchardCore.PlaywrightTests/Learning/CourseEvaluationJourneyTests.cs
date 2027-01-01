@@ -60,7 +60,7 @@ public sealed class CourseEvaluationJourneyTests
 
         // Arrange
         var viewport = Viewport.Named(viewportName);
-        var tenant = await _site.Host.CreateTenantAsync(LearningBusinessConstants.Recipes.TrainingBusiness, StaffConstants.Features.Staff);
+        var tenant = await _site.Host.CreateTenantAsync(LearningBusinessConstants.SetupRecipe, StaffConstants.Features.Staff);
         var courseId = await _site.Host.InTenantAsync(tenant.Name, CreateCourseAsync);
         await _site.Host.InTenantAsync(tenant.Name, services => CreateSurveyAsync(services, "How did the course work out?", LearningSurveysConstants.ManagerFollowUpTemplate));
         var (needsId, needsToken) = await _site.Host.InTenantAsync(tenant.Name, services => CreateSurveyAsync(services, "What do you need to learn?", LearningSurveysConstants.NeedsAssessmentTemplate));

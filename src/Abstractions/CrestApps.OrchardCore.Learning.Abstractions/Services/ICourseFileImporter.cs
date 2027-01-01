@@ -28,8 +28,9 @@ public interface ICourseFileImporter
     /// Returns whether a person may import this kind of file.
     /// </summary>
     /// <param name="user">The person.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns><see langword="true"/> when they may.</returns>
-    Task<bool> CanImportAsync(ClaimsPrincipal user);
+    Task<bool> CanImportAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the file into a new course item that isn't saved yet: the caller puts it in a course and saves both.

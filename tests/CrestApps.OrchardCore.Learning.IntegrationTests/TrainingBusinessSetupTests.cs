@@ -180,7 +180,7 @@ public sealed class TrainingBusinessSetupTests : IClassFixture<TrainingBusinessS
                 SiteTimeZone = "America/Los_Angeles",
             });
 
-            await _host.SetupTenantAsync(ShellSettings.DefaultShellName, LearningBusinessConstants.Recipes.TrainingBusiness);
+            await _host.SetupTenantAsync(ShellSettings.DefaultShellName, LearningBusinessConstants.SetupRecipe);
             await InTenantAsync(async services =>
             {
                 await OrchardTestHost.CreateUserAsync(services, Learner);

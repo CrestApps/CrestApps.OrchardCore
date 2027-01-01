@@ -350,6 +350,7 @@ const sidebars = {
                 description: 'Courses, quizzes, certifications, learning paths, external content and digital credentials.',
             },
             items: [
+                'user-manual/learning/start-a-training-business',
                 'user-manual/learning/courses',
                 'user-manual/learning/enrollments',
                 'user-manual/learning/learner-pages',
@@ -826,6 +827,7 @@ const sidebars = {
             className: icon('graduation-cap'),
             link: { type: 'doc', id: 'modules/learning' },
             items: [
+                'modules/learning-business',
                 'modules/learning-assessments',
                 'modules/learning-certifications',
                 'modules/learning-classes',

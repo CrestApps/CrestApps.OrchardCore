@@ -26,6 +26,7 @@ Surveys never names its consumers. A module plugs in with these registrations fr
 | `AddSurveyDefinitionValidationContributor<T>()` | `ISurveyDefinitionValidationContributor` | Publish checks |
 | `AddSurveyContextKind(kind, displayName)` | | A record kind responses may belong to, for filters |
 | `AddSurveyContextOwnershipCheck<T>()` | `ISurveyContextOwnershipCheck` | Telling whether a caller owns a record of a context kind; the API accepts a context only with one ([API](./api.md#what-the-api-does-not-trust)) |
+| `AddSurveyResponseReader<T>()` | `ISurveyResponseReader` | Letting someone other than the respondent read the answers of a completed response ([below](#letting-someone-else-read-a-response)) |
 | `AddSurveyOwnerLinkProvider<T>()` | `ISurveyOwnerLinkProvider` | The link and name of a record that owns surveys (`Survey.Owner`, such as a course), shown as a "Back to" link in the survey's admin pages |
 
 These helpers live in `Surveys.Core`, next to the contracts they register:
@@ -38,6 +39,12 @@ These helpers live in `Surveys.Core`, next to the contracts they register:
 ## Owned surveys and endings
 
 An `ISurveyOwnerLinkProvider` answers `GetLinkAsync(owner)` with a `SurveyOwnerLink` (`Text` and a local `Url`) for the owner kinds it knows, and `null` for the others; the first link found is shown as **Back to `{Text}`** on the survey's admin pages. Learning registers one for courses. An `ISurveyEndingRenderer` turns an ending's message into HTML in `RenderAsync(survey, definition, response, ending)`; the built-in renderer runs the author's Liquid and pipes answers afterwards, and its output is sanitized.
+
+To add something to the ending page, such as courses that fit the answers, register a display driver for `SurveyEndingContext` (the survey, its version and the completed response).
+
+## Letting someone else read a response
+
+Only the respondent opens the review page of a response. An `ISurveyResponseReader` lets another person read the answers at `/s/r/{response id}/answers`: `ReadAsync` returns a `SurveyResponseReading` (what the answers are, and a link back) or `null`. They see the answers only: no score, feedback or correct answers. An anonymous survey, a test and an unfinished response are never shown, whatever a reader says, and anyone else gets a *not found* page. Training evaluation uses it to show learners what their manager answered.
 
 ## Starting responses for your records
 

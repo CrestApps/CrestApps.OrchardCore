@@ -141,7 +141,13 @@ internal sealed class LearningSurveysMigrations : DataMigration
             return;
         }
 
-        await _recipeMigrator.ExecuteAsync($"{name}-template{RecipesConstants.RecipeExtension}", this);
+        await (name switch
+        {
+            LearningSurveysConstants.NeedsAssessmentTemplate => _recipeMigrator.ExecuteAsync("training-needs-assessment-template.recipe.json", this),
+            LearningSurveysConstants.LearnerFollowUpTemplate => _recipeMigrator.ExecuteAsync("training-follow-up-learner-template.recipe.json", this),
+            LearningSurveysConstants.ManagerFollowUpTemplate => _recipeMigrator.ExecuteAsync("training-follow-up-manager-template.recipe.json", this),
+            _ => _recipeMigrator.ExecuteAsync("course-feedback-template.recipe.json", this),
+        });
 
         // The recipe step stamps a template it updates. Nobody edited this one, so a later version may still update it.
         if (await _templates.FindByNameAsync(name) is { ModifiedUtc: not null } template)

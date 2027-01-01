@@ -30,7 +30,7 @@ public sealed class TrainingBusinessDatabaseTests
         });
 
         // Act
-        await host.SetupTenantAsync(ShellSettings.DefaultShellName, LearningBusinessConstants.Recipes.TrainingBusiness);
+        await host.SetupTenantAsync(ShellSettings.DefaultShellName, LearningBusinessConstants.SetupRecipe);
         var (registered, recorded) = await host.InTenantAsync(ShellSettings.DefaultShellName, TrainingBusinessSetupTests.ReadMigrationsAsync);
         using var owner = await host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: TestContext.Current.CancellationToken);
         var home = await TrainingBusinessSetupTests.GetAsync(owner, "");

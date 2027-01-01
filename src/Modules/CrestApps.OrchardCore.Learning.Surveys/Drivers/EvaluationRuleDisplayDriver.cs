@@ -1,7 +1,7 @@
 using CrestApps.OrchardCore.Learning.Core.Services;
+using CrestApps.OrchardCore.Learning.Surveys.Core.Evaluations;
 using CrestApps.OrchardCore.Learning.Surveys.Models;
 using CrestApps.OrchardCore.Learning.Surveys.ViewModels;
-using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Surveys;
 using CrestApps.OrchardCore.Surveys.Core.Indexes;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -29,7 +29,7 @@ internal sealed class EvaluationRuleDisplayDriver : DisplayDriver<EvaluationRule
     private readonly ISession _session;
     private readonly IContentManager _contentManager;
     private readonly CourseCategoryService _categories;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IEnumerable<ILearnerManagerSource> _managers;
 
     private Dictionary<string, string> _surveyTitles;
 
@@ -39,17 +39,17 @@ internal sealed class EvaluationRuleDisplayDriver : DisplayDriver<EvaluationRule
     /// <param name="session">The session.</param>
     /// <param name="contentManager">The content manager.</param>
     /// <param name="categories">The course categories.</param>
-    /// <param name="serviceProvider">The services, for Staff, which a site may not have.</param>
+    /// <param name="managers">Who learners report to.</param>
     public EvaluationRuleDisplayDriver(
         ISession session,
         IContentManager contentManager,
         CourseCategoryService categories,
-        IServiceProvider serviceProvider)
+        IEnumerable<ILearnerManagerSource> managers)
     {
         _session = session;
         _contentManager = contentManager;
         _categories = categories;
-        _serviceProvider = serviceProvider;
+        _managers = managers;
     }
 
     /// <inheritdoc />
@@ -109,7 +109,7 @@ internal sealed class EvaluationRuleDisplayDriver : DisplayDriver<EvaluationRule
                 model.DaysAfterCompletion = rule.DaysAfterCompletion;
                 model.MinimumDaysBetween = rule.MinimumDaysBetween;
                 model.ShareWithLearner = rule.ShareWithLearner;
-                model.HasStaff = _serviceProvider.GetService<IStaffMemberManager>() is not null;
+                model.HasStaff = _managers.Any();
             }).Location(l => l.Zone("Content", "3").Card(_timingSource, "30")));
 
     /// <inheritdoc />

@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Learning.Surveys.Models;
 using CrestApps.OrchardCore.Parties.Models;
-using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Surveys;
 using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Invitations;
@@ -35,7 +34,7 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
     private readonly SurveyStore _surveys;
     private readonly SurveyInvitationStore _invitations;
     private readonly SurveyInvitationService _invitationService;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IEnumerable<ILearnerManagerSource> _managers;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -50,7 +49,7 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
     /// <param name="surveys">The surveys.</param>
     /// <param name="invitations">The survey invitations.</param>
     /// <param name="invitationService">The service that invites.</param>
-    /// <param name="serviceProvider">The services, for Staff, which a site may not have.</param>
+    /// <param name="managers">Who learners report to.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The localizer.</param>
     public EvaluationFollowUpHandler(
@@ -61,7 +60,7 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
         SurveyStore surveys,
         SurveyInvitationStore invitations,
         SurveyInvitationService invitationService,
-        IServiceProvider serviceProvider,
+        IEnumerable<ILearnerManagerSource> managers,
         IClock clock,
         IStringLocalizer<EvaluationFollowUpHandler> stringLocalizer)
     {
@@ -72,7 +71,7 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
         _surveys = surveys;
         _invitations = invitations;
         _invitationService = invitationService;
-        _serviceProvider = serviceProvider;
+        _managers = managers;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -240,20 +239,15 @@ public sealed class EvaluationFollowUpHandler : IFollowUpKindHandler
 
     private async Task<UserSearchResult> FindManagerAsync(string learnerId, CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(_clock.UtcNow);
-
-        if (_serviceProvider.GetService<IStaffMemberManager>() is not { } staff
-            || await staff.FindByUserIdAsync(learnerId, cancellationToken) is not { ManagerId.Length: > 0 } member
-            || !member.IsEmployedOn(today))
+        foreach (var source in _managers)
         {
-            return null;
+            if (await source.FindManagerIdAsync(learnerId, cancellationToken) is { Length: > 0 } managerId)
+            {
+                return await FindUserAsync(managerId, cancellationToken);
+            }
         }
 
-        var manager = await staff.FindByIdAsync(member.ManagerId, cancellationToken);
-
-        return string.IsNullOrEmpty(manager?.UserId) || manager.UserId == learnerId || !manager.IsEmployedOn(today)
-            ? null
-            : await FindUserAsync(manager.UserId, cancellationToken);
+        return null;
     }
 
     private async Task<UserSearchResult> FindUserAsync(string userId, CancellationToken cancellationToken)

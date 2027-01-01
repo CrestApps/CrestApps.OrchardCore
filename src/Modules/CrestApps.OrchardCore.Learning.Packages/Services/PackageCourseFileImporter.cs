@@ -54,7 +54,7 @@ internal sealed class PackageCourseFileImporter : ICourseFileImporter
         ? S["A SCORM 1.2, SCORM 2004 or cmi5 package as a .zip file of at most {0} MB, such as one from Articulate or iSpring.", _options.MaxUploadBytes / (1024 * 1024)]
         : S["A SCORM 1.2 or SCORM 2004 package as a .zip file of at most {0} MB, such as one from Articulate or iSpring.", _options.MaxUploadBytes / (1024 * 1024)];
 
-    public Task<bool> CanImportAsync(ClaimsPrincipal user)
+    public Task<bool> CanImportAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
         => _authorizationService.AuthorizeAsync(user, LearningPackagesPermissions.ImportLearningPackages);
 
     public async Task<CourseFileImport> ImportAsync(string fileName, Stream content, ClaimsPrincipal user, CancellationToken cancellationToken = default)

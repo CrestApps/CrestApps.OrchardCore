@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Learning.Surveys.Core;
 using CrestApps.OrchardCore.Learning.Surveys.Core.Suggestions;
 using CrestApps.OrchardCore.Learning.Surveys.Drivers;
@@ -22,6 +23,7 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDataMigration<LearningSurveysMigrations>();
+        services.AddInvariantNumberInputs();
         services.AddLearningSurveysCore();
         services.AddContentPart<CourseSurveyPart>()
             .UseDisplayDriver<CourseSurveyPartDisplayDriver>()

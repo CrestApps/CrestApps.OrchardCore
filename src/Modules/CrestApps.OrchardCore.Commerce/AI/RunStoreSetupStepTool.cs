@@ -1,6 +1,6 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Commerce.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
@@ -77,7 +77,7 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
             return error;
         }
 
-        var result = await StoreSetupGuide.RunAsync(step, new StoreSetupActionContext { Values = values, User = services.GetService<IHttpContextAccessor>()?.HttpContext?.User }, services.GetRequiredService<ISiteService>(), cancellationToken);
+        var result = await StoreSetupGuide.RunAsync(step, new StoreSetupActionContext { Values = values, User = AIToolCallerPrincipal.Get(services) }, services.GetRequiredService<ISiteService>(), cancellationToken);
 
         if (result is null)
         {

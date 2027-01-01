@@ -259,6 +259,10 @@ No new records: the taxonomy, its terms and the field move with the `Content` an
 
 With **Learner Pages** on, `/learning/catalog` (route `LearningCatalog`, for people with **View content**) lists the published courses by title, 24 to a page, with a title search (`q`) and, when courses have categories, a category tree to browse (`category`): a category lists its own courses and those of the categories under it (`CourseCategoryTerms.WithDescendants`, `TaxonomyIndex`). Each course shows its cover (the first file of the `Cover` media field, `CourseCovers.GetPath`), code, categories, dates and summary. My learning links to it. Full-text search stays on the **Learning course catalog** recipe's search index.
 
+### Course list
+
+The **Course list** part (`CourseListPart`) shows published courses on any page, such as a home page: a heading, one category or every course, how many (up to 24), and a link to the whole catalog. It reads the courses and draws the cards the catalog does. Attach it to a content type that is made for pages; the [Training business recipe](learning-business.md) attaches it to its home page.
+
 ## Imported courses
 
 `CoursePart.SourceIdentifier` and `CourseItemPart.SourceIdentifier` keep where a course or a course item was imported from, such as `moodle:1a2b3c4d5e6f:course:12` and `...:cm:345`, and `LearningSourceIndex` (migration step 5) finds the latest version by it, so an importer updates what an earlier import made. The [Moodle import](learning-assessments.md#moodle-import) uses them.
@@ -386,3 +390,7 @@ Media uploads are sent in chunks of `MaxUploadChunkSize` (100 MB by default), an
 - `AddCourseItemReleaseRule<T>()` and `AddCourseCompletionCriterion<T>()` add rules.
 - `AddEnrollmentObserver<T>()` hears about every enrollment change after it is saved.
 - `AddCourseItemHandler<T>()` hears about item events.
+- `ICourseOfferProvider` says that a course page offers another way in than enrolling oneself, such as a price (Learning Commerce).
+- `ICourseFileImporter` turns an uploaded file into a course item, so that a course can be started from it in one action (Learning Packages).
+- `RecordRef` kind `LearningEnrollment` is an enrollment in the modules that attach to any record, such as Follow-ups and Timeline. People who may see the enrollment may see them.
+- A display driver for `Enrollment` with the display type `LearningConstants.EnrollmentDetailDisplayType` adds to the enrollment's page in the admin.

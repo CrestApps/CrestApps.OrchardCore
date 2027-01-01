@@ -75,6 +75,7 @@ public sealed class EvaluationRulesController : CatalogAdminController<Evaluatio
     /// Lists the evaluation rules by name.
     /// </summary>
     /// <returns>The list view.</returns>
+    [HttpGet]
     [Admin("learning/evaluations", "LearningEvaluationRulesIndex")]
     public Task<IActionResult> Index()
         => IndexAllAsync();
@@ -83,6 +84,7 @@ public sealed class EvaluationRulesController : CatalogAdminController<Evaluatio
     /// Shows the editor for a new evaluation rule.
     /// </summary>
     /// <returns>The create view.</returns>
+    [HttpGet]
     [Admin("learning/evaluations/create", "LearningEvaluationRulesCreate")]
     public Task<IActionResult> Create()
         => CreateAsync();
@@ -102,6 +104,7 @@ public sealed class EvaluationRulesController : CatalogAdminController<Evaluatio
     /// </summary>
     /// <param name="id">The rule's identifier.</param>
     /// <returns>The edit view.</returns>
+    [HttpGet]
     [Admin("learning/evaluations/edit/{id}", "LearningEvaluationRulesEdit")]
     public Task<IActionResult> Edit(string id)
         => EditAsync(id);

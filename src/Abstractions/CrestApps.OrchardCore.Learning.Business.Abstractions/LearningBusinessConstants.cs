@@ -11,13 +11,7 @@ public static class LearningBusinessConstants
     public const string Feature = "CrestApps.OrchardCore.Learning.Business";
 
     /// <summary>
-    /// The names of the recipes.
+    /// The name of the setup recipe of a training site.
     /// </summary>
-    public static class Recipes
-    {
-        /// <summary>
-        /// The setup recipe of a training site.
-        /// </summary>
-        public const string TrainingBusiness = "TrainingBusiness";
-    }
+    public const string SetupRecipe = "TrainingBusiness";
 }

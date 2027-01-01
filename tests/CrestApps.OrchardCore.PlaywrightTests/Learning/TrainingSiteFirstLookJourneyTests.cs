@@ -43,7 +43,7 @@ public sealed class TrainingSiteFirstLookJourneyTests
 
         // Arrange
         var viewport = Viewport.Named(viewportName);
-        var tenant = await _site.Host.CreateTenantAsync(LearningBusinessConstants.Recipes.TrainingBusiness);
+        var tenant = await _site.Host.CreateTenantAsync(LearningBusinessConstants.SetupRecipe);
         await _site.Host.InTenantAsync(tenant.Name, services => OrchardTestHost.CreateUserAsync(services, Learner));
 
         // Act and assert 1: a visitor of the empty site.

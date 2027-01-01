@@ -153,7 +153,7 @@ internal sealed class FirstCourseSetupStep : IStoreSetupStep
 
     private async Task<StoreSetupActionResult> ImportAsync(StoreSetupFile file, string title, StoreSetupActionContext context, CancellationToken cancellationToken)
     {
-        if (!await _importer.CanImportAsync(context.User))
+        if (!await _importer.CanImportAsync(context.User, cancellationToken))
         {
             return StoreSetupActionResult.Failure(S["You don't have permission to import this kind of file."]);
         }
