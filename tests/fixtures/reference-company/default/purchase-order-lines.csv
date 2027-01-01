@@ -1,0 +1,16 @@
+key,purchaseOrder,product,ordered,received,unitCost
+po-06-paper-1,po-06-paper,copy-paper-case,20,20,31.20
+po-06-paper-2,po-06-paper,copy-paper-ream,50,50,3.40
+po-07-boards-3,po-07-boards,pine-board-6,60,60,7.10
+po-07-boards-4,po-07-boards,pine-board-8,40,40,9.60
+po-08-safety-5,po-08-safety,safety-glasses,24,24,3.20
+po-08-safety-6,po-08-safety,ear-muffs,24,24,9.50
+po-09-tools-7,po-09-tools,hammer,24,24,11.20
+po-09-tools-8,po-09-tools,level-24,24,24,13.90
+po-10-electric-9,po-10-electric,extension-50,36,36,18.20
+po-10-electric-10,po-10-electric,desk-lamp,24,24,20.75
+po-10-stools-11,po-10-stools,step-stool,12,0,24.00
+po-11-gloves-12,po-11-gloves,work-gloves,48,0,6.10
+po-11-paper-13,po-11-paper,copy-paper-case,80,0,31.20
+po-11-first-aid-14,po-11-first-aid,first-aid-kit,18,6,19.20
+po-12-plywood-15,po-12-plywood,plywood-half,60,0,29.00

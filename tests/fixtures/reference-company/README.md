@@ -16,9 +16,13 @@ Harbor & Pine Supply is a made-up company in Austin, Texas that sells workshop a
 - Each folder is a pack; `default` is the public one. A pack kept elsewhere is opened by its full path.
 - A `.csv` file is one kind of record. The first column, `key`, names a row, and other tables refer to it by that key. The id of a record in a site is worked out from its kind and key (`ReferenceId`), so it is the same in every set-up.
 - Dates and times are local to the company.
+- `traps.csv` names the rows that are there to be stumbled over, so a task can say which trap it uses.
+- `accounts.industry`, `accounts.phone`, `accounts.currency` and `contacts.billing` are for the answers and for writing tasks; they are not written into a site.
 - `manifest.json` has the SHA-256 of every other file, with LF line endings. A test fails when a file changed and the manifest did not, and prints the new one. Saved results name the pack they were made with, so a changed table makes older results another measurement.
 
-## Rows that are there on purpose
+`state-hashes.json`, next to the packs, has the hash of the business state of a site per layer of the default pack. Every set-up on every machine gives the same hash. It changes when a table changes, when a layer reads more of a record, and when a module writes a record differently; the last is worth a look before the hash is updated.
+
+## People to know about
 
 - Northside Dental and Northside Dental Group are two accounts, and two contacts are called Dana Reed.
 - Marcus Webb left on 27 November 2026. Priya Nair started on 30 November 2026.

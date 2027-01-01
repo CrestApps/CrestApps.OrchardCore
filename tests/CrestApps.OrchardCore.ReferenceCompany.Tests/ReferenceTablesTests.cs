@@ -80,12 +80,30 @@ public sealed partial class ReferenceTablesTests
     public void CsvTable_ReadsQuotedValues(string text, string expected)
         => Assert.Equal(expected, Assert.Single(CsvTable.Parse("test", text))["text"]);
 
+    [Theory]
+    [InlineData("key,text\na,half \"open")]
+    [InlineData("key,text\na,\"never closed\n")]
+    public void CsvTable_RefusesAQuoteOutOfPlace(string text)
+        => Assert.Throws<InvalidOperationException>(() => CsvTable.Parse("test", text));
+
+    [Fact]
+    public void EveryTrap_NamesRowsThatExist()
+    {
+        foreach (var record in _tables["traps"].SelectMany(trap => trap["records"].Split(' ')))
+        {
+            var parts = record.Split(':');
+
+            Assert.NotNull(_tables.Find(parts[0], parts[1]));
+        }
+    }
+
     [Fact]
     public void With_ChangesOneCellOfACopy()
     {
         var changed = _tables.With("accounts", "northwest-clinic", "name", "Changed");
 
         Assert.Equal("Changed", changed.Find("accounts", "northwest-clinic")["name"]);
+        Assert.Throws<InvalidOperationException>(() => _tables.With("accounts", "northwest-clinic", "nmae", "Changed"));
         Assert.Equal("Northwest Clinic", _tables.Find("accounts", "northwest-clinic")["name"]);
     }
 

@@ -118,7 +118,10 @@ public sealed class ReferenceTables
             changed._tables[name] = rows;
         }
 
-        Find(table, key);
+        if (!Find(table, key).Values.ContainsKey(column))
+        {
+            throw new InvalidOperationException($"The table '{table}' has no column '{column}'.");
+        }
 
         changed._tables[table] = [.. this[table].Select(row => row.Key != key
             ? row

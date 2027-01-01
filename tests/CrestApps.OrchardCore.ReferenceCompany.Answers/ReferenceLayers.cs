@@ -9,4 +9,9 @@ public static class ReferenceLayers
     /// Settings, roles and logins, staff and teams, accounts and their contacts, and customers.
     /// </summary>
     public const string Core = "core";
+
+    /// <summary>
+    /// Products, stock in two locations, suppliers and purchase orders, orders, refunds and returns, gift cards and coupons.
+    /// </summary>
+    public const string Sales = "sales";
 }

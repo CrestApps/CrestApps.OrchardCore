@@ -1,0 +1,10 @@
+key,order,amount,refundedAt,reason,restock
+f01,o10006,25.00,2026-06-14 17:59,Late delivery,no
+f02,o10032,all,2026-07-13 16:19,Lost in transit,no
+f03,o10060,all,2026-08-17 16:16,Returned to the showroom,yes
+f04,o10092,15.50,2026-09-13 08:52,Price match,no
+f05,o10092,20.00,2026-09-19 08:52,Scratched on arrival,no
+f06,o10124,40.00,2026-10-17 12:11,Missing parts,no
+f07,o10148,12.75,2026-11-07 17:06,Late delivery,no
+f08,o10091,60.00,2026-09-13 10:40,One item was out of stock,no
+f09,o10162,all,2026-11-22 13:51,Ordered by mistake,yes

@@ -1,0 +1,9 @@
+key,code,value,currency,issuedOn,expiresOn,recipientName,recipientEmail,enabled,note
+gc-birthday,HPPN-4K7T-9WQ2-XM31,100.00,USD,2026-05-04,,Leah Bishop,leah.bishop@example.com,yes,Birthday gift
+gc-thanks,HPPN-7D2R-5VB8-QT64,50.00,USD,2026-06-15,,Owen Blake,owen.blake@example.com,yes,
+gc-apology,HPPN-3X9M-6HF4-ZC85,25.00,USD,2026-07-20,,,,yes,For the late delivery of order 10042
+gc-raffle,HPPN-8N5C-2JK7-RD90,75.00,USD,2026-02-10,2026-11-30,,,yes,Spring raffle
+gc-lost,HPPN-6T4W-8GA3-VY52,200.00,USD,2026-08-03,,,,no,Reported lost; replaced by the card ending in LP77
+gc-replacement,HPPN-5B8Z-3NE6-LP77,200.00,USD,2026-08-10,,,,yes,Replaces the card ending in VY52
+gc-canada,HPPN-9F3H-7SR5-KU48,150.00,CAD,2026-09-22,,,,yes,
+gc-new,HPPN-2Y6P-4DM9-JW13,60.00,USD,2026-12-01,,,,yes,

@@ -12,6 +12,7 @@ public static class ReferenceCompany
     private static readonly ReferenceLayer[] _layers =
     [
         new CoreLayer(),
+        new SalesLayer(),
     ];
 
     /// <summary>
@@ -41,21 +42,30 @@ public static class ReferenceCompany
 
         // Nothing that is written may depend on how fast the machine is.
         host.Clock.Stop();
-        context.MoveTo(options.Moment);
 
-        await host.EnableFeaturesAsync(tenantName, [.. layers.SelectMany(layer => layer.Features).Distinct(StringComparer.Ordinal)]);
-
-        foreach (var layer in layers)
+        try
         {
-            await layer.SeedAsync(context);
+            context.MoveTo(options.Moment);
+
+            await host.EnableFeaturesAsync(tenantName, [.. layers.SelectMany(layer => layer.Features).Distinct(StringComparer.Ordinal)]);
+
+            foreach (var layer in layers)
+            {
+                await layer.SeedAsync(context);
+            }
+        }
+        finally
+        {
+            context.MoveTo(options.Moment);
+
+            if (!stood)
+            {
+                host.Clock.Run();
+            }
         }
 
-        context.MoveTo(options.Moment);
-
-        if (!stood)
-        {
-            host.Clock.Run();
-        }
+        // What the site had to say about records of the past is no one's message.
+        host.Outbound?.Clear();
     }
 
     /// <summary>

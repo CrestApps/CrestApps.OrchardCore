@@ -1,18 +1,10 @@
 using System.Net;
-using CrestApps.Core;
-using OrchardCore.Security.Permissions;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.ReferenceCompany.Tests;
 
 /// <summary>
-/// A site with the core layer only.
+/// What a site has after the core layer is set up.
 /// </summary>
-public sealed class CoreLayerSite : ReferenceCompanySite
-{
-    protected override IReadOnlyList<string> Layers => [ReferenceLayers.Core];
-}
-
 public sealed class CoreLayerTests : IClassFixture<CoreLayerSite>
 {
     private readonly CoreLayerSite _site;
@@ -40,6 +32,10 @@ public sealed class CoreLayerTests : IClassFixture<CoreLayerSite>
         Assert.Equal(ReferenceId.For("account", "northwest-clinic"), contact["Account"].GetValue<string>());
         Assert.Equal(2, contact["Methods"].AsArray().Count);
     }
+
+    [Fact]
+    public Task Site_HasTheStateEverySetUpHas()
+        => ExpectedState.AssertAsync(_site, ReferenceLayers.Core);
 
     [Fact]
     public async Task TwoSites_HaveTheSameState()

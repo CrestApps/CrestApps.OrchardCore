@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.B2B;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -146,7 +147,9 @@ internal sealed class CoreLayer : ReferenceLayer
                 staff.TerminationDate,
                 Status = staff.Status.ToString(),
                 EmploymentType = staff.EmploymentType.ToString(),
-                Teams = staff.TeamMemberships.Select(membership => membership.TeamId).Order(StringComparer.Ordinal),
+                staff.TimeZoneId,
+                staff.ContractedHoursPerWeek,
+                Teams = staff.TeamMemberships.OrderBy(membership => membership.TeamId, StringComparer.Ordinal).Select(membership => new { membership.TeamId, membership.EffectiveFrom, membership.EffectiveTo, Role = membership.Role.ToString() }),
             });
         }
 
@@ -161,6 +164,7 @@ internal sealed class CoreLayer : ReferenceLayer
                 business.BillingEmail,
                 Terms = business.Terms,
                 Owner = account.GetOrCreate<AccountTeamPart>().OwnerStaffId,
+                Team = account.GetOrCreate<AccountTeamPart>().TeamStaffIds,
                 Members = account.GetOrCreate<AccountMembersPart>().Members.Select(member => member.UserId),
                 Locations = account.GetOrCreate<AccountLocationsPart>().Locations.Select(location => new { location.LocationId, location.Name, location.IsBilling, location.Address }),
             });
@@ -190,6 +194,8 @@ internal sealed class CoreLayer : ReferenceLayer
                 customer.Phone,
                 customer.AcceptsMarketing,
                 customer.IsTaxExempt,
+                customer.DefaultBillingAddressId,
+                customer.DefaultShippingAddressId,
                 Addresses = customer.Addresses.Select(address => address.Address),
             });
         }
@@ -347,6 +353,21 @@ internal sealed class CoreLayer : ReferenceLayer
             ["Region"] = row["region"],
             ["PostalCode"] = row["postalCode"],
             ["Country"] = row["country"],
+        };
+
+    /// <summary>
+    /// Reads the address of a row, for a record that is not written as JSON.
+    /// </summary>
+    internal static Address ReadAddress(ReferenceRow row, string name, string company)
+        => new()
+        {
+            Name = name,
+            Company = company,
+            AddressLine1 = row["addressLine1"],
+            City = row["city"],
+            Region = row["region"],
+            PostalCode = row["postalCode"],
+            Country = row["country"],
         };
 
     private static JsonObject CreateCustomer(ReferenceRow row)
