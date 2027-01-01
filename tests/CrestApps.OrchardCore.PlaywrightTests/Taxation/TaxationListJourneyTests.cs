@@ -171,6 +171,46 @@ public sealed class TaxationListJourneyTests
 
     [Theory]
     [MemberData(nameof(Viewports))]
+    public async Task Administrator_SearchesAndEditsWithholdingCertificates_WhenUnitedStatesIncomeTaxIsOn(string viewportName)
+    {
+        // Arrange: turning the feature on adds the certificates from their recipe.
+        var tenant = await CreateTenantAsync(TaxationConstants.Feature.IncomeTaxUnitedStates);
+
+        await using var page = await OpenAsync(tenant, viewportName);
+        var list = new AdminListPage(page);
+
+        // Act and assert
+        await page.GotoAsync("Admin/taxation/withholding-certificates");
+        await list.AssertHasItsScriptsAndStylesAsync();
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(42);
+        await list.SearchAsync("georgia");
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(1);
+        await list.CheckAsync("withholding-certificates");
+
+        // Georgia's form has five lines, and two empty ones to add to it.
+        await list.VisibleRows.First.GetByRole(AriaRole.Link, new() { Name = "Form G-4 (Georgia)" }).ClickAsync();
+        await Assertions.Expect(page.Page.Locator("[data-certificate-line]")).ToHaveCountAsync(7);
+        await page.ScreenshotAsync("withholding-certificate-edit");
+
+        // A line needs both its names.
+        await page.Page.GetByLabel("Label", new() { Exact = true }).Nth(5).FillAsync("Union member");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(page.Page.Locator(".text-danger").GetByText("Each line needs a stored name and a label.")).ToBeVisibleAsync();
+
+        await page.Page.GetByLabel("Stored name", new() { Exact = true }).Nth(5).FillAsync("UnionMember");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("The withholding certificate has been updated.")).ToBeVisibleAsync();
+
+        // The choices and the order are as they were, and the new line is last.
+        await page.Page.GetByRole(AriaRole.Link, new() { Name = "Form G-4 (Georgia)" }).ClickAsync();
+        await Assertions.Expect(page.Page.Locator("[data-certificate-line]")).ToHaveCountAsync(8);
+        await Assertions.Expect(page.Page.Locator("textarea").First).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("A = A: single"));
+        await Assertions.Expect(page.Page.GetByLabel("Label", new() { Exact = true }).Nth(5)).ToHaveValueAsync("Union member");
+        Assert.Empty(page.Problems);
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
     public async Task Administrator_OpensTheEmptyTaxForms_WhenOnlyTaxFormsIsOn(string viewportName)
     {
         // Arrange

@@ -103,6 +103,38 @@ internal sealed class ShippedTaxRules
         => [.. ExpectedData("us").Concat(ExpectedData("canada")).Select(data => data.Deserialize<IncomeTaxCoverage>(_options))];
 
     /// <summary>
+    /// Reads the shipped withholding certificates, as the recipe writes them.
+    /// </summary>
+    /// <param name="country">The end of the recipe's file name, us or canada.</param>
+    /// <returns>The certificates.</returns>
+    public static IReadOnlyList<JsonObject> CertificateData(string country)
+        => [.. CatalogRecipeSeeder.Entries(JsonNode.Parse(File.ReadAllText(Path.Combine(Directory(), $"payroll-tax-certificates-{country}.recipe.json"))), TaxationConstants.IncomeTaxCertificateRecipeStepName, "Certificates")];
+
+    /// <summary>
+    /// Reads the shipped withholding certificate of a jurisdiction.
+    /// </summary>
+    /// <param name="jurisdiction">The jurisdiction, such as US or US-*.</param>
+    /// <returns>The certificate's fields.</returns>
+    public static ElectionFieldSet Certificate(string jurisdiction)
+        => Certificates().Single(certificate => certificate.Jurisdiction == jurisdiction).ToFieldSet();
+
+    /// <summary>
+    /// Gets the election fields of a site with every country pack on.
+    /// </summary>
+    /// <returns>The field sets.</returns>
+    public static IncomeTaxElectionOptions Elections()
+    {
+        var registered = new IncomeTaxElectionOptions();
+
+        registered.FieldSets.Add(GenericElectionFields.Create());
+
+        return IncomeTaxCertificateManager.Merge(registered, Certificates(), new DateOnly(2027, 1, 1));
+    }
+
+    private static IEnumerable<IncomeTaxCertificate> Certificates()
+        => CertificateData("us").Concat(CertificateData("canada")).Select(data => data.Deserialize<IncomeTaxCertificate>(_options));
+
+    /// <summary>
     /// Gets the repository's root folder.
     /// </summary>
     /// <returns>The folder.</returns>
@@ -140,8 +172,6 @@ internal sealed class ShippedTaxRules
         services.AddOptions();
         services.AddLocalization();
         services.AddIncomeTaxCore();
-        services.AddElectionFieldSet(UnitedStatesElectionFields.Create());
-        services.AddElectionFieldSet(UnitedStatesStateCertificateFields.Create());
         services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
         services.AddIncomeTaxWithholdingMethod<UnitedStatesStateCertificateWithholdingMethod>();
         services.AddUnitedStatesStateIncomeTax();
@@ -149,6 +179,7 @@ internal sealed class ShippedTaxRules
         services.AddCanadaIncomeTax();
         services.AddScoped(_ => manager.Object);
         services.AddScoped(_ => Mock.Of<IIncomeTaxReciprocityManager>(candidate => candidate.ListAsync(It.IsAny<CancellationToken>()) == Task.FromResult(Agreements())));
+        services.AddScoped(_ => Mock.Of<IIncomeTaxCertificateManager>(candidate => candidate.GetElectionsAsync(It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()) == Task.FromResult(Elections())));
         services.AddScoped(_ => Mock.Of<IIncomeTaxCoverageManager>(candidate => candidate.ListAsync(It.IsAny<CancellationToken>()) == Task.FromResult(Expected)));
         services.AddSingleton<INamedCatalog<TaxTable>>(tables);
 

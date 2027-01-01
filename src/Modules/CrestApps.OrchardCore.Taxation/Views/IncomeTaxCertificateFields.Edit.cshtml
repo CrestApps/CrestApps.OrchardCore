@@ -1,0 +1,46 @@
+@model IncomeTaxCertificateViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["The form's name, such as Form G-4 (Georgia)."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Jurisdiction">
+    <label asp-for="Jurisdiction" class="ocat-label ocat-label-required">@T["Jurisdiction"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Jurisdiction" class="form-control text-uppercase" placeholder="US-GA" />
+        <span asp-validation-for="Jurisdiction" class="text-danger"></span>
+        <span class="hint">@T["US-* is for every state with no certificate of its own."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ExemptionEndsMonth">
+    <label asp-for="ExemptionEndsMonth" class="ocat-label">@T["A claim to be exempt ends"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <span class="input-group-text">@T["Month"]</span>
+            <input asp-for="ExemptionEndsMonth" class="form-control" inputmode="numeric" />
+            <span class="input-group-text">@T["Day"]</span>
+            <input asp-for="ExemptionEndsDay" class="form-control" inputmode="numeric" aria-label="@T["Day"]" />
+        </div>
+        <span asp-validation-for="ExemptionEndsMonth" class="text-danger"></span>
+        <span class="hint">@T["In the year after it is made, such as month 2 and day 15 for Form W-4. Leave both empty when a claim holds until it is replaced."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveFrom">
+    <label asp-for="EffectiveFrom" class="ocat-label">@T["From"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffectiveFrom" type="date" class="form-control" />
+        <span asp-validation-for="EffectiveFrom" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveTo">
+    <label asp-for="EffectiveTo" class="ocat-label">@T["To"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffectiveTo" type="date" class="form-control" />
+        <span asp-validation-for="EffectiveTo" class="text-danger"></span>
+        <span class="hint">@T["The days the form is used. Leave both empty for a form with no first or last day."]</span>
+    </div>
+</div>

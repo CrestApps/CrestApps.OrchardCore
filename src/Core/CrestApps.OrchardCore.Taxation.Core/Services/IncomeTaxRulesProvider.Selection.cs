@@ -291,13 +291,28 @@ public sealed partial class IncomeTaxRulesProvider
 
     // A claim to be exempt that lasts for a year: after its last day the person is withheld on as if the form had nothing
     // on it but its default status, and the pay says so.
-    private IncomeTaxRequest EndExemptions(IncomeTaxRequest request, IncomeTaxResult result)
+    private async Task<IncomeTaxRequest> EndExemptionsAsync(IncomeTaxRequest request, IncomeTaxResult result, CancellationToken cancellationToken)
     {
-        foreach (var election in (request.Elections ?? []).ToList())
+        var claims = (request.Elections ?? []).Where(election => election?.Value(ExemptFieldName) == "true").ToList();
+
+        if (claims.Count == 0)
         {
-            if (election?.Value(ExemptFieldName) == "true"
-                && election.EffectiveFrom is { } claimed
-                && _elections.For(election.Jurisdiction)?.ExemptionEndsOn(claimed) is { } last
+            return request;
+        }
+
+        var certificates = _certificates is null ? _registeredElections : await _certificates.GetElectionsAsync(request.PayDate, cancellationToken);
+
+        foreach (var election in claims)
+        {
+            var certificate = certificates.For(election.Jurisdiction);
+
+            // The fields of any jurisdiction stand for a certificate that is lost: it can't be said whether the claim ended.
+            if (_coverageOptions.Covers(election.Jurisdiction) && certificate?.Jurisdiction is null or "*")
+            {
+                result.Problems.Add(new IncomeTaxProblem(IncomeTaxProblemCodes.NoCertificate, null, election.Jurisdiction, S["The person claims to be exempt in {0}, and this site has no withholding certificate for it, so it can't be known whether the claim still holds. Run the recipe with the withholding certificates, or add it under 'Withholding certificates'.", election.Jurisdiction]));
+            }
+            else if (election.EffectiveFrom is { } claimed
+                && certificate?.ExemptionEndsOn(claimed) is { } last
                 && request.PayDate > last)
             {
                 election.Values = new Dictionary<string, string>(StringComparer.Ordinal);

@@ -1,0 +1,36 @@
+@model IncomeTaxCertificateViewModel
+
+<p class="text-muted">@T["The withholding rules read a line by its stored name, and the elections on file are kept by it, so don't change the stored name of a line in use. To remove a line, clear its label and stored name. Save to get more empty lines."]</p>
+<span asp-validation-for="Fields" class="text-danger"></span>
+
+@for (var i = 0; i < Model.Fields.Count; i++)
+{
+    <div class="border rounded p-3 mb-3" role="group" aria-labelledby="@($"certificate-line-{i}")" data-certificate-line>
+        <div id="@($"certificate-line-{i}")" class="fw-semibold mb-2">@(string.IsNullOrEmpty(Model.Fields[i].Label) ? T["New line"] : T["Line {0}", i + 1])</div>
+        <div class="row g-3">
+            <div class="col-12 col-lg-6">
+                <label asp-for="Fields[i].Label" class="form-label">@T["Label"]</label>
+                <input asp-for="Fields[i].Label" class="form-control" />
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label asp-for="Fields[i].Name" class="form-label">@T["Stored name"]</label>
+                <input asp-for="Fields[i].Name" class="form-control" />
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label asp-for="Fields[i].Kind" class="form-label">@T["Kind"]</label>
+                <select asp-for="Fields[i].Kind" asp-items="Model.Kinds" class="form-select"></select>
+            </div>
+            <div class="col-12">
+                <label asp-for="Fields[i].Choices" class="form-label">@T["Choices"]</label>
+                <textarea asp-for="Fields[i].Choices" class="form-control" rows="@Math.Clamp((Model.Fields[i].Choices ?? string.Empty).Split('\n').Length, 1, 8)"></textarea>
+                <span class="hint">@T["For the kind 'Choice', one a line: the stored value, an equals sign and the label, such as Married = Married filing jointly."]</span>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input asp-for="Fields[i].ByPayer" type="checkbox" class="form-check-input" />
+                    <label asp-for="Fields[i].ByPayer" class="form-check-label">@T["The employer enters it, and the person doesn't see it"]</label>
+                </div>
+            </div>
+        </div>
+    </div>
+}

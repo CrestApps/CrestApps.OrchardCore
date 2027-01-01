@@ -33,28 +33,8 @@ public static class UnitedStatesStateCertificateFields
     /// <summary>Whether the person claims exemption from withholding (true or false).</summary>
     public const string Exempt = "Exempt";
 
-    /// <summary>
-    /// Creates the field set, for any US jurisdiction below the country.
-    /// </summary>
-    /// <returns>The field set.</returns>
-    public static ElectionFieldSet Create()
-    {
-        var set = new ElectionFieldSet
-        {
-            Jurisdiction = UnitedStatesIncomeTax.Jurisdiction + "-*",
-            DisplayName = LocalizationSource.Create("State withholding certificate", typeof(UnitedStatesStateCertificateFields)),
-        };
-
-        set.Fields.Add(new ElectionField(Exemptions, LocalizationSource.Create("Exemptions (personal and dependents)", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Integer));
-        set.Fields.Add(new ElectionField(SpecialExemptions, LocalizationSource.Create("Exemptions for age or blindness", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Integer));
-        set.Fields.Add(new ElectionField(HeadOfHousehold, LocalizationSource.Create("Head of household", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Boolean));
-        set.Fields.Add(new ElectionField(Allowances, LocalizationSource.Create("Allowances (states that count allowances)", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Integer));
-        set.Fields.Add(new ElectionField(IncomeTaxReciprocity.CertificateFieldName, LocalizationSource.Create("Certificate of nonresidence on file (lives in a state with an agreement)", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Boolean));
-        set.Fields.Add(new ElectionField(ExtraWithholding, LocalizationSource.Create("Extra withholding each pay period", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(Exempt, LocalizationSource.Create("Exempt from withholding", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Boolean));
-
-        return set;
-    }
+    /// <summary>The value of a filing status for "Married, but withhold at the higher single rate".</summary>
+    public const string MarriedAtSingleRate = "MarriedSingleRate";
 }
 
 /// <summary>

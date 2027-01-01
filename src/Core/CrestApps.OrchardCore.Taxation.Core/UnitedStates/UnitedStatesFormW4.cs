@@ -102,56 +102,6 @@ public static class UnitedStatesIncomeTax
 }
 
 /// <summary>
-/// The fields of Form W-4, the employee's federal withholding certificate, for the US jurisdiction.
-/// </summary>
-public static class UnitedStatesElectionFields
-{
-    /// <summary>
-    /// Creates the field set.
-    /// </summary>
-    /// <returns>The field set.</returns>
-    public static ElectionFieldSet Create()
-    {
-        var set = new ElectionFieldSet
-        {
-            Jurisdiction = UnitedStatesIncomeTax.Jurisdiction,
-
-            // Publication 15: a claim made for a year holds through February 15 of the next one.
-            ExemptionEnds = (2, 15),
-            DisplayName = LocalizationSource.Create("Form W-4 (federal withholding)", typeof(UnitedStatesElectionFields)),
-        };
-
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.FormYear, LocalizationSource.Create("Form year", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Choice)
-        {
-            Choices =
-            [
-                ("2020", LocalizationSource.Create("2020 or later", typeof(UnitedStatesElectionFields))),
-                ("2019", LocalizationSource.Create("2019 or earlier (allowances)", typeof(UnitedStatesElectionFields))),
-            ],
-        });
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.FilingStatus, LocalizationSource.Create("Filing status (Step 1c)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Choice)
-        {
-            Choices =
-            [
-                (UnitedStatesIncomeTax.FilingStatuses.Single, LocalizationSource.Create("Single or married filing separately", typeof(UnitedStatesElectionFields))),
-                (UnitedStatesIncomeTax.FilingStatuses.MarriedFilingJointly, LocalizationSource.Create("Married filing jointly or qualifying surviving spouse", typeof(UnitedStatesElectionFields))),
-                (UnitedStatesIncomeTax.FilingStatuses.HeadOfHousehold, LocalizationSource.Create("Head of household", typeof(UnitedStatesElectionFields))),
-            ],
-        });
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.MultipleJobs, LocalizationSource.Create("Multiple jobs or spouse works (Step 2c)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Boolean));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.Dependents, LocalizationSource.Create("Dependents and other credits, a year (Step 3)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.OtherIncome, LocalizationSource.Create("Other income, a year (Step 4a)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.Deductions, LocalizationSource.Create("Deductions, a year (Step 4b)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.ExtraWithholding, LocalizationSource.Create("Extra withholding each pay period (Step 4c)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.Allowances, LocalizationSource.Create("Allowances (form from 2019 or earlier)", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Integer));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.Exempt, LocalizationSource.Create("Exempt from withholding", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Boolean));
-        set.Fields.Add(new ElectionField(UnitedStatesIncomeTax.Fields.NonresidentAlien, LocalizationSource.Create("Nonresident alien", typeof(UnitedStatesElectionFields)), ElectionFieldKind.Boolean));
-
-        return set;
-    }
-}
-
-/// <summary>
 /// Federal income tax withholding by the percentage method for automated payroll systems (IRS Publication 15-T,
 /// Worksheet 1A). A form from 2020 or later: the period's wages times the periods in a year, plus other income, less
 /// deductions and, when the Step 2 box is not checked, the line 1g adjustment; the annual table of the filing status

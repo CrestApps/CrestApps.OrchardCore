@@ -1,0 +1,18 @@
+@model ShapeViewModel<IncomeTaxCertificate>
+@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Localization
+
+@{
+    var certificate = Model.Value;
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Jurisdiction"]"><i class="fa-solid fa-location-dot text-secondary me-1" aria-hidden="true"></i>@certificate.Jurisdiction</span>
+<span class="badge ta-badge fw-normal"><i class="fa-solid fa-list text-secondary me-1" aria-hidden="true"></i>@T.Plural(certificate.Fields.Count, "1 line", "{0} lines")</span>
+@if (certificate.EffectiveFrom is { } from)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@T["From {0}", from.ToString("d", CultureInfo.CurrentCulture)]</span>
+}
+@if (certificate.EffectiveTo is { } to)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@T["To {0}", to.ToString("d", CultureInfo.CurrentCulture)]</span>
+}

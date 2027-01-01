@@ -190,7 +190,7 @@ public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithho
             status ??= context.Value(UnitedStatesStateCertificateFields.HeadOfHousehold) == "true" ? UnitedStatesIncomeTax.FilingStatuses.HeadOfHousehold : null;
 
             // "Married, but withhold at the higher single rate" is the single column of every state that offers it.
-            status = string.IsNullOrWhiteSpace(status) || status == UnitedStatesStateCertificates.MarriedAtSingleRate
+            status = string.IsNullOrWhiteSpace(status) || status == UnitedStatesStateCertificateFields.MarriedAtSingleRate
                 ? UnitedStatesIncomeTax.FilingStatuses.Single
                 : status.Trim();
             Allowances = Number(ownAllowances);

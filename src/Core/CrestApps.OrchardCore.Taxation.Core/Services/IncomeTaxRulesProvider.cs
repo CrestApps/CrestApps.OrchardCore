@@ -56,7 +56,8 @@ public sealed partial class IncomeTaxRulesProvider : IIncomeTaxProvider
     private readonly IEnumerable<IIncomeTaxWithholdingMethod> _withholdingMethods;
     private readonly IncomeTaxCoverageOptions _coverageOptions;
     private readonly IIncomeTaxCoverageManager _coverage;
-    private readonly IncomeTaxElectionOptions _elections;
+    private readonly IncomeTaxElectionOptions _registeredElections;
+    private readonly IIncomeTaxCertificateManager _certificates;
     private readonly IIncomeTaxReciprocityManager _reciprocity;
 
     // Read once for all the pays worked out in a scope.
@@ -73,9 +74,10 @@ public sealed partial class IncomeTaxRulesProvider : IIncomeTaxProvider
     /// <param name="withholdingMethods">The withholding methods country packs add.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="coverageOptions">The countries whose pack is on, or <see langword="null"/>.</param>
-    /// <param name="elections">The election forms, for claims that end by themselves, or <see langword="null"/>.</param>
+    /// <param name="elections">The election fields modules register, or <see langword="null"/>.</param>
     /// <param name="reciprocity">The agreements between states not to tax each other's residents, or <see langword="null"/>.</param>
     /// <param name="coverage">The taxes the site is expected to have rules for, or <see langword="null"/>.</param>
+    /// <param name="certificates">The withholding certificates, for claims that end by themselves, or <see langword="null"/>.</param>
     public IncomeTaxRulesProvider(
         IIncomeTaxRuleManager rules,
         ITaxCalculationMethodProvider methods,
@@ -85,16 +87,18 @@ public sealed partial class IncomeTaxRulesProvider : IIncomeTaxProvider
         IOptions<IncomeTaxCoverageOptions> coverageOptions = null,
         IOptions<IncomeTaxElectionOptions> elections = null,
         IIncomeTaxReciprocityManager reciprocity = null,
-        IIncomeTaxCoverageManager coverage = null)
+        IIncomeTaxCoverageManager coverage = null,
+        IIncomeTaxCertificateManager certificates = null)
     {
         _rules = rules;
         _methods = methods;
         _tables = tables;
         _withholdingMethods = withholdingMethods;
         _coverageOptions = coverageOptions?.Value ?? new IncomeTaxCoverageOptions();
-        _elections = elections?.Value ?? new IncomeTaxElectionOptions();
+        _registeredElections = elections?.Value ?? new IncomeTaxElectionOptions();
         _reciprocity = reciprocity;
         _coverage = coverage;
+        _certificates = certificates;
         S = stringLocalizer;
     }
 
@@ -138,7 +142,7 @@ public sealed partial class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         var result = new IncomeTaxResult();
 
-        request = EndExemptions(request, result);
+        request = await EndExemptionsAsync(request, result, cancellationToken);
 
         var all = await _rules.ListAsync(cancellationToken);
         var rules = await SelectAsync(all, request, result, cancellationToken);

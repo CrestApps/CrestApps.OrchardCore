@@ -162,17 +162,13 @@ public sealed class MyPayTests
     [Fact]
     public async Task WhatTheEmployerKeepsOnACertificate_IsNotThePersonsToChange()
     {
-        await using var harness = await PayRunTests.CreateHarnessAsync();
-        var setup = await PayRunTests.SetUpAsync(harness);
-
         var set = new ElectionFieldSet { Jurisdiction = "CA" };
 
         set.Fields.Add(new ElectionField("Claim", null, ElectionFieldKind.Text));
         set.Fields.Add(new ElectionField("ContributionsFrom", null, ElectionFieldKind.Text) { ByPayer = true });
 
-        var options = new IncomeTaxElectionOptions();
-
-        options.FieldSets.Add(set);
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddElectionFieldSet(set));
+        var setup = await PayRunTests.SetUpAsync(harness);
 
         var profile = await harness.RunAsync(async services =>
         {
@@ -187,7 +183,7 @@ public sealed class MyPayTests
                 NewValues = new(StringComparer.Ordinal) { ["Claim"] = "2", ["ContributionsFrom"] = "99" },
             });
 
-            await Driver(services, new PayProfileEditTracker(), options).UpdateAsync(found, new UpdateEditorContext(null, PayrollConstants.MyPayEditorGroup, false, string.Empty, null, null, updater));
+            await Driver(services, new PayProfileEditTracker()).UpdateAsync(found, new UpdateEditorContext(null, PayrollConstants.MyPayEditorGroup, false, string.Empty, null, null, updater));
 
             return found;
         }, commit: false);
@@ -589,7 +585,7 @@ public sealed class MyPayTests
         };
     }
 
-    private static PayProfileDisplayDriver Driver(IServiceProvider services, PayProfileEditTracker tracker, IncomeTaxElectionOptions elections = null)
+    private static PayProfileDisplayDriver Driver(IServiceProvider services, PayProfileEditTracker tracker)
     {
         var driver = new PayProfileDisplayDriver(
             services.GetRequiredService<IPayProfileService>(),
@@ -601,7 +597,7 @@ public sealed class MyPayTests
             Mock.Of<IShapeFactory>(),
             services,
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = CalendarTestHarness.User("lee-user") } },
-            Microsoft.Extensions.Options.Options.Create(elections ?? new IncomeTaxElectionOptions()),
+            Microsoft.Extensions.Options.Options.Create(new IncomeTaxElectionOptions()),
             Mock.Of<Microsoft.Extensions.Localization.IStringLocalizerFactory>(),
             tracker,
             services.GetRequiredService<IClock>(),

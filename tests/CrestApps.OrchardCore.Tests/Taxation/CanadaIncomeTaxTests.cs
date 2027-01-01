@@ -555,7 +555,8 @@ public sealed class CanadaIncomeTaxTests
             {
                 await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCertificateIndexSchema.CreateAsync(schemaBuilder);
             },
-            [new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider()],
+            [new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider()],
             [TaxationConstants.IncomeTaxCollectionName]);
 }

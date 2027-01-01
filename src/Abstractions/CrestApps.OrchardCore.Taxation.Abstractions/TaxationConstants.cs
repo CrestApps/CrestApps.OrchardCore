@@ -117,6 +117,11 @@ public static class TaxationConstants
     public const string IncomeTaxCoverageRecipeStepName = "IncomeTaxCoverage";
 
     /// <summary>
+    /// The recipe and deployment step of the withholding certificates.
+    /// </summary>
+    public const string IncomeTaxCertificateRecipeStepName = "IncomeTaxCertificates";
+
+    /// <summary>
     /// The notification type that tells who manages the income tax rules that some of them end soon.
     /// </summary>
     public const string TaxRulesEndingNotificationType = "TaxRulesEnding";

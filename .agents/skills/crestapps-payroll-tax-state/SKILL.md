@@ -22,7 +22,7 @@ Figures decide people's pay. Every one comes from the agency's own document, and
 | The register of documents | `tests/fixtures/tax/sources.json` (generated) |
 | Generators | `utilities/payroll-tax/build_state_recipes.py`, `state_programs.py`, `build_source_register.py` |
 | Shipped rules (generated, never edited by hand) | `src/Modules/CrestApps.OrchardCore.Taxation/Recipes/income-tax-us-xx-<year>.recipe.json` |
-| Certificate fields of each state | `UnitedStatesStateCertificates` in `Taxation.Core` |
+| Certificate fields of each state | `src/Modules/CrestApps.OrchardCore.Taxation/Recipes/payroll-tax-certificates-us.recipe.json` |
 | The state formula's steps and their names | `UnitedStatesStateFormulaKeys` |
 | Taxes a site is expected to have | `src/Modules/CrestApps.OrchardCore.Taxation/Recipes/payroll-tax-expected-us.recipe.json`, with a first day for a tax that starts later |
 

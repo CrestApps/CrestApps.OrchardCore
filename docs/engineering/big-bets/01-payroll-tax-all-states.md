@@ -826,6 +826,7 @@ Rules for every item:
 - **01-P9-4 Withholding certificates** (size L; needs 01-P9-1)
   - Build: a dated certificate record with its fields, choices and labels. Labels in a recipe are translated through the recipe's localized strings. An election already on file keeps its field names.
   - Checks: every certificate shows the same fields in the same order; an election saved before the update reads the same. Journey: `Payroll/StateCertificates`.
+  - Built: `IncomeTaxCertificate` records, with the recipes `payroll-tax-certificates-us.recipe.json` (42) and `payroll-tax-certificates-canada.recipe.json` (3), written from the C# field sets before they were deleted. The words of a form are translated with `IncomeTaxCertificate` as their context. A claim to be exempt with no certificate to say when it ends stops the pay (`NoCertificate`).
 - **01-P9-5 Agencies, deposits and holidays** (size L; needs 01-P9-1)
   - Build: an agency record with its schedules, lookback, next-day and with-return limits. Holidays are records with a rule (a date, or the nth weekday of a month) and what happens on a weekend. The federal liability schedule and the filing partner read the limits from the IRS record.
   - Checks: the deposit tests; the holidays of 2024 to 2030 are the same days as before.

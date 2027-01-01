@@ -1,0 +1,130 @@
+{
+  "name": "IncomeTaxCanadaCertificates",
+  "displayName": "Canada payroll taxes: withholding certificates",
+  "description": "The federal and provincial TD1 and Quebec's TP-1015.3, with the lines a person fills in. They are added when Canada Income Tax is turned on; run the recipe to put them back.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "canada",
+    "income tax",
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax.Canada"
+      ]
+    },
+    {
+      "name": "IncomeTaxCertificates",
+      "Certificates": [
+        {
+          "ItemId": "43va2f2peexm7kfv6jeznrktw6",
+          "Jurisdiction": "CA",
+          "Name": "TD1 (federal personal tax credits)",
+          "Fields": [
+            {
+              "Name": "ClaimAmount",
+              "Label": "Total claim amount (TD1, line 13); empty for the basic personal amount",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Additional tax to deduct each pay",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "PrescribedZone",
+              "Label": "Deduction for living in a prescribed zone, a year (TD1, HD)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "AnnualDeductions",
+              "Label": "Other deductions a tax services office authorized, a year (F1)",
+              "Kind": "Amount",
+              "ByPayer": true
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt: the year's income is below the claim amount",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "CommissionRemuneration",
+              "Label": "Commissions: estimated total remuneration of the year (TD1X); empty without a TD1X",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "CommissionExpenses",
+              "Label": "Commissions: estimated expenses of the year (TD1X)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ContributionsFrom",
+              "Label": "CPP or QPP owed from, a day in the first month; empty when it is owed all year",
+              "Kind": "Date",
+              "ByPayer": true
+            },
+            {
+              "Name": "ContributionsTo",
+              "Label": "CPP or QPP owed until, a day in the last month; empty when it doesn't stop",
+              "Kind": "Date",
+              "ByPayer": true
+            }
+          ]
+        },
+        {
+          "ItemId": "455jyqdg88k2gw0tszka9wjd9v",
+          "Jurisdiction": "CA-*",
+          "Name": "Provincial or territorial TD1",
+          "Fields": [
+            {
+              "Name": "ClaimAmount",
+              "Label": "Total claim amount (provincial TD1); empty for the basic personal amount",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Dependants",
+              "Label": "Dependants under 19 or disabled (Ontario tax reduction)",
+              "Kind": "Integer"
+            }
+          ]
+        },
+        {
+          "ItemId": "4dc82fqk7wk6v7mys4ct6mcjdn",
+          "Jurisdiction": "CA-QC",
+          "Name": "TP-1015.3 (Quebec source deductions return)",
+          "Fields": [
+            {
+              "Name": "ClaimAmount",
+              "Label": "Total claim amount (TP-1015.3, lines 7 and 9); empty for the basic personal amount",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "AnnualDeductions",
+              "Label": "Deductions, a year (TP-1015.3, line 19)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Additional tax to deduct each pay",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from Quebec income tax withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

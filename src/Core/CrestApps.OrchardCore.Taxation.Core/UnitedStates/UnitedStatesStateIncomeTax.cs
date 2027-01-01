@@ -5,12 +5,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Taxation.Core.UnitedStates;
 
 /// <summary>
-/// The states' income taxes on wages: the shared formula, and every state's withholding certificate.
+/// The states' income taxes on wages: the shared formula.
 /// </summary>
 public static class UnitedStatesStateIncomeTax
 {
     /// <summary>
-    /// Registers the states' withholding method and certificates.
+    /// Registers the states' withholding method.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
@@ -19,11 +19,6 @@ public static class UnitedStatesStateIncomeTax
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddIncomeTaxWithholdingMethod<UnitedStatesStateFormulaWithholdingMethod>();
-
-        foreach (var certificate in UnitedStatesStateCertificates.Create())
-        {
-            services.AddElectionFieldSet(certificate);
-        }
 
         return services;
     }

@@ -51,6 +51,9 @@ public static class IncomeTaxCoreServiceCollectionExtensions
         services.TryAddScoped<IncomeTaxReciprocityStore>();
         services.TryAddScoped<IIncomeTaxReciprocityManager, IncomeTaxReciprocityManager>();
         services.TryAddScoped<ICatalogManager<IncomeTaxReciprocity>>(serviceProvider => serviceProvider.GetRequiredService<IIncomeTaxReciprocityManager>());
+        services.TryAddScoped<IncomeTaxCertificateStore>();
+        services.TryAddScoped<IIncomeTaxCertificateManager, IncomeTaxCertificateManager>();
+        services.TryAddScoped<ICatalogManager<IncomeTaxCertificate>>(serviceProvider => serviceProvider.GetRequiredService<IIncomeTaxCertificateManager>());
         services.TryAddScoped<IncomeTaxCoverageStore>();
         services.TryAddScoped<IIncomeTaxCoverageManager, IncomeTaxCoverageManager>();
         services.TryAddScoped<ICatalogManager<IncomeTaxCoverage>>(serviceProvider => serviceProvider.GetRequiredService<IIncomeTaxCoverageManager>());

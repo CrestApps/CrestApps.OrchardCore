@@ -730,6 +730,7 @@ public sealed class PayRunTests
                 await PayrollIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCertificateIndexSchema.CreateAsync(schemaBuilder);
                 await GarnishmentOrderIndexSchema.CreateAsync(schemaBuilder);
                 await PayrollFilingIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexSchema.CreateAsync(schemaBuilder);
@@ -737,7 +738,7 @@ public sealed class PayRunTests
                 await CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new GarnishmentOrderIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Canada.RecordOfEmploymentIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexProvider()],
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider(), new GarnishmentOrderIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Canada.RecordOfEmploymentIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexProvider()],
             collections: [CrestApps.OrchardCore.Taxation.TaxationConstants.TaxReturnsCollectionName]);
 
     /// <summary>

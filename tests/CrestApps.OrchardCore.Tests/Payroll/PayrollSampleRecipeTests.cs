@@ -95,7 +95,7 @@ public sealed class PayrollSampleRecipeTests
         {
             services.AddGarnishmentsCore();
             services.AddScoped<IncomeTaxRuleTableUsage>();
-            services.AddElectionFieldSet(UnitedStatesElectionFields.Create());
+            services.AddElectionFieldSet(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Certificate("US"));
             services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
             services.AddSingleton<IBankAccountManager>(banking.Manager);
             services.AddSingleton<IBankAccountService>(banking.Service);

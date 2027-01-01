@@ -374,7 +374,7 @@ public sealed class MissingTaxTests
             site.Harness = await PayRunTests.CreateHarnessAsync(services =>
             {
                 services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>();
-                services.AddElectionFieldSet(UnitedStatesElectionFields.Create());
+                services.AddElectionFieldSet(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Certificate("US"));
                 services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
                 services.AddSingleton(clock.Object);
                 services.AddSingleton(Mock.Of<global::OrchardCore.DisplayManagement.Notify.INotifier>());

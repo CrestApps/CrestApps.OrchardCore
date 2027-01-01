@@ -651,7 +651,7 @@ Each state and year is a recipe, `income-tax-us-{state}-{year}.recipe.json`, wit
 
 **A state's formula is data.** The method `UnitedStatesStateFormula` (`UnitedStatesStateFormulaWithholdingMethod`) works out a year: wages times the periods, less deductions and allowances, on brackets or one rate, plus amounts added, less credits, and back to a period with the state's rounding. Every amount is a parameter named in `UnitedStatesStateFormulaKeys`, and a parameter's name can end with a filing status or certificate code (`StandardDeduction.C`). A state never has code of its own. With `ReadsFederalForm`, a person without the state's own certificate is withheld on by the federal Form W-4; `FederalExemption` follows its exempt claim too, and `DeductionReplacesStandard` lets the state certificate's deduction, zero included, replace the standard one (Colorado's DR 0004).
 
-**Certificates.** `UnitedStatesStateCertificates` has each state's withholding certificate as an election field set, with the form's own lines, statuses and codes.
+**Certificates.** The withholding certificates are records (`IncomeTaxCertificate`: `Jurisdiction`, `Name`, `Fields`, `ExemptionEndsMonth`, `ExemptionEndsDay`, `EffectiveFrom`, `EffectiveTo`), edited under **Commerce > Taxation > Withholding certificates**, with the form's own lines, statuses and codes. The recipes `payroll-tax-certificates-us.recipe.json` and `payroll-tax-certificates-canada.recipe.json` add them when the country's feature is turned on or updated, and keep what the site changed. The `IncomeTaxCertificates` recipe and deployment step carries them. Read the lines of a day with `IIncomeTaxCertificateManager.GetElectionsAsync`, never by the options alone.
 
 **Fields of a rule added for the states:**
 

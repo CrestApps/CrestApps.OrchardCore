@@ -19,6 +19,9 @@ public static class IncomeTaxProblemCodes
     /// <summary>The tax goes by a local code on the person's certificate, such as a county's, and there is none or it isn't known.</summary>
     public const string NoLocalCode = "NoLocalCode";
 
+    /// <summary>A person claims to be exempt, and the site has no certificate of the jurisdiction to say until when.</summary>
+    public const string NoCertificate = "NoCertificate";
+
     /// <summary>The site's list of the taxes to expect in a country is empty, so a missing tax couldn't be noticed.</summary>
     public const string NoExpectedTaxes = "NoExpectedTaxes";
 

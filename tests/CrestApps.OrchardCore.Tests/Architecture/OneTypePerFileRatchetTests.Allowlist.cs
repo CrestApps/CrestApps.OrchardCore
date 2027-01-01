@@ -1061,9 +1061,9 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/UnitedStates/UnitedStatesFilings.cs"] = 7, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Plaid.Core/Indexes/PlaidItemIndex.cs"] = 2,
         ["src/Core/CrestApps.OrchardCore.Staff.Core/Services/StaffPayPrivacy.cs"] = 2,
-        ["src/Core/CrestApps.OrchardCore.Taxation.Core/Canada/CanadaIncomeTax.cs"] = 6,
+        ["src/Core/CrestApps.OrchardCore.Taxation.Core/Canada/CanadaIncomeTax.cs"] = 5,
         ["src/Core/CrestApps.OrchardCore.Taxation.Core/Canada/CanadaWithholdingMethods.cs"] = 3,
-        ["src/Core/CrestApps.OrchardCore.Taxation.Core/UnitedStates/UnitedStatesFormW4.cs"] = 5,
+        ["src/Core/CrestApps.OrchardCore.Taxation.Core/UnitedStates/UnitedStatesFormW4.cs"] = 4,
         ["src/Modules/CrestApps.OrchardCore.Approvals/Reports/ApprovalsReportDataSource.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Approvals/Startup.cs"] = 10,
         ["src/Modules/CrestApps.OrchardCore.Approvals/ViewModels/ApprovalViewModels.cs"] = 6,

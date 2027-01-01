@@ -55,7 +55,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
     private readonly IShapeFactory _shapeFactory;
     private readonly IServiceProvider _services;
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IncomeTaxElectionOptions _elections;
+    private readonly IncomeTaxElectionOptions _registeredElections;
     private readonly IStringLocalizerFactory _localizerFactory;
     private readonly PayProfileEditTracker _tracker;
     private readonly IClock _clock;
@@ -87,7 +87,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         _shapeFactory = shapeFactory;
         _services = services;
         _httpContextAccessor = httpContextAccessor;
-        _elections = elections.Value;
+        _registeredElections = elections.Value;
         _localizerFactory = localizerFactory;
         _tracker = tracker;
         _clock = clock;
@@ -243,7 +243,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             if (elections.NewEffectiveFrom is { } from)
             {
                 var jurisdiction = elections.NewJurisdiction.Trim().ToUpperInvariant();
-                var fields = _elections.For(jurisdiction)?.Fields ?? [];
+                var fields = (await CertificatesAsync()).For(jurisdiction)?.Fields ?? [];
                 var errors = context.Updater.ModelState.ErrorCount;
                 var values = ReadElectionValues(fields.Where(field => !isOwn || !field.ByPayer), elections.NewValues, context);
 
@@ -302,6 +302,10 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             ? []
             : fields.Where(field => field.ByPayer && latest.ContainsKey(field.Name)).ToDictionary(field => field.Name, field => latest[field.Name], StringComparer.Ordinal);
     }
+
+    // The certificates used today, with the fields of jurisdictions that have none.
+    private async Task<IncomeTaxElectionOptions> CertificatesAsync()
+        => _services.GetService<IIncomeTaxCertificateManager>() is { } manager ? await manager.GetElectionsAsync(await TodayAsync()) : _registeredElections;
 
     // The certificates as the person sees them: without what the employer enters.
     private static ElectionFieldSet ForThePerson(ElectionFieldSet set)
@@ -594,12 +598,13 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             .ToList();
         var isOwn = group is not null;
         var shown = typed.NewJurisdiction ?? jurisdictions.FirstOrDefault() ?? "*";
-        var fieldSet = _elections.For(shown);
+        var certificates = await CertificatesAsync();
+        var fieldSet = certificates.For(shown);
 
         // What the employer entered stays on a new certificate until they change it there.
         var kept = isOwn
             ? []
-            : _elections.FieldSets
+            : certificates.FieldSets
                 .Select(set => (set.Jurisdiction, Values: ValuesByPayer(profile, set.Jurisdiction, set.Fields)))
                 .Where(set => set.Values.Count > 0)
                 .GroupBy(set => set.Jurisdiction, StringComparer.OrdinalIgnoreCase)
@@ -610,12 +615,12 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             fieldSet = ForThePerson(fieldSet);
         }
 
-        var fieldSets = await WithAgreementsAsync(isOwn ? [.. _elections.FieldSets.Select(ForThePerson)] : _elections.FieldSets);
+        var fieldSets = await WithAgreementsAsync(isOwn ? [.. certificates.FieldSets.Select(ForThePerson)] : certificates.FieldSets);
 
         fieldSet = fieldSet is null ? null : (await WithAgreementsAsync([fieldSet]))[0];
 
         var today = await TodayAsync();
-        var ending = EndingExemptions(profile, _elections, today);
+        var ending = EndingExemptions(profile, certificates, today);
 
         void Populate(PayProfileElectionsViewModel model)
         {
@@ -627,7 +632,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
                 .OrderBy(election => election.Jurisdiction)
                 .ThenByDescending(election => election.EffectiveFrom)
                 .ThenByDescending(election => election.EnteredUtc)
-                .Select(election => new PayProfileElectionRow(election, ElectionText(election)))];
+                .Select(election => new PayProfileElectionRow(election, ElectionText(election, certificates)))];
             model.Jurisdictions = jurisdictions;
             model.Fields = fieldSet?.Fields ?? [];
             model.FieldSets = fieldSets;
@@ -645,9 +650,9 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
     }
 
     // What an election says, in the words of its own jurisdiction's certificate: states name the same field differently.
-    private string ElectionText(TaxElection election)
+    private string ElectionText(TaxElection election, IncomeTaxElectionOptions certificates)
     {
-        var fields = _elections.For(election.Jurisdiction)?.Fields ?? [];
+        var fields = certificates.For(election.Jurisdiction)?.Fields ?? [];
 
         return string.Join(" · ", election.Values.Select(value =>
         {

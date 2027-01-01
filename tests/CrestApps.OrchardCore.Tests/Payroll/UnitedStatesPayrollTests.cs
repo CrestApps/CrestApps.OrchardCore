@@ -507,7 +507,7 @@ public sealed class UnitedStatesPayrollTests
         var options = new IncomeTaxElectionOptions();
 
         options.FieldSets.Add(GenericElectionFields.Create());
-        options.FieldSets.Add(UnitedStatesElectionFields.Create());
+        options.FieldSets.Add(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Certificate("US"));
 
         var federal = options.For("US");
 
@@ -517,7 +517,7 @@ public sealed class UnitedStatesPayrollTests
         Assert.Equal("*", options.For("US-CA").Jurisdiction);
 
         // With the state certificate on, every state and local jurisdiction gets it, and the country keeps Form W-4.
-        options.FieldSets.Add(UnitedStatesStateCertificateFields.Create());
+        options.FieldSets.Add(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Certificate("US-*"));
 
         Assert.Equal("US-*", options.For("US-MI").Jurisdiction);
         Assert.Equal("US-*", options.For("US-MI-DETROIT").Jurisdiction);
@@ -654,7 +654,7 @@ public sealed class UnitedStatesPayrollTests
                 services.AddPayrollHandlers();
                 services.AddScoped<IncomeTaxRuleTableUsage>();
                 services.AddSingleton<INamedCatalog<TaxTable>>(new InMemoryNamedCatalog<TaxTable>());
-                services.AddElectionFieldSet(UnitedStatesElectionFields.Create());
+                services.AddElectionFieldSet(CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Certificate("US"));
                 services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
             },
             async schemaBuilder =>
@@ -662,6 +662,7 @@ public sealed class UnitedStatesPayrollTests
                 await PayrollIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxRuleIndexSchema.CreateAsync(schemaBuilder);
                 await IncomeTaxCoverageIndexSchema.CreateAsync(schemaBuilder);
+                await IncomeTaxCertificateIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider()]);
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new IncomeTaxCoverageIndexProvider(), new IncomeTaxCertificateIndexProvider()]);
 }
