@@ -43,7 +43,7 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
             model.IsOwnOrder = B2BCheckoutStepService.IsOwnOrder(order, flow.Session);
             model.IsRequired = model.IsPaidByABuyer && account.Terms?.RequirePurchaseOrder == true;
             model.PurchaseOrderNumber ??= B2BCheckoutStepService.GetPurchaseOrderNumber(flow.Session);
-            model.GivenPurchaseOrderNumber = !model.IsPaidByABuyer && B2BCheckoutStepService.IsGivenByBuyer(order, flow.Session) ? order.PurchaseOrderNumber : null;
+            model.GivenPurchaseOrderNumber = !model.IsPaidByABuyer && B2BCheckoutStepService.IsGivenByBuyer(order, account, flow.Session) ? B2BAccountService.GetPurchaseOrderNumber(order, account) : null;
             model.ApprovalReason = reason;
             model.Approval = B2BAccountService.GetApproval(order, account);
             model.CanceledMessage = reason is not null && order.Status == OrderStatus.Canceled ? _step.DescribeCanceled(order) : null;

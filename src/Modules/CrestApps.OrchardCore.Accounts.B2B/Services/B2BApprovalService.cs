@@ -354,7 +354,7 @@ public sealed class B2BApprovalService
         };
 
         // An order to pay, so it's kept when its checkout ends, and paid from the buyer's orders once approved.
-        order.Invoice ??= new OrderInvoice { CreatedBy = buyerName };
+        order.Invoice ??= new OrderInvoice { CreatedBy = buyerName, IsForApproval = true };
         order.ModifiedUtc = _clock.UtcNow;
 
         await _orderService.AddNoteAsync(order, S["{0} asked {1} to approve the order: {2}.", buyerName, account.Name, reason], OrderNoteKind.Event, buyerName, cancellationToken);
@@ -423,14 +423,14 @@ public sealed class B2BApprovalService
         return true;
     }
 
-    // A rejected order is canceled. One that the account's buyer only meant to pay stays when the store sent it to someone else,
+    // A rejected order is canceled. One that the account's buyer only meant to pay stays when the store made it for someone else,
     // or when someone may have paid it already: that payment isn't the account's to refuse.
     private async Task RejectAsync(Order order, bool isForPayersAccount, CancellationToken cancellationToken)
     {
-        var isSent = order.Invoice?.SentUtc is not null || order.Quote is not null;
+        var isTheStores = order.Invoice is { IsForApproval: false } or { SentUtc: not null } || order.Quote is not null;
         var isBeingPaid = isForPayersAccount && await MayBePaidElsewhereAsync(order, cancellationToken: cancellationToken);
 
-        if (!isForPayersAccount || (!isSent && !isBeingPaid))
+        if (!isForPayersAccount || (!isTheStores && !isBeingPaid))
         {
             await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
 
@@ -441,7 +441,7 @@ public sealed class B2BApprovalService
         {
             B2BAccountService.Release(order, account: null);
         }
-        else if (!isSent)
+        else if (!isTheStores)
         {
             // Without the invoice that came with asking, it ends with its checkout when that payment doesn't complete.
             order.Invoice = null;

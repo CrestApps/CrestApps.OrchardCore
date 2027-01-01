@@ -640,11 +640,15 @@ public sealed class B2BOrderAccountTests
         order.PayersAccount = new OrderPayersAccount();
         order.Approval = new OrderApproval { Status = status, Amount = 160m, Currency = "USD" };
 
-        // Act
+        // Act: also by paying it within this account's limits.
         var problems = await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+        session.Put(new CheckoutInvoice { Currency = "USD", GrandTotal = 60m });
+
+        var refused = await harness.BeginPaymentAsync(session);
 
         // Assert
         Assert.Contains("Another business was asked", problems["approval"]);
+        Assert.Contains("Another business was asked", refused.ErrorMessage);
         Assert.Equal(("account-2", status), (order.AccountId, order.Approval.Status));
     }
 
@@ -786,6 +790,42 @@ public sealed class B2BOrderAccountTests
         // Assert
         Assert.Null(order.AccountId);
         Assert.Null(order.Approval);
+    }
+
+    [Fact]
+    public async Task AnUnsentDraftOfTheStores_StaysOpen_WhenThePayersAccountRejectsIt()
+    {
+        // Arrange: staff shared its pay link by hand.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", buyerId: null, 160m, payerId: "buyer-a");
+        var order = harness.Order("order-a");
+
+        order.AccountId = null;
+        order.Invoice = new OrderInvoice { CreatedBy = "staff", Note = "As we talked about" };
+        await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Act
+        await harness.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
+
+        // Assert
+        harness.OrderService.Verify(service => service.CancelAsync(order, It.IsAny<OrderCancelReason>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal((null, "As we talked about"), (order.AccountId, order.Invoice?.Note));
+    }
+
+    [Fact]
+    public void ANumberAnotherAccountGave_IsntShownAsTheOrdersOwn()
+    {
+        // Arrange: another account began to pay the order before its buyer bought for this one.
+        var account = TestB2BAccounts.Create(id: AccountId);
+        var order = new Order { AccountId = "account-2", PurchaseOrderNumber = "THEIRS-1", PayersAccount = new OrderPayersAccount() };
+        var session = new CheckoutSession { SessionId = "session-1" };
+
+        // Act
+        var isGiven = B2BCheckoutStepService.IsGivenByBuyer(order, account, session);
+
+        // Assert
+        Assert.False(isGiven);
+        Assert.Null(B2BAccountService.GetPurchaseOrderNumber(order, account));
     }
 
     /// <summary>

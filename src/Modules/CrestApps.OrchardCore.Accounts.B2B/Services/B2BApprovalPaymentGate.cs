@@ -86,6 +86,13 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return;
         }
 
+        if (await _accounts.IsLeftToAnotherAsync(order, account, cancellationToken))
+        {
+            context.Refuse(_step.DescribeLeftToAnother());
+
+            return;
+        }
+
         if (B2BCheckoutStepService.LacksPurchaseOrderNumber(account, order, session))
         {
             context.CheckoutChanged = _step.AddStep(session, account, order, startsDone: true);

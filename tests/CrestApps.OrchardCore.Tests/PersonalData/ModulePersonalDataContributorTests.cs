@@ -127,7 +127,7 @@ public sealed class ModulePersonalDataContributorTests
         var asked = new Order { ItemId = "order-1", UserId = "user-2", Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedBy = "ann", RequestedByUserId = UserId } };
         var other = new Order { ItemId = "order-2", UserId = "user-2", Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedBy = "bo", RequestedByUserId = "user-2" } };
         var orders = new Mock<IOrderStore>();
-        orders.Setup(store => store.PageAsync(It.Is<OrderQuery>(query => query.AccountId == account.AccountId), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync((2, (IReadOnlyList<Order>)[asked, other]));
+        orders.Setup(store => store.PageAsync(It.Is<OrderQuery>(query => query.AccountId == null), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync((2, (IReadOnlyList<Order>)[asked, other]));
 
         var contributor = new B2BBuyerPersonalDataContributor(accounts.Object, orders.Object);
         var subject = new PersonalDataSubject(userId: UserId);
@@ -143,7 +143,7 @@ public sealed class ModulePersonalDataContributorTests
         Assert.Equal("500", record.Fields[nameof(AccountBuyer.OrderLimit)]);
         Assert.Equal("True", record.Fields["PunchoutUser"]);
 
-        Assert.Equal(1, result.Total);
+        Assert.Equal(2, result.Total);
         Assert.Equal(["user-2"], account.Part.OrderLimits.Select(limit => limit.UserId));
         Assert.False(account.Part.Punchout.Enabled);
         Assert.Null(account.Part.Punchout.UserId);
@@ -152,5 +152,22 @@ public sealed class ModulePersonalDataContributorTests
         Assert.Equal((null, null), (asked.Approval.RequestedBy, asked.Approval.RequestedByUserId));
         Assert.Equal(("bo", "user-2"), (other.Approval.RequestedBy, other.Approval.RequestedByUserId));
         orders.Verify(store => store.UpdateAsync(asked, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task WhoAskedForAnApproval_IsForgotten_AlsoOnceTheyLeftTheAccount()
+    {
+        // Arrange
+        var asked = new Order { ItemId = "order-1", UserId = "user-2", Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedBy = "ann", RequestedByUserId = UserId } };
+        var orders = new Mock<IOrderStore>();
+        orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync((1, (IReadOnlyList<Order>)[asked]));
+
+        var result = new PersonalDataAnonymizeResult();
+
+        // Act
+        await new B2BBuyerPersonalDataContributor(Mock.Of<IB2BAccountStore>(), orders.Object).AnonymizeAsync(new PersonalDataAnonymizeContext(new PersonalDataSubject(userId: UserId), null, result), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((null, null, 1), (asked.Approval.RequestedBy, asked.Approval.RequestedByUserId, result.Total));
     }
 }

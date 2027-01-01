@@ -1,6 +1,6 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Accounts.B2B.Controllers;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.PersonalData;
 
@@ -15,6 +15,9 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
 {
     /// <summary>The record kind of a business buyer.</summary>
     public const string BuyerKind = "B2BBuyer";
+
+    /// <summary>The record kind of an approval that waits for an admin.</summary>
+    public const string ApprovalKind = "B2BApproval";
 
     private readonly IB2BAccountStore _accounts;
     private readonly IOrderStore _orders;
@@ -60,6 +63,8 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
 
         foreach (var userId in context.Subject.UserIds)
         {
+            await ForgetWhoAskedAsync(userId, context, cancellationToken);
+
             if (await _accounts.FindByBuyerAsync(userId, cancellationToken) is not { } account)
             {
                 continue;
@@ -76,25 +81,34 @@ public sealed class B2BBuyerPersonalDataContributor : IPersonalDataContributor
                 changed = true;
             }
 
-            if (changed)
+            if (!changed)
             {
-                await _accounts.SaveAsync(account);
+                continue;
             }
 
-            // They can have asked for a colleague's order, or someone else's, which isn't erased with their own.
-            foreach (var order in (await BusinessAccountController.ListApprovalsAsync(_orders, account.AccountId, cancellationToken))
-                .Where(order => string.Equals(order.Approval.RequestedByUserId, userId, StringComparison.Ordinal)))
-            {
-                order.Approval.RequestedBy = null;
-                order.Approval.RequestedByUserId = null;
-                await _orders.UpdateAsync(order, cancellationToken);
-                changed = true;
-            }
+            await _accounts.SaveAsync(account);
+            context.Result.Count(BuyerKind);
+        }
+    }
 
-            if (changed)
-            {
-                context.Result.Count(BuyerKind);
-            }
+    // They can have asked for a colleague's order, or someone else's, which isn't erased with their own, and have left the
+    // account since.
+    private async Task ForgetWhoAskedAsync(string userId, PersonalDataAnonymizeContext context, CancellationToken cancellationToken)
+    {
+        var (_, open) = await _orders.PageAsync(new OrderQuery
+        {
+            Statuses = [OrderStatus.Draft, OrderStatus.AwaitingPayment],
+
+            // Only the orders an approval was asked for, or whose payment began, whenever that was.
+            BudgetCommittedOnOrAfter = DateTime.UnixEpoch,
+        }, 0, int.MaxValue, cancellationToken);
+
+        foreach (var order in open.Where(order => order.Approval is not null && string.Equals(order.Approval.RequestedByUserId, userId, StringComparison.Ordinal)))
+        {
+            order.Approval.RequestedBy = null;
+            order.Approval.RequestedByUserId = null;
+            await _orders.UpdateAsync(order, cancellationToken);
+            context.Result.Count(ApprovalKind);
         }
     }
 

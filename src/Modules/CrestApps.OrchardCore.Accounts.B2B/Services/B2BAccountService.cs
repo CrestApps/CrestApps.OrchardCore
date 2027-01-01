@@ -137,6 +137,19 @@ public sealed class B2BAccountService
         => IsOf(order, account) ? order?.Approval : null;
 
     /// <summary>
+    /// Returns whether another account was asked to approve that one of its buyers pays an order that was placed for none, or
+    /// approved it. The order is then left to that account, or to who it was for.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="account">The account of who pays it now.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> IsLeftToAnotherAsync(Order order, B2BAccount account, CancellationToken cancellationToken = default)
+        => order is { Approval.Status: OrderApprovalStatus.Pending or OrderApprovalStatus.Approved } &&
+            order.IsHeldForPayer() &&
+            !IsOf(order, account) &&
+            await IsOnlyForPayerAsync(order, cancellationToken);
+
+    /// <summary>
     /// Returns an order's purchase order number, without the one another account gave that only began to pay it.
     /// </summary>
     /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>

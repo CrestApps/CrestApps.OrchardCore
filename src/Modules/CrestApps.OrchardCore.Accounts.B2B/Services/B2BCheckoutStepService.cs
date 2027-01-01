@@ -184,7 +184,7 @@ public sealed class B2BCheckoutStepService
 
         // Someone else who pays the order can give the number it lacks, once the step is done, and correct their own. They
         // never change the one its buyer gave.
-        var keepsNumber = !isBuyer && IsGivenByBuyer(order, session);
+        var keepsNumber = !isBuyer && IsGivenByBuyer(order, account, session);
 
         // An order that was placed for no account, or that another account began to pay, isn't this one's until its payment
         // begins: the step keeps the number until then.
@@ -211,11 +211,9 @@ public sealed class B2BCheckoutStepService
                         ? S["This order is waiting for approval. Once it's approved, open its pay link again."]
                         : S["This order is waiting for approval. Its buyer is emailed when it's decided; open its pay link again then."];
             }
-            else if (requestApproval && !B2BAccountService.IsOf(order, account) &&
-                order is { Approval.Status: OrderApprovalStatus.Pending or OrderApprovalStatus.Approved } && await _accounts.IsOnlyForPayerAsync(order, cancellationToken))
+            else if (requestApproval && await _accounts.IsLeftToAnotherAsync(order, account, cancellationToken))
             {
-                // Someone else's buyer waits for it or may pay it now, and an account has no say in that.
-                problems["approval"] = S["Another business was asked to approve paying this order already. Ask the store for an order of your own."];
+                problems["approval"] = DescribeLeftToAnother();
             }
             else if (requestApproval && !B2BAccountService.IsOf(order, account) && await _approvals.MayBePaidElsewhereAsync(order, session.SessionId, holds, cancellationToken))
             {
@@ -330,10 +328,11 @@ public sealed class B2BCheckoutStepService
     /// Returns whether an order has a purchase order number that this checkout's payer didn't give it.
     /// </summary>
     /// <param name="order">The order.</param>
+    /// <param name="account">The account the order belongs to.</param>
     /// <param name="session">The checkout.</param>
-    public static bool IsGivenByBuyer(Order order, ICheckoutFlowSession session)
-        => !string.IsNullOrEmpty(order?.PurchaseOrderNumber) &&
-            !string.Equals(order.PurchaseOrderNumber, GetPurchaseOrderNumber(session), StringComparison.Ordinal);
+    public static bool IsGivenByBuyer(Order order, B2BAccount account, ICheckoutFlowSession session)
+        => B2BAccountService.GetPurchaseOrderNumber(order, account) is { Length: > 0 } number &&
+            !string.Equals(number, GetPurchaseOrderNumber(session), StringComparison.Ordinal);
 
     /// <summary>
     /// Returns what to tell who pays an order that was canceled and that needs an approval: no admin is asked to approve it any
@@ -351,6 +350,13 @@ public sealed class B2BCheckoutStepService
             _ => S["This order was canceled, so it can't be paid."],
         };
     }
+
+    /// <summary>
+    /// Returns what to tell a buyer who pays an order that another account was asked to approve
+    /// (<see cref="B2BAccountService.IsLeftToAnotherAsync"/>).
+    /// </summary>
+    public string DescribeLeftToAnother()
+        => S["Another business was asked to approve paying this order already. Ask the store for an order of your own."];
 
     private async Task<(B2BAccount Account, AccountBuyer Buyer)> GetAccountAndBuyerAsync(CheckoutSession session, Order order, CancellationToken cancellationToken)
     {

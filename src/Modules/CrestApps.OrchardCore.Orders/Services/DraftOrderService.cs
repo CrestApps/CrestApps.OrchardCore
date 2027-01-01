@@ -228,6 +228,7 @@ public sealed class DraftOrderService
         await ChangeUserAsync(order, pricing.Cart.UserId, previousEmail, cancellationToken);
         order.Invoice.Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
         order.Invoice.DueUtc = input.DueUtc;
+        order.Invoice.IsForApproval = false;
 
         // With Customers enabled, an order for someone with an account belongs to their customer.
         if (order.UserId is not null && _serviceProvider.GetService<ICustomerService>() is { } customers &&

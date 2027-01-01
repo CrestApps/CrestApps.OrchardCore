@@ -531,6 +531,12 @@ public sealed class OrderInvoice
     public string SentAs { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the store didn't make it: the order has it because someone was asked to approve it, so that it
+    /// outlives its checkout.
+    /// </summary>
+    public bool IsForApproval { get; set; }
+
+    /// <summary>
     /// Gets or sets the order this one adds to, such as items added after that one was paid.
     /// </summary>
     public string AddsToOrderId { get; set; }
