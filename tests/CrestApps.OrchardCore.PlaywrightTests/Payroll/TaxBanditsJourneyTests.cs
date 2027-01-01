@@ -181,6 +181,42 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(page.Page).ToHaveURLAsync(new Regex("/state-copies/OH$"));
         await page.CheckAsync("taxbandits-state-copies-missing");
 
+        // Amended Forms W-2 list only the states with a change, each with what was filed and what is right.
+        var correctionId = await _payroll.InTenantAsync(async services =>
+        {
+            var filings = services.GetRequiredService<IPayrollFilingManager>();
+            var original = await filings.FindByIdAsync(wagesId);
+            var correction = await filings.NewAsync();
+            var person = original.People[0];
+
+            original.Status = PayrollFilingStatus.Filed;
+            await filings.UpdateAsync(original);
+            correction.EmployerId = original.EmployerId;
+            correction.Form = original.Form;
+            correction.Year = original.Year;
+            correction.AmendsId = original.ItemId;
+            correction.People = [new PayrollFilingPerson
+            {
+                ProfileId = person.ProfileId,
+                Name = person.Name,
+                Boxes = new() { ["1"] = 50000, ["2"] = 5000 },
+                JurisdictionAmounts = [.. person.JurisdictionAmounts.Select(amount => new PayrollFilingJurisdictionAmount { Jurisdiction = amount.Jurisdiction, Wages = amount.Wages, Tax = amount.Jurisdiction == "US-CA" ? amount.Tax : 450 })],
+            }];
+            await filings.CreateAsync(correction);
+
+            return correction.ItemId;
+        });
+
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + correctionId);
+        await Assertions.Expect(states.GetByText("TaxBandits sends this state no corrections")).ToHaveCountAsync(1);
+        await Assertions.Expect(states.GetByRole(AriaRole.Link)).ToHaveCountAsync(1);
+        await states.ScrollIntoViewIfNeededAsync();
+        await page.CheckAsync("taxbandits-state-corrections");
+        await states.GetByRole(AriaRole.Link, new() { Name = "Open the corrections for OH" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByRole(AriaRole.Cell, new() { Name = "450.00" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.GetByRole(AriaRole.Cell, new() { Name = "500.00" })).ToBeVisibleAsync();
+        await page.CheckAsync("taxbandits-state-correction");
+
         Task<string> AmendAsync(string id)
             => _payroll.InTenantAsync(async services =>
             {

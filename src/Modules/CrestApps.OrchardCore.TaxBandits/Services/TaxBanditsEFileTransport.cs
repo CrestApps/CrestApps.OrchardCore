@@ -33,6 +33,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
     private readonly IEmployerManager _employers;
     private readonly IEFileSubmissionManager _submissions;
     private readonly TaxBanditsStatementSender _statements;
+    private readonly TaxBanditsCorrectionReader _corrections;
     private readonly IClock _clock;
     private readonly ILocalClock _localClock;
     private readonly ILogger _logger;
@@ -48,6 +49,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
     /// <param name="employers">The employers.</param>
     /// <param name="submissions">The submissions, for a return TaxBandits holds already.</param>
     /// <param name="statements">Sends the forms that are one for each person.</param>
+    /// <param name="corrections">Reads what amended forms correct.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="localClock">The site's clock, for the day a return was filed.</param>
     /// <param name="logger">The logger.</param>
@@ -59,6 +61,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         IEmployerManager employers,
         IEFileSubmissionManager submissions,
         TaxBanditsStatementSender statements,
+        TaxBanditsCorrectionReader corrections,
         IClock clock,
         ILocalClock localClock,
         ILogger<TaxBanditsEFileTransport> logger,
@@ -70,6 +73,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         _employers = employers;
         _submissions = submissions;
         _statements = statements;
+        _corrections = corrections;
         _clock = clock;
         _localClock = localClock;
         _logger = logger;
@@ -306,10 +310,18 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
     }
 
     // A state's reconciliation goes with its copies of the year's Forms W-2, which another filing has.
-    private async Task<PayrollFiling> FormsOfAsync(PayrollFiling filing, CancellationToken cancellationToken)
-        => TaxBanditsForms.StateOf(filing.Form) is null
+    // Corrections are of the people with a change, some of whom are only on the filing they correct.
+    private async Task<PayrollFiling> FormsOfAsync(PayrollFiling filing, string state, CancellationToken cancellationToken)
+    {
+        if (TaxBanditsForms.NameOf(filing) == TaxBanditsForms.FormW2C && await _corrections.ReadWagesAsync(filing, cancellationToken) is { } corrections)
+        {
+            return new PayrollFiling { ItemId = filing.ItemId, Form = filing.Form, Year = filing.Year, People = [.. corrections.For(state).Select(person => person.Subject)] };
+        }
+
+        return TaxBanditsForms.StateOf(filing.Form) is null
             ? filing
             : await _filings.FindCurrentAsync(filing.EmployerId, UnitedStatesTaxForms.FormW2, filing.Year, 0, cancellationToken) ?? filing;
+    }
 
     // The return TaxBandits holds from an earlier attempt that wasn't accepted.
     private async Task<TaxBanditsReturnId> FindHeldAsync(EFileSubmission submission, CancellationToken cancellationToken)
@@ -330,7 +342,9 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
             return (null, null, null, null);
         }
 
-        return (TaxBanditsForms.NameOf(filing), await FormsOfAsync(filing, cancellationToken), TaxBanditsStateCopies.StateOf(submission.TargetType) ?? TaxBanditsForms.StateOf(filing.Form), await _employers.FindByIdAsync(filing.EmployerId, cancellationToken));
+        var state = TaxBanditsStateCopies.StateOf(submission.TargetType) ?? TaxBanditsForms.StateOf(filing.Form);
+
+        return (TaxBanditsForms.NameOf(filing), await FormsOfAsync(filing, state, cancellationToken), state, await _employers.FindByIdAsync(filing.EmployerId, cancellationToken));
     }
 
     private static EFileTransportResult Failed(TaxBanditsReturnId id, LocalizedString message = null)

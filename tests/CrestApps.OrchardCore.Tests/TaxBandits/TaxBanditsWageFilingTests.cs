@@ -91,7 +91,7 @@ public sealed class TaxBanditsWageFilingTests
         Assert.Empty(handler.Calls);
     }
 
-    private static PayrollFilingPerson Person()
+    internal static PayrollFilingPerson Person()
         => new()
         {
             Name = "Ira Stone",
@@ -127,7 +127,7 @@ public sealed class TaxBanditsWageFilingTests
     private static string Answer(string profileId, string status)
         => TaxBanditsContractorFilingTests.Answer((profileId, "rec-p", status, null)).Replace("Form1099Records", "FormW2Records", StringComparison.Ordinal);
 
-    private static async Task<(string FilingId, string PersonId)> PrepareAsync(CalendarTestHarness harness, PayrollFilingPerson person, string taxId = "123-45-6781")
+    internal static async Task<(string FilingId, string PersonId)> PrepareAsync(CalendarTestHarness harness, PayrollFilingPerson person, string taxId = "123-45-6781")
     {
         var employerId = (await PayRunTests.SetUpAsync(harness)).EmployerId;
         var memberId = (await CrestApps.OrchardCore.Tests.Workforce.WorkforceTests.AddWorkerAsync(harness, person.Name)).ItemId;

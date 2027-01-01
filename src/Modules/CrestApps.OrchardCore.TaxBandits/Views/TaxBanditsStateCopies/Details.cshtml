@@ -2,7 +2,7 @@
 @using System.Globalization
 
 <zone Name="Title">
-    <breadcrumb name="TaxBanditsStateCopiesDetails" title="@T["Form W-2 copies for {0}", Model.State]">
+    <breadcrumb name="TaxBanditsStateCopiesDetails" title="@(Model.IsCorrection ? T["Form W-2c for {0}", Model.State] : T["Form W-2 copies for {0}", Model.State])">
         <breadcrumb-item id="PayrollFilings" action="Index" controller="PayrollFilings" area="CrestApps.OrchardCore.Payroll">@T["Filings"]</breadcrumb-item>
         <breadcrumb-item id="PayrollFiling" action="Details" controller="PayrollFilings" area="CrestApps.OrchardCore.Payroll" route-id="@Model.Filing.ItemId">@T["Forms W-2 {0}", Model.Filing.Period]</breadcrumb-item>
     </breadcrumb>
@@ -11,23 +11,41 @@
 <div class="card mb-3">
     <div class="card-header">@Model.EmployerName · @Model.Filing.Period</div>
     <div class="card-body">
-        <p>@T["The state gets these copies apart from the Social Security Administration. Sending them doesn't mark the filing as filed."]</p>
+        <p>@(Model.IsCorrection
+            ? T["The state gets these corrections apart from the Social Security Administration. Sending them doesn't mark the filing as filed."]
+            : T["The state gets these copies apart from the Social Security Administration. Sending them doesn't mark the filing as filed."])</p>
         <div class="table-responsive">
             <table class="table table-sm mb-0">
                 <thead>
                     <tr>
                         <th>@T["Person"]</th>
+                        @if (Model.IsCorrection)
+                        {
+                            <th class="text-end">@T["State wages filed"]</th>
+                        }
                         <th class="text-end">@T["State wages"]</th>
+                        @if (Model.IsCorrection)
+                        {
+                            <th class="text-end">@T["State income tax filed"]</th>
+                        }
                         <th class="text-end">@T["State income tax"]</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var (name, wages, tax) in Model.People)
+                    @foreach (var person in Model.People)
                     {
                         <tr>
-                            <td>@name</td>
-                            <td class="text-end">@wages.ToString("N2", CultureInfo.CurrentCulture)</td>
-                            <td class="text-end">@tax.ToString("N2", CultureInfo.CurrentCulture)</td>
+                            <td>@person.Name</td>
+                            @if (Model.IsCorrection)
+                            {
+                                <td class="text-end">@person.WagesBefore.ToString("N2", CultureInfo.CurrentCulture)</td>
+                            }
+                            <td class="text-end">@person.Wages.ToString("N2", CultureInfo.CurrentCulture)</td>
+                            @if (Model.IsCorrection)
+                            {
+                                <td class="text-end">@person.TaxBefore.ToString("N2", CultureInfo.CurrentCulture)</td>
+                            }
+                            <td class="text-end">@person.Tax.ToString("N2", CultureInfo.CurrentCulture)</td>
                         </tr>
                     }
                 </tbody>

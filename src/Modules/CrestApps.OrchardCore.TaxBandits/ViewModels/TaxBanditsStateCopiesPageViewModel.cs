@@ -28,7 +28,13 @@ public class TaxBanditsStateCopiesPageViewModel
     public string TargetType { get; set; }
 
     /// <summary>
-    /// Gets or sets each person's name with the state's wages and income tax.
+    /// Gets a value indicating whether the page sends corrections of copies that were filed.
     /// </summary>
-    public IReadOnlyList<(string Name, decimal Wages, decimal Tax)> People { get; set; } = [];
+    public bool IsCorrection
+        => !string.IsNullOrEmpty(Filing?.AmendsId);
+
+    /// <summary>
+    /// Gets or sets the people on the copies.
+    /// </summary>
+    public IReadOnlyList<TaxBanditsStateCopiesPerson> People { get; set; } = [];
 }

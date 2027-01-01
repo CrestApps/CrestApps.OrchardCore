@@ -23,6 +23,7 @@ internal sealed class TaxBanditsStateCopiesTargetProvider : IEFileTargetProvider
     private readonly IPayrollFilingManager _filings;
     private readonly IEmployerManager _employers;
     private readonly IPayrollScopeService _scope;
+    private readonly TaxBanditsCorrectionReader _corrections;
     private readonly ILocalClock _localClock;
     private readonly AdminOptions _adminOptions;
 
@@ -35,6 +36,7 @@ internal sealed class TaxBanditsStateCopiesTargetProvider : IEFileTargetProvider
     /// <param name="filings">The filings.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="scope">Says which employers a user may work with.</param>
+    /// <param name="corrections">Reads the states to correct of amended forms.</param>
     /// <param name="localClock">The site's clock, for its day.</param>
     /// <param name="adminOptions">The admin's address.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -43,6 +45,7 @@ internal sealed class TaxBanditsStateCopiesTargetProvider : IEFileTargetProvider
         IPayrollFilingManager filings,
         IEmployerManager employers,
         IPayrollScopeService scope,
+        TaxBanditsCorrectionReader corrections,
         ILocalClock localClock,
         IOptions<AdminOptions> adminOptions,
         IStringLocalizer<TaxBanditsStateCopiesTargetProvider> stringLocalizer)
@@ -51,6 +54,7 @@ internal sealed class TaxBanditsStateCopiesTargetProvider : IEFileTargetProvider
         _filings = filings;
         _employers = employers;
         _scope = scope;
+        _corrections = corrections;
         _localClock = localClock;
         _adminOptions = adminOptions.Value;
         S = stringLocalizer;
@@ -63,7 +67,7 @@ internal sealed class TaxBanditsStateCopiesTargetProvider : IEFileTargetProvider
     /// <inheritdoc />
     public async Task<EFileTarget> FindAsync(string id, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(id) || await _filings.FindByIdAsync(id, cancellationToken) is not { } filing || !TaxBanditsForms.StatesOf(filing).Contains(_state, StringComparer.Ordinal))
+        if (string.IsNullOrEmpty(id) || await _filings.FindByIdAsync(id, cancellationToken) is not { } filing || !TaxBanditsForms.SendsTo(_state, filing) || !(await _corrections.ListStatesAsync(filing, cancellationToken)).Contains(_state, StringComparer.Ordinal))
         {
             return null;
         }
@@ -75,7 +79,9 @@ internal sealed class TaxBanditsStateCopiesTargetProvider : IEFileTargetProvider
         {
             Type = TargetType,
             Id = filing.ItemId,
-            DisplayText = S["Copies of Forms W-2 for {0} {1} ({2})", _state, filing.Period, employer?.Name],
+            DisplayText = string.IsNullOrEmpty(filing.AmendsId)
+                ? S["Copies of Forms W-2 for {0} {1} ({2})", _state, filing.Period, employer?.Name]
+                : S["Corrections of Forms W-2 for {0} {1} ({2})", _state, filing.Period, employer?.Name],
             JurisdictionId = $"US-{_state}",
             Form = filing.Form,
             NotFileableReason = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime) <= last

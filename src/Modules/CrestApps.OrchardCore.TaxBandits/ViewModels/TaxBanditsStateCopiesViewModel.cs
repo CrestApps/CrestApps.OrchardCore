@@ -11,6 +11,11 @@ public class TaxBanditsStateCopiesViewModel
     public string FilingId { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the states get corrections of copies that were filed.
+    /// </summary>
+    public bool IsCorrection { get; set; }
+
+    /// <summary>
     /// Gets or sets the states.
     /// </summary>
     public IReadOnlyList<TaxBanditsStateCopiesRow> States { get; set; } = [];

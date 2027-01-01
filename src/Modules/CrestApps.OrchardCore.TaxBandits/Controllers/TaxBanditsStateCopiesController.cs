@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.TaxBandits.Models;
+using CrestApps.OrchardCore.TaxBandits.Services;
 using CrestApps.OrchardCore.TaxBandits.ViewModels;
 using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -18,12 +19,14 @@ public sealed class TaxBanditsStateCopiesController : Controller
     private readonly IEFilingService _eFiling;
     private readonly IEmployerManager _employers;
     private readonly IPayrollScopeService _scope;
+    private readonly TaxBanditsStateCopiesReader _copies;
 
-    public TaxBanditsStateCopiesController(IEFilingService eFiling, IEmployerManager employers, IPayrollScopeService scope)
+    public TaxBanditsStateCopiesController(IEFilingService eFiling, IEmployerManager employers, IPayrollScopeService scope, TaxBanditsStateCopiesReader copies)
     {
         _eFiling = eFiling;
         _employers = employers;
         _scope = scope;
+        _copies = copies;
     }
 
     /// <summary>
@@ -52,13 +55,7 @@ public sealed class TaxBanditsStateCopiesController : Controller
             State = copies.State,
             TargetType = targetType,
             EmployerName = (await _employers.FindByIdAsync(copies.Filing.EmployerId, HttpContext.RequestAborted))?.Name,
-            People =
-            [
-                .. copies.Filing.People
-                    .Select(person => (person.Name, Amounts: person.JurisdictionAmounts.Where(amount => (amount.Wages != 0 || amount.Tax != 0) && string.Equals(amount.Region, $"US-{copies.State}", StringComparison.OrdinalIgnoreCase)).ToList()))
-                    .Where(person => person.Amounts.Count > 0)
-                    .Select(person => (person.Name, person.Amounts.Where(amount => !amount.IsLocal).Sum(amount => amount.Wages), person.Amounts.Where(amount => !amount.IsLocal).Sum(amount => amount.Tax))),
-            ],
+            People = await _copies.ListPeopleAsync(copies.Filing, copies.State, HttpContext.RequestAborted),
         });
     }
 }

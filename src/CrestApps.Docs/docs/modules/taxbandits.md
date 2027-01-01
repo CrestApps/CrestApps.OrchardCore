@@ -51,7 +51,7 @@ Forms 1099-NEC and W-2 differ, because nobody signs them and the agency answers 
 - `TaxBanditsStatementSender` adds the full tax ids on the way, like the PIN. The file kept with the submission has none, and each read is recorded on the pay profile like any other.
 - A tax id has to be typed with its dashes, because the form asks which kind it is. A contractor with none on file is reported without one. An employee needs a social security number.
 - Nothing is sent until TaxBandits has taken every form. When it refuses one, the page names the person.
-- The answer counts once no form is waiting. When the agency rejects one, the page names the person and why, and filing again sends only the rejected forms. A change to a form the agency already accepted isn't sent: it needs a corrected form, and the page says so.
+- The answer counts once no form is waiting. When the agency rejects one, the page names the person and why, and filing again sends only the rejected forms. A change to a form the agency already accepted isn't sent: it needs a corrected form, and the page says so. For Forms W-2, amend the filing.
 - A form accepted with errors counts as filed, and the page says that the agency expects a correction.
 - One filing has at most 250 forms.
 
@@ -107,6 +107,17 @@ An amended Form 941 goes to TaxBandits as Form 941-X, for quarters of 2024 and l
 
 For developers: `Form941XLines` in `CrestApps.OrchardCore.Payroll.Core` works out the lines.
 
+## Corrections of Forms W-2
+
+Amended Forms W-2 go to TaxBandits as Forms W-2c, one for each person with a change. TaxBandits makes Form W-3c itself.
+
+- The Social Security Administration gets a changed name and the changed boxes, each with what was filed and what is right. Someone who shouldn't have been reported goes to zero.
+- State and local amounts go to each state from a page of its own, like the states' copies. The **States' corrections of Forms W-2** card on the filing's page lists the states with a change.
+- TaxBandits sends corrections to Arizona, the District of Columbia, Georgia, Hawaii, Illinois, Minnesota, Mississippi, Montana, North Carolina, North Dakota, Ohio, Oklahoma, Pennsylvania, Rhode Island, South Carolina, Utah, Virginia and Wisconsin. Its API also takes those of other states, but answers that it doesn't file them: use the state's own site.
+- TaxBandits' documentation names tax years 2024 and 2025 for corrections. On January 1, 2027, its sandbox took those for 2025 and refused 2026: the page then shows its message, and nothing is sent.
+
+For developers: `FormW2cPerson` in `CrestApps.OrchardCore.Payroll.Core` compares a person's two statements.
+
 ## Which forms can be e-filed
 
 These tables list every payroll form this software makes, compared with [TaxBandits' API documentation](https://developer.taxbandits.com/supported-forms) on December 31, 2026. "TaxBandits takes it" is what that documentation says. Only the forms of the first table were sent to its sandbox.
@@ -123,7 +134,7 @@ The **Electronic filing** card of a filing says so when no connected service sen
 | `US-943` | Form 943 (annual federal return for farm workers) | Filed and accepted in the TaxBandits sandbox |
 | `US-944` | Form 944 (annual federal return of a small employer) | Filed and accepted in the TaxBandits sandbox |
 | `US-945` | Form 945 (annual return of withheld federal income tax) | Taken and sent in the TaxBandits sandbox on January 1, 2027, by month, by day and below $2,500. The sandbox had not answered any return that day, a Form 941 included |
-| `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Filed in the TaxBandits sandbox: accepted, and rejected and sent again, with an employee in two states. Five states get their copies with their own form below, and 35 get them apart, which the sandbox accepted for each. The corrections on Form W-2c aren't sent |
+| `US-W2` | Forms W-2 and W-3 (wage and tax statements) | Filed in the TaxBandits sandbox: accepted, and rejected and sent again, with an employee in two states. Five states get their copies with their own form below, and 35 get them apart, which the sandbox accepted for each. The corrections on Form W-2c were taken and sent there for 2025 on January 1, 2027, also to 18 states, and not answered yet. TaxBandits didn't take any for 2026 that day |
 | `US-AL-A3` | Alabama Form A-3 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
 | `US-CT-CTW3` | Connecticut Form CT-W3 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
 | `US-ID-967` | Idaho Form 967 | Filed and accepted in the TaxBandits sandbox, with the state's Forms W-2 |
@@ -217,7 +228,8 @@ File these on the agency's own site. The filing in Payroll has the amount of eac
 
 ## What isn't covered
 
-- Amended returns other than Form 941, and corrections of Forms 1099-NEC and W-2.
+- Amended returns other than Forms 941 and W-2, and corrections of Forms 1099-NEC.
+- On Form W-2c: a changed social security number, because a filing keeps only its last digits. Box 11, the occupations in box 14b, more than four changed codes in box 12, and the state's own fields, such as New Jersey's insurance amounts, can't be corrected either. Someone who wasn't on the filed form needs an original Form W-2, and the page then sends none of the corrections.
 - On Form 941-X: a correction of the employer's share alone (lines 4b and 5c), reclassified workers, an amended Schedule B, changed tax adjustments (line 15) below zero, and a form that lowers one tax but has tax due in total. TaxBandits refuses the last two.
 - The states' copies of Forms 1099-NEC, and of Forms W-2 but for the five states above. A person with an address outside the United States isn't covered either. Send any other state its Forms W-2 with [the state's file](../user-manual/finance/payroll-filings.md#send-forms-w-2-to-a-state).
 - A final return, a business that was sold, and a seasonal employer.

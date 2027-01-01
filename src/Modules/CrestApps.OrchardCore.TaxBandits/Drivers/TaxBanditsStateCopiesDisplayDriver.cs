@@ -19,17 +19,25 @@ internal sealed class TaxBanditsStateCopiesDisplayDriver : DisplayDriver<Payroll
         _copies = copies;
     }
 
-    public override IDisplayResult Display(PayrollFiling filing, BuildDisplayContext context)
+    public override async Task<IDisplayResult> DisplayAsync(PayrollFiling filing, BuildDisplayContext context)
     {
-        if (context.DisplayType != OrchardCoreConstants.DisplayType.DetailAdmin || TaxBanditsForms.StatesOf(filing).Count == 0)
+        if (context.DisplayType != OrchardCoreConstants.DisplayType.DetailAdmin)
         {
             return null;
         }
 
-        return Initialize<TaxBanditsStateCopiesViewModel>("TaxBanditsStateCopies_DetailAdmin", async model =>
+        var states = await _copies.ReadAsync(filing);
+
+        if (states.Count == 0)
+        {
+            return null;
+        }
+
+        return Initialize<TaxBanditsStateCopiesViewModel>("TaxBanditsStateCopies_DetailAdmin", model =>
         {
             model.FilingId = filing.ItemId;
-            model.States = await _copies.ReadAsync(filing);
+            model.IsCorrection = !string.IsNullOrEmpty(filing.AmendsId);
+            model.States = states;
         }).Location(OrchardCoreConstants.DisplayType.DetailAdmin, "Content:10");
     }
 }

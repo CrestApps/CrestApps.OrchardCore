@@ -2,9 +2,11 @@
 @using CrestApps.OrchardCore.Taxation.Models
 
 <div class="card mb-3" data-state-copies>
-    <div class="card-header">@T["States' copies of Forms W-2"]</div>
+    <div class="card-header">@(Model.IsCorrection ? T["States' corrections of Forms W-2"] : T["States' copies of Forms W-2"])</div>
     <div class="card-body">
-        <p class="hint">@T["Each state with an amount on the forms, and whether TaxBandits sent it its copies."]</p>
+        <p class="hint">@(Model.IsCorrection
+            ? T["Each state with an amount that changed, and whether TaxBandits sent it its corrections."]
+            : T["Each state with an amount on the forms, and whether TaxBandits sent it its copies."])</p>
         <div class="table-responsive">
             <table class="table table-sm mb-0">
                 <thead>
@@ -40,13 +42,13 @@
                                 }
                                 else
                                 {
-                                    @T["TaxBandits sends this state no copies"]
+                                    @(Model.IsCorrection ? T["TaxBandits sends this state no corrections: use the state's own site"] : T["TaxBandits sends this state no copies"])
                                 }
                             </td>
                             <td class="text-end text-nowrap">
                                 @if (row.HasPage)
                                 {
-                                    <a asp-action="Details" asp-controller="TaxBanditsStateCopies" asp-area="CrestApps.OrchardCore.TaxBandits" asp-route-id="@Model.FilingId" asp-route-state="@row.State" class="btn btn-sm btn-secondary" aria-label="@T["Open the copies for {0}", row.State]">@T["Open"]</a>
+                                    <a asp-action="Details" asp-controller="TaxBanditsStateCopies" asp-area="CrestApps.OrchardCore.TaxBandits" asp-route-id="@Model.FilingId" asp-route-state="@row.State" class="btn btn-sm btn-secondary" aria-label="@(Model.IsCorrection ? T["Open the corrections for {0}", row.State] : T["Open the copies for {0}", row.State])">@T["Open"]</a>
                                 }
                                 else if (row.FormFilingId is not null)
                                 {

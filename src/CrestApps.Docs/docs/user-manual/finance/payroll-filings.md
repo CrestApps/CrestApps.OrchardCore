@@ -227,7 +227,17 @@ Sending a state its copies doesn't mark the filing as filed: the Social Security
 
 If something is missing, the page says what and keeps what you typed.
 
-If you change a form the agency already accepted, filing again doesn't send the change. That person needs a corrected form, filed on the TaxBandits site.
+If you change a form the agency already accepted, filing again doesn't send the change. That person needs a corrected form.
+
+**To correct filed Forms W-2**, choose **Amend**, check the Forms W-2c the page shows, and file the amendment like any other form. Only the people with a change are sent. Then:
+
+1. Look at the **States' corrections of Forms W-2** card. It lists each state with an amount that changed.
+2. Choose **Open** next to a state, check what was filed and what is right, and file it on the **Electronic filing** card.
+3. For a state TaxBandits sends no corrections to, use the state's own site.
+
+If only state amounts changed, send the states their corrections and mark the amendment as filed yourself. A changed social security number, or someone who had no Form W-2 before, has to be filed on the Social Security Administration's site. So does a correction for a year TaxBandits doesn't take yet: the page says so.
+
+For Forms 1099-NEC, file the corrected form on the TaxBandits site.
 
 :::warning
 Filing a form doesn't pay it. Make the deposit or payment yourself.

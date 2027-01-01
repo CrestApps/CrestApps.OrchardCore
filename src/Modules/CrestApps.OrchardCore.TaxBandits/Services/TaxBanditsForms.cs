@@ -25,6 +25,11 @@ internal static class TaxBanditsForms
     /// </summary>
     public const string Form941X = "Form941X";
 
+    /// <summary>
+    /// The correction of Form W-2.
+    /// </summary>
+    public const string FormW2C = "FormW2C";
+
     private static readonly Dictionary<string, string> _stateForms = new(StringComparer.Ordinal)
     {
         ["AL"] = "US-AL-A3",
@@ -42,6 +47,14 @@ internal static class TaxBanditsForms
     [
         "AR", "AZ", "CO", "DC", "DE", "GA", "HI", "IA", "IL", "IN", "KS", "KY", "LA", "MA", "ME", "MI", "MN", "MO",
         "MS", "MT", "NC", "ND", "NE", "NJ", "NM", "OH", "OK", "OR", "PA", "RI", "SC", "UT", "VA", "VT", "WI",
+    ];
+
+    /// <summary>
+    /// The states TaxBandits sends corrections of their copies. It takes those of other states and sends them nowhere.
+    /// </summary>
+    public static readonly IReadOnlyList<string> CorrectionStates =
+    [
+        "AZ", "DC", "GA", "HI", "IL", "MN", "MS", "MT", "NC", "ND", "OH", "OK", "PA", "RI", "SC", "UT", "VA", "WI",
     ];
 
     // The API's oldest year.
@@ -73,7 +86,12 @@ internal static class TaxBanditsForms
     public static string NameOf(PayrollFiling filing)
         => string.IsNullOrEmpty(filing.AmendsId)
             ? NameOf(filing.Form)
-            : string.Equals(filing.Form, UnitedStatesTaxForms.Form941, StringComparison.OrdinalIgnoreCase) ? Form941X : null;
+            : filing.Form?.ToUpperInvariant() switch
+            {
+                UnitedStatesTaxForms.Form941 => Form941X,
+                UnitedStatesTaxForms.FormW2 => FormW2C,
+                _ => null,
+            };
 
     /// <summary>
     /// Gets the state whose yearly reconciliation a form is, when TaxBandits files it together with the state's copies of
@@ -91,6 +109,15 @@ internal static class TaxBanditsForms
     /// <returns>The form's stored name, or <see langword="null"/> when TaxBandits files none.</returns>
     public static string FormOf(string state)
         => _stateForms.GetValueOrDefault(state);
+
+    /// <summary>
+    /// Gets whether a state gets copies of a filing's Forms W-2, or corrections of them, apart from a form of its own.
+    /// </summary>
+    /// <param name="state">The state's two letters.</param>
+    /// <param name="filing">The filing.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool SendsTo(string state, PayrollFiling filing)
+        => (string.IsNullOrEmpty(filing.AmendsId) ? CopyStates : CorrectionStates).Contains(state);
 
     /// <summary>
     /// Lists the states with an amount on a filing's Forms W-2, whether TaxBandits sends them copies or not.
@@ -124,7 +151,7 @@ internal static class TaxBanditsForms
     /// <param name="formName">The form as TaxBandits names it.</param>
     /// <returns><see langword="true"/> when it is.</returns>
     public static bool IsStatements(string formName)
-        => formName is Form1099Nec or FormW2;
+        => formName is Form1099Nec or FormW2 or FormW2C;
 
     /// <summary>
     /// Gets what TaxBandits calls the list of records in its answers.

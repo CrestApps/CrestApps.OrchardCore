@@ -13,8 +13,31 @@ internal class TaxBanditsWageWriter : TaxBanditsStatementWriter
 {
     private const int MaximumCodes = 12;
 
-    // The first four codes have fields of their own; the next ones go in a list, one in each entry.
-    private const string Letters = "abcdefghijkl";
+    /// <summary>
+    /// The field that says whether the person is in a retirement plan.
+    /// </summary>
+    protected const string RetirementPlan = "B13IsRetPlan";
+
+    /// <summary>
+    /// The letters of box 12. The first four codes have fields of their own; the next ones go in a list, one in each entry.
+    /// </summary>
+    protected const string Letters = "abcdefghijkl";
+
+    /// <summary>
+    /// The fields of the boxes with one amount.
+    /// </summary>
+    protected static readonly IReadOnlyDictionary<string, string> BoxNames = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["1"] = "B1Wages",
+        ["2"] = "B2FedTaxWH",
+        ["3"] = "B3SocSecWages",
+        ["4"] = "B4SocSecTaxWH",
+        ["5"] = "B5MediWages",
+        ["6"] = "B6MediTaxWH",
+        ["7"] = "B7SocSecTips",
+        ["8"] = "B8AllocatedTips",
+        ["10"] = "B10DependtCareBenefits",
+    };
 
     private readonly TaxBanditsEmployerSettings _settings;
 
@@ -36,10 +59,7 @@ internal class TaxBanditsWageWriter : TaxBanditsStatementWriter
 
     protected override void Write(JsonObject record, PayrollFilingPerson person, TaxBanditsRecipient recipient)
     {
-        if (TaxBanditsTaxIds.KindOf(recipient.TaxId) != TaxBanditsTaxIds.SocialSecurity)
-        {
-            Problems.Add(S["{0} needs a social security number on the pay profile, typed with its dashes as in 123-45-6789.", person.Name]);
-        }
+        RequireSocialSecurityNumber(person, recipient);
 
         var form = new JsonObject { ["SSN"] = null };
 
@@ -49,6 +69,35 @@ internal class TaxBanditsWageWriter : TaxBanditsStatementWriter
         record["Employee"] = form;
         record["W2FormData"] = Amounts(person);
     }
+
+    /// <summary>
+    /// Asks for a social security number when there is none.
+    /// </summary>
+    /// <param name="person">The person.</param>
+    /// <param name="recipient">The person's tax id.</param>
+    protected void RequireSocialSecurityNumber(PayrollFilingPerson person, TaxBanditsRecipient recipient)
+    {
+        if (TaxBanditsTaxIds.KindOf(recipient.TaxId) != TaxBanditsTaxIds.SocialSecurity)
+        {
+            Problems.Add(S["{0} needs a social security number on the pay profile, typed with its dashes as in 123-45-6789.", person.Name]);
+        }
+    }
+
+    /// <summary>
+    /// Asks for the employer's account in a state.
+    /// </summary>
+    /// <param name="region">The state.</param>
+    /// <param name="person">The person whose form needs it.</param>
+    protected void RequireAccount(string region, PayrollFilingPerson person)
+        => Problems.Add(S["The employer has no account ID for {0}, which the Form W-2 of {1} needs: add the one the agency gave to its tax registrations.", region, person.Name]);
+
+    /// <summary>
+    /// Gets whether a person is in a retirement plan.
+    /// </summary>
+    /// <param name="person">The person.</param>
+    /// <returns><see langword="true"/> when one of its codes is on the form.</returns>
+    protected static bool HasRetirementPlan(PayrollFilingPerson person)
+        => UnitedStatesEfw2.RetirementPlanCodes.Any(box => Box(person, box) > 0);
 
     /// <summary>
     /// Gets the state and local amounts to report of a person.
@@ -83,21 +132,16 @@ internal class TaxBanditsWageWriter : TaxBanditsStatementWriter
             Problems.Add(S["{0} has an amount in box 11, and the form asks which kind of plan it is from: file this year's Forms W-2 on the agency's own site.", person.Name]);
         }
 
-        var amounts = new JsonObject
+        var amounts = new JsonObject();
+
+        foreach (var (box, name) in BoxNames)
         {
-            ["B1Wages"] = Box(person, "1"),
-            ["B2FedTaxWH"] = Box(person, "2"),
-            ["B3SocSecWages"] = Box(person, "3"),
-            ["B4SocSecTaxWH"] = Box(person, "4"),
-            ["B5MediWages"] = Box(person, "5"),
-            ["B6MediTaxWH"] = Box(person, "6"),
-            ["B7SocSecTips"] = Box(person, "7"),
-            ["B8AllocatedTips"] = Box(person, "8"),
-            ["B10DependtCareBenefits"] = Box(person, "10"),
-            ["B13IsStatEmp"] = false,
-            ["B13IsRetPlan"] = UnitedStatesEfw2.RetirementPlanCodes.Any(box => Box(person, box) > 0),
-            ["B13Is3rdPartySickPay"] = false,
-        };
+            amounts[name] = Box(person, box);
+        }
+
+        amounts["B13IsStatEmp"] = false;
+        amounts[RetirementPlan] = HasRetirementPlan(person);
+        amounts["B13Is3rdPartySickPay"] = false;
 
         WriteCodes(amounts, person);
 
@@ -156,7 +200,7 @@ internal class TaxBanditsWageWriter : TaxBanditsStatementWriter
         // TaxBandits refuses a state without one, also when only a local tax is reported.
         if (account is null)
         {
-            Problems.Add(S["The employer has no account ID for {0}, which the Form W-2 of {1} needs: add the one the agency gave to its tax registrations.", region, person.Name]);
+            RequireAccount(region, person);
         }
 
         return new JsonObject

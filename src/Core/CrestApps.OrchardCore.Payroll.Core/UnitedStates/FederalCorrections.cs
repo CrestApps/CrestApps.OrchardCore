@@ -94,27 +94,17 @@ public sealed class FederalCorrections : IPayrollFilingContributor
 
         var totals = _totals.ToDictionary(box => box, _ => (Before: 0m, Now: 0m, Changed: false), StringComparer.Ordinal);
         var forms = new List<PayrollFilingSchedule>();
-        var left = filed.People.ToList();
 
-        foreach (var person in amended.People)
+        foreach (var person in FormW2cPerson.Pair(filed, amended))
         {
-            var before = left.FirstOrDefault(candidate => candidate.ProfileId == person.ProfileId && candidate.StaffMemberId == person.StaffMemberId && candidate.Jurisdiction == person.Jurisdiction);
-
-            if (before is null)
+            if (person.Before is null)
             {
-                amended.Notes.Add(S["{0} was not on the filed form: file an original Form W-2 for them, not a Form W-2c.", person.Name]);
+                amended.Notes.Add(S["{0} was not on the filed form: file an original Form W-2 for them, not a Form W-2c.", person.Subject.Name]);
 
                 continue;
             }
 
-            left.Remove(before);
-            Compare(form, before, person, person, forms, totals);
-        }
-
-        // Someone reported by mistake: every amount goes to zero.
-        foreach (var before in left)
-        {
-            Compare(form, before, new PayrollFilingPerson { Name = before.Name, TaxIdHint = before.TaxIdHint, TaxIdHash = before.TaxIdHash }, before, forms, totals);
+            Compare(form, person, forms, totals);
         }
 
         foreach (var schedule in forms)
@@ -192,54 +182,41 @@ public sealed class FederalCorrections : IPayrollFilingContributor
         });
     }
 
-    private void Compare(TaxForm form, PayrollFilingPerson before, PayrollFilingPerson now, PayrollFilingPerson subject, List<PayrollFilingSchedule> forms, Dictionary<string, (decimal Before, decimal Now, bool Changed)> totals)
+    private void Compare(TaxForm form, FormW2cPerson person, List<PayrollFilingSchedule> forms, Dictionary<string, (decimal Before, decimal Now, bool Changed)> totals)
     {
+        var (before, now, subject) = person;
         var rows = new List<PayrollFilingScheduleRow>();
 
         // Boxes e to g: a name or number that was wrong, with or without an amount.
-        if (!PayrollFilingTaxIds.AreSame(before, now))
+        if (person.IsTaxIdChanged)
         {
             rows.Add(Row(string.Equals(before.TaxIdHint, now.TaxIdHint, StringComparison.Ordinal) ? S["f Social security number, last digits (an earlier digit changed)"] : S["f Social security number, last digits"], before.TaxIdHint ?? string.Empty, now.TaxIdHint ?? string.Empty));
         }
 
-        if (!string.Equals(before.Name?.Trim(), now.Name?.Trim(), StringComparison.Ordinal))
+        if (person.IsNameChanged)
         {
             rows.Add(Row(S["g Employee's name"], before.Name ?? string.Empty, now.Name ?? string.Empty));
         }
 
-        foreach (var field in form.Fields.Where(field => field.Level == TaxFormFieldLevel.Recipient && field.Print != TaxFormFieldPrint.Never))
+        foreach (var field in person.ListBoxes(form))
         {
             var label = field.Label ?? field.Number;
 
             if (field.IsText)
             {
-                var (was, isNow) = ((before.Codes ?? []).GetValueOrDefault(field.Number) ?? string.Empty, (now.Codes ?? []).GetValueOrDefault(field.Number) ?? string.Empty);
-
-                if (!string.Equals(was, isNow, StringComparison.Ordinal))
-                {
-                    rows.Add(Row(label, was, isNow));
-                }
+                rows.Add(Row(label, FormW2cPerson.TextOf(before, field), FormW2cPerson.TextOf(now, field)));
 
                 continue;
             }
 
             var (amount, correct) = (before.Boxes.GetValueOrDefault(field.Number), now.Boxes.GetValueOrDefault(field.Number));
 
-            if (amount == correct)
-            {
-                continue;
-            }
-
             rows.Add(Row(label, Money(amount), Money(correct)));
             Total(_deferredCompensation.Contains(field.Number) ? "12a" : field.Number, amount, correct);
         }
 
-        var (placesBefore, placesNow) = (ByPlace(before.JurisdictionAmounts, now.JurisdictionAmounts), ByPlace(now.JurisdictionAmounts, before.JurisdictionAmounts));
-
-        foreach (var place in placesBefore.Keys.Concat(placesNow.Keys).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var (place, was, correct) in person.ListPlaces())
         {
-            var was = placesBefore.GetValueOrDefault(place);
-            var correct = placesNow.GetValueOrDefault(place);
             var known = correct ?? was;
             var name = known.IsLocal ? known.Name ?? place : place;
 
@@ -281,21 +258,6 @@ public sealed class FederalCorrections : IPayrollFilingContributor
                 totals[box] = (total.Before + was, total.Now + isNow, true);
             }
         }
-    }
-
-    // The state and local amounts by place. When either statement was made before the codes of places were kept, those
-    // of a jurisdiction are one, so a code alone is no correction.
-    private static Dictionary<string, PayrollFilingJurisdictionAmount> ByPlace(IEnumerable<PayrollFilingJurisdictionAmount> amounts, IEnumerable<PayrollFilingJurisdictionAmount> others)
-    {
-        var all = (amounts ?? []).ToList();
-        var uncoded = all.Concat(others ?? []).Where(amount => amount.IsLocal && string.IsNullOrEmpty(amount.LocalCode)).Select(amount => amount.Jurisdiction).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        return all
-            .GroupBy(amount => !amount.IsLocal || string.IsNullOrEmpty(amount.LocalCode) || uncoded.Contains(amount.Jurisdiction) ? amount.Jurisdiction : $"{amount.Jurisdiction} {amount.LocalCode}", StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(
-                group => group.Key,
-                group => new PayrollFilingJurisdictionAmount { Jurisdiction = group.First().Jurisdiction, Name = group.First().Name, Wages = group.Sum(amount => amount.Wages), Tax = group.Sum(amount => amount.Tax) },
-                StringComparer.OrdinalIgnoreCase);
     }
 
     private string TotalLabel(TaxForm form, string box)

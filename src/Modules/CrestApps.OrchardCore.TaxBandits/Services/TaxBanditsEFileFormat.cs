@@ -100,6 +100,36 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
 
         payload.FileName = $"{filing.Form}-{filing.Year}{(filing.Quarter == 0 ? string.Empty : $"-Q{filing.Quarter}")}{(copies is null ? string.Empty : $"-{copies.State}")}-TaxBandits.json";
 
+        if (TaxBanditsForms.NameOf(filing) == TaxBanditsForms.FormW2C)
+        {
+            var corrections = await _corrections.ReadWagesAsync(filing, cancellationToken);
+
+            if (corrections is null)
+            {
+                payload.Problems.Add(S["The forms these ones correct are not on record, so the corrections can't be worked out."]);
+
+                return payload;
+            }
+
+            if (copies is null && corrections.People.All(person => person.Before is not null) && corrections.For(null).Count == 0)
+            {
+                payload.Problems.Add(corrections.ListStates().Count > 0
+                    ? S["Only state amounts differ from the filed forms, which the Social Security Administration doesn't ask for: send each state its corrections."]
+                    : S["Nothing differs from the filed form, so there is no Form W-2c to file."]);
+
+                return payload;
+            }
+
+            payload.FileName = payload.FileName.Replace(filing.Form, filing.Form + "C", StringComparison.Ordinal);
+            payload.Content = await WriteStatementsAsync(
+                new TaxBanditsWageCorrectionWriter(filing, corrections, copies?.State, employer.GetTaxBanditsSettings(), payload.Problems, S),
+                corrections.For(copies?.State).Select(person => person.Subject),
+                employer,
+                cancellationToken);
+
+            return payload;
+        }
+
         if (TaxBanditsForms.IsStatements(TaxBanditsForms.NameOf(filing)))
         {
             var wages = filing;
@@ -136,14 +166,7 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
                 writer = new TaxBanditsContractorWriter(filing, payload.Problems, S);
             }
 
-            var recipients = new Dictionary<string, TaxBanditsRecipient>(StringComparer.Ordinal);
-
-            foreach (var person in wages.People.Where(person => !string.IsNullOrEmpty(person.ProfileId)))
-            {
-                recipients[person.ProfileId] = await _recipients.GetAsync(person.ProfileId, cancellationToken);
-            }
-
-            payload.Content = JsonSerializer.SerializeToUtf8Bytes(writer.Write(employer, recipients), _options);
+            payload.Content = await WriteStatementsAsync(writer, wages.People, employer, cancellationToken);
 
             return payload;
         }
@@ -171,5 +194,17 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
         payload.Content = JsonSerializer.SerializeToUtf8Bytes(content, _options);
 
         return payload;
+    }
+
+    private async Task<byte[]> WriteStatementsAsync(TaxBanditsStatementWriter writer, IEnumerable<PayrollFilingPerson> people, Employer employer, CancellationToken cancellationToken)
+    {
+        var recipients = new Dictionary<string, TaxBanditsRecipient>(StringComparer.Ordinal);
+
+        foreach (var person in people.Where(person => !string.IsNullOrEmpty(person.ProfileId)))
+        {
+            recipients[person.ProfileId] = await _recipients.GetAsync(person.ProfileId, cancellationToken);
+        }
+
+        return JsonSerializer.SerializeToUtf8Bytes(writer.Write(employer, recipients), _options);
     }
 }

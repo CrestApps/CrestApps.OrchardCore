@@ -75,9 +75,17 @@ public sealed class TaxBanditsStatementSender
             {
                 var recipient = await _recipients.GetAsync(TaxBanditsAnswer.Text(record, "SequenceId"), cancellationToken);
 
-                var (person, field) = formName == TaxBanditsForms.FormW2 ? ("Employee", "SSN") : ("Recipient", "TIN");
+                (string[] parts, string field) = formName switch
+                {
+                    TaxBanditsForms.FormW2 => (["Employee"], "SSN"),
+                    TaxBanditsForms.FormW2C => (["PrevReportedEmployeeData", "CorrectedEmployeeData"], "SSN"),
+                    _ => (new[] { "Recipient" }, "TIN"),
+                };
 
-                record[person][field] = TaxBanditsText.Digits(recipient.TaxId) is { Length: > 0 } digits ? digits : null;
+                foreach (var part in parts.Select(part => record[part]).OfType<JsonObject>())
+                {
+                    part[field] = TaxBanditsText.Digits(recipient.TaxId) is { Length: > 0 } digits ? digits : null;
+                }
             }
 
             TaxBanditsAnswer answer = null;
@@ -141,8 +149,8 @@ public sealed class TaxBanditsStatementSender
         {
             result.Messages.Add(S.Plural(
                 kept,
-                "1 form is with the agency already and wasn't sent again. If something on it changed, it needs a corrected form: file that on the TaxBandits site.",
-                "{0} forms are with the agency already and weren't sent again. If something on one of them changed, it needs a corrected form: file that on the TaxBandits site."));
+                "1 form is with the agency already and wasn't sent again. If something on it changed, it needs a corrected form: amend the filing once it is filed.",
+                "{0} forms are with the agency already and weren't sent again. If something on one of them changed, it needs a corrected form: amend the filing once it is filed."));
         }
 
         return result;
@@ -229,7 +237,8 @@ public sealed class TaxBanditsStatementSender
             }
             else if (earlier.Take(last).FirstOrDefault(statement => statement.ProfileId == profileId) is { } statement)
             {
-                record["RecordId"] = statement.RecordId;
+                // A correction has it elsewhere, and TaxBandits saves a second one when it isn't there.
+                (record["Manifest"] as JsonObject ?? record)["RecordId"] = statement.RecordId;
             }
         }
 

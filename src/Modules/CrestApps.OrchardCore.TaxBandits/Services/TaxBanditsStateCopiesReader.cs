@@ -9,15 +9,17 @@ namespace CrestApps.OrchardCore.TaxBandits.Services;
 /// <summary>
 /// Reads where the copies of each state on a filing's Forms W-2 stand.
 /// </summary>
-internal sealed class TaxBanditsStateCopiesReader
+public sealed class TaxBanditsStateCopiesReader
 {
     private readonly IPayrollFilingManager _filings;
     private readonly IEFileSubmissionManager _submissions;
+    private readonly TaxBanditsCorrectionReader _corrections;
 
-    public TaxBanditsStateCopiesReader(IPayrollFilingManager filings, IEFileSubmissionManager submissions)
+    public TaxBanditsStateCopiesReader(IPayrollFilingManager filings, IEFileSubmissionManager submissions, TaxBanditsCorrectionReader corrections)
     {
         _filings = filings;
         _submissions = submissions;
+        _corrections = corrections;
     }
 
     /// <summary>
@@ -32,7 +34,7 @@ internal sealed class TaxBanditsStateCopiesReader
 
         var rows = new List<TaxBanditsStateCopiesRow>();
 
-        foreach (var state in TaxBanditsForms.StatesOf(filing))
+        foreach (var state in await _corrections.ListStatesAsync(filing, cancellationToken))
         {
             rows.Add(await ReadAsync(filing, state, cancellationToken));
         }
@@ -40,13 +42,49 @@ internal sealed class TaxBanditsStateCopiesReader
         return rows;
     }
 
+    /// <summary>
+    /// Lists the people on a state's copies, or on its corrections.
+    /// </summary>
+    /// <param name="filing">The filing.</param>
+    /// <param name="state">The state's two letters.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The people, with what was filed before on a correction.</returns>
+    public async Task<IReadOnlyList<TaxBanditsStateCopiesPerson>> ListPeopleAsync(PayrollFiling filing, string state, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filing);
+
+        if (!string.IsNullOrEmpty(filing.AmendsId))
+        {
+            return (await _corrections.ReadWagesAsync(filing, cancellationToken))?.For(state)
+                .Select(person => (person.Subject.Name, Places: TaxBanditsWageCorrections.PlacesOf(person, state).Where(place => !place.Known.IsLocal).ToList()))
+                .Select(person => new TaxBanditsStateCopiesPerson(
+                    person.Name,
+                    person.Places.Sum(place => place.Now?.Wages ?? 0),
+                    person.Places.Sum(place => place.Now?.Tax ?? 0),
+                    person.Places.Sum(place => place.Before?.Wages ?? 0),
+                    person.Places.Sum(place => place.Before?.Tax ?? 0)))
+                .ToList() ?? [];
+        }
+
+        return
+        [
+            .. filing.People
+                .Select(person => (person.Name, Amounts: person.JurisdictionAmounts.Where(amount => (amount.Wages != 0 || amount.Tax != 0) && string.Equals(amount.Region, $"US-{state}", StringComparison.OrdinalIgnoreCase)).ToList()))
+                .Where(person => person.Amounts.Count > 0)
+                .Select(person => new TaxBanditsStateCopiesPerson(
+                    person.Name,
+                    person.Amounts.Where(amount => !amount.IsLocal).Sum(amount => amount.Wages),
+                    person.Amounts.Where(amount => !amount.IsLocal).Sum(amount => amount.Tax))),
+        ];
+    }
+
     private async Task<TaxBanditsStateCopiesRow> ReadAsync(PayrollFiling filing, string state, CancellationToken cancellationToken)
     {
         var row = new TaxBanditsStateCopiesRow
         {
             State = state,
-            Forms = filing.People.Count(person => person.JurisdictionAmounts.Any(amount => (amount.Wages != 0 || amount.Tax != 0) && string.Equals(amount.Region, $"US-{state}", StringComparison.OrdinalIgnoreCase))),
-            HasPage = TaxBanditsForms.CopyStates.Contains(state),
+            Forms = (await ListPeopleAsync(filing, state, cancellationToken)).Count,
+            HasPage = TaxBanditsForms.SendsTo(state, filing),
         };
 
         if (row.HasPage)
@@ -55,7 +93,7 @@ internal sealed class TaxBanditsStateCopiesReader
 
             row.Last = submissions.FirstOrDefault(submission => !submission.IsTest) ?? (submissions.Count > 0 ? submissions[0] : null);
         }
-        else if (TaxBanditsForms.FormOf(state) is { } form)
+        else if (string.IsNullOrEmpty(filing.AmendsId) && TaxBanditsForms.FormOf(state) is { } form)
         {
             row.GoesWithForm = true;
             row.FormFilingId = (await _filings.FindCurrentAsync(filing.EmployerId, form, filing.Year, 0, cancellationToken))?.ItemId;
