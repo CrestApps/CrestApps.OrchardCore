@@ -56,7 +56,7 @@ internal sealed class TaxBanditsStateCopyWriter : TaxBanditsWageWriter
             var certificate = recipient.Profile.ElectionOn("US-MD", new DateOnly(Filing.Year, 12, 31));
             var exemptions = int.TryParse(certificate?.Values.GetValueOrDefault("Exemptions"), NumberStyles.None, CultureInfo.InvariantCulture, out var count) ? count : 0;
 
-            record["EmployeeStateSpecificData"] = new JsonObject { ["MD"] = new JsonObject { ["W4ExemptionCount"] = exemptions } };
+            record["W2FormData"]["EmployeeStateSpecificData"] = new JsonObject { ["MD"] = new JsonObject { ["W4ExemptionCount"] = exemptions } };
         }
     }
 }

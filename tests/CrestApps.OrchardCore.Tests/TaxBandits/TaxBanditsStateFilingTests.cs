@@ -104,6 +104,29 @@ public sealed class TaxBanditsStateFilingTests
     }
 
     [Fact]
+    public void Maryland_GetsTheExemptionsOfEachCertificate_AmongTheAmountsOfTheForm()
+    {
+        var profile = new EmployeePayProfile
+        {
+            ItemId = "ira",
+            HomeAddress = new Address { Country = "US", Region = "MD", AddressLine1 = "2 Oak St", City = "Towson", PostalCode = "21204" },
+            Elections =
+            [
+                new TaxElection { Jurisdiction = "US-MD", EffectiveFrom = new DateOnly(2026, 1, 1), Values = new() { ["Exemptions"] = "2" } },
+                new TaxElection { Jurisdiction = "US-MD", EffectiveFrom = new DateOnly(2027, 1, 1), Values = new() { ["Exemptions"] = "5" } },
+            ],
+        };
+        var wages = new PayrollFiling { Form = UnitedStatesTaxForms.FormW2, Year = 2026, People = [Person("ira", "Ira Stone", "US-MD")] };
+        var problems = new List<string>();
+        var body = new TaxBanditsStateCopyWriter(wages, "MD", [], new TaxBanditsEmployerSettings(), problems, Localizer())
+            .Write(TaxBanditsReturnWriterTests.Employer(), new Dictionary<string, TaxBanditsRecipient>(StringComparer.Ordinal) { ["ira"] = new(profile, "123-45-6781") });
+
+        // TaxBandits ignores them anywhere else in the record, without an error.
+        Assert.Empty(problems);
+        Assert.Equal(2, (int)body["ReturnData"][0]["W2FormData"]["EmployeeStateSpecificData"]["MD"]["W4ExemptionCount"]);
+    }
+
+    [Fact]
     public async Task WithoutTheYearsFormsW2_NothingIsSent()
     {
         var handler = Handler();
@@ -175,11 +198,6 @@ public sealed class TaxBanditsStateFilingTests
 
     private static (JsonObject Form, List<string> Problems) Write(PayrollFiling filing, TaxDeposit[] deposits = null, string overpayment = null, string schedule = DepositSchedules.Quarterly)
     {
-        var localizer = new Mock<IStringLocalizer>();
-
-        localizer.Setup(s => s[It.IsAny<string>()]).Returns((string text) => new LocalizedString(text, text));
-        localizer.Setup(s => s[It.IsAny<string>(), It.IsAny<object[]>()]).Returns((string text, object[] values) => new LocalizedString(text, string.Format(System.Globalization.CultureInfo.InvariantCulture, text, values)));
-
         var employer = TaxBanditsReturnWriterTests.Employer();
         var problems = new List<string>();
 
@@ -188,7 +206,17 @@ public sealed class TaxBanditsStateFilingTests
         employer.Registrations = [new EmployerTaxRegistration { Jurisdiction = filing.Form[..5], AccountId = "12345678", DepositFrequency = schedule }];
         employer.Put(new UnitedStatesEmployerSettings { IndustryCode = "541511" });
 
-        return (new TaxBanditsReconciliationWriter(filing, employer, problems, localizer.Object).Write(deposits ?? [], overpayment), problems);
+        return (new TaxBanditsReconciliationWriter(filing, employer, problems, Localizer()).Write(deposits ?? [], overpayment), problems);
+    }
+
+    private static IStringLocalizer Localizer()
+    {
+        var localizer = new Mock<IStringLocalizer>();
+
+        localizer.Setup(s => s[It.IsAny<string>()]).Returns((string text) => new LocalizedString(text, text));
+        localizer.Setup(s => s[It.IsAny<string>(), It.IsAny<object[]>()]).Returns((string text, object[] values) => new LocalizedString(text, string.Format(System.Globalization.CultureInfo.InvariantCulture, text, values)));
+
+        return localizer.Object;
     }
 
     private static PayrollFiling WestVirginia()
