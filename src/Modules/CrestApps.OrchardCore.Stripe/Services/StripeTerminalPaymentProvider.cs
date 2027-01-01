@@ -188,6 +188,13 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
         {
             _logger.LogWarning(exception, "The Stripe reader payment '{PaymentIntentId}' couldn't be canceled.", context.Attempt.ProviderReference);
 
+            // The store's Stripe account doesn't know the payment, such as after a switch to other keys, and never will: there is
+            // nothing to cancel in it.
+            if (exception.StripeError?.Code == "resource_missing" && !context.VoidOnly && !context.OnlyIfUnpaid)
+            {
+                return PaymentCancelResult.Success();
+            }
+
             // Stripe refuses to cancel a reader payment that succeeded or is processing, and one canceled already (on the
             // reader, say), which is simply canceled.
             var found = await VerifyAsync(new VerifyPaymentContext { Session = context.Session, Attempt = context.Attempt }, cancellationToken);

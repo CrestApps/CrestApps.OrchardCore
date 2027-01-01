@@ -127,6 +127,26 @@ public sealed class StripeTerminalCancelTests
     }
 
     /// <summary>
+    /// The store uses another Stripe account since, or live keys, which doesn't know the payment: asking it again never changes
+    /// that, so a voided sale's payment doesn't stay open for good. A cancel that must never lose a payment the buyer made
+    /// still says that it isn't known to be canceled.
+    /// </summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ACancel_OfAReaderPaymentStripeDoesNotKnow_EndsIt_UnlessItMustNeverLoseOne(bool voidOnly, bool canceled)
+    {
+        // Arrange
+        var stripe = new StripeHandler { Status = "missing" };
+
+        // Act
+        var result = await Create(stripe).CancelAsync(Context(voidOnly), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(canceled, result.Succeeded);
+    }
+
+    /// <summary>
     /// Issue 1798, item 4: a reader payment that was canceled had no card declined.
     /// </summary>
     [Fact]
@@ -178,6 +198,11 @@ public sealed class StripeTerminalCancelTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var path = request.RequestUri.AbsolutePath;
+
+            if (Status == "missing")
+            {
+                return Task.FromResult(Json(HttpStatusCode.NotFound, """{"error":{"type":"invalid_request_error","code":"resource_missing","message":"No such payment_intent: 'pi_1'."}}"""));
+            }
 
             if (path == "/v1/payment_intents/pi_1/cancel")
             {
