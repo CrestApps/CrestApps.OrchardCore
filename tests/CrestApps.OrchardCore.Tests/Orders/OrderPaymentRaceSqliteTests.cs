@@ -57,11 +57,14 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
     private readonly InMemoryCheckoutSessionStore _sessions = new();
     private readonly InMemoryPaymentAttemptStore _attempts = new();
     private readonly List<string> _delivered = [];
+    private Action _whenDelivered;
+    private readonly List<PaymentIssue> _issues = [];
     private IStore _store;
 
     // The tenant every scope of a test runs in, kept until the test ends: a ShellContext nobody holds is finalized, and its
     // finalizer disposes the service provider that the other scopes still use.
     private ShellContext _shell;
+    private readonly Dictionary<IServiceProvider, ShellContext> _shells = [];
 
     public async ValueTask InitializeAsync()
     {
@@ -274,6 +277,275 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
         // Assert
         Assert.Equal(0, afterThePlan);
         Assert.Equal(["order-1"], _delivered);
+    }
+
+    /// <summary>
+    /// Issue 1798, item 12: the look each payment takes after its commit is kept in memory, so a site that stopped at that
+    /// moment lost it, and an order whose balances were both paid stayed undelivered with nothing to say so. The sweep finds
+    /// it and delivers it, once.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderWhoseLookAfterThePaymentsWasLost_IsDeliveredByTheSweep_Once()
+    {
+        // Arrange: both payments committed, and the work they deferred never ran.
+        await SaveAsync(
+            new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.Paid, PaymentDeferred = true, Currency = "USD", CreatedUtc = _now },
+            Balance("purchase", 500m, "order-1"),
+            Balance("plan", 5m, "order-1", new TransactionRecurrence { CycleNumber = 1, PeriodStartUtc = _now }));
+
+        await using var services = CreateServices();
+        await PayBothWithoutTheLookAsync(services);
+        Assert.Empty(_delivered);
+
+        // Act
+        _clock.UtcNow = _now.AddMinutes(1);
+        var tooSoon = await SweepAsync(services);
+        _clock.UtcNow = _now.AddMinutes(15);
+        var first = await SweepAsync(services);
+        var second = await SweepAsync(services);
+
+        // Assert: a payment just made is left to its own look.
+        Assert.Equal((0, 1, 0), (tooSoon, first, second));
+        Assert.Equal(["order-1"], _delivered);
+
+        await using var session = _store.CreateSession();
+        Assert.True((await new OrderStore(session).FindByIdAsync("order-1", TestContext.Current.CancellationToken)).IsPaymentCollected);
+    }
+
+    /// <summary>
+    /// The sweep leaves alone an order that still owes a balance, one that was canceled, and one the store gave the money back
+    /// for in full: a refund as store credit leaves its balance paid.
+    /// </summary>
+    [Fact]
+    public async Task TheSweep_DeliversNothingThatIsStillOwedCanceledOrRefunded()
+    {
+        // Arrange
+        var paid = Balance("paid", 5m, "owing");
+        var canceled = Balance("canceled", 5m, "canceled-order");
+        var refunded = Balance("refunded", 5m, "refunded-order");
+        paid.Status = canceled.Status = refunded.Status = TransactionStatus.Paid;
+        paid.SettledUtc = canceled.SettledUtc = refunded.SettledUtc = _now;
+
+        await SaveAsync(
+            new Order { ItemId = "owing", OrderNumber = "1001", Status = OrderStatus.Paid, PaymentDeferred = true, Currency = "USD", CreatedUtc = _now },
+            new Order { ItemId = "canceled-order", OrderNumber = "1002", Status = OrderStatus.Canceled, PaymentDeferred = true, Currency = "USD", CreatedUtc = _now },
+            new Order { ItemId = "refunded-order", OrderNumber = "1003", Status = OrderStatus.Paid, Total = 5m, Refunds = [new OrderRefund { Amount = 5m }], PaymentDeferred = true, Currency = "USD", CreatedUtc = _now },
+            refunded,
+            paid,
+            Balance("owed", 500m, "owing"),
+            canceled);
+
+        await using var services = CreateServices();
+        _clock.UtcNow = _now.AddMinutes(15);
+
+        // Act
+        var released = await SweepAsync(services);
+
+        // Assert
+        Assert.Equal(0, released);
+        Assert.Empty(_delivered);
+    }
+
+    /// <summary>
+    /// An order paid long ago that staff delivered by hand still says that it holds something back. A change of its balance
+    /// that has nothing to do with the payment, such as merging the guest into an account, must not deliver it again.
+    /// </summary>
+    [Theory]
+    [InlineData(TransactionStatus.Paid)]
+    [InlineData(TransactionStatus.Canceled)]
+    public async Task TheSweep_LooksAtWhenABalanceWasPaidOrClosed_NotAtWhenItWasLastChanged(TransactionStatus last)
+    {
+        // Arrange: both ended a month ago, and one was saved again now.
+        var purchase = Balance("purchase", 500m, "order-1");
+        purchase.Status = TransactionStatus.Paid;
+        purchase.SettledUtc = _now;
+
+        var plan = Balance("plan", 5m, "order-1", new TransactionRecurrence { CycleNumber = 1, PeriodStartUtc = _now });
+        plan.Status = last;
+        plan.SettledUtc = last == TransactionStatus.Paid ? _now : null;
+        plan.Events.Add(new TransactionEvent { Type = last == TransactionStatus.Paid ? TransactionEventType.StatusChanged : TransactionEventType.Canceled, CreatedUtc = _now });
+
+        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.Paid, PaymentDeferred = true, Currency = "USD", CreatedUtc = _now }, purchase, plan);
+
+        await using var services = CreateServices();
+        _clock.UtcNow = _now.AddDays(30);
+
+        await using (var session = _store.CreateSession())
+        {
+            var store = new TransactionStore(session, _clock);
+            var changed = await store.FindByIdAsync("plan", TestContext.Current.CancellationToken);
+            changed.OwnerId = "account-1";
+            await store.UpdateAsync(changed, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        _clock.UtcNow = _now.AddDays(30).AddMinutes(15);
+        var released = await SweepAsync(services);
+
+        // Assert
+        Assert.Equal(0, released);
+        Assert.Empty(_delivered);
+    }
+
+    /// <summary>
+    /// A delivery can send an e-mail with something that is only valid once it is saved, such as a gift card's code. A site
+    /// that stops meanwhile finishes the order it is at, and leaves the others to the next sweep.
+    /// </summary>
+    [Fact]
+    public async Task TheSweep_FinishesTheOrderItIsAt_WhenTheSiteStops()
+    {
+        // Arrange
+        foreach (var id in new[] { "order-1", "order-2" })
+        {
+            var balance = Balance("balance-" + id, 5m, id);
+            balance.CheckoutSessionId = "session-" + id;
+            balance.Status = TransactionStatus.Paid;
+            balance.SettledUtc = _now;
+            await SaveAsync(new Order { ItemId = id, OrderNumber = id, Status = OrderStatus.Paid, PaymentDeferred = true, Currency = "USD", CreatedUtc = _now }, balance);
+        }
+
+        using var stopping = new CancellationTokenSource();
+        _whenDelivered = stopping.Cancel;
+        await using var services = CreateServices();
+        _clock.UtcNow = _now.AddMinutes(15);
+
+        // Act
+        await SweepAsync(services, stopping);
+
+        // Assert
+        var delivered = Assert.Single(_delivered);
+
+        await using var session = _store.CreateSession();
+        Assert.True((await new OrderStore(session).FindByIdAsync(delivered, TestContext.Current.CancellationToken)).IsPaymentCollected);
+    }
+
+    /// <summary>
+    /// A lock or a store that times out at one order is that order's problem: the others are still delivered. The time-out
+    /// looks like a sweep that was asked to stop, which it wasn't.
+    /// </summary>
+    [Fact]
+    public async Task TheSweep_GoesOn_WhenOneOrderTimesOut()
+    {
+        // Arrange
+        foreach (var id in new[] { "order-1", "order-2" })
+        {
+            var balance = Balance("balance-" + id, 5m, id);
+            balance.CheckoutSessionId = "session-" + id;
+            balance.Status = TransactionStatus.Paid;
+            balance.SettledUtc = _now;
+            await SaveAsync(new Order { ItemId = id, OrderNumber = id, Status = OrderStatus.Paid, PaymentDeferred = true, Currency = "USD", CreatedUtc = _now }, balance);
+        }
+
+        // The first order that is looked at times out, whichever it is.
+        var calls = 0;
+        var locks = new Mock<IDistributedLock>();
+        locks.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
+            .Returns((string key, TimeSpan timeout, TimeSpan? expiration) => Interlocked.Increment(ref calls) == 1
+                ? throw new TaskCanceledException("The lock's store didn't answer in time.")
+                : _lock.TryAcquireLockAsync(key, timeout, expiration));
+
+        await using var services = CreateServices(locks.Object);
+        _clock.UtcNow = _now.AddMinutes(15);
+
+        // Act
+        var released = await SweepAsync(services);
+
+        // Assert
+        Assert.Equal(1, released);
+        Assert.Single(_delivered);
+    }
+
+    /// <summary>
+    /// The end of the last balance still owed beside one already paid releases the order too, so a look lost then is made
+    /// up for as well.
+    /// </summary>
+    [Fact]
+    public async Task TheSweep_DeliversAnOrder_WhoseLastOwedBalanceWasJustCanceled()
+    {
+        // Arrange
+        var purchase = Balance("purchase", 500m, "order-1");
+        purchase.Status = TransactionStatus.Paid;
+        purchase.SettledUtc = _now.AddDays(-30);
+
+        var plan = Balance("plan", 5m, "order-1", new TransactionRecurrence { CycleNumber = 1, PeriodStartUtc = _now });
+        plan.Status = TransactionStatus.Canceled;
+        plan.Events.Add(new TransactionEvent { Type = TransactionEventType.Canceled, CreatedUtc = _now });
+
+        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.Paid, PaymentDeferred = true, Currency = "USD", CreatedUtc = _now }, purchase, plan);
+
+        await using var services = CreateServices();
+        _clock.UtcNow = _now.AddMinutes(15);
+
+        // Act
+        var released = await SweepAsync(services);
+
+        // Assert
+        Assert.Equal(1, released);
+        Assert.Equal(["order-1"], _delivered);
+    }
+
+    /// <summary>
+    /// Issue 1798, item 12: a paid order whose lock was busy was only written to the log, and never looked at again. The lock
+    /// is often held by the request that is delivering that very order, so staff are told nothing; the sweep looks again.
+    /// </summary>
+    [Fact]
+    public async Task ALookAtAnOrderWhoseLockIsBusy_TellsStaffNothing_AndTheSweepMakesUpForIt()
+    {
+        // Arrange
+        var purchase = Balance("purchase", 500m, "order-1");
+        var plan = Balance("plan", 5m, "order-1", new TransactionRecurrence { CycleNumber = 1, PeriodStartUtc = _now });
+        purchase.Status = plan.Status = TransactionStatus.Paid;
+        purchase.SettledUtc = plan.SettledUtc = _now;
+
+        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.Paid, PaymentDeferred = true, Currency = "USD", Total = 505m, CreatedUtc = _now }, purchase, plan);
+
+        await using var busy = CreateServices(new BusyLock());
+        await using var free = CreateServices();
+
+        // Act
+        var whileBusy = false;
+        await new ShellScope(_shells[busy]).UsingServiceScopeAsync(async scope =>
+            whileBusy = await scope.ServiceProvider.GetRequiredService<OrderSettlementRecheck>().CheckAsync("order-1", "session-1", TestContext.Current.CancellationToken));
+
+        _clock.UtcNow = _now.AddMinutes(15);
+        var swept = await SweepAsync(free);
+
+        // Assert
+        Assert.False(whileBusy);
+        Assert.Equal(1, swept);
+        Assert.Equal(["order-1"], _delivered);
+        Assert.Empty(_issues);
+    }
+
+    // Two balances paid at the same moment, each seeing the other owed, by a site that stops before the work they deferred.
+    private async Task PayBothWithoutTheLookAsync(ServiceProvider services)
+    {
+        using var writes = new SemaphoreSlim(1, 1);
+        var bothRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reads = 0;
+
+        Task PayAsync(string transactionId) => PayInScopeAsync(_shells[services], transactionId, writes, async () =>
+        {
+            if (Interlocked.Increment(ref reads) == 2)
+            {
+                bothRead.SetResult();
+            }
+
+            await bothRead.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        }, runDeferred: false);
+
+        await Task.WhenAll(PayAsync("purchase"), PayAsync("plan"));
+    }
+
+    private async Task<int> SweepAsync(ServiceProvider services, CancellationTokenSource stopping = null)
+    {
+        var released = 0;
+
+        await new ShellScope(_shells[services]).UsingServiceScopeAsync(async scope =>
+            released = await scope.ServiceProvider.GetRequiredService<OrderSettlementSweeper>().SweepAsync(stopping?.Token ?? TestContext.Current.CancellationToken));
+
+        return released;
     }
 
     /// <summary>
@@ -571,11 +843,20 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
         return context;
     }
 
-    private ServiceProvider CreateServices()
+    private ServiceProvider CreateServices(IDistributedLock distributedLock = null)
     {
+        var issues = new Mock<IPaymentIssueRecorder>();
+        issues.Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .Callback((PaymentIssue issue, CancellationToken _) => _issues.Add(issue))
+            .ReturnsAsync(true);
+
         var delivery = new Mock<IOrderEventHandler>();
         delivery.Setup(handler => handler.PaymentSettledAsync(It.IsAny<OrderPaidContext>(), It.IsAny<CancellationToken>()))
-            .Callback((OrderPaidContext context, CancellationToken _) => _delivered.Add(context.Order.ItemId))
+            .Callback((OrderPaidContext context, CancellationToken _) =>
+            {
+                _delivered.Add(context.Order.ItemId);
+                _whenDelivered?.Invoke();
+            })
             .Returns(Task.CompletedTask);
 
         var shellHost = new Mock<IShellHost>();
@@ -586,36 +867,43 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
             .AddScoped<ITransactionStore>(provider => new TransactionStore(provider.GetRequiredService<ISession>(), _clock))
             .AddSingleton(delivery.Object)
             .AddSingleton<IClock>(_clock)
-            .AddSingleton<IDistributedLock>(_lock)
+            .AddSingleton(distributedLock ?? _lock)
+            .AddSingleton(issues.Object)
             .AddSingleton(shellHost.Object)
             .AddSingleton(new ShellSettings { Name = "Default" })
             .AddSingleton<IStringLocalizer<OrderPaymentSettledTransactionHandler>>(new PassThroughStringLocalizer<OrderPaymentSettledTransactionHandler>())
             .AddScoped<OrderPaymentSettledTransactionHandler>()
             .AddScoped<OrderSettlementRecheck>()
+            .AddScoped<OrderSettlementSweeper>()
             .BuildServiceProvider();
 
-        _shell = new ShellContext
+        var shell = new ShellContext
         {
             Settings = services.GetRequiredService<ShellSettings>(),
             ServiceProvider = services,
             IsActivated = true,
         };
 
-        shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(_shell));
+        _shell = _shells[services] = shell;
+        shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shell));
 
         return services;
     }
 
     // One request that pays a balance: it decides, commits, and then runs the work it deferred, as a tenant's scope does.
-    private async Task PayInScopeAsync(string transactionId, SemaphoreSlim writes, Func<Task> beforeCommit)
+    private Task PayInScopeAsync(string transactionId, SemaphoreSlim writes, Func<Task> beforeCommit, bool runDeferred = true)
+        => PayInScopeAsync(_shell, transactionId, writes, beforeCommit, runDeferred);
+
+    private static async Task PayInScopeAsync(ShellContext shell, string transactionId, SemaphoreSlim writes, Func<Task> beforeCommit, bool runDeferred)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await new ShellScope(_shell).UsingServiceScopeAsync(async scope =>
+        await new ShellScope(shell).UsingServiceScopeAsync(async scope =>
         {
             var transactions = scope.ServiceProvider.GetRequiredService<ITransactionStore>();
             var transaction = await transactions.FindByIdAsync(transactionId, cancellationToken);
             transaction.Status = TransactionStatus.Paid;
+            transaction.SettledUtc = _now;
 
             await scope.ServiceProvider.GetRequiredService<OrderPaymentSettledTransactionHandler>()
                 .StatusChangedAsync(transaction, TransactionStatus.Outstanding, TransactionStatus.Paid, cancellationToken);
@@ -627,6 +915,11 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
             {
                 await transactions.UpdateAsync(transaction, cancellationToken);
                 await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
+
+                if (!runDeferred)
+                {
+                    return;
+                }
 
                 var deferred = (IEnumerable<Func<ShellScope, Task>>)typeof(ShellScope)
                     .GetField("_deferredTasks", BindingFlags.NonPublic | BindingFlags.Instance)
@@ -642,5 +935,18 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
                 writes.Release();
             }
         });
+    }
+
+    // A lock another request holds for longer than anyone waits.
+    private sealed class BusyLock : IDistributedLock
+    {
+        public Task<ILocker> AcquireLockAsync(string key, TimeSpan? expiration = null)
+            => throw new NotSupportedException();
+
+        public Task<(ILocker locker, bool locked)> TryAcquireLockAsync(string key, TimeSpan timeout, TimeSpan? expiration = null)
+            => Task.FromResult<(ILocker, bool)>((null, false));
+
+        public Task<bool> IsLockAcquiredAsync(string key)
+            => Task.FromResult(true);
     }
 }

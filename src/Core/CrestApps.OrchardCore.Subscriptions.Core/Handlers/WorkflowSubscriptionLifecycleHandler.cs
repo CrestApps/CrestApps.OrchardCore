@@ -91,6 +91,9 @@ public sealed class WorkflowSubscriptionLifecycleHandler : SubscriptionLifecycle
             // reaching it from PastDue or Paused is a recovery, which is a renewal, not a new start.
             SubscriptionStatus.Active when context.PreviousStatus == SubscriptionStatus.Incomplete => SubscriptionStartedEvent.EventName,
             SubscriptionStatus.Active => SubscriptionRenewedEvent.EventName,
+
+            // The same recovery, while the trial still runs.
+            SubscriptionStatus.Trialing when context.PreviousStatus is SubscriptionStatus.PastDue or SubscriptionStatus.Paused or SubscriptionStatus.Expired => SubscriptionRenewedEvent.EventName,
             SubscriptionStatus.PastDue => SubscriptionPastDueEvent.EventName,
             SubscriptionStatus.Canceled => SubscriptionCanceledEvent.EventName,
             SubscriptionStatus.Expired => SubscriptionExpiredEvent.EventName,

@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +14,7 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Subscriptions.AI;
 
 /// <summary>
-/// Retries a site provisioning job, or closes an abandoned one whose site was created by hand, with the rules of
+/// Retries a site provisioning job, or closes one whose site was created by hand, with the rules of
 /// Subscriptions › Site provisioning (<see cref="TenantProvisioningJobActions"/>, which the page's Retry and Mark as
 /// created actions now call too).
 /// </summary>
@@ -40,7 +42,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
         "action": {
           "type": "string",
           "enum": ["retry", "markCreated"],
-          "description": "retry to try creating the site again; markCreated to close an abandoned job whose site exists: it was created by hand, or the job could not record it."
+          "description": "retry to try creating the site again; markCreated to close a job that was abandoned or needs attention and whose site exists: it was created by hand, or the job could not record it."
         },
         "siteUrl": {
           "type": "string",
@@ -56,7 +58,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Retries a site provisioning job now (action: retry), or closes an abandoned job whose site exists, with its URL (action: markCreated). Retry is refused once the job no longer holds the administrator password; the answer then tells whether the site exists already or has to be created with the tenant tools before the job is marked created.";
+    public override string Description => "Retries a site provisioning job now (action: retry), or closes a job that was abandoned or needs attention and whose site exists, with its URL (action: markCreated). Retry is refused once the job no longer holds the administrator password; the answer then tells whether the site exists already or has to be created with the tenant tools before the job is marked created.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -133,7 +135,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
 
         if (!TenantProvisioningJobActions.CanMarkCreated(job))
         {
-            return $"Nothing was done: only an abandoned job can be marked as created, and the job for '{job.TenantName}' is {ToCamel(job.Status.ToString())}.{(TenantProvisioningJobActions.CanRetry(job) ? " Retry it instead." : string.Empty)}";
+            return $"Nothing was done: only a job that was abandoned or needs attention can be marked as created, and the job for '{job.TenantName}' is {ToCamel(job.Status.ToString())}.{(TenantProvisioningJobActions.CanRetry(job) ? " Retry it instead." : string.Empty)}";
         }
 
         var siteUrl = ReadString(arguments, "siteUrl");
@@ -145,18 +147,34 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
             return "Nothing was done: give the siteUrl of the site, a full http or https address. The customer sees it as their site.";
         }
 
+        var followUp = services.GetRequiredService<TenantProvisioningFollowUp>();
+        var requestHost = services.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Host.Host;
+
+        if (await followUp.NeedsSiteAddressAsync(job, siteUrl, requestHost, cancellationToken))
+        {
+            return $"Nothing was done: a tenant that this job didn't create has that address, or the name '{job.TenantName}'. Give the siteUrl of this customer's own site.";
+        }
+
+        if (await followUp.IsSiteOfAnotherOriginAsync(job, siteUrl, requestHost) &&
+            !await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(caller, TenantPermissions.ManageTenants))
+        {
+            return "Nothing was done: the site at that address was not created by this job. Somebody who can manage tenants has to mark the job as created.";
+        }
+
+        var before = job.IsWaitingForPerson ? "still needs attention" : "is still abandoned";
+
         TenantProvisioningJobActions.MarkCreated(job, siteUrl, services.GetRequiredService<IClock>().UtcNow);
 
-        var link = await services.GetRequiredService<TenantProvisioningFollowUp>().SaveHandMadeSiteAsync(
+        var link = await followUp.SaveHandMadeSiteAsync(
             job,
-            services.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Host.Host,
+            requestHost,
             services.GetRequiredService<YesSqlSession>(),
             cancellationToken);
 
         if (link == HandMadeSiteLink.NotSaved)
         {
             // The session of this message was canceled with the save and saves nothing more.
-            return $"The job for '{job.TenantName}' could not be saved, so it is still abandoned. The log has the error. Retry in your next message.";
+            return $"The job for '{job.TenantName}' could not be saved, so it {before}. The log has the error. Retry in your next message.";
         }
 
         var warning = link switch

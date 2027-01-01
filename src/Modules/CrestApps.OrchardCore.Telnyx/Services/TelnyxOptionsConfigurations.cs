@@ -67,10 +67,7 @@ internal sealed class TelnyxOptionsConfigurations : IConfigureOptions<TelnyxOpti
         options.TtsVoice = string.IsNullOrWhiteSpace(settings.TtsVoice) ? TelnyxConstants.Speech.DefaultVoice : settings.TtsVoice.Trim();
         options.TtsLanguage = string.IsNullOrWhiteSpace(settings.TtsLanguage) ? TelnyxConstants.Speech.DefaultLanguage : settings.TtsLanguage.Trim();
 
-        options.ApiBaseUrl = ResolveApiBaseUrl(settings.ApiBaseUrl);
+        // Only an https address on telnyx.com: the API key goes to it as a bearer token.
+        options.ApiBaseUrl = TelnyxApiAddress.Resolve(settings.ApiBaseUrl, "the Telnyx voice settings", _logger);
     }
-
-    // Only an https address on telnyx.com: the API key goes to it as a bearer token.
-    private static string ResolveApiBaseUrl(string configuredBaseUrl)
-        => TelnyxApiAddress.Resolve(configuredBaseUrl);
 }

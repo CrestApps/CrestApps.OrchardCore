@@ -7,6 +7,7 @@ using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Services;
+using CrestApps.OrchardCore.Tests.DataConnectors;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -120,10 +121,12 @@ public sealed class PostgreSQLConnectionGuardTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var pools = new PostgreSQLConnectionPools(new FixedClock());
         var handler = new PostgreSQLAIDataSourceSourceHandler(
             SecretServices.Create(_protection),
             Options.Create(new PostgreSQLDataSourceOptions()),
             NullLogger<PostgreSQLAIDataSourceSourceHandler>.Instance,
+            pools,
             CreateGuard(ShellSettings.DefaultShellName));
         var dataSource = Source($"Host=127.0.0.1;Port={port};Username=reader;Password=secret;Timeout=2");
 
@@ -144,10 +147,12 @@ public sealed class PostgreSQLConnectionGuardTests
     public async Task ValidateAsync_AConnectionStringToTheSiteOwnNetwork_IsRefused()
     {
         // Arrange
+        using var pools = new PostgreSQLConnectionPools(new FixedClock());
         var handler = new PostgreSQLAIDataSourceSourceHandler(
             SecretServices.Create(_protection),
             Options.Create(new PostgreSQLDataSourceOptions()),
             NullLogger<PostgreSQLAIDataSourceSourceHandler>.Instance,
+            pools,
             CreateGuard(ShellSettings.DefaultShellName));
         var result = new ValidationResultDetails();
 

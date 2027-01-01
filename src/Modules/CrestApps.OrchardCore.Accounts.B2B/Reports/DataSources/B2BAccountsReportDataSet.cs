@@ -99,6 +99,9 @@ public sealed class B2BAccountsReportDataSet : IndexedReportDataSet<ContentItem,
     }
 
     /// <inheritdoc/>
+    protected override bool RowsDependOnReader => false;
+
+    /// <inheritdoc/>
     protected override Task<Func<IQueryIndex<B2BAccountIndex>, IQueryIndex<B2BAccountIndex>>> RestrictAsync(
         DataSourceContext context,
         CancellationToken cancellationToken)

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Subscriptions.Models;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CrestApps.OrchardCore.Subscriptions.Services;
 
@@ -31,40 +32,56 @@ public static class TenantProvisioningJobActions
             !string.IsNullOrEmpty(job.ProtectedAdminPassword);
 
     /// <summary>
-    /// Whether staff can give up a job that waits for its payment, such as an order the buyer will never pay, so the
-    /// name, prefix and hosts held for its site are free again.
+    /// Whether staff can give up a job that waits for its payment, such as an order the buyer will never pay, or one whose
+    /// site was refused and that waits for a person, so the name, prefix and hosts held for its site are free again.
     /// </summary>
     /// <param name="job">The job.</param>
-    /// <returns><see langword="true"/> when the job waits for its payment.</returns>
+    /// <returns><see langword="true"/> when the job waits for its payment or for a person.</returns>
     public static bool CanAbandon(TenantProvisioningJob job)
-        => job is not null && job.Status == TenantProvisioningStatus.AwaitingPayment;
+        => job is { Status: TenantProvisioningStatus.AwaitingPayment } or { IsWaitingForPerson: true };
 
     /// <summary>
-    /// Whether the job can be closed as created by hand. Only an abandoned job, which the site has stopped
-    /// trying, is left for a person to finish.
+    /// Whether the customer can open a site at an address: a full http or https address, or a path of this site.
+    /// </summary>
+    /// <param name="address">The address.</param>
+    public static bool IsSiteAddress(string address)
+    {
+        var trimmed = address?.Trim();
+
+        return !string.IsNullOrEmpty(trimmed) &&
+            (trimmed[0] == '/'
+                ? RedirectHttpResult.IsLocalUrl(trimmed)
+                : Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https");
+    }
+
+    /// <summary>
+    /// Whether the job can be closed as created by hand. Only an abandoned job, which the site has stopped trying, and one
+    /// whose site was refused, are left for a person to finish.
     /// </summary>
     /// <param name="job">The job.</param>
     public static bool CanMarkCreated(TenantProvisioningJob job)
-        => job is not null && job.Status == TenantProvisioningStatus.Abandoned;
+        => job is { Status: TenantProvisioningStatus.Abandoned } or { IsWaitingForPerson: true };
 
     /// <summary>
     /// Makes a job due again at once. Retrying means an operator believes the cause is fixed, so the attempt counter
-    /// and the back-off are reset; without that reset the job would be abandoned again on the next attempt. Call it
-    /// only when <see cref="CanRetry"/> is <see langword="true"/>, then save the job.
+    /// and the back-off are reset; without that reset the job would be abandoned again on the next attempt. A job that
+    /// waits for a person goes on waiting until its site is set up, so the operator isn't told again when it is refused
+    /// again for the same reason. Call it only when <see cref="CanRetry"/> is <see langword="true"/>, then save the job.
     /// </summary>
     /// <param name="job">The job.</param>
     public static void PrepareRetry(TenantProvisioningJob job)
     {
         ArgumentNullException.ThrowIfNull(job);
 
+        job.IsWaitRetried = job.WaitingForPersonSinceUtc is not null;
         job.Status = TenantProvisioningStatus.Pending;
         job.AttemptCount = 0;
         job.NextAttemptUtc = null;
     }
 
     /// <summary>
-    /// Closes an abandoned job whose site an operator created by hand, so the customer sees it as ready. Call it only
-    /// when <see cref="CanMarkCreated"/> is <see langword="true"/>, then save the job.
+    /// Closes a job whose site an operator created by hand, so the customer sees it as ready. Call it only when
+    /// <see cref="CanMarkCreated"/> is <see langword="true"/>, then save the job.
     /// </summary>
     /// <param name="job">The job.</param>
     /// <param name="siteUrl">The address of the site, shown to the customer, or <see langword="null"/> to keep the stored one.</param>
@@ -78,6 +95,10 @@ public static class TenantProvisioningJobActions
         job.UpdatedUtc = utcNow;
         job.NextAttemptUtc = null;
         job.LastError = null;
+        job.EndWait();
+
+        // A job that waited for a person still holds it, and nothing will use it any more.
+        job.ProtectedAdminPassword = null;
 
         if (!string.IsNullOrWhiteSpace(siteUrl))
         {

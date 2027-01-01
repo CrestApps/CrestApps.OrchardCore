@@ -54,8 +54,9 @@ public sealed class SoldSitesFixture : IAsyncLifetime
     /// Buys a site through the store's own checkout, as a browser does, and pays for it.
     /// </summary>
     /// <param name="customer">The customer's client.</param>
+    /// <param name="payLater">Whether the customer promises to pay instead.</param>
     /// <returns>The site's provisioning job, not run yet.</returns>
-    public async Task<TenantProvisioningJob> BuySiteAsync(HttpClient customer)
+    public async Task<TenantProvisioningJob> BuySiteAsync(HttpClient customer, bool payLater = false)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var siteName = "site" + Guid.NewGuid().ToString("N")[..8];
@@ -77,7 +78,7 @@ public sealed class SoldSitesFixture : IAsyncLifetime
 
         // The payment, begun and confirmed by the page's script.
         var checkoutId = payment.ToString().Split('/')[^2];
-        await PostJsonAsync(customer, $"checkout/{checkoutId}/payment/begin", new { providerKey = "test", returnUrl = $"/Checkout/Confirmation/{checkoutId}", cancelUrl = $"/Checkout/{checkoutId}/Payment" });
+        await PostJsonAsync(customer, $"checkout/{checkoutId}/payment/begin", new { providerKey = payLater ? "pay-later" : "test", returnUrl = $"/Checkout/Confirmation/{checkoutId}", cancelUrl = $"/Checkout/{checkoutId}/Payment" });
         await PostJsonAsync(customer, $"checkout/{checkoutId}/payment/status", new { });
 
         using var confirmation = await customer.GetAsync($"Checkout/Confirmation/{checkoutId}", cancellationToken);
@@ -85,7 +86,7 @@ public sealed class SoldSitesFixture : IAsyncLifetime
 
         var job = await InStoreAsync(services => services.GetRequiredService<ITenantProvisioningJobStore>().GetByCheckoutSessionAsync(checkoutId, cancellationToken));
 
-        Assert.Equal((siteName, TenantProvisioningStatus.Pending), (job?.TenantName, job?.Status));
+        Assert.Equal((siteName, payLater ? TenantProvisioningStatus.AwaitingPayment : TenantProvisioningStatus.Pending), (job?.TenantName, job?.Status));
 
         return job;
     }

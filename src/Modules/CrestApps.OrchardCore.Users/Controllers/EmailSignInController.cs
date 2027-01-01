@@ -133,7 +133,7 @@ public sealed class EmailSignInController : Controller
     [HttpPost("sign-in/email/code")]
     [ValidateAntiForgeryToken]
     [RateLimitGroup(EmailSignInCodes.RateLimitGroup)]
-    public async Task<IActionResult> Code(EmailSignInViewModel model)
+    public async Task<IActionResult> Code(EmailSignInViewModel model, [FromServices] PasswordResetPage passwordResetPage)
     {
         if (!await EmailSignInAvailability.IsAvailableAsync(_siteService))
         {
@@ -188,7 +188,7 @@ public sealed class EmailSignInController : Controller
             return CodeRefused(model);
         }
 
-        return await SignInWithRightCodeAsync(user, model);
+        return await SignInWithRightCodeAsync(user, model, passwordResetPage);
     }
 
     // K4: the choice the code page offers an account without a password that signs in only through external logins or
@@ -270,7 +270,7 @@ public sealed class EmailSignInController : Controller
     // The code proves the email is theirs, by a round trip, which is what lets a user claim what belongs to the address.
     // The login policies are asked first, as the account will be once proved (Orchard's check that the email is confirmed
     // sees it confirmed), and only then is the proof recorded, so a refusal changes nothing (A5).
-    private async Task<IActionResult> SignInWithRightCodeAsync(IUser user, EmailSignInViewModel model)
+    private async Task<IActionResult> SignInWithRightCodeAsync(IUser user, EmailSignInViewModel model, PasswordResetPage passwordResetPage)
     {
         var credentialsInDoubt = false;
 
@@ -314,7 +314,7 @@ public sealed class EmailSignInController : Controller
 
             if (proof == EmailProofResult.CredentialsRemoved)
             {
-                await _notifier.InformationAsync(await PasswordResetOffer.IsMadeAsync(Url, _siteService, _signInManager)
+                await _notifier.InformationAsync(await passwordResetPage.GetUrlAsync(HttpContext) is not null
                     ? H["Your email address is confirmed. The password and other sign-ins added to this account before it was confirmed were removed, because they may not have been yours. Sign in with a code next time, or set a new password with \"Forgot your password?\"."]
                     : H["Your email address is confirmed. The password and other sign-ins added to this account before it was confirmed were removed, because they may not have been yours. Sign in with a code next time, or contact an administrator."]);
             }

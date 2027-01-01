@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 using OrchardCore.Workflows.Services;
 using ISession = YesSql.ISession;
 
@@ -28,6 +29,8 @@ public sealed class TenantProvisioningFollowUp
     private readonly IClock _clock;
     private readonly IEnumerable<ISubscriptionLifecycleHandler> _lifecycleHandlers;
     private readonly IEnumerable<IWorkflowManager> _workflowManagers;
+    private readonly TenantProvisioningPaymentRelease _release;
+    private readonly ISiteService _siteService;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -40,6 +43,8 @@ public sealed class TenantProvisioningFollowUp
     /// <param name="clock">The clock.</param>
     /// <param name="lifecycleHandlers">The handlers told when a subscription stopped being current while its site was built.</param>
     /// <param name="workflowManagers">The workflow manager, when Workflows is enabled; a site without it still provisions.</param>
+    /// <param name="release">The service that gives up a site, and leaves staff the refund.</param>
+    /// <param name="siteService">The site settings, whose base URL names a host the store answers on.</param>
     /// <param name="logger">The logger.</param>
     public TenantProvisioningFollowUp(
         ISubscriptionManager subscriptionManager,
@@ -49,6 +54,8 @@ public sealed class TenantProvisioningFollowUp
         IClock clock,
         IEnumerable<ISubscriptionLifecycleHandler> lifecycleHandlers,
         IEnumerable<IWorkflowManager> workflowManagers,
+        TenantProvisioningPaymentRelease release,
+        ISiteService siteService,
         ILogger<TenantProvisioningFollowUp> logger)
     {
         _subscriptionManager = subscriptionManager;
@@ -58,6 +65,8 @@ public sealed class TenantProvisioningFollowUp
         _clock = clock;
         _lifecycleHandlers = lifecycleHandlers;
         _workflowManagers = workflowManagers;
+        _release = release;
+        _siteService = siteService;
         _logger = logger;
     }
 
@@ -79,6 +88,24 @@ public sealed class TenantProvisioningFollowUp
             ? []
             : await _subscriptionManager.GetByCheckoutSessionAsync(job.CheckoutSessionId, cancellationToken);
     }
+
+    /// <summary>
+    /// Gives up a job whose site was never recorded, now that the subscription it was bought with has ended.
+    /// </summary>
+    /// <param name="job">The provisioning job.</param>
+    /// <param name="siteExists">Whether a site of its name is there all the same, which a person has to judge.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="false"/> when the refund could not be recorded, so the job stays as it was.</returns>
+    internal Task<bool> GiveUpEndedAsync(TenantProvisioningJob job, bool siteExists, CancellationToken cancellationToken)
+        => _release.GiveUpEndedAsync(job, siteExists, cancellationToken);
+
+    /// <summary>
+    /// Whether staff can have made the site of a refused job by hand, as they are asked to. Such a site has no mark of the job.
+    /// </summary>
+    /// <param name="job">The provisioning job.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    internal async Task<bool> IsMadeByHandAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+        => job.WaitingForPersonSinceUtc is not null && await _release.HasSiteAsync(job, cancellationToken);
 
     /// <summary>
     /// Adds the entitlement naming the site and the job that created it to the site's subscription, now that the site
@@ -307,6 +334,14 @@ public sealed class TenantProvisioningFollowUp
                 HasData(entitlement, SubscriptionConstants.EntitlementData.ProvisioningJobId, job.ItemId) &&
                 HasData(entitlement, SubscriptionConstants.EntitlementData.TenantId, tenantId)));
 
+    // Whether an entitlement of a job's site names another tenant than the one that has the name now.
+    internal static bool NamesReplacedSite(SubscriptionEntitlement entitlement, TenantProvisioningJob job, ShellSettings tenant)
+        => NamesSite(entitlement, job) &&
+            HasData(entitlement, SubscriptionConstants.EntitlementData.ProvisioningJobId, job.ItemId) &&
+            entitlement.Data.TryGetValue(SubscriptionConstants.EntitlementData.TenantId, out var tenantId) &&
+            !string.IsNullOrEmpty(tenantId) &&
+            !string.Equals(tenantId, tenant.TenantId, StringComparison.Ordinal);
+
     private static bool NamesSite(SubscriptionEntitlement entitlement, TenantProvisioningJob job)
         => entitlement.Kind == SubscriptionConstants.EntitlementKinds.Tenant &&
             string.Equals(entitlement.Value, job.TenantName, StringComparison.OrdinalIgnoreCase);
@@ -337,7 +372,7 @@ public sealed class TenantProvisioningFollowUp
     {
         ArgumentNullException.ThrowIfNull(job);
 
-        var found = FindHandMadeTenant(job, requestHost);
+        var found = FindHandMadeTenant(job, job.SiteUrl, await GetHostsOfStoreAsync(requestHost));
 
         // Without an address it is the site the job saved itself. The customer opens it at the address it has now.
         if (found is not null && string.IsNullOrWhiteSpace(job.SiteUrl))
@@ -346,6 +381,9 @@ public sealed class TenantProvisioningFollowUp
         }
 
         var tenant = found is not null && !await IsOfAnotherJobAsync(found, job, cancellationToken) ? found : null;
+
+        job.IsSiteUnlinked = tenant is null && !await StandsForTenantOfItsNameAsync(job, found, cancellationToken);
+        job.TenantName = tenant?.Name ?? job.TenantName;
 
         if ((await FindSubscriptionsAsync(job, cancellationToken)).Count == 0)
         {
@@ -356,8 +394,6 @@ public sealed class TenantProvisioningFollowUp
         {
             return HandMadeSiteLink.SiteNotFound;
         }
-
-        job.TenantName = tenant.Name;
 
         var asked = await GrantEntitlementAsync(job, cancellationToken);
 
@@ -370,6 +406,82 @@ public sealed class TenantProvisioningFollowUp
             ? HandMadeSiteLink.SiteDisabled
             : HandMadeSiteLink.StateNotChanged;
     }
+
+    /// <summary>
+    /// Whether the site at an address is one the job didn't save itself, such as one made by hand. Connecting it to the purchase
+    /// takes the right to manage tenants.
+    /// </summary>
+    /// <param name="job">The provisioning job.</param>
+    /// <param name="siteUrl">The address staff gave, or <see langword="null"/> for the one the job has.</param>
+    /// <param name="requestHost">The host this site answers on now, or <see langword="null"/> when there is no request.</param>
+    public async Task<bool> IsSiteOfAnotherOriginAsync(TenantProvisioningJob job, string siteUrl, string requestHost)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        return FindHandMadeTenant(job, string.IsNullOrWhiteSpace(siteUrl) ? job.SiteUrl : siteUrl, await GetHostsOfStoreAsync(requestHost)) is { } tenant && !IsSavedBy(tenant, job);
+    }
+
+    /// <summary>
+    /// Whether staff have to give the address of the customer's site, or another one, to close a job. The address of a site that is
+    /// known to be another purchase's is never taken. When a tenant that the job didn't save has its name, that tenant can be this
+    /// customer's site or not, so an address is needed, and one that leads to no site here has to be one of a site somewhere else.
+    /// </summary>
+    /// <param name="job">The provisioning job.</param>
+    /// <param name="siteUrl">The address staff gave, or <see langword="null"/> for the one the job has.</param>
+    /// <param name="requestHost">The host this site answers on now, or <see langword="null"/> when there is no request.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> NeedsSiteAddressAsync(TenantProvisioningJob job, string siteUrl, string requestHost, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        var hosts = await GetHostsOfStoreAsync(requestHost);
+        var address = (string.IsNullOrWhiteSpace(siteUrl) ? job.SiteUrl : siteUrl)?.Trim();
+
+        if (!string.IsNullOrEmpty(address) && FindHandMadeTenant(job, address, hosts) is { } found)
+        {
+            return !IsSavedBy(found, job) && await IsKnownAsAnothersAsync(found, cancellationToken);
+        }
+
+        if (!_shellHost.TryGetSettings(job.TenantName, out var named) || IsSavedBy(named, job))
+        {
+            return false;
+        }
+
+        return string.IsNullOrEmpty(address) ||
+            address[0] == '/' ||
+            !Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
+            hosts.Contains(uri.Host, StringComparer.OrdinalIgnoreCase);
+    }
+
+    // The hosts this store answers on: the one of this request, the one of the site's base URL, and those the default tenant names.
+    private async Task<string[]> GetHostsOfStoreAsync(string requestHost)
+        =>
+        [
+            requestHost,
+            Uri.TryCreate((await _siteService.GetSiteSettingsAsync()).BaseUrl, UriKind.Absolute, out var baseUrl) ? baseUrl.Host : null,
+            .. _shellHost.GetAllSettings().Where(settings => settings.IsDefaultShell()).SelectMany(settings => settings.RequestUrlHosts).Select(HostName),
+        ];
+
+    // Whether a job that wasn't linked stands for the tenant that has its name: the site it saved itself, not what a failed setup
+    // left, or the one staff gave the address of. Any other tenant of the name can be anybody's.
+    private async Task<bool> StandsForTenantOfItsNameAsync(TenantProvisioningJob job, ShellSettings found, CancellationToken cancellationToken)
+    {
+        if (!_shellHost.TryGetSettings(job.TenantName, out var named) || named.IsUninitialized())
+        {
+            return false;
+        }
+
+        return IsSavedBy(named, job) ||
+            (string.Equals(named.Name, found?.Name, StringComparison.OrdinalIgnoreCase) && !await IsKnownAsAnothersAsync(named, cancellationToken));
+    }
+
+    // Whether a tenant is known to be the site of another purchase: it names another job, or that purchase's subscription names it.
+    private async Task<bool> IsKnownAsAnothersAsync(ShellSettings tenant, CancellationToken cancellationToken)
+        => !string.IsNullOrEmpty(tenant[SubscriptionConstants.ProvisioningJobSetting]) ||
+            (await _jobStore.GetByTenantNameAsync(tenant.Name, cancellationToken) is { } newest && await HasEntitlementAsync(newest, tenant.TenantId, cancellationToken));
+
+    private static bool IsSavedBy(ShellSettings tenant, TenantProvisioningJob job)
+        => string.Equals(tenant[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal);
 
     // Whether a tenant belongs to another job than the one being closed. The tenant names the job that saved it, and one created
     // by hand names none. Billing acts for the newest job that created a site of the tenant's name.
@@ -390,8 +502,10 @@ public sealed class TenantProvisioningFollowUp
             return false;
         }
 
-        // An older job sold the name before, and its site was removed since: the tenant names the job being closed.
-        return !isOwn || newest.CreatedUtc >= job.CreatedUtc;
+        // An older job sold the name before, and its site was removed since: the tenant names the job being closed, or the older job's
+        // subscription names a tenant that is gone.
+        return newest.CreatedUtc >= job.CreatedUtc ||
+            (!isOwn && !(await FindSubscriptionsAsync(newest, cancellationToken)).Any(subscription => subscription.Entitlements.Any(entitlement => NamesReplacedSite(entitlement, newest, tenant))));
     }
 
     /// <summary>
@@ -433,19 +547,19 @@ public sealed class TenantProvisioningFollowUp
         return HandMadeSiteLink.NotSaved;
     }
 
-    // The set-up tenant at the job's address, or the one the job saved itself when it has none.
-    private ShellSettings FindHandMadeTenant(TenantProvisioningJob job, string requestHost)
+    // The set-up tenant at an address, or the one the job saved itself when there is none.
+    private ShellSettings FindHandMadeTenant(TenantProvisioningJob job, string siteUrl, string[] hostsOfStore)
     {
         var tenants = _shellHost.GetAllSettings()
             .Where(settings => !settings.IsDefaultShell() && !settings.IsUninitialized())
             .ToArray();
 
-        if (string.IsNullOrWhiteSpace(job.SiteUrl))
+        if (string.IsNullOrWhiteSpace(siteUrl))
         {
             return tenants.FirstOrDefault(settings => string.Equals(settings[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal));
         }
 
-        var address = job.SiteUrl.Trim();
+        var address = siteUrl.Trim();
         string host = null;
 
         if (Uri.TryCreate(address, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
@@ -460,10 +574,10 @@ public sealed class TenantProvisioningFollowUp
 
         var prefix = address.Trim('/').Split('/', '?', '#')[0];
 
-        // A tenant with a host of its own answers there only; one without answers on this site's host, under its prefix.
+        // A tenant with a host of its own answers there only; one without answers on this site's hosts, under its prefix.
         var matches = tenants
             .Where(settings => settings.RequestUrlHosts.Length == 0
-                ? !string.IsNullOrEmpty(settings.RequestUrlPrefix) && (host is null || string.Equals(host, requestHost, StringComparison.OrdinalIgnoreCase))
+                ? !string.IsNullOrEmpty(settings.RequestUrlPrefix) && (host is null || hostsOfStore.Contains(host, StringComparer.OrdinalIgnoreCase))
                 : host is not null && settings.RequestUrlHosts.Any(candidate => string.Equals(HostName(candidate), host, StringComparison.OrdinalIgnoreCase)))
             .ToArray();
 
@@ -478,8 +592,8 @@ public sealed class TenantProvisioningFollowUp
         => Uri.TryCreate("http://" + host, UriKind.Absolute, out var uri) ? uri.Host : host;
 
     /// <summary>
-    /// Raises the workflow event for the attempt's outcome: the site was created, or it was abandoned. A failure that will
-    /// be retried raises nothing.
+    /// Raises the workflow event for the attempt's outcome: the site was created, it was abandoned, or it was refused and
+    /// waits for a person. A failure that will be retried raises nothing.
     /// </summary>
     /// <param name="job">The provisioning job, after the attempt.</param>
     /// <param name="failure">Why the attempt failed, or <see langword="null"/> when the site was created.</param>
@@ -501,6 +615,9 @@ public sealed class TenantProvisioningFollowUp
             ["ContactEmail"] = job.ContactEmail,
             ["SiteUrl"] = job.SiteUrl,
             ["AttemptCount"] = job.AttemptCount,
+
+            // Tells a job that is still open, and creates the site once somebody changed the reason, from an abandoned one.
+            ["IsWaitingForPerson"] = job.IsWaitingForPerson,
         };
 
         if (failure is not null)
@@ -512,7 +629,7 @@ public sealed class TenantProvisioningFollowUp
         // the second is noise if it is announced every time.
         var eventName = failure is null
             ? SubscribedTenantSetupSucceededEvent.EventName
-            : job.Status == TenantProvisioningStatus.Abandoned ? SubscribedTenantFailedSetupEvent.EventName : null;
+            : job.Status == TenantProvisioningStatus.Abandoned || job.IsWaitingForPerson ? SubscribedTenantFailedSetupEvent.EventName : null;
 
         if (eventName is null)
         {

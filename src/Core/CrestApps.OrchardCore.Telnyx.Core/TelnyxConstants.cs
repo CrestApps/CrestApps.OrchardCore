@@ -70,6 +70,12 @@ public static class TelnyxConstants
     public const string WebhookPath = "api/telnyx/webhook/call";
 
     /// <summary>
+    /// The error code of a dial that Telnyx didn't answer, so nobody knows whether the call was placed. A dial that Telnyx
+    /// answered with a status that doesn't tell either, such as a 502, has no code.
+    /// </summary>
+    public const string UnansweredDialErrorCode = "dial_unanswered";
+
+    /// <summary>
     /// The stable work-admission partition key that guards in-flight Telnyx Contact Center voice work so it can
     /// be quiesced and drained across shell reloads. It is not an Orchard feature: the Telnyx Contact Center
     /// voice adapter is now integration glue that activates whenever the Telnyx provider and Contact Center Voice

@@ -5,17 +5,29 @@ using CrestApps.Core.AI.Speech;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Chat.Controllers;
 
 /// <summary>
 /// Serves the realtime (speech-to-speech) voice list consumed by the chat UI when a realtime-capable
-/// deployment is selected, to signed-in users who may use AI profiles (the profile, persona and chat interaction
-/// editors), via <c>~/CrestApps.OrchardCore.AI.Chat/Realtime/Voices</c>.
+/// deployment is selected, to signed-in users who may open a page that shows it (the profile, profile template, persona
+/// and chat interaction editors) or use AI profiles, via <c>~/CrestApps.OrchardCore.AI.Chat/Realtime/Voices</c>.
 /// </summary>
 [Authorize]
 public sealed class RealtimeController : Controller
 {
+    // Any of these gives the list: who may use AI profiles, and who may open an editor that shows it. The permissions do
+    // not imply each other, so a role that only manages profiles can't be told by the permission to use them.
+    private static readonly Permission[] _listPermissions =
+    [
+        AIPermissions.QueryAnyAIProfile,
+        AIPermissions.EditOwnChatInteractions,
+        AIPermissions.ManageAIProfiles,
+        AIPermissions.ManageAIProfileTemplates,
+        AIPermissions.ManageAIPersonas,
+    ];
+
     private readonly IAuthorizationService _authorizationService;
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly IAIDeploymentCapabilityService _capabilityService;
@@ -35,10 +47,8 @@ public sealed class RealtimeController : Controller
 
     public async Task<IActionResult> Voices(string deploymentName)
     {
-        // The list names the site's deployments and their voices, so only someone who may use AI profiles, or chat
-        // interactions (whose page shows the same list), sees it.
-        if (!await _authorizationService.AuthorizeAsync(User, AIPermissions.QueryAnyAIProfile) &&
-            !await _authorizationService.AuthorizeAsync(User, AIPermissions.EditOwnChatInteractions))
+        // The list tells which deployments the site has and what voices they speak with, so not everybody sees it.
+        if (!await MaySeeVoicesAsync())
         {
             return Forbid();
         }
@@ -65,5 +75,18 @@ public sealed class RealtimeController : Controller
             });
 
         return Json(new { voices });
+    }
+
+    private async Task<bool> MaySeeVoicesAsync()
+    {
+        foreach (var permission in _listPermissions)
+        {
+            if (await _authorizationService.AuthorizeAsync(User, permission))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

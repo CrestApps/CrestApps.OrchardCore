@@ -54,6 +54,9 @@ public sealed class LearningCourseStaffReportDataSet : IndexedReportDataSet<Cont
         };
 
     /// <inheritdoc />
+    protected override bool RowsDependOnReader => false;
+
+    /// <inheritdoc />
     protected override async Task<Func<IQueryIndex<CourseStaffIndex>, IQueryIndex<CourseStaffIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
     {
         var restrict = await base.RestrictAsync(context, cancellationToken);
