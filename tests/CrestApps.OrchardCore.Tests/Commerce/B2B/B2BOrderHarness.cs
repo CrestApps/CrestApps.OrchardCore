@@ -117,7 +117,7 @@ internal sealed class B2BOrderHarness
         _services = new ServiceCollection()
             .AddSingleton(orders.Object)
             .AddSingleton(checkouts.Object)
-            .AddSingleton(Mock.Of<IOrderService>())
+            .AddSingleton(OrderService.Object)
             .AddSingleton(siteService.Object)
             .AddSingleton<ICommerceEmailSender>(CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()))
             .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == DateTime.UtcNow))
@@ -157,6 +157,8 @@ internal sealed class B2BOrderHarness
     /// Gets the ledger: what was owed and paid for the orders.
     /// </summary>
     public List<Transaction> Transactions { get; } = [];
+
+    public Mock<IOrderService> OrderService { get; } = new();
 
     /// <summary>
     /// Gets what the checkouts took off balances, such as the account's terms and gift cards.

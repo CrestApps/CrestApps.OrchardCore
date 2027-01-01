@@ -27,4 +27,27 @@ public sealed class B2BOrderHandler : OrderEventHandlerBase
             order.AccountId = account.AccountId;
         }
     }
+
+    public override async Task UserChangedAsync(OrderUserChangedContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var order = context.Order;
+
+        // An email nobody signs in with, such as the account's billing address, leaves the order where it is.
+        if (string.IsNullOrEmpty(order.UserId))
+        {
+            return;
+        }
+
+        var account = await _accounts.GetForUserAsync(order.UserId, cancellationToken);
+
+        if (!string.IsNullOrEmpty(order.AccountId) && !B2BAccountService.IsOf(order, account))
+        {
+            order.LeaveAccount();
+        }
+
+        order.AccountId = account?.AccountId;
+        order.PayersAccount = null;
+    }
 }

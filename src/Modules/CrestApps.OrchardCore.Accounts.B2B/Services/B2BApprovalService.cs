@@ -357,7 +357,7 @@ public sealed class B2BApprovalService
         if (order.Invoice is null)
         {
             order.Invoice = new OrderInvoice { CreatedBy = buyerName };
-            order.PayersAccount?.AddedInvoice = true;
+            order.PayersAccount?.IsOnlyACheckout = true;
         }
 
         order.ModifiedUtc = _clock.UtcNow;
@@ -375,8 +375,9 @@ public sealed class B2BApprovalService
     }
 
     /// <summary>
-    /// Records an account admin's decision. A rejected order is canceled, unless it was placed for no account and only one of
-    /// this account's buyers meant to pay it: it then stays for who it was for. Returns whether the order was waiting.
+    /// Records an account admin's decision. A rejected order is canceled, unless the store sent it to someone who buys for no
+    /// account and only one of this account's buyers meant to pay it: it then stays for who it was for. Returns whether the
+    /// order was waiting.
     /// </summary>
     public async Task<bool> DecideAsync(B2BAccount account, Order order, bool approve, string adminName, string note, CancellationToken cancellationToken = default)
     {
@@ -403,7 +404,7 @@ public sealed class B2BApprovalService
 
         approval.RequestedByUserId = null;
 
-        if (approve || isForPayersAccount)
+        if (approve || (isForPayersAccount && !order.PayersAccount.IsOnlyACheckout))
         {
             // A payment they began before they asked still counts for their account.
             if (!approve && !await MayBePaidElsewhereAsync(order, cancellationToken: cancellationToken))
@@ -423,18 +424,19 @@ public sealed class B2BApprovalService
         // an order that isn't theirs.
         var customer = isForPayersAccount ? null : string.IsNullOrWhiteSpace(order.CustomerEmail) ? account?.FindBuyer(order.UserId)?.Email : order.CustomerEmail;
 
-        await EmailDecisionAsync(order, approval, customer, paysFromOrders: !string.IsNullOrEmpty(order.UserId), approval.HidesReasonFromBuyer, cancellationToken);
+        await EmailDecisionAsync(order, approval, customer, paysFromOrders: !string.IsNullOrEmpty(order.UserId), hidesDetails: approval.HidesReasonFromBuyer || (account is not null && account.FindBuyer(order.UserId) is null), isAsker: false, cancellationToken);
 
         if (!isAskersOwn && !string.Equals(asked, customer, StringComparison.OrdinalIgnoreCase))
         {
-            await EmailDecisionAsync(order, approval, asked, paysFromOrders: false, hidesDetails: false, cancellationToken);
+            await EmailDecisionAsync(order, approval, asked, paysFromOrders: false, hidesDetails: false, isAsker: true, cancellationToken);
         }
 
         return true;
     }
 
-    // A buyer the account doesn't have isn't told who decided, or their note, as on the order's page.
-    private async Task EmailDecisionAsync(Order order, OrderApproval approval, string to, bool paysFromOrders, bool hidesDetails, CancellationToken cancellationToken)
+    // A buyer the account doesn't have isn't told who decided, or their note, as on the order's page. Who asked for an order that
+    // isn't theirs signs in first: someone who isn't signed in pays it for no account.
+    private async Task EmailDecisionAsync(Order order, OrderApproval approval, string to, bool paysFromOrders, bool hidesDetails, bool isAsker, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(to))
         {
@@ -442,7 +444,11 @@ public sealed class B2BApprovalService
         }
 
         var isApproved = approval.Status == OrderApprovalStatus.Approved;
-        var payText = paysFromOrders ? S["Pay it from your orders to place it."] : S["Open its pay link to pay it."];
+        var payText = paysFromOrders
+            ? S["Pay it from your orders to place it."]
+            : isAsker
+                ? S["Sign in and open its pay link to pay it."]
+                : S["Open its pay link to pay it."];
         var text = (isApproved, hidesDetails) switch
         {
             (true, true) => S["Order {0} was approved. {1}", order.OrderNumber, payText],

@@ -11,7 +11,8 @@ public sealed class OrderPayersAccount
     public string PurchaseOrderNumber { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the order only has its invoice because the account was asked to approve it.
+    /// Gets or sets whether the store sent the order to nobody when the account was asked to approve it: it was only a checkout
+    /// of the payer's, so it ends when the account rejects it.
     /// </summary>
-    public bool AddedInvoice { get; set; }
+    public bool IsOnlyACheckout { get; set; }
 }

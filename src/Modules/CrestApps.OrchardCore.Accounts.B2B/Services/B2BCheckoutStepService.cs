@@ -211,6 +211,12 @@ public sealed class B2BCheckoutStepService
                         ? S["This order is waiting for approval. Once it's approved, open its pay link again."]
                         : S["This order is waiting for approval. Its buyer is emailed when it's decided; open its pay link again then."];
             }
+            else if (requestApproval && !B2BAccountService.IsOf(order, account) &&
+                order is { Approval.Status: OrderApprovalStatus.Pending or OrderApprovalStatus.Approved } && await _accounts.IsOnlyForPayerAsync(order, cancellationToken))
+            {
+                // Someone else's buyer waits for it or may pay it now, and an account has no say in that.
+                problems["approval"] = S["Another business was asked to approve paying this order already. Ask the store for an order of your own."];
+            }
             else if (requestApproval && !B2BAccountService.IsOf(order, account) && await _approvals.MayBePaidElsewhereAsync(order, session.SessionId, holds, cancellationToken))
             {
                 problems["approval"] = S["A payment for this order was already started on another page and may still go through. Finish it there, or ask again in a few minutes."];

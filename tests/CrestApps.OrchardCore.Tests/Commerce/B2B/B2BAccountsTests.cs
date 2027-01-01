@@ -240,8 +240,8 @@ public sealed class B2BAccountsTests
     [Theory]
     [InlineData("buyer-1", null, false, "one@fabrikam.example: Pay it from your orders")]
     [InlineData("buyer-1", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders")]
-    [InlineData("buyer-2", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders|two@fabrikam.example: Open its pay link")]
-    [InlineData("buyer-2", "someone@example.com", true, "two@fabrikam.example: Open its pay link")]
+    [InlineData("buyer-2", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders|two@fabrikam.example: Sign in and open its pay link")]
+    [InlineData("buyer-2", "someone@example.com", true, "two@fabrikam.example: Sign in and open its pay link")]
     public async Task AnApprovalsDecision_IsEmailedToTheBuyer_AndToWhoAsked(string askedBy, string orderEmail, bool isForPayersAccount, string expected)
     {
         // Arrange

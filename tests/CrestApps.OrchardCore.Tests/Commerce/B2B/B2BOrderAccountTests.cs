@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Transactions.Models;
+using Moq;
 using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Tests.Commerce.B2B;
@@ -520,12 +521,12 @@ public sealed class B2BOrderAccountTests
     }
 
     /// <summary>
-    /// An account asked to approve an order that was placed for none answers for its own buyer only.
+    /// An account asked to approve an order the store sent to someone else answers for its own buyer only.
     /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AnOrderPlacedForNoAccount_StaysForWhoItWasFor_WhateverThePayersAccountDecides(bool approve)
+    public async Task AnOrderSentToSomeoneElse_StaysTheirs_WhateverThePayersAccountDecides(bool approve)
     {
         // Arrange
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
@@ -533,6 +534,7 @@ public sealed class B2BOrderAccountTests
         var order = harness.Order("order-a");
 
         order.AccountId = null;
+        order.Invoice = new OrderInvoice { SentUtc = DateTime.UtcNow };
 
         // Act
         await harness.Step.SaveAsync(asked, null, requestApproval: true, TestContext.Current.CancellationToken);
@@ -546,17 +548,56 @@ public sealed class B2BOrderAccountTests
         Assert.True(QuoteService.CanPay(order, DateTime.UtcNow));
 
         var byWhoAsked = await harness.BeginPaymentAsync(asked);
-        var paid = harness.CheckoutAgain("order-a", 160m, "stranger");
-        var byWhoItWasFor = await harness.BeginPaymentAsync(paid);
+        var byWhoItWasFor = await harness.BeginPaymentAsync(harness.CheckoutAgain("order-a", 160m, "stranger"));
 
         // Assert
         Assert.Equal((AccountId, OrderApprovalStatus.Pending), waiting);
         Assert.Equal(approve, !byWhoAsked.IsRefused);
         Assert.False(byWhoItWasFor.IsRefused);
-        Assert.NotEqual(OrderStatus.Canceled, order.Status);
         Assert.Null(order.AccountId);
         Assert.Null(order.Approval);
-        Assert.Null(order.Invoice);
+        Assert.NotNull(order.Invoice);
+        harness.OrderService.Verify(service => service.CancelAsync(order, It.IsAny<OrderCancelReason>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ACheckoutOfThePayersOwn_IsCanceled_WhenTheirAccountRejectsIt()
+    {
+        // Arrange: the store sent this order to nobody.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", buyerId: null, 160m, payerId: "buyer-a");
+        var order = harness.Order("order-a");
+
+        order.AccountId = null;
+        await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Act
+        await harness.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
+
+        // Assert
+        harness.OrderService.Verify(service => service.CancelAsync(order, OrderCancelReason.Rejected, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(OrderApprovalStatus.Pending)]
+    [InlineData(OrderApprovalStatus.Approved)]
+    public async Task AnOrderOneAccountWasAskedToApprove_IsntTakenByAskingAnother(OrderApprovalStatus status)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "stranger", 160m, payerId: "buyer-a");
+        var order = harness.Order("order-a");
+
+        order.AccountId = "account-2";
+        order.PayersAccount = new OrderPayersAccount();
+        order.Approval = new OrderApproval { Status = status, Amount = 160m, Currency = "USD" };
+
+        // Act
+        var problems = await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("Another business was asked", problems["approval"]);
+        Assert.Equal(("account-2", status), (order.AccountId, order.Approval.Status));
     }
 
     [Fact]
@@ -674,6 +715,7 @@ public sealed class B2BOrderAccountTests
         var session = harness.CheckoutBy("order-a", "stranger", 60m, payerId: "buyer-a");
         var order = harness.Order("order-a");
 
+        order.Invoice = new OrderInvoice { SentUtc = DateTime.UtcNow };
         order.AccountId = null;
         await harness.BeginPaymentAsync(session);
         order.Put(new CheckoutPaymentHold { SessionId = session.SessionId, HeldUtc = DateTime.UtcNow });

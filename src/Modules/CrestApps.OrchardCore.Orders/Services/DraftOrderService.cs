@@ -223,14 +223,7 @@ public sealed class DraftOrderService
         order.CustomerEmail = email;
         order.CustomerName = string.IsNullOrWhiteSpace(input.CustomerName) ? order.CustomerName ?? email : input.CustomerName.Trim();
 
-        // An order for another user isn't the account's it was placed for. Their own account is found as they pay it. An email
-        // nobody signs in with, such as the account's billing address, leaves it where it is.
-        if (existing is not null && pricing.Cart.UserId is not null && !string.Equals(order.UserId, pricing.Cart.UserId, StringComparison.Ordinal))
-        {
-            order.LeaveAccount();
-        }
-
-        order.UserId = pricing.Cart.UserId;
+        await ChangeUserAsync(order, pricing.Cart.UserId, cancellationToken);
         order.Invoice.Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
         order.Invoice.DueUtc = input.DueUtc;
 
@@ -251,6 +244,23 @@ public sealed class DraftOrderService
         }
 
         return (order, []);
+    }
+
+    private async Task ChangeUserAsync(Order order, string userId, CancellationToken cancellationToken)
+    {
+        var previousUserId = order.UserId;
+
+        order.UserId = userId;
+
+        if (string.Equals(previousUserId, userId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        foreach (var handler in _serviceProvider?.GetServices<IOrderEventHandler>() ?? [])
+        {
+            await handler.UserChangedAsync(new OrderUserChangedContext(order, previousUserId), cancellationToken);
+        }
     }
 
     /// <summary>

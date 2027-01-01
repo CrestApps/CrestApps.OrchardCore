@@ -31,18 +31,13 @@ public static class OrderPayersAccountExtensions
         => order.IsHeldForPayer() ? order.PayersAccount.PurchaseOrderNumber : order?.PurchaseOrderNumber;
 
     /// <summary>
-    /// Takes an order that isn't paid yet from its account, with what the account left on it: what it held, its approval, the
-    /// invoice that came with asking for it, and its purchase order number.
+    /// Takes an order that isn't paid yet from its account, with what the account left on it: what it held, its approval and its
+    /// purchase order number.
     /// </summary>
     /// <param name="order">The order.</param>
     public static void LeaveAccount(this Order order)
     {
         ArgumentNullException.ThrowIfNull(order);
-
-        if (order.PayersAccount is { AddedInvoice: true } && order.Invoice?.SentUtc is null)
-        {
-            order.Invoice = null;
-        }
 
         order.PurchaseOrderNumber = order.PayersAccount?.PurchaseOrderNumber;
         order.AccountId = null;

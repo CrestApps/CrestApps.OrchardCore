@@ -1,3 +1,6 @@
+using CrestApps.OrchardCore.Accounts.B2B.Handlers;
+using CrestApps.OrchardCore.Accounts.B2B.Services;
+using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Orders.Api;
@@ -5,8 +8,10 @@ using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
+using CrestApps.OrchardCore.Tests.Commerce.B2B;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,11 +27,13 @@ public sealed class DraftOrderAccountTests
 {
     [Theory]
     [InlineData("ana", "account-1")]
+    [InlineData("a-colleague", "account-1")]
     [InlineData("bob", null)]
+    [InlineData("of-another-account", "account-2")]
 
     // An email nobody signs in with, such as the account's billing address.
     [InlineData(null, "account-1")]
-    public async Task ADraftForSomeoneElse_IsntTheFirstBuyersAccounts(string customerId, string expected)
+    public async Task ADraftForSomeoneElse_IsTheirAccounts(string customerId, string expected)
     {
         // Arrange
         var order = new Order
@@ -54,7 +61,16 @@ public sealed class DraftOrderAccountTests
         var clock = new StubClock(new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc));
         var orders = new OrderService(Mock.Of<IOrderStore>(), [], new InMemoryNumberSequence(), new InMemoryTimelineService(), clock, NullLogger<OrderService>.Instance);
         var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
-        var service = new DraftOrderService(carts.Object, orders, Mock.Of<IOrderStore>(), null, users.Object, new ServiceCollection().BuildServiceProvider(), null, clock, new PassThroughStringLocalizer<DraftOrderService>(), null);
+        var accounts = new Mock<IB2BAccountStore>();
+        var first = TestB2BAccounts.Create(id: "account-1", members: [new AccountMember { UserId = "ana", Role = AccountMemberRole.Member }, new AccountMember { UserId = "a-colleague", Role = AccountMemberRole.Member }]);
+        var second = TestB2BAccounts.Create(id: "account-2", members: [new AccountMember { UserId = "of-another-account", Role = AccountMemberRole.Member }]);
+        accounts.Setup(store => store.FindByBuyerAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string userId, CancellationToken _) => new[] { first, second }.FirstOrDefault(account => account.FindBuyer(userId) is not null));
+
+        var services = new ServiceCollection()
+            .AddSingleton<IOrderEventHandler>(new B2BOrderHandler(new B2BAccountService(accounts.Object, new HttpContextAccessor())))
+            .BuildServiceProvider();
+        var service = new DraftOrderService(carts.Object, orders, Mock.Of<IOrderStore>(), null, users.Object, services, null, clock, new PassThroughStringLocalizer<DraftOrderService>(), null);
 
         // Act
         var (saved, problems) = await service.SaveAsync(
@@ -67,8 +83,8 @@ public sealed class DraftOrderAccountTests
         Assert.Empty(problems);
         Assert.Equal(customerId, saved.UserId);
         Assert.Equal(expected, saved.AccountId);
-        Assert.Equal(expected is not null, saved.Approval is not null);
-        Assert.Equal(expected is not null ? "PO-7" : null, saved.PurchaseOrderNumber);
+        Assert.Equal(expected == "account-1", saved.Approval is not null);
+        Assert.Equal(expected == "account-1" ? "PO-7" : null, saved.PurchaseOrderNumber);
     }
 
     [Theory]
