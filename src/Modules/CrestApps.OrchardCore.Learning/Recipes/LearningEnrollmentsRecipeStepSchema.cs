@@ -57,6 +57,7 @@ internal sealed class LearningEnrollmentsRecipeStepSchema : IRecipeStep
                 ("ProgressPercent", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Maximum(100).Description("The share of required items completed.")),
                 ("Cycle", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The pass number.")),
                 ("PreviousEnrollmentId", Text("The enrollment this pass follows.")),
+                ("ImportedFrom", Text("The system the enrollment was carried from. Its completion then issues nothing, and notices whose day has passed are not sent.")),
                 ("Grants", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The reasons the learner has access: Source, SourceId, GrantedUtc, AccessEndsUtc.")),
                 ("History", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The changes of state: From, To, ChangedUtc, Actor or ActorUserName, Reason.")),
                 ("Completion", new JsonSchemaBuilder().Type(SchemaValueType.Object, SchemaValueType.Null).Description("The completion snapshot of a completed enrollment.")),

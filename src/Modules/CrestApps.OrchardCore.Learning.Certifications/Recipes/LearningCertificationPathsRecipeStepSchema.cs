@@ -44,6 +44,7 @@ internal sealed class LearningCertificationPathsRecipeStepSchema : IRecipeStep
                         ("renewalWindowDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("How many days before expiry renewal opens.")),
                         ("gracePeriodDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("How many days after expiry a renewal still counts.")),
                         ("startsOnFirstRequirement", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether meeting a requirement starts the path.")),
+                        ("countImportedCompletions", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether completions carried from another learning system meet a requirement. Defaults to false.")),
                         ("enrollOnRenewal", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether renewal enrolls the holder in the renewal courses.")))
                     ).Description("The paths to create, or update by certification.")))
             .Required("name")

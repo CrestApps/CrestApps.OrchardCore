@@ -310,6 +310,15 @@ Coded reports, under **Reports**, need **View learning reports**; exporting one 
 - **Learner transcript** (`learning-transcript`): completions in the period, for one learner (by user name) or everyone.
 - **Inactive learners** (`learning-inactive-learners`): active enrollments with no activity for longer than the inactive period.
 
+## Records from another learning system
+
+`ILearnerRecordImporter` writes an enrollment that already happened somewhere else, with its progress and its completion, as it was. The `LearningEnrollments` recipe step and the [move from Moodle](learning-moodle.md) use it. What it writes carries `ImportedFrom` (the other system) and `ImportedUtc`:
+
+- No observer hears of it, so no email, webhook, workflow event or certificate follows.
+- The due, overdue, access-ending and inactivity notices whose day had passed when the record was written count as sent. A notice still to come is sent on its day.
+- A carried completion doesn't issue a certificate, credits or a skill (`CompletionEvidence.SupportsIssuing`). A certification path counts it when **Count courses completed in another learning system** is on. A completion made here later, by the same person, counts as usual.
+- A completion that was carried stays a completion, even when the course asks for more today.
+
 ## Recipe and deployment step
 
 The `LearningEnrollments` step moves enrollments with their progress. People are written by user name, so a recipe works on another site; a row whose user is missing is reported and skipped. Enrollments keep their ids, so running a recipe again updates them.

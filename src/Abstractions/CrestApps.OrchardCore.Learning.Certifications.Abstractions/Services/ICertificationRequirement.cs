@@ -64,4 +64,9 @@ public sealed class CertificationRequirementContext
     /// Gets or sets the earliest time evidence counts from, or <see langword="null"/> for any time.
     /// </summary>
     public DateTime? SinceUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether completions carried from another system count, as the path chose.
+    /// </summary>
+    public bool CountImported { get; set; }
 }

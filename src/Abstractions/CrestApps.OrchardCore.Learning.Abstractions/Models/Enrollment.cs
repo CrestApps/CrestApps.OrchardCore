@@ -122,6 +122,17 @@ public sealed class Enrollment : CatalogItem
     public EnrollmentReview Review { get; set; }
 
     /// <summary>
+    /// Gets or sets the system the enrollment was carried from, such as <c>Moodle/7f3a</c>, or <see langword="null"/>
+    /// for one made here. It is set by <see cref="Services.ILearnerRecordImporter"/>.
+    /// </summary>
+    public string ImportedFrom { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the enrollment was last carried from <see cref="ImportedFrom"/>, in UTC.
+    /// </summary>
+    public DateTime? ImportedUtc { get; set; }
+
+    /// <summary>
     /// Gets whether the enrollment has a review nobody has cleared yet.
     /// </summary>
     public bool NeedsReview => Review is { ClearedUtc: null };

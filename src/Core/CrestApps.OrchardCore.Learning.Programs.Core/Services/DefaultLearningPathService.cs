@@ -271,10 +271,18 @@ public sealed class DefaultLearningPathService : ILearningPathService
             return false;
         }
 
-        var evidence = (await _enrollmentStore.ListByUserAsync(progress.UserId, cancellationToken))
-            .Where(CompletionEvidence.SupportsIssuing)
-            .Select(enrollment => enrollment.CourseId)
-            .ToHashSet(StringComparer.Ordinal);
+        var completions = (await _enrollmentStore.ListByUserAsync(progress.UserId, cancellationToken))
+            .Where(CompletionEvidence.CountsTowardIssuing)
+            .ToArray();
+        var evidence = completions.Select(enrollment => enrollment.CourseId).ToHashSet(StringComparer.Ordinal);
+
+        // Courses completed in another system count, but a path completed there as a whole was rewarded there.
+        var courses = LearningPathRules.CourseIds(path);
+
+        if (!completions.Any(enrollment => courses.Contains(enrollment.CourseId) && !CompletionEvidence.WasImported(enrollment)))
+        {
+            return false;
+        }
 
         return LearningPathRules.OpenStage(path, evidence) >= LearningPathRules.Stages(path).Count;
     }

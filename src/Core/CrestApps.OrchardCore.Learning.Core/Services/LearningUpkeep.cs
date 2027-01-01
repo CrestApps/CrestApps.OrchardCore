@@ -1,4 +1,3 @@
-using System.Globalization;
 using CrestApps.OrchardCore.Learning.Core.Telemetry;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
@@ -127,33 +126,74 @@ public sealed class LearningUpkeep
 
         if (_options.AccessEndingNoticeDays > 0)
         {
-            foreach (var enrollment in await _enrollmentStore.ListAccessEndingAsync(now, now.AddDays(_options.AccessEndingNoticeDays), PageSize, cancellationToken))
-            {
-                await RaiseOnceAsync(enrollment.ItemId, AccessEndingMarker, current => Format(current.AccessEndsUtc), (observer, current) => observer.AccessEndingAsync(current, cancellationToken), cancellationToken);
-            }
+            await RaiseForEachAsync(
+                (skip, take) => _enrollmentStore.ListAccessEndingAsync(now, now.AddDays(_options.AccessEndingNoticeDays), skip, take, cancellationToken),
+                AccessEndingMarker,
+                enrollment => enrollment.AccessEndsUtc,
+                (observer, enrollment) => observer.AccessEndingAsync(enrollment, cancellationToken),
+                cancellationToken);
         }
 
         if (_options.DueSoonDays > 0)
         {
-            foreach (var enrollment in await _enrollmentStore.ListDueAsync(now, now.AddDays(_options.DueSoonDays), PageSize, cancellationToken))
-            {
-                await RaiseOnceAsync(enrollment.ItemId, DueSoonMarker, current => Format(current.DueUtc), (observer, current) => observer.DueSoonAsync(current, cancellationToken), cancellationToken);
-            }
+            await RaiseForEachAsync(
+                (skip, take) => _enrollmentStore.ListDueAsync(now, now.AddDays(_options.DueSoonDays), skip, take, cancellationToken),
+                DueSoonMarker,
+                enrollment => enrollment.DueUtc,
+                (observer, enrollment) => observer.DueSoonAsync(enrollment, cancellationToken),
+                cancellationToken);
         }
 
-        foreach (var enrollment in await _enrollmentStore.ListDueAsync(DateTime.MinValue, now, PageSize, cancellationToken))
-        {
-            await RaiseOnceAsync(enrollment.ItemId, OverdueMarker, current => Format(current.DueUtc), (observer, current) => observer.OverdueAsync(current, cancellationToken), cancellationToken);
-        }
+        await RaiseForEachAsync(
+            (skip, take) => _enrollmentStore.ListDueAsync(DateTime.MinValue, now, skip, take, cancellationToken),
+            OverdueMarker,
+            enrollment => enrollment.DueUtc,
+            (observer, enrollment) => observer.OverdueAsync(enrollment, cancellationToken),
+            cancellationToken);
 
         if (_options.InactiveDays > 0)
         {
-            foreach (var enrollment in await _enrollmentStore.ListInactiveAsync(now.AddDays(-_options.InactiveDays), PageSize, cancellationToken))
-            {
-                await RaiseOnceAsync(enrollment.ItemId, InactiveMarker, current => Format(current.LastActivityUtc ?? current.CreatedUtc), (observer, current) => observer.InactiveAsync(current, cancellationToken), cancellationToken);
-            }
+            await RaiseForEachAsync(
+                (skip, take) => _enrollmentStore.ListInactiveAsync(now.AddDays(-_options.InactiveDays), skip, take, cancellationToken),
+                InactiveMarker,
+                enrollment => enrollment.LastActivityUtc ?? enrollment.CreatedUtc,
+                (observer, enrollment) => observer.InactiveAsync(enrollment, cancellationToken),
+                cancellationToken);
         }
     }
+
+    // Enrollments whose notice was raised stay on the list (an overdue course stays overdue), so the list is read to its
+    // end: a first page full of them must not keep the others from ever being told. The order of the list doesn't depend
+    // on what is saved here.
+    private async Task RaiseForEachAsync(
+        Func<int, int, Task<IReadOnlyList<Enrollment>>> list,
+        string markerName,
+        Func<Enrollment, DateTime?> dateOf,
+        Func<IEnrollmentObserver, Enrollment, Task> notify,
+        CancellationToken cancellationToken)
+    {
+        var due = new List<string>();
+
+        for (var skip = 0; !cancellationToken.IsCancellationRequested; skip += PageSize)
+        {
+            var page = await list(skip, PageSize);
+
+            due.AddRange(page.Where(enrollment => !IsRaised(enrollment, markerName, Format(dateOf(enrollment)))).Select(enrollment => enrollment.ItemId));
+
+            if (page.Count < PageSize)
+            {
+                break;
+            }
+        }
+
+        foreach (var enrollmentId in due)
+        {
+            await RaiseOnceAsync(enrollmentId, markerName, enrollment => Format(dateOf(enrollment)), notify, cancellationToken);
+        }
+    }
+
+    private static bool IsRaised(Enrollment enrollment, string markerName, string marker)
+        => string.Equals(enrollment.Properties.TryGetValue(markerName, out var raised) ? raised?.ToString() : null, marker, StringComparison.Ordinal);
 
     // Each notice is raised under the enrollment's own lock on a fresh read, so it never overwrites a change a learner or
     // an administrator made meanwhile; the marker is committed before the observers hear of it. A busy enrollment is left
@@ -172,7 +212,7 @@ public sealed class LearningUpkeep
 
                 var marker = markerOf(enrollment);
 
-                if (Equals(enrollment.Properties.TryGetValue(markerName, out var raised) ? raised?.ToString() : null, marker))
+                if (IsRaised(enrollment, markerName, marker))
                 {
                     return false;
                 }
@@ -187,7 +227,7 @@ public sealed class LearningUpkeep
             cancellationToken);
 
     private static string Format(DateTime? value)
-        => value?.ToString("O", CultureInfo.InvariantCulture);
+        => EnrollmentNoticeMarkers.Format(value);
 
     private async Task NotifyAsync(Func<IEnrollmentObserver, Task> notify)
     {

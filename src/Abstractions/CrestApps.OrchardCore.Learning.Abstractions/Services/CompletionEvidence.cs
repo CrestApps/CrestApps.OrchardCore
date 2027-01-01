@@ -19,15 +19,34 @@ public static class CompletionEvidence
         => enrollment is not null && enrollment.Passed != false && !enrollment.NeedsReview;
 
     /// <summary>
-    /// Tells whether a completed enrollment may support what is issued on it, such as a digital credential, education
-    /// credits or a learning path's credential: it is completed, it counts as evidence (<see cref="CountsAsEvidence"/>)
-    /// and it does not rest on a result the browser reported (<see cref="RestsOnABrowserResult(Enrollment)"/>). Every
-    /// module that issues on a completion, directly or through a learning path, asks this.
+    /// Tells whether a completed enrollment may support what is issued on it, such as a digital credential or education
+    /// credits: it is completed, it counts as evidence (<see cref="CountsAsEvidence"/>), it does not rest on a result
+    /// the browser reported (<see cref="RestsOnABrowserResult(Enrollment)"/>) and it was not carried from another system
+    /// (<see cref="WasImported"/>). Every module that issues on a completion asks this.
     /// </summary>
     /// <param name="enrollment">The enrollment.</param>
     /// <returns><see langword="true"/> when the completion may support what is issued on it.</returns>
     public static bool SupportsIssuing(Enrollment enrollment)
+        => CountsTowardIssuing(enrollment) && !WasImported(enrollment);
+
+    /// <summary>
+    /// Tells whether a completed enrollment may be one part of what something larger is issued on, such as a course of a
+    /// learning path: as <see cref="SupportsIssuing"/>, but a completion carried from another system counts. Whoever
+    /// issues on several completions makes sure that at least one of them was made here, so a move issues nothing.
+    /// </summary>
+    /// <param name="enrollment">The enrollment.</param>
+    /// <returns><see langword="true"/> when the completion counts.</returns>
+    public static bool CountsTowardIssuing(Enrollment enrollment)
         => enrollment is { Status: EnrollmentStatus.Completed } && CountsAsEvidence(enrollment) && !RestsOnABrowserResult(enrollment);
+
+    /// <summary>
+    /// Tells whether a completion was carried from another system, which already issued what it was worth there. A
+    /// learner who was carried while still working on the course and completed it here is not one of them.
+    /// </summary>
+    /// <param name="enrollment">The enrollment.</param>
+    /// <returns><see langword="true"/> when another system recorded the completion.</returns>
+    public static bool WasImported(Enrollment enrollment)
+        => !string.IsNullOrEmpty(enrollment?.Completion?.ImportedFrom);
 
     /// <summary>
     /// Tells whether a completion rests on a result the browser reported, such as a learning package's own status or

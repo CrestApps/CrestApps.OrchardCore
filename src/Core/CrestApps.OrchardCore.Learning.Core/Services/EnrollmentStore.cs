@@ -235,16 +235,18 @@ public sealed class EnrollmentStore : DocumentCatalog<Enrollment, EnrollmentInde
     /// </summary>
     /// <param name="fromUtc">The start of the window, in UTC.</param>
     /// <param name="toUtc">The end of the window, in UTC.</param>
+    /// <param name="skip">The number of enrollments to skip.</param>
     /// <param name="take">The page size.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The enrollments.</returns>
-    public async Task<IReadOnlyList<Enrollment>> ListAccessEndingAsync(DateTime fromUtc, DateTime toUtc, int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Enrollment>> ListAccessEndingAsync(DateTime fromUtc, DateTime toUtc, int skip, int take, CancellationToken cancellationToken = default)
     {
         return (await Session.Query<Enrollment, EnrollmentIndex>(
                 index => index.IsOpen && index.Status == EnrollmentStatus.Active && index.AccessEndsUtc != null && index.AccessEndsUtc > fromUtc && index.AccessEndsUtc <= toUtc,
                 collection: CollectionName)
             .OrderBy(index => index.AccessEndsUtc)
-            .ThenBy(index => index.Id)
+            .ThenBy(index => index.ItemId)
+            .Skip(skip)
             .Take(take)
             .ListAsync(cancellationToken)).ToArray();
     }
@@ -253,17 +255,19 @@ public sealed class EnrollmentStore : DocumentCatalog<Enrollment, EnrollmentInde
     /// Lists active enrollments whose learner has not worked on the course since a time, longest idle first.
     /// </summary>
     /// <param name="beforeUtc">The time, in UTC.</param>
+    /// <param name="skip">The number of enrollments to skip.</param>
     /// <param name="take">The page size.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The enrollments.</returns>
-    public async Task<IReadOnlyList<Enrollment>> ListInactiveAsync(DateTime beforeUtc, int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Enrollment>> ListInactiveAsync(DateTime beforeUtc, int skip, int take, CancellationToken cancellationToken = default)
     {
         return (await Session.Query<Enrollment, EnrollmentIndex>(
                 index => index.IsOpen && index.Status == EnrollmentStatus.Active
                     && ((index.LastActivityUtc != null && index.LastActivityUtc < beforeUtc) || (index.LastActivityUtc == null && index.CreatedUtc < beforeUtc)),
                 collection: CollectionName)
             .OrderBy(index => index.CreatedUtc)
-            .ThenBy(index => index.Id)
+            .ThenBy(index => index.ItemId)
+            .Skip(skip)
             .Take(take)
             .ListAsync(cancellationToken)).ToArray();
     }
@@ -340,7 +344,8 @@ public sealed class EnrollmentStore : DocumentCatalog<Enrollment, EnrollmentInde
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The enrollments.</returns>
     /// <summary>
-    /// Lists everyone who completed a course since a time, reading the index a page at a time to the end.
+    /// Lists everyone who completed a course since a time, or whose completion was carried from another system since then
+    /// however old it is, reading the index a page at a time to the end.
     /// </summary>
     /// <param name="courseId">The course.</param>
     /// <param name="sinceUtc">The time, in UTC.</param>
@@ -355,7 +360,7 @@ public sealed class EnrollmentStore : DocumentCatalog<Enrollment, EnrollmentInde
         for (var afterId = 0L; ;)
         {
             var rows = (await Session.QueryIndex<EnrollmentIndex>(
-                index => index.CourseId == courseId && index.Status == EnrollmentStatus.Completed && index.CompletedUtc >= sinceUtc && index.Id > afterId,
+                index => index.CourseId == courseId && index.Status == EnrollmentStatus.Completed && (index.CompletedUtc >= sinceUtc || index.ImportedUtc >= sinceUtc) && index.Id > afterId,
                 collection: CollectionName)
                 .OrderBy(index => index.Id)
                 .Take(pageSize)
@@ -388,16 +393,18 @@ public sealed class EnrollmentStore : DocumentCatalog<Enrollment, EnrollmentInde
     /// </summary>
     /// <param name="fromUtc">The start of the window, in UTC, excluded.</param>
     /// <param name="toUtc">The end of the window, in UTC, included.</param>
+    /// <param name="skip">The number of enrollments to skip.</param>
     /// <param name="take">The page size.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The enrollments.</returns>
-    public async Task<IReadOnlyList<Enrollment>> ListDueAsync(DateTime fromUtc, DateTime toUtc, int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Enrollment>> ListDueAsync(DateTime fromUtc, DateTime toUtc, int skip, int take, CancellationToken cancellationToken = default)
     {
         return (await Session.Query<Enrollment, EnrollmentIndex>(
                 index => index.IsOpen && index.Status == EnrollmentStatus.Active && index.DueUtc != null && index.DueUtc > fromUtc && index.DueUtc <= toUtc,
                 collection: CollectionName)
             .OrderBy(index => index.DueUtc)
-            .ThenBy(index => index.Id)
+            .ThenBy(index => index.ItemId)
+            .Skip(skip)
             .Take(take)
             .ListAsync(cancellationToken)).ToArray();
     }

@@ -61,7 +61,7 @@ internal sealed class LearningInactiveLearnersReport : IReport
         }
 
         var now = _clock.UtcNow;
-        var enrollments = (await _enrollmentStore.ListInactiveAsync(now.AddDays(-_options.InactiveDays), LearningReportText.MaxRows, cancellationToken))
+        var enrollments = (await _enrollmentStore.ListInactiveAsync(now.AddDays(-_options.InactiveDays), 0, LearningReportText.MaxRows, cancellationToken))
             .OrderBy(enrollment => enrollment.LastActivityUtc ?? enrollment.CreatedUtc)
             .ToArray();
 

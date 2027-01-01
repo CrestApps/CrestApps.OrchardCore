@@ -69,6 +69,11 @@ public sealed class EnrollmentIndex : CatalogItemIndex
     public DateTime? CompletedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when the enrollment was carried from another system, in UTC.
+    /// </summary>
+    public DateTime? ImportedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets when the learner last worked on the course, in UTC.
     /// </summary>
     public DateTime? LastActivityUtc { get; set; }

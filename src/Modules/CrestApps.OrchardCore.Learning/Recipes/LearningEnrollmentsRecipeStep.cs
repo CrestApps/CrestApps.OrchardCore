@@ -22,24 +22,21 @@ internal sealed class LearningEnrollmentsRecipeStep : NamedRecipeStepHandler
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    private readonly EnrollmentStore _enrollmentStore;
-    private readonly EnrollmentProgressStore _progressStore;
+    private readonly ILearnerRecordImporter _importer;
     private readonly LearnerUserLookup _userLookup;
     private readonly LearningSecretStore _keyStore;
 
     internal readonly IStringLocalizer S;
 
     public LearningEnrollmentsRecipeStep(
-        EnrollmentStore enrollmentStore,
-        EnrollmentProgressStore progressStore,
+        ILearnerRecordImporter importer,
         LearnerUserLookup userLookup,
         LearningSecretStore keyStore,
         IStringLocalizer<LearningEnrollmentsRecipeStep> stringLocalizer)
         : base(LearningConstants.EnrollmentsRecipeStep)
     {
         S = stringLocalizer;
-        _enrollmentStore = enrollmentStore;
-        _progressStore = progressStore;
+        _importer = importer;
         _userLookup = userLookup;
         _keyStore = keyStore;
     }
@@ -116,51 +113,11 @@ internal sealed class LearningEnrollmentsRecipeStep : NamedRecipeStepHandler
                 }
             }
 
-            var existing = string.IsNullOrEmpty(incoming.ItemId) ? null : await _enrollmentStore.FindByIdAsync(incoming.ItemId);
-
-            if (existing is null)
+            await _importer.ImportAsync(new LearnerRecordImport
             {
-                await _enrollmentStore.CreateAsync(incoming);
-            }
-            else
-            {
-                // The session tracks the instance it loaded; saving the deserialized copy would store a second document.
-                CopyOnto(incoming, existing);
-                await _enrollmentStore.SaveAsync(existing);
-                incoming = existing;
-            }
-
-            if (row["Progress"] is JsonObject progressNode)
-            {
-                var progress = progressNode.Deserialize<EnrollmentProgress>(JsonOptions) ?? new EnrollmentProgress();
-                var current = await _progressStore.FindByEnrollmentAsync(incoming.ItemId);
-
-                progress.ItemId = current?.ItemId ?? progress.ItemId;
-                progress.EnrollmentId = incoming.ItemId;
-                progress.UserId = userId;
-                progress.CourseId = incoming.CourseId;
-
-                if (current is null)
-                {
-                    await _progressStore.CreateAsync(progress);
-                }
-                else
-                {
-                    CopyOnto(progress, current);
-                    await _progressStore.SaveAsync(current);
-                }
-            }
-        }
-    }
-
-    private static void CopyOnto<T>(T source, T target)
-    {
-        foreach (var property in typeof(T).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
-        {
-            if (property.CanRead && property.CanWrite && property.GetIndexParameters().Length == 0)
-            {
-                property.SetValue(target, property.GetValue(source));
-            }
+                Enrollment = incoming,
+                Progress = row["Progress"] is JsonObject progress ? progress.Deserialize<EnrollmentProgress>(JsonOptions) ?? new EnrollmentProgress() : null,
+            });
         }
     }
 }

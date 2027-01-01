@@ -60,6 +60,13 @@ public sealed class CompletionSnapshot
     public string Reason { get; set; }
 
     /// <summary>
+    /// Gets or sets the system that recorded the completion, when it was carried from another one. A learner who was
+    /// carried while still working on the course and completes it here has a completion of this site's own, so this is
+    /// <see langword="null"/>.
+    /// </summary>
+    public string ImportedFrom { get; set; }
+
+    /// <summary>
     /// Gets or sets the items of the outline with their results.
     /// </summary>
     public IList<CompletionSnapshotItem> Items { get; set; } = [];
