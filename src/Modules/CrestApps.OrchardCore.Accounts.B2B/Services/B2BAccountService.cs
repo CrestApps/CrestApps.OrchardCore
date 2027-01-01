@@ -43,8 +43,9 @@ public sealed class B2BAccountService
     /// <summary>
     /// Returns the account an order belongs to, when it's on, and the buyer whose limits the order has, or nulls. The order
     /// itself decides, whoever pays it: the account it was placed for, else the one its buyer buys for, and only an order
-    /// that has neither belongs to the account of its payer. An order placed for an account that is off now has none. Its limits are those of the buyer who placed it, but an admin
-    /// of the account who pays it needs nobody's approval. The buyer is <see langword="null"/> when neither the one who
+    /// that has neither belongs to the account of its payer, and stays theirs only once they paid it
+    /// (<see cref="IsOnlyForPayerAsync"/>). An order placed for an account that is off now has none. Its limits are those of the
+    /// buyer who placed it, but an admin of the account who pays it needs nobody's approval. The buyer is <see langword="null"/> when neither the one who
     /// placed the order nor the payer buys for the account; the account's budget holds for the order then too.
     /// </summary>
     /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
@@ -52,7 +53,7 @@ public sealed class B2BAccountService
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task<(B2BAccount Account, AccountBuyer Buyer)> GetForOrderAsync(Order order, string payerId, CancellationToken cancellationToken = default)
     {
-        var account = string.IsNullOrEmpty(order?.AccountId)
+        var account = string.IsNullOrEmpty(GetPlacedFor(order))
             ? await GetForUserAsync(order?.UserId, cancellationToken) ?? await GetForUserAsync(payerId, cancellationToken)
             : await _store.FindByIdAsync(order.AccountId, cancellationToken) is { IsEnabled: true } placedFor ? placedFor : null;
 
@@ -65,6 +66,22 @@ public sealed class B2BAccountService
 
         return (account, payer?.Role == AccountMemberRole.Admin ? payer : account.FindBuyer(order?.UserId) ?? payer);
     }
+
+    /// <summary>
+    /// Returns whether an order was placed for no account, so that it only has the one of whoever pays it.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> IsOnlyForPayerAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        return string.IsNullOrEmpty(GetPlacedFor(order)) && await GetForUserAsync(order.UserId, cancellationToken) is null;
+    }
+
+    // The account that only began to pay the order isn't one it was placed for.
+    private static string GetPlacedFor(Order order)
+        => order?.BudgetHold is { IsForPayersAccount: true } ? null : order?.AccountId;
 
     /// <summary>
     /// Returns the account the signed-in user buys for and the buyer they are, or nulls.

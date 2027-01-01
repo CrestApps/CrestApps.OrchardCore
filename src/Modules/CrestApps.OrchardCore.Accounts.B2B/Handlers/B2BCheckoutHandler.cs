@@ -66,21 +66,26 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
         ArgumentNullException.ThrowIfNull(context);
 
         if (context.Flow.Session is not CheckoutSession session ||
-            B2BCheckoutStepService.GetPurchaseOrderNumber(session) is not { } number ||
             !string.Equals(session.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal) ||
-            await _orders.FindByIdAsync(session.ReferenceId) is not { } order ||
-            string.Equals(order.PurchaseOrderNumber, number, StringComparison.Ordinal))
+            await _orders.FindByIdAsync(session.ReferenceId) is not { } order)
         {
             return;
         }
+
+        var isChanged = await _step.SettleAccountAsync(session, order);
 
         // The number its buyer gave the order meanwhile stays when someone else pays it.
-        if (!string.IsNullOrEmpty(order.PurchaseOrderNumber) && !B2BCheckoutStepService.IsPaidByABuyer(await _step.GetB2BAccountAsync(session), session))
+        if (B2BCheckoutStepService.GetPurchaseOrderNumber(session) is { } number &&
+            !string.Equals(order.PurchaseOrderNumber, number, StringComparison.Ordinal) &&
+            (string.IsNullOrEmpty(order.PurchaseOrderNumber) || B2BCheckoutStepService.IsPaidByABuyer(await _step.GetB2BAccountAsync(session), session)))
         {
-            return;
+            order.PurchaseOrderNumber = number;
+            isChanged = true;
         }
 
-        order.PurchaseOrderNumber = number;
-        await _orders.UpdateAsync(order);
+        if (isChanged)
+        {
+            await _orders.UpdateAsync(order);
+        }
     }
 }

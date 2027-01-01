@@ -189,9 +189,15 @@ internal sealed class B2BOrderHarness
     {
         Add(new Order { ItemId = orderId, UserId = buyerId, Status = OrderStatus.AwaitingPayment, Currency = currency, Subtotal = total, CheckoutSessionId = "session-" + orderId });
 
+        return CheckoutAgain(orderId, total, payerId, currency, "session-" + orderId);
+    }
+
+    // Another checkout of an order that was added, opened by someone who is signed in or, with no payer, a guest.
+    public CheckoutSession CheckoutAgain(string orderId, decimal total, string payerId, string currency = "USD", string sessionId = null)
+    {
         var session = new CheckoutSession
         {
-            SessionId = "session-" + orderId,
+            SessionId = sessionId ?? $"session-{orderId}-{payerId}",
             OwnerId = payerId,
             ReferenceType = CheckoutReferenceTypes.Order,
             ReferenceId = orderId,

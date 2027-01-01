@@ -81,7 +81,7 @@ public sealed class B2BAccountsTests
     public async Task AnAccountThatAsksForAPurchaseOrderNumber_DoesntCheckOutWithoutOne()
     {
         var account = Account(new AccountTerms { RequirePurchaseOrder = true });
-        var order = new Order { ItemId = "order-1" };
+        var order = new Order { ItemId = "order-1", UserId = "buyer-1" };
         var orders = new Mock<IOrderStore>();
         orders.Setup(store => store.FindByIdAsync("order-1", It.IsAny<CancellationToken>())).ReturnsAsync(order);
         var step = new B2BCheckoutStepService(B2BAccounts(account), orders.Object, Approvals(orders.Object), new PassThroughStringLocalizer<B2BCheckoutStepService>());

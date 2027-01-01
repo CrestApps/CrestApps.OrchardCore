@@ -84,11 +84,12 @@ public sealed class KeptOrderMoneyService
             return kept;
         }
 
+        // The later cycles of a recurring plan still point at the order that started it, and aren't owed for it.
         var ledger = (await _transactions.PageAsync(1, MaxOrderTransactions, new TransactionQuery
         {
             ReferenceType = CheckoutReferenceTypes.Order,
             ReferenceId = order.ItemId,
-        }, cancellationToken)).Entries.ToList();
+        }, cancellationToken)).Entries.Where(transaction => transaction.Recurrence is not { CycleNumber: > 1 }).ToList();
 
         // A returned payment the ledger knows is owed there again, and may have been paid since. One it doesn't is gone.
         var gone = returned.Where(payment => !ledger.Exists(transaction => transaction.Events.Any(entry => entry.PaymentAttemptId == payment.Key))).Sum(payment => payment.Value);

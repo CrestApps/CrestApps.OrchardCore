@@ -302,6 +302,9 @@ public sealed class B2BReplacedOrderBudgetTests
         harness.Cancel("later", OrderCancelReason.CanceledByStore);
         harness.Transactions.Add(new Transaction { ReferenceId = "later", TotalAmount = 100m, AmountPaid = 40m });
 
+        // The next cycle of a plan the order started, which isn't owed for it.
+        harness.Transactions.Add(new Transaction { ReferenceId = "later", TotalAmount = 100m, Recurrence = new TransactionRecurrence { CycleNumber = 2 } });
+
         // Act
         var spent = await harness.GetSpentAsync();
 

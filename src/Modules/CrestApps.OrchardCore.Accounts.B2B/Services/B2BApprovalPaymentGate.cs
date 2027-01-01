@@ -26,6 +26,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
     private readonly B2BCheckoutStepService _step;
     private readonly B2BApprovalService _approvals;
+    private readonly B2BAccountService _accounts;
     private readonly IOrderStore _orders;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
@@ -35,6 +36,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
     public B2BApprovalPaymentGate(
         B2BCheckoutStepService step,
         B2BApprovalService approvals,
+        B2BAccountService accounts,
         IOrderStore orders,
         IDistributedLock distributedLock,
         ISession session,
@@ -42,6 +44,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
     {
         _step = step;
         _approvals = approvals;
+        _accounts = accounts;
         _orders = orders;
         _distributedLock = distributedLock;
         _session = session;
@@ -84,11 +87,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
         if (account.MonthlyBudget is null)
         {
-            if (!await RefuseWithoutApprovalAsync(context, session, account, order, invoice, cancellationToken) && string.IsNullOrEmpty(order.AccountId))
-            {
-                order.AccountId = account.AccountId;
-                await _orders.UpdateAsync(order, cancellationToken);
-            }
+            await RefuseWithoutApprovalAsync(context, session, account, order, invoice, cancellationToken);
 
             return;
         }
@@ -109,10 +108,13 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
                 return;
             }
 
-            // An order made before its buyer bought for the account counts for it from now on.
-            order.AccountId ??= account.AccountId;
+            // An order made before its buyer bought for the account counts for it from now on, and one that was placed for no
+            // account counts for its payer's while they pay it.
+            var isForPayersAccount = await _accounts.IsOnlyForPayerAsync(order, cancellationToken);
 
-            await _approvals.HoldBudgetAsync(order, session.SessionId, invoice.GrandTotal, invoice.Currency, cancellationToken);
+            order.AccountId = account.AccountId;
+
+            await _approvals.HoldBudgetAsync(order, session.SessionId, invoice.GrandTotal, invoice.Currency, isForPayersAccount, cancellationToken);
 
             // Committed while the lock is held, so the account's next payment counts this order.
             await _session.SaveChangesAsync(cancellationToken);

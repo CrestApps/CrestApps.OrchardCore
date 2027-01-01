@@ -86,6 +86,38 @@ public sealed class B2BCheckoutStepService
         => session.Steps.Any(step => step.Key == StepKey);
 
     /// <summary>
+    /// Gives a checkout's order, as its payment completes, the account it belongs to: the payer's too, when it was placed for
+    /// none. An account that only began to pay an order someone else pays loses it. Returns whether the order changed.
+    /// </summary>
+    /// <param name="session">The checkout.</param>
+    /// <param name="order">The order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> SettleAccountAsync(CheckoutSession session, Order order, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(order);
+
+        var isForPayersAccount = order.BudgetHold is { IsForPayersAccount: true };
+
+        if (!string.IsNullOrEmpty(order.AccountId) && !isForPayersAccount)
+        {
+            return false;
+        }
+
+        var accountId = (await GetAccountAndBuyerAsync(session, order, cancellationToken)).Account?.AccountId;
+
+        if (accountId is null && !isForPayersAccount)
+        {
+            return false;
+        }
+
+        order.AccountId = accountId;
+        order.BudgetHold?.IsForPayersAccount = false;
+
+        return true;
+    }
+
+    /// <summary>
     /// Returns whether a user buys for an account.
     /// </summary>
     /// <param name="userId">The user id, or <see langword="null"/> for a guest.</param>
@@ -168,7 +200,13 @@ public sealed class B2BCheckoutStepService
         if (order is not null && (isBuyer || reason is null))
         {
             order.PurchaseOrderNumber = keepsNumber ? order.PurchaseOrderNumber : number;
-            order.AccountId ??= account.AccountId;
+
+            // An order that only its payer's account has stays as it is until they paid it.
+            if (string.IsNullOrEmpty(order.AccountId) && !await _accounts.IsOnlyForPayerAsync(order, cancellationToken))
+            {
+                order.AccountId = account.AccountId;
+            }
+
             await _orders.UpdateAsync(order, cancellationToken);
         }
 

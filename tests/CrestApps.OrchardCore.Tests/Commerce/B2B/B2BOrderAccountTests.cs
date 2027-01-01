@@ -442,10 +442,70 @@ public sealed class B2BOrderAccountTests
 
         // Act
         var accepted = await harness.BeginPaymentAsync(session);
+        await harness.CompleteAsync(session);
 
         // Assert
         Assert.False(accepted.IsRefused);
         Assert.Equal(AccountId, harness.Order("order-a").AccountId);
+    }
+
+    /// <summary>
+    /// An order placed for no account, opened from its link by someone who buys for one, is that account's only once they paid
+    /// it: its own buyer pays it as before when they left.
+    /// </summary>
+    [Theory]
+    [InlineData("stranger")]
+    [InlineData(null)]
+    public async Task AnOrderPlacedForNoAccount_IsntThePayersAccounts_UntilTheyPaidIt(string placedBy)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var left = harness.CheckoutBy("order-a", placedBy, 60m, payerId: "buyer-a");
+
+        harness.Order("order-a").AccountId = null;
+
+        // Act 1: a buyer of the account fills in the step, begins to pay, and is declined.
+        await harness.ActivateAsync(left);
+        await harness.Step.SaveAsync(left, null, TestContext.Current.CancellationToken);
+
+        var saved = harness.Order("order-a").AccountId;
+        var begun = await harness.BeginPaymentAsync(left);
+
+        await harness.AddAttemptAsync(left, PaymentAttemptState.Failed);
+        var spentMeanwhile = await harness.GetSpentAsync();
+
+        // Act 2: the order is paid by who it was for, and is worth more than what is left of the account's budget.
+        var paid = harness.CheckoutAgain("order-a", 160m, placedBy);
+
+        await harness.ActivateAsync(paid);
+        var accepted = await harness.BeginPaymentAsync(paid);
+        await harness.CompleteAsync(paid);
+
+        // Assert
+        Assert.Null(saved);
+        Assert.False(begun.IsRefused);
+        Assert.Equal(60m, spentMeanwhile.Amount);
+        Assert.Empty(paid.Steps);
+        Assert.False(accepted.IsRefused);
+        Assert.Null(harness.Order("order-a").AccountId);
+    }
+
+    [Fact]
+    public async Task AnOrderPlacedForNoAccount_IsThePayersAccounts_OnceTheyPaidIt()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "stranger", 60m, payerId: "buyer-a");
+
+        harness.Order("order-a").AccountId = null;
+
+        // Act
+        await harness.BeginPaymentAsync(session);
+        await harness.CompleteAsync(session);
+
+        // Assert
+        Assert.Equal(AccountId, harness.Order("order-a").AccountId);
+        Assert.False(harness.Order("order-a").BudgetHold.IsForPayersAccount);
     }
 
     [Fact]

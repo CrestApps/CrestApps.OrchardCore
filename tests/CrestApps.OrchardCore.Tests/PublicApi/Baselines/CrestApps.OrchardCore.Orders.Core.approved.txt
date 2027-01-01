@@ -235,6 +235,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string CheckoutSessionId { get; set; }
         public string Currency { get; set; }
         public System.DateTime HeldUtc { get; set; }
+        public bool IsForPayersAccount { get; set; }
     }
     public enum OrderCancelReason
     {

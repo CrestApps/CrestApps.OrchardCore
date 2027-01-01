@@ -260,8 +260,9 @@ public sealed class B2BApprovalService
     /// <param name="checkoutSessionId">The checkout whose payment begins.</param>
     /// <param name="total">The total the payment is for.</param>
     /// <param name="currency">The currency of the total.</param>
+    /// <param name="isForPayersAccount">Whether the order has the account only because one of its buyers pays it.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task HoldBudgetAsync(Order order, string checkoutSessionId, decimal total, string currency, CancellationToken cancellationToken = default)
+    public async Task HoldBudgetAsync(Order order, string checkoutSessionId, decimal total, string currency, bool isForPayersAccount = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
         ArgumentException.ThrowIfNullOrEmpty(checkoutSessionId);
@@ -272,6 +273,7 @@ public sealed class B2BApprovalService
             Currency = currency,
             HeldUtc = _clock.UtcNow,
             CheckoutSessionId = checkoutSessionId,
+            IsForPayersAccount = isForPayersAccount,
         };
 
         await _orders.UpdateAsync(order, cancellationToken);
@@ -334,7 +336,8 @@ public sealed class B2BApprovalService
 
         // An order to pay, so it's kept when its checkout ends, and paid from the buyer's orders once approved.
         order.Invoice ??= new OrderInvoice { CreatedBy = buyerName };
-        order.AccountId ??= account.AccountId;
+        order.AccountId = account.AccountId;
+        order.BudgetHold?.IsForPayersAccount = false;
         order.ModifiedUtc = _clock.UtcNow;
 
         await _orderService.AddNoteAsync(order, S["{0} asked {1} to approve the order: {2}.", buyerName, account.Name, reason], OrderNoteKind.Event, buyerName, cancellationToken);
