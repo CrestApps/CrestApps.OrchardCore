@@ -412,16 +412,21 @@ public sealed class B2BApprovalService
         var paysFromOrders = !isForPayersAccount && !string.IsNullOrEmpty(order.UserId);
         var email = isForPayersAccount || string.IsNullOrWhiteSpace(order.CustomerEmail) ? approval.RequestedByEmail : order.CustomerEmail;
 
+        var payText = paysFromOrders
+            ? S["Pay it from your orders to place it."]
+            : S["Open its pay link to pay it."];
+
+        // A buyer the account doesn't have isn't told who decided, or their note, as on the order's page.
+        var text = approval.HidesReasonFromBuyer && !isForPayersAccount
+            ? approve ? S["Order {0} was approved. {1}", order.OrderNumber, payText] : S["Order {0} was rejected.", order.OrderNumber]
+            : approve ? S["{0} approved order {1}. {2}", adminName, order.OrderNumber, payText] : S["{0} rejected order {1}. {2}", adminName, order.OrderNumber, approval.Note ?? string.Empty];
+
         await EmailAsync(
             ApprovalDecidedEmailKind,
             order,
             [email],
             approve ? S["Order {0} was approved", order.OrderNumber] : S["Order {0} was rejected", order.OrderNumber],
-            approve
-                ? paysFromOrders
-                    ? S["{0} approved order {1}. Pay it from your orders to place it.", adminName, order.OrderNumber]
-                    : S["{0} approved order {1}. Open its pay link to pay it.", adminName, order.OrderNumber]
-                : S["{0} rejected order {1}. {2}", adminName, order.OrderNumber, approval.Note ?? string.Empty],
+            text,
             paysFromOrders ? GetUrl("AccountOrders") : approve ? await _orderLinks.CreatePayUrlAsync(order) : null,
             cancellationToken);
 

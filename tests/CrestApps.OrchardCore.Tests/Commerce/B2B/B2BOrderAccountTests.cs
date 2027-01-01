@@ -6,7 +6,9 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Orders.Api;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Transactions.Models;
+using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Tests.Commerce.B2B;
 
@@ -537,7 +539,11 @@ public sealed class B2BOrderAccountTests
 
         var waiting = (order.AccountId, order.Approval.Status);
 
+        // Its own buyer isn't waiting for it: the pay link still opens the checkout.
+        Assert.True(QuoteService.CanPay(order, DateTime.UtcNow));
+
         await harness.Approvals.DecideAsync(order, approve, "admin", null, TestContext.Current.CancellationToken);
+        Assert.True(QuoteService.CanPay(order, DateTime.UtcNow));
 
         var byWhoAsked = await harness.BeginPaymentAsync(asked);
         var paid = harness.CheckoutAgain("order-a", 160m, "stranger");
@@ -657,6 +663,37 @@ public sealed class B2BOrderAccountTests
         // Assert
         Assert.Equal((AccountId, OrderApprovalStatus.Pending, null, "PO-1"), waiting);
         Assert.False((await harness.BeginPaymentAsync(session)).IsRefused);
+    }
+
+    [Fact]
+    public async Task AnOrderRejectedWhileItsPayerMayHavePaid_StaysTheirs_AndCanStillBePaid()
+    {
+        // Arrange: a buyer began to pay someone else's order, and then asked for the approval it needs since it grew.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "stranger", 60m, payerId: "buyer-a");
+        var order = harness.Order("order-a");
+
+        order.AccountId = null;
+        await harness.BeginPaymentAsync(session);
+        order.Put(new CheckoutPaymentHold { SessionId = session.SessionId, HeldUtc = DateTime.UtcNow });
+        await harness.AddAttemptAsync(session, PaymentAttemptState.Pending);
+        session.Put(new CheckoutInvoice { Currency = "USD", GrandTotal = 160m });
+        await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Act
+        await harness.Approvals.DecideAsync(order, approve: false, "admin", null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(AccountId, order.AccountId);
+        Assert.Equal(60m, (await harness.GetSpentAsync()).Amount);
+        Assert.True(QuoteService.CanPay(order, DateTime.UtcNow));
+
+        // Act: who it was for pays it once that payment ended.
+        await harness.BeginPaymentAsync(harness.CheckoutAgain("order-a", 160m, "stranger"));
+
+        // Assert
+        Assert.Null(order.AccountId);
+        Assert.Null(order.Approval);
     }
 
     /// <summary>

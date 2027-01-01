@@ -243,7 +243,8 @@ internal static class OrderApiMapper
     public static ApiOrder ToApi(Order order, bool isOwed, string payUrl, bool forStaff = false)
     {
         var currency = order.Currency;
-        var hidesApproval = !forStaff && order.Approval?.HidesReasonFromBuyer == true;
+        var shownApproval = forStaff ? order.Approval : order.GetOwnApproval();
+        var hidesApproval = !forStaff && shownApproval?.HidesReasonFromBuyer == true;
 
         return new ApiOrder(
             order.ItemId,
@@ -262,7 +263,7 @@ internal static class OrderApiMapper
             order.Quote is { } quote
                 ? new ApiOrderQuote(ToCamel(quote.Status.ToString()), quote.Message, quote.RequestedUtc, quote.SentUtc, quote.ExpiresUtc, quote.RespondedUtc)
                 : null,
-            order.Approval is { } approval
+            shownApproval is { } approval
                 ? new ApiOrderApproval(ToCamel(approval.Status.ToString()), hidesApproval ? null : approval.Reason, ApiMoney.From(approval.Amount, approval.Currency ?? currency), hidesApproval ? null : approval.RequestedBy, approval.RequestedUtc, hidesApproval ? null : approval.DecidedBy, approval.DecidedUtc, hidesApproval ? null : approval.Note)
                 : null,
             order.CustomerId,

@@ -132,7 +132,7 @@ public sealed class B2BAccountsTests
                 new AccountMember { UserId = "buyer-2", UserName = "sam", Role = AccountMemberRole.Member },
             ]);
 
-        var order = new Order { ItemId = "order-1", OrderNumber = "261020-APPRV1", Status = OrderStatus.AwaitingPayment };
+        var order = new Order { ItemId = "order-1", OrderNumber = "261020-APPRV1", UserId = "buyer-2", Status = OrderStatus.AwaitingPayment };
         var orders = PaidThisMonth(0m);
         orders.Setup(store => store.FindByIdAsync("order-1", It.IsAny<CancellationToken>())).ReturnsAsync(order);
 
@@ -255,6 +255,33 @@ public sealed class B2BAccountsTests
 
         Assert.Equal("ana@fabrikam.example", email.To);
         Assert.Contains("Pay it from your orders", content.Text);
+    }
+
+    [Theory]
+    [InlineData(true, "Order 261020-APPRV5 was approved. Open its pay link to pay it.")]
+    [InlineData(false, "Order 261020-APPRV5 was rejected.")]
+    public async Task ADecision_IsEmailedWithoutItsNote_ToABuyerTheAccountDoesntHave(bool approve, string expected)
+    {
+        // Arrange
+        var order = new Order
+        {
+            ItemId = "order-1",
+            OrderNumber = "261020-APPRV5",
+            CustomerEmail = "someone@example.com",
+            Status = OrderStatus.Draft,
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, HidesReasonFromBuyer = true },
+        };
+        var emails = new RecordingCommerceEmailSender();
+
+        // Act
+        await Approvals(PaidThisMonth(0m).Object, emails).DecideAsync(order, approve, "the-admin", "the budget is spent", TestContext.Current.CancellationToken);
+
+        // Assert
+        var (_, content) = Assert.Single(emails.Sent);
+
+        Assert.Contains(expected, content.Text);
+        Assert.DoesNotContain("the-admin", content.Text + content.Html);
+        Assert.DoesNotContain("the budget is spent", content.Text + content.Html);
     }
 
     [Fact]

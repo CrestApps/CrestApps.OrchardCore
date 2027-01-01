@@ -80,7 +80,7 @@
     </div>
 }
 
-@if (order.Approval is { } approval && order.Status is not (OrderStatus.Paid or OrderStatus.Canceled))
+@if (order.GetOwnApproval() is { } approval && order.Status is not (OrderStatus.Paid or OrderStatus.Canceled))
 {
     <div class="alert @(approval.Status == OrderApprovalStatus.Approved ? "alert-success" : "alert-info")" role="status">
         @if (approval.Status == OrderApprovalStatus.Pending)
