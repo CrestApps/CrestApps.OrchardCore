@@ -177,7 +177,7 @@ public sealed partial class AgenticCheckoutTests
     {
         using var acp = await CreatePlatformAsync(AgenticCommerceConstants.Protocols.Acp);
         using var ucp = await CreatePlatformAsync(AgenticCommerceConstants.Protocols.Ucp);
-        var sku = await FindItemIdAsync();
+        var sku = await FindStockedItemIdAsync();
         var held = await GetHeldAsync(sku);
         var acpKey = Guid.NewGuid().ToString();
         var ucpKey = Guid.NewGuid().ToString();
@@ -196,8 +196,8 @@ public sealed partial class AgenticCheckoutTests
             await using (acpLocker)
             await using (ucpLocker)
             {
-                busy.Add(await acp.SendAsync("checkout_sessions", await NewCheckoutAsync(), acpKey));
-                busy.Add(await ucp.SendAsync("checkout-sessions", await NewUcpCheckoutAsync(), ucpKey));
+                busy.Add(await acp.SendAsync("checkout_sessions", NewCheckout(sku), acpKey));
+                busy.Add(await ucp.SendAsync("checkout-sessions", NewUcpCheckout(sku), ucpKey));
             }
         });
 
@@ -206,8 +206,8 @@ public sealed partial class AgenticCheckoutTests
 
         foreach (var (agent, path, body, key) in new[]
         {
-            (acp, "checkout_sessions", await NewCheckoutAsync(), acpKey),
-            (ucp, "checkout-sessions", await NewUcpCheckoutAsync(), ucpKey),
+            (acp, "checkout_sessions", NewCheckout(sku), acpKey),
+            (ucp, "checkout-sessions", NewUcpCheckout(sku), ucpKey),
         })
         {
             var made = await agent.SendAsync(path, body, key);
@@ -601,9 +601,9 @@ public sealed partial class AgenticCheckoutTests
         };
 
     // The same checkout as CreateReadyCheckoutAsync makes, over UCP.
-    private async Task<string> CreateReadyUcpCheckoutAsync(AgentClient agent)
+    private static async Task<string> CreateReadyUcpCheckoutAsync(AgentClient agent)
     {
-        var created = await agent.SendAsync("checkout-sessions", await NewUcpCheckoutAsync());
+        var created = await agent.SendAsync("checkout-sessions", NewUcpCheckout());
 
         Assert.True(created.Status == 201, created.ToString());
         Assert.Equal("ready_for_complete", created.Json["status"].GetValue<string>());
@@ -611,10 +611,10 @@ public sealed partial class AgenticCheckoutTests
         return created.Json["id"].GetValue<string>();
     }
 
-    private async Task<object> NewUcpCheckoutAsync()
+    private static object NewUcpCheckout(string itemId = CommerceApiFixture.AgentsSku)
         => new
         {
-            line_items = new[] { new { item = new { id = await FindItemIdAsync() }, quantity = 1 } },
+            line_items = new[] { new { item = new { id = itemId }, quantity = 1 } },
             buyer = new { email = "agent.buyer@example.com", first_name = "Agent", last_name = "Buyer" },
             fulfillment = new
             {
@@ -642,9 +642,9 @@ public sealed partial class AgenticCheckoutTests
         };
 
     // A checkout with an item, the buyer and a shipping address: everything but the payment.
-    private async Task<string> CreateReadyCheckoutAsync(AgentClient agent)
+    private static async Task<string> CreateReadyCheckoutAsync(AgentClient agent, string itemId = CommerceApiFixture.AgentsSku)
     {
-        var created = await agent.SendAsync("checkout_sessions", await NewCheckoutAsync());
+        var created = await agent.SendAsync("checkout_sessions", NewCheckout(itemId));
 
         Assert.True(created.Status == 201 || created.Status == 200, created.ToString());
         Assert.Equal("ready_for_payment", created.Json["status"].GetValue<string>());
@@ -737,10 +737,10 @@ public sealed partial class AgenticCheckoutTests
             await orders.UpdateAsync(order);
         });
 
-    private async Task<object> NewCheckoutAsync()
+    private static object NewCheckout(string itemId = CommerceApiFixture.AgentsSku)
         => new
         {
-            line_items = new[] { new { id = await FindItemIdAsync(), quantity = 1 } },
+            line_items = new[] { new { id = itemId, quantity = 1 } },
             currency = "usd",
             buyer = new { email = "agent.buyer@example.com", first_name = "Agent", last_name = "Buyer" },
             fulfillment_details = new { name = "Agent Buyer", email = "agent.buyer@example.com", address = _address },
@@ -783,7 +783,8 @@ public sealed partial class AgenticCheckoutTests
         });
     }
 
-    private async Task<string> FindItemIdAsync()
+    // The store has few pieces of it, so only a test that counts stock buys it. The others buy what never sells out.
+    private async Task<string> FindStockedItemIdAsync()
     {
         using var client = _fixture.CreateClient();
         var productId = await GuestCheckoutApiTests.FindPurchasableAsync(client);
