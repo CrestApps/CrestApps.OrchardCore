@@ -10,10 +10,12 @@ namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 /// </summary>
 public sealed class StateW2Layout
 {
-    /// <summary>Gets or sets the state, such as US-OH.</summary>
+    /// <summary>Gets or sets the state, such as US-OH, from the record.</summary>
+    [JsonIgnore]
     public string Jurisdiction { get; set; }
 
-    /// <summary>Gets or sets the state's name.</summary>
+    /// <summary>Gets or sets the state's name, from the record.</summary>
+    [JsonIgnore]
     public string Name { get; set; }
 
     /// <summary>Gets or sets whether the file can be written.</summary>
@@ -60,12 +62,6 @@ public sealed class StateW2Layout
 
     /// <summary>Gets or sets the fields of the state's own RF record, or none for the federal one.</summary>
     public IList<StateW2Field> FinalFields { get; set; } = [];
-
-    /// <summary>Gets or sets the title of the state's specifications.</summary>
-    public string Source { get; set; }
-
-    /// <summary>Gets or sets the address of the state's specifications.</summary>
-    public string SourceUrl { get; set; }
 
     /// <summary>Gets whether the file reads the amounts of single taxes, not only the income tax.</summary>
     [JsonIgnore]

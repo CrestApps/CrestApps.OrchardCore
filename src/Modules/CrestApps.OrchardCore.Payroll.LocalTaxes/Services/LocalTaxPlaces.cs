@@ -1,5 +1,6 @@
 using System.Text;
 using CrestApps.OrchardCore.Geo.Models;
+using CrestApps.OrchardCore.Payroll.LocalTaxes.Models;
 
 namespace CrestApps.OrchardCore.Payroll.LocalTaxes.Services;
 
@@ -45,22 +46,27 @@ internal static class LocalTaxPlaces
         (" SD", null),
     ];
 
-    private static readonly Lazy<ILookup<string, LocalTaxPlace>> _places = new(Load);
-
     /// <summary>
-    /// Finds the code of an Indiana county.
+    /// Finds the code of an address.
     /// </summary>
+    /// <param name="source">How the code is found.</param>
+    /// <param name="lines">The state's list.</param>
     /// <param name="match">The address.</param>
     /// <returns>The code, or <see langword="null"/>.</returns>
-    public static string IndianaCounty(AddressAreaMatch match)
-        => Only(_places.Value["US-IN"].Where(place => Name(place.County) == County(match)));
+    public static string Find(LocalTaxCodeSource source, IEnumerable<string> lines, AddressAreaMatch match)
+    {
+        var places = (lines ?? []).Select(LocalTaxPlace.Parse).OfType<LocalTaxPlace>();
 
-    /// <summary>
-    /// Finds the number of an Ohio school district with an income tax.
-    /// </summary>
-    /// <param name="match">The address.</param>
-    /// <returns>The number, or <see langword="null"/>.</returns>
-    public static string OhioSchoolDistrict(AddressAreaMatch match)
+        return source switch
+        {
+            LocalTaxCodeSource.CountyList => Only(places.Where(place => Name(place.County) == County(match))),
+            LocalTaxCodeSource.SchoolDistrictList => SchoolDistrict(places, match),
+            LocalTaxCodeSource.SubdivisionList => Subdivision(places, match),
+            _ => null,
+        };
+    }
+
+    private static string SchoolDistrict(IEnumerable<LocalTaxPlace> all, AddressAreaMatch match)
     {
         if (match.Find(AddressAreaKind.SchoolDistrict)?.Name is not { } name)
         {
@@ -68,18 +74,14 @@ internal static class LocalTaxPlaces
         }
 
         var (district, kind) = District(name);
-        var places = _places.Value["US-OH"].Where(place => District(place.SchoolDistrict) is var listed && listed.Name == district && listed.Kind == kind).ToList();
+        var places = all.Where(place => District(place.SchoolDistrict) is var listed && listed.Name == district && listed.Kind == kind).ToList();
 
         // Districts of one name are told apart by their counties.
         return Only(places) ?? Only(places.Where(place => place.County.Split(';').Any(county => Name(county) == County(match))));
     }
 
-    /// <summary>
-    /// Finds the political subdivision code of a municipality in Pennsylvania and its school district.
-    /// </summary>
-    /// <param name="match">The address.</param>
-    /// <returns>The code, or <see langword="null"/>.</returns>
-    public static string PennsylvaniaSubdivision(AddressAreaMatch match)
+    // The municipality of the address and its school district.
+    private static string Subdivision(IEnumerable<LocalTaxPlace> all, AddressAreaMatch match)
     {
         if (match.Find(AddressAreaKind.CountySubdivision)?.Name is not { } name)
         {
@@ -87,7 +89,7 @@ internal static class LocalTaxPlaces
         }
 
         var municipality = Municipality(name);
-        var named = _places.Value["US-PA"].Where(place => Name(place.County) == County(match) && Municipality(place.Municipality).Name == municipality.Name).ToList();
+        var named = all.Where(place => Name(place.County) == County(match) && Municipality(place.Municipality).Name == municipality.Name).ToList();
         var places = named.Where(place => Municipality(place.Municipality).Kind == municipality.Kind).ToList();
 
         // A municipality under home rule, such as Mount Lebanon, keeps its old kind in the state's list.
@@ -159,26 +161,5 @@ internal static class LocalTaxPlaces
         }
 
         return text.ToString().TrimEnd();
-    }
-
-    private static ILookup<string, LocalTaxPlace> Load()
-    {
-        // Orchard Core names a module's embedded files this way.
-        using var stream = typeof(LocalTaxPlaces).Assembly.GetManifestResourceStream("CrestApps.OrchardCore.Payroll.LocalTaxes.Resources>local-tax-places.csv");
-        using var reader = new StreamReader(stream);
-
-        var places = new List<LocalTaxPlace>();
-
-        reader.ReadLine();
-
-        while (reader.ReadLine() is { } line)
-        {
-            if (line.Split('|') is [var state, var code, var county, var municipality, var district])
-            {
-                places.Add(new LocalTaxPlace(state, code, county, municipality, district));
-            }
-        }
-
-        return places.ToLookup(place => place.State, StringComparer.Ordinal);
     }
 }

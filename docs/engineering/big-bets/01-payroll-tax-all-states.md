@@ -842,6 +842,7 @@ Rules for every item:
 - **01-P9-8 File layouts and places** (size L; needs 01-P9-1)
   - Build: W-2, wage and IRIS layouts per year as records, and the places of local taxes as a data file a recipe imports.
   - Checks: every recorded sample file is the same byte for byte.
+  - Built: `PayrollFileLayout` (51 records: 43 W-2, 7 wage and 1 Form 1099-NEC layout, in three `payroll-file-layouts-us-*.recipe.json`) and `LocalTaxCodeRule` of Local Tax Suggestions (6 states, 2,945 places, `payroll-local-tax-codes-us.recipe.json`). The sample files the tests write, 61 with the wage sums, were compared before and after the move and are the same byte for byte.
 - **01-P9-9 Delivery and upgrade, rehearsed** (size M; needs 01-P9-2 to 01-P9-8)
   - Build: **Payroll tax updates** offers all of these records with their differences. `new-tax-year.md` says which recipe holds what.
   - Checks: a site made with the version before the update, with an employer, elections, an order and a finished pay run, is updated and pays the next period with the same amounts. An edited record stays. Journey: `Payroll/AddNewYear`.

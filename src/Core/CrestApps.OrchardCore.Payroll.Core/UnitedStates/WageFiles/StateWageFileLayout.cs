@@ -1,38 +1,29 @@
-using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
 
 /// <summary>
-/// The layout of a state's quarterly wage file, read from the agency's own document. The layouts are written by
-/// utilities/payroll-tax/build_wage_files.py from the field tables under tests/fixtures/tax: never edit the file by hand.
+/// The layout of a state's quarterly wage file, read from the agency's own document. The shipped ones are written by
+/// utilities/payroll-tax/build_wage_files.py from the field tables under tests/fixtures/tax.
 /// </summary>
 public sealed class StateWageFileLayout
 {
     /// <summary>The kind of a file of comma-separated lines.</summary>
     public const string Csv = "csv";
 
-    private static readonly Lazy<IReadOnlyList<StateWageFileLayout>> _all = new(Load);
+    /// <summary>The kind of a file whose fields have a position.</summary>
+    public const string FixedWidth = "fixedWidth";
 
-    /// <summary>Gets the layouts.</summary>
-    public static IReadOnlyList<StateWageFileLayout> All => _all.Value;
-
-    /// <summary>Gets or sets the name, such as US-CA, or US-WA-PFML for a program with a file of its own.</summary>
+    /// <summary>Gets or sets the name, such as US-CA, or US-WA-PFML for a program with a file of its own, from the record.</summary>
+    [JsonIgnore]
     public string Id { get; set; }
 
-    /// <summary>Gets or sets the state, such as US-CA.</summary>
+    /// <summary>Gets or sets the state, such as US-CA, from the record.</summary>
+    [JsonIgnore]
     public string State { get; set; }
 
     /// <summary>Gets or sets the kind: fixedWidth or csv.</summary>
     public string Kind { get; set; }
-
-    /// <summary>Gets or sets the title of the agency's document.</summary>
-    public string Title { get; set; }
-
-    /// <summary>Gets or sets the document's edition.</summary>
-    public string Edition { get; set; }
-
-    /// <summary>Gets or sets the document's address.</summary>
-    public string Url { get; set; }
 
     /// <summary>Gets or sets whether letters are written in capitals.</summary>
     public bool UpperCase { get; set; }
@@ -58,21 +49,24 @@ public sealed class StateWageFileLayout
     /// <summary>Gets or sets what the file needs beside the usual: birthDate.</summary>
     public IList<string> Requires { get; set; } = [];
 
+    /// <summary>Gets or sets the taxes whose wages the file reports, the largest of them on each statement: the state's unemployment tax when empty.</summary>
+    public IList<string> WageTaxes { get; set; } = [];
+
+    /// <summary>Gets or sets the tax whose taxable wages the file reports: the state's unemployment tax when empty.</summary>
+    public string TaxableTax { get; set; }
+
+    /// <summary>Gets or sets the taxes that make pay count for the hours and the months, with * for any characters: <see cref="WageTaxes"/> when empty.</summary>
+    public IList<string> CoveredTaxes { get; set; } = [];
+
+    /// <summary>Gets or sets the kinds of pay codes left out of the wages, such as Tips.</summary>
+    public IList<string> WithoutKinds { get; set; } = [];
+
+    /// <summary>Gets or sets the program a person can be exempt from that the file asks about, such as US-WA-LTC.</summary>
+    public string CareProgram { get; set; }
+
+    /// <summary>Gets or sets the codes that say which programs insure the person's wages, for a state that asks.</summary>
+    public StateWagePlanCodes WagePlan { get; set; }
+
     /// <summary>Gets or sets the records, in the order they are written.</summary>
     public IList<StateWageFileRecord> Records { get; set; } = [];
-
-    /// <summary>
-    /// Finds a layout.
-    /// </summary>
-    /// <param name="id">The name, such as US-CA.</param>
-    /// <returns>The layout, or <see langword="null"/> when the state's file isn't supported.</returns>
-    public static StateWageFileLayout Find(string id)
-        => All.FirstOrDefault(layout => string.Equals(layout.Id, id, StringComparison.OrdinalIgnoreCase));
-
-    private static List<StateWageFileLayout> Load()
-    {
-        using var stream = typeof(StateWageFileLayout).Assembly.GetManifestResourceStream("CrestApps.OrchardCore.Payroll.Core.state-wage-files.json");
-
-        return JsonSerializer.Deserialize<List<StateWageFileLayout>>(stream, JsonSerializerOptions.Web);
-    }
 }

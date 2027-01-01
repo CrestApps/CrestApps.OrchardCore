@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.Payroll.DataSources;
 /// </summary>
 public sealed class StateWageTextFileFormat : StateWageFileFormat, IDataFileFormat
 {
-    private static readonly LocalizationSource _displayName = LocalizationSource.Create<StateWageTextFileFormat>("State wage file (text): California, Florida, Michigan and Texas");
+    private static readonly LocalizationSource _displayName = LocalizationSource.Create<StateWageTextFileFormat>("State wage file (text)");
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StateWageTextFileFormat"/> class.

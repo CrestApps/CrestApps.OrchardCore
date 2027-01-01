@@ -235,7 +235,7 @@ public sealed class PayrollFilingsTests
                 var source = new CrestApps.OrchardCore.Payroll.DataSources.PayrollDataSource(
                 [
                     ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet>(services, reader),
-                    ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.StateW2RecordsDataSet>(services, reader),
+                    ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.StateW2RecordsDataSet>(services, reader, ShippedPayrollRules.LayoutManager()),
                     ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.ContractorRecordsDataSet>(services, reader),
                     ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.TaxLiabilitiesDataSet>(services, reader),
                 ]);

@@ -12,12 +12,12 @@ The feature is off until you enable it, because the addresses looked up are sent
 
 ## Installation
 
-Reference the module (it is in `CrestApps.OrchardCore.Cms.Core.Targets`) and enable **Local Tax Suggestions** under **Tools > Features**. It has no settings.
+Reference the module (it is in `CrestApps.OrchardCore.Cms.Core.Targets`) and enable **Local Tax Suggestions** under **Tools > Features**. How each state's codes are found is under **Payroll > Management > Local tax codes**.
 
 ## Usage
 
 Open a pay profile, choose **Suggest local tax codes** and then **Look up the addresses**. Mark the codes to use and choose **Use the marked codes**. It needs the **Manage pay profiles** permission.
 
-`Resources/local-tax-places.csv` pairs each code with the names of the state's own list. `utilities/payroll-tax/build_local_tax_places.py` writes it from the files under `tests/fixtures/tax`.
+`Recipes/payroll-local-tax-codes-us.recipe.json` pairs each code with the names of the state's own list, and is added when the feature is enabled or updated. `utilities/payroll-tax/build_local_tax_places.py` writes it from the files under `tests/fixtures/tax`.
 
 See the Payroll page of the Technical Manual (`src/CrestApps.Docs/docs/modules/payroll.md`) and the Income tax page of the User Manual.

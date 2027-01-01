@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Services;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
 using CrestApps.OrchardCore.Payroll.DataSources;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -22,18 +24,18 @@ namespace CrestApps.OrchardCore.Tests.Payroll;
 /// </summary>
 public sealed class StateWageFileTests
 {
-    public static TheoryData<string> Layouts => [.. StateWageFileLayout.All.Select(layout => layout.Id)];
+    public static TheoryData<string> Layouts => [.. ShippedPayrollRules.FileLayouts().Where(layout => layout.Format == PayrollFileLayoutFormat.StateWages).Select(layout => layout.File)];
 
     [Theory]
     [MemberData(nameof(Layouts))]
     public void EveryField_IsWhereTheStatesDocumentPutsIt(string id)
     {
-        var layout = StateWageFileLayout.Find(id);
+        var layout = ShippedPayrollRules.StateWages(id);
         var csv = layout.Kind == StateWageFileLayout.Csv;
 
         using var fixture = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(), "tests", "fixtures", "tax", layout.State, "wage-file.json")));
 
-        var source = fixture.RootElement.GetProperty("sources").EnumerateArray().Single(item => item.GetProperty("url").GetString() == layout.Url).GetProperty("id").GetString();
+        var source = fixture.RootElement.GetProperty("sources").EnumerateArray().Single(item => item.GetProperty("url").GetString() == ShippedPayrollRules.Layout(PayrollFileLayoutFormat.StateWages, id, 2027).SourceUrl).GetProperty("id").GetString();
         var codes = layout.Records.Select(record => record.Code).ToList();
         var format = fixture.RootElement.GetProperty("formats").EnumerateArray().First(item => item.GetProperty("source").GetString() == source
             && item.GetProperty("kind").GetString() == layout.Kind
@@ -200,6 +202,57 @@ public sealed class StateWageFileTests
     }
 
     [Fact]
+    public async Task TheFormat_FindsTheLayoutOfTheYear_AndReadsTheCityTaxes()
+    {
+        var protection = new EphemeralDataProtectionProvider();
+        var row = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["File"] = "US-NY",
+            ["Year"] = 2027,
+            ["Quarter"] = 2,
+            ["EmployerId"] = "contoso",
+            ["EmployerName"] = "Contoso",
+            ["StaffMemberId"] = "staff1",
+            [WageRecordsDataSet.ProtectedSsnField] = FileTaxIds.Protect(protection, "123-45-6789"),
+            ["FirstName"] = "Lee",
+            ["LastName"] = "Park",
+            ["Wages"] = 9000m,
+            ["FederalWages"] = 8800m,
+            ["IncomeTaxWithheld"] = 410.5m,
+            ["CityTaxes"] = """{"US-NY-NYC":300.25,"US-NY-YON":12}""",
+        };
+
+        async Task<string> WriteAsync(StateWageFileFormat format)
+        {
+            var fields = row.Keys.Select(name => new DataField(name, name, DataFieldType.Text)).ToList();
+
+            async IAsyncEnumerable<DataBatch> Batches()
+            {
+                await Task.Yield();
+
+                yield return new DataBatch(fields, [row.Values.ToArray()]);
+            }
+
+            await using var stream = new MemoryStream();
+
+            await ShippedPayrollRules.WithFileLayoutsAsync(() => format.WriteAsync(stream, fields, Batches(), null, TestContext.Current.CancellationToken));
+
+            return System.Text.Encoding.ASCII.GetString(stream.ToArray());
+        }
+
+        var file = await WriteAsync(new StateWageCsvFileFormat(protection));
+
+        Assert.Contains("410.50", file, StringComparison.Ordinal);
+        Assert.Contains("300.25", file, StringComparison.Ordinal);
+        Assert.Contains("12.00", file, StringComparison.Ordinal);
+
+        Assert.Contains("use the format 'State wage file (CSV)'", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(new StateWageTextFileFormat(protection)))).Message, StringComparison.Ordinal);
+
+        row["File"] = "US-NV";
+        Assert.Contains("no wage file for US-NV in 2027", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(new StateWageCsvFileFormat(protection)))).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Sums_TakeTheQuartersWages_TheYearsOtherStates_AndThePayPeriodsOfThe12th()
     {
         var statements = new[]
@@ -210,7 +263,7 @@ public sealed class StateWageFileTests
             Statement("d", new(2027, 7, 2), new(2027, 6, 7), new(2027, 6, 20), Line("US-CA", "US-CA-SUI", 5000, 0)),
         };
 
-        var person = StateWageSums.Of(StateWageFileLayout.Find("US-CA"), statements, new Dictionary<string, PayCode>(), new Employer(), new EmployeePayProfile(), 2027, 2);
+        var person = StateWageSums.Of(ShippedPayrollRules.StateWages("US-CA"), statements, new Dictionary<string, PayCode>(), new Employer(), new EmployeePayProfile(), 2027, 2);
 
         // Paid in the quarter: b and c. The pay period with June 12 was paid in July and still counts for June.
         Assert.Equal((10000m, 7000m, "S"), (person.Wages, person.TaxableWages, person.WagePlanCode));
@@ -220,7 +273,7 @@ public sealed class StateWageFileTests
         Assert.Equal(["US-GA"], person.OtherStatesOfYear);
 
         // Nothing of Texas in the quarter.
-        Assert.Null(StateWageSums.Of(StateWageFileLayout.Find("US-TX"), statements, new Dictionary<string, PayCode>(), new Employer(), new EmployeePayProfile(), 2027, 2));
+        Assert.Null(StateWageSums.Of(ShippedPayrollRules.StateWages("US-TX"), statements, new Dictionary<string, PayCode>(), new Employer(), new EmployeePayProfile(), 2027, 2));
     }
 
     [Fact]
@@ -237,7 +290,7 @@ public sealed class StateWageFileTests
 
         foreach (var file in new[] { "US-WA", "US-WA-PFML" })
         {
-            var person = StateWageSums.Of(StateWageFileLayout.Find(file), [april, may], new Dictionary<string, PayCode>(), new Employer(), new EmployeePayProfile(), 2027, 2);
+            var person = StateWageSums.Of(ShippedPayrollRules.StateWages(file), [april, may], new Dictionary<string, PayCode>(), new Employer(), new EmployeePayProfile(), 2027, 2);
 
             Assert.Equal((false, true, false), (person.Month1, person.Month2, person.Month3));
             Assert.Equal(80m, person.Hours);
@@ -249,7 +302,7 @@ public sealed class StateWageFileTests
     {
         // Paid 5,000 in March with unemployment tax and no disability insurance, which a pay of April 16 records: 5,000 of
         // wages for the first quarter, not 10,000, and April's own 5,000 for the second.
-        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddPayrollFileLayoutsCore());
         var setup = await PayRunTests.SetUpAsync(harness);
         var march = new DateOnly(2027, 3, 19);
 
@@ -321,7 +374,7 @@ public sealed class StateWageFileTests
         var employer = new Employer { PrivatePlans = voluntaryPlan ? [new EmployerPrivatePlan { Program = "US-CA-SDI", EffectiveFrom = new DateOnly(2026, 1, 1) }] : [] };
         var profile = new EmployeePayProfile { ExemptPrograms = exempt ? ["US-CA-SDI"] : [] };
 
-        Assert.Equal(expected, StateWageSums.Of(StateWageFileLayout.Find("US-CA"), [Statement("a", new(2027, 5, 14), new(2027, 5, 1), new(2027, 5, 14), [.. lines])], new Dictionary<string, PayCode>(), employer, profile, 2027, 2).WagePlanCode);
+        Assert.Equal(expected, StateWageSums.Of(ShippedPayrollRules.StateWages("US-CA"), [Statement("a", new(2027, 5, 14), new(2027, 5, 1), new(2027, 5, 14), [.. lines])], new Dictionary<string, PayCode>(), employer, profile, 2027, 2).WagePlanCode);
     }
 
     private static PayStatement Statement(string id, DateOnly payDate, DateOnly start, DateOnly end, params PayStatementLine[] lines)
@@ -340,7 +393,7 @@ public sealed class StateWageFileTests
         => new() { Name = "Contoso, Inc.", Ein = "12-3456789", Account = account, Street = "1 Main St", City = "Sacramento", State = state[3..5], Zip = "95814-1234", ContactName = "Pat Lee", ContactPhone = "(555) 555-0100", ContactEmail = "pat@contoso.test", People = people };
 
     private static List<string> Write(string layout, params StateWageEmployer[] employers)
-        => [.. StateWageFileWriter.Write(StateWageFileLayout.Find(layout), new StateWageReport(2027, 2, new DateOnly(2027, 7, 15), employers)).Text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)];
+        => [.. StateWageFileWriter.Write(ShippedPayrollRules.StateWages(layout), new StateWageReport(2027, 2, new DateOnly(2027, 7, 15), employers)).Text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)];
 
     private static string Refused(string layout, params StateWageEmployer[] employers)
         => Assert.Throws<InvalidOperationException>(() => Write(layout, employers)).Message;

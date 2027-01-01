@@ -22,7 +22,9 @@ public sealed class StateW2RecordsDataSet : WageRecordsDataSetBase<StateW2Record
     /// <summary>The field of the state filed, such as US-OH: a state's file holds one.</summary>
     public const string FilingStateField = "FilingState";
 
-    public StateW2RecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<StateW2RecordsDataSet> stringLocalizer)
+    private readonly IPayrollFileLayoutManager _layouts;
+
+    public StateW2RecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayrollScopeService scope, PayrollReportReader reader, IPayrollFileLayoutManager layouts, IDataProtectionProvider dataProtection, IStringLocalizer<StateW2RecordsDataSet> stringLocalizer)
         : base(new DataSetDescriptor("StateW2Records", stringLocalizer["State W-2 wage records"], stringLocalizer["One row per person and state of each employer's current Form W-2 filing, for the states that take Forms W-2: the W-2 wage records with the employer's account number, the wages and the taxes of the state. Filter one state and write it with the state W-2 file format."]),
             row => $"{row.Record.Filing.ItemId}:{row.Record.Person.ProfileId}:{row.State.Jurisdiction}",
             row => row.Record,
@@ -34,6 +36,8 @@ public sealed class StateW2RecordsDataSet : WageRecordsDataSetBase<StateW2Record
             dataProtection,
             stringLocalizer)
     {
+        _layouts = layouts;
+
         var S = stringLocalizer;
         var state = S["State"].Value;
 
@@ -51,14 +55,19 @@ public sealed class StateW2RecordsDataSet : WageRecordsDataSetBase<StateW2Record
         // The tax ids of the people of other states aren't read when a filter names the state.
         var wanted = DataConditions.Keys(query?.Conditions ?? [], FilingStateField)?.Select(key => key?.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        IEnumerable<PayrollFilingJurisdictionAmount> States(PayrollFilingPerson person)
+        // The states that take no Forms W-2, with the years they don't.
+        var notFiled = (await _layouts.ListAsync(cancellationToken))
+            .Where(layout => layout.Format == PayrollFileLayoutFormat.StateW2 && PayrollFileLayoutReader.StateW2(layout).Status == StateW2FileStatus.NotFiled)
+            .ToList();
+
+        IEnumerable<PayrollFilingJurisdictionAmount> States(PayrollFilingPerson person, int? year)
             => (person.JurisdictionAmounts ?? []).Where(amount => !amount.IsLocal
                 && (wanted is null || wanted.Contains(amount.Jurisdiction))
-                && !(StateW2Layouts.All.TryGetValue(amount.Jurisdiction, out var layout) && layout.Status == StateW2FileStatus.NotFiled));
+                && !notFiled.Any(layout => string.Equals(layout.File, amount.Jurisdiction, StringComparison.OrdinalIgnoreCase) && (year is { } filed ? layout.AppliesTo(filed) : layout.FirstYear is null && layout.LastYear is null)));
 
-        await foreach (var record in RecordsAsync(query, person => States(person).Any(), cancellationToken))
+        await foreach (var record in RecordsAsync(query, person => States(person, null).Any(), cancellationToken))
         {
-            foreach (var state in States(record.Person))
+            foreach (var state in States(record.Person, record.Filing.Year))
             {
                 yield return new StateW2RecordRow(record, state);
             }

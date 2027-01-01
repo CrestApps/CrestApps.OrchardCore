@@ -1,0 +1,113 @@
+@model LocalTaxCodeRuleViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Jurisdiction">
+    <label asp-for="Jurisdiction" class="ocat-label">@T["State"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Jurisdiction" class="form-control" />
+        <span asp-validation-for="Jurisdiction" class="text-danger"></span>
+        <span class="hint">@T["Its code, such as US-OH."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Home">
+    <label asp-for="Home" class="ocat-label">@T["Code of the home"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Home" asp-items="Model.Sources" class="form-select"></select>
+        <span asp-validation-for="Home" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Work">
+    <label asp-for="Work" class="ocat-label">@T["Code of the work"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Work" asp-items="Model.Sources" class="form-select"></select>
+        <span asp-validation-for="Work" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="NonresidentCode">
+    <label asp-for="NonresidentCode" class="ocat-label">@T["Code of someone from another state"]</label>
+    <div class="ocat-limited">
+        <input asp-for="NonresidentCode" class="form-control" />
+        <span asp-validation-for="NonresidentCode" class="text-danger"></span>
+        <span class="hint">@T["It goes in the home's code, such as NONRESIDENT in Maryland."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Nonresident">
+    <label asp-for="Nonresident" class="ocat-label">@T["Code of the work for someone from another state"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Nonresident" asp-items="Model.Sources" class="form-select"></select>
+        <span asp-validation-for="Nonresident" class="text-danger"></span>
+        <span class="hint">@T["For a state that taxes them by where they work and has no code for them."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="NoMunicipalityCode">
+    <label asp-for="NoMunicipalityCode" class="ocat-label">@T["Code of work outside any municipality"]</label>
+    <div class="ocat-limited">
+        <input asp-for="NoMunicipalityCode" class="form-control" />
+        <span asp-validation-for="NoMunicipalityCode" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="UnlistedHomeHasNoTax">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="UnlistedHomeHasNoTax" type="checkbox" class="form-check-input" />
+            <label asp-for="UnlistedHomeHasNoTax" class="form-check-label">@T["A home that has no code has no tax"]</label>
+            <span class="hint dashed">@T["Leave it clear when a missing code means the state's list doesn't have the place."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="HomeOfJanuary1">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="HomeOfJanuary1" type="checkbox" class="form-check-input" />
+            <label asp-for="HomeOfJanuary1" class="form-check-label">@T["The home of January 1 counts for the whole year"]</label>
+            <span class="hint dashed">@T["As for the county tax of Indiana."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="CountiesWithoutCodes">
+    <label asp-for="CountiesWithoutCodes" class="ocat-label">@T["Counties that have no codes"]</label>
+    <div class="ocat-limited">
+        <input asp-for="CountiesWithoutCodes" class="form-control" />
+        <span asp-validation-for="CountiesWithoutCodes" class="text-danger"></span>
+        <span class="hint">@T["The FIPS codes of counties with a tax of their own instead, separated by commas."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="CityOfCounty">
+    <label asp-for="CityOfCounty" class="ocat-label">@T["Cities that tax a whole county"]</label>
+    <div class="ocat-limited">
+        <textarea asp-for="CityOfCounty" class="form-control font-monospace" rows="5" spellcheck="false"></textarea>
+        <span asp-validation-for="CityOfCounty" class="text-danger"></span>
+        <span class="hint">@T["One county on each line: its FIPS code, a space and the city's code, such as 36061 US-NY-NYC."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Places">
+    <label asp-for="Places" class="ocat-label">@T["Places"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Places" class="form-control font-monospace" rows="15" spellcheck="false"></textarea>
+        <span asp-validation-for="Places" class="text-danger"></span>
+        <span class="hint">@T["The state's own list, one place on each line: code|county|municipality|school district."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="FirstDay">
+    <label asp-for="FirstDay" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FirstDay" class="form-control" type="date" />
+        <span asp-validation-for="FirstDay" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty when the rule always applied."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LastDay">
+    <label asp-for="LastDay" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LastDay" class="form-control" type="date" />
+        <span asp-validation-for="LastDay" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty while the rule applies."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Source">
+    <label asp-for="Source" class="ocat-label">@T["Official document"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Source" class="form-control" />
+        <span asp-validation-for="Source" class="text-danger"></span>
+        <span class="hint">@T["Its id in the source register."]</span>
+    </div>
+</div>

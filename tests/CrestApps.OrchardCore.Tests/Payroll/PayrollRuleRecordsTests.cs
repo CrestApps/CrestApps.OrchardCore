@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Payroll.Core.Calculation;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
+using CrestApps.OrchardCore.Payroll.Migrations;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Models;
@@ -75,6 +76,48 @@ public sealed class PayrollRuleRecordsTests
             Assert.False(await AcceptsAsync(hires, """{ "Jurisdiction": "US-CA", "FirstDay": "2028-01-01", "Days": 10 }"""));
             Assert.False(await AcceptsAsync(hires, """{ "Jurisdiction": "US-TX" }"""));
             Assert.True(await AcceptsAsync(hires, """{ "Jurisdiction": "US-TX", "Days": 20 }"""));
+        });
+    }
+
+    [Fact]
+    public async Task TheFileLayouts_AreRecords_ThatCanBeReadAndHaveTheirYears()
+    {
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFileLayoutsCore(), withShippedRecords: false);
+
+        await harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IPayrollFileLayoutManager>();
+            var added = 0;
+
+            foreach (var recipe in PayrollFileLayoutMigrations.RecipeFileNames)
+            {
+                added += await CatalogRecipeSeeder.SeedAsync(manager, ShippedPayrollRules.Data(recipe[..^".recipe.json".Length], PayrollConstants.PayrollFileLayoutsRecipeStepName, "Layouts"), null);
+            }
+
+            Assert.Equal(51, added);
+        });
+
+        await harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IPayrollFileLayoutManager>();
+
+            async Task<string> RefusedAsync(string json)
+                => string.Join(" ", (await manager.ValidateAsync(await manager.NewAsync(JsonNode.Parse(json)))).Errors.Select(error => error.ErrorMessage));
+
+            // The 1099-NEC layout is of 2025 alone: the next year's is a record beside it.
+            Assert.NotNull(await manager.FindForAsync(PayrollFileLayoutFormat.ContractorForms, "US", 2025, TestContext.Current.CancellationToken));
+            Assert.Null(await manager.FindForAsync(PayrollFileLayoutFormat.ContractorForms, "US", 2026, TestContext.Current.CancellationToken));
+
+            const string limits = "\"MaximumForms\": 250, \"NameLength\": 40, \"PersonNameLength\": 20, \"AddressLength\": 35, \"CityLength\": 40";
+
+            Assert.Empty(await RefusedAsync($$"""{ "Format": "ContractorForms", "File": "us", "Name": "IRS", "FirstYear": 2026, "Layout": { {{limits}}, "Columns": [{ "Name": "Payer", "Key": "payer.name1" }] } }"""));
+            Assert.Contains("payer.fax", await RefusedAsync($$"""{ "Format": "ContractorForms", "File": "US", "Name": "IRS", "FirstYear": 2026, "Layout": { {{limits}}, "Columns": [{ "Name": "Fax", "Key": "payer.fax" }] } }"""), StringComparison.Ordinal);
+            Assert.Contains("some of these years", await RefusedAsync("""{ "Format": "StateW2", "File": "US-OH", "Name": "Ohio", "FirstYear": 2027, "Layout": { "Code": "39", "Records": ["RS"] } }"""), StringComparison.Ordinal);
+            Assert.Contains("isn't valid JSON", await RefusedAsync("""{ "Format": "StateW2", "File": "US-XX", "Name": "X" }"""), StringComparison.Ordinal);
+            Assert.Contains("regular expression", await RefusedAsync("""{ "Format": "StateW2", "File": "US-XX", "Name": "X", "Layout": { "Code": "39", "Records": ["RS"], "Account": { "Pattern": "(" } } }"""), StringComparison.Ordinal);
+            Assert.Contains("$.Record.", await RefusedAsync("""{ "Format": "StateW2", "File": "US-XX", "Name": "X", "Layout": { "Code": "39", "Record": ["RS"] } }"""), StringComparison.Ordinal);
+            Assert.Contains("Reason", await RefusedAsync("""{ "Format": "StateW2", "File": "US-XX", "Name": "X", "Layout": { "Status": "Refused" } }"""), StringComparison.Ordinal);
+            Assert.Contains("Level", await RefusedAsync("""{ "Format": "StateWages", "File": "US-XX", "Name": "X", "Layout": { "Kind": "csv", "Records": [{ "Code": "row" }] } }"""), StringComparison.Ordinal);
         });
     }
 

@@ -6,110 +6,74 @@ namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 
 /// <summary>
 /// Writes Forms 1099-NEC as the CSV file a person uploads to the Internal Revenue Service's IRIS Taxpayer Portal, by the
-/// template formatting guidelines the Service publishes for each tax year. A year whose guidelines aren't here is
+/// template formatting guidelines the Service publishes for each tax year. A year without a layout on record is
 /// refused, and so is a value the file can't hold: nothing is guessed or cut. The header names are the guidelines' field
 /// names: the template with the portal's own header is given only to a signed-in person.
 /// </summary>
 public static class IrisContractorCsv
 {
-    /// <summary>The most forms a file holds (Publication 5717, section 3.5).</summary>
-    public const int MaximumForms = 250;
+    private static readonly Dictionary<string, Func<Form, string>> _facts = new(StringComparer.Ordinal)
+    {
+        ["form.year"] = form => form.Contractor.Year.ToString(CultureInfo.InvariantCulture),
+        ["payer.tin"] = form => form.PayerTin,
+        ["payer.name1"] = form => form.PayerName[0],
+        ["payer.name2"] = form => form.PayerName[1],
+        ["payer.address1"] = form => form.PayerAddress.Line1,
+        ["payer.address2"] = form => form.PayerAddress.Line2,
+        ["payer.city"] = form => form.PayerAddress.City,
+        ["payer.state"] = form => form.PayerAddress.State,
+        ["payer.zip"] = form => form.PayerAddress.Zip,
+        ["payer.phone"] = form => form.PayerPhone,
+        ["recipient.tin"] = form => form.Contractor.TaxId.Trim(),
+        ["recipient.name1"] = form => form.IsBusiness ? form.BusinessName[0] : null,
+        ["recipient.name2"] = form => form.IsBusiness ? form.BusinessName[1] : null,
+        ["recipient.first"] = form => form.PersonName.First,
+        ["recipient.middle"] = form => form.PersonName.Middle,
+        ["recipient.last"] = form => form.PersonName.Last,
+        ["recipient.suffix"] = form => form.PersonName.Suffix,
+        ["recipient.address1"] = form => form.Address.Line1,
+        ["recipient.address2"] = form => form.Address.Line2,
+        ["recipient.city"] = form => form.Address.City,
+        ["recipient.state"] = form => form.Address.State,
+        ["recipient.zip"] = form => form.Address.Zip,
+        ["form.compensation"] = form => Money(form.Contractor.Compensation),
+        ["form.withheld"] = form => Money(form.Contractor.Withheld),
+    };
 
-    private const int NameLength = 40;
-    private const int PersonNameLength = 20;
-    private const int AddressLength = 35;
-    private const int CityLength = 40;
-
-    // "1099-NEC Template Formatting Guidelines TY2025", January 14, 2026: columns A to BB. The boxes of Form 1099-NEC
-    // changed for 2026, so a later year needs its own guidelines.
-    private static readonly (string Name, Func<Form, string> Value)[] _columns2025 =
-    [
-        ("Form Type", _ => "1099-NEC"),
-        ("Tax Year", form => form.Contractor.Year.ToString(CultureInfo.InvariantCulture)),
-        ("Payer TIN Type", _ => "EIN"),
-        ("Payer Taxpayer ID Number", form => form.PayerTin),
-        ("Payer Name Type", _ => "B"),
-        ("Payer Business or Entity Name Line 1", form => form.PayerName[0]),
-        ("Payer Business or Entity Name Line 2", form => form.PayerName[1]),
-        ("Payer First Name", _ => null),
-        ("Payer Middle Name", _ => null),
-        ("Payer Last Name (Surname)", _ => null),
-        ("Payer Suffix", _ => null),
-        ("Payer Country", _ => "US"),
-        ("Payer Address Line 1", form => form.PayerAddress.Line1),
-        ("Payer Address Line 2", form => form.PayerAddress.Line2),
-        ("Payer City/Town", form => form.PayerAddress.City),
-        ("Payer State/Province/Territory", form => form.PayerAddress.State),
-        ("Payer ZIP/Postal Code", form => form.PayerAddress.Zip),
-        ("Payer Phone Type", form => form.PayerPhone is null ? null : "D"),
-        ("Payer Phone", form => form.PayerPhone),
-        ("Recipient TIN Type", form => form.IsBusiness ? "EIN" : "SSN"),
-        ("Recipient Taxpayer ID Number", form => form.Contractor.TaxId.Trim()),
-        ("Recipient Name Type", form => form.IsBusiness ? "B" : "I"),
-        ("Recipient Business or Entity Name Line 1", form => form.IsBusiness ? form.BusinessName[0] : null),
-        ("Recipient Business or Entity Name Line 2", form => form.IsBusiness ? form.BusinessName[1] : null),
-        ("Recipient First Name", form => form.PersonName.First),
-        ("Recipient Middle Name", form => form.PersonName.Middle),
-        ("Recipient Last Name (Surname)", form => form.PersonName.Last),
-        ("Recipient Suffix", form => form.PersonName.Suffix),
-        ("Recipient Country", _ => "US"),
-        ("Recipient Address Line 1", form => form.Address.Line1),
-        ("Recipient Address Line 2", form => form.Address.Line2),
-        ("Recipient City/Town", form => form.Address.City),
-        ("Recipient State/Province/Territory", form => form.Address.State),
-        ("Recipient ZIP/Postal Code", form => form.Address.Zip),
-        ("Office Code", _ => null),
-        ("Form Account Number", _ => null),
-        ("2nd TIN Notice", _ => "N"),
-        ("Box 1 - Nonemployee Compensation", form => Money(form.Contractor.Compensation)),
-        ("Box 2 - Payer made direct sales totaling $5,000 or more of consumer products to a recipient for resale", _ => "N"),
-        ("Box 3 - Excess golden parachute payments", _ => null),
-        ("Box 4 - Federal income tax withheld", form => Money(form.Contractor.Withheld)),
-        ("Combined Federal/State Filing (CF/SF)", _ => null),
-        ("State 1", _ => null),
-        ("State 1 - State Tax Withheld", _ => null),
-        ("State 1 - State/Payer state number", _ => null),
-        ("State 1 - State income", _ => null),
-        ("State 1 - Local income tax withheld", _ => null),
-        ("State 1 - Special Data Entries", _ => null),
-        ("State 2", _ => null),
-        ("State 2 - State Tax Withheld", _ => null),
-        ("State 2 - State/Payer state number", _ => null),
-        ("State 2 - State income", _ => null),
-        ("State 2 - Local income tax withheld", _ => null),
-        ("State 2 - Special Data Entries", _ => null),
-    ];
-
-    private static readonly Dictionary<int, (string Name, Func<Form, string> Value)[]> _years = new() { [2025] = _columns2025 };
-
-    /// <summary>Gets the tax years the file can be written for.</summary>
-    public static IReadOnlyList<int> Years { get; } = [.. _years.Keys.Order()];
+    /// <summary>
+    /// Gets whether a column can hold a fact.
+    /// </summary>
+    /// <param name="key">The fact, such as payer.tin.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    public static bool IsKnown(string key)
+        => key is not null && _facts.ContainsKey(key);
 
     /// <summary>
     /// Finds why the file can't be written.
     /// </summary>
+    /// <param name="layout">The layout of the tax year, or <see langword="null"/> when there is none.</param>
     /// <param name="year">The tax year.</param>
     /// <param name="contractors">The contractors.</param>
     /// <returns>The problems, one each, or none.</returns>
-    public static IReadOnlyList<string> Validate(int year, IReadOnlyList<IrisContractor> contractors)
+    public static IReadOnlyList<string> Validate(IrisContractorLayout layout, int year, IReadOnlyList<IrisContractor> contractors)
     {
         ArgumentNullException.ThrowIfNull(contractors);
 
         var problems = new List<string>();
 
-        if (!_years.ContainsKey(year))
+        if (layout is null)
         {
-            problems.Add($"This site has the layout of the file for tax year {string.Join(", ", Years)} only, not for {year}: the Internal Revenue Service publishes a new one for each year. Type the forms on the IRIS Taxpayer Portal, or update the site once the layout of {year} is added.");
+            return [$"This site has no layout of the file for tax year {year}: the Internal Revenue Service publishes a new one for each year. Type the forms on the IRIS Taxpayer Portal, or add the layout of {year} under Payroll, Management, File layouts."];
         }
 
-        if (contractors.Count > MaximumForms)
+        if (contractors.Count > layout.MaximumForms)
         {
-            problems.Add($"A file holds at most {MaximumForms} forms, and there are {contractors.Count}: filter the records by employer or by name and make several files.");
+            problems.Add($"A file holds at most {layout.MaximumForms} forms, and there are {contractors.Count}: filter the records by employer or by name and make several files.");
         }
 
         foreach (var contractor in contractors)
         {
-            Read(contractor, problems);
+            Read(layout, contractor, problems);
         }
 
         return problems;
@@ -118,35 +82,42 @@ public static class IrisContractorCsv
     /// <summary>
     /// Writes the file.
     /// </summary>
+    /// <param name="layout">The layout of the tax year, or <see langword="null"/> when there is none.</param>
     /// <param name="year">The tax year.</param>
     /// <param name="contractors">The contractors, all of that year.</param>
     /// <returns>The header and a line for each contractor.</returns>
     /// <exception cref="InvalidOperationException">When <see cref="Validate"/> finds a problem.</exception>
-    public static string Write(int year, IReadOnlyList<IrisContractor> contractors)
+    public static string Write(IrisContractorLayout layout, int year, IReadOnlyList<IrisContractor> contractors)
     {
-        var problems = Validate(year, contractors);
+        var problems = Validate(layout, year, contractors);
 
         if (problems.Count > 0)
         {
             throw new InvalidOperationException("The IRIS file of Forms 1099-NEC can't be made: " + string.Join(" ", problems));
         }
 
-        var columns = _years[year];
+        var columns = layout.Columns;
         var file = new StringBuilder();
 
         file.AppendJoin(',', columns.Select(column => Quote(column.Name))).Append("\r\n");
 
         foreach (var contractor in contractors)
         {
-            var form = Read(contractor, []);
+            var form = Read(layout, contractor, []);
 
-            file.AppendJoin(',', columns.Select(column => Quote(column.Value(form)))).Append("\r\n");
+            file.AppendJoin(',', columns.Select(column => Quote(Text(column, form)))).Append("\r\n");
         }
 
         return file.ToString();
     }
 
-    private static Form Read(IrisContractor contractor, List<string> problems)
+    private static string Text(IrisContractorColumn column, Form form)
+        => !string.IsNullOrEmpty(column.Key) ? _facts[column.Key](form)
+            : !string.IsNullOrEmpty(column.When) && _facts[column.When](form) is null ? null
+            : !form.IsBusiness && column.PersonValue is not null ? column.PersonValue
+            : column.Value;
+
+    private static Form Read(IrisContractorLayout layout, IrisContractor contractor, List<string> problems)
     {
         var who = $"{contractor.Name} ({contractor.StaffMemberId})";
 
@@ -198,9 +169,9 @@ public static class IrisContractorCsv
 
         var person = isBusiness ? default : PersonName(contractor.Name);
 
-        if (!isBusiness && (person.First is null || person.Last is null || new[] { person.First, person.Middle, person.Last }.Any(part => part?.Length > PersonNameLength)))
+        if (!isBusiness && (person.First is null || person.Last is null || new[] { person.First, person.Middle, person.Last }.Any(part => part?.Length > layout.PersonNameLength)))
         {
-            Problem($"{who} needs a first and a last name of at most {PersonNameLength} characters each.");
+            Problem($"{who} needs a first and a last name of at most {layout.PersonNameLength} characters each.");
         }
 
         var phone = Digits(contractor.PayerPhone);
@@ -209,15 +180,15 @@ public static class IrisContractorCsv
             contractor,
             isBusiness,
             ein.Length == 9 ? $"{ein[..2]}-{ein[2..]}" : null,
-            Lines(Clean(payer, "-#()&'"), NameLength, $"The name of {payer}", Problem),
+            Lines(Clean(payer, "-#()&'"), layout.NameLength, $"The name of {payer}", Problem),
             phone.Length == 11 && phone[0] == '1' ? phone[1..] : phone.Length == 10 ? phone : null,
-            Address(contractor.PayerAddress, payer, Problem),
-            isBusiness ? Lines(Clean(contractor.Name, "-#()&'"), NameLength, $"The name of {who}", Problem) : [null, null],
+            Address(layout, contractor.PayerAddress, payer, Problem),
+            isBusiness ? Lines(Clean(contractor.Name, "-#()&'"), layout.NameLength, $"The name of {who}", Problem) : [null, null],
             person,
-            Address(contractor.Address, who, Problem));
+            Address(layout, contractor.Address, who, Problem));
     }
 
-    private static IrisAddress Address(IrisAddress address, string who, Action<string> problem)
+    private static IrisAddress Address(IrisContractorLayout layout, IrisAddress address, string who, Action<string> problem)
     {
         address ??= new IrisAddress(null, null, null, null, null, null);
 
@@ -228,7 +199,7 @@ public static class IrisContractorCsv
 
         var line1 = Clean(address.Line1, "-/");
         var line2 = Clean(address.Line2, "-/");
-        var lines = line2.Length == 0 ? Lines(line1, AddressLength, $"The address of {who}", problem) : [line1, line2];
+        var lines = line2.Length == 0 ? Lines(line1, layout.AddressLength, $"The address of {who}", problem) : [line1, line2];
         var city = Clean((address.City ?? string.Empty).Replace('-', ' '), string.Empty, digits: false);
         var state = (address.State ?? string.Empty).Trim().ToUpperInvariant();
         var zip = Digits(address.Zip);
@@ -238,9 +209,9 @@ public static class IrisContractorCsv
             problem($"{who} needs a street address, a city, a two-letter state and a ZIP code.");
         }
 
-        if (lines.Any(line => line?.Length > AddressLength) || city.Length > CityLength)
+        if (lines.Any(line => line?.Length > layout.AddressLength) || city.Length > layout.CityLength)
         {
-            problem($"The address of {who} is too long: at most {AddressLength} characters a line and {CityLength} for the city.");
+            problem($"The address of {who} is too long: at most {layout.AddressLength} characters a line and {layout.CityLength} for the city.");
         }
 
         return new IrisAddress(lines[0], lines[1], city, state, zip, "US");

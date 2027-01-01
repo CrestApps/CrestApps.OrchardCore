@@ -77,7 +77,11 @@ public sealed class IrisContractorDataFileFormat : IDataFileFormat
             PayrollFilingRecords.Money(row, "Box4"),
             bool.TryParse(PayrollFilingRecords.Text(row, "Corrects"), out var corrects) && corrects)).ToList();
 
-        await stream.WriteAsync(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(IrisContractorCsv.Write(year, contractors)), cancellationToken);
+        var layouts = FileFormatServices.Get<IPayrollFileLayoutManager>() ?? throw new InvalidOperationException("The IRIS file is written in the scope of a site, which has its layout.");
+        var record = await layouts.FindForAsync(PayrollFileLayoutFormat.ContractorForms, "US", year, cancellationToken);
+        var layout = record is null ? null : PayrollFileLayoutReader.ContractorForms(record);
+
+        await stream.WriteAsync(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(IrisContractorCsv.Write(layout, year, contractors)), cancellationToken);
 
         return contractors.Count;
     }

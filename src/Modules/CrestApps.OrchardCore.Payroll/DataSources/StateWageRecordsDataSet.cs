@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 using CrestApps.OrchardCore.Payroll.Core;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
@@ -46,6 +47,7 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
     private readonly IEmployerManager _employers;
     private readonly IPayProfileManager _profiles;
     private readonly IPayCodeManager _codes;
+    private readonly IPayrollFileLayoutManager _layouts;
     private readonly IPayrollScopeService _scope;
     private readonly IStaffMemberManager _staff;
     private readonly IAuthorizationService _authorization;
@@ -59,19 +61,21 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
     /// <param name="employers">The employers.</param>
     /// <param name="profiles">The pay profiles.</param>
     /// <param name="codes">The pay codes.</param>
+    /// <param name="layouts">The layouts of the states' files.</param>
     /// <param name="scope">The payroll scope.</param>
     /// <param name="staff">The staff members, for a date of birth.</param>
     /// <param name="authorization">The authorization service.</param>
     /// <param name="dataProtection">The data protection provider.</param>
     /// <param name="localClock">The local clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public StateWageRecordsDataSet(PayrollReportReader reader, IEmployerManager employers, IPayProfileManager profiles, IPayCodeManager codes, IPayrollScopeService scope, IStaffMemberManager staff, IAuthorizationService authorization, IDataProtectionProvider dataProtection, ILocalClock localClock, IStringLocalizer<StateWageRecordsDataSet> stringLocalizer)
+    public StateWageRecordsDataSet(PayrollReportReader reader, IEmployerManager employers, IPayProfileManager profiles, IPayCodeManager codes, IPayrollFileLayoutManager layouts, IPayrollScopeService scope, IStaffMemberManager staff, IAuthorizationService authorization, IDataProtectionProvider dataProtection, ILocalClock localClock, IStringLocalizer<StateWageRecordsDataSet> stringLocalizer)
         : base(new DataSetDescriptor(DataSetName, stringLocalizer["State wage records"], stringLocalizer["One row per person of each employer with pay in a state in a quarter, for the state's quarterly unemployment wage file: write them with one of the state wage file formats. Name the state in the parameter File, such as US-CA. Without the parameters Year and Quarter, the last quarter that ended is read."]))
     {
         _reader = reader;
         _employers = employers;
         _profiles = profiles;
         _codes = codes;
+        _layouts = layouts;
         _scope = scope;
         _staff = staff;
         _authorization = authorization;
@@ -119,15 +123,14 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
         AddField("Month1", S["Paid for the 12th of month 1"], DataFieldType.Boolean, row => row.Person.Month1, person);
         AddField("Month2", S["Paid for the 12th of month 2"], DataFieldType.Boolean, row => row.Person.Month2, person);
         AddField("Month3", S["Paid for the 12th of month 3"], DataFieldType.Boolean, row => row.Person.Month3, person);
-        Text("WagePlanCode", S["Wage plan code (California)"], row => row.Person.WagePlanCode, person);
-        AddField("CareExempt", S["Exempt from long-term care (Washington)"], DataFieldType.Boolean, row => row.Person.CareExempt, person);
+        Text("WagePlanCode", S["Wage plan code"], row => row.Person.WagePlanCode, person);
+        AddField("CareExempt", S["Exempt from long-term care"], DataFieldType.Boolean, row => row.Person.CareExempt, person);
         Money("Wages", S["Wages subject to the tax"], row => row.Person.Wages);
         Money("TaxableWages", S["Taxable wages"], row => row.Person.TaxableWages);
         Money("ExcessWages", S["Excess wages"], row => row.Person.Wages - row.Person.TaxableWages);
         Money("IncomeTaxWages", S["State income tax wages"], row => row.Person.IncomeTaxWages);
         Money("IncomeTaxWithheld", S["State income tax withheld"], row => row.Person.IncomeTaxWithheld);
-        Money("NewYorkCityTax", S["New York City tax withheld"], row => row.Person.CityTaxes.GetValueOrDefault("US-NY-NYC"));
-        Money("YonkersTax", S["Yonkers tax withheld"], row => row.Person.CityTaxes.GetValueOrDefault("US-NY-YON"));
+        Text("CityTaxes", S["City taxes withheld (JSON)"], row => JsonSerializer.Serialize(row.Person.CityTaxes), amounts);
         Money("FederalWages", S["Federal income tax wages"], row => row.Person.FederalWages);
         Text("OtherStates", S["Other states of the quarter"], row => string.Join(' ', row.Person.OtherStates), person);
         Money("OtherWages", S["Wages in other states of the quarter"], row => row.Person.OtherWages);
@@ -164,13 +167,18 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
         var year = int.TryParse(Parameter(YearParameter), NumberStyles.None, CultureInfo.InvariantCulture, out var asked) && asked is > 1999 and < 3000 ? asked : last.Year;
         var quarter = int.TryParse(Parameter(QuarterParameter), NumberStyles.None, CultureInfo.InvariantCulture, out var wanted) && wanted is >= 1 and <= 4 ? wanted : ((last.Month - 1) / 3) + 1;
         var file = Parameter(FileParameter);
+        var ofYear = (await _layouts.ListAsync(cancellationToken))
+            .Where(layout => layout.Format == PayrollFileLayoutFormat.StateWages && layout.AppliesTo(year))
+            .Select(PayrollFileLayoutReader.StateWages)
+            .OrderBy(layout => layout.Id, StringComparer.Ordinal)
+            .ToList();
         var layouts = string.IsNullOrEmpty(file)
-            ? StateWageFileLayout.All.Where(layout => layout.Id == layout.State).ToList()
-            : StateWageFileLayout.All.Where(layout => string.Equals(layout.Id, file, StringComparison.OrdinalIgnoreCase)).ToList();
+            ? ofYear.Where(layout => layout.Id == layout.State).ToList()
+            : ofYear.Where(layout => string.Equals(layout.Id, file, StringComparison.OrdinalIgnoreCase)).ToList();
 
         if (layouts.Count == 0)
         {
-            throw new InvalidOperationException($"There is no wage file for {file}: choose one of {string.Join(", ", StateWageFileLayout.All.Select(layout => layout.Id))}.");
+            throw new InvalidOperationException($"There is no wage file for {file} in {year}: choose one of {string.Join(", ", ofYear.Select(layout => layout.Id))}.");
         }
 
         var end = new DateOnly(year, quarter * 3, DateTime.DaysInMonth(year, quarter * 3));

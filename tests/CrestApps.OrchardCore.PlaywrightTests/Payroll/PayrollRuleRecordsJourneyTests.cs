@@ -7,7 +7,8 @@ using Microsoft.Playwright;
 namespace CrestApps.OrchardCore.PlaywrightTests.Payroll;
 
 /// <summary>
-/// Payroll › Management › State pay rules, New hire rules and Tipped occupations: the records the recipes add, and a
+/// Payroll › Management › State pay rules, New hire rules, Tipped occupations, File layouts and
+/// Local tax codes: the records the recipes add, and a
 /// change to each list.
 /// </summary>
 public sealed class PayrollRuleRecordsJourneyTests
@@ -31,7 +32,7 @@ public sealed class PayrollRuleRecordsJourneyTests
             Assert.Skip("The test sets up a tenant on the hosted site.");
         }
 
-        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, PayrollConstants.Features.UnitedStates);
+        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, PayrollConstants.Features.UnitedStates, "CrestApps.OrchardCore.Payroll.LocalTaxes");
         await using var page = await _site.OpenAsync(tenant.BaseAddress, Viewport.Named(viewportName));
         var list = new AdminListPage(page);
 
@@ -85,8 +86,49 @@ public sealed class PayrollRuleRecordsJourneyTests
         await Assertions.Expect(page.Page.GetByText("The tipped occupation has been added.")).ToBeVisibleAsync();
         await list.SearchAsync("drone");
         await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(1);
+
+        // The next year's layout of an agency's file.
+        await page.GotoAsync("Admin/payroll/file-layouts");
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(51);
+        await list.CheckAsync("file-layouts");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add file layout" }).ClickAsync();
+        await page.Page.GetByLabel("Kind of file").SelectOptionAsync("ContractorForms");
+        await page.Page.GetByLabel("File", new() { Exact = true }).FillAsync("US");
+        await page.Page.GetByLabel("Name", new() { Exact = true }).FillAsync("Internal Revenue Service");
+        await page.Page.GetByLabel("First year").FillAsync("2025");
+        await page.Page.GetByLabel("Layout", new() { Exact = true }).FillAsync(ContractorLayout("form.nothing"));
+        await SaveAsync(page.Page);
+        await Assertions.Expect(page.Page.Locator(".text-danger").GetByText("form.nothing").First).ToBeVisibleAsync();
+        await page.Page.GetByLabel("Layout", new() { Exact = true }).FillAsync(ContractorLayout("form.year"));
+        await SaveAsync(page.Page);
+        await Assertions.Expect(page.Page.Locator(".text-danger").GetByText("Another layout of this file").First).ToBeVisibleAsync();
+        await page.ScreenshotAsync("file-layout-edit");
+        await page.Page.GetByLabel("First year").FillAsync("2026");
+        await SaveAsync(page.Page);
+        await Assertions.Expect(page.Page.GetByText("The file layout has been added.")).ToBeVisibleAsync();
+        await list.SearchAsync("internal revenue");
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(2);
+
+        // A state whose list of places the site didn't have.
+        await page.GotoAsync("Admin/payroll/local-tax-codes");
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(6);
+        await list.CheckAsync("local-tax-codes");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add local tax code rule" }).ClickAsync();
+        await page.Page.GetByLabel("State", new() { Exact = true }).FillAsync("US-DE");
+        await page.Page.GetByLabel("Code of the home").SelectOptionAsync("CountyList");
+        await SaveAsync(page.Page);
+        await Assertions.Expect(page.Page.Locator(".text-danger").GetByText("Enter the places of the state's list").First).ToBeVisibleAsync();
+        await page.Page.GetByLabel("Places", new() { Exact = true }).FillAsync("001|Kent County||");
+        await page.ScreenshotAsync("local-tax-code-edit");
+        await SaveAsync(page.Page);
+        await Assertions.Expect(page.Page.GetByText("The local tax code rule has been added.")).ToBeVisibleAsync();
+        await list.SearchAsync("us-de");
+        await Assertions.Expect(list.VisibleRows.First).ToContainTextAsync("1 place");
         Assert.Empty(page.Problems);
     }
+
+    private static string ContractorLayout(string key)
+        => $$"""{"MaximumForms":250,"NameLength":40,"PersonNameLength":20,"AddressLength":35,"CityLength":40,"Columns":[{"Name":"Tax Year","Key":"{{key}}"}]}""";
 
     private static Task SaveAsync(IPage page)
         => page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();

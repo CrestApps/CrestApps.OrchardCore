@@ -17,30 +17,9 @@ namespace CrestApps.OrchardCore.Payroll.LocalTaxes.Services;
 /// </summary>
 public sealed class LocalTaxSuggestionService
 {
-    private const string Indiana = "US-IN";
-    private const string Maryland = "US-MD";
-    private const string Ohio = "US-OH";
-    private const string Pennsylvania = "US-PA";
-
-    // Ohio's code for work outside any municipality, and Pennsylvania's for a home in another state.
-    private const string NoMunicipality = "00000";
-    private const string OutsidePennsylvania = "880000";
-    private const string OutsideMaryland = "NONRESIDENT";
-
-    // Rules named for a city that levies its tax in the whole of one or more counties.
-    private static readonly Dictionary<string, string> _byCounty = new(StringComparer.Ordinal)
-    {
-        ["21111"] = "US-KY-LOUISVILLE",
-        ["21067"] = "US-KY-LEXINGTON",
-        ["36005"] = "US-NY-NYC",
-        ["36047"] = "US-NY-NYC",
-        ["36061"] = "US-NY-NYC",
-        ["36081"] = "US-NY-NYC",
-        ["36085"] = "US-NY-NYC",
-    };
-
     private readonly IAddressAreaProvider _areas;
     private readonly IIncomeTaxRuleManager _rules;
+    private readonly ILocalTaxCodeRuleManager _codes;
     private readonly IEmployerManager _employers;
     private readonly ITeamManager _teams;
     private readonly IPayrollHomeJurisdictionResolver _homes;
@@ -50,6 +29,7 @@ public sealed class LocalTaxSuggestionService
     /// </summary>
     /// <param name="areas">Finds the areas of an address.</param>
     /// <param name="rules">The tax rules.</param>
+    /// <param name="codes">How each state's codes are found.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="teams">The teams a work site is one of, when they are on.</param>
     /// <param name="teamsFeatures">Whether Payroll's card on teams is on.</param>
@@ -57,6 +37,7 @@ public sealed class LocalTaxSuggestionService
     public LocalTaxSuggestionService(
         IAddressAreaProvider areas,
         IIncomeTaxRuleManager rules,
+        ILocalTaxCodeRuleManager codes,
         IEmployerManager employers,
         IEnumerable<ITeamManager> teams,
         IEnumerable<PayrollTeamsFeature> teamsFeatures,
@@ -64,6 +45,7 @@ public sealed class LocalTaxSuggestionService
     {
         _areas = areas;
         _rules = rules;
+        _codes = codes;
         _employers = employers;
         _teams = teamsFeatures.Any() ? teams.FirstOrDefault() : null;
         _homes = homes;
@@ -80,11 +62,11 @@ public sealed class LocalTaxSuggestionService
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        // Indiana's county tax goes by the home of January 1 for the whole year.
+        // A state such as Indiana goes by the home of January 1 for the whole year.
         var home = profile.HomeAddressOn(on);
         var january = profile.HomeAddressOn(new DateOnly(on.Year, 1, 1));
 
-        if (StateOf(home) == Indiana && StateOf(january) == Indiana)
+        if (StateOf(home) is { } state && StateOf(january) == state && (await _codes.FindForAsync(on, cancellationToken)).Any(rule => rule.HomeOfJanuary1 && rule.Jurisdiction == state))
         {
             home = january;
         }
@@ -114,7 +96,8 @@ public sealed class LocalTaxSuggestionService
         var home = await FindAsync(addresses.Home, cancellationToken);
         var work = await FindAsync(addresses.Work, cancellationToken);
         var rules = (await _rules.ListAsync(cancellationToken)).Where(rule => rule.AppliesOn(on)).ToList();
-        var suggestions = Suggest(StateOf(addresses.Home), home, StateOf(addresses.Work), work, rules)
+        var codes = await _codes.FindForAsync(on, cancellationToken);
+        var suggestions = Suggest(StateOf(addresses.Home), home, StateOf(addresses.Work), work, rules, codes)
             .Select(suggestion =>
             {
                 var certificate = profile.ElectionOn(suggestion.Jurisdiction, on);
@@ -123,7 +106,7 @@ public sealed class LocalTaxSuggestionService
             })
             .ToList();
 
-        return new LocalTaxLookup(home, work, suggestions, await ListRulesAsync(profile, on, (StateOf(addresses.Home), home), (StateOf(addresses.Work), work), rules, cancellationToken));
+        return new LocalTaxLookup(home, work, suggestions, await ListRulesAsync(profile, on, (StateOf(addresses.Home), home), (StateOf(addresses.Work), work), rules, codes, cancellationToken));
     }
 
     /// <summary>
@@ -166,65 +149,44 @@ public sealed class LocalTaxSuggestionService
         return added;
     }
 
-    internal static IReadOnlyList<LocalTaxSuggestion> Suggest(string homeState, AddressAreaMatch home, string workState, AddressAreaMatch work, IReadOnlyCollection<IncomeTaxRule> rules)
+    internal static IReadOnlyList<LocalTaxSuggestion> Suggest(string homeState, AddressAreaMatch home, string workState, AddressAreaMatch work, IReadOnlyCollection<IncomeTaxRule> rules, IEnumerable<LocalTaxCodeRule> codes)
     {
         var suggestions = new List<LocalTaxSuggestion>();
 
-        // Maryland: the county of the home, or the rate of someone who only works there.
-        if (homeState == Maryland)
+        foreach (var code in codes)
         {
-            AddHome(Maryland, home, NameOf(home, AddressAreaKind.County), CodeWritten(rules, Maryland, NameOf(home, AddressAreaKind.County)));
-        }
-        else if (workState == Maryland && homeState is not null)
-        {
-            AddHome(Maryland, home, homeState, OutsideMaryland);
-        }
+            var state = code.Jurisdiction;
 
-        // Indiana: the county of the home, or of the work of someone who lives in another state.
-        if (homeState == Indiana)
-        {
-            AddHome(Indiana, home, NameOf(home, AddressAreaKind.County), home is null ? null : LocalTaxPlaces.IndianaCounty(home));
-        }
-        else if (workState == Indiana && homeState is not null)
-        {
-            AddHome(Indiana, work, NameOf(work, AddressAreaKind.County), work is null ? null : LocalTaxPlaces.IndianaCounty(work));
-        }
-
-        // Ohio: the school district of the home, which most districts have no tax for, and the municipality of the work.
-        if (homeState == Ohio)
-        {
-            Add(Ohio, IncomeTaxLocalCodes.HomeField, home, NameOf(home, AddressAreaKind.SchoolDistrict), home is null ? null : LocalTaxPlaces.OhioSchoolDistrict(home), LocalTaxOutcome.NoTax);
-        }
-
-        if (workState == Ohio)
-        {
-            var municipality = work?.Find(AddressAreaKind.Municipality);
-
-            Add(Ohio, IncomeTaxLocalCodes.WorkField, work, municipality?.Name, work is null ? null : municipality is null ? NoMunicipality : municipality.Code?[2..], LocalTaxOutcome.NotListed);
-        }
-
-        // Pennsylvania: the subdivision of each address. Philadelphia has a tax of its own in place of the ones that go by a code.
-        if (homeState == Pennsylvania)
-        {
-            if (!IsPhiladelphia(home))
+            if (homeState == state)
             {
-                AddHome(Pennsylvania, home, PennsylvaniaName(home), home is null ? null : LocalTaxPlaces.PennsylvaniaSubdivision(home));
+                if (code.Home != LocalTaxCodeSource.None && !HasNoCodes(code, home))
+                {
+                    AddFound(code, IncomeTaxLocalCodes.HomeField, code.Home, home, code.UnlistedHomeHasNoTax ? LocalTaxOutcome.NoTax : LocalTaxOutcome.NotListed);
+                }
             }
-        }
-        else if (workState == Pennsylvania && homeState is not null)
-        {
-            AddHome(Pennsylvania, home, homeState, OutsidePennsylvania);
-        }
+            else if (workState == state && homeState is not null)
+            {
+                // Someone who lives in another state has one code for that, or the code of the work.
+                if (!string.IsNullOrEmpty(code.NonresidentCode))
+                {
+                    Add(state, IncomeTaxLocalCodes.HomeField, home, homeState, code.NonresidentCode, LocalTaxOutcome.NotListed);
+                }
+                else if (code.Nonresident != LocalTaxCodeSource.None)
+                {
+                    AddFound(code, IncomeTaxLocalCodes.HomeField, code.Nonresident, work, LocalTaxOutcome.NotListed);
+                }
+            }
 
-        if (workState == Pennsylvania && !IsPhiladelphia(work))
-        {
-            Add(Pennsylvania, IncomeTaxLocalCodes.WorkField, work, PennsylvaniaName(work), work is null ? null : LocalTaxPlaces.PennsylvaniaSubdivision(work), LocalTaxOutcome.NotListed);
+            if (workState == state && code.Work != LocalTaxCodeSource.None && !HasNoCodes(code, work))
+            {
+                AddFound(code, IncomeTaxLocalCodes.WorkField, code.Work, work, LocalTaxOutcome.NotListed);
+            }
         }
 
         return suggestions;
 
-        void AddHome(string state, AddressAreaMatch match, string place, string code)
-            => Add(state, IncomeTaxLocalCodes.HomeField, match, place, code, LocalTaxOutcome.NotListed);
+        void AddFound(LocalTaxCodeRule code, string field, LocalTaxCodeSource source, AddressAreaMatch match, LocalTaxOutcome otherwise)
+            => Add(code.Jurisdiction, field, match, PlaceOf(source, match), match is null ? null : CodeOf(code, source, match, rules), otherwise);
 
         void Add(string state, string field, AddressAreaMatch match, string place, string code, LocalTaxOutcome otherwise)
         {
@@ -240,6 +202,27 @@ public sealed class LocalTaxSuggestionService
         }
     }
 
+    private static bool HasNoCodes(LocalTaxCodeRule code, AddressAreaMatch match)
+        => match?.Find(AddressAreaKind.County)?.Code is { } county && (code.CountiesWithoutCodes ?? []).Contains(county);
+
+    // The place as the page names it.
+    private static string PlaceOf(LocalTaxCodeSource source, AddressAreaMatch match)
+        => source switch
+        {
+            LocalTaxCodeSource.SchoolDistrictList => NameOf(match, AddressAreaKind.SchoolDistrict),
+            LocalTaxCodeSource.MunicipalityFips => NameOf(match, AddressAreaKind.Municipality),
+            LocalTaxCodeSource.SubdivisionList => SubdivisionName(match),
+            _ => NameOf(match, AddressAreaKind.County),
+        };
+
+    private static string CodeOf(LocalTaxCodeRule code, LocalTaxCodeSource source, AddressAreaMatch match, IEnumerable<IncomeTaxRule> rules)
+        => source switch
+        {
+            LocalTaxCodeSource.CountyName => CodeWritten(rules, code.Jurisdiction, NameOf(match, AddressAreaKind.County)),
+            LocalTaxCodeSource.MunicipalityFips => match.Find(AddressAreaKind.Municipality) is { } municipality ? municipality.Code?[2..] : code.NoMunicipalityCode,
+            _ => LocalTaxPlaces.Find(source, code.Places, match),
+        };
+
     internal static bool IsKnown(IEnumerable<IncomeTaxRule> rules, string state, string field, string code)
     {
         string[] kinds = field switch
@@ -252,7 +235,7 @@ public sealed class LocalTaxSuggestionService
         return !string.IsNullOrWhiteSpace(code) && rules.Any(rule => IsOf(rule, state) && rule.Parameters is { } parameters && kinds.Any(kind => parameters.ContainsKey($"{kind}.{code}")));
     }
 
-    private async Task<IReadOnlyList<LocalTaxRuleAtAddress>> ListRulesAsync(EmployeePayProfile profile, DateOnly on, (string State, AddressAreaMatch Match) home, (string State, AddressAreaMatch Match) work, List<IncomeTaxRule> rules, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<LocalTaxRuleAtAddress>> ListRulesAsync(EmployeePayProfile profile, DateOnly on, (string State, AddressAreaMatch Match) home, (string State, AddressAreaMatch Match) work, List<IncomeTaxRule> rules, IReadOnlyList<LocalTaxCodeRule> codes, CancellationToken cancellationToken)
     {
         var found = new List<LocalTaxRuleAtAddress>();
         var homes = await _homes.ResolveAsync(profile, on, cancellationToken);
@@ -260,7 +243,7 @@ public sealed class LocalTaxSuggestionService
 
         foreach (var (address, isHome, places) in new[] { (home, true, homes), (work, false, (IReadOnlyList<string>)works) })
         {
-            var jurisdictions = JurisdictionsOf(address.State, address.Match);
+            var jurisdictions = JurisdictionsOf(address.State, address.Match, codes);
 
             found.AddRange(rules
                 .Where(rule => jurisdictions.Contains(rule.Jurisdiction) && !IncomeTaxLocalCodes.Has(rule))
@@ -272,7 +255,7 @@ public sealed class LocalTaxSuggestionService
     }
 
     // The codes a rule of the address's city or county would have.
-    internal static HashSet<string> JurisdictionsOf(string state, AddressAreaMatch match)
+    internal static HashSet<string> JurisdictionsOf(string state, AddressAreaMatch match, IEnumerable<LocalTaxCodeRule> codes)
     {
         var jurisdictions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -283,7 +266,8 @@ public sealed class LocalTaxSuggestionService
 
         jurisdictions.Add($"{state}-{PayrollHomeJurisdictions.CityCode(county.Name)}");
 
-        if (_byCounty.TryGetValue(county.Code, out var city))
+        // A rule named for a city that levies its tax in the whole of the county.
+        if (codes.FirstOrDefault(code => code.Jurisdiction == state)?.CityOfCounty?.TryGetValue(county.Code ?? string.Empty, out var city) == true)
         {
             jurisdictions.Add(city);
         }
@@ -323,9 +307,6 @@ public sealed class LocalTaxSuggestionService
     private static string NameOf(AddressAreaMatch match, AddressAreaKind kind)
         => match?.Find(kind)?.Name;
 
-    private static bool IsPhiladelphia(AddressAreaMatch match)
-        => match?.Find(AddressAreaKind.County)?.Code == "42101";
-
-    private static string PennsylvaniaName(AddressAreaMatch match)
+    private static string SubdivisionName(AddressAreaMatch match)
         => match is null ? null : string.Join(", ", new[] { NameOf(match, AddressAreaKind.CountySubdivision), NameOf(match, AddressAreaKind.SchoolDistrict), NameOf(match, AddressAreaKind.County) }.Where(name => name is not null));
 }

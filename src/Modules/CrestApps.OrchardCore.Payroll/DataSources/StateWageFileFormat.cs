@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -79,7 +80,9 @@ public abstract class StateWageFileFormat
         }
 
         var (name, year, quarter) = files[0];
-        var layout = StateWageFileLayout.Find(name) ?? throw new InvalidOperationException($"There is no wage file for {name}.");
+        var layouts = FileFormatServices.Get<IPayrollFileLayoutManager>() ?? throw new InvalidOperationException("A wage file is written in the scope of a site, which has its layout.");
+        var record = await layouts.FindForAsync(PayrollFileLayoutFormat.StateWages, name, year, cancellationToken) ?? throw new InvalidOperationException($"There is no wage file for {name} in {year}.");
+        var layout = PayrollFileLayoutReader.StateWages(record);
 
         if ((layout.Kind == StateWageFileLayout.Csv) != _csv)
         {
@@ -151,7 +154,7 @@ public abstract class StateWageFileFormat
             TaxableWages = row.Number("TaxableWages") ?? 0,
             IncomeTaxWages = row.Number("IncomeTaxWages") ?? 0,
             IncomeTaxWithheld = row.Number("IncomeTaxWithheld") ?? 0,
-            CityTaxes = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase) { ["US-NY-NYC"] = row.Number("NewYorkCityTax") ?? 0, ["US-NY-YON"] = row.Number("YonkersTax") ?? 0 },
+            CityTaxes = row.Text("CityTaxes") is { Length: > 0 } cities ? new Dictionary<string, decimal>(JsonSerializer.Deserialize<Dictionary<string, decimal>>(cities), StringComparer.OrdinalIgnoreCase) : [],
             FederalWages = row.Number("FederalWages") ?? 0,
             OtherStates = row.List("OtherStates"),
             OtherWages = row.Number("OtherWages") ?? 0,

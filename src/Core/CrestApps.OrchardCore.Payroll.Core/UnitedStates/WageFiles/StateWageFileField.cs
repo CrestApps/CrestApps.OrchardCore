@@ -7,6 +7,9 @@ namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
 /// </summary>
 public sealed class StateWageFileField
 {
+    /// <summary>The key of a field with a city's tax; its format is the city, such as US-NY-NYC.</summary>
+    public const string CityTaxKey = "incomeTax.city";
+
     /// <summary>Gets or sets the first position, or the column's number in a file of comma-separated lines; from 1.</summary>
     public int Start { get; set; }
 

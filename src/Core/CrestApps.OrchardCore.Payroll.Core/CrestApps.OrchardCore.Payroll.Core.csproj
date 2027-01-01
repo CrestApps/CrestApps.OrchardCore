@@ -18,13 +18,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The agencies payroll taxes are paid to in the United States and their deposit rules, each with its source. -->
-    <!-- The days each state gives to report a new hire, each with its source. -->
-    <EmbeddedResource Include="Resources\state-wage-files.json" LogicalName="CrestApps.OrchardCore.Payroll.Core.state-wage-files.json" />
-    <EmbeddedResource Include="Resources\state-w2-files.json" LogicalName="CrestApps.OrchardCore.Payroll.Core.state-w2-files.json" />
-  </ItemGroup>
-
-  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

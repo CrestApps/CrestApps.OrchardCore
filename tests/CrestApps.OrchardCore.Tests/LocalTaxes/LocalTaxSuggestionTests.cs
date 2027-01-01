@@ -1,9 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Geo.Services;
+using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Services;
+using CrestApps.OrchardCore.Payroll.LocalTaxes;
+using CrestApps.OrchardCore.Payroll.LocalTaxes.Indexes;
+using CrestApps.OrchardCore.Payroll.LocalTaxes.Migrations;
 using CrestApps.OrchardCore.Payroll.LocalTaxes.Models;
 using CrestApps.OrchardCore.Payroll.LocalTaxes.Services;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -12,7 +19,9 @@ using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Teams.Services;
+using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Taxation;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.LocalTaxes;
@@ -32,6 +41,7 @@ public sealed class LocalTaxSuggestionTests
     // Maryland's withholding of 2027 isn't published yet.
     private static readonly string[] _sets = ["us-in-2027", "us-ky-2027", "us-md-2026", "us-ny-2027", "us-oh-2027", "us-pa-2027", "us-wv-2027", "us-co-2027"];
     private static readonly Lazy<List<IncomeTaxRule>> _rules = new(() => [.. _sets.SelectMany(Rules)]);
+    private static readonly Lazy<List<LocalTaxCodeRule>> _codes = new(() => [.. CodeData().Select(data => data.Deserialize<LocalTaxCodeRule>(CatalogDeploymentSerializer.Options))]);
     private static readonly Lazy<JsonArray> _buildings = new(() => JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedTaxRules.Root(), "tests", "fixtures", "tax", "census-areas.json")))["addresses"].AsArray());
 
     public static TheoryData<string> Buildings => [.. _buildings.Value.Select(building => (string)building["address"])];
@@ -46,7 +56,7 @@ public sealed class LocalTaxSuggestionTests
         var match = Match(building);
 
         // Act
-        var suggestions = LocalTaxSuggestionService.Suggest(state, match, state, match, _rules.Value);
+        var suggestions = LocalTaxSuggestionService.Suggest(state, match, state, match, _rules.Value, _codes.Value);
 
         // Assert
         Assert.Equal((string)building["home"], suggestions.FirstOrDefault(suggestion => suggestion.Field == Home)?.Code, ignoreCase: true);
@@ -60,11 +70,11 @@ public sealed class LocalTaxSuggestionTests
         var annapolis = Match("100 State");
         var indianapolis = Match("200 W Wash");
 
-        Assert.Equal([("US-MD", Home, "NONRESIDENT")], Codes(LocalTaxSuggestionService.Suggest("US-VA", null, "US-MD", annapolis, _rules.Value)));
-        Assert.Equal([("US-PA", Home, "880000"), ("US-PA", Work, "220401")], Codes(LocalTaxSuggestionService.Suggest("US-NJ", null, "US-PA", harrisburg, _rules.Value)));
+        Assert.Equal([("US-MD", Home, "NONRESIDENT")], Codes(LocalTaxSuggestionService.Suggest("US-VA", null, "US-MD", annapolis, _rules.Value, _codes.Value)));
+        Assert.Equal([("US-PA", Home, "880000"), ("US-PA", Work, "220401")], Codes(LocalTaxSuggestionService.Suggest("US-NJ", null, "US-PA", harrisburg, _rules.Value, _codes.Value)));
 
         // Indiana takes the county of the work.
-        Assert.Equal([("US-IN", Home, "49")], Codes(LocalTaxSuggestionService.Suggest("US-IL", null, "US-IN", indianapolis, _rules.Value)));
+        Assert.Equal([("US-IN", Home, "49")], Codes(LocalTaxSuggestionService.Suggest("US-IL", null, "US-IN", indianapolis, _rules.Value, _codes.Value)));
     }
 
     [Fact]
@@ -73,12 +83,12 @@ public sealed class LocalTaxSuggestionTests
         var township = new AddressAreaMatch("x", [new(AddressAreaKind.County, "39049", "Franklin County"), new(AddressAreaKind.CountySubdivision, "3904900000", "Prairie township")]);
         var unknown = new AddressAreaMatch("x", [new(AddressAreaKind.County, "39049", "Franklin County"), new(AddressAreaKind.Municipality, "3999999", "Nowhere village")]);
 
-        Assert.Equal("00000", Assert.Single(LocalTaxSuggestionService.Suggest("US-KY", null, Ohio, township, _rules.Value)).Code);
+        Assert.Equal("00000", Assert.Single(LocalTaxSuggestionService.Suggest("US-KY", null, Ohio, township, _rules.Value, _codes.Value)).Code);
 
-        var suggestion = Assert.Single(LocalTaxSuggestionService.Suggest("US-KY", null, Ohio, unknown, _rules.Value));
+        var suggestion = Assert.Single(LocalTaxSuggestionService.Suggest("US-KY", null, Ohio, unknown, _rules.Value, _codes.Value));
 
         Assert.Equal((null, LocalTaxOutcome.NotListed, "Nowhere village"), (suggestion.Code, suggestion.Outcome, suggestion.Place));
-        Assert.Equal(LocalTaxOutcome.NoAddress, Assert.Single(LocalTaxSuggestionService.Suggest("US-KY", null, Ohio, null, _rules.Value)).Outcome);
+        Assert.Equal(LocalTaxOutcome.NoAddress, Assert.Single(LocalTaxSuggestionService.Suggest("US-KY", null, Ohio, null, _rules.Value, _codes.Value)).Outcome);
     }
 
     [Fact]
@@ -87,13 +97,15 @@ public sealed class LocalTaxSuggestionTests
         var jeannette = Match("101 N 2nd");
         var without = new AddressAreaMatch("x", [.. jeannette.Areas.Where(area => area.Kind != AddressAreaKind.SchoolDistrict)]);
 
-        Assert.Equal("650801", LocalTaxPlaces.PennsylvaniaSubdivision(jeannette));
-        Assert.Null(LocalTaxPlaces.PennsylvaniaSubdivision(without));
+        var pennsylvania = _codes.Value.Single(code => code.Jurisdiction == "US-PA").Places;
+
+        Assert.Equal("650801", LocalTaxPlaces.Find(LocalTaxCodeSource.SubdivisionList, pennsylvania, jeannette));
+        Assert.Null(LocalTaxPlaces.Find(LocalTaxCodeSource.SubdivisionList, pennsylvania, without));
     }
 
     [Fact]
     public void WithoutTheStatesRules_NothingIsSuggested()
-        => Assert.Empty(LocalTaxSuggestionService.Suggest(Ohio, Match("65 E"), Ohio, Match("65 E"), []));
+        => Assert.Empty(LocalTaxSuggestionService.Suggest(Ohio, Match("65 E"), Ohio, Match("65 E"), [], _codes.Value));
 
     [Theory]
     [InlineData("527 W", "US-KY", "US-KY-LOUISVILLE")]
@@ -105,7 +117,7 @@ public sealed class LocalTaxSuggestionTests
     public void ACitysOwnRule_IsFoundByItsPlace(string address, string state, string jurisdiction)
     {
         Assert.Contains(_rules.Value, rule => rule.Jurisdiction == jurisdiction);
-        Assert.Contains(jurisdiction, LocalTaxSuggestionService.JurisdictionsOf(state, Match(address)));
+        Assert.Contains(jurisdiction, LocalTaxSuggestionService.JurisdictionsOf(state, Match(address), _codes.Value));
     }
 
     [Fact]
@@ -171,6 +183,46 @@ public sealed class LocalTaxSuggestionTests
         Assert.Empty(profile.Elections[0].Values);
     }
 
+    [Fact]
+    public async Task TheRecipe_AddsAStateOnce_AndALineThatIsNoPlaceIsRefused()
+    {
+        await using var harness = await CalendarTestHarness.CreateAsync(services =>
+        {
+            services.AddScoped<LocalTaxCodeRuleStore>();
+            services.AddScoped<ILocalTaxCodeRuleManager, LocalTaxCodeRuleManager>();
+            services.AddScoped<ICatalogEntryHandler<LocalTaxCodeRule>, LocalTaxCodeRuleHandler>();
+        }, LocalTaxCodeRuleIndexSchema.CreateAsync, [new LocalTaxCodeRuleIndexProvider()], [PayrollConstants.CollectionName]);
+
+        Task<int> SeedAsync()
+            => harness.RunAsync(services => CatalogRecipeSeeder.SeedAsync(services.GetRequiredService<ILocalTaxCodeRuleManager>(), CodeData(), null));
+
+        Assert.Equal(6, await SeedAsync());
+        Assert.Equal(0, await SeedAsync());
+
+        await harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<ILocalTaxCodeRuleManager>();
+            var found = await manager.FindForAsync(_day, TestContext.Current.CancellationToken);
+
+            async Task<bool> AcceptsAsync(string json)
+                => (await manager.ValidateAsync(await manager.NewAsync(JsonNode.Parse(json)))).Succeeded;
+
+            Assert.Equal(2945, found.Sum(rule => rule.Places.Count));
+            Assert.Equal("US-NY-NYC", found.Single(rule => rule.Jurisdiction == "US-NY").CityOfCounty["36061"]);
+            Assert.False(await AcceptsAsync("""{ "Jurisdiction": "US-OH", "Work": "MunicipalityFips" }"""));
+            Assert.False(await AcceptsAsync("""{ "Jurisdiction": "US-DE", "Home": "CountyList" }"""));
+            Assert.False(await AcceptsAsync("""{ "Jurisdiction": "US-DE", "Home": "CountyList", "Places": ["01 Kent"] }"""));
+            Assert.False(await AcceptsAsync("""{ "Jurisdiction": "US-DE", "CityOfCounty": { "10003": null } }"""));
+            Assert.True(await AcceptsAsync("""{ "Jurisdiction": "US-DE", "Home": "CountyList", "Places": ["01|Kent||"] }"""));
+        });
+    }
+
+    private static IEnumerable<JsonObject> CodeData()
+        => CatalogRecipeSeeder.Entries(
+            JsonNode.Parse(File.ReadAllText(Path.Combine(ShippedTaxRules.Root(), "src", "Modules", "CrestApps.OrchardCore.Payroll.LocalTaxes", "Recipes", LocalTaxCodeRuleMigrations.RecipeFileName))),
+            LocalTaxesConstants.CodeRulesRecipeStepName,
+            "Rules");
+
     private static EmployeePayProfile Profile()
         => new() { ItemId = "p", EmployerId = "e", HomeAddress = At("201 S Main St", "Columbus Grove") };
 
@@ -186,13 +238,15 @@ public sealed class LocalTaxSuggestionTests
         var rules = new Mock<IIncomeTaxRuleManager>();
         var teams = new Mock<ITeamManager>();
         var homes = new Mock<IPayrollHomeJurisdictionResolver>();
+        var codes = new Mock<ILocalTaxCodeRuleManager>();
 
         areas.Setup(value => value.FindAsync(It.IsAny<Address>(), It.IsAny<CancellationToken>())).ReturnsAsync((Address address, CancellationToken _) => [Match(address.AddressLine1)]);
         rules.Setup(value => value.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(_rules.Value);
+        codes.Setup(value => value.FindForAsync(It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ReturnsAsync(_codes.Value);
         teams.Setup(value => value.FindByIdAsync("site", It.IsAny<CancellationToken>())).ReturnsAsync(site);
         homes.Setup(value => value.ResolveAsync(It.IsAny<EmployeePayProfile>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
-        return new LocalTaxSuggestionService(areas.Object, rules.Object, Mock.Of<IEmployerManager>(), [teams.Object], [new PayrollTeamsFeature()], homes.Object);
+        return new LocalTaxSuggestionService(areas.Object, rules.Object, codes.Object, Mock.Of<IEmployerManager>(), [teams.Object], [new PayrollTeamsFeature()], homes.Object);
     }
 
     private static IEnumerable<(string, string, string)> Codes(IEnumerable<LocalTaxSuggestion> suggestions)

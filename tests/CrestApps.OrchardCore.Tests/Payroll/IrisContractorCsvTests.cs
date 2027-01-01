@@ -17,7 +17,7 @@ public sealed class IrisContractorCsvTests
     [Fact]
     public void AFile_HasTheGuidelinesColumns_AndOnlyTheCharactersTheyAllow()
     {
-        var lines = IrisContractorCsv.Write(2025, [Contractor(), Contractor(name: "O'Brien Tile & Stone, LLC", taxId: "98-7654321", withheld: 240.5m)]).Split("\r\n");
+        var lines = IrisContractorCsv.Write(ShippedPayrollRules.ContractorForms(2025), 2025, [Contractor(), Contractor(name: "O'Brien Tile & Stone, LLC", taxId: "98-7654321", withheld: 240.5m)]).Split("\r\n");
         var header = Split(lines[0]);
         var person = Row(header, lines[1]);
         var business = Row(header, lines[2]);
@@ -44,7 +44,7 @@ public sealed class IrisContractorCsvTests
     [Fact]
     public void ASuffix_HasItsOwnColumn()
     {
-        var lines = IrisContractorCsv.Write(2025, [Contractor(name: "Lee Ann Park, Jr.")]).Split("\r\n");
+        var lines = IrisContractorCsv.Write(ShippedPayrollRules.ContractorForms(2025), 2025, [Contractor(name: "Lee Ann Park, Jr.")]).Split("\r\n");
         var row = Row(Split(lines[0]), lines[1]);
 
         Assert.Equal(("Park", "Jr"), (row["Recipient Last Name (Surname)"], row["Recipient Suffix"]));
@@ -53,7 +53,7 @@ public sealed class IrisContractorCsvTests
     [Fact]
     public void ALongName_TakesTheSecondLine_AndIsNeverCut()
     {
-        var lines = IrisContractorCsv.Write(2025, [Contractor(name: "The Very Long Named Tile and Stone Company of the North", taxId: "98-7654321")]).Split("\r\n");
+        var lines = IrisContractorCsv.Write(ShippedPayrollRules.ContractorForms(2025), 2025, [Contractor(name: "The Very Long Named Tile and Stone Company of the North", taxId: "98-7654321")]).Split("\r\n");
         var row = Row(Split(lines[0]), lines[1]);
 
         Assert.Equal(("The Very Long Named Tile and Stone", "Company of the North"), (row["Recipient Business or Entity Name Line 1"], row["Recipient Business or Entity Name Line 2"]));
@@ -63,8 +63,8 @@ public sealed class IrisContractorCsvTests
     [Fact]
     public void WhatTheFileCantHold_IsRefused_AndSaysWhy()
     {
-        // Form 1099-NEC has other boxes from 2026, and their guidelines aren't here.
-        Assert.Contains("not for 2026", Refusal(2026, Contractor()), StringComparison.Ordinal);
+        // Form 1099-NEC has other boxes from 2026, and no record has their layout.
+        Assert.Contains("no layout of the file for tax year 2026", Refusal(2026, Contractor()), StringComparison.Ordinal);
 
         Assert.Contains("with its dashes", Refusal(2025, Contractor(taxId: "123456789")), StringComparison.Ordinal);
         Assert.Contains("View tax ids", Refusal(2025, Contractor(taxId: null)), StringComparison.Ordinal);
@@ -119,7 +119,7 @@ public sealed class IrisContractorCsvTests
 
             await using var stream = new MemoryStream();
 
-            await format.WriteAsync(stream, fields, Batches(), null, TestContext.Current.CancellationToken);
+            await ShippedPayrollRules.WithFileLayoutsAsync(() => format.WriteAsync(stream, fields, Batches(), null, TestContext.Current.CancellationToken));
 
             return System.Text.Encoding.UTF8.GetString(stream.ToArray());
         }
@@ -137,7 +137,7 @@ public sealed class IrisContractorCsvTests
     }
 
     private static string Refusal(int year, params IrisContractor[] contractors)
-        => Assert.Throws<InvalidOperationException>(() => IrisContractorCsv.Write(year, contractors)).Message;
+        => Assert.Throws<InvalidOperationException>(() => IrisContractorCsv.Write(ShippedPayrollRules.ContractorForms(year), year, contractors)).Message;
 
     private static IrisContractor Contractor(string name = "Lee Ann Park", string taxId = "123-45-6789", decimal withheld = 0)
         => new(2025, "Contoso, Inc.", "123456789", "+1 (214) 555-5555", _payer, "lee", name, taxId, _home, 3000, withheld, Corrects: false);

@@ -26,6 +26,9 @@ Figures decide people's pay. Every one comes from the agency's own document, and
 | Garnishment limits | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-garnishment-limits-us.recipe.json` |
 | Pay a state counts differently | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-state-pay-rules-us.recipe.json` |
 | Days to report a new hire | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-new-hire-rules-us.recipe.json` |
+| Layout of a state's W-2 file | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-file-layouts-us-w2.recipe.json` |
+| Layout of a state's wage file (generated) | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-file-layouts-us-wages.recipe.json` |
+| Local tax codes of an address (generated) | `src/Modules/CrestApps.OrchardCore.Payroll.LocalTaxes/Recipes/payroll-local-tax-codes-us.recipe.json` |
 | Tipped occupations | `src/Modules/CrestApps.OrchardCore.Payroll/Recipes/payroll-tipped-occupations-us.recipe.json` |
 | Certificate fields of each state | `src/Modules/CrestApps.OrchardCore.Taxation/Recipes/payroll-tax-certificates-us.recipe.json` |
 | The state formula's steps and their names | `UnitedStatesStateFormulaKeys` |

@@ -1,4 +1,4 @@
-"""Builds the layouts of the states' quarterly unemployment wage files from the field tables of their documents.
+"""Builds the recipe of the layouts of the states' quarterly unemployment wage files from the field tables of their documents.
 
 The positions, lengths and constants come from tests/fixtures/tax/<state>/wage-file.json, which was read from each
 agency's own document. What each field holds is mapped here, by the field's first position. A field the document asks
@@ -12,9 +12,11 @@ import json
 import sys
 from pathlib import Path
 
+from build_state_recipes import item_id
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "tax"
-OUTPUT = ROOT / "src" / "Core" / "CrestApps.OrchardCore.Payroll.Core" / "Resources" / "state-wage-files.json"
+OUTPUT = ROOT / "src" / "Modules" / "CrestApps.OrchardCore.Payroll" / "Recipes" / "payroll-file-layouts-us-wages.recipe.json"
 
 BLANK = {"", "blank", "blank.", "blanks", "blanks."}
 
@@ -23,12 +25,17 @@ FILE, EMPLOYER, PERSON = "File", "Employer", "Person"
 
 NO_UNIT = "zeros: the employer has no units on file"
 
+NAMES = {"US-CA": "California", "US-TX": "Texas", "US-FL": "Florida", "US-MI": "Michigan", "US-NY": "New York", "US-WA": "Washington", "US-WA-PFML": "Washington paid leave and WA Cares"}
+
 # A layout: the format's code in the fixture, the options of the writer, and each record's level with its fields.
 # A field is "key", or "key:format" when the key's usual format isn't the document's.
 LAYOUTS = {
     "US-CA": {
         "format": "ICESA",
-        "options": {"upperCase": True, "nameCharacters": "-", "textCharacters": " -.,#/&"},
+        "options": {"upperCase": True, "nameCharacters": "-", "textCharacters": " -.,#/&",
+                    # The guide's wage plan codes (DE 8300, appendix G), and the larger of the wages of the two programs.
+                    "wageTaxes": ["US-CA-SUI", "US-CA-SDI"],
+                    "wagePlan": {"disabilityTax": "US-CA-SDI", "both": "S", "disabilityOnly": "J", "unemploymentExempt": "R", "unemploymentVoluntary": "U", "voluntaryOnly": "L", "none": "P"}},
         "records": {
             "E": (EMPLOYER, {24: "employer.name", 74: "employer.street", 114: "employer.city", 139: "employer.state", 149: "employer.zipExtension", 154: "employer.zip"}, {}),
             "S": (PERSON, {2: "person.ssn", 11: "person.last", 31: "person.first", 43: "person.middleInitial", 64: "wages.total", 147: "employer.account", 177: "incomeTax.wages", 191: "incomeTax.withheld", 211: "person.wagePlanCode", 215: "period.monthYear"}, {155: NO_UNIT}),
@@ -75,14 +82,16 @@ LAYOUTS = {
     },
     "US-WA": {
         "format": "EAMS-CSV",
-        "options": {"oneEmployer": True, "nameCharacters": " -'", "maximumHours": 2208},
+        "options": {"oneEmployer": True, "nameCharacters": " -'", "maximumHours": 2208, "careProgram": "US-WA-LTC"},
         "records": {
             "row": (PERSON, {1: "person.ssn", 2: "person.last", 3: "person.first", 4: "person.middle", 5: "person.suffix", 6: "person.hours", 7: "wages.total"}, {8: "blank: no occupation code is on file"}),
         },
     },
     "US-WA-PFML": {
         "format": "PAID-LEAVE-CSV",
-        "options": {"oneEmployer": True, "nameCharacters": " -'", "header": True, "requires": ["birthDate"]},
+        "options": {"oneEmployer": True, "nameCharacters": " -'", "header": True, "requires": ["birthDate"],
+                    # Paid leave wages are those before the wage base, without tips.
+                    "wageTaxes": ["US-WA-PFML-EE", "US-WA-PFML-ER"], "taxableTax": "US-WA-PFML-EE", "coveredTaxes": ["US-WA-PFML-*"], "withoutKinds": ["Tips"], "careProgram": "US-WA-LTC"},
         "records": {
             "row": (PERSON, {1: "person.ssn", 2: "person.last", 3: "person.first", 4: "person.middleInitial", 5: "person.hours", 6: "wages.total", 7: "person.careExempt", 8: "person.birthDate"}, {}),
         },
@@ -158,12 +167,43 @@ def layout(name, spec):
 
         records.append(built)
 
-    return {"id": name, "state": state, "kind": "csv" if csv else "fixedWidth", "title": document["title"], "edition": document["edition"], "url": document["url"], **spec["options"], "records": records}
+    return {
+        "ItemId": item_id(f"file-layout|StateWages|{name}"),
+        "Format": "StateWages",
+        "File": name,
+        "Name": NAMES[name],
+        "Layout": members({"kind": "csv" if csv else "fixedWidth", **spec["options"], "records": records}),
+        "SourceTitle": f"{document['title']} ({document['edition']})" if document.get("edition") else document["title"],
+        "SourceUrl": document["url"],
+    }
+
+
+def members(value):
+    """Writes the names of members as recipes do, such as NameCharacters."""
+    if isinstance(value, dict):
+        return {key[0].upper() + key[1:]: members(item) for key, item in value.items()}
+
+    return [members(item) for item in value] if isinstance(value, list) else value
 
 
 def main():
     """Writes the layouts, or checks them."""
-    text = json.dumps([layout(name, spec) for name, spec in LAYOUTS.items()], ensure_ascii=False, indent=2) + "\n"
+    recipe = {
+        "name": "PayrollUnitedStatesWageFileLayouts",
+        "displayName": "United States payroll: the layouts of state wage files",
+        "description": "The positions and columns of the states' quarterly unemployment wage files, each from the agency's document. They are added when United States Payroll Filings is turned on; run the recipe to put them back.",
+        "author": "CrestApps",
+        "website": "https://crestapps.com",
+        "version": "1.0.0",
+        "issetuprecipe": False,
+        "categories": ["payroll"],
+        "tags": ["united states", "payroll", "wages"],
+        "steps": [
+            {"name": "Feature", "enable": ["CrestApps.OrchardCore.Payroll.UnitedStates"]},
+            {"name": "PayrollFileLayouts", "Layouts": [layout(name, spec) for name, spec in LAYOUTS.items()]},
+        ],
+    }
+    text = json.dumps(recipe, ensure_ascii=False, indent=2) + "\n"
 
     if "--check" in sys.argv:
         if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != text:

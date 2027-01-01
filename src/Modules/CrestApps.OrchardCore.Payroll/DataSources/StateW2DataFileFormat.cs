@@ -66,7 +66,8 @@ public sealed class StateW2DataFileFormat : IDataFileFormat
             throw new InvalidOperationException($"A state's W-2 file holds one state, and the records have {string.Join(", ", states)}: filter the Filing state.");
         }
 
-        var layout = StateW2Layouts.Get(states[0]);
+        var layouts = FileFormatServices.Get<IPayrollFileLayoutManager>() ?? throw new InvalidOperationException("A state's W-2 file is written in the scope of a site, which has its layout.");
+        var layout = PayrollFileLayoutReader.RequireStateW2(await layouts.FindForAsync(PayrollFileLayoutFormat.StateW2, states[0], year, cancellationToken), states[0]);
         var file = $"{layout.Name} W-2";
         if (FileFormatServices.Get<FileTaxIdReader>() is { } taxIds)
         {

@@ -24,7 +24,7 @@ namespace CrestApps.OrchardCore.Payroll.DataSources;
 /// </summary>
 public sealed class StateWageCsvFileFormat : StateWageFileFormat, IDataFileFormat
 {
-    private static readonly LocalizationSource _displayName = LocalizationSource.Create<StateWageCsvFileFormat>("State wage file (CSV): New York and Washington");
+    private static readonly LocalizationSource _displayName = LocalizationSource.Create<StateWageCsvFileFormat>("State wage file (CSV)");
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StateWageCsvFileFormat"/> class.

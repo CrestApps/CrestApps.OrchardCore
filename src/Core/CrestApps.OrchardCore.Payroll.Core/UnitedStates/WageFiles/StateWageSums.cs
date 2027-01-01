@@ -13,13 +13,6 @@ public static class StateWageSums
     /// <summary>The number of days after a quarter in which a pay period with the 12th of its last month can still be paid.</summary>
     public const int DaysAfter = PayrollFilingSums.DaysAfter;
 
-    private const string California = "US-CA";
-    private const string PaidLeave = "US-WA-PFML";
-    private const string LongTermCare = "US-WA-LTC";
-
-    // The city taxes a state's file has a place for.
-    private static readonly string[] _cities = ["US-NY-NYC", "US-NY-YON"];
-
     /// <summary>
     /// Works out a person's amounts.
     /// </summary>
@@ -49,27 +42,32 @@ public static class StateWageSums
             return null;
         }
 
-        var paidLeave = string.Equals(layout.Id, PaidLeave, StringComparison.OrdinalIgnoreCase);
-        var (wages, taxable) = paidLeave ? PaidLeaveWages(ofQuarter, codes) : UnemploymentWages(ofQuarter, state);
+        var unemploymentTax = state + "-SUI";
+        string[] wageTaxes = layout.WageTaxes is { Count: > 0 } ? [.. layout.WageTaxes] : [unemploymentTax];
+        string[] coveredTaxes = layout.CoveredTaxes is { Count: > 0 } ? [.. layout.CoveredTaxes] : wageTaxes;
+
+        // The hours and the wages it reports are those of the same pay: another state's file has the hours of the pay it insures.
+        var covered = PayrollFilingSums.WithTax(ofQuarter, coveredTaxes);
         var incomeTax = PayrollFilingSums.JurisdictionAmounts(ofQuarter, null).FirstOrDefault(amount => string.Equals(amount.Jurisdiction, state, StringComparison.OrdinalIgnoreCase));
-        var insured = paidLeave ? CoveredByPaidLeave(all) : PayrollFilingSums.WithTax(all, UnemploymentCodes(state));
+        var insured = PayrollFilingSums.WithTax(all, coveredTaxes);
         var elsewhere = Elsewhere(ofQuarter, state);
         var elsewhereOfYear = Elsewhere(all.Where(statement => statement.PayDate.Year == year && statement.PayDate <= to), state);
 
         return new StateWagePerson
         {
-            Wages = wages,
-            TaxableWages = taxable,
-            Hours = PayrollFilingSums.Hours(paidLeave ? CoveredByPaidLeave(ofQuarter) : PayrollFilingSums.WithTax(ofQuarter, UnemploymentCodes(state)), codes),
+            // On a statement, whichever tax has more wages, before a wage base.
+            Wages = covered.Sum(statement => wageTaxes.Select(code => PayrollFilingSums.Subject([statement], code)).MaxBy(Math.Abs)) - PayrollFilingSums.OfKind(covered, codes, [.. layout.WithoutKinds ?? []]),
+            TaxableWages = PayrollFilingSums.Taxable(covered, string.IsNullOrEmpty(layout.TaxableTax) ? unemploymentTax : layout.TaxableTax),
+            Hours = PayrollFilingSums.Hours(covered, codes),
             Month1 = Worked(insured, from),
             Month2 = Worked(insured, from.AddMonths(1)),
             Month3 = Worked(insured, from.AddMonths(2)),
             IncomeTaxWages = incomeTax?.Wages ?? 0,
             IncomeTaxWithheld = incomeTax?.Tax ?? 0,
-            CityTaxes = _cities.Where(city => IsUnder(city, state)).ToDictionary(city => city, city => PayrollFilingSums.Tax(ofQuarter, city + "-*"), StringComparer.OrdinalIgnoreCase),
+            CityTaxes = CitiesOf(layout).ToDictionary(city => city, city => PayrollFilingSums.Tax(ofQuarter, city + "-*"), StringComparer.OrdinalIgnoreCase),
             FederalWages = PayrollFilingSums.Wages(ofQuarter, codes, IncomeTaxCategories.IncomeTax),
-            WagePlanCode = state == California ? WagePlanCode(here, employer, profile, to) : null,
-            CareExempt = IsExempt(profile, LongTermCare),
+            WagePlanCode = layout.WagePlan is { } plan ? WagePlanCode(plan, unemploymentTax, here, employer, profile, to) : null,
+            CareExempt = !string.IsNullOrEmpty(layout.CareProgram) && IsExempt(profile, layout.CareProgram),
             OtherStates = elsewhere.States,
             OtherWages = elsewhere.Wages,
             OtherStatesOfYear = elsewhereOfYear.States,
@@ -78,32 +76,12 @@ public static class StateWageSums
         };
     }
 
-    // The taxes whose wages a state's file reports. The hours it reports are those of the same pay: another state's file has
-    // the hours of the pay it insures.
-    private static string[] UnemploymentCodes(string state)
-        => state == California ? [state + "-SUI", state + "-SDI"] : [state + "-SUI"];
-
-    private static IReadOnlyList<PayStatement> CoveredByPaidLeave(IEnumerable<PayStatement> statements)
-        => PayrollFilingSums.WithTax(statements, PaidLeave + "-*");
-
-    // California reports the wages subject to unemployment or to disability insurance: on a statement, whichever is more.
-    private static (decimal Wages, decimal Taxable) UnemploymentWages(List<PayStatement> statements, string state)
-    {
-        var codes = UnemploymentCodes(state);
-
-        return (
-            statements.Sum(statement => codes.Select(code => PayrollFilingSums.Subject([statement], code)).MaxBy(Math.Abs)),
-            PayrollFilingSums.Taxable(statements, state + "-SUI"));
-    }
-
-    // Washington's paid leave wages are those before the wage base, without tips.
-    private static (decimal Wages, decimal Taxable) PaidLeaveWages(List<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)
-    {
-        var covered = CoveredByPaidLeave(statements);
-        var wages = covered.Sum(statement => new[] { PayrollFilingSums.Subject([statement], PaidLeave + "-EE"), PayrollFilingSums.Subject([statement], PaidLeave + "-ER") }.MaxBy(Math.Abs));
-
-        return (wages - PayrollFilingSums.OfKind(covered, codes, PayCodeKinds.Tips), PayrollFilingSums.Taxable(covered, PaidLeave + "-EE"));
-    }
+    // The cities whose tax the file has a place for.
+    private static IEnumerable<string> CitiesOf(StateWageFileLayout layout)
+        => layout.Records.SelectMany(record => record.Fields)
+            .Where(field => field.Key == StateWageFileField.CityTaxKey && !string.IsNullOrEmpty(field.Format))
+            .Select(field => field.Format)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
 
     // Paid for the pay period with the 12th of the month, whenever the pay day was: with pay the state's program covers, as
     // someone who moved is another state's in the other months.
@@ -130,27 +108,25 @@ public static class StateWageSums
         return (states, lines.Sum(line => line.SubjectWages ?? line.TaxableWages ?? 0), lines.Sum(line => line.TaxableWages ?? 0));
     }
 
-    // The table of wage plan codes in California's guide (DE 8300, appendix G). Unemployment insurance alone is R for a
-    // person exempt from disability insurance; the other reason, A, is the account's own and nothing here tells it.
-    private static string WagePlanCode(List<PayStatementLine> lines, Employer employer, EmployeePayProfile profile, DateOnly day)
+    // Unemployment insurance alone has a code for a person exempt from disability insurance and one for the employer's own
+    // plan; any other reason is the account's own and nothing here tells it.
+    private static string WagePlanCode(StateWagePlanCodes plan, string unemploymentTax, List<PayStatementLine> lines, Employer employer, EmployeePayProfile profile, DateOnly day)
     {
-        const string disability = California + "-SDI";
-
         bool Has(string code)
             => lines.Any(line => string.Equals(line.TaxCode, code, StringComparison.OrdinalIgnoreCase) && (line.SubjectWages ?? line.TaxableWages ?? 0) != 0);
 
-        var unemployment = Has(California + "-SUI");
-        var voluntary = (employer?.PrivatePlans ?? []).Any(plan => string.Equals(plan.Program, disability, StringComparison.OrdinalIgnoreCase) && plan.EffectiveFrom <= day && (plan.EffectiveTo is null || plan.EffectiveTo >= day));
+        var exempt = IsExempt(profile, plan.DisabilityTax);
+        var voluntary = (employer?.PrivatePlans ?? []).Any(own => string.Equals(own.Program, plan.DisabilityTax, StringComparison.OrdinalIgnoreCase) && own.EffectiveFrom <= day && (own.EffectiveTo is null || own.EffectiveTo >= day));
 
-        return (unemployment, Has(disability)) switch
+        return (Has(unemploymentTax), Has(plan.DisabilityTax)) switch
         {
-            (true, true) => "S",
-            (false, true) => "J",
-            (true, false) when IsExempt(profile, disability) => "R",
-            (true, false) when voluntary => "U",
+            (true, true) => plan.Both,
+            (false, true) => plan.DisabilityOnly,
+            (true, false) when exempt => plan.UnemploymentExempt,
+            (true, false) when voluntary => plan.UnemploymentVoluntary,
             (true, false) => null,
-            (false, false) when voluntary && !IsExempt(profile, disability) => "L",
-            _ => "P",
+            (false, false) when voluntary && !exempt => plan.VoluntaryOnly,
+            _ => plan.None,
         };
     }
 

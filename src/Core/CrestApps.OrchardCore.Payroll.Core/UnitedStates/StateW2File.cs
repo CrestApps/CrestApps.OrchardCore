@@ -7,7 +7,7 @@ namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 
 /// <summary>
 /// Writes a state's file of Forms W-2: the EFW2 records with an RS record for each person, by the state's layout in
-/// <see cref="StateW2Layouts"/>. A fact the state asks for and the site doesn't have is refused with a message.
+/// <see cref="StateW2Layout"/>. A fact the state asks for and the site doesn't have is refused with a message.
 /// </summary>
 public static class StateW2File
 {

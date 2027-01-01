@@ -1,0 +1,17 @@
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LocalTaxCodeRulesEdit" title="@T["Edit {0}", Model.DisplayName]">
+        <breadcrumb-item id="LocalTaxCodeRules" action="Index" controller="LocalTaxCodeRules" area="CrestApps.OrchardCore.Payroll.LocalTaxes" permission="@PayrollPermissions.ManagePaySetup.Name">@T["Local tax codes"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

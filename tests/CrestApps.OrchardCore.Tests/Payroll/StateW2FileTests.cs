@@ -72,7 +72,8 @@ public sealed class StateW2FileTests
     {
         foreach (var fact in _facts)
         {
-            var layout = StateW2Layouts.All[(string)fact!["jurisdiction"]];
+            var record = ShippedPayrollRules.Layout(PayrollFileLayoutFormat.StateW2, (string)fact!["jurisdiction"], 2026);
+            var layout = PayrollFileLayoutReader.StateW2(record);
 
             // A state that doesn't take Forms W-2 is skipped, with why.
             Assert.Equal((bool?)fact["takesW2"] == false, layout.Status == StateW2FileStatus.NotFiled);
@@ -84,15 +85,15 @@ public sealed class StateW2FileTests
             {
                 Assert.True((bool)fact["efw2Accepted"], layout.Jurisdiction);
                 Assert.Equal("ssa", (string)fact["rs"]!["basis"]);
-                Assert.StartsWith("https://", layout.SourceUrl, StringComparison.Ordinal);
+                Assert.StartsWith("https://", record.SourceUrl, StringComparison.Ordinal);
             }
         }
 
-        Assert.Equal(_facts.Count, StateW2Layouts.All.Count);
-        Assert.Contains("DE 9C", Assert.Throws<InvalidOperationException>(() => StateW2Layouts.Get("US-CA")).Message, StringComparison.Ordinal);
-        Assert.Contains("Form MW508", Assert.Throws<InvalidOperationException>(() => StateW2Layouts.Get("US-MD")).Message, StringComparison.Ordinal);
-        Assert.Contains("couldn't be read", Assert.Throws<InvalidOperationException>(() => StateW2Layouts.Get("US-CO")).Message, StringComparison.Ordinal);
-        Assert.Contains("no W-2 file for US-TX", Assert.Throws<InvalidOperationException>(() => StateW2Layouts.Get("US-TX")).Message, StringComparison.Ordinal);
+        Assert.Equal(_facts.Count, ShippedPayrollRules.FileLayouts().Count(layout => layout.Format == PayrollFileLayoutFormat.StateW2));
+        Assert.Contains("DE 9C", Assert.Throws<InvalidOperationException>(() => ShippedPayrollRules.StateW2("US-CA")).Message, StringComparison.Ordinal);
+        Assert.Contains("Form MW508", Assert.Throws<InvalidOperationException>(() => ShippedPayrollRules.StateW2("US-MD")).Message, StringComparison.Ordinal);
+        Assert.Contains("couldn't be read", Assert.Throws<InvalidOperationException>(() => ShippedPayrollRules.StateW2("US-CO")).Message, StringComparison.Ordinal);
+        Assert.Contains("no W-2 file for US-TX", Assert.Throws<InvalidOperationException>(() => ShippedPayrollRules.StateW2("US-TX")).Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -188,7 +189,7 @@ public sealed class StateW2FileTests
     public void AMissingFact_IsRefused_AndSaysWhat()
     {
         string Refusal(string state, Func<StateW2Employer, StateW2Employer> change)
-            => Assert.Throws<InvalidOperationException>(() => StateW2File.Write(StateW2Layouts.Get(state), Submitter(), [change(Employer(state, 1))], 2026)).Message;
+            => Assert.Throws<InvalidOperationException>(() => StateW2File.Write(ShippedPayrollRules.StateW2(state), Submitter(), [change(Employer(state, 1))], 2026)).Message;
 
         StateW2Employer Person(StateW2Employer employer, Func<StateW2Person, StateW2Person> change)
             => employer with { People = [.. employer.People.Select(change)] };
@@ -213,13 +214,13 @@ public sealed class StateW2FileTests
 
         employer = employer with { People = [employer.People[0], employer.People[1] with { Tax = 0 }] };
 
-        Assert.Single(Records("US-VA", StateW2File.Write(StateW2Layouts.Get("US-VA"), Submitter(), [employer], 2026)), record => record.StartsWith("RS", StringComparison.Ordinal));
+        Assert.Single(Records("US-VA", StateW2File.Write(ShippedPayrollRules.StateW2("US-VA"), Submitter(), [employer], 2026)), record => record.StartsWith("RS", StringComparison.Ordinal));
 
         employer = employer with { AccountId = "123456789" };
 
         // An employer that withheld from one person files everyone; one that withheld nothing files nothing.
-        Assert.Equal(2, Records("US-IA", StateW2File.Write(StateW2Layouts.Get("US-IA"), Submitter(), [employer], 2026)).Count(record => record.StartsWith("RS", StringComparison.Ordinal)));
-        Assert.Equal(string.Empty, StateW2File.Write(StateW2Layouts.Get("US-IA"), Submitter(), [employer with { People = [employer.People[1]] }], 2026));
+        Assert.Equal(2, Records("US-IA", StateW2File.Write(ShippedPayrollRules.StateW2("US-IA"), Submitter(), [employer], 2026)).Count(record => record.StartsWith("RS", StringComparison.Ordinal)));
+        Assert.Equal(string.Empty, StateW2File.Write(ShippedPayrollRules.StateW2("US-IA"), Submitter(), [employer with { People = [employer.People[1]] }], 2026));
     }
 
     [Fact]
@@ -262,7 +263,7 @@ public sealed class StateW2FileTests
 
             await using var stream = new MemoryStream();
 
-            await format.WriteAsync(stream, fields, Batches(), null, TestContext.Current.CancellationToken);
+            await ShippedPayrollRules.WithFileLayoutsAsync(() => format.WriteAsync(stream, fields, Batches(), null, TestContext.Current.CancellationToken));
 
             return Encoding.ASCII.GetString(stream.ToArray());
         }
@@ -328,7 +329,7 @@ public sealed class StateW2FileTests
 
     private static List<string> Records(string state, string file)
     {
-        var end = StateW2Layouts.Get(state).LineEnd;
+        var end = ShippedPayrollRules.StateW2(state).LineEnd;
 
         // Kentucky wants no line end after the last record, and Alabama none at all.
         Assert.Equal(state is not ("US-KY" or "US-AL"), file.EndsWith("\r\n", StringComparison.Ordinal));
@@ -337,7 +338,7 @@ public sealed class StateW2FileTests
     }
 
     private static string Write(string state, int people = 1)
-        => StateW2File.Write(StateW2Layouts.Get(state), Submitter(), [Employer(state, people)], 2026);
+        => StateW2File.Write(ShippedPayrollRules.StateW2(state), Submitter(), [Employer(state, people)], 2026);
 
     private static Efw2Submitter Submitter()
         => new("12-3456789", "ABCD1234", "Contoso Inc", new Efw2Address(null, "1 Main St", "Dayton", "OH", "45402", null), "Ann Lee", "555-0100", "ann@contoso.com");

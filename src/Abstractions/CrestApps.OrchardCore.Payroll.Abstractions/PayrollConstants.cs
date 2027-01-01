@@ -132,6 +132,11 @@ public static class PayrollConstants
     public const string NewHireReportingRulesRecipeStepName = "PayrollNewHireRules";
 
     /// <summary>
+    /// The recipe step that imports the layouts of the agencies' files.
+    /// </summary>
+    public const string PayrollFileLayoutsRecipeStepName = "PayrollFileLayouts";
+
+    /// <summary>
     /// The recipe step that imports the legal holidays that move a tax deposit.
     /// </summary>
     public const string TaxHolidaysRecipeStepName = "PayrollTaxHolidays";
