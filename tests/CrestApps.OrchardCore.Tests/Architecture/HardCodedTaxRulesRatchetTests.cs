@@ -20,7 +20,7 @@ public sealed partial class HardCodedTaxRulesRatchetTests
         "src/Modules/CrestApps.OrchardCore.Taxation",
     ];
 
-    private static readonly Dictionary<string, int> _allowed = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, int> _known = new(StringComparer.Ordinal)
     {
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/SalariedHours.cs"] = 1, // A full-time week, when a contract says no hours: not a tax figure.
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayCodeSeeder.cs"] = 1, // The multipliers a new pay code starts with: not a tax figure, and a person edits them.
@@ -32,8 +32,8 @@ public sealed partial class HardCodedTaxRulesRatchetTests
     {
         var actual = Measure();
 
-        Ratchet.AssertNothingAdded(actual, _allowed, "These files hold a tax rate, an amount or a list of states in C#.", "Put it in a recipe (docs/engineering/big-bets/01-payroll-tax-all-states.md, phase 9).");
-        Ratchet.AssertNothingStale(actual, _allowed, nameof(HardCodedTaxRulesRatchetTests));
+        Ratchet.AssertNothingAdded(actual, _known, "These files hold a tax rate, an amount or a list of states in C#.", "Put it in a recipe (docs/engineering/big-bets/01-payroll-tax-all-states.md, phase 9).");
+        Ratchet.AssertNothingStale(actual, _known, $"{nameof(HardCodedTaxRulesRatchetTests)}.{nameof(_known)}");
     }
 
     [Theory]
