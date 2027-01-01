@@ -1,7 +1,14 @@
 @model IncomeTaxUpdatesRowViewModel
 
-<a class="fw-semibold" asp-action="Review" asp-controller="IncomeTaxUpdates" asp-route-id="@Model.Set.Id">@T["{0} for {1}", Model.Name ?? Model.Set.Jurisdiction, Model.Set.Year]</a>
-@if (Model.Name is not null)
+<a class="fw-semibold" asp-action="Review" asp-controller="IncomeTaxUpdates" asp-route-id="@Model.Set.Id">@if (Model.Set.Name is not null)
+    {
+        @Model.Set.Name
+    }
+    else
+    {
+        @T["{0} for {1}", Model.Name ?? Model.Set.Jurisdiction, Model.Set.Year]
+    }</a>
+@if (Model.Name is not null && Model.Set.Name is null)
 {
     <span class="text-muted small ms-1">@Model.Set.Jurisdiction</span>
 }

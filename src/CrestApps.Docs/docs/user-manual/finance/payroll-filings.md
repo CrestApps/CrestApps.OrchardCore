@@ -302,7 +302,7 @@ What the files don't have, so add it on the agency's site when it applies to you
 The layouts were read from each agency's own document, and no agency has tested these files. Use the agency's test upload or its error report for your first one.
 :::
 
-When an agency changes its file, open **Payroll** → **Management** → **File layouts**. Give the old layout a last year, then add the new one from the agency's document with the next year as its first. A file for a year without a layout isn't written. An update of the site brings new layouts too.
+When an agency changes its file, open **Payroll** → **Management** → **File layouts**. Give the old layout a last year, then add the new one from the agency's document with the next year as its first. A file for a year without a layout isn't written. After an update of the site, new layouts are offered under **Commerce** → **Taxation** → **Payroll tax updates**.
 
 ### Send Forms W-2 to a state
 

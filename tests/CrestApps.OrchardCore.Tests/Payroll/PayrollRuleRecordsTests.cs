@@ -104,6 +104,11 @@ public sealed class PayrollRuleRecordsTests
             async Task<string> RefusedAsync(string json)
                 => string.Join(" ", (await manager.ValidateAsync(await manager.NewAsync(JsonNode.Parse(json)))).Errors.Select(error => error.ErrorMessage));
 
+            // A record keeps the recipe's id, so the recipe and Payroll tax updates find it again.
+            Assert.Equal(
+                ShippedPayrollRules.FileLayouts().Select(layout => layout.ItemId).Order(StringComparer.Ordinal),
+                (await manager.ListAsync(TestContext.Current.CancellationToken)).Select(layout => layout.ItemId).Order(StringComparer.Ordinal));
+
             // The 1099-NEC layout is of 2025 alone: the next year's is a record beside it.
             Assert.NotNull(await manager.FindForAsync(PayrollFileLayoutFormat.ContractorForms, "US", 2025, TestContext.Current.CancellationToken));
             Assert.Null(await manager.FindForAsync(PayrollFileLayoutFormat.ContractorForms, "US", 2026, TestContext.Current.CancellationToken));

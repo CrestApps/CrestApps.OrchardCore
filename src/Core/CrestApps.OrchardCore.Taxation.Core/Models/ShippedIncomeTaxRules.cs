@@ -3,12 +3,18 @@ using System.Text.Json.Nodes;
 namespace CrestApps.OrchardCore.Taxation.Core.Models;
 
 /// <summary>
-/// The rules of a jurisdiction and year that ship with the product, compared with the site's.
+/// The rules of a jurisdiction and year, or a list of records, that ship with the product, compared with the site's.
 /// </summary>
 public sealed class ShippedIncomeTaxRules
 {
     /// <summary>Gets or sets the name it is chosen by, such as <c>us-mi-2027</c>.</summary>
     public string Id { get; set; }
+
+    /// <summary>
+    /// Gets or sets what a list of records is called, such as Tax agencies (United States). Rules have none: they are
+    /// called by their jurisdiction and year.
+    /// </summary>
+    public string Name { get; set; }
 
     /// <summary>Gets or sets the jurisdiction, such as US or US-MI.</summary>
     public string Jurisdiction { get; set; }

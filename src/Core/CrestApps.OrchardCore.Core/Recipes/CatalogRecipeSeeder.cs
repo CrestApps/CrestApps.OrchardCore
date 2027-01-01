@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using Microsoft.Extensions.Hosting;
@@ -129,6 +130,13 @@ public sealed class CatalogRecipeSeeder
             }
 
             var entry = await manager.NewAsync(data.DeepClone());
+
+            // It keeps the recipe's id, as a recipe step does: the recipe finds it again by it.
+            if (!string.IsNullOrEmpty(id) && UniqueId.IsValid(id))
+            {
+                entry.ItemId = id;
+            }
+
             var validation = await manager.ValidateAsync(entry);
 
             if (!validation.Succeeded)

@@ -13,6 +13,8 @@ using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
 using CrestApps.OrchardCore.Taxation;
+using CrestApps.OrchardCore.Taxation.Core;
+using CrestApps.OrchardCore.Taxation.Core.Models;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -20,6 +22,7 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -43,6 +46,17 @@ public sealed class CanadaStartup : StartupBase
         services.AddTaxFormFunctions<CanadaTaxFormFunctions>();
         services.AddDataMigration<CanadaTaxFormsMigrations>();
         services.AddDataMigration<CanadaTaxAgencyMigrations>();
+        services.AddShippedTaxRecords<TaxAgency, ITaxAgencyManager>(new ShippedTaxRecordsOptions<TaxAgency>
+        {
+            Id = "tax-agencies-canada",
+            Name = LocalizationSource.Create<TaxAgenciesStartup>("Tax agencies (Canada)"),
+            Permission = PayrollPermissions.ManagePaySetup,
+            ModuleId = typeof(TaxAgenciesStartup).Assembly.GetName().Name,
+            RecipeFileNames = [CanadaTaxAgencyMigrations.RecipeFileName],
+            StepName = PayrollConstants.TaxAgenciesRecipeStepName,
+            EntriesName = TaxAgenciesRecipeStep.EntriesName,
+            NameOf = (_, agency) => agency.Name,
+        });
         services.AddDisplayDriver<Employer, EmployerCanadaDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmployerTaxValueProvider, CanadaLevyValues>());
         services.TryAddScoped<IAgencyXmlSchemaService, AgencyXmlSchemaService>();

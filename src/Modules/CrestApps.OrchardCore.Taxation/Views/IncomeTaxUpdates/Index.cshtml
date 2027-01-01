@@ -4,7 +4,7 @@
     <breadcrumb name="IncomeTaxUpdates" title="@T["Payroll tax updates"]" />
 </zone>
 
-<p class="hint">@T["The tax rules that come with this version, from this year on. Review a jurisdiction to add what this site doesn't have. A rule changed on this site is never replaced unless you choose it."]</p>
+<p class="hint">@T["What comes with this version: the lists payroll works from, such as the tax agencies, and the tax rules of each jurisdiction from this year on. Review one to add what this site doesn't have. What was changed on this site is never replaced unless you choose it."]</p>
 
 <form asp-action="Index" method="get" class="no-multisubmit" data-list-management data-client-side-search="true">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
@@ -25,10 +25,10 @@
 
     <admin-list name="IncomeTaxUpdates" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> No rule ships for the places this site uses. Choose 'Every jurisdiction' to see them all."]">
+                empty-message="@T["<strong>Nothing here!</strong> Nothing ships for the places this site uses. Choose 'Every jurisdiction' to see them all."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
-            <admin-list-column name="Name" position="20" title="@T["Jurisdiction"]" />
+            <admin-list-column name="Name" position="20" title="@T["Name"]" />
             <admin-list-column name="Details" position="30" title="@T["Status"]" width="auto" />
             <admin-list-column name="Actions" position="100" title="@T["Actions"]" />
         </admin-list-grid>

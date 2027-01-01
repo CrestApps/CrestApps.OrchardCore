@@ -57,6 +57,26 @@ public sealed class ShippedIncomeTaxComparisonTests
     }
 
     [Fact]
+    public void ARecordsDifferences_AreTheMembersAndTheItemsThatChanged()
+    {
+        IncomeTaxCoverage Tax(string code, params string[] except)
+            => new() { ItemId = "tax", TaxCode = code, Jurisdiction = "US-IN", ExceptJurisdictions = [.. except] };
+
+        var data = JsonNode.Parse("""{ "ItemId": "tax", "TaxCode": "US-IN-CIT", "Jurisdiction": "US-IN", "ExceptJurisdictions": ["A", "B", "C"], "CollectedBy": "" }""")!.AsObject();
+        var shipped = Tax("US-IN-CIT", "A", "B", "C");
+
+        var added = ShippedIncomeTaxComparison.CompareRecord(data, "County", shipped, null);
+        var same = ShippedIncomeTaxComparison.CompareRecord(data, "County", shipped, Tax("US-IN-CIT", "A", "B", "C"));
+        var different = ShippedIncomeTaxComparison.CompareRecord(data, "County", shipped, Tax("US-IN-CIT", "A", "C", "D"));
+
+        Assert.True(added.IsChosen([]));
+        Assert.Equal(ShippedIncomeTaxState.Same, same.State);
+        Assert.Equal(new ShippedIncomeTaxDifference("ExceptJurisdictions", "D", "B"), Assert.Single(different.Differences));
+        Assert.False(different.IsChosen([]));
+        Assert.True(different.IsChosen(["tax"]));
+    }
+
+    [Fact]
     public void EveryShippedSet_IsTheSameAsItselfOnASite()
     {
         foreach (var name in ShippedTaxRules.Names())

@@ -19,6 +19,21 @@ What to do when an agency publishes new figures: for the next year, or in the mi
 
 - **A state:** add the year to `YEARS` in `utilities/payroll-tax/build_state_recipes.py` and run it. A mid-year change gives two versions of the rule in the same recipe, each with its own id and dates.
 - **The federal rules or Canada:** `python3 utilities/payroll-tax/start_year.py united-states 2028` writes a recipe with the same taxes, new ids and dates, and every figure empty. It lists what to fill in. An empty figure is refused on import. A tax that changed within the year keeps a rule for each part of it: when the new year has no such change, keep one rule for the whole year.
+- **Everything else an agency decides** is in one of the recipes below. When it changes, give the record its last day or year and add a new record with an id of its own. Edit the record only when it was wrong, or has no dates.
+
+| What changes | Recipe, under `src/Modules` |
+|---|---|
+| A withholding certificate's lines | `CrestApps.OrchardCore.Taxation/Recipes/payroll-tax-certificates-us` or `-canada` |
+| A tax that starts or ends | `CrestApps.OrchardCore.Taxation/Recipes/payroll-tax-expected-us` or `-canada` |
+| An agreement between states | `CrestApps.OrchardCore.Taxation/Recipes/payroll-tax-reciprocity-us` |
+| An agency, its due dates and deposit limits, a legal holiday | `CrestApps.OrchardCore.Payroll/Recipes/payroll-tax-agencies-us` or `-canada` |
+| A garnishment limit | `CrestApps.OrchardCore.Payroll/Recipes/payroll-garnishment-limits-us` |
+| Pay a state counts differently | `CrestApps.OrchardCore.Payroll/Recipes/payroll-state-pay-rules-us` |
+| Days to report a new hire | `CrestApps.OrchardCore.Payroll/Recipes/payroll-new-hire-rules-us` |
+| A tipped occupation | `CrestApps.OrchardCore.Payroll/Recipes/payroll-tipped-occupations-us` |
+| The layout of a W-2, wage or 1099 file | `CrestApps.OrchardCore.Payroll/Recipes/payroll-file-layouts-us-w2`, `-wages` (generated) or `-1099` |
+| Places and codes of local taxes | `CrestApps.OrchardCore.Payroll.LocalTaxes/Recipes/payroll-local-tax-codes-us` (generated) |
+
 - Never edit the figures of a recipe that shipped, except to correct a mistake. A correction keeps the rule's id, so sites get it as a difference to accept.
 
 ## 4. Prove it
@@ -31,7 +46,7 @@ What to do when an agency publishes new figures: for the next year, or in the mi
 ## 5. Tell the sites
 
 - The changelog names each jurisdiction and year, and what is still missing.
-- A site gets the figures with the new package. **Commerce > Taxation > Payroll tax updates** offers them for the places its employers use. A rule the site changed itself is shown side by side and never replaced on its own.
+- A site gets the figures with the new package. **Commerce > Taxation > Payroll tax updates** offers them for the places its employers use, and the lists of the other recipes above. A rule the site changed itself is shown side by side and never replaced on its own.
 - A change for a pay date in the past: the site's **Payroll > Missing taxes** page lists who was affected.
 
 ## Rehearsals

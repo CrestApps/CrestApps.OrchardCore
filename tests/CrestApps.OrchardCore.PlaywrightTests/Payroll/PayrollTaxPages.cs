@@ -117,7 +117,7 @@ internal static class PayrollTaxPages
     /// <param name="page">The browser page.</param>
     /// <returns>The starts of the findings.</returns>
     public static IReadOnlyList<string> UpstreamFindings(SitePage page)
-        => page.Viewport.IsMobile ? ["focus-visible: button \"USD - US Dollar\":", "focus-visible: button \"CAD - Canadian Dollar\":", "focus-visible: button \"Every jurisdiction\":", "focus-visible: button \"2027\":"] : [];
+        => page.Viewport.IsMobile ? ["focus-visible: button \"USD - US Dollar\":", "focus-visible: button \"CAD - Canadian Dollar\":", "focus-visible: button \"Every jurisdiction\":", "focus-visible: button \"Used on this site\":", "focus-visible: button \"2027\":"] : [];
 
     /// <summary>
     /// Submits a form and waits for the answer, so the next page isn't opened before the save is done. When the answer is

@@ -6,11 +6,16 @@ using CrestApps.OrchardCore.Payroll.Drivers;
 using CrestApps.OrchardCore.Payroll.Migrations;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Navigation;
+using CrestApps.OrchardCore.Payroll.Recipes;
+using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Taxation.Core;
+using CrestApps.OrchardCore.Taxation.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 
@@ -30,6 +35,17 @@ public sealed class PayCodeStateRulesStartup : StartupBase
         services.AddDataMigration<PayCodeStateRuleMigrations>()
             .AddIndexProvider<PayCodeStateRuleIndexProvider>();
         services.AddDisplayDriver<PayCodeStateRule, PayCodeStateRuleDisplayDriver>();
+        services.AddShippedTaxRecords<PayCodeStateRule, IPayCodeStateRuleManager>(new ShippedTaxRecordsOptions<PayCodeStateRule>
+        {
+            Id = "state-pay-rules-us",
+            Name = LocalizationSource.Create<PayCodeStateRulesStartup>("State pay rules (United States)"),
+            Permission = PayrollPermissions.ManagePaySetup,
+            ModuleId = typeof(PayCodeStateRulesStartup).Assembly.GetName().Name,
+            RecipeFileNames = [PayCodeStateRuleMigrations.RecipeFileName],
+            StepName = PayrollConstants.PayCodeStateRulesRecipeStepName,
+            EntriesName = PayCodeStateRulesRecipeStep.EntriesName,
+            NameOf = (_, rule) => $"{rule.Jurisdiction}: {string.Join(", ", rule.FormBoxes ?? [])}",
+        });
         services.AddNavigationProvider<PayCodeStateRulesAdminMenu>();
     }
 }

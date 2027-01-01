@@ -207,6 +207,7 @@ public sealed class LocalTaxSuggestionTests
             async Task<bool> AcceptsAsync(string json)
                 => (await manager.ValidateAsync(await manager.NewAsync(JsonNode.Parse(json)))).Succeeded;
 
+            Assert.Equal(CodeData().Select(data => data["ItemId"]!.GetValue<string>()).Order(StringComparer.Ordinal), found.Select(rule => rule.ItemId).Order(StringComparer.Ordinal));
             Assert.Equal(2945, found.Sum(rule => rule.Places.Count));
             Assert.Equal("US-NY-NYC", found.Single(rule => rule.Jurisdiction == "US-NY").CityOfCounty["36061"]);
             Assert.False(await AcceptsAsync("""{ "Jurisdiction": "US-OH", "Work": "MunicipalityFips" }"""));

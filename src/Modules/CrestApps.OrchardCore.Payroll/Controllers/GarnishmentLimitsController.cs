@@ -53,6 +53,15 @@ public sealed class GarnishmentLimitsController : CatalogAdminController<Garnish
 
     /// <inheritdoc/>
     protected override string GetName(GarnishmentLimit entry)
+        => NameOf(entry, S);
+
+    /// <summary>
+    /// Gets what a limit is called: the kind of order it is for.
+    /// </summary>
+    /// <param name="entry">The limit.</param>
+    /// <param name="S">The string localizer of this controller.</param>
+    /// <returns>The name.</returns>
+    internal static string NameOf(GarnishmentLimit entry, IStringLocalizer S)
         => entry.Type switch
         {
             GarnishmentType.Support => S["Support"],

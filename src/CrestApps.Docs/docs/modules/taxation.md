@@ -688,6 +688,22 @@ A registered payer with none of a covered tax's rules in effect gets an `IncomeT
 
 **Commerce** → **Taxation** → **Payroll tax updates** (`IncomeTaxUpdatesController`, `ShippedIncomeTaxRuleCatalog`, `ShippedIncomeTaxComparison`) compares the shipped recipes with the site's rules by id and adds what is missing. It replaces a rule that differs only when someone checks it. The jurisdictions listed first come from every `IIncomeTaxJurisdictionProvider`; Payroll's gives those of its employers.
 
+The same page offers the **lists of records** modules add from recipes: withholding certificates, expected taxes, reciprocity agreements, tax agencies and holidays, garnishment limits, state pay rules, tipped occupations, new hire rules, file layouts and local tax codes. Each is an `IShippedTaxRecordSource` and is listed for a person with the permission of its own page. A record is found by the recipe's `ItemId`, and every member the recipe writes is compared. To offer a list of your own, call `AddShippedTaxRecords` in the startup that adds its migration:
+
+```csharp
+services.AddShippedTaxRecords<TaxAgency, ITaxAgencyManager>(new ShippedTaxRecordsOptions<TaxAgency>
+{
+    Id = "tax-agencies-us",
+    Name = LocalizationSource.Create<TaxAgenciesStartup>("Tax agencies (United States)"),
+    Permission = PayrollPermissions.ManagePaySetup,
+    ModuleId = typeof(TaxAgenciesStartup).Assembly.GetName().Name,
+    RecipeFileNames = ["payroll-tax-agencies-us.recipe.json"],
+    StepName = PayrollConstants.TaxAgenciesRecipeStepName,
+    EntriesName = "Agencies",
+    NameOf = (_, agency) => agency.Name,
+});
+```
+
 #### Where the figures come from
 
 - `tests/fixtures/tax/{jurisdiction}` holds the figures with their document and page (`facts.json`, `programs.json`, `local.json`), the amounts agencies print (`cells.csv`, `tables.json`) and their worked examples (`examples.json`). `sources.json` is the register of documents.

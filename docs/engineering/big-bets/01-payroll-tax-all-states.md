@@ -846,6 +846,7 @@ Rules for every item:
 - **01-P9-9 Delivery and upgrade, rehearsed** (size M; needs 01-P9-2 to 01-P9-8)
   - Build: **Payroll tax updates** offers all of these records with their differences. `new-tax-year.md` says which recipe holds what.
   - Checks: a site made with the version before the update, with an employer, elections, an order and a finished pay run, is updated and pays the next period with the same amounts. An edited record stays. Journey: `Payroll/AddNewYear`.
+  - Built: `IShippedTaxRecordSource`, registered with `AddShippedTaxRecords`, offers 14 lists on Payroll tax updates. The records a migration adds now keep the recipe's id, which the comparison and a second run of the recipe need. The upgrade of an older site is still to be rehearsed.
 
 ### Phase 10: e-file every form a partner takes
 

@@ -112,7 +112,7 @@ public sealed class ShippedIncomeTaxRuleCatalog
 
         var errors = new List<string>();
         var chosen = set.Entries
-            .Where(entry => IsChosen(entry, replace))
+            .Where(entry => entry.IsChosen(replace))
             .ToLookup(entry => entry.IsTable);
 
         // The same steps a recipe runs, so the same checks and the same matching apply. The tables go first: a rule names them.
@@ -132,11 +132,8 @@ public sealed class ShippedIncomeTaxRuleCatalog
     {
         ArgumentNullException.ThrowIfNull(set);
 
-        return set.Entries.Any(entry => entry.IsTable && IsChosen(entry, replace));
+        return set.Entries.Any(entry => entry.IsTable && entry.IsChosen(replace));
     }
-
-    private static bool IsChosen(ShippedIncomeTaxEntry entry, ICollection<string> replace)
-        => entry.State == ShippedIncomeTaxState.New || (entry.State == ShippedIncomeTaxState.Different && replace?.Contains(entry.Id) == true);
 
     private static async Task RunAsync(IRecipeStepHandler handler, string stepName, string entriesName, IEnumerable<ShippedIncomeTaxEntry> entries, List<string> errors)
     {

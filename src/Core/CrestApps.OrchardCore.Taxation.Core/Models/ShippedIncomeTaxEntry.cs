@@ -11,4 +11,13 @@ namespace CrestApps.OrchardCore.Taxation.Core.Models;
 /// <param name="State">How it compares with the site's.</param>
 /// <param name="Differences">The fields that differ.</param>
 /// <param name="Data">It, as a recipe writes it.</param>
-public sealed record ShippedIncomeTaxEntry(string Id, string Name, bool IsTable, ShippedIncomeTaxState State, IReadOnlyList<ShippedIncomeTaxDifference> Differences, JsonObject Data);
+public sealed record ShippedIncomeTaxEntry(string Id, string Name, bool IsTable, ShippedIncomeTaxState State, IReadOnlyList<ShippedIncomeTaxDifference> Differences, JsonObject Data)
+{
+    /// <summary>
+    /// Says whether it is added, or replaces the site's.
+    /// </summary>
+    /// <param name="replace">The ids of the entries whose shipped values replace the site's.</param>
+    /// <returns><see langword="true"/> when the site doesn't have it, or has it with other values and it is named.</returns>
+    public bool IsChosen(ICollection<string> replace)
+        => State == ShippedIncomeTaxState.New || (State == ShippedIncomeTaxState.Different && replace?.Contains(Id) == true);
+}

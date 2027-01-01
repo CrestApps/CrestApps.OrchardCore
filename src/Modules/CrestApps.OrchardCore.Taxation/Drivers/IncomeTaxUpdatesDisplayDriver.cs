@@ -28,7 +28,7 @@ internal sealed class IncomeTaxUpdatesDisplayDriver : DisplayDriver<ShippedIncom
             return null;
         }
 
-        var name = await TaxPlaceNames.FindAsync(_formats, set.Jurisdiction);
+        var name = set.Name ?? await TaxPlaceNames.FindAsync(_formats, set.Jurisdiction);
 
         if (context.Shape is Shape rowShape)
         {

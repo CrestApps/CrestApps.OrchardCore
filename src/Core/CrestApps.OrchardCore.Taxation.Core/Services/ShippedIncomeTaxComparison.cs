@@ -74,6 +74,62 @@ public static class ShippedIncomeTaxComparison
         };
     }
 
+    /// <summary>
+    /// Compares a record of a recipe with the site's. Every member the recipe writes counts.
+    /// </summary>
+    /// <param name="data">The record, as the recipe writes it.</param>
+    /// <param name="name">What it is called.</param>
+    /// <param name="shipped">The record.</param>
+    /// <param name="existing">The site's record, or <see langword="null"/>.</param>
+    /// <returns>The comparison.</returns>
+    public static ShippedIncomeTaxEntry CompareRecord(JsonObject data, string name, object shipped, object existing)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(shipped);
+
+        if (existing is null)
+        {
+            return new ShippedIncomeTaxEntry(Text(data, "ItemId"), name, IsTable: false, ShippedIncomeTaxState.New, [], data);
+        }
+
+        var (here, there) = (Read(existing), Read(shipped));
+        var differences = data
+            .Select(pair => pair.Key)
+            .Where(field => !string.Equals(field, "ItemId", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(field => Differences(field, here[field], there[field]))
+            .ToList();
+
+        return new ShippedIncomeTaxEntry(Text(data, "ItemId"), name, IsTable: false, differences.Count == 0 ? ShippedIncomeTaxState.Same : ShippedIncomeTaxState.Different, differences, data);
+    }
+
+    // Of an object its members that differ, and of a list only the items the other doesn't have: some have thousands.
+    private static IEnumerable<ShippedIncomeTaxDifference> Differences(string field, JsonNode site, JsonNode shipped)
+    {
+        if (Equal(site, shipped))
+        {
+            return [];
+        }
+
+        if (site is JsonObject before && shipped is JsonObject after)
+        {
+            return before.Select(pair => pair.Key).Union(after.Select(pair => pair.Key), StringComparer.Ordinal)
+                .SelectMany(key => Differences($"{field}.{key}", before[key], after[key]));
+        }
+
+        if (site is JsonArray here && shipped is JsonArray there)
+        {
+            var (own, theirs) = (here.Select(Write).ToList(), there.Select(Write).ToList());
+            var (removed, added) = (own.Except(theirs, StringComparer.Ordinal).ToList(), theirs.Except(own, StringComparer.Ordinal).ToList());
+
+            if (removed.Count + added.Count > 0)
+            {
+                return [new ShippedIncomeTaxDifference(field, string.Join("\n", removed), string.Join("\n", added))];
+            }
+        }
+
+        return [new ShippedIncomeTaxDifference(field, Write(site), Write(shipped))];
+    }
+
     private static ShippedIncomeTaxEntry Entry(JsonObject data, bool isTable, object existing)
     {
         var name = Text(data, nameof(IncomeTaxRule.Name));
@@ -114,7 +170,7 @@ public static class ShippedIncomeTaxComparison
         => IsEmpty(one) ? IsEmpty(other) : !IsEmpty(other) && string.Equals(Write(one), Write(other), StringComparison.Ordinal);
 
     private static bool IsEmpty(JsonNode node)
-        => node is null || (node is JsonObject { Count: 0 }) || (node is JsonArray { Count: 0 });
+        => node is null || (node is JsonValue text && text.TryGetValue<string>(out var written) && written.Length == 0) || (node is JsonObject { Count: 0 }) || (node is JsonArray { Count: 0 });
 
     private static string Write(JsonNode node)
         => node switch

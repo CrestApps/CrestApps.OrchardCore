@@ -2,11 +2,12 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Taxation.BackgroundTasks;
+using CrestApps.OrchardCore.Taxation.Core;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
 using CrestApps.OrchardCore.Taxation.Core.Models;
 using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
-using CrestApps.OrchardCore.Taxation.BackgroundTasks;
 using CrestApps.OrchardCore.Taxation.Deployments;
 using CrestApps.OrchardCore.Taxation.Drivers;
 using CrestApps.OrchardCore.Taxation.Migrations;
@@ -20,6 +21,7 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -190,6 +192,39 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
         services.AddDataMigration<UnitedStatesReciprocityMigrations>();
         services.AddDataMigration<UnitedStatesCoverageMigrations>();
         services.AddDataMigration<UnitedStatesCertificateMigrations>();
+        services.AddShippedTaxRecords<IncomeTaxCertificate, IIncomeTaxCertificateManager>(new ShippedTaxRecordsOptions<IncomeTaxCertificate>
+        {
+            Id = "withholding-certificates-us",
+            Name = LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Withholding certificates (United States)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(UnitedStatesIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = ["payroll-tax-certificates-us.recipe.json"],
+            StepName = TaxationConstants.IncomeTaxCertificateRecipeStepName,
+            EntriesName = IncomeTaxCertificateRecipeStep.EntriesName,
+            NameOf = (_, certificate) => certificate.Name,
+        });
+        services.AddShippedTaxRecords<IncomeTaxCoverage, IIncomeTaxCoverageManager>(new ShippedTaxRecordsOptions<IncomeTaxCoverage>
+        {
+            Id = "expected-taxes-us",
+            Name = LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Expected taxes (United States)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(UnitedStatesIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = ["payroll-tax-expected-us.recipe.json"],
+            StepName = TaxationConstants.IncomeTaxCoverageRecipeStepName,
+            EntriesName = IncomeTaxCoverageRecipeStep.EntriesName,
+            NameOf = (_, tax) => tax.TaxCode,
+        });
+        services.AddShippedTaxRecords<IncomeTaxReciprocity, IIncomeTaxReciprocityManager>(new ShippedTaxRecordsOptions<IncomeTaxReciprocity>
+        {
+            Id = "reciprocity-agreements-us",
+            Name = LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Reciprocity agreements (United States)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(UnitedStatesIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = [UnitedStatesReciprocityMigrations.RecipeFileName],
+            StepName = TaxationConstants.IncomeTaxReciprocityRecipeStepName,
+            EntriesName = IncomeTaxReciprocityRecipeStep.EntriesName,
+            NameOf = (_, agreement) => $"{agreement.Work}, {agreement.Home}",
+        });
         services.AddDataMigration<QualifiedOvertimeMigrations>();
         services.AddIncomeTaxRuleSource(
             UnitedStatesIncomeTax.StateFormulaMethod,
@@ -216,6 +251,28 @@ public sealed class CanadaIncomeTaxStartup : StartupBase
         services.AddCanadaIncomeTax();
         services.AddDataMigration<CanadaCoverageMigrations>();
         services.AddDataMigration<CanadaCertificateMigrations>();
+        services.AddShippedTaxRecords<IncomeTaxCertificate, IIncomeTaxCertificateManager>(new ShippedTaxRecordsOptions<IncomeTaxCertificate>
+        {
+            Id = "withholding-certificates-canada",
+            Name = LocalizationSource.Create<CanadaIncomeTaxStartup>("Withholding certificates (Canada)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(CanadaIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = ["payroll-tax-certificates-canada.recipe.json"],
+            StepName = TaxationConstants.IncomeTaxCertificateRecipeStepName,
+            EntriesName = IncomeTaxCertificateRecipeStep.EntriesName,
+            NameOf = (_, certificate) => certificate.Name,
+        });
+        services.AddShippedTaxRecords<IncomeTaxCoverage, IIncomeTaxCoverageManager>(new ShippedTaxRecordsOptions<IncomeTaxCoverage>
+        {
+            Id = "expected-taxes-canada",
+            Name = LocalizationSource.Create<CanadaIncomeTaxStartup>("Expected taxes (Canada)"),
+            Permission = TaxationPermissions.ManageIncomeTaxRules,
+            ModuleId = typeof(CanadaIncomeTaxStartup).Assembly.GetName().Name,
+            RecipeFileNames = ["payroll-tax-expected-canada.recipe.json"],
+            StepName = TaxationConstants.IncomeTaxCoverageRecipeStepName,
+            EntriesName = IncomeTaxCoverageRecipeStep.EntriesName,
+            NameOf = (_, tax) => tax.TaxCode,
+        });
     }
 }
 
