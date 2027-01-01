@@ -220,6 +220,7 @@ public sealed class DraftOrderService
         ApplyPrices(order, input.Lines);
 
         var previousEmail = order.CustomerEmail;
+        var previousUserId = order.UserId;
 
         order.CustomerEmail = email;
         order.CustomerName = string.IsNullOrWhiteSpace(input.CustomerName) ? order.CustomerName ?? email : input.CustomerName.Trim();
@@ -228,8 +229,9 @@ public sealed class DraftOrderService
         order.Invoice.Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
         order.Invoice.DueUtc = input.DueUtc;
 
-        // An order kept for an approval is the store's from now on, unless a user placed it, who still finds it among theirs.
-        if (order.Invoice.IsForApproval && order.UserId is null)
+        // An order kept for an approval is the store's from now on, unless it is still for the user who placed it, who finds it
+        // among theirs.
+        if (order.Invoice.IsForApproval && (order.UserId is null || !string.Equals(order.UserId, previousUserId, StringComparison.Ordinal)))
         {
             order.Invoice.IsForApproval = false;
             order.Invoice.CreatedBy = actorName;

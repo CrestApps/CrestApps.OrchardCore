@@ -102,8 +102,8 @@ public sealed class DraftOrderAccountTests
 
         // Assert
         Assert.Empty(problems);
-        Assert.Equal(saved.UserId is not null, saved.Invoice.IsForApproval);
-        Assert.Equal(saved.UserId is null ? "staff" : null, saved.Invoice.CreatedBy);
+        Assert.Equal(saved.UserId == "ana", saved.Invoice.IsForApproval);
+        Assert.Equal(saved.UserId == "ana" ? null : "staff", saved.Invoice.CreatedBy);
         carts.Verify(service => service.PriceAsync(It.Is<Cart>(cart => cart.UserId == saved.UserId), It.IsAny<CancellationToken>()), Times.AtLeastOnce);
         Assert.Equal(email == "ana@old.example" && !isGone ? "ana" : customerId, saved.UserId);
         Assert.Equal(expected, saved.AccountId);
