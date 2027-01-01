@@ -135,13 +135,13 @@ public sealed class ThemeStarterDesignManagerTests
         // Arrange
         await using var harness = await ThemeDesignHarness.CreateAsync();
         harness.Pictures = new Mock<IStarterDesignPictures>();
-        harness.Pictures.Setup(pictures => pictures.ExistsAsync("shop.jpg")).ReturnsAsync(true);
+        harness.Pictures.Setup(pictures => pictures.ExistsAsync("shop.jpg", It.IsAny<CancellationToken>())).ReturnsAsync(true);
         harness.SignInWith(ThemeDesignHarness.Everything);
 
         // Act
         var (refused, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = Values(("heroImage", "shpo.jpg")) }, TestContext.Current.CancellationToken);
         var profile = await ApplyNewAsync(harness, Values(("heroImage", "shop.jpg")));
-        harness.Pictures.Setup(pictures => pictures.ExistsAsync("shop.jpg")).ReturnsAsync(false);
+        harness.Pictures.Setup(pictures => pictures.ExistsAsync("shop.jpg", It.IsAny<CancellationToken>())).ReturnsAsync(false);
         var later = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("heroImage", "shop.jpg"), ("phone", "555 0100")) }, TestContext.Current.CancellationToken);
 
         // Assert

@@ -23,12 +23,20 @@ internal sealed class StarterDesignPictures : IStarterDesignPictures
     }
 
     /// <inheritdoc />
-    public async Task<bool> ExistsAsync(string path)
-        => await _fileStore.GetFileInfoAsync(path) is not null;
+    public async Task<bool> ExistsAsync(string path, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return await _fileStore.GetFileInfoAsync(path) is not null;
+    }
 
     /// <inheritdoc />
-    public async Task<bool> CanChooseAsync()
-        => _httpContextAccessor.HttpContext?.User is { } user && await _authorizationService.AuthorizeAsync(user, MediaPermissions.ManageMedia);
+    public async Task<bool> CanChooseAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return _httpContextAccessor.HttpContext?.User is { } user && await _authorizationService.AuthorizeAsync(user, MediaPermissions.ManageMedia);
+    }
 
     /// <summary>
     /// Reads the path out of what a form posts: the field of the media library gives a list of files, and a text field the path.

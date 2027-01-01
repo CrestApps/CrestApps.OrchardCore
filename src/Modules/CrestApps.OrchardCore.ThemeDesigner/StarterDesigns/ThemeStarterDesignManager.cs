@@ -77,7 +77,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 
     /// <inheritdoc />
     public async Task<bool> CanChoosePicturesAsync(CancellationToken cancellationToken = default)
-        => _pictures is not null && await _pictures.CanChooseAsync();
+        => _pictures is not null && await _pictures.CanChooseAsync(cancellationToken);
 
     /// <inheritdoc />
     public async Task<ThemeStarterDesign> FindAsync(string name, CancellationToken cancellationToken = default)
@@ -99,12 +99,12 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 
     /// <inheritdoc />
     public async Task<ThemeStarterDesignPlan> PlanAsync(ThemeStarterDesignRequest request, CancellationToken cancellationToken = default)
-        => (await WorkOutAsync(request)).Plan;
+        => (await WorkOutAsync(request, cancellationToken)).Plan;
 
     /// <inheritdoc />
     public async Task<(ThemeDesignResult Result, ThemeStarterDesignPlan Plan)> ApplyAsync(ThemeStarterDesignRequest request, CancellationToken cancellationToken = default)
     {
-        var work = await WorkOutAsync(request);
+        var work = await WorkOutAsync(request, cancellationToken);
 
         if (work.Plan.Errors.Count > 0)
         {
@@ -157,11 +157,11 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         return (ThemeDesignResult.Success(profileId).WithWarnings(work.Plan.Notes), work.Plan);
     }
 
-    private async Task<Work> WorkOutAsync(ThemeStarterDesignRequest request)
+    private async Task<Work> WorkOutAsync(ThemeStarterDesignRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var plan = new ThemeStarterDesignPlan { Design = await FindAsync(request.DesignName) };
+        var plan = new ThemeStarterDesignPlan { Design = await FindAsync(request.DesignName, cancellationToken) };
         var work = new Work(plan);
 
         if (await GetRefusalsAsync() is { Count: > 0 } refusals)
@@ -173,14 +173,14 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 
         if (plan.Design is not { } design)
         {
-            plan.Errors = [S["There is no starter design named '{0}'. These are: {1}.", request.DesignName, string.Join(", ", (await GetDesignsAsync()).Select(design => design.Name))]];
+            plan.Errors = [S["There is no starter design named '{0}'. These are: {1}.", request.DesignName, string.Join(", ", (await GetDesignsAsync(cancellationToken)).Select(design => design.Name))]];
 
             return work;
         }
 
         if (!string.IsNullOrEmpty(request.ProfileId))
         {
-            plan.Profile = await _profileManager.GetAsync(request.ProfileId);
+            plan.Profile = await _profileManager.GetAsync(request.ProfileId, cancellationToken);
 
             if (plan.Profile is null)
             {
@@ -194,18 +194,18 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         var notes = new List<string>();
         var kept = await ChooseSiteTemplatesAsync(plan, applied, request.KeepSiteTemplates);
 
-        var values = StarterDesignValues.Create(design, Merge(design, applied, request.Settings), await GetSectionsAsync(design, applied, request.Settings, notes), await ListSectionTypesAsync(), S, request.NamesParameters);
+        var values = StarterDesignValues.Create(design, Merge(design, applied, request.Settings), await GetSectionsAsync(design, applied, request.Settings, notes), await ListSectionTypesAsync(cancellationToken), S, request.NamesParameters);
 
         plan.Settings = values.Settings;
         notes.InsertRange(0, values.Notes);
 
         // All of it is checked at once, so one answer names everything that is wrong.
-        var valueErrors = values.Errors.Concat(await CheckPicturesAsync(design, applied, request.Settings, values, notes)).ToArray();
+        var valueErrors = values.Errors.Concat(await CheckPicturesAsync(design, applied, request.Settings, values, notes, cancellationToken)).ToArray();
         var errors = valueErrors.Select(error => error.Message).ToList();
 
         plan.ValueErrors = valueErrors;
 
-        if (plan.Profile is null && await _profileManager.CheckNameAsync(request.NewProfileName) is { } nameError)
+        if (plan.Profile is null && await _profileManager.CheckNameAsync(request.NewProfileName, cancellationToken: cancellationToken) is { } nameError)
         {
             errors.Insert(0, nameError);
         }
@@ -223,7 +223,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         Compare(work, applied, request.ReplaceExisting, notes);
         AddSiteTemplateNotes(work, applied, kept, notes);
 
-        if (StarterDesignFooter.LeavesOutWidgets(values.Settings) && _sectionSource is not null && await _sectionSource.CountWidgetsAsync(StarterDesignFooter.Zone) is > 0 and var count)
+        if (StarterDesignFooter.LeavesOutWidgets(values.Settings) && _sectionSource is not null && await _sectionSource.CountWidgetsAsync(StarterDesignFooter.Zone, cancellationToken) is > 0 and var count)
         {
             notes.Add(S.Plural(count, "The site has 1 widget in its Footer zone. The design has a footer of its own and doesn't show it.", "The site has {0} widgets in its Footer zone. The design has a footer of its own and doesn't show them."));
             notes.Add(request.NamesParameters
@@ -450,7 +450,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 
     // A picture that isn't there shows as a broken one. One the design had already may be gone since, which someone who changes
     // a color can't help.
-    private async Task<IReadOnlyList<ThemeStarterDesignError>> CheckPicturesAsync(ThemeStarterDesign design, ThemeProfileStarterDesign applied, ThemeStarterDesignSettings given, StarterDesignValues values, List<string> notes)
+    private async Task<IReadOnlyList<ThemeStarterDesignError>> CheckPicturesAsync(ThemeStarterDesign design, ThemeProfileStarterDesign applied, ThemeStarterDesignSettings given, StarterDesignValues values, List<string> notes, CancellationToken cancellationToken)
     {
         var errors = new List<ThemeStarterDesignError>();
 
@@ -458,7 +458,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         {
             if (values.Settings.Values.GetValueOrDefault(parameter.Name) is not { Length: > 0 } path ||
                 values.Errors.Any(error => error.Parameter == parameter.Name) ||
-                await _pictures.ExistsAsync(path))
+                await _pictures.ExistsAsync(path, cancellationToken))
             {
                 continue;
             }

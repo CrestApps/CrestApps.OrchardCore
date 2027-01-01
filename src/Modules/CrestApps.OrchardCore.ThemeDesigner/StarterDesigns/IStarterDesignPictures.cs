@@ -9,10 +9,12 @@ internal interface IStarterDesignPictures
     /// Gets whether the media library has a file.
     /// </summary>
     /// <param name="path">The path of the file in the library.</param>
-    Task<bool> ExistsAsync(string path);
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<bool> ExistsAsync(string path, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets whether the signed-in user may look through the library to choose one.
     /// </summary>
-    Task<bool> CanChooseAsync();
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<bool> CanChooseAsync(CancellationToken cancellationToken = default);
 }
