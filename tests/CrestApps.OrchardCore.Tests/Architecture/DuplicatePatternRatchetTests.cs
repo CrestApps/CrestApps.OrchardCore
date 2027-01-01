@@ -301,34 +301,18 @@ public sealed class DuplicatePatternRatchetTests
     public void EveryKnownCopy_StillExists()
     {
         // Arrange
-        var stale = new List<string>();
+        var drops = new List<RatchetDrop>();
 
         // Act
         foreach (var (patternName, known) in _knownCopies)
         {
             Assert.True(_actualCopies.Value.ContainsKey(patternName), $"'{patternName}' in _knownCopies names no pattern.");
 
-            var actual = _actualCopies.Value[patternName];
-
-            foreach (var (file, allowed) in known)
-            {
-                var count = actual.GetValueOrDefault(file);
-
-                if (count == 0)
-                {
-                    stale.Add($"{file} has no copy of '{patternName}' any more. Delete its entry.");
-                }
-                else if (count < allowed)
-                {
-                    stale.Add($"{file} has {count} copies of '{patternName}', not {allowed}. Lower its count to {count}.");
-                }
-            }
+            drops.AddRange(Ratchet.FindDrops(_actualCopies.Value[patternName], known, $"{nameof(DuplicatePatternRatchetTests)}.{nameof(_knownCopies)}", patternName));
         }
 
         // Assert
-        Assert.True(stale.Count == 0, BuildMessage(
-            $"Copies were removed. Update {nameof(DuplicatePatternRatchetTests)}._knownCopies so they cannot come back:",
-            stale));
+        RatchetDrops.Report(drops);
     }
 
     [Theory]

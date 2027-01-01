@@ -1,20 +1,26 @@
 using CrestApps.OrchardCore.Calendars.Core.Indexes;
 using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
-using Microsoft.Extensions.DependencyInjection;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.Data.Migration;
-using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Calendars.Migrations;
 
 internal sealed class CalendarMigrations : DataMigration
 {
+    private readonly ResumableSteps _steps;
+
+    public CalendarMigrations(ResumableSteps steps)
+    {
+        _steps = steps;
+    }
+
     public async Task<int> CreateAsync()
     {
         await CalendarIndexSchema.CreateAsync(SchemaBuilder);
         await CreateReportIndexAsync();
 
-        return 5;
+        return 6;
     }
 
     // The categories events are put in.
@@ -41,14 +47,19 @@ internal sealed class CalendarMigrations : DataMigration
         return 4;
     }
 
+    // This version upgraded the feed secrets in a deferred task, which a restart or a failure lost for good. The next
+    // version asks for the same work in a resumable step, on every site.
+    public static int UpdateFrom4()
+        => 5;
+
     // Feed secrets are stored hashed (and protected, to show the address again): the calendars that have a secret from
     // before get its hash and protected copy, and are indexed again, so the index holds the hash. The plain secret stays
     // one release, for a rollback.
-    public static int UpdateFrom4()
+    public async Task<int> UpdateFrom5Async()
     {
-        ShellScope.AddDeferredTask(scope => ActivatorUtilities.CreateInstance<CalendarFeedTokenBackfill>(scope.ServiceProvider).RunAsync());
+        await _steps.RequestAtActivationAsync(CalendarFeedTokenBackfill.StepName);
 
-        return 5;
+        return 6;
     }
 
     private Task<bool> CreateReportIndexAsync()
