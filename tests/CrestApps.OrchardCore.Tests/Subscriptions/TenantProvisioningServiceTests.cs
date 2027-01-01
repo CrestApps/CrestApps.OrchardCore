@@ -612,6 +612,8 @@ public sealed class TenantProvisioningServiceTests
                 new ProvisioningClock(_now),
                 services?.GetServices<ISubscriptionLifecycleHandler>() ?? [],
                 services?.GetServices<IWorkflowManager>() ?? [],
+                TestPaymentRelease.Create(store, CreateSubscriptionManager(subscription), shellHost.Object, new ProvisioningClock(_now)),
+                siteService,
                 NullLogger<TenantProvisioningFollowUp>.Instance));
 
         return (service, setup, store);

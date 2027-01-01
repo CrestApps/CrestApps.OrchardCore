@@ -39,8 +39,14 @@
             @await DisplayAsync(Model.Description)
         }
     </div>
-    <div class="col-12 col-md-auto d-grid d-md-flex justify-content-md-end ps-md-2 mt-2 mt-md-0">
-        @* The Actions and ActionsMenu zones, in the actions layout configured in the admin settings (Buttons or Menu). *@
-        @await DisplayAsync(await Factory.CreateAdminListActionsAsync((IShape)Model))
+    <div class="col-12 col-md-auto ps-md-2 mt-2 mt-md-0">
+        <div class="d-grid d-md-flex justify-content-md-end">
+            @* The Actions and ActionsMenu zones, in the actions layout configured in the admin settings (Buttons or Menu). *@
+            @await DisplayAsync(await Factory.CreateAdminListActionsAsync((IShape)Model))
+        </div>
+        @if (Model.BelowActions != null)
+        {
+            @await DisplayAsync(Model.BelowActions)
+        }
     </div>
 </div>
