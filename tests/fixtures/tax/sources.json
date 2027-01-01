@@ -6316,6 +6316,21 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-mi-446-2026",
+      "jurisdictions": [
+        "US-MI"
+      ],
+      "agency": "Michigan Department of Treasury",
+      "title": "2026 Michigan Income Tax Withholding Guide",
+      "edition": "446 (Rev. 02-26)",
+      "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf",
+      "sha256": "5cfe50e6842338649de7f97027f39659d830bb87e64e0c5834cf8e61b3a91b04",
+      "fetched": "2027-01-01",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-mi-accounts-2027",
       "jurisdictions": [
         "US-MI"
@@ -10430,6 +10445,21 @@
       "effectiveTo": "2025-12-31"
     },
     {
+      "id": "us-ssa-efw2-2026",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Social Security Administration",
+      "title": "Publication 42-007, Specifications for Filing Forms W-2 Electronically (EFW2), Tax Year 2026",
+      "edition": "Version 5, December 7, 2026",
+      "url": "https://www.ssa.gov/employer/efw/26efw2.pdf",
+      "sha256": "377fcfbe611b85ae63ca88deee3abacab8a09ed9bdd55bc7e3be710f2bb5a0dd",
+      "fetched": "2027-01-01",
+      "pages": 127,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-tn-ui-rates",
       "jurisdictions": [
         "US-TN"
@@ -10895,6 +10925,36 @@
       "pages": 4,
       "effectiveFrom": "2025-01-01",
       "effectiveTo": "2025-12-31"
+    },
+    {
+      "id": "us-vt-gb1210-2026",
+      "jurisdictions": [
+        "US-VT"
+      ],
+      "agency": "Vermont Department of Taxes",
+      "title": "2026 Income Tax Withholding Instructions, Tables, and Charts",
+      "edition": "GB-1210-2026",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2026.pdf",
+      "sha256": "4656760209691fdd4404f2a10fa4edf57622e24dc7dbaa10ac113f2775f9687d",
+      "fetched": "2027-01-01",
+      "pages": 18,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-vt-gb1210-2027",
+      "jurisdictions": [
+        "US-VT"
+      ],
+      "agency": "Vermont Department of Taxes",
+      "title": "2027 Income Tax Withholding Instructions, Tables, and Charts",
+      "edition": "GB-1210-2027 (December 2026)",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2027.pdf",
+      "sha256": "0adf3e4378ff60cc97c44482ec746b08ca6aa62b77f98a1dbc9db0a0a8881f7a",
+      "fetched": "2027-01-01",
+      "pages": 19,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
     },
     {
       "id": "us-vt-gb1326",

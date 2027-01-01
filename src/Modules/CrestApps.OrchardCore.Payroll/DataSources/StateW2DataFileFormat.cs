@@ -76,7 +76,8 @@ public sealed class StateW2DataFileFormat : IDataFileFormat
 
         var people = WageFilePeople.Read(_dataProtection, rows, file);
 
-        // The federal boxes matter only where the federal record goes along.
+        // The federal boxes matter only where the federal record goes along. The federal RO record never does: the states
+        // that name it call it optional.
         if (layout.Records.Contains("RW"))
         {
             WageFilePeople.CheckBoxes(rows, file);

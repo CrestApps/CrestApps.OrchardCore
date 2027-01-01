@@ -277,8 +277,10 @@ public sealed class GuestCheckoutApiTests
 
             var product = await client.GetAsync($"products/{item["id"]}");
 
-            // A product with variants or add-ons needs choices; a simple one in stock is enough here.
-            if (product.Json["variants"].AsArray().Count == 0 &&
+            // A product with variants or add-ons needs choices; a simple one in stock is enough here. The product of the
+            // agents' tests has no stock to count.
+            if (product.Json["sku"]?.GetValue<string>() != CommerceApiFixture.AgentsSku &&
+                product.Json["variants"].AsArray().Count == 0 &&
                 product.Json["addOns"].AsArray().Count == 0 &&
                 product.Json["prices"].AsArray().Count == 0 &&
                 product.Json["availability"]["canBuy"].GetValue<bool>())

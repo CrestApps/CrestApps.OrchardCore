@@ -111,9 +111,16 @@ public static class CheckoutConstants
         public const string CouponCodeAgentPlatform = "coupon-code-agent-platform";
 
         /// <summary>
-        /// Wrong discount codes per network: 10 per 10 minutes, then blocked 10 minutes.
+        /// Wrong discount codes per network: 10 per 10 minutes, then blocked 10 minutes. From a network every visitor may share
+        /// (<see cref="CouponCodeProxy"/>) it counts a signed-in shopper by their account and a guest by their checkout.
         /// </summary>
         public const string CouponCode = "coupon-code";
+
+        /// <summary>
+        /// Wrong discount codes from one loopback or private address, or from none, which can be a proxy's whose forwarded
+        /// address no one applied, and so every visitor's: 100 per 10 minutes.
+        /// </summary>
+        public const string CouponCodeProxy = "coupon-code-proxy";
     }
 
     /// <summary>

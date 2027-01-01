@@ -68,6 +68,12 @@ public sealed class CheckoutPaymentBeginningContext
     public bool InvoiceChanged { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether a gate refused the payment because this checkout can't take one any more,
+    /// whatever the payer does, while a new checkout of the same purchase can.
+    /// </summary>
+    public bool RequiresNewCheckout { get; set; }
+
+    /// <summary>
     /// Stops the payment, telling the buyer why.
     /// </summary>
     /// <param name="message">What the buyer is told.</param>

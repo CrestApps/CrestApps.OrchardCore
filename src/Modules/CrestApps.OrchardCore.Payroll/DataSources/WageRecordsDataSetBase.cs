@@ -52,6 +52,7 @@ public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayro
         AddField("EmployerState", S["Employer state"], DataFieldType.Text, row => record(row).Employer?.Address?.Region, employerGroup);
         AddField("EmployerZip", S["Employer ZIP"], DataFieldType.Text, row => record(row).Employer?.Address?.PostalCode, employerGroup);
         AddField("SubmitterUserId", S["SSA user ID"], DataFieldType.Text, row => record(row).SubmitterUserId, employerGroup);
+        AddField(WageRecordsDataSet.EmploymentCodeField, S["Employment code"], DataFieldType.Text, row => record(row).EmploymentCode, employerGroup);
         AddField("ContactName", S["Contact name"], DataFieldType.Text, row => record(row).Employer?.ContactName, employerGroup);
         AddField("ContactPhone", S["Contact phone"], DataFieldType.Text, row => record(row).Employer?.ContactPhone, employerGroup);
         AddField("ContactEmail", S["Contact email"], DataFieldType.Text, row => record(row).Employer?.ContactEmail, employerGroup);
@@ -66,11 +67,12 @@ public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayro
         AddField("State", S["State"], DataFieldType.Text, row => record(row).Profile?.HomeAddress?.Region, person);
         AddField("Zip", S["ZIP"], DataFieldType.Text, row => record(row).Profile?.HomeAddress?.PostalCode, person);
 
-        foreach (var (box, _, _) in UnitedStatesEfw2.MoneyFields)
+        foreach (var (box, _, _) in UnitedStatesEfw2.MoneyFields.Concat(UnitedStatesEfw2.OptionalMoneyFields))
         {
             AddField("Box" + box, S["Box {0}", box], DataFieldType.Decimal, row => record(row).Person.Boxes.GetValueOrDefault(box), boxes);
         }
 
+        AddField(WageRecordsDataSet.TippedOccupationsField, S["Box {0}", UnitedStatesEfw2.TippedOccupationBox], DataFieldType.Text, row => record(row).Person.Codes?.GetValueOrDefault(UnitedStatesEfw2.TippedOccupationBox), boxes);
         AddField(WageRecordsDataSet.OtherBoxesField, S["Other boxes"], DataFieldType.Text, row => UnitedStatesEfw2.Unwritten(record(row).Person.Boxes, record(row).Person.Codes), boxes);
     }
 
@@ -104,6 +106,7 @@ public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayro
         {
             var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
             var submitter = employer?.Registrations.FirstOrDefault(registration => string.Equals(registration.Agency, WageRecordsDataSet.SsaAgency, StringComparison.OrdinalIgnoreCase))?.AccountId;
+            var employmentCode = await EmploymentCodeAsync(filing, cancellationToken);
             var mayReveal = user is not null && await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId);
 
             foreach (var person in filing.People.Where(person => keep?.Invoke(person) != false))
@@ -111,8 +114,24 @@ public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayro
                 var profile = string.IsNullOrEmpty(person.ProfileId) ? null : await _profiles.FindByIdAsync(person.ProfileId, cancellationToken);
                 var ssn = mayReveal ? FileTaxIds.ProtectReference(_dataProtection, profile, $"W-2 wage records {filing.Year}") : null;
 
-                yield return new WageRecordRow(filing, person, employer, profile, ssn, submitter);
+                yield return new WageRecordRow(filing, person, employer, profile, ssn, submitter, employmentCode);
             }
         }
+    }
+
+    // Which return the employer files for the year. One that files Form 941 besides Form 943 is a Form 941 employer here.
+    private async Task<string> EmploymentCodeAsync(PayrollFiling filing, CancellationToken cancellationToken)
+    {
+        var forms = (await _filings.ListByEmployersAsync([filing.EmployerId], cancellationToken))
+            .Where(other => other.Year == filing.Year)
+            .Select(other => other.Form)
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (forms.Contains(UnitedStatesTaxForms.Form941))
+        {
+            return "R";
+        }
+
+        return forms.Contains(UnitedStatesTaxForms.Form944) ? "F" : forms.Contains(UnitedStatesTaxForms.Form943) ? "A" : "R";
     }
 }

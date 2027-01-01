@@ -882,6 +882,13 @@
     "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/27_wh_tab_instr.pdf"
   },
   {
+    "id": "us-mi-446-2026",
+    "agency": "Michigan Department of Treasury",
+    "title": "2026 Michigan Income Tax Withholding Guide",
+    "edition": "446 (Rev. 02-26)",
+    "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf"
+  },
+  {
     "id": "us-mi-advisor-2025-11",
     "agency": "Michigan Unemployment Insurance Agency",
     "title": "Michigan Employer Advisor, November 2025",
@@ -1552,6 +1559,20 @@
     "title": "VIDOL announces 2027 unemployment insurance tax rates (with the 2026 wage base)",
     "edition": "December 29, 2026",
     "url": "https://www.vidol.gov/2026/12/29/vidol-announces-2027-unemployment-insurance-tax-rates/"
+  },
+  {
+    "id": "us-vt-gb1210-2026",
+    "agency": "Vermont Department of Taxes",
+    "title": "2026 Income Tax Withholding Instructions, Tables, and Charts",
+    "edition": "GB-1210-2026",
+    "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2026.pdf"
+  },
+  {
+    "id": "us-vt-gb1210-2027",
+    "agency": "Vermont Department of Taxes",
+    "title": "2027 Income Tax Withholding Instructions, Tables, and Charts",
+    "edition": "GB-1210-2027 (December 2026)",
+    "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2027.pdf"
   },
   {
     "id": "us-vt-gb1326",

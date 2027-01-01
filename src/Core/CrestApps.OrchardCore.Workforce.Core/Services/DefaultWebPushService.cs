@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Core.Http;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.DataProtection;
@@ -45,10 +46,23 @@ internal sealed class DefaultWebPushService : IWebPushService
         _options = options.Value;
     }
 
+    /// <inheritdoc/>
+    public int MaxDevicesPerWorker
+        => Math.Max(1, _options.MaxSubscriptionsPerWorker);
+
     public async Task<string> GetPublicKeyAsync(CancellationToken cancellationToken = default)
     {
-        return (await GetKeysAsync(cancellationToken)).PublicKey;
+        // A site that lost its data protection keys can't sign a notification, so no device should be added with the public key
+        // that is left. Reading it threw, and the worker's settings page didn't open (#1800).
+        return await CanSendAsync(cancellationToken)
+            ? (await GetKeysAsync(cancellationToken)).PublicKey
+            : null;
     }
+
+    // Whether the site can read its private key, or has yet to make one. The pair isn't replaced here: the keys may come back,
+    // and every device has to be turned on again for a new pair.
+    private async Task<bool> CanSendAsync(CancellationToken cancellationToken)
+        => await FindKeysAsync(cancellationToken) is not { } keys || _dataProtection.CanUnprotectSetting(Purpose, keys.ProtectedPrivateKey);
 
     /// <summary>
     /// Returns the key pair, making it the first time.
@@ -56,7 +70,7 @@ internal sealed class DefaultWebPushService : IWebPushService
     public async Task<(string PublicKey, string PrivateKey)> GetKeysAsync(CancellationToken cancellationToken = default)
     {
         var protector = _dataProtection.CreateProtector(Purpose);
-        var keys = await _session.Query<WorkforcePushKeys>(collection: WorkforceConstants.CollectionName).FirstOrDefaultAsync(cancellationToken);
+        var keys = await FindKeysAsync(cancellationToken);
 
         if (keys is not null)
         {
@@ -76,7 +90,10 @@ internal sealed class DefaultWebPushService : IWebPushService
         return (publicKey, privateKey);
     }
 
-    public async Task<WebPushSubscription> SubscribeAsync(string workerId, string endpoint, string p256dh, string auth, string userAgent, CancellationToken cancellationToken = default)
+    private Task<WorkforcePushKeys> FindKeysAsync(CancellationToken cancellationToken)
+        => _session.Query<WorkforcePushKeys>(collection: WorkforceConstants.CollectionName).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<WebPushSubscribeResult> SubscribeAsync(string workerId, string endpoint, string p256dh, string auth, string userAgent, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(workerId);
         ArgumentException.ThrowIfNullOrEmpty(endpoint);
@@ -101,18 +118,26 @@ internal sealed class DefaultWebPushService : IWebPushService
         }
     }
 
-    private async Task<WebPushSubscription> SubscribeLockedAsync(string workerId, string endpoint, string p256dh, string auth, string userAgent, CancellationToken cancellationToken)
+    private async Task<WebPushSubscribeResult> SubscribeLockedAsync(string workerId, string endpoint, string p256dh, string auth, string userAgent, CancellationToken cancellationToken)
     {
         var subscription = await _store.FindAsync(workerId, endpoint, cancellationToken);
         var isNew = subscription is null;
+
+        // A device over the limit gets nothing until it is one of the newest, so turning it on again counts as adding it.
+        var isAdded = isNew || Describe(await _store.ListAsync(workerId, cancellationToken))
+            .Any(device => device.Status == WebPushDeviceStatus.OverLimit && device.Subscription.ItemId == subscription.ItemId);
 
         subscription ??= new WebPushSubscription
         {
             ItemId = UniqueId.GenerateId(),
             WorkerId = workerId,
             Endpoint = endpoint,
-            CreatedUtc = _clock.UtcNow,
         };
+
+        if (isAdded)
+        {
+            subscription.CreatedUtc = _clock.UtcNow;
+        }
 
         subscription.P256dh = p256dh;
         subscription.Auth = auth;
@@ -130,15 +155,14 @@ internal sealed class DefaultWebPushService : IWebPushService
         // Saved now, so a repeat of the same subscription finds this one.
         await _session.FlushAsync(cancellationToken);
 
-        if (isNew)
-        {
-            await EvictOldestAsync(workerId, cancellationToken);
-        }
+        var replaced = isAdded
+            ? await EvictOldestAsync(workerId, cancellationToken)
+            : [];
 
         // Committed while the lock is held, so the next subscribe of this worker counts this one.
         await _session.SaveChangesAsync(cancellationToken);
 
-        return subscription;
+        return new WebPushSubscribeResult(subscription, replaced);
     }
 
     /// <summary>
@@ -147,11 +171,28 @@ internal sealed class DefaultWebPushService : IWebPushService
     /// </summary>
     /// <param name="subscriptions">The worker's devices.</param>
     internal IEnumerable<WebPushSubscription> Deliverable(IEnumerable<WebPushSubscription> subscriptions)
+        => Describe(subscriptions)
+            .Where(device => device.Status == WebPushDeviceStatus.Notified)
+            .Select(device => device.Subscription);
+
+    // The devices, newest first, with whether each gets notifications: the one rule for sending and for what a worker is shown.
+    private IEnumerable<WebPushDevice> Describe(IEnumerable<WebPushSubscription> subscriptions)
         => subscriptions
             .OrderByDescending(item => item.CreatedUtc)
             .ThenByDescending(item => item.ItemId, StringComparer.Ordinal)
-            .Take(Math.Max(1, _options.MaxSubscriptionsPerWorker))
-            .Where(item => IsAllowedEndpoint(item.Endpoint));
+            .Select((item, index) => new WebPushDevice(item, GetStatus(item, index)));
+
+    private WebPushDeviceStatus GetStatus(WebPushSubscription subscription, int index)
+    {
+        if (index >= MaxDevicesPerWorker)
+        {
+            return WebPushDeviceStatus.OverLimit;
+        }
+
+        return IsAllowedEndpoint(subscription.Endpoint)
+            ? WebPushDeviceStatus.Notified
+            : WebPushDeviceStatus.PushServiceNotAllowed;
+    }
 
     /// <summary>
     /// Gets whether the site may post notifications to an endpoint: a public HTTPS address, never one on the site's own
@@ -189,22 +230,28 @@ internal sealed class DefaultWebPushService : IWebPushService
 
     // A worker keeps a few devices; the oldest goes when one more is added, so one worker can't turn a notification into
     // a flood of outbound requests.
-    private async Task EvictOldestAsync(string workerId, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<WebPushSubscription>> EvictOldestAsync(string workerId, CancellationToken cancellationToken)
     {
-        var limit = Math.Max(1, _options.MaxSubscriptionsPerWorker);
-        var subscriptions = await _store.ListAsync(workerId, cancellationToken);
+        WebPushSubscription[] oldest =
+        [
+            .. Describe(await _store.ListAsync(workerId, cancellationToken))
+                .Where(device => device.Status == WebPushDeviceStatus.OverLimit)
+                .Select(device => device.Subscription),
+        ];
 
-        if (subscriptions.Count <= limit)
+        if (oldest.Length == 0)
         {
-            return;
+            return oldest;
         }
 
-        foreach (var oldest in subscriptions.OrderByDescending(item => item.CreatedUtc).ThenByDescending(item => item.ItemId, StringComparer.Ordinal).Skip(limit))
+        foreach (var subscription in oldest)
         {
-            await _store.DeleteAsync(oldest, cancellationToken);
+            await _store.DeleteAsync(subscription, cancellationToken);
         }
 
         await _session.FlushAsync(cancellationToken);
+
+        return oldest;
     }
 
     public async Task<bool> UnsubscribeAsync(string workerId, string endpoint, CancellationToken cancellationToken = default)
@@ -221,8 +268,12 @@ internal sealed class DefaultWebPushService : IWebPushService
         return true;
     }
 
-    public Task<IReadOnlyList<WebPushSubscription>> ListAsync(string workerId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<WebPushDevice>> ListAsync(string workerId, CancellationToken cancellationToken = default)
     {
-        return _store.ListAsync(workerId, cancellationToken);
+        var devices = Describe(await _store.ListAsync(workerId, cancellationToken));
+
+        return await CanSendAsync(cancellationToken)
+            ? [.. devices]
+            : [.. devices.Select(device => device with { Status = WebPushDeviceStatus.SiteCannotSend })];
     }
 }

@@ -22,7 +22,7 @@
   },
   "ssaLayout": {
     "source": "us-ssa-efw2-2025",
-    "edition": "Tax year 2025; the 2026 edition is at https://www.ssa.gov/employer/efw/26efw2.pdf, which refused (HTTP 403), so a person must check that the RS and RV records did not change",
+    "edition": "Tax year 2025. The edition for tax year 2026 (us-ssa-efw2-2026, in efw2-2026.json) has the same RS and RV records",
     "recordLength": 512,
     "rs": [
       {
@@ -1037,6 +1037,18 @@
       "sha256": "d45c79569cb7094462529d80c6981fa3a1269f5fcfa6ea6f6a208754c6681120",
       "fetched": "2026-12-30",
       "pages": 15,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ssa-efw2-2026",
+      "agency": "Social Security Administration",
+      "title": "Publication 42-007, Specifications for Filing Forms W-2 Electronically (EFW2), Tax Year 2026",
+      "edition": "Version 5, December 7, 2026",
+      "url": "https://www.ssa.gov/employer/efw/26efw2.pdf",
+      "sha256": "377fcfbe611b85ae63ca88deee3abacab8a09ed9bdd55bc7e3be710f2bb5a0dd",
+      "fetched": "2027-01-01",
+      "pages": 127,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
     },

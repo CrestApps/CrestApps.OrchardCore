@@ -21,6 +21,8 @@ public sealed class OrderRecoveryController : Controller
     private readonly CheckoutRecoveryLinks _links;
     private readonly ICheckoutSessionStore _sessionStore;
     private readonly ICartService _cartService;
+    private readonly OrderCurrencyService _currencies;
+    private readonly IOrderLinkService _orderLinks;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
@@ -30,6 +32,8 @@ public sealed class OrderRecoveryController : Controller
         CheckoutRecoveryLinks links,
         ICheckoutSessionStore sessionStore,
         ICartService cartService,
+        OrderCurrencyService currencies,
+        IOrderLinkService orderLinks,
         INotifier notifier,
         IHtmlLocalizer<OrderRecoveryController> htmlLocalizer)
     {
@@ -37,6 +41,8 @@ public sealed class OrderRecoveryController : Controller
         _links = links;
         _sessionStore = sessionStore;
         _cartService = cartService;
+        _currencies = currencies;
+        _orderLinks = orderLinks;
         _notifier = notifier;
         H = htmlLocalizer;
     }
@@ -61,12 +67,20 @@ public sealed class OrderRecoveryController : Controller
             return LocalRedirect(Url.Content("~/"));
         }
 
-        // The checkout is still open: carry on where they left it.
+        // The checkout is still open: carry on where they left it, unless it can't be paid for its currency any more.
         if (order.Status == OrderStatus.AwaitingPayment &&
             !string.IsNullOrEmpty(order.CheckoutSessionId) &&
-            await _sessionStore.GetAsync(order.CheckoutSessionId, CheckoutSessionStatus.Pending) is { } session)
+            await _sessionStore.GetAsync(order.CheckoutSessionId, CheckoutSessionStatus.Pending) is { } session &&
+            await _currencies.CanPayThroughAsync(order, session, HttpContext.RequestAborted))
         {
             return RedirectToRoute(CheckoutConstants.RouteNames.Step, new { sessionId = session.SessionId });
+        }
+
+        // One the store made keeps the prices it was made with, so its pay page opens the checkout rather than the cart.
+        if (order.Invoice is not null && order.Status is OrderStatus.Draft or OrderStatus.AwaitingPayment &&
+            await _orderLinks.CreatePayUrlAsync(order) is { Length: > 0 } payUrl)
+        {
+            return Redirect(payUrl);
         }
 
         var added = 0;

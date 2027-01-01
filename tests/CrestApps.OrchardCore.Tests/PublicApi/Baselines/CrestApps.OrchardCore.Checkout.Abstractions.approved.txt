@@ -46,6 +46,7 @@ namespace CrestApps.OrchardCore.Checkout
             public const string CheckoutStartNetwork = "checkout-start-network";
             public const string CouponCode = "coupon-code";
             public const string CouponCodeAgentPlatform = "coupon-code-agent-platform";
+            public const string CouponCodeProxy = "coupon-code-proxy";
             public const string PaymentBeginCheckout = "payment-begin-checkout";
             public const string PaymentBeginNetwork = "payment-begin-network";
             public const string PaymentBeginProxy = "payment-begin-proxy";
@@ -921,6 +922,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public bool IsOffSession { get; init; }
         public bool IsRefused { get; }
         public string ProviderKey { get; }
+        public bool RequiresNewCheckout { get; set; }
         public void Refuse(string message) { }
     }
     public static class CheckoutPaymentDataKeys
@@ -1307,6 +1309,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public string ProviderErrorMessage { get; set; }
         public bool RequiresAction { get; }
         public bool RequiresAuthentication { get; set; }
+        public bool RequiresNewCheckout { get; set; }
         public System.Collections.Generic.IList<CrestApps.OrchardCore.Checkout.Services.PaymentBeginStep> Steps { get; init; }
         public bool Succeeded { get; set; }
         public static CrestApps.OrchardCore.Checkout.Services.PaymentBeginOutcome Failure(string errorMessage) { }

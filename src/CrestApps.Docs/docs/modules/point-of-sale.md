@@ -22,7 +22,7 @@ The **Point of Sale** feature sells at a store's counter from a till app over th
 
 Registers and shifts live in the `PointOfSale` YesSql collection.
 
-- **`Register`** (`RegisterIndex`): `Name`, `LocationId` (an inventory location), `Address` (an `Address`, which sales are taxed by and billed to), `Currency` (empty sells in the products' own currency), `Roles` (empty lets anyone who may sell at a register), `IsEnabled`, `Keys` (its department keys, each a `RegisterKey`: `DepartmentId`, `Label`, `PresetAmount`; empty shows a key for every department that's on), `CreatedUtc`, `ModifiedUtc`.
+- **`Register`** (`RegisterIndex`): `Name`, `LocationId` (an inventory location), `Address` (an `Address`, which sales are taxed by and billed to), `Currency` (empty sells in the store's; a product priced in another currency that can't be converted into it is refused), `Roles` (empty lets anyone who may sell at a register), `IsEnabled`, `Keys` (its department keys, each a `RegisterKey`: `DepartmentId`, `Label`, `PresetAmount`; empty shows a key for every department that's on), `CreatedUtc`, `ModifiedUtc`.
 - **`PosDepartment`** (`PosDepartmentIndex`): `Name`, `Number` (unique when given; order lines keep it as their SKU), `TaxCategoryCode` (empty uses the store's default rate), `Color` (its key's hex color), `MinimumAmount` and `MaximumAmount` (the limits of one ring-up), `Position`, `IsEnabled`, `CreatedUtc`, `ModifiedUtc`.
 - **`RegisterShift`** (`RegisterShiftIndex`): `RegisterId`, `RegisterName`, `LocationId`, `Currency`, `Status` (`Open` or `Closed`), who opened and closed it and when, `OpeningFloat`, `CashMovements` (each a `RegisterCashMovement`: `Amount`, positive in and negative out, `Reason`, who and when), and at the close `CountedCash`, `ExpectedCash`, `CloseNote` and `Summary`.
 - **`RegisterShiftSummary`**: `Sales`, `Total`, `Cash` (kept: handed over less change), `Card`, `Other` (gift cards and other balances), `Refunded` (refunds of the shift's sales), `Tax` (the sales' `TaxAmount`) and `Departments` (each a `RegisterShiftDepartmentTotal`: `DepartmentId`, `Name`, `Quantity` and `Total` before tax, largest first). `PosShiftService.SummarizeAsync` works it out from the shift's paid orders (`OrderQuery.ShiftId`); a closed shift keeps it.
@@ -423,7 +423,7 @@ The **Registers** data set (`Registers`) has one row per register, newest first 
 | `Name` | Register | |
 | `IsEnabled` | Enabled | |
 | `LocationId` | Location ID | References `Inventory` > `Locations`. |
-| `Currency` | Currency | Empty when the register sells in the products' own currency. |
+| `Currency` | Currency | Empty when the register sells in the store's currency. |
 | `Roles` | Roles that may sell | The role names, separated by commas; empty when anyone who may sell at a register may sell here. |
 | `CreatedUtc` | Added | |
 | `ModifiedUtc` | Last changed | |

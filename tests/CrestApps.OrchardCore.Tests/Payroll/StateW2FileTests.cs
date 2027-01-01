@@ -275,9 +275,15 @@ public sealed class StateW2FileTests
         Assert.Contains("holds one state", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(Record("US-OH"), Record("US-IL")))).Message, StringComparison.Ordinal);
 
         // A code the federal record can't hold stops a file that has the federal record, and only that one.
-        Assert.Contains("12TP", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(Record("US-OH", "12TP 900.00")))).Message, StringComparison.Ordinal);
+        Assert.Contains("11 900.00", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(Record("US-OH", "11 900.00")))).Message, StringComparison.Ordinal);
 
-        var alabama = Record("US-AL", "12TP 900.00");
+        // Qualified overtime is on the federal file's own record, which a state's file leaves out.
+        var overtime = Record("US-OH");
+
+        overtime["Box12TT"] = 300m;
+        Assert.DoesNotContain(Records("US-OH", await WriteAsync(overtime)), record => record.StartsWith("RO", StringComparison.Ordinal));
+
+        var alabama = Record("US-AL", "11 900.00");
 
         alabama["StateAccountId"] = "123456";
         Assert.Equal(512, (await WriteAsync(alabama)).Length);

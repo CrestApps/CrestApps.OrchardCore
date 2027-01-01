@@ -96,7 +96,7 @@ public sealed class TaxLiabilitiesDataSet : RecordDataSet<TaxLiabilityRow>, IPay
 }
 
 /// <summary>A person's wage statement of a filing, with its employer and the tax id when the reader may see it.</summary>
-public sealed record WageRecordRow(PayrollFiling Filing, PayrollFilingPerson Person, Employer Employer, EmployeePayProfile Profile, string Ssn, string SubmitterUserId);
+public sealed record WageRecordRow(PayrollFiling Filing, PayrollFilingPerson Person, Employer Employer, EmployeePayProfile Profile, string Ssn, string SubmitterUserId, string EmploymentCode = "R");
 
 /// <summary>
 /// W-2 wage records: one row per person of each employer's current wage statements (the draft or the filed ones, not
@@ -126,7 +126,13 @@ public sealed class WageRecordsDataSet : WageRecordsDataSetBase<WageRecordRow>
     {
     }
 
-    /// <summary>The field with the boxes the EFW2 file doesn't write, such as 12W 1200.00.</summary>
+    /// <summary>The field with the occupation codes of a person's cash tips, such as 102, 101.</summary>
+    public const string TippedOccupationsField = "Box14b";
+
+    /// <summary>The field with the code of the return the employer files: R for Form 941, F for Form 944, A for Form 943.</summary>
+    public const string EmploymentCodeField = "EmploymentCode";
+
+    /// <summary>The field with the boxes the EFW2 file can't hold, such as 11 1200.00.</summary>
     public const string OtherBoxesField = "OtherBoxes";
 
     /// <summary>
@@ -156,7 +162,7 @@ public sealed class Efw2DataFileFormat : IDataFileFormat
         _dataProtection = dataProtection;
     }
 
-    private static readonly LocalizationSource _displayName = LocalizationSource.Create<Efw2DataFileFormat>("SSA EFW2 (W-2 wage records: boxes 1 to 7 and 10, codes D to H)");
+    private static readonly LocalizationSource _displayName = LocalizationSource.Create<Efw2DataFileFormat>("SSA EFW2 (W-2 wage records)");
 
     /// <inheritdoc />
     public static string Name => "efw2";
@@ -200,7 +206,11 @@ public sealed class Efw2DataFileFormat : IDataFileFormat
             .GroupBy(row => PayrollFilingRecords.Text(row, "EmployerEin") ?? string.Empty, StringComparer.Ordinal)
             .Select(group => WageFilePeople.Employer(group.First(), [.. group.Select(row => people[row])]))
             .ToList();
-        var bytes = Encoding.ASCII.GetBytes(UnitedStatesEfw2.Write(WageFilePeople.Submitter(rows[0]), employers, year));
+        var submitter = WageFilePeople.Submitter(rows[0]);
+
+        WageFilePeople.CheckEmployers(submitter, employers);
+
+        var bytes = Encoding.ASCII.GetBytes(UnitedStatesEfw2.Write(submitter, employers, year));
 
         await stream.WriteAsync(bytes, cancellationToken);
 

@@ -43,6 +43,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<ContentAccessControlMigrations>();
         services.AddScoped<RestrictedItemsIndexer>();
         services.AddResumableStep<RestrictedItemsReindexStep>();
+        services.AddResumableStep<RestrictedTypesReindexStep>();
 
         // Keeps lists and searches to what their reader may open, in SQL.
         services.AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>();

@@ -102,4 +102,16 @@ public static class PaymentIssueKinds
     /// not be delivered. The payment stands: give the buyer what is missing by hand.
     /// </summary>
     public const string OrderNotDelivered = "OrderNotDelivered";
+
+    /// <summary>
+    /// An order stored before orders kept their currency has none, and nothing on record tells which one it is in, so it can't
+    /// be paid: edit it, check its prices and save it. It's resolved once the order has a currency.
+    /// </summary>
+    public const string OrderWithoutCurrency = "OrderWithoutCurrency";
+
+    /// <summary>
+    /// An order was charged in another currency than its products were priced in, at the same number: compare the two amounts
+    /// and settle the difference with the buyer.
+    /// </summary>
+    public const string OrderChargedInAnotherCurrency = "OrderChargedInAnotherCurrency";
 }

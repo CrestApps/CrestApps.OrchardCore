@@ -176,7 +176,7 @@ Here is how a yearly return is prepared:
 
 <YouTube video="payroll-filings" title="Video of the yearly returns" start={249} end={297} />
 
-For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. The file holds boxes 1 to 7 and 10 and codes D to H of box 12. A wage statement with anything else, such as code TA, TP or TT, box 14b or box 11, makes the file refuse and name the people and boxes: file those another way, such as on the Social Security Administration's site. The file's layout has not been checked against the administration's specification for tax year 2026, so check a file with them before you rely on it. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
+For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. The file follows the administration's specification for tax year 2026 and holds boxes 1 to 8 and 10, every code of box 12, and the occupation codes of box 14b. It needs the employer's number, address and payroll contact (name, phone and email), and names what is missing. A wage statement with box 11, or with cash tips (code TP) and no occupation code, makes the file refuse and name the people and boxes: file those another way, such as on the Social Security Administration's site. If you asked the administration for an employer signature PIN, file on its site too: the file has no place to type the PIN yet. An employer that files both Form 941 and Form 943 is written as a Form 941 employer, so file the farm workers' statements apart. Test a file with AccuWage Online, on the administration's site, before you send it. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
 
 ### File a form through electronic filing
 
@@ -368,7 +368,8 @@ The numbers were read in December 2026 in each state's own documents. Other rule
 
 These states have no file here. File on the state's own site:
 
-- **Arizona, Colorado, Delaware, Louisiana, Massachusetts, Michigan and Utah**: their layout couldn't be read.
+- **Arizona, Colorado, Delaware, Louisiana, Massachusetts and Utah**: their layout couldn't be read.
+- **Michigan**: it takes the federal layout, but its guide doesn't say how the state's own record is filled in.
 - **Oklahoma**: its documents don't say how the account number is written in the file.
 - **Idaho, Maryland and West Virginia**: the file also carries the state's yearly return, with the payments made.
 - **Puerto Rico**: it takes Form 499R-2/W-2PR instead of Form W-2.
@@ -376,12 +377,13 @@ These states have no file here. File on the state's own site:
 **California** and **New York** don't take Forms W-2: the wages and the tax are already on their quarterly forms.
 
 :::warning Check a file with the state first
-The records follow the Social Security Administration's layout for tax year **2025**, with each state's changes. Its layout for 2026 couldn't be read, so what changed in it isn't here. Some states' documents were also of an earlier year or a draft: those of the District of Columbia, Hawaii, Mississippi, Rhode Island and Vermont are of 2025, Oregon's of 2024 and Arkansas's of 2023, and Maine's for 2026 is a draft.
+The records follow the Social Security Administration's layout for tax year **2026**, with each state's changes. Some states' documents were also of an earlier year or a draft: those of the District of Columbia, Hawaii, Mississippi, Rhode Island and Vermont are of 2025, Oregon's of 2024 and Arkansas's of 2023, and Maine's for 2026 is a draft.
 :::
 
 What the file leaves out or refuses:
 
-- Codes TA, TP and TT and the other amounts the federal EFW2 file can't hold stop a state's file too, except in Alabama, Connecticut and Pennsylvania, whose files have no federal wage record.
+- Amounts the federal EFW2 file can't hold, such as box 11, stop a state's file too, except in Alabama, Connecticut and Pennsylvania, whose files have no federal wage record.
+- The federal record for less common amounts (codes TA, TP and TT of box 12 among them) is left out. The states' documents call it optional or don't ask for it.
 - A person with two Ohio school districts or two Indiana counties in the year: the file has room for one.
 - Local taxes other than Ohio's school district tax and Indiana's county tax are left out.
 - Virginia gets only the people whose Virginia tax was withheld, and Iowa nothing when no Iowa tax was withheld.

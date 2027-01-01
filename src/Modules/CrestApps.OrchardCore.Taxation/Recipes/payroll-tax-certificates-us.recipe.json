@@ -1009,6 +1009,33 @@
           ]
         },
         {
+          "ItemId": "4mz93jp6k7wvb864yya45znwd8",
+          "Jurisdiction": "US-MI",
+          "Name": "Form MI-W4 (Michigan)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Personal and dependent exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
           "ItemId": "4h02amh7hx94jsvm22mqax6hmk",
           "Jurisdiction": "US-MN",
           "Name": "Form W-4MN (Minnesota)",
@@ -1839,6 +1866,52 @@
             {
               "Name": "SpecialExemptions",
               "Label": "Exemptions for age and blindness (line 1b)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ReciprocityCertificate",
+              "Label": "Certificate of nonresidence on file (lives in a state with an agreement)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4zwkb77jxs205yz3vh4awmgb8z",
+          "Jurisdiction": "US-VT",
+          "Name": "Form W-4VT (Vermont)",
+          "Fields": [
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single"
+                },
+                {
+                  "Value": "Married",
+                  "Label": "Married or in a civil union"
+                },
+                {
+                  "Value": "MarriedSingleRate",
+                  "Label": "Married, but withhold at the higher single rate"
+                }
+              ]
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Withholding allowances",
               "Kind": "Integer"
             },
             {
