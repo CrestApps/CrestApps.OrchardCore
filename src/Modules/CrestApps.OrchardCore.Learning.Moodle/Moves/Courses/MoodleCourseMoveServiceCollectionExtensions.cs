@@ -16,6 +16,7 @@ internal static class MoodleCourseMoveServiceCollectionExtensions
     public static IServiceCollection AddMoodleCourses(this IServiceCollection services)
     {
         services.AddScoped<MoodleCourseItems>();
+        services.AddScoped<MoodleCourseWriter>();
         services.AddMoodleMappingSection<MoodleCourseSection>();
         services.AddMoodleRecordCarrier<MoodleCategoryCarrier>();
         services.AddMoodleRecordCarrier<MoodleCourseCarrier>();

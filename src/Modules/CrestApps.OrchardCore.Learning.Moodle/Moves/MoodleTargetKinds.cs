@@ -24,4 +24,9 @@ internal static class MoodleTargetKinds
     /// A category of courses.
     /// </summary>
     public const string CourseCategory = "CourseCategory";
+
+    /// <summary>
+    /// A person on the staff of a course, by the id of the user.
+    /// </summary>
+    public const string CourseStaff = "CourseStaff";
 }

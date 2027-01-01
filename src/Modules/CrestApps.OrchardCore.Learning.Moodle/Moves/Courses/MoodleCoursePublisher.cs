@@ -15,14 +15,17 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
     private const int PageSize = 500;
 
     private readonly IContentManager _contentManager;
+    private readonly MoodleCourseWriter _courses;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MoodleCoursePublisher"/> class.
     /// </summary>
     /// <param name="contentManager">The content manager.</param>
-    public MoodleCoursePublisher(IContentManager contentManager)
+    /// <param name="courses">Changes courses.</param>
+    public MoodleCoursePublisher(IContentManager contentManager, MoodleCourseWriter courses)
     {
         _contentManager = contentManager;
+        _courses = courses;
     }
 
     /// <inheritdoc />
@@ -70,8 +73,6 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
     {
         foreach (var plan in plans.Where(plan => plan.IsWrite))
         {
-            var course = await _contentManager.GetAsync(plan.Target.Id, VersionOptions.Latest);
-
             // The items first, so nobody sees a course with items that are not there yet.
             foreach (var itemId in (IReadOnlyList<string>)plan.State)
             {
@@ -81,7 +82,7 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
                 }
             }
 
-            await _contentManager.PublishAsync(course);
+            await _courses.PublishAsync(context, plan.Record.Id, plan.Target.Id, cancellationToken);
         }
     }
 

@@ -144,4 +144,29 @@ public static class MoodleReasons
     /// The activity is no item of its own here: what it holds is in the course.
     /// </summary>
     public const string PartOfCourse = "PartOfCourse";
+
+    /// <summary>
+    /// The role is the one of learners, which an enrollment gives.
+    /// </summary>
+    public const string LearnerRole = "LearnerRole";
+
+    /// <summary>
+    /// The role is for one activity, block or person, which has no roles here.
+    /// </summary>
+    public const string RoleLevel = "RoleLevel";
+
+    /// <summary>
+    /// The site role is no longer there, or is not one that can be given.
+    /// </summary>
+    public const string RoleMissing = "RoleMissing";
+
+    /// <summary>
+    /// The person who runs the move may not give the site role.
+    /// </summary>
+    public const string RoleNotAllowed = "RoleNotAllowed";
+
+    /// <summary>
+    /// The role is on a category without courses.
+    /// </summary>
+    public const string NoCourses = "NoCourses";
 }

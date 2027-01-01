@@ -14,4 +14,14 @@ public static class MoodleLedgerKinds
     /// Whether a course was published.
     /// </summary>
     public const string PublishedCourses = "course_published";
+
+    /// <summary>
+    /// The staff of a course that had their role on a category above it in Moodle.
+    /// </summary>
+    public const string CategoryStaff = "category_staff";
+
+    /// <summary>
+    /// The site roles of people who teach, which their place on the staff of a course needs.
+    /// </summary>
+    public const string StaffSiteRoles = "staff_site_roles";
 }

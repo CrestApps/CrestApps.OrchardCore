@@ -65,4 +65,15 @@ public interface IImportLedger
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The rows.</returns>
     IAsyncEnumerable<ImportLedgerEntry> ReadAsync(ImportLedgerQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes a new version of a record for the known one, after the import itself changed it once more. Nothing happens
+    /// when the known version is another one, as a person changed the record before.
+    /// </summary>
+    /// <param name="key">The record in the other system.</param>
+    /// <param name="knownVersion">The version before the change.</param>
+    /// <param name="version">The version after it.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task that ends when the entry is changed.</returns>
+    Task AcceptVersionAsync(ExternalRecordKey key, string knownVersion, string version, CancellationToken cancellationToken = default);
 }

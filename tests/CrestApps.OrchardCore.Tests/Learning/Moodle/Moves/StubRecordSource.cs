@@ -67,6 +67,12 @@ internal sealed class StubRecordSource : IMoodleRecordSource
             .. values,
         ]);
 
+    /// <summary>
+    /// Gives a person a role on a level of Moodle.
+    /// </summary>
+    public StubRecordSource Assign(string id, string roleId, string userId, string level, string instanceId)
+        => Add(MoodleTables.RoleAssignments, id, ("roleid", roleId), ("userid", userId), ("contextlevel", level), ("instanceid", instanceId));
+
     public string AddFile(byte[] content)
     {
         var hash = Convert.ToHexStringLower(SHA256.HashData(content));

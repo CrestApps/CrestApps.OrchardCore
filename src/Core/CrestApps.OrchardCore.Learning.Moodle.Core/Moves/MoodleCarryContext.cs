@@ -98,6 +98,19 @@ public sealed class MoodleCarryContext
             .ToDictionary(pair => pair.Key, pair => pair.Value.Target, StringComparer.Ordinal);
 
     /// <summary>
+    /// Takes the version a record has after the run changed it once more for the known one, so the next run does not take
+    /// it for a change of a person.
+    /// </summary>
+    /// <param name="kind">The kind of the record, one of <see cref="MoodleTables"/>.</param>
+    /// <param name="id">The id in Moodle.</param>
+    /// <param name="knownVersion">The version before.</param>
+    /// <param name="version">The version after.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task that ends when the ledger knows it.</returns>
+    public Task AcceptVersionAsync(string kind, string id, string knownVersion, string version, CancellationToken cancellationToken = default)
+        => _ledger.AcceptVersionAsync(GetKey(kind, id), knownVersion, version, cancellationToken);
+
+    /// <summary>
     /// Says on a plan that what its record belongs to was not brought, when it was not.
     /// </summary>
     /// <param name="plan">The plan.</param>

@@ -75,6 +75,11 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleReasons.HiddenInMoodle => S["It is hidden in Moodle, so it is a draft here. Publish it when it should be seen."],
             MoodleReasons.PartsMissing => S["{0} parts of it did not come along, so it is a draft here. Look at them, then publish it.", Value(reason, 0)],
             MoodleReasons.PartOfCourse => S["It is no item of its own here. What it holds is in the course."],
+            MoodleReasons.LearnerRole => S["It is the role of learners. Their enrollment in the course gives it."],
+            MoodleReasons.RoleLevel => S["It is a role on one activity, block or person in Moodle. Roles here are for the site or for a course."],
+            MoodleReasons.RoleMissing => S["The role '{0}' is not on this site any more, or is not one that can be given.", Value(reason, 0)],
+            MoodleReasons.RoleNotAllowed => S["The person who started the run may not give the role '{0}'.", Value(reason, 0)],
+            MoodleReasons.NoCourses => S["The category has no course that is moved."],
             MoodleReasons.NotImported or MoodleReasons.NeedsAttention => new LocalizedString(reason.Code, Value(reason, 0) ?? string.Empty),
             _ => null,
         };

@@ -108,7 +108,18 @@ public sealed class ImportLedger : IImportLedger
         return found;
     }
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
+    public async Task AcceptVersionAsync(ExternalRecordKey key, string knownVersion, string version, CancellationToken cancellationToken = default)
+    {
+        if ((await ReadByKeysAsync([key], scope: null, cancellationToken)).GetValueOrDefault(key) is { TargetVersion: not null } entry &&
+            string.Equals(entry.TargetVersion, knownVersion, StringComparison.Ordinal))
+        {
+            entry.TargetVersion = version;
+            await _session.SaveAsync(entry, collection: ImportLedgerConstants.CollectionName, cancellationToken: cancellationToken);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ImportLedgerEntry>> FindByTargetAsync(RecordRef target, CancellationToken cancellationToken = default)
     {
         if (target.IsEmpty)
