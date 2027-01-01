@@ -60,7 +60,7 @@ The report starts with what AI cost and who spent it:
 | **Requests**, **Tokens** | Every metered request of the profile, of every kind: chat, embeddings, images, speech and realtime voice. |
 | **Conversations** | The chat sessions the requests belong to. A profile that runs outside a chat, such as in a workflow, shows a dash. |
 
-Costs in different currencies are never added: a profile that used deployments priced in two currencies has a row for each. **No AI agent**, the last row, holds the requests no AI profile made, such as indexing and chat interactions, so the rows always add up to the total.
+Costs in different currencies are never added: a profile that used deployments priced in two currencies has a row for each. **No AI agent**, the last row, holds the requests no AI profile made, so the rows always add up to the total: chat interactions, indexing, the **Update Contact Memory** workflow task, the judge that scores conversations, the customer a model plays in a simulated conversation, the removal of personal data, and features with a model of their own, such as the writing aids of Learning and Surveys.
 
 The cost is the AI provider's part only. What a phone carrier charges for an automated call is in the [cost per call](#cost-per-call).
 
@@ -71,7 +71,13 @@ A usage record names the AI profile of its chat session in `ProfileId`. When tha
 The agent is recorded while the agent runs:
 
 - An agent that a chat, an automated conversation or another profile calls is recorded by the tool registry.
-- A profile that runs without a chat session is recorded by the feature that runs it: the workflow task that completes with a profile, the completion API (utility and template prompt profiles), the help desk's assistant, and the agents served to other systems over the Agent-to-Agent protocol.
+- A request without a chat session is recorded by the feature that runs the profile:
+  - the chat page: template prompts, tests of a utility profile, session titles the model writes, the guardrails' check of a message, dictation, read-aloud and spoken conversations;
+  - automated SMS, email and voice conversations: the decision whether to reply, the guardrails' checks, the summary for the person who takes over, and the conclusion;
+  - the analysis of a finished session, and the contact memory written with it;
+  - the workflow task that completes with a profile, the completion API, the help desk's assistant, the answers of the profile under test in a simulated conversation, and the agents served to other systems over the Agent-to-Agent protocol.
+
+The record keeps the agent only when it is not the profile of its session, which `ProfileId` names already.
 
 Two things are not split by agent:
 
@@ -85,6 +91,8 @@ using var usageScope = AIUsageScope.Begin(contextType: "Leads", purpose: "LeadSc
 using var agentScope = AIAgentUsageScope.Begin(profile);
 var completion = await completionService.CompleteAsync(deployment, messages, context);
 ```
+
+`AIAgentUsageScopeArchitectureTests` fails for a class that runs a profile without the scope or a session.
 
 ## Metered usage
 

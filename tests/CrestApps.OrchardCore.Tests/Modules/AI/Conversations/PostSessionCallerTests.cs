@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using CrestApps.Core.AI.Models;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +27,7 @@ public sealed class PostSessionCallerTests
         ClaimsPrincipal seenByTool = null;
 
         // Act: the tool reads the user the way caller-checked tools do.
-        await PostSessionCaller.RunAsNoOneAsync(httpContext, null, () =>
+        await PostSessionCaller.RunAsNoOneAsync(new AIProfile(), httpContext, null, () =>
         {
             seenByTool = accessor.HttpContext.User;
 
@@ -52,7 +54,7 @@ public sealed class PostSessionCallerTests
         var signedIn = administrator;
 
         // Act: no request, as in a hub invocation over a transport that leaves HttpContext empty.
-        await PostSessionCaller.RunAsNoOneAsync(null, userAccessor, () =>
+        await PostSessionCaller.RunAsNoOneAsync(new AIProfile(), null, userAccessor, () =>
         {
             signedIn = AIToolCallerPrincipal.GetSignedIn(services);
 
@@ -69,7 +71,7 @@ public sealed class PostSessionCallerTests
         var administrator = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "admin")], "Test"));
         var httpContext = new DefaultHttpContext { User = administrator };
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => PostSessionCaller.RunAsNoOneAsync(httpContext, null, () => throw new InvalidOperationException()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PostSessionCaller.RunAsNoOneAsync(new AIProfile(), httpContext, null, () => throw new InvalidOperationException()));
 
         Assert.Same(administrator, httpContext.User);
     }
@@ -79,7 +81,7 @@ public sealed class PostSessionCallerTests
     {
         var ran = false;
 
-        await PostSessionCaller.RunAsNoOneAsync(null, null, () =>
+        await PostSessionCaller.RunAsNoOneAsync(new AIProfile(), null, null, () =>
         {
             ran = true;
 
@@ -87,5 +89,23 @@ public sealed class PostSessionCallerTests
         });
 
         Assert.True(ran);
+    }
+
+    [Fact]
+    public async Task TheAnalysis_IsTheUsageOfTheSessionsProfile()
+    {
+        // Arrange
+        string during = null;
+
+        // Act
+        await PostSessionCaller.RunAsNoOneAsync(new AIProfile { ItemId = "profile-1" }, null, null, async () =>
+        {
+            await Task.Yield();
+            during = AIAgentUsageScope.Current?.ProfileId;
+        });
+
+        // Assert
+        Assert.Equal("profile-1", during);
+        Assert.Null(AIAgentUsageScope.Current);
     }
 }

@@ -27,7 +27,9 @@ public sealed class AIAgentCompletionUsageService : IAICompletionUsageService
     {
         ArgumentNullException.ThrowIfNull(record);
 
-        if (AIAgentUsageScope.Current is { } agent)
+        // A turn of a chat runs as the profile of its session, which the record names already.
+        if (AIAgentUsageScope.Current is { ProfileId.Length: > 0 } agent &&
+            !string.Equals(agent.ProfileId, record.ProfileId, StringComparison.Ordinal))
         {
             record.Put(agent);
         }

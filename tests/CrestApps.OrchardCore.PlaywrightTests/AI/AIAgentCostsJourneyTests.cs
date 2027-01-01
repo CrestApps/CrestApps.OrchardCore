@@ -18,9 +18,10 @@ using OrchardCore.Environment.Shell;
 namespace CrestApps.OrchardCore.PlaywrightTests.AI;
 
 /// <summary>
-/// A manager opens the AI usage report to see what the AI agents cost and which cost the most. The usage comes from real
-/// chats of the site with a made-up model (<see cref="JourneyAIModel"/>), so the journey also proves that an agent's own
-/// requests are counted as the agent's, and not as those of the chat that called it.
+/// A manager opens the AI usage report to see what the AI agents cost and which cost the most. The usage comes from the
+/// site's own ways to run a profile, with a made-up model (<see cref="JourneyAIModel"/>), so the journey also proves that
+/// each of them counts its requests as the right agent's: an agent a chat calls, a utility profile tested in the admin, and
+/// a template prompt picked in a chat.
 /// </summary>
 public sealed class AIAgentCostsJourneyTests
 {
@@ -58,10 +59,11 @@ public sealed class AIAgentCostsJourneyTests
         await Assertions.Expect(table).ToBeVisibleAsync();
         Assert.Equal(
         [
-            "Research agent|Agent|USD 0.1755|50.7%|3|3|40500",
-            "Sales assistant|Chat|USD 0.1170|33.8%|2|2|27000",
-            "Customer support|Chat|USD 0.0293|8.5%|6|3|81000",
+            "Research agent|Agent|USD 0.1755|50.0%|3|3|40500",
+            "Sales assistant|Chat|USD 0.1170|33.3%|2|2|27000",
+            "Customer support|Chat|USD 0.0293|8.3%|6|3|81000",
             "Ticket triage|Utility|USD 0.0195|5.6%|4|-|54000",
+            "Follow-up writer|Template prompt|USD 0.0049|1.4%|1|-|13500",
             "Site helper|Chat|-|-|1|1|13500",
             "No AI agent|-|USD 0.0049|1.4%|1|-|13500",
         ], await RowsAsync(table));
@@ -69,7 +71,7 @@ public sealed class AIAgentCostsJourneyTests
         var bars = Section(page, "Most expensive AI agents");
         await Assertions.Expect(bars).ToContainTextAsync("Research agent");
         await Assertions.Expect(bars).Not.ToContainTextAsync("Site helper");
-        Assert.Equal(4, await bars.GetByRole(AriaRole.Progressbar).CountAsync());
+        Assert.Equal(5, await bars.GetByRole(AriaRole.Progressbar).CountAsync());
 
         await page.ScreenshotAsync("ai-agent-costs");
         PageAssert.NoFindings("AI usage analytics", page, await page.CheckAccessibilityAsync(), await page.CheckUxAsync());
@@ -135,14 +137,14 @@ public sealed class AIAgentCostsJourneyTests
                         }),
                         Profile("sales-assistant", "Sales assistant", AIProfileType.Chat, LargeModel),
                         Profile("site-helper", "Site helper", AIProfileType.Chat, LocalModel),
-                        Profile("ticket-triage", "Ticket triage", AIProfileType.Utility, SmallModel)),
+                        Profile("ticket-triage", "Ticket triage", AIProfileType.Utility, SmallModel),
+                        FollowUpWriter()),
                 }),
         });
 
         await ChatAsync("customer-support", times: 3);
         await ChatAsync("sales-assistant", times: 2);
-        await ChatAsync("site-helper", times: 1);
-        await RunWithoutAChatAsync("ticket-triage", times: 4);
+        await UseInTheAdminAsync();
 
         // Not an agent's: a request a feature sends on its own, such as indexing.
         await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
@@ -184,22 +186,36 @@ public sealed class AIAgentCostsJourneyTests
         }
     }
 
-    // Runs a profile as a workflow, a ticket or the utility API does, with no chat session.
-    private async Task RunWithoutAChatAsync(string profileName, int times)
+    // A chat, and the ways to run a profile that leave no chat session on its usage, in the browser as a person uses them.
+    private async Task UseInTheAdminAsync()
     {
-        for (var i = 0; i < times; i++)
+        var (triageId, helperId) = await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
         {
-            var message = $"Which desk is ticket {i + 1} for?";
+            var profiles = services.GetRequiredService<IAIProfileManager>();
 
-            await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
-            {
-                var profile = await services.GetRequiredService<IAIProfileManager>().FindByNameAsync(profileName);
-                var context = await services.GetRequiredService<IAICompletionContextBuilder>().BuildAsync(profile);
+            return ((await profiles.FindByNameAsync("ticket-triage")).ItemId, (await profiles.FindByNameAsync("site-helper")).ItemId);
+        });
 
-                using var agentScope = AIAgentUsageScope.Begin(profile);
-                await services.GetRequiredService<IAICompletionService>().CompleteAsync(await DeploymentAsync(services, SmallModel), [new ChatMessage(ChatRole.User, message)], context);
-            });
+        await using var page = await _site.OpenAsync(Viewport.Desktop);
+
+        // The Test action of a utility profile.
+        await page.GotoAsync($"Admin/ai/chat/test/{triageId}");
+
+        for (var i = 0; i < 4; i++)
+        {
+            await page.Page.GetByLabel("Enter a message").FillAsync($"Which desk is ticket {i + 1} for?");
+            await page.Page.GetByRole(AriaRole.Button, new() { Name = "Send", Exact = true }).ClickAsync();
+            await Assertions.Expect(page.Page.GetByText($"Answer to: Which desk is ticket {i + 1} for?")).ToBeVisibleAsync();
         }
+
+        // A chat, and then a template prompt picked from its menu, which needs a chat that has started.
+        await page.GotoAsync($"Admin/ai/chat/session/{helperId}");
+        await page.Page.GetByLabel("Message AI chat").FillAsync("Where are my orders?");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Send", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("Answer to: Where are my orders?")).ToBeVisibleAsync();
+        await page.Page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Button, new() { Name = "Tools", Exact = true }).ClickAsync();
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Follow-up writer", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("Answer to: Write a short follow-up.")).ToBeVisibleAsync();
     }
 
     private static async Task<AIDeployment> DeploymentAsync(IServiceProvider services, string name)
@@ -233,6 +249,15 @@ public sealed class AIAgentCostsJourneyTests
         }
 
         return deployment;
+    }
+
+    private static JsonObject FollowUpWriter()
+    {
+        var profile = Profile("follow-up-writer", "Follow-up writer", AIProfileType.TemplatePrompt, SmallModel);
+        profile["PromptSubject"] = "Follow-up";
+        profile["PromptTemplate"] = "Write a short follow-up.";
+
+        return profile;
     }
 
     private static JsonObject Profile(string name, string displayText, AIProfileType type, string deployment, JsonObject properties = null)

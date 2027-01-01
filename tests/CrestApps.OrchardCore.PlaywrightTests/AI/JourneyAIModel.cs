@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Clients;
 using CrestApps.Core.AI.Models;
@@ -11,8 +12,8 @@ namespace CrestApps.OrchardCore.PlaywrightTests.AI;
 
 /// <summary>
 /// A made-up AI provider for the AI journeys, so the site runs its real chats, agents and usage metering without a paid
-/// model. Its model asks the first agent it is offered once, and then answers. Every request uses the tokens in
-/// <see cref="InputTokens"/> and <see cref="OutputTokens"/>.
+/// model. Its model asks the first agent it is offered once, and then answers by repeating the question. Every request
+/// uses the tokens in <see cref="InputTokens"/> and <see cref="OutputTokens"/>.
 /// </summary>
 internal static class JourneyAIModel
 {
@@ -92,7 +93,7 @@ internal static class JourneyAIModel
             var asked = messages.Any(message => message.Contents.OfType<FunctionResultContent>().Any());
 
             AIContent content = agent is null || asked
-                ? new TextContent("Here is what I found.")
+                ? new TextContent("Answer to: " + Question(messages))
                 : new FunctionCallContent("call-1", agent.Name, new Dictionary<string, object> { ["prompt"] = "Look it up." });
 
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, [content]))
@@ -114,6 +115,10 @@ internal static class JourneyAIModel
                 yield return update;
             }
         }
+
+        // The chat marks where a person's text begins and ends, such as "<|user_input_begin|>".
+        private static string Question(IEnumerable<ChatMessage> messages)
+            => Regex.Replace(messages.LastOrDefault(message => message.Role == ChatRole.User)?.Text ?? string.Empty, @"<\|\w+\|>", string.Empty).Trim();
 
         public object GetService(Type serviceType, object serviceKey = null)
             => serviceKey is null && serviceType.IsInstanceOfType(this) ? this : null;

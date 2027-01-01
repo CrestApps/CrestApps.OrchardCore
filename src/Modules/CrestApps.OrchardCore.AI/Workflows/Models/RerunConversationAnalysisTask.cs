@@ -112,7 +112,7 @@ public sealed class RerunConversationAnalysisTask : TaskActivity<RerunConversati
             var prompts = await _promptStore.GetPromptsAsync(session.SessionId);
             // The analysis's tools act on what a visitor wrote, so they never run with the rights of whoever's request
             // runs the workflow.
-            await PostSessionCaller.RunAsNoOneAsync(_httpContextAccessor?.HttpContext, _userAccessor, () => _postCloseProcessor.ProcessAsync(profile, session, prompts));
+            await PostSessionCaller.RunAsNoOneAsync(profile, _httpContextAccessor?.HttpContext, _userAccessor, () => _postCloseProcessor.ProcessAsync(profile, session, prompts));
         }
         finally
         {

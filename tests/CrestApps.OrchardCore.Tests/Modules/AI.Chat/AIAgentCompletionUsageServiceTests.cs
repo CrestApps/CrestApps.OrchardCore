@@ -51,6 +51,22 @@ public sealed class AIAgentCompletionUsageServiceTests
         Assert.False(Assert.Single(store.Records).Has<AIAgentUsage>());
     }
 
+    [Fact]
+    public async Task UsageRecorded_WhileTheConversationsOwnProfileRuns_KeepsNoSecondCopyOfIt()
+    {
+        // Arrange
+        var store = new RecordingStore();
+
+        // Act
+        using (AIAgentUsageScope.Begin(new AIProfile { ItemId = "sales", Name = "sales" }))
+        {
+            await CreateService(store).UsageRecordedAsync(new AICompletionUsageRecord { ProfileId = "sales" }, TestContext.Current.CancellationToken);
+        }
+
+        // Assert
+        Assert.False(Assert.Single(store.Records).Has<AIAgentUsage>());
+    }
+
     private static AIAgentCompletionUsageService CreateService(IAICompletionUsageStore store)
         => new(new DefaultAICompletionUsageService(store, new ServiceCollection().BuildServiceProvider(), TimeProvider.System, new HttpContextAccessor()));
 

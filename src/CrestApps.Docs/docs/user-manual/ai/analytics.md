@@ -184,7 +184,7 @@ When the AI deployments carry their prices (see [Pricing](connections.md#pricing
 How to read **Cost by AI agent**:
 
 - When an assistant calls an agent, the agent's work is on the agent's own row, not on the assistant's. To see what one assistant's conversations cost with the agents it called, choose it as the **AI profile** and click **Show**.
-- **No AI agent**, the last row, is what no AI profile used, such as preparing documents for search, and chat interactions.
+- **No AI agent**, the last row, is what no AI profile used, such as chat interactions, preparing documents for search, and scoring conversations.
 - An asterisk next to a cost means some requests went to a deployment without prices, so the real cost is higher.
 - When the table says there is no cost to show, no deployment has prices yet. Ask your administrator to set them.
 - Agents are told apart from the moment your site got this table. Before that, an agent's work is on the row of the assistant that called it, so choose a recent **Date range** to compare agents.
