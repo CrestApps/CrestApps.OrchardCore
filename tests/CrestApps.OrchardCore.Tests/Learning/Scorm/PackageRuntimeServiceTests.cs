@@ -310,6 +310,30 @@ public sealed class PackageRuntimeServiceTests
     }
 
     [Fact]
+    public async Task ASessionOpenWhenTheCourseCompletes_EndsWithoutAnError_AndReportsNothingMore()
+    {
+        // Arrange: the commit that reports the item complete also completes the course, and the package is still open.
+        await using var h = await PackageTestHarness.CreateAsync();
+        var enrollment = await h.EnrollAsync("ana");
+        var launch = await h.LaunchAsync("ana");
+        await h.ApplyAsync("ana", launch, changes: [("cmi.core.lesson_status", "completed")]);
+        await h.ChangeEnrollmentAsync(enrollment.ItemId, e => e.Status = EnrollmentStatus.Completed);
+
+        // Act
+        var finished = await h.ApplyAsync("ana", launch, finish: true, changes: [("cmi.core.lesson_location", "end"), ("cmi.core.session_time", "00:10:00")]);
+
+        // Assert
+        Assert.True(finished.Succeeded, finished.Error);
+        Assert.Null(finished.Progress);
+
+        var state = await h.StateAsync(enrollment.ItemId);
+        Assert.Equal("end", state.Cmi.LessonLocation);
+        Assert.Equal("0000:10:00.00", state.Cmi.TotalTime);
+        Assert.Null(state.CurrentLaunchId);
+        Assert.True((await h.LaunchAsync("ana")).Review);
+    }
+
+    [Fact]
     public async Task OpenFile_ServesThePackagesFilesForTheLaunch()
     {
         await using var h = await PackageTestHarness.CreateAsync();

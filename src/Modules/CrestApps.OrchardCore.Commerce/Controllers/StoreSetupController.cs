@@ -52,6 +52,8 @@ public sealed class StoreSetupController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
     public async Task<IActionResult> Run(string name)
     {
         if (!await _authorizationService.AuthorizeAsync(User, CommercePermissions.SetUpStore))
@@ -68,7 +70,13 @@ public sealed class StoreSetupController : Controller
             .Where(entry => entry.Key.StartsWith(FieldPrefix, StringComparison.Ordinal))
             .ToDictionary(entry => entry.Key[FieldPrefix.Length..], entry => entry.Value.ToString(), StringComparer.Ordinal);
 
-        var result = await StoreSetupGuide.RunAsync(step, values, _siteService, HttpContext.RequestAborted);
+        var files = Request.Form.Files
+            .Where(file => file.Name.StartsWith(FieldPrefix, StringComparison.Ordinal))
+            .DistinctBy(file => file.Name, StringComparer.Ordinal)
+            .ToDictionary(file => file.Name[FieldPrefix.Length..], file => new StoreSetupFile(file.FileName, file.Length, file.OpenReadStream), StringComparer.Ordinal);
+
+        var context = new StoreSetupActionContext { Values = values, Files = files, User = User };
+        var result = await StoreSetupGuide.RunAsync(step, context, _siteService, HttpContext.RequestAborted);
 
         if (result is null)
         {
@@ -111,6 +119,12 @@ public sealed class StoreSetupController : Controller
     /// The prefix of a quick action's field names in the posted form.
     /// </summary>
     internal const string FieldPrefix = "setup.";
+
+    /// <summary>
+    /// The largest quick action request: the largest file a step takes, a learning package of 500 MB, and the form
+    /// around it. Each step keeps its own, smaller limit.
+    /// </summary>
+    internal const long MaxRequestBytes = 520L * 1024 * 1024;
 
     private IStoreSetupStep FindStep(string name)
         => StoreSetupGuide.Find(_steps, name);

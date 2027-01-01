@@ -1,4 +1,14 @@
 {
+  "TaxonomyField": [
+    {
+      "contentType": [
+        "Course"
+      ],
+      "displayType": "Detail",
+      "differentiator": "Course-Category",
+      "place": "-"
+    }
+  ],
   "MediaField": [
     {
       "contentType": [

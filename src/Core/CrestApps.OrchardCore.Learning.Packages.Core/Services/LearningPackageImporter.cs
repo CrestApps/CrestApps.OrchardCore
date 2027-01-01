@@ -1,12 +1,13 @@
 using System.IO.Compression;
-using CrestApps.OrchardCore.FileStorage;
 using CrestApps.OrchardCore.Archives;
+using CrestApps.OrchardCore.FileStorage;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Packages.Core.Cmi5;
 using CrestApps.OrchardCore.Learning.Packages.Core.Scorm;
 using CrestApps.OrchardCore.Learning.Packages.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OrchardCore.ContentManagement;
 using OrchardCore.FileStorage;
 
 namespace CrestApps.OrchardCore.Learning.Packages.Core.Services;
@@ -97,6 +98,26 @@ public sealed class PackageImportResult
 
     /// <summary>Gets whether the package was imported.</summary>
     public bool Succeeded => Error is null;
+
+    /// <summary>
+    /// Writes what was imported onto a learning package item. A package with no run-time API reports nothing, so its item
+    /// completes when the learner opens it.
+    /// </summary>
+    /// <param name="item">The item, which has a <see cref="LearningPackagePart"/>.</param>
+    /// <param name="fileName">The uploaded file name.</param>
+    /// <param name="importedBy">The user id of the importer.</param>
+    /// <param name="importedUtc">When, in UTC.</param>
+    public void ApplyTo(ContentItem item, string fileName, string importedBy, DateTime importedUtc)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        item.Alter<LearningPackagePart>(part => ApplyTo(part, fileName, importedBy, importedUtc));
+
+        if (CompletionModeFor(Manifest?.Standard) is { } completionMode)
+        {
+            item.Alter<CourseItemPart>(part => part.CompletionMode = completionMode);
+        }
+    }
 
     /// <summary>
     /// Writes what was imported onto a package part.

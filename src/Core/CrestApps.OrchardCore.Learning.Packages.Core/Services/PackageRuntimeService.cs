@@ -376,8 +376,13 @@ public sealed class PackageRuntimeService
 
             var now = _clock.UtcNow;
 
+            // The commit that completed the course ends the enrollment while the package is still open, and the package then
+            // ends its session. What it sends is kept with its state, so its time and place are right, but a completed
+            // enrollment is a record: nothing more reaches Learning. A launch after completion is a review, answered above.
+            var afterCompletion = enrollment.Status == EnrollmentStatus.Completed;
+
             // A learner's write: the enrollment must still give access, as for any other item.
-            if (!EnrollmentAccess.HasAccess(enrollment, now))
+            if (!afterCompletion && !EnrollmentAccess.HasAccess(enrollment, now))
             {
                 return enrollment.Status == EnrollmentStatus.Active ? PackageRuntimeErrors.AccessEnded : PackageRuntimeErrors.NotActive;
             }
@@ -414,7 +419,11 @@ public sealed class PackageRuntimeService
 
             CourseItemResult itemResult = null;
 
-            if (request.Commit || request.Finish)
+            if ((request.Commit || request.Finish) && afterCompletion)
+            {
+                state.LastCommitUtc = now;
+            }
+            else if (request.Commit || request.Finish)
             {
                 state.LastCommitUtc = now;
 

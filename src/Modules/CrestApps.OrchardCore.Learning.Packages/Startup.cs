@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Learning.Packages.Models;
 using CrestApps.OrchardCore.Learning.Packages.Recipes;
 using CrestApps.OrchardCore.Learning.Packages.Services;
 using CrestApps.OrchardCore.Learning.Packages.ViewModels;
+using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Builder;
@@ -54,6 +55,7 @@ public sealed class Startup : StartupBase
 
         services.AddScoped<PackageContentHostProvider>();
         services.AddScoped<PackagePanelBuilder>();
+        services.AddScoped<ICourseFileImporter, PackageCourseFileImporter>();
         services.AddSiteDisplayDriver<LearningPackageContentHostSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(LearningPackageContentHostSettingsDisplayDriver.GroupId, LearningPackagesPermissions.ManageLearningPackageSettings);
         services.AddNavigationProvider<PackagesAdminMenu>();

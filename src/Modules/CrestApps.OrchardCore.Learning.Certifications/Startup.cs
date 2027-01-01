@@ -1,5 +1,6 @@
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.FileStorage;
 using CrestApps.OrchardCore.Learning.Assessments;
@@ -16,8 +17,10 @@ using CrestApps.OrchardCore.Learning.Certifications.Pipelines;
 using CrestApps.OrchardCore.Learning.Certifications.Recipes;
 using CrestApps.OrchardCore.Learning.Certifications.Reports;
 using CrestApps.OrchardCore.Learning.Certifications.Services;
+using CrestApps.OrchardCore.Learning.Certifications.StoreSetup;
 using CrestApps.OrchardCore.Learning.Certifications.ViewModels;
 using CrestApps.OrchardCore.Learning.Certifications.Workflows;
+using CrestApps.OrchardCore.Learning.Commerce;
 using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
@@ -93,6 +96,17 @@ public sealed class Startup : StartupBase
         services.AddProtectedFileArea<ExternalLearningEvidence>(ExternalLearningEvidence.Folder);
         services.AddScoped<IProtectedFileAccessPolicy<ExternalLearningEvidence>, ExternalLearningEvidencePolicy>();
     }
+}
+
+/// <summary>
+/// The certificate step of Commerce's setup guide, for a site that sells courses.
+/// </summary>
+[RequireFeatures(LearningCommerceConstants.Feature)]
+public sealed class StoreSetupStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<IStoreSetupStep, CourseCertificateSetupStep>();
 }
 
 /// <summary>

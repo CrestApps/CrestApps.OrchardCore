@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Learning.StructuredData;
 using CrestApps.OrchardCore.Seo;
+using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Learning.AuditTrail;
+using CrestApps.OrchardCore.Learning.Commerce;
 using CrestApps.OrchardCore.Learning.Controllers;
 using CrestApps.OrchardCore.Learning.Core;
 using CrestApps.OrchardCore.Learning.Core.Indexes;
@@ -19,6 +21,7 @@ using CrestApps.OrchardCore.Learning.Reports;
 using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Learning.ViewModels;
 using CrestApps.OrchardCore.Learning.Shapes;
+using CrestApps.OrchardCore.Learning.StoreSetup;
 using CrestApps.OrchardCore.Learning.Webhooks;
 using CrestApps.OrchardCore.Learning.Workflows;
 using CrestApps.OrchardCore.PageSections;
@@ -121,6 +124,20 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<LearningPermissionsProvider>();
         services.AddNavigationProvider<LearningAdminMenu>();
         services.AddSingleton<IBackgroundTask, LearningDailyBackgroundTask>();
+    }
+}
+
+/// <summary>
+/// The steps about courses in Commerce's setup guide, for a site that sells them.
+/// </summary>
+[RequireFeatures(LearningCommerceConstants.Feature)]
+public sealed class StoreSetupStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IStoreSetupStep, FirstCourseSetupStep>();
+        services.AddScoped<IStoreSetupStep, TestEnrollmentSetupStep>();
     }
 }
 

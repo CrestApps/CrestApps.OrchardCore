@@ -278,7 +278,17 @@ function trackTime(root) {
 document.querySelectorAll('[data-learning-toggle-sections]').forEach(toggleSections);
 
 // A package's runtime reports through its own script; it tells the page when the server completed the item.
-document.addEventListener('learning:item-completed', () => refreshPlayer());
+document.addEventListener('learning:item-completed', event => {
+    const root = document.querySelector('[data-learning-player]');
+
+    if (root && event.detail?.itemCompleted) {
+        showCompleted(root, event.detail);
+
+        return;
+    }
+
+    refreshPlayer();
+});
 
 document.querySelectorAll('[data-learning-player]').forEach(root => {
     trackTime(root);

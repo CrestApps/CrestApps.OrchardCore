@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ThemeSchemeService>();
         services.AddScoped<IThemeSchemeService>(provider => provider.GetRequiredService<ThemeSchemeService>());
         services.AddScoped<IThemeBrandingService, ThemeBrandingService>();
+        services.AddScoped<ThemeLogoStore>();
 
         return services;
     }

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Learning.Models;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.ContentManagement.Metadata;
 
@@ -52,5 +53,8 @@ internal sealed class CourseItemPartHandler : ContentPartHandler<CourseItemPart>
         {
             part.Gradable = true;
         }
+
+        // The part a handler is given is a copy, so what it changes is lost until it is applied to the item.
+        part.Apply();
     }
 }

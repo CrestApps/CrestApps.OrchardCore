@@ -95,7 +95,7 @@ public sealed class StoreSetupGuideTests
         var values = new Dictionary<string, string> { ["currency"] = "EUR" };
 
         // Act
-        var result = await StoreSetupGuide.RunAsync(step, values, _siteService.Object, TestContext.Current.CancellationToken);
+        var result = await StoreSetupGuide.RunAsync(step, new StoreSetupActionContext { Values = values }, _siteService.Object, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -121,7 +121,7 @@ public sealed class StoreSetupGuideTests
         };
 
         // Act
-        var result = await StoreSetupGuide.RunAsync(step, new Dictionary<string, string>(), _siteService.Object, TestContext.Current.CancellationToken);
+        var result = await StoreSetupGuide.RunAsync(step, new StoreSetupActionContext(), _siteService.Object, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(hasAction, result is not null);

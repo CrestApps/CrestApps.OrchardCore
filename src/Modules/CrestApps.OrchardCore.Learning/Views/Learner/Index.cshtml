@@ -186,7 +186,7 @@
                                 {
                                     <div class="small text-body-secondary mb-1">@row.Category</div>
                                 }
-                                <h3 class="h6 card-title mb-1">
+                                <h2 class="h6 card-title mb-1">
                                     @if (row.CourseRouteValues is not null)
                                     {
                                         <a class="text-reset" href="@Url.RouteUrl(row.CourseRouteValues)">@row.Title</a>
@@ -195,7 +195,7 @@
                                     {
                                         @row.Title
                                     }
-                                </h3>
+                                </h2>
                                 @if (!string.IsNullOrEmpty(row.Code))
                                 {
                                     <div class="small text-body-secondary mb-2">@row.Code</div>

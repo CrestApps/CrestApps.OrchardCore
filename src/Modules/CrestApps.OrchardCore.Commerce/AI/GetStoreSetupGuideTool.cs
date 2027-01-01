@@ -35,7 +35,7 @@ internal sealed class GetStoreSetupGuideTool : CommerceAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the \"Set up your store\" steps in order with whether each is done, skipped or optional, what is set up now, the admin page that does it in full, and the fields its quick action takes. A sensitive field, such as bank details, shows only whether it is set: the person enters it on the step's page. Use it when asked what is left before the store can sell, and before running a step.";
+    public override string Description => "Lists the \"Set up your store\" steps in order with whether each is done, skipped or optional, what is set up now, the admin page that does it in full, and the fields its quick action takes. A sensitive field, such as bank details, shows only whether it is set: the person enters it on the step's page. A field of type file takes an upload: the person chooses it on the setup page. Use it when asked what is left before the store can sell, and before running a step.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

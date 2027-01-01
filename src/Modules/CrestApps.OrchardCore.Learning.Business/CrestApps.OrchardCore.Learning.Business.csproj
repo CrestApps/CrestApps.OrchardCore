@@ -24,6 +24,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
     <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Learning.Business.Abstractions\CrestApps.OrchardCore.Learning.Business.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Learning.Commerce.Abstractions\CrestApps.OrchardCore.Learning.Commerce.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Theming.Abstractions\CrestApps.OrchardCore.Theming.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Theming.Core\CrestApps.OrchardCore.Theming.Core.csproj" />
     <!-- The modules and the theme whose features the recipe enables, so a site that installs this package has them. -->
     <ProjectReference Include="..\CrestApps.OrchardCore.Accounts\CrestApps.OrchardCore.Accounts.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Checkout\CrestApps.OrchardCore.Checkout.csproj" PrivateAssets="none" />
@@ -49,6 +52,7 @@
     <ProjectReference Include="..\CrestApps.OrchardCore.Stripe\CrestApps.OrchardCore.Stripe.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Surveys\CrestApps.OrchardCore.Surveys.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Taxation\CrestApps.OrchardCore.Taxation.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Theming\CrestApps.OrchardCore.Theming.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Transactions\CrestApps.OrchardCore.Transactions.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Users\CrestApps.OrchardCore.Users.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\Themes\CrestApps.OrchardCore.CrestAppsTheme\CrestApps.OrchardCore.CrestAppsTheme.csproj" PrivateAssets="none" />

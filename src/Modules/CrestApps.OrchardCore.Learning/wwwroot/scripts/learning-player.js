@@ -212,7 +212,14 @@
 		window.addEventListener("pagehide", leave);
 	}
 	document.querySelectorAll("[data-learning-toggle-sections]").forEach(toggleSections);
-	document.addEventListener("learning:item-completed", () => refreshPlayer());
+	document.addEventListener("learning:item-completed", (event) => {
+		const root = document.querySelector("[data-learning-player]");
+		if (root && event.detail?.itemCompleted) {
+			showCompleted(root, event.detail);
+			return;
+		}
+		refreshPlayer();
+	});
 	document.querySelectorAll("[data-learning-player]").forEach((root) => {
 		trackTime(root);
 		trackVideo(root);

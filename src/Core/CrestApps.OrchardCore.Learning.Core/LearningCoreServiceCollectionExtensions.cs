@@ -43,6 +43,7 @@ public static class LearningCoreServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddScoped<CourseLookup>();
+        services.TryAddScoped<CourseStarter>();
         services.TryAddScoped<ILearningNotificationSender, LearningNotificationSender>();
 
         services.TryAddScoped<EnrollmentStore>();

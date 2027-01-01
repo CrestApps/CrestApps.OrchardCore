@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Commerce;
@@ -89,9 +90,15 @@ public sealed class StoreSetupField
     public string Value { get; init; }
 
     /// <summary>
-    /// Gets the field's kind: <c>text</c>, <c>email</c>, <c>number</c>, <c>textarea</c> or <c>select</c>.
+    /// Gets the field's kind: <c>text</c>, <c>email</c>, <c>number</c>, <c>textarea</c>, <c>select</c> or <c>file</c>. A file
+    /// is read with <see cref="StoreSetupActionContext.GetFile"/>; the AI tools never give one.
     /// </summary>
     public string Type { get; init; } = "text";
+
+    /// <summary>
+    /// Gets the extensions a <c>file</c> field takes, such as <c>.zip</c>, separated by commas.
+    /// </summary>
+    public string Accept { get; init; }
 
     public LocalizedString Hint { get; init; }
 
@@ -115,6 +122,25 @@ public sealed class StoreSetupField
 public sealed class StoreSetupActionContext
 {
     public IReadOnlyDictionary<string, string> Values { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets the files chosen in the step's <c>file</c> fields, by field name.
+    /// </summary>
+    public IReadOnlyDictionary<string, StoreSetupFile> Files { get; init; } = new Dictionary<string, StoreSetupFile>();
+
+    /// <summary>
+    /// Gets the person who runs the step. Setting up the store lets a person open the guide; a step that changes what
+    /// another permission protects checks that permission for this person too.
+    /// </summary>
+    public ClaimsPrincipal User { get; init; }
+
+    /// <summary>
+    /// Gets the file chosen in a <c>file</c> field.
+    /// </summary>
+    /// <param name="name">The field's name.</param>
+    /// <returns>The file, or <see langword="null"/> when none was chosen.</returns>
+    public StoreSetupFile GetFile(string name)
+        => Files.TryGetValue(name, out var file) && file?.Length > 0 ? file : null;
 
     public string GetValue(string name)
         => Values.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;

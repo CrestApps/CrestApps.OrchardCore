@@ -48,7 +48,7 @@
             {
                 <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
                     <h2 class="h6 text-uppercase text-body-secondary mb-0">@T["Course outline"]</h2>
-                    <button type="button" class="btn btn-link btn-sm p-0" data-learning-toggle-sections data-collapse-text="@T["Collapse all"]" data-expand-text="@T["Expand all"]" aria-controls="learning-player-outline">@T["Collapse all"]</button>
+                    <button type="button" class="btn btn-link btn-sm px-0 py-1" data-learning-toggle-sections data-collapse-text="@T["Collapse all"]" data-expand-text="@T["Expand all"]" aria-controls="learning-player-outline">@T["Collapse all"]</button>
                 </div>
                 <div id="learning-player-outline" data-learning-refresh="outline">
                     <partial name="_LearnerOutline" model="new LearnerOutlineViewModel { Outline = Model.Outline, Progress = Model.Progress, KindIcons = Model.KindIcons, CurrentItemId = itemId, CanOpen = canOpen, LockedItems = Model.LockedItems, Navigation = true }" />
@@ -56,7 +56,7 @@
             }
         </aside>
 
-        <main class="col-lg-8 order-lg-2 order-1" id="learning-item">
+        <div class="col-lg-8 order-lg-2 order-1" id="learning-item">
             @if (Model.ShowCompletion)
             {
                 <partial name="_CourseCompletedPanel" model="(enrollment, Model.CompletionLinks, courseId, true)" />
@@ -226,7 +226,7 @@
                     }
                 </nav>
             }
-        </main>
+        </div>
     </div>
 </div>
 
