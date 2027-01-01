@@ -1131,13 +1131,14 @@ public sealed class B2BOrderAccountTests
         var session = harness.CheckoutBy("order-a", "buyer-a", 160m, payerId: null);
 
         // Act
-        await harness.Step.SaveAsync(session, "PO-118", requestApproval: true, TestContext.Current.CancellationToken);
+        var sent = await harness.Step.SaveAsync(session, "PO-118", requestApproval: true, TestContext.Current.CancellationToken);
         harness.Order("order-a").Approval.Status = OrderApprovalStatus.Approved;
 
         var asked = harness.Order("order-a").PurchaseOrderNumber;
         var problems = await harness.Step.SaveAsync(session, "PO-181", TestContext.Current.CancellationToken);
 
         // Assert
+        Assert.Contains("give the purchase order number again", sent["approval"]);
         Assert.Null(asked);
         Assert.Empty(problems);
         Assert.Equal("PO-181", harness.Order("order-a").PurchaseOrderNumber);

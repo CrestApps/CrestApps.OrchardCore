@@ -42,13 +42,20 @@ public sealed class B2BOrderHandler : OrderEventHandlerBase
             return;
         }
 
-        // Someone who doesn't buy for the account can still have one of its emails, such as its billing address. They aren't told
-        // what the account said about the order.
-        if (account is null && await IsForAccountAsync(order, cancellationToken))
+        var placedFor = account is null ? (await _accounts.GetForOrderAsync(order, payerId: null, cancellationToken)).Account : null;
+
+        // The account's billing address takes the order as it is, and isn't told what the account said about it.
+        if (IsSameEmail(placedFor?.BillingEmail, order))
         {
             order.Approval?.HidesReasonFromBuyer = true;
 
             return;
+        }
+
+        // A member can have an email they don't sign in with.
+        if (placedFor?.Buyers.Any(buyer => IsSameEmail(buyer.Email, order)) == true)
+        {
+            account = placedFor;
         }
 
         if (!string.IsNullOrEmpty(order.AccountId) && !B2BAccountService.IsOf(order, account))
@@ -64,9 +71,6 @@ public sealed class B2BOrderHandler : OrderEventHandlerBase
         order.BudgetHold = null;
     }
 
-    private async Task<bool> IsForAccountAsync(Order order, CancellationToken cancellationToken)
-        => (await _accounts.GetForOrderAsync(order, payerId: null, cancellationToken)).Account is { } account &&
-            account.Buyers.Select(buyer => buyer.Email)
-                .Append(account.BillingEmail)
-                .Any(email => !string.IsNullOrEmpty(email) && string.Equals(email.Trim(), order.CustomerEmail, StringComparison.OrdinalIgnoreCase));
+    private static bool IsSameEmail(string email, Order order)
+        => !string.IsNullOrEmpty(email) && string.Equals(email.Trim(), order.CustomerEmail, StringComparison.OrdinalIgnoreCase);
 }

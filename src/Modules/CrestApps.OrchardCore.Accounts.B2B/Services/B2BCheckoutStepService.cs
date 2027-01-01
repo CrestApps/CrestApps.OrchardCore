@@ -241,7 +241,9 @@ public sealed class B2BCheckoutStepService
                     ? S["Sent for approval. We'll email you when it's decided; pay it from your orders then."]
                     : isBuyer
                         ? S["Sent for approval. We'll email you when it's decided; open its pay link again then."]
-                        : S["Sent for approval. The order's buyer is emailed when it's decided; open its pay link again then."];
+                        : number is null || keepsNumber
+                            ? S["Sent for approval. The order's buyer is emailed when it's decided; open its pay link again then."]
+                            : S["Sent for approval. The order's buyer is emailed when it's decided; open its pay link again then, and give the purchase order number again."];
             }
             else
             {
