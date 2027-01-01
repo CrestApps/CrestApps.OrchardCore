@@ -4,7 +4,9 @@ using CrestApps.Core.AI.AzureAIInference;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.OpenAI;
 using CrestApps.Core.AI.OpenAI.Azure;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Providers.CustomLlm;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Recipes;
@@ -140,6 +142,45 @@ public sealed class AIConnectionRecipeValueTests
         Assert.Single(errors);
         Assert.Equal("another", Assert.Single(site.Connections.Entries).Name);
         Assert.DoesNotContain("new-key", JsonSerializer.Serialize(site.Connections.Entries), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies that a recipe may write the provider's name in another letter case: the connection is the provider's like any
+    /// other, when it is new and when it is updated.
+    /// </summary>
+    [Theory]
+    [InlineData(OpenAIConstants.ClientName, true)]
+    [InlineData(OpenAIConstants.ClientName, false)]
+    [InlineData(AzureOpenAIConstants.ClientName, true)]
+    [InlineData(AzureOpenAIConstants.ClientName, false)]
+    [InlineData(AzureAIInferenceConstants.ClientName, true)]
+    [InlineData(AzureAIInferenceConstants.ClientName, false)]
+    public async Task AProviderNameInAnotherLetterCase_IsTheSameProvider(string source, bool isNew)
+    {
+        // Arrange
+        await using var site = new AIConnectionSite();
+        var entry = CreateEntry(source, """{ "Properties": { "SETTINGS": { "Endpoint": "https://other.example.net/v1", "ApiKey": "new-key", "AuthenticationType": "ApiKey" } } }""");
+        entry["Source"] = source.ToUpperInvariant();
+
+        if (isNew)
+        {
+            entry.Remove("ItemId");
+        }
+        else
+        {
+            site.Store(source);
+        }
+
+        // Act
+        var errors = await site.ImportAsync(entry);
+
+        // Assert
+        var connection = Assert.Single(site.Connections.Entries);
+        var settings = JsonSerializer.SerializeToNode(connection.Properties)[AIConnectionSite.GetMetadataName(source)];
+        Assert.Empty(errors);
+        Assert.Equal(source, connection.Source);
+        Assert.StartsWith("https://other.example.net/", settings["Endpoint"].GetValue<string>(), StringComparison.Ordinal);
+        Assert.Equal("new-key", site.Protection.CreateProtector(AIConstants.ConnectionProtectorName).Unprotect(settings["ApiKey"].GetValue<string>()));
     }
 
     /// <summary>

@@ -64,6 +64,9 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
     {
         if (DetachedCatalogUpdate.CanFind<AIProviderConnection>(token, _logger, nameof(AIProviderConnection.Name), nameof(AIProviderConnection.Source), nameof(AIProviderConnection.ClientName)))
         {
+            UseProviderName(token, nameof(AIProviderConnection.Source));
+            UseProviderName(token, nameof(AIProviderConnection.ClientName));
+
             return true;
         }
 
@@ -262,6 +265,17 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         var source = GetSource(token)?.Trim() ?? token[nameof(AIProviderConnection.ClientName)]?.GetValue<string>()?.Trim();
 
         return string.IsNullOrEmpty(source) ? entry.Source : source;
+    }
+
+    // A recipe may write a provider's name in any letter case. Its handlers know the name as the provider writes it.
+    private void UseProviderName(JsonObject token, string name)
+    {
+        var written = token[name]?.GetValue<string>()?.Trim();
+
+        if (_aiOptions.ConnectionSources.Keys.FirstOrDefault(provider => string.Equals(provider, written, StringComparison.OrdinalIgnoreCase)) is { } known)
+        {
+            token[name] = known;
+        }
     }
 
     private static string GetSource(JsonObject token)

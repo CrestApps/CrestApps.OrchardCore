@@ -62,7 +62,7 @@ Use `AIProviderConnections` to create the connection and `AIDeployment` to creat
 }
 ```
 
-If your server checks an API key, give it in `ApiKey`, next to `Endpoint`. The site stores it encrypted, as it stores the keys of the other providers, and a deployment plan leaves it out. A site that already has the connection keeps its own key when it imports the plan. For a site that doesn't have it yet, put the key in the recipe.
+If your server checks an API key, give it in `ApiKey`, next to `Endpoint`. The site stores it encrypted, as it stores the keys of the other providers, and a deployment plan leaves it out. A site that already has the connection keeps its own key when it imports the plan, while the server stays the same. For a site that doesn't have it yet, put the key in the recipe.
 
 The recipe checks a `wss://` address as it checks an `https://` one, and a `ws://` address as it checks an `http://` one: the host name must resolve, and it can't be on [the site's own network](#a-server-on-your-own-network).
 
