@@ -18,6 +18,12 @@ internal static class StateReading
         => services.GetRequiredService<ISession>().Query<ContentItem, ContentItemIndex>(index => index.ContentType == contentType && index.Published).ListAsync();
 
     /// <summary>
+    /// Reads the latest version of the content items of a type, drafts included.
+    /// </summary>
+    public static Task<IReadOnlyList<ContentItem>> ReadLatestContentAsync(this IServiceProvider services, string contentType)
+        => services.GetRequiredService<ISession>().Query<ContentItem, ContentItemIndex>(index => index.ContentType == contentType && index.Latest).ListAsync();
+
+    /// <summary>
     /// Reads all documents of a type in a collection.
     /// </summary>
     public static Task<IReadOnlyList<T>> ReadDocumentsAsync<T>(this IServiceProvider services, string collection = null)

@@ -24,4 +24,19 @@ public static class ReferenceLayers
     /// Time sheets, time off, pay profiles, pay items and garnishments, the pay runs of three months and who approves them.
     /// </summary>
     public const string People = "people";
+
+    /// <summary>
+    /// Tickets, articles and visits.
+    /// </summary>
+    public const string Service = "service";
+
+    /// <summary>
+    /// Leads, opportunities, what was done and is planned with them, and who doesn't want to be contacted.
+    /// </summary>
+    public const string Crm = "crm";
+
+    /// <summary>
+    /// Courses, who has to take them by when, how far everyone is, and certificates.
+    /// </summary>
+    public const string Learning = "learning";
 }

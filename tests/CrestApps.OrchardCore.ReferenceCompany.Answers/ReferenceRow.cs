@@ -89,6 +89,18 @@ public sealed class ReferenceRow
         };
 
     /// <summary>
+    /// Gets a value that names a row of another table, such as <c>contacts:northwest-clinic-billing</c>.
+    /// </summary>
+    /// <param name="column">The name of the column.</param>
+    /// <returns>The name of the table and the key of the row.</returns>
+    public (string Table, string Key) Record(string column)
+    {
+        var parts = this[column].Split(':');
+
+        return (parts[0], parts[1]);
+    }
+
+    /// <summary>
     /// Reads a cell as a list, with its values apart by a semicolon.
     /// </summary>
     /// <param name="column">The column.</param>

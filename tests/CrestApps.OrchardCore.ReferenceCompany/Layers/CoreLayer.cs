@@ -281,7 +281,7 @@ internal sealed class CoreLayer : ReferenceLayer
             },
             [ContactType] = CreatePerson(row),
             ["OmnichannelContactPart"] = new JsonObject { ["TimeZoneId"] = ReferenceCompanyOptions.TimeZone },
-            [OmnichannelConstants.NamedParts.ContactMethods] = CreateContactMethods("contact", row),
+            [OmnichannelConstants.NamedParts.ContactMethods] = CreateContactMethods("contact", row, row["phone"]),
         });
 
     /// <summary>
@@ -298,23 +298,27 @@ internal sealed class CoreLayer : ReferenceLayer
     /// <summary>
     /// Writes the email address and the phone number of a contact or a lead.
     /// </summary>
-    internal static JsonObject CreateContactMethods(string kind, ReferenceRow row)
-        => new()
+    internal static JsonObject CreateContactMethods(string kind, ReferenceRow row, string phone)
+    {
+        var methods = new JsonArray(CreateContent(kind + "-email", row.Key, OmnichannelConstants.ContentTypes.EmailAddress, row["email"], new JsonObject
         {
-            ["ContentItems"] = new JsonArray(
-                CreateContent(kind + "-email", row.Key, OmnichannelConstants.ContentTypes.EmailAddress, row["email"], new JsonObject
+            ["EmailInfoPart"] = new JsonObject { ["Email"] = new JsonObject { ["Text"] = row["email"] } },
+        }));
+
+        if (phone is not null)
+        {
+            methods.Add(CreateContent(kind + "-phone", row.Key, OmnichannelConstants.ContentTypes.PhoneNumber, phone, new JsonObject
+            {
+                ["PhoneNumberInfoPart"] = new JsonObject
                 {
-                    ["EmailInfoPart"] = new JsonObject { ["Email"] = new JsonObject { ["Text"] = row["email"] } },
-                }),
-                CreateContent(kind + "-phone", row.Key, OmnichannelConstants.ContentTypes.PhoneNumber, row["phone"], new JsonObject
-                {
-                    ["PhoneNumberInfoPart"] = new JsonObject
-                    {
-                        ["Number"] = new JsonObject { ["PhoneNumber"] = row["phone"] },
-                        ["Type"] = new JsonObject { ["Text"] = "Office" },
-                    },
-                })),
-        };
+                    ["Number"] = new JsonObject { ["PhoneNumber"] = phone },
+                    ["Type"] = new JsonObject { ["Text"] = "Office" },
+                },
+            }));
+        }
+
+        return new JsonObject { ["ContentItems"] = methods };
+    }
 
     /// <summary>
     /// Writes a published content item with an id that is the same on every site.

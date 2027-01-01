@@ -15,6 +15,9 @@ public static class ReferenceCompany
         new SalesLayer(),
         new MoneyLayer(),
         new PeopleLayer(),
+        new ServiceLayer(),
+        new CrmLayer(),
+        new LearningLayer(),
     ];
 
     /// <summary>

@@ -1,0 +1,11 @@
+key,staff,certification,number,issuedOn,expiresOn,recordedAt,checkedAt,revokedAt,renews
+first-aid-grace-old,grace-holloway,first-aid,FA-20417,2024-05-21,2026-05-20,2024-05-23 09:00,2024-05-23 09:00,,
+first-aid-grace,grace-holloway,first-aid,FA-26102,2026-05-18,2028-05-17,2026-05-20 11:30,2026-05-20 11:30,,first-aid-grace-old
+first-aid-samir,samir-patel,first-aid,FA-22981,2024-11-21,2026-11-20,2024-11-25 10:00,2024-11-25 10:00,,
+first-aid-marisol,marisol-vega,first-aid,FA-23120,2024-12-29,2026-12-28,2025-01-06 09:15,2025-01-06 09:15,,
+first-aid-kira,kira-johansson,first-aid,FA-24877,2025-06-16,2027-06-15,2025-06-18 14:00,2025-06-18 14:00,,
+first-aid-andre,andre-silva,first-aid,FA-27340,2026-11-30,2028-11-29,2026-12-02 16:20,,,
+forklift-derek,derek-sullivan,forklift,HC-1108,2024-01-11,2027-01-10,2024-01-15 08:30,2024-01-15 08:30,,
+forklift-yusuf,yusuf-demir,forklift,HC-1093,2023-12-02,2026-12-01,2023-12-04 08:30,2023-12-04 08:30,,
+forklift-carla,carla-mendes,forklift,HC-1402,2025-02-10,2028-02-09,2025-02-12 08:30,2025-02-12 08:30,,
+forklift-marcus,marcus-webb,forklift,HC-1210,2024-08-19,2027-08-18,2024-08-21 08:30,2024-08-21 08:30,2026-11-27 17:40,

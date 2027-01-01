@@ -9,6 +9,9 @@ public sealed class ReferenceAnswers
     private readonly Lazy<SalesAnswers> _sales;
     private readonly Lazy<MoneyAnswers> _money;
     private readonly Lazy<PeopleAnswers> _people;
+    private readonly Lazy<ServiceAnswers> _service;
+    private readonly Lazy<CrmAnswers> _crm;
+    private readonly Lazy<LearningAnswers> _learning;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ReferenceAnswers"/> class.
@@ -25,6 +28,9 @@ public sealed class ReferenceAnswers
         _sales = new Lazy<SalesAnswers>(() => new SalesAnswers(tables, Moment));
         _money = new Lazy<MoneyAnswers>(() => new MoneyAnswers(tables, Moment));
         _people = new Lazy<PeopleAnswers>(() => new PeopleAnswers(tables, Moment));
+        _service = new Lazy<ServiceAnswers>(() => new ServiceAnswers(tables, Moment));
+        _crm = new Lazy<CrmAnswers>(() => new CrmAnswers(tables, Moment));
+        _learning = new Lazy<LearningAnswers>(() => new LearningAnswers(tables, Moment));
     }
 
     /// <summary>
@@ -46,4 +52,19 @@ public sealed class ReferenceAnswers
     /// Gets the answers about hours, pay and time off.
     /// </summary>
     public PeopleAnswers People => _people.Value;
+
+    /// <summary>
+    /// Gets the answers about tickets, their targets and free times for a visit.
+    /// </summary>
+    public ServiceAnswers Service => _service.Value;
+
+    /// <summary>
+    /// Gets the answers about leads, who may be contacted, opportunities and planned activities.
+    /// </summary>
+    public CrmAnswers Crm => _crm.Value;
+
+    /// <summary>
+    /// Gets the answers about required training, courses and certificates.
+    /// </summary>
+    public LearningAnswers Learning => _learning.Value;
 }

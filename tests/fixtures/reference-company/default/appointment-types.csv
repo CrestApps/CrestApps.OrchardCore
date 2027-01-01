@@ -1,0 +1,4 @@
+key,name,durationMinutes,slotMinutes,bufferAfterMinutes,noticeMinutes,horizonDays,maxPerDay,technicians,description
+installation,Installation visit,120,60,30,1440,30,2,andre-silva kira-johansson,"Shelving, whiteboards and workbenches at the customer."
+assembly,Furniture assembly,60,30,30,1440,30,0,andre-silva kira-johansson tobias-weber,One technician for one hour.
+repair,Tool repair visit,60,30,15,120,14,0,tobias-weber,A look at a tool at the customer.

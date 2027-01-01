@@ -1,0 +1,16 @@
+key,account,contact,title,stage,probability,amount,closeDate,owner,source,createdAt,lead
+opp-cobalt-studio-refit,cobalt-design-studio,cobalt-design-studio-billing,Studio refit: twelve standing desks,Proposal,,8400,2026-12-18,ruben-castillo,referral,2026-10-14 10:00,
+opp-granite-peak-floor,granite-peak-software,granite-peak-software-billing,Second floor: desks and chairs for 40,Negotiation,,46500,2026-12-22,ruben-castillo,referral,2026-09-21 14:10,
+opp-granite-peak-lab,granite-peak-software,granite-peak-software-billing,Hardware lab: workbenches,Qualification,,9800,2027-02-26,ruben-castillo,referral,2026-11-17 09:30,
+opp-summit-ridge-library,summit-ridge-school,summit-ridge-school-office,Library shelving,Proposal,40,15250,2026-11-30,ruben-castillo,trade-show,2026-09-08 11:20,
+opp-stonebridge-racks,stonebridge-logistics,stonebridge-logistics-office,Racks for the new hall,Negotiation,60,38900,2027-01-15,ruben-castillo,cold-call,2026-10-05 15:45,
+opp-juniper-entrance,juniper-fitness,juniper-fitness-billing,Entrance counter and lockers,Qualification,,12600,2027-01-29,ruben-castillo,web-form,2026-11-24 13:00,
+opp-northside-chairs,northside-dental,northside-dental-office,Waiting room chairs,Prospecting,,2400,2027-01-22,ruben-castillo,web-form,2026-11-30 10:10,
+opp-northside-group-offices,northside-dental-group,northside-dental-group-billing,Three new practices,Qualification,,31200,2027-03-12,grace-holloway,referral,2026-11-06 16:30,
+opp-pacific-crest-samples,pacific-crest-design,pacific-crest-design-office,Sample room,Prospecting,,5200,2026-11-20,ruben-castillo,trade-show,2026-10-22 12:40,
+opp-beacon-front-office,beacon-travel,beacon-travel-billing,Front office refresh,Closed Won,,7350,2026-09-25,ruben-castillo,web-form,2026-08-12 15:05,lead-mira-ibarra
+opp-hilltop-hall,hilltop-community-church,hilltop-community-church-billing,Folding chairs for the hall,Closed Won,,4980,2026-11-13,ruben-castillo,referral,2026-09-30 09:00,
+opp-oak-and-anvil-tools,oak-and-anvil,oak-and-anvil-office,Tool framework contract,Closed Lost,,22000,2026-10-30,ruben-castillo,cold-call,2026-07-20 10:30,
+opp-willow-park-room,willow-park-therapy,willow-park-therapy-billing,Treatment room,Closed Lost,,6100,2026-11-27,ruben-castillo,web-form,2026-09-15 08:50,
+opp-maple-court-lobby,maple-court-hotel,maple-court-hotel-office,Lobby furniture,Qualification,,18700,2027-02-12,grace-holloway,referral,2026-10-08 17:00,
+opp-copper-kettle-kitchen,copper-kettle-catering,copper-kettle-catering-billing,Kitchen carts,Proposal,,3650,2026-12-11,marisol-vega,advertisement,2026-11-10 12:15,

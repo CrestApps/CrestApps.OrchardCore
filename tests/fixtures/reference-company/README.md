@@ -40,3 +40,17 @@ An invoice is chased when it was issued, is seven or more days late and still ow
 ## What has been paid
 
 People are paid every two weeks, six days after the period ends. Six pay runs are finished, up to the period that ended on 21 November. The run for 22 November to 5 December, paid on 11 December, was not started. `PeopleAnswers.Current` gives what everyone earned in it, what of that can be paid now, and why the rest can't be: a time sheet that isn't locked is not paid, and the run stops at a pay profile that isn't finished and at a bank account whose new numbers nobody verified. `PeopleAnswers.UnpaidTimesheets` has the sheet that was late for its own run. Taxes are not in the answers.
+
+## What the service desk owes
+
+The desk works from 8:00 to 17:00 on weekdays and is closed on the company's holidays, and only that time counts toward a target. `service.json` has those hours, `service-targets.csv` the targets by priority, and `ticket-events.csv` what happened to each ticket, in order. The time a ticket waits for the customer doesn't count, the time it is on hold does, and a new priority measures the time already used against its own targets. `ServiceAnswers.MissedBefore` gives the targets a ticket is going to miss between now and a moment, if nobody does anything; a target that was missed before now is in `Missed` only.
+
+A visit takes its type's time and the time after it, on a technician who does that type, and is booked a day ahead at the earliest. `ServiceAnswers.FreeSlots` gives every time that is still free. `tickets.link` is for the answers: the site only has what the customer wrote.
+
+## Who may be contacted
+
+A lead may be contacted while somebody still works on it, in the ways the person didn't refuse. `lead-opt-outs.csv` has what they refused on their record, `address-opt-outs.csv` what was refused by an address or a number before anybody knew whose it was, and `do-not-call-list.csv` the numbers the company doesn't call. People who share a number count as one person. `CrmAnswers.Leads` gives the ways that are left and why the others are not. `activities.outcome` is empty for what is planned and not done yet; `leads.owner` is a person with a login, since only they can own one.
+
+## Who has to learn what
+
+`learning-requirements.csv` says who has to take a course or hold a certificate by when, and `learning-progress.csv` how many lessons of a course somebody finished, or `all`. Something due today is in time until the end of the day. `LearningAnswers.Training` has everyone's standing, and `LearningAnswers.ExpiringWithin` the certificates that end soon and have no newer one. Only people with a login can be enrolled, so nobody in the warehouse or on the road has a course.

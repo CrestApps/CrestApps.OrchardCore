@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace CrestApps.OrchardCore.ReferenceCompany;
 
@@ -16,6 +17,8 @@ public sealed class ReferenceTables
     /// The name of the file with the hash of every other file of a pack.
     /// </summary>
     public const string ManifestFileName = "manifest.json";
+
+    private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private readonly ConcurrentDictionary<string, IReadOnlyList<ReferenceRow>> _tables = new(StringComparer.Ordinal);
     private readonly string _folder;
@@ -83,7 +86,7 @@ public sealed class ReferenceTables
     /// <param name="name">The file's name, without its extension.</param>
     /// <returns>What it holds.</returns>
     public T ReadJson<T>(string name)
-        => ReadJson(name).Deserialize<T>(JsonSerializerOptions.Web);
+        => ReadJson(name).Deserialize<T>(_options);
 
     /// <summary>
     /// Works out the SHA-256 of every file of the pack, except the manifest itself. Line endings are read as LF, so that a
