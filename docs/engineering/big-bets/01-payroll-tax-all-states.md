@@ -585,7 +585,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - Build: Michigan state tax for the current year, end to end, with the withholding tables as fixtures, on today's state method and today's state certificate fields (`UnitedStatesStateCertificateFields`). It is the example the skill in 01-P1-1 points at. Cities come in 01-P5-1.
   - Until 01-P2-7 exists, the state supports people who live and work in it. For a person with a home in one state and work in another, the coverage of 01-P0-11 reports "not calculated" as a problem that blocks the run, unless an exception is recorded. The documentation page says so.
   - Checks: every cell; the hand-worked 2025 case in the test project still passes with 2025 figures.
-  - Built for 2026 from the 446 guide, which prints no tables to compare with. Open: 2027. Michigan no longer publishes the guide, and the page with the year's rate and exemption couldn't be read, so a pay there in 2027 stops until the rule is added.
+  - Built for 2026 from the 446 guide, which prints no tables to compare with, and for 2027 with the year's rate and exemption (4.25% and 6,100) from Treasury's calendar year page, because Michigan no longer publishes the guide.
 - **01-P3-15 The other two that fit today's method: Virginia, Massachusetts** (size M; needs 01-P3-1)
   - Build: as 01-P3-1, one pull request each, with the same limit until 01-P2-7. Massachusetts deducts Social Security and Medicare and has a surtax.
   - Checks: every published cell or example of each guide; the hand-worked 2025 cases in the test project still pass with 2025 figures; the Massachusetts surtax above its threshold.
