@@ -34,6 +34,9 @@ public sealed class DraftOrderAccountTests
     // Emails nobody signs in with: the account's billing address, and someone else's.
     [InlineData(null, "AP@fabrikam.example", "account-1")]
     [InlineData(null, "jane@example.com", null)]
+
+    // The email it had, which Ana doesn't sign in with any more.
+    [InlineData(null, "ana@old.example", "account-1")]
     public async Task ADraftForSomeoneElse_IsTheirAccounts(string customerId, string email, string expected)
     {
         // Arrange
@@ -45,6 +48,7 @@ public sealed class DraftOrderAccountTests
             Channel = OrderChannels.Draft,
             Currency = "USD",
             UserId = "ana",
+            CustomerEmail = "ana@old.example",
             AccountId = "account-1",
             PurchaseOrderNumber = "PO-7",
             Invoice = new OrderInvoice(),
@@ -84,10 +88,10 @@ public sealed class DraftOrderAccountTests
 
         // Assert
         Assert.Empty(problems);
-        Assert.Equal(customerId, saved.UserId);
+        Assert.Equal(email == "ana@old.example" ? "ana" : customerId, saved.UserId);
         Assert.Equal(expected, saved.AccountId);
         Assert.Equal(expected == "account-1", saved.Approval is not null);
-        Assert.Equal(expected == "account-1" && customerId is null, saved.Approval?.HidesReasonFromBuyer == true);
+        Assert.Equal(email == "AP@fabrikam.example", saved.Approval?.HidesReasonFromBuyer == true);
         Assert.Equal(expected == "account-1" ? "PO-7" : null, saved.PurchaseOrderNumber);
     }
 

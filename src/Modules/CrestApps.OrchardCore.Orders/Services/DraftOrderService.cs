@@ -258,12 +258,18 @@ public sealed class DraftOrderService
     private async Task ChangeUserAsync(Order order, string userId, string previousEmail, CancellationToken cancellationToken)
     {
         var previousUserId = order.UserId;
+        var isSameEmail = string.Equals(previousEmail, order.CustomerEmail, StringComparison.OrdinalIgnoreCase);
+
+        // Staff left the customer as it was, whose sign-in has another email by now.
+        if (userId is null && isSameEmail)
+        {
+            return;
+        }
 
         order.UserId = userId;
 
         // Without a user, the email alone says who it is for.
-        if (string.Equals(previousUserId, userId, StringComparison.Ordinal) &&
-            (userId is not null || string.Equals(previousEmail, order.CustomerEmail, StringComparison.OrdinalIgnoreCase)))
+        if (userId is not null && string.Equals(previousUserId, userId, StringComparison.Ordinal))
         {
             return;
         }

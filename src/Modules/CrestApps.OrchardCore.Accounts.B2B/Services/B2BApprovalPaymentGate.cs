@@ -156,7 +156,8 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
         var number = B2BCheckoutStepService.GetPurchaseOrderNumber(session);
 
-        if (string.Equals(order.PurchaseOrderNumber, number, StringComparison.Ordinal))
+        if (string.Equals(order.PurchaseOrderNumber, number, StringComparison.Ordinal) ||
+            (string.IsNullOrEmpty(number) && account.Terms.RequirePurchaseOrder))
         {
             return isChanged;
         }
