@@ -261,26 +261,9 @@ public static class MoodleBackupReader
                 }
             }
 
-            if (Combine(directory, "completion.xml") is { } completionPath && File.Exists(Path.Combine(_folder, completionPath)))
+            if (ReadCompletion(course, directory) is { } completionFailure)
             {
-                if (Load(completionPath) is not { Root: { } completion })
-                {
-                    return Fail(MoodleBackupErrors.InvalidXml, completionPath);
-                }
-
-                foreach (var criterion in completion.Elements("course_completion_criteria"))
-                {
-                    course.CompletionCriteria.Add(new MoodleCompletionCriterion
-                    {
-                        Type = (int)Long(Value(criterion, "criteriatype")),
-                        ModuleId = Value(criterion, "moduleinstance"),
-                        GradePass = Decimal(Value(criterion, "gradepass")),
-                        RoleShortName = Value(criterion, "roleshortname"),
-                    });
-                }
-
-                course.CompletionAny = completion.Elements("course_completion_aggr_methd")
-                    .Any(method => Value(method, "criteriatype") is null && Value(method, "method") == "2");
+                return completionFailure;
             }
 
             if (File.Exists(Path.Combine(_folder, "gradebook.xml")))
@@ -295,6 +278,42 @@ public static class MoodleBackupReader
                     .Select(item => Decimal(Value(item, "grademax")))
                     .FirstOrDefault();
             }
+
+            return null;
+        }
+
+        // Moodle writes the course completion at the root of the backup. It leaves the file out when completion is off, and
+        // also when an activity was left out of the backup, so its absence does not mean that the course has no criteria.
+        private MoodleBackupReadResult ReadCompletion(MoodleCourse course, string directory)
+        {
+            var path = new[] { "completion.xml", Combine(directory, "completion.xml") }
+                .FirstOrDefault(candidate => candidate is not null && File.Exists(Path.Combine(_folder, candidate)));
+
+            if (path is null)
+            {
+                course.CompletionCriteriaMissing = course.EnableCompletion;
+
+                return null;
+            }
+
+            if (Load(path) is not { Root: { } completion })
+            {
+                return Fail(MoodleBackupErrors.InvalidXml, path);
+            }
+
+            foreach (var criterion in completion.Elements("course_completion_criteria"))
+            {
+                course.CompletionCriteria.Add(new MoodleCompletionCriterion
+                {
+                    Type = (int)Long(Value(criterion, "criteriatype")),
+                    ModuleId = Value(criterion, "moduleinstance"),
+                    GradePass = Decimal(Value(criterion, "gradepass")),
+                    RoleShortName = Value(criterion, "roleshortname"),
+                });
+            }
+
+            course.CompletionAny = completion.Elements("course_completion_aggr_methd")
+                .Any(method => Value(method, "criteriatype") is null && Value(method, "method") == "2");
 
             return null;
         }

@@ -409,6 +409,40 @@ public sealed class MoodleImportTests
     }
 
     [Fact]
+    public async Task ABackupWithoutItsCompletionFile_IsReported_AndKeepsTheCompletionOfACourseImportedBefore()
+    {
+        // Arrange: the whole course, and then a backup Moodle wrote without the completion file.
+        var courseId = Random.Shared.Next(100_000, 900_000);
+        var title = "Completion left out " + courseId;
+        var builder = new MoodleBackupBuilder(courseId, title, "CL-" + courseId)
+            .Section(1, 0, null)
+            .Section(2, 1, "Only section")
+            .Enrolment("manual")
+            .ActivityCriterion(3, "page")
+            .GradeCriterion(70)
+            .RoleCriterion(3, "editingteacher")
+            .Page(2, 3, "Read me", "<p>Text.</p>")
+            .Page(2, 4, "More to read", "<p>Text.</p>");
+        var whole = builder.BuildZip();
+        builder.CompletionPath = null;
+        var partial = builder.BuildZip();
+
+        // Act
+        var first = await ImportAsync(whole);
+        var second = await ImportAsync(partial);
+        var course = await FindCourseAsync(title);
+
+        // Assert
+        Assert.DoesNotContain(first.GetOrCreate<ImportFileProcessStatsPart>().ErrorMessages.Values, message => message.Contains("completion.xml", StringComparison.Ordinal));
+        Assert.Contains(second.GetOrCreate<ImportFileProcessStatsPart>().ErrorMessages.Values, message => message.Contains("completion.xml", StringComparison.Ordinal));
+        var part = course.Get<CoursePart>(nameof(CoursePart));
+        Assert.False(part.NeverCompletes);
+        Assert.Single(part.CompletionCriteria, rule => rule.Name == LearningRuleNames.MinimumGrade);
+        Assert.Single(part.CompletionCriteria, rule => rule.Name == LearningRuleNames.StaffApproval);
+        Assert.Equal([true, false], course.Get<CourseOutlinePart>(nameof(CourseOutlinePart)).Sections.SelectMany(section => section.Items).Select(item => item.Required));
+    }
+
+    [Fact]
     public async Task AnUnsafeBackup_IsOneFailedRow_AndCreatesNothing()
     {
         // Arrange

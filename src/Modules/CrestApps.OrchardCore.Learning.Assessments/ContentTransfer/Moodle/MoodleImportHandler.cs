@@ -234,6 +234,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
 
         course.Alter<CoursePart>(part =>
         {
+            MoodleCourseCompletion.Apply(part, moodle, isNew: string.IsNullOrEmpty(part.SourceIdentifier));
             part.SourceIdentifier = backup.CourseSource;
             part.Code = !string.IsNullOrWhiteSpace(moodle.IdNumber)
                 ? moodle.IdNumber.Trim()
@@ -242,7 +243,6 @@ internal sealed class MoodleImportHandler : IContentImportHandler
             part.StartsUtc = moodle.StartUtc;
             part.EndsUtc = moodle.EndUtc is { } end && (moodle.StartUtc is null || end > moodle.StartUtc) ? end : null;
             ApplyEnrolment(part, moodle);
-            ApplyCompletion(part, moodle);
         });
 
         await ApplyCohortsAsync(context, course, moodle);
@@ -299,7 +299,9 @@ internal sealed class MoodleImportHandler : IContentImportHandler
             {
                 if (children.TryGetValue(backup.ActivitySource(moduleId), out var itemId) && backup.FindActivity(moduleId) is { } activity)
                 {
-                    section.Items.Add(new CourseOutlineItem { ContentItemId = itemId, Required = IsRequired(backup, activity) });
+                    // Without the completion criteria, an item imported before stays as required as it was.
+                    var kept = moodle.CompletionCriteriaMissing ? existing.SelectMany(candidate => candidate.Items).FirstOrDefault(item => item.ContentItemId == itemId) : null;
+                    section.Items.Add(new CourseOutlineItem { ContentItemId = itemId, Required = kept?.Required ?? IsRequired(backup, activity) });
                 }
             }
 
@@ -368,39 +370,6 @@ internal sealed class MoodleImportHandler : IContentImportHandler
             ? enabled.Any(enrolment => enrolment.Method == "apply") ? EnrollmentMode.Approval : EnrollmentMode.Closed
             : self.HasPassword ? EnrollmentMode.Key : EnrollmentMode.Open;
         part.AccessDays = self is { EnrolPeriodSeconds: > 0 } ? (int)Math.Ceiling(self.EnrolPeriodSeconds / 86400d) : part.AccessDays;
-    }
-
-    private static void ApplyCompletion(CoursePart part, MoodleCourse moodle)
-    {
-        var criteria = part.CompletionCriteria
-            .Where(rule => rule.Name is not (LearningRuleNames.MinimumGrade or LearningRuleNames.StaffApproval))
-            .ToList();
-
-        if (moodle.CompletionCriteria.FirstOrDefault(criterion => criterion.Type == MoodleCompletionCriterion.Grade && criterion.GradePass is > 0) is { } grade)
-        {
-            var max = moodle.GradeMax is > 0 ? moodle.GradeMax.Value : 100;
-            var rule = new LearningRuleSettings { Name = LearningRuleNames.MinimumGrade };
-            rule.Values["Grade"] = Math.Clamp(Math.Round(grade.GradePass.Value / max * 100, 2), 0, 100).ToString("0.##", CultureInfo.InvariantCulture);
-            criteria.Add(rule);
-        }
-
-        // Manual completion by a role becomes approval by the course staff in the matching role.
-        if (moodle.CompletionCriteria.FirstOrDefault(criterion => criterion.Type == MoodleCompletionCriterion.Role) is { } role)
-        {
-            var approval = new LearningRuleSettings { Name = LearningRuleNames.StaffApproval };
-
-            if (MoodleCompletion.StaffRole(role.RoleShortName) is { } staffRole)
-            {
-                approval.Values["Role"] = staffRole;
-            }
-
-            criteria.Add(approval);
-        }
-
-        part.CompletionCriteria = criteria;
-
-        // A Moodle course without completion criteria never completes.
-        part.NeverCompletes = moodle.CompletionCriteria.Count == 0;
     }
 
     private async Task<bool> ImportPackageAsync(ContentImportContext context, MoodleBackup backup, MoodleActivity activity)

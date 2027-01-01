@@ -60,6 +60,12 @@ public sealed class MoodleBackupBuilder
     public int CourseGradeMax { get; set; } = 100;
 
     /// <summary>
+    /// Where the course completion is written: at the root of the backup, as Moodle does, or nowhere when
+    /// <see langword="null"/>, as Moodle does when an activity was left out of the backup.
+    /// </summary>
+    public string CompletionPath { get; set; } = "completion.xml";
+
+    /// <summary>
     /// Gets or sets the text of <c>moodle_backup.xml</c> to write instead of the one the builder makes.
     /// </summary>
     public string BackupXmlOverride { get; set; }
@@ -527,7 +533,12 @@ public sealed class MoodleBackupBuilder
         yield return ("moodle_backup.xml", Utf8(BackupXmlOverride ?? MoodleBackupXml()));
         yield return ("course/course.xml", Utf8(CourseXml()));
         yield return ("course/enrolments.xml", Utf8(EnrolmentsXml()));
-        yield return ("course/completion.xml", Utf8(CompletionXml()));
+
+        if (CompletionPath is not null)
+        {
+            yield return (CompletionPath, Utf8(CompletionXml()));
+        }
+
         yield return ("course/inforef.xml", Utf8("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<inforef></inforef>"));
         yield return ("gradebook.xml", Utf8(GradebookXml()));
         yield return ("questions.xml", Utf8(QuestionsXml()));

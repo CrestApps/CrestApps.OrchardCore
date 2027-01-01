@@ -23,7 +23,7 @@ Moodle can back up a course into one file, a course backup with the `.mbz` exten
 <YouTube video="learning-moodle-import" title="Video of backing up a course in Moodle" start={78} end={114} />
 
 1. In Moodle, open the course and go to **Course reuse** → **Backup** (in older versions, **Administration** → **Backup**).
-2. Keep **Include activities and resources**, **Include blocks** and **Include files**. You do not need the users or their attempts: learners are not moved by this import.
+2. Keep **Include activities and resources**, **Include blocks** and **Include files**. You do not need the users or their attempts: learners are not moved by this import. Keep every activity selected: Moodle leaves the course completion out of a backup that misses one.
 3. Finish the backup and download the `.mbz` file from **Course backup area**.
 
 Both kinds of `.mbz` file work: the zip archive older Moodle versions write and the tar archive newer versions write.
@@ -78,6 +78,7 @@ Each of these is a failed row of the import, naming the course and the activity,
 - SCORM packages kept outside the backup (from a repository or a web address), and a package the package checks refuse, with the reason;
 - questions of a kind the site does not have (embedded answers, calculated, drag and drop onto an image), questions whose text shows a picture, answers with pictures, matching questions with extra answers, and short answers with a wildcard;
 - a cohort the site does not have or the importer may not link, guest access and other enrolment methods, and completion on a date, a length of enrolment, unenrolment, self completion or other courses;
+- the course completion, when the backup does not have it although completion tracking is on: back up the whole course and import it again, or set the completion in the course editor. Until then a new course never completes, and a course you imported before keeps its completion;
 - things to finish by hand: the enrollment key to set, a quiz password (not imported: only the learners enrolled in the course can take the quiz), a hidden course or activity (unpublish it if it should stay hidden), an assignment graded on a scale, a feedback item such as a captcha, restrictions on groups, grades or other profile fields, and a completion role no course staff role matches (kept on the course, and kept by the course editor, but nobody approves until you choose who does), and several completion roles (only the first is imported).
 
 ## Import a course again

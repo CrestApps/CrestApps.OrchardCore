@@ -361,6 +361,7 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 - **05-P0-6 Read course completion where Moodle writes it** (size S; needs nothing)
   - Build: `MoodleBackupReader` reads `completion.xml` at the root of the backup, and the old place only when the root has none; `MoodleBackupBuilder` writes it at the root; the completion file is named in the report when it is missing from a course that has completion turned on; the documentation page lists the right path.
   - Checks: a test with the root path fails before the change and passes after; a course with an activity criterion, a grade criterion and a role criterion imports all three; a course without the file and with completion on is reported instead of silently set to never complete (Moodle also leaves the file out when an activity was left out of the backup); confirmed on the first backup of 05-P0-4.
+  - Findings (2027-01-01): built and covered by synthetic backups with the file at the root. Still to confirm on a backup made by a real Moodle (05-P0-4). A missing file keeps the completion of a course imported before; a new course never completes and the report says why.
 
 ### P1. Hosting building blocks
 

@@ -243,6 +243,12 @@ public sealed class MoodleCourse
 
     /// <summary>Gets or sets whether any one of the criteria completes the course, instead of all of them.</summary>
     public bool CompletionAny { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether completion tracking is on but the backup has no completion file, so the criteria of the course
+    /// are not known. Moodle leaves the file out when an activity was left out of the backup.
+    /// </summary>
+    public bool CompletionCriteriaMissing { get; set; }
 }
 
 /// <summary>
