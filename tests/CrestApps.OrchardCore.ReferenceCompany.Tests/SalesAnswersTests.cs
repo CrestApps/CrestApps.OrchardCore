@@ -48,6 +48,17 @@ public sealed class SalesAnswersTests
     }
 
     [Fact]
+    public void RefundOfAReturn_IsWhatTheBuyerPaid()
+    {
+        var values = new ReferenceAnswers(_tables).Sales.ReturnValues;
+        var refunded = _tables["order-returns"].Where(row => row["refunded"] is not null).ToList();
+
+        // The staff gave back what the table says, which the calculator never reads.
+        Assert.Equal(["r01", "r03", "r05"], refunded.Select(row => row.Key));
+        Assert.All(refunded, row => Assert.Equal(values[row.Key], row.Number("refunded")));
+    }
+
+    [Fact]
     public void Reorder_WithoutAPackSize_OrdersSingleUnits()
     {
         var sales = new ReferenceAnswers(_tables.With("products", "pen-box", "supplierPack", string.Empty)).Sales;

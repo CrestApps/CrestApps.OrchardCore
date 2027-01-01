@@ -64,12 +64,41 @@ public sealed class OutboundRecorder
     }
 
     /// <summary>
+    /// Runs an operation and forgets what was caught meanwhile. What was caught before stays.
+    /// </summary>
+    /// <param name="operation">The operation.</param>
+    /// <returns>A task.</returns>
+    public async Task IgnoreAsync(Func<Task> operation)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+
+        var (emails, texts, notifications, requests) = (Emails, Texts, Notifications, Requests);
+
+        await operation();
+
+        Restore(_emails, emails);
+        Restore(_texts, texts);
+        Restore(_notifications, notifications);
+        Restore(_requests, requests);
+
+        static void Restore<T>(ConcurrentQueue<T> queue, IReadOnlyList<T> entries)
+        {
+            queue.Clear();
+
+            foreach (var entry in entries)
+            {
+                queue.Enqueue(entry);
+            }
+        }
+    }
+
+    /// <summary>
     /// Whether a request to an address may really be sent.
     /// </summary>
     /// <param name="url">The address.</param>
     /// <returns><see langword="true"/> when its host is among <see cref="AllowedHosts"/>.</returns>
     public bool IsAllowed(Uri url)
-        => url is not null && (AllowedHosts.Contains(url.Host) || AllowedHosts.Contains(url.Authority));
+        => url is not null && (AllowedHosts.Contains(url.Host) || AllowedHosts.Contains($"{url.Host}:{url.Port}"));
 
     internal void Add(RecordedEmail email) => _emails.Enqueue(email);
 

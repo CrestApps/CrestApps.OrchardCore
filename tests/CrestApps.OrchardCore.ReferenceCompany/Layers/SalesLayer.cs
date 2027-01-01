@@ -31,8 +31,6 @@ internal sealed class SalesLayer : ReferenceLayer
     private const string ProductType = "Product";
     private const string Actor = "Marisol Vega";
 
-    private static readonly DateTime _openingDay = new(2026, 5, 1, 9, 0, 0, DateTimeKind.Unspecified);
-
     public override string Name => ReferenceLayers.Sales;
 
     public override IReadOnlyList<string> Features =>
@@ -54,7 +52,7 @@ internal sealed class SalesLayer : ReferenceLayer
     {
         var tables = context.Tables;
 
-        context.MoveTo(_openingDay);
+        context.MoveTo(tables.ReadJson("store")["openedAt"].GetValue<DateTime>());
 
         await context.RunStepsAsync(
             CreateProductType(),
@@ -366,7 +364,7 @@ internal sealed class SalesLayer : ReferenceLayer
 
         foreach (var row in tables["purchase-orders"])
         {
-            yield return (row["orderedOn"] is null ? new DateTime(2026, 12, 4, 15, 0, 0, DateTimeKind.Unspecified) : At(row, "orderedOn", 9), services => CreatePurchaseOrderAsync(services, tables, row));
+            yield return (row.Time("createdAt").Value, services => CreatePurchaseOrderAsync(services, tables, row));
 
             if (row["receivedOn"] is not null)
             {
@@ -390,16 +388,13 @@ internal sealed class SalesLayer : ReferenceLayer
             yield return (row.Time("refundedAt").Value, services => RefundOrderAsync(services, row));
         }
 
-        // The staff give back what the buyer paid, which the store does not suggest for an order with a coupon.
-        var refunds = new ReferenceAnswers(tables).Sales.ReturnValues;
-
         foreach (var row in tables["order-returns"])
         {
             yield return (row.Time("requestedAt").Value, services => RequestReturnAsync(services, tables, row));
 
             if (row["closedAt"] is not null)
             {
-                yield return (row.Time("closedAt").Value, services => HandleReturnAsync(services, tables, row, refunds[row.Key]));
+                yield return (row.Time("closedAt").Value, services => HandleReturnAsync(services, tables, row));
             }
         }
 
@@ -424,7 +419,7 @@ internal sealed class SalesLayer : ReferenceLayer
     {
         var supplier = tables.Find("suppliers", row["supplier"]);
         var items = services.GetRequiredService<IStockItemStore>();
-        var now = ReferenceSeedContext.ToUtc((row.Date("orderedOn") ?? new DateOnly(2026, 12, 4)).ToDateTime(new TimeOnly(9, 0)));
+        var now = ReferenceSeedContext.ToUtc(row.Time("createdAt").Value);
         var order = new PurchaseOrder
         {
             ItemId = ReferenceId.For("purchase-order", row.Key),
@@ -636,7 +631,7 @@ internal sealed class SalesLayer : ReferenceLayer
         Check(row, problems.Count == 0 ? null : string.Join(" ", problems));
     }
 
-    private static async Task HandleReturnAsync(IServiceProvider services, ReferenceTables tables, ReferenceRow row, decimal refund)
+    private static async Task HandleReturnAsync(IServiceProvider services, ReferenceTables tables, ReferenceRow row)
     {
         var returns = services.GetRequiredService<OrderReturnService>();
         var orderReturn = (await services.GetRequiredService<IOrderReturnStore>().ListByOrderAsync(ReferenceId.For("order", row["order"])))
@@ -666,7 +661,7 @@ internal sealed class SalesLayer : ReferenceLayer
                 {
                     Check(row, row["resolution"] == "Exchange"
                         ? Describe(await returns.CompleteExchangeAsync(orderReturn, row["message"], Actor))
-                        : string.Join(" ", await returns.RefundAsync(orderReturn, refund, Actor)));
+                        : string.Join(" ", await returns.RefundAsync(orderReturn, row.Number("refunded"), Actor)));
                 }
 
                 break;

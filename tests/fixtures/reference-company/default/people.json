@@ -1,0 +1,33 @@
+{
+  "employer": {
+    "name": "Harbor & Pine Supply",
+    "legalName": "Harbor & Pine Supply, Inc.",
+    "taxId": "00-1234567",
+    "street": "500 Congress Avenue",
+    "city": "Austin",
+    "region": "TX",
+    "postalCode": "78701",
+    "bankAccount": "4500030100",
+    "routingNumber": "123456780"
+  },
+  "schedule": {
+    "name": "Every two weeks",
+    "anchor": "2026-01-04",
+    "payDateDaysAfterPeriod": 6,
+    "periodsPerYear": 26
+  },
+  "firstPeriod": "2026-08-30",
+  "currentPeriod": "2026-11-22",
+  "holidays": [
+    "2026-09-07",
+    "2026-11-26"
+  ],
+  "holidayHours": 8,
+  "mealAfterHours": 6,
+  "mealMinutes": 30,
+  "weeklyOvertimeHours": 40,
+  "vacationDayHours": 8,
+  "sheetsSubmittedAt": "18:00",
+  "sheetsApprovedAt": "08:00",
+  "sheetsLockedAt": "08:30"
+}

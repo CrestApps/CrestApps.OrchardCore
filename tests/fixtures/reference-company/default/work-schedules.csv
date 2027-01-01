@@ -1,0 +1,7 @@
+key,name,weekdays,start,end
+office,Office,Monday Tuesday Wednesday Thursday Friday,08:00,16:30
+warehouse,Warehouse,Monday Tuesday Wednesday Thursday Friday,07:00,15:30
+field,Field service,Monday Tuesday Wednesday Thursday Friday,07:30,16:00
+service-part-time,Part-time service desk,Monday Tuesday Thursday Friday,10:00,16:30
+store-midweek,Part-time store in the middle of the week,Tuesday Wednesday Thursday Saturday,11:00,17:30
+store-weekend,Part-time store around the weekend,Monday Friday Saturday,10:30,17:00

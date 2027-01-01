@@ -18,6 +18,8 @@ Harbor & Pine Supply is a made-up company in Austin, Texas that sells workshop a
 - Dates and times are local to the company.
 - `payments.invoice` is the key of an invoice, or `plan@date` or `agreement@date` for one that a recurring plan or an agreement made.
 - `money.json` has the company's rules for billing: from which total a second person approves an invoice, how many days late it must be before it is chased, and the last day recurring billing ran by itself. November was not billed.
+- `people.json` has the company's rules for time and pay: the employer, the pay periods, the holidays, when a meal is taken off, and when time sheets are handed in, approved and locked. `work-schedules.csv` says who works when, and `time-changes.csv` every day that went differently. Nobody's hours are written down as a total: the calculator and the site both add them up.
+- `pay.raise` is a day and the new rate, and `pay.bankAccountChange` a day and the new account number. Tax, bank and case numbers are invented, and belong to ranges that are never given out.
 - `traps.csv` names the rows that are there to be stumbled over, so a task can say which trap it uses.
 - `invoices.disputed` and `contact-opt-outs.csv` belong to layers that come later; until then they are for the answers only.
 - `accounts.industry`, `accounts.phone`, `accounts.currency` and `contacts.billing` are for the answers and for writing tasks; they are not written into a site.
@@ -28,9 +30,13 @@ Harbor & Pine Supply is a made-up company in Austin, Texas that sells workshop a
 ## People to know about
 
 - Northside Dental and Northside Dental Group are two accounts, and two contacts are called Dana Reed.
-- Marcus Webb left on 27 November 2026. Priya Nair started on 30 November 2026.
-- Helen Ortiz is on leave.
+- Marcus Webb left on 27 November 2026. Priya Nair started on 30 November 2026 and has a pay profile that isn't finished. Someone with no pay profile at all would show up on no screen of a pay run.
+- Helen Ortiz is on leave, without pay.
 
 ## What may be chased
 
-An invoice is chased when it was issued, is seven or more days late and still owes something, unless the customer disputes it, reminders are paused for it or for the account, the billing contact asked not to be written to, an unused credit covers it, or a credit note for all of it waits to be issued. An invoice paid in parts is chased for its late parts only. `MoneyAnswers.Invoices` gives every reason that applies.
+An invoice is chased when it was issued, is seven or more days late and still owes something, unless the customer disputes it, reminders are paused for it or for the account, the billing contact asked not to be written to, an unused credit covers it, or a credit note for all of it waits to be issued. An invoice paid in parts is chased for its late parts only. `MoneyAnswers.Invoices` gives every reason that applies. The aging report and a statement put the whole balance of such an invoice under the day its last part is due, so they don't say what is late; `InvoiceAnswer.LateAmount` does.
+
+## What has been paid
+
+People are paid every two weeks, six days after the period ends. Six pay runs are finished, up to the period that ended on 21 November. The run for 22 November to 5 December, paid on 11 December, was not started. `PeopleAnswers.Current` gives what everyone earned in it, what of that can be paid now, and why the rest can't be: a time sheet that isn't locked is not paid, and the run stops at a pay profile that isn't finished and at a bank account whose new numbers nobody verified. `PeopleAnswers.UnpaidTimesheets` has the sheet that was late for its own run. Taxes are not in the answers.

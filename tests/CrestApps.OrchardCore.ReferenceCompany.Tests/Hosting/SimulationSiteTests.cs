@@ -60,6 +60,25 @@ public sealed class SimulationSiteTests : IClassFixture<SimulationSiteFixture>
     }
 
     [Fact]
+    public async Task IgnoredWork_LeavesWhatWasCaughtBeforeIt()
+    {
+        await SendAsync("before");
+        await _site.Outbound.IgnoreAsync(() => SendAsync("meanwhile"));
+        await SendAsync("after");
+
+        Assert.Equal(["/before", "/after"], _site.Outbound.Requests.Select(request => request.Url.AbsolutePath));
+
+        Task SendAsync(string path)
+            => _site.InTenantAsync(async services =>
+            {
+                using var http = services.GetRequiredService<IHttpClientFactory>().CreateClient();
+                using var response = await http.GetAsync($"https://partner.example.com/{path}", TestContext.Current.CancellationToken);
+
+                return response.StatusCode;
+            });
+    }
+
+    [Fact]
     public async Task OpenIdToken_IssuedAndUsed_IsStillValid()
     {
         using var http = new HttpClient { BaseAddress = _site.Host.BaseAddress };

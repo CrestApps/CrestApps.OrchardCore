@@ -19,4 +19,9 @@ public static class ReferenceLayers
     /// Invoices in every state, recurring plans, agreements, payments, credit, late fees and the rules for chasing them.
     /// </summary>
     public const string Money = "money";
+
+    /// <summary>
+    /// Time sheets, time off, pay profiles, pay items and garnishments, the pay runs of three months and who approves them.
+    /// </summary>
+    public const string People = "people";
 }

@@ -1,0 +1,25 @@
+key,basis,amount,raise,overtimeStatus,schedule,filingStatus,profileStatus,profileStatusOn,method,street,postalCode,taxId,bankAccount,bankAccountChange,vacationHours
+grace-holloway,Salary,142000,,Exempt,,MarriedFilingJointly,Active,,BankAccount,14 Juniper Ridge,78703,900-01-0001,4500030001,,120
+victor-lindqvist,Salary,118000,,Exempt,,Single,Active,,BankAccount,220 Barton Court,78704,900-01-0002,4500030002,,96
+bella-tran,Hourly,27.50,,NonExempt,office,Single,Active,,BankAccount,8 Lamar Row,78701,900-01-0003,4500030003,,64
+omar-haddad,Hourly,26.00,,NonExempt,office,HeadOfHousehold,Active,,BankAccount,97 Wren Lane,78745,900-01-0004,4500030004,,72
+hannah-okafor,Salary,92000,,Exempt,,MarriedFilingJointly,Active,,BankAccount,31 Cedar Bend,78758,900-01-0005,4500030005,,88
+paul-novak,Hourly,28.80,,NonExempt,office,Single,Active,,BankAccount,540 Rio Terrace,78702,900-01-0006,4500030006,,80
+sofia-marchetti,Salary,96200,,Exempt,,Single,Active,,BankAccount,12 Shoal Place,78731,900-01-0007,4500030007,,104
+ruben-castillo,Salary,57200,,Exempt,,HeadOfHousehold,Active,,BankAccount,77 Govalle Street,78702,900-01-0008,4500030008,,56
+ivy-chandler,Salary,54600,,Exempt,,Single,Active,,BankAccount,3 Mueller Walk,78723,900-01-0009,4500030009,,48
+helen-ortiz,Salary,83200,,Exempt,,MarriedFilingJointly,OnLeave,2026-11-11,BankAccount,61 Quarry Hill,78759,900-01-0010,4500030010,,40
+samir-patel,Hourly,24.00,,NonExempt,office,Single,Active,,BankAccount,205 Duval Row,78751,900-01-0011,4500030011,,60
+chloe-bergeron,Hourly,23.20,,NonExempt,office,Single,Active,,BankAccount,18 Hyde Park Court,78751,900-01-0012,4500030012,,32
+leo-fischer,Hourly,21.00,,NonExempt,service-part-time,Single,Active,,Check,9 Rundberg Way,78753,900-01-0013,,,0
+andre-silva,Hourly,31.20,,NonExempt,field,MarriedFilingJointly,Active,,BankAccount,402 Oltorf Bend,78741,900-01-0014,4500030014,,76
+kira-johansson,Hourly,30.00,,NonExempt,field,Single,Active,,BankAccount,66 Slaughter Creek,78748,900-01-0015,4500030015,,68
+tobias-weber,Hourly,28.40,,NonExempt,field,Single,Active,,BankAccount,29 Manchaca Court,78745,900-01-0016,4500030016,,44
+marisol-vega,Salary,74100,,Exempt,,HeadOfHousehold,Active,,BankAccount,150 Onion Creek,78747,900-01-0017,4500030017,,92
+ethan-brooks,Hourly,18.40,,NonExempt,store-midweek,Single,Active,,Check,7 Guadalupe Flat,78705,900-01-0018,,,0
+nina-kowalski,Hourly,18.00,,NonExempt,store-weekend,Single,Active,,BankAccount,43 Airport Loop,78722,900-01-0019,4500030019,,0
+derek-sullivan,Hourly,27.20,,NonExempt,warehouse,Single,Active,,BankAccount,311 Montopolis Road,78741,900-01-0020,4500030020,,84
+yusuf-demir,Hourly,22.00,,NonExempt,warehouse,MarriedFilingJointly,Active,,BankAccount,5 Del Valle Lane,78617,900-01-0021,4500030021,,52
+carla-mendes,Hourly,21.60,2026-11-29:22.40,NonExempt,warehouse,Single,Active,,BankAccount,88 Riverside Flat,78741,900-01-0022,4500030022,,36
+marcus-webb,Hourly,21.20,,NonExempt,warehouse,Single,Active,,BankAccount,16 Pleasant Valley,78744,900-01-0023,4500030023,2026-11-25:4500030123,18
+priya-nair,Hourly,22.40,,NonExempt,office,,Active,,,,,,,,0

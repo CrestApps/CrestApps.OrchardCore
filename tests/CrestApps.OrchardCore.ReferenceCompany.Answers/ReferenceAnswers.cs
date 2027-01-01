@@ -8,6 +8,7 @@ public sealed class ReferenceAnswers
 {
     private readonly Lazy<SalesAnswers> _sales;
     private readonly Lazy<MoneyAnswers> _money;
+    private readonly Lazy<PeopleAnswers> _people;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ReferenceAnswers"/> class.
@@ -23,6 +24,7 @@ public sealed class ReferenceAnswers
 
         _sales = new Lazy<SalesAnswers>(() => new SalesAnswers(tables, Moment));
         _money = new Lazy<MoneyAnswers>(() => new MoneyAnswers(tables, Moment));
+        _people = new Lazy<PeopleAnswers>(() => new PeopleAnswers(tables, Moment));
     }
 
     /// <summary>
@@ -39,4 +41,9 @@ public sealed class ReferenceAnswers
     /// Gets the answers about invoices, what customers owe, which invoices may be chased and what November still has to bill.
     /// </summary>
     public MoneyAnswers Money => _money.Value;
+
+    /// <summary>
+    /// Gets the answers about hours, pay and time off.
+    /// </summary>
+    public PeopleAnswers People => _people.Value;
 }

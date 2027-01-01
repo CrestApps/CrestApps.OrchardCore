@@ -327,9 +327,8 @@ internal sealed class MoneyLayer : ReferenceLayer
         foreach (var row in tables["recurring-plans"])
         {
             var starts = row.Date("startsOn").Value;
-            var created = (starts < rules.BilledThrough ? starts.AddDays(-3) : new DateOnly(2026, 11, 3)).ToDateTime(new TimeOnly(10, 0));
 
-            yield return (created, services => CreatePlanAsync(services, tables, row));
+            yield return (row.Time("createdAt").Value, services => CreatePlanAsync(services, tables, row));
 
             // Early in the morning of every day something came due, until the billing stopped running by itself.
             foreach (var day in RunDays(row, starts, rules.BilledThrough))
@@ -346,9 +345,8 @@ internal sealed class MoneyLayer : ReferenceLayer
         foreach (var row in tables["agreements"])
         {
             var starts = row.Date("startsOn").Value;
-            var created = starts < rules.BilledThrough ? starts.AddDays(-5) : starts.AddDays(-4);
 
-            yield return (created.ToDateTime(new TimeOnly(11, 0)), services => CreateAgreementAsync(services, tables, row));
+            yield return (row.Time("createdAt").Value, services => CreateAgreementAsync(services, tables, row));
 
             // In the evening of the last day of every month.
             for (var month = new DateOnly(starts.Year, starts.Month, 1); month.AddMonths(1).AddDays(-1) <= rules.BilledThrough; month = month.AddMonths(1))
@@ -388,7 +386,7 @@ internal sealed class MoneyLayer : ReferenceLayer
             yield break;
         }
 
-        var days = plan["rule"].Split("BYMONTHDAY=")[1].Split(',').Select(int.Parse).ToHashSet();
+        var days = plan["rule"].Split(';').Single(part => part.StartsWith("BYMONTHDAY=", StringComparison.Ordinal)).Split('=')[1].Split(',').Select(int.Parse).ToHashSet();
 
         for (var day = first; day <= last; day = day.AddDays(1))
         {

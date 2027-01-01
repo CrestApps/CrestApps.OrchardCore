@@ -1,0 +1,5 @@
+key,staff,periodStart,status,submittedAt,decidedAt,reason
+ts-leo-nov,leo-fischer,2026-11-08,Locked,2026-11-24 10:20,2026-11-30 09:30,Handed in after the pay run was calculated.
+ts-tobias-dec,tobias-weber,2026-11-22,Open,,,
+ts-ethan-dec,ethan-brooks,2026-11-22,Submitted,2026-12-05 18:00,,
+ts-nina-dec,nina-kowalski,2026-11-22,Rejected,2026-12-05 21:15,2026-12-07 08:05,Saturday shows 12 hours. Correct the hours and hand it in again.

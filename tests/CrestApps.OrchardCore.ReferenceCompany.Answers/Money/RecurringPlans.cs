@@ -49,7 +49,8 @@ internal static class RecurringPlans
 
         for (; month <= last; month = month.AddMonths(months))
         {
-            foreach (var day in days.Select(day => month.AddDays(day - 1)).Where(day => day >= start && day <= last))
+            // A month without the day, such as 31 June, has no run.
+            foreach (var day in days.Where(day => day <= DateTime.DaysInMonth(month.Year, month.Month)).Select(day => month.AddDays(day - 1)).Where(day => day >= start && day <= last))
             {
                 yield return day;
             }

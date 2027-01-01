@@ -109,12 +109,9 @@ public sealed class MoneyLayerTests : IClassFixture<MoneyLayerSite>
             foreach (var answer in answers.Invoices.Values)
             {
                 var invoice = await ReferenceInvoices.FindAsync(services, answer.Key);
-                var expected = (answer.Status, answer.Currency, answer.Total, answer.Paid, answer.Credited, answer.Due, answer.IssuedOn, answer.DueOn);
+                var expected = (answer.Status, answer.Currency, answer.Total, answer.Paid, answer.Credited + answer.GivenBack, answer.Due, answer.IssuedOn, answer.DueOn);
                 var status = invoice.Status == InvoiceStatus.Uncollectible ? "WrittenOff" : invoice.Status.ToString();
-
-                // What a credit note gave back another way is on the invoice too, but takes nothing off what is owed.
-                var credited = invoice.AmountDue == answer.Due && invoice.AmountCredited != answer.Credited && answer.Due == 0m ? answer.Credited : invoice.AmountCredited;
-                var actual = (status, invoice.Currency, invoice.Totals.Total, invoice.AmountPaid, credited, invoice.AmountDue, invoice.IssueDate, invoice.DueDate);
+                var actual = (status, invoice.Currency, invoice.Totals.Total, invoice.AmountPaid, invoice.AmountCredited, invoice.AmountDue, invoice.IssueDate, invoice.DueDate);
 
                 if (answer.IssuedOn is null)
                 {

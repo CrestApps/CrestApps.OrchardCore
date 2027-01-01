@@ -1,9 +1,9 @@
-key,number,account,name,startsOn,endsOn,currency,status,suspendedAt
-agr-northwest,AG-2026-01,northwest-clinic,Furniture and fixture care,2026-08-01,2027-07-31,USD,Active,
-agr-tidewater,AG-2026-02,tidewater-insurance,Office care,2026-10-12,2027-10-11,USD,Active,
-agr-golden-oak,AG-2026-03,golden-oak-credit-union,Branch care,2026-11-10,2027-11-09,USD,Active,
-agr-summit-ridge,AG-2026-04,summit-ridge-school,Workshop safety program,2026-07-01,2027-06-30,USD,Active,
-agr-pecan-street,AG-2025-09,pecan-street-books,Shelving care,2026-08-01,2026-10-31,USD,Ended,
-agr-cedar-hollow,AG-2026-05,cedar-hollow-winery,Cellar tool care,2026-09-01,2027-08-31,USD,Suspended,2026-10-31 21:30
-agr-prairie-sky,AG-2026-06,prairie-sky-foods,Equipment care,2026-10-01,2027-09-30,CAD,Active,
-agr-granite-peak,AG-2026-07,granite-peak-software,Workplace services,2026-11-01,2027-10-31,USD,Active,
+key,number,account,name,startsOn,endsOn,currency,status,suspendedAt,createdAt
+agr-northwest,AG-2026-01,northwest-clinic,Furniture and fixture care,2026-08-01,2027-07-31,USD,Active,,2026-07-27 11:00
+agr-tidewater,AG-2026-02,tidewater-insurance,Office care,2026-10-12,2027-10-11,USD,Active,,2026-10-07 11:00
+agr-golden-oak,AG-2026-03,golden-oak-credit-union,Branch care,2026-11-10,2027-11-09,USD,Active,,2026-11-06 11:00
+agr-summit-ridge,AG-2026-04,summit-ridge-school,Workshop safety program,2026-07-01,2027-06-30,USD,Active,,2026-06-26 11:00
+agr-pecan-street,AG-2025-09,pecan-street-books,Shelving care,2026-08-01,2026-10-31,USD,Ended,,2026-07-27 11:00
+agr-cedar-hollow,AG-2026-05,cedar-hollow-winery,Cellar tool care,2026-09-01,2027-08-31,USD,Suspended,2026-10-31 21:30,2026-08-27 11:00
+agr-prairie-sky,AG-2026-06,prairie-sky-foods,Equipment care,2026-10-01,2027-09-30,CAD,Active,,2026-09-26 11:00
+agr-granite-peak,AG-2026-07,granite-peak-software,Workplace services,2026-11-01,2027-10-31,USD,Active,,2026-10-28 11:00

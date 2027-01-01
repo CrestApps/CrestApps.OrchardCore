@@ -14,6 +14,7 @@ public static class ReferenceCompany
         new CoreLayer(),
         new SalesLayer(),
         new MoneyLayer(),
+        new PeopleLayer(),
     ];
 
     /// <summary>
@@ -40,16 +41,24 @@ public static class ReferenceCompany
 
         var layers = Select(options.Layers);
         var context = new ReferenceSeedContext(host, tenantName, ReferenceTables.Load(options.Pack), options);
-        var stood = host.Clock.Stands;
+
+        // What the site has to say about records of the past is no one's message.
+        await (host.Outbound?.IgnoreAsync(() => SeedLayersAsync(context, layers)) ?? SeedLayersAsync(context, layers));
+    }
+
+    private static async Task SeedLayersAsync(ReferenceSeedContext context, IReadOnlyList<ReferenceLayer> layers)
+    {
+        var clock = context.Host.Clock;
+        var stood = clock.Stands;
 
         // Nothing that is written may depend on how fast the machine is.
-        host.Clock.Stop();
+        clock.Stop();
 
         try
         {
-            context.MoveTo(options.Moment);
+            context.MoveTo(context.Options.Moment);
 
-            await host.EnableFeaturesAsync(tenantName, [.. layers.SelectMany(layer => layer.Features).Distinct(StringComparer.Ordinal)]);
+            await context.Host.EnableFeaturesAsync(context.TenantName, [.. layers.SelectMany(layer => layer.Features).Distinct(StringComparer.Ordinal)]);
 
             foreach (var layer in layers)
             {
@@ -58,16 +67,13 @@ public static class ReferenceCompany
         }
         finally
         {
-            context.MoveTo(options.Moment);
+            context.MoveTo(context.Options.Moment);
 
             if (!stood)
             {
-                host.Clock.Run();
+                clock.Run();
             }
         }
-
-        // What the site had to say about records of the past is no one's message.
-        host.Outbound?.Clear();
     }
 
     /// <summary>

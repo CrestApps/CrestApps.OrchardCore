@@ -134,21 +134,30 @@ public sealed class MoneyAnswers
 
             foreach (var (day, total) in RecurringPlans.Runs(_tables, plan, last))
             {
-                AddBilled(plan.Key, plan["account"], day, total, plan["term"]);
+                AddBilled(plan.Key, plan["account"], day, total, plan["term"], drafted: plan["mode"] == "Draft");
             }
         }
 
         foreach (var agreement in _tables["agreements"])
         {
-            foreach (var (day, total) in AgreementBilling.Periods(_tables, agreement, _rules.BilledThrough))
+            var last = Min(agreement.Time("suspendedAt") is { } suspended ? DateOnly.FromDateTime(suspended) : _rules.BilledThrough, _rules.BilledThrough);
+
+            foreach (var (day, total) in AgreementBilling.Periods(_tables, agreement, last))
             {
-                AddBilled(agreement.Key, agreement["account"], day, total, _rules.AgreementTerm);
+                AddBilled(agreement.Key, agreement["account"], day, total, _rules.AgreementTerm, drafted: false);
             }
         }
     }
 
-    private void AddBilled(string source, string account, DateOnly day, decimal total, string term)
-        => _invoices[$"{source}@{day:yyyy-MM-dd}"] = new Entry(account, total) { Status = "Open", IssuedOn = day, DueOn = DueDate(day, term) };
+    // A plan that only drafts, or a total a second person has to approve, leaves an invoice that isn't issued.
+    private void AddBilled(string source, string account, DateOnly day, decimal total, string term, bool drafted)
+    {
+        var status = drafted ? "Draft" : total >= _rules.ApprovalThreshold ? "PendingApproval" : "Open";
+
+        _invoices[$"{source}@{day:yyyy-MM-dd}"] = status == "Open"
+            ? new Entry(account, total) { Status = status, IssuedOn = day, DueOn = DueDate(day, term) }
+            : new Entry(account, total) { Status = status };
+    }
 
     private IEnumerable<ExpectedInvoice> ReadExpected()
     {
@@ -213,6 +222,17 @@ public sealed class MoneyAnswers
         if (part is not null)
         {
             part.Paid += amount;
+
+            return;
+        }
+
+        // A payment that names no part pays the earliest ones first.
+        foreach (var open in invoice.Parts)
+        {
+            var share = Math.Min(amount, open.Amount - open.Paid);
+
+            open.Paid += share;
+            amount -= share;
         }
     }
 
@@ -231,7 +251,12 @@ public sealed class MoneyAnswers
                 break;
 
             case "CustomerCredit":
+                invoice.GivenBack += total;
                 _accounts[invoice.Account].Credit += total;
+                break;
+
+            case "RefundedElsewhere":
+                invoice.GivenBack += total;
                 break;
         }
     }
@@ -261,7 +286,7 @@ public sealed class MoneyAnswers
             : [(Days: _today.DayNumber - (invoice.DueOn ?? _today).DayNumber, invoice.Due)];
         var late = lateParts.Where(part => part.Days > 0 && part.Due > 0m).ToList();
 
-        return new InvoiceAnswer(key, invoice.Account, account.Currency, invoice.Status, invoice.Total, invoice.IssuedOn, invoice.DueOn, invoice.Paid, invoice.Credited, invoice.Due, invoice.Due > 0m ? late.Sum(part => part.Due) : 0m, [.. Blocks()]);
+        return new InvoiceAnswer(key, invoice.Account, account.Currency, invoice.Status, invoice.Total, invoice.IssuedOn, invoice.DueOn, invoice.Paid, invoice.Credited, invoice.GivenBack, invoice.Due, invoice.Due > 0m ? late.Sum(part => part.Due) : 0m, [.. Blocks()]);
 
         IEnumerable<ChaseBlock> Blocks()
         {
@@ -328,6 +353,8 @@ public sealed class MoneyAnswers
         }
     }
 
+    // By the day an invoice is due on, as the site's aging report does. An invoice paid in parts is due with its last part, so
+    // all of it counts as not due while a part is late already: LateAmount says what is overdue.
     private AgingAnswer Age(IGrouping<(string Account, string Currency), InvoiceAnswer> invoices)
     {
         return new AgingAnswer(invoices.Key.Account, invoices.Key.Currency, Sum(int.MinValue, 0), Sum(1, 30), Sum(31, 60), Sum(61, 90), Sum(91, int.MaxValue), invoices.Count());
@@ -401,6 +428,8 @@ public sealed class MoneyAnswers
         public decimal Paid { get; set; }
 
         public decimal Credited { get; set; }
+
+        public decimal GivenBack { get; set; }
 
         public decimal DraftedCredit { get; set; }
 

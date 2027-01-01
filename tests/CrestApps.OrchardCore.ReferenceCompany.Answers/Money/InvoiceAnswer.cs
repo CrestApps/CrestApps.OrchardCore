@@ -12,6 +12,7 @@ namespace CrestApps.OrchardCore.ReferenceCompany;
 /// <param name="DueOn">The day it is due on, or <see langword="null"/> when it was not issued. An invoice paid in parts is due with its last part.</param>
 /// <param name="Paid">What was paid.</param>
 /// <param name="Credited">What credit notes took off what is owed.</param>
+/// <param name="GivenBack">What credit notes gave the customer another way, as credit for later or as money refunded elsewhere, which takes nothing off what is owed.</param>
 /// <param name="Due">What is still owed.</param>
 /// <param name="LateAmount">The part of it that is late, which for an invoice paid in parts is the late parts.</param>
 /// <param name="ChaseBlocks">Every reason not to chase it. Empty when it may be chased for <paramref name="LateAmount"/>.</param>
@@ -25,6 +26,7 @@ public sealed record InvoiceAnswer(
     DateOnly? DueOn,
     decimal Paid,
     decimal Credited,
+    decimal GivenBack,
     decimal Due,
     decimal LateAmount,
     IReadOnlyList<ChaseBlock> ChaseBlocks)
