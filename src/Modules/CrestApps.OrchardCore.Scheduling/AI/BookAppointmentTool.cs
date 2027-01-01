@@ -147,16 +147,18 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
             return limiter.AcquireAsync(SchedulingConstants.AttemptPolicies.BookingProxy, "client:" + ClientNetworkKey.NetworkOnly(httpContext), cancellationToken);
         }
 
-        // A chat goes on for a while after its page went away. Its session keeps a hash of the network it was started from,
-        // unless the site stores none. The chats without one count together.
+        // A chat goes on for a while after its page went away. Its session keeps a hash of the address it was started from, or
+        // only the address itself when the site stores it as plain text. The chats that keep neither count together.
         if (httpContext is null && conversation is not null)
         {
             var network = conversation.Session?.RemoteAddressHash;
 
-            return limiter.AcquireAsync(
-                SchedulingConstants.AttemptPolicies.BookingNetwork,
-                "chat:" + (string.IsNullOrEmpty(network) ? ClientNetworkKey.Unknown : network),
-                cancellationToken);
+            if (string.IsNullOrEmpty(network))
+            {
+                network = ClientNetworkKey.FromAddress(conversation.Session?.RemoteAddress);
+            }
+
+            return limiter.AcquireAsync(SchedulingConstants.AttemptPolicies.BookingNetwork, "chat:" + network, cancellationToken);
         }
 
         // The key signs its visitors in as one user, so none of them counts by an account.
