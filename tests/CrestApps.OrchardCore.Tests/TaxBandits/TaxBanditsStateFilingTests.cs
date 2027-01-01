@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.TaxBandits;
 using CrestApps.OrchardCore.TaxBandits.Models;
 using CrestApps.OrchardCore.TaxBandits.Services;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Payroll;
 using CrestApps.OrchardCore.Tests.Plaid;
@@ -118,13 +119,117 @@ public sealed class TaxBanditsStateFilingTests
         };
         var wages = new PayrollFiling { Form = UnitedStatesTaxForms.FormW2, Year = 2026, People = [Person("ira", "Ira Stone", "US-MD")] };
         var problems = new List<string>();
-        var body = new TaxBanditsStateCopyWriter(wages, "MD", [], new TaxBanditsEmployerSettings(), problems, Localizer())
+        var body = new TaxBanditsStateCopyWriter(wages, "MD", [], TaxBanditsReturnWriterTests.Employer(), problems, Localizer())
             .Write(TaxBanditsReturnWriterTests.Employer(), new Dictionary<string, TaxBanditsRecipient>(StringComparer.Ordinal) { ["ira"] = new(profile, "123-45-6781") });
 
         // TaxBandits ignores them anywhere else in the record, without an error.
         Assert.Empty(problems);
         Assert.Equal(2, (int)body["ReturnData"][0]["W2FormData"]["EmployeeStateSpecificData"]["MD"]["W4ExemptionCount"]);
     }
+
+    [Fact]
+    public async Task AStateWithoutAYearlyForm_GetsItsCopiesApart_AndTheFilingStaysADraft()
+    {
+        // Arrange: Ann worked in Ohio only, and the state tells what it still expects.
+        var handler = Handler();
+        await using var harness = await TaxBanditsEFileTransportTests.CreateHarnessAsync(handler);
+        var (_, people) = await PrepareAsync(harness, WestVirginia());
+        var wagesId = await harness.RunAsync(async services =>
+        {
+            var filings = services.GetRequiredService<IPayrollFilingManager>();
+            var employer = (await filings.FindByIdAsync((await filings.GetAllAsync()).First().ItemId)).EmployerId;
+
+            return (await filings.FindCurrentAsync(employer, UnitedStatesTaxForms.FormW2, 2026, 0)).ItemId;
+        });
+        var accepted = Answer((people[0], "rec-1", "ACCEPTED", null), (people[1], "rec-2", "ACCEPTED", null))
+            .Replace("\"WV\"", "\"OH\"", StringComparison.Ordinal)
+            .Replace("\"Errors\": null }] }", "\"Errors\": null, \"Info\": \"File Form IT 941.\" }] }", StringComparison.Ordinal);
+
+        handler
+            .Answer(Create, Answer((people[0], "rec-1", "CREATED", null), (people[1], "rec-2", "CREATED", null)).Replace("\"WV\"", "\"OH\"", StringComparison.Ordinal))
+            .Answer(Status, accepted);
+
+        // Act
+        var submitted = await SubmitCopiesAsync(harness, "OH", wagesId);
+
+        Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+
+        var answer = await TaxBanditsEFileTransportTests.CheckAsync(harness, submitted.Submission.ItemId);
+        var again = await SubmitCopiesAsync(harness, "OH", wagesId);
+        var filing = await harness.RunAsync(services => services.GetRequiredService<IPayrollFilingManager>().FindByIdAsync(wagesId).AsTask(), commit: false);
+
+        // Assert
+        var body = handler.CallsTo(Create).Single().Body;
+
+        Assert.Equal((false, true), ((bool)body["SubmissionManifest"]["IsFederalFiling"], (bool)body["SubmissionManifest"]["IsStateFiling"]));
+        Assert.Equal(2, body["ReturnData"].AsArray().Count);
+        Assert.All(body["ReturnData"].AsArray(), record => Assert.Equal("OH", (string)Assert.Single(record["W2FormData"]["States"].AsArray())["B15StateCd"]));
+        Assert.Null(body["StateReconData"]);
+        Assert.Equal((EFileSubmissionStatus.Accepted, PayrollFilingStatus.Draft), (answer.Status, filing.Status));
+        Assert.Equal("File Form IT 941.", answer.Messages[^1]);
+        Assert.NotEmpty(again.Errors);
+
+        // West Virginia's go with its form, and no one has an amount in Georgia.
+        await harness.RunAsync(async services =>
+        {
+            var eFiling = services.GetRequiredService<IEFilingService>();
+
+            Assert.Null(await eFiling.FindTargetAsync(TaxBanditsStateCopies.TargetTypeOf("WV"), wagesId));
+            Assert.Null(await eFiling.FindTargetAsync(TaxBanditsStateCopies.TargetTypeOf("GA"), wagesId));
+        });
+    }
+
+    [Theory]
+    [InlineData("MA", "EeContributionMAPFML", 100)]
+    [InlineData("OR", "StateTransitTaxWH", 30)]
+    [InlineData("NJ", "CombNJUnempInsWrkFrceDevProgHCSubWH", 70)]
+    public void AStateWithMoreAmounts_GetsTheOnesOfItsTaxes(string state, string field, int expected)
+    {
+        var (data, problems) = WriteCopies(state, Taxes());
+
+        Assert.Empty(problems);
+        Assert.Equal(expected, (decimal)data[field]);
+
+        // A filing prepared before every tax was kept can't say them.
+        Assert.Contains("prepare the filing again", Assert.Single(WriteCopies(state, null).Problems), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, false, 0)]
+    [InlineData("PFL-123", true, 0)]
+    [InlineData("", true, 1)]
+    [InlineData("A number that is too long", true, 1)]
+    public void NewJersey_GetsFamilyLeaveOnlyOfAPrivatePlan(string approval, bool hasPlan, int problemCount)
+    {
+        var (data, problems) = WriteCopies("NJ", Taxes(), hasPlan ? new EmployerPrivatePlan { Program = "US-NJ-FLI", Approval = approval, EffectiveFrom = new DateOnly(2025, 1, 1) } : null);
+
+        Assert.Equal(hasPlan, data.ContainsKey("FmlLeaveInsuranceWH"));
+        Assert.Equal(hasPlan ? 50 : 0, (decimal?)data["FmlLeaveInsuranceWH"] ?? 0);
+        Assert.Equal(problemCount, problems.Count);
+    }
+
+    [Fact]
+    public void Missouri_GetsItsTotals_AndOhioTheSchoolDistrict()
+    {
+        var (_, problems, missouri) = WriteBody("MO", new PayrollFilingJurisdictionAmount { Jurisdiction = "US-MO", AccountId = "12345678", Wages = 30000, Tax = 900 });
+        var total = missouri["StateReconData"]["MO"]["FormMOW3"];
+
+        Assert.Empty(problems);
+        Assert.Equal(("12345678", 1, 900m, "Pat Doe"), ((string)total["MOWithHoldingID"], (int)total["NumOfW2"], (decimal)total["TotalMOTaxWHW2"], (string)total["ContactPersonNm"]));
+
+        var (_, none, ohio) = WriteBody(
+            "OH",
+            new PayrollFilingJurisdictionAmount { Jurisdiction = "US-OH", AccountId = "12345678", Wages = 30000, Tax = 900 },
+            new PayrollFilingJurisdictionAmount { Jurisdiction = "US-OH-SCHOOLDISTRICT", LocalCode = "2513", Name = "SCHOOLDISTRICT 2513", Wages = 30000, Tax = 300 });
+        var district = Assert.Single(ohio["ReturnData"][0]["W2FormData"]["States"][0]["LocalityData"].AsArray());
+
+        Assert.Empty(none);
+        Assert.Equal(("E", "2513"), ((string)district["TaxTypeCd"], (string)district["SchoolDistrictNum"]));
+    }
+
+    [Fact]
+    public void EveryState_GetsItsCopiesOneWayOnly()
+        => Assert.DoesNotContain(TaxBanditsForms.CopyStates, state => TaxBanditsForms.FormOf(state) is not null);
 
     [Fact]
     public async Task WithoutTheYearsFormsW2_NothingIsSent()
@@ -208,6 +313,57 @@ public sealed class TaxBanditsStateFilingTests
 
         return (new TaxBanditsReconciliationWriter(filing, employer, problems, Localizer()).Write(deposits ?? [], overpayment), problems);
     }
+
+    private static List<PayrollFilingTaxAmount> Taxes()
+        =>
+        [
+            new() { TaxCode = "US-MA-PFML-EE", Wages = 30000, Tax = 100 },
+            new() { TaxCode = "US-OR-STT", Wages = 30000, Tax = 30 },
+            new() { TaxCode = "US-NJ-SUI-EE", Wages = 30000, Tax = 60 },
+            new() { TaxCode = "US-NJ-WF-EE", Wages = 30000, Tax = 10 },
+            new() { TaxCode = "US-NJ-FLI", Wages = 30000, Tax = 50 },
+        ];
+
+    private static (JsonObject Data, List<string> Problems) WriteCopies(string state, List<PayrollFilingTaxAmount> taxes, EmployerPrivatePlan plan = null)
+    {
+        var (data, problems, _) = WriteBody(plan, state, new PayrollFilingJurisdictionAmount { Jurisdiction = "US-" + state, AccountId = "12345678", Wages = 30000, Tax = 900, Taxes = taxes });
+
+        return (data, problems);
+    }
+
+    private static (JsonObject Data, List<string> Problems, JsonObject Body) WriteBody(string state, params PayrollFilingJurisdictionAmount[] amounts)
+        => WriteBody(null, state, amounts);
+
+    private static (JsonObject Data, List<string> Problems, JsonObject Body) WriteBody(EmployerPrivatePlan plan, string state, params PayrollFilingJurisdictionAmount[] amounts)
+    {
+        var employer = TaxBanditsReturnWriterTests.Employer();
+        var person = Person("ira", "Ira Stone");
+        var problems = new List<string>();
+
+        employer.SignatoryName = "Pat Doe";
+        employer.SignatoryTitle = "President";
+        employer.PrivatePlans = plan is null ? [] : [plan];
+        person.JurisdictionAmounts = [.. amounts];
+
+        var profile = new EmployeePayProfile { HomeAddress = new Address { Country = "US", Region = state, AddressLine1 = "2 Oak St", City = "Town", PostalCode = "21204" } };
+        var body = new TaxBanditsStateCopyWriter(new PayrollFiling { Form = UnitedStatesTaxForms.FormW2, Year = 2026, People = [person] }, state, null, employer, problems, Localizer())
+            .Write(employer, new Dictionary<string, TaxBanditsRecipient>(StringComparer.Ordinal) { ["ira"] = new(profile, "123-45-6781") });
+
+        return (body["ReturnData"][0]["W2FormData"]["EmployeeStateSpecificData"]?[state] as JsonObject, problems, body);
+    }
+
+    private static Task<EFilingResult> SubmitCopiesAsync(CalendarTestHarness harness, string state, string filingId)
+        => harness.RunAsync(async services =>
+        {
+            var eFiling = services.GetRequiredService<IEFilingService>();
+
+            return await eFiling.SubmitAsync(new EFileSubmissionRequest
+            {
+                Target = await eFiling.FindTargetAsync(TaxBanditsStateCopies.TargetTypeOf(state), filingId),
+                Format = TaxBanditsConstants.FormatName,
+                Transport = TaxBanditsConstants.TransportName,
+            }, null);
+        });
 
     private static IStringLocalizer Localizer()
     {

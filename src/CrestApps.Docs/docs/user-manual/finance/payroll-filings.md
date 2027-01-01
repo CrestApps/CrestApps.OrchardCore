@@ -208,7 +208,15 @@ Then, for each form:
 
 **Forms W-2** work the same way, with Form W-3 made from them. Each employee's pay profile needs a complete address and a social security number, and the company needs its account ID in each state the forms report. On the **TaxBandits** card of the employer, choose the **Kind of employer on Form W-3** and the **Kind of payer on Form W-3**.
 
-**Alabama, Connecticut, Idaho, Maryland and West Virginia** get their copies of Forms W-2 with their own yearly form. Prepare the year's **W-2** filing, then open the filing of the state's form, such as Alabama Form A-3, and file it the same way. The page lists what the state still needs. To every other state, [send the copies with the state's file](#send-forms-w-2-to-a-state).
+**Alabama, Connecticut, Idaho, Maryland and West Virginia** get their copies of Forms W-2 with their own yearly form. Prepare the year's **W-2** filing, then open the filing of the state's form, such as Alabama Form A-3, and file it the same way. The page lists what the state still needs.
+
+**Every other state** with an income tax gets its copies apart, except California and New York, which TaxBandits sends none:
+
+1. Open the year's **W-2** filing. The **States' copies of Forms W-2** card lists each state on the forms and whether it got its copies.
+2. Choose **Open** next to the state, check the people and the amounts, and file them on the **Electronic filing** card like any other form.
+3. Once the state accepts them, read the message under **Accepted**: some states still want a yearly form of their own.
+
+Sending a state its copies doesn't mark the filing as filed: the Social Security Administration gets Forms W-2 from the filing's own page. A company without TaxBandits can [send the copies with the state's file](#send-forms-w-2-to-a-state).
 
 If you change a form the agency already accepted, filing again doesn't send the change. That person needs a corrected form, filed on the TaxBandits site.
 

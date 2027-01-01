@@ -7,7 +7,8 @@ namespace CrestApps.OrchardCore.TaxBandits.Services;
 /// <param name="RecordId">TaxBandits' id of it, or <see langword="null"/> when it didn't take it.</param>
 /// <param name="Status">Where it stands, in capitals.</param>
 /// <param name="Errors">What is wrong with it.</param>
-public sealed record TaxBanditsStatement(string ProfileId, string RecordId, string Status, IReadOnlyList<string> Errors)
+/// <param name="Info">What a state still expects from the employer, as TaxBandits says it, or <see langword="null"/>.</param>
+public sealed record TaxBanditsStatement(string ProfileId, string RecordId, string Status, IReadOnlyList<string> Errors, string Info = null)
 {
     /// <summary>
     /// Gets a value indicating whether the agency took it.

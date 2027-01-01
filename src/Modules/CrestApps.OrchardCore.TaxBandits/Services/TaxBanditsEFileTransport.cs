@@ -95,7 +95,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
 
     /// <inheritdoc />
     public bool CanSend(EFileTarget target, string format)
-        => format == TaxBanditsConstants.FormatName && TaxBanditsForms.CanFile(target?.Document as PayrollFiling);
+        => format == TaxBanditsConstants.FormatName && TaxBanditsForms.CanFile(target);
 
     /// <inheritdoc />
     public async Task<EFileTransportResult> SendAsync(EFileSubmission submission, EFilePayload payload, CancellationToken cancellationToken = default)
@@ -103,14 +103,14 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         ArgumentNullException.ThrowIfNull(submission);
         ArgumentNullException.ThrowIfNull(payload);
 
-        var (formName, filing, employer) = await FindAsync(submission, cancellationToken);
+        var (formName, filing, state, employer) = await FindAsync(submission, cancellationToken);
         var keys = await _keys.GetAsync(submission.IsTest);
 
         if (TaxBanditsForms.IsStatements(formName) && keys is not null)
         {
             try
             {
-                return await _statements.SendAsync(keys, formName, await FormsOfAsync(filing, cancellationToken), TaxBanditsForms.StateOf(filing.Form), JsonNode.Parse(payload.Content).AsObject(), await ListHeldAsync(submission, cancellationToken), cancellationToken);
+                return await _statements.SendAsync(keys, formName, filing, state, JsonNode.Parse(payload.Content).AsObject(), await ListHeldAsync(submission, cancellationToken), cancellationToken);
             }
             catch (TaxBanditsSignInException exception)
             {
@@ -161,7 +161,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         ArgumentNullException.ThrowIfNull(submission);
 
         var waiting = new EFileTransportResult { Status = EFileSubmissionStatus.Submitted };
-        var (formName, filing, _) = await FindAsync(submission, cancellationToken);
+        var (formName, filing, state, _) = await FindAsync(submission, cancellationToken);
 
         if (formName is null || TaxBanditsReturnId.Parse(submission.ExternalId) is not { } id || await _keys.GetAsync(submission.IsTest) is not { } keys)
         {
@@ -170,7 +170,7 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
 
         if (TaxBanditsForms.IsStatements(formName))
         {
-            return await CompleteAsync(submission, await _statements.CheckAsync(keys, formName, await FormsOfAsync(filing, cancellationToken), TaxBanditsForms.StateOf(filing.Form), id, submission.SubmittedUtc, _unsentAfter, cancellationToken));
+            return await CompleteAsync(submission, await _statements.CheckAsync(keys, formName, filing, state, id, submission.SubmittedUtc, _unsentAfter, cancellationToken));
         }
 
         var answer = await _client.GetStatusAsync(keys, formName, id, cancellationToken);
@@ -322,14 +322,15 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
             .Select(earlier => TaxBanditsReturnId.Parse(earlier.ExternalId))
             .Where(id => id is not null)];
 
-    private async Task<(string FormName, PayrollFiling Filing, Employer Employer)> FindAsync(EFileSubmission submission, CancellationToken cancellationToken)
+    // The form, the filing that has the forms to send, and the state that gets its copies.
+    private async Task<(string FormName, PayrollFiling Filing, string State, Employer Employer)> FindAsync(EFileSubmission submission, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(submission.TargetId) || await _filings.FindByIdAsync(submission.TargetId, cancellationToken) is not { } filing)
         {
-            return (null, null, null);
+            return (null, null, null, null);
         }
 
-        return (TaxBanditsForms.NameOf(filing.Form), filing, await _employers.FindByIdAsync(filing.EmployerId, cancellationToken));
+        return (TaxBanditsForms.NameOf(filing.Form), await FormsOfAsync(filing, cancellationToken), TaxBanditsStateCopies.StateOf(submission.TargetType) ?? TaxBanditsForms.StateOf(filing.Form), await _employers.FindByIdAsync(filing.EmployerId, cancellationToken));
     }
 
     private static EFileTransportResult Failed(TaxBanditsReturnId id, LocalizedString message = null)

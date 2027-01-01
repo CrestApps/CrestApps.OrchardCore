@@ -1,6 +1,8 @@
 @model PayrollFilingDetailsViewModel
 @using System.Globalization
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject IDisplayManager<PayrollFiling> FilingDisplay
+@inject OrchardCore.DisplayManagement.ModelBinding.IUpdateModelAccessor UpdateModelAccessor
 
 @{
     var filing = Model.Filing;
@@ -256,6 +258,9 @@
 {
     @await Component.InvokeAsync("EFiling", new { targetType = PayrollConstants.FilingEFileTargetType, targetId = filing.ItemId })
 }
+
+@* What other modules add, from their display drivers. *@
+@await DisplayAsync(await FilingDisplay.BuildDisplayAsync(filing, UpdateModelAccessor.ModelUpdater, OrchardCoreConstants.DisplayType.DetailAdmin))
 
 @if (filing.Status == PayrollFilingStatus.Draft)
 {
