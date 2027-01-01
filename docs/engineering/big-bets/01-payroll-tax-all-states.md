@@ -782,7 +782,64 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - Checks: an edited rate stays; a jurisdiction the employers do not use is not offered. Journey: `Payroll/AddNewYear`.
   - Built: **Payroll tax updates**, with the difference to the rules in use.
 
-**Count:** 77 items: 10 S, 35 M, 32 L. Phase 0: 14. Phase 1: 6. Phase 2: 10. Phase 3: 14. Phase 4: 5. Phase 5: 6. Phase 6: 12. Phase 7: 6. Phase 8: 4.
+### Phase 9: every rule is a recipe
+
+- **Goal:** no tax rule, rate, limit, date or list of an agency is written in C#. The maintainer asked for it on 2026-12-31. A figure or list then changes with a recipe, in the package or imported by a site, and never needs a code change.
+- **Entry condition:** none. It touches the files phases 3 to 5 add to, so each item is merged between two states, not beside one.
+- **Exit check:** the guard of 01-P9-1 has an empty allowlist, every test of phases 3 to 7 passes with unchanged amounts, and the upgrade rehearsal of 01-P9-9 passes.
+
+What is still in code, checked at `5e9f7795`:
+
+| What | Where | Item |
+| --- | --- | --- |
+| Fallback CPP and QPP rates | `CanadaWithholdingMethods.cs` | 01-P9-1 |
+| Reciprocity agreements | `UnitedStatesReciprocity.cs` | 01-P9-2 |
+| The taxes a payer must have a rule for, and the states with unlisted places | `UnitedStatesIncomeTaxCoverage.cs`, `UnitedStatesStateIncomeTax.cs`, `UnitedStatesStateWageTaxes.cs`, `UnitedStatesLocalTaxes.cs`, `CanadaIncomeTax.cs` | 01-P9-3 |
+| The lines of each withholding certificate | `UnitedStatesFormW4.cs`, `UnitedStatesStateCertificate.cs`, `UnitedStatesStateCertificates.cs`, `CanadaIncomeTax.cs` | 01-P9-4 |
+| Agencies, deposit schedules, lookbacks and holidays; the 2,500 and 100,000 deposit limits; the Canadian agencies and levies | `tax-agencies.json` (built into the assembly), `UnitedStatesTaxHolidays.cs`, `FederalLiabilitySchedule.cs`, `CanadaTaxAgencies.cs`, `CanadaLevies.cs` | 01-P9-5 |
+| Garnishment limits and priorities, the 40 hours and the half-time premium of qualified overtime | `GarnishmentDefaults`, `QualifiedOvertime.cs` | 01-P9-6 |
+| How a state treats a pay code, tipped occupations, new-hire reporting | `PayCodeStateTreatment.cs`, `UnitedStatesTippedOccupations.cs`, `new-hire-reporting.json` (built in) | 01-P9-7 |
+| File layouts and the places of local taxes | `state-w2-files.json`, `state-wage-files.json` and `local-tax-places.csv` (built in), `IrisContractorCsv.cs`, `StateWageSums.cs`, `LocalTaxSuggestionService.cs` | 01-P9-8 |
+
+What stays in code: the arithmetic (one shared formula per method, whose amounts are all parameters of the rule), the names a recipe refers to (tax codes a form reads, parameter keys, field names), and limits of the software itself, such as the longest file. A new kind of calculation is code; a new figure, list or date never is.
+
+Rules for every item:
+
+- Taxation owns 01-P9-2 to 01-P9-4 and Payroll owns the rest. Each concept is a catalog record with dates, a source id and page, a recipe step, a recipe schema, a deployment step and an admin page, built on the same base classes as `IncomeTaxRule`.
+- The shipped recipe is the only copy. A migration runs it when the feature is turned on and when a site updates, so a site never has to import something to keep what it had.
+- **Missing data stops pay, it never skips a tax.** With no record of the taxes to expect, a pay run stops and says so. An empty list must not read as "no taxes here".
+- A record the site edited is never overwritten: it is shown side by side on **Payroll tax updates**.
+- The move changes no amount. A test compares the records of the recipe with the C# list before the list is deleted.
+
+- **01-P9-1 The guard and the fallback rates** (size S)
+  - Build: a missing rate stops the calculation with the name of the parameter, in place of the 2026 CPP and QPP fallbacks. A test reads the C# of the payroll and taxation projects and fails on a state or province list, or a rate, that isn't on its allowlist. The allowlist starts with the table above and only shrinks.
+  - Checks: the Canadian tests give the same amounts; a planted list and a planted rate each fail the guard.
+- **01-P9-2 Reciprocity agreements** (size M; needs 01-P9-1)
+  - Build: a dated agreement record (home, work, certificate, first and last day). The provider reads records in place of `IncomeTaxReciprocityOptions`.
+  - Checks: the 60 two-state cases; an agreement that ends on a day applies to a pay date of that day and not the next.
+- **01-P9-3 The taxes to expect** (size L; needs 01-P9-1)
+  - Build: a record per tax with what `IncomeTaxCoverage` holds, plus dates, so a program that starts on a day is expected from that day. The gate, the coverage page, the missing taxes page and the employer's tax choices read records.
+  - Checks: the gate's tests; no records stops a pay run; a tax with a future first day is not asked for before it.
+- **01-P9-4 Withholding certificates** (size L; needs 01-P9-1)
+  - Build: a dated certificate record with its fields, choices and labels. Labels in a recipe are translated through the recipe's localized strings. An election already on file keeps its field names.
+  - Checks: every certificate shows the same fields in the same order; an election saved before the update reads the same. Journey: `Payroll/StateCertificates`.
+- **01-P9-5 Agencies, deposits and holidays** (size L; needs 01-P9-1)
+  - Build: an agency record with its schedules, lookback, next-day and with-return limits. Holidays are records with a rule (a date, or the nth weekday of a month) and what happens on a weekend. The federal liability schedule and the filing partner read the limits from the IRS record.
+  - Checks: the deposit tests; the holidays of 2024 to 2030 are the same days as before.
+- **01-P9-6 Garnishments and overtime** (size M; needs 01-P9-1)
+  - Build: dated limits per kind of order (percent, protected weekly amount, priority, the support steps), and the hours and premium of qualified overtime.
+  - Checks: the garnishment tests; an order that has its own limits keeps them; a new minimum wage changes only orders added after it.
+- **01-P9-7 Pay code treatments, tipped occupations and new hires** (size M; needs 01-P9-1)
+  - Build: records for the three lists.
+  - Checks: the wage tests of California, New Jersey, Ohio and Pennsylvania; Form 1099-NEC and W-2 occupation codes.
+- **01-P9-8 File layouts and places** (size L; needs 01-P9-1)
+  - Build: W-2, wage and IRIS layouts per year as records, and the places of local taxes as a data file a recipe imports.
+  - Checks: every recorded sample file is the same byte for byte.
+- **01-P9-9 Delivery and upgrade, rehearsed** (size M; needs 01-P9-2 to 01-P9-8)
+  - Build: **Payroll tax updates** offers all of these records with their differences. `new-tax-year.md` says which recipe holds what.
+  - Checks: a site made with the version before the update, with an employer, elections, an order and a finished pay run, is updated and pays the next period with the same amounts. An edited record stays. Journey: `Payroll/AddNewYear`.
+
+**Count:** 86 items: 11 S, 39 M, 36 L. Phase 0: 14. Phase 1: 6. Phase 2: 10. Phase 3: 14. Phase 4: 5. Phase 5: 6. Phase 6: 12. Phase 7: 6. Phase 8: 4. Phase 9: 9.
 
 ## 7. Tests
 
@@ -889,6 +946,10 @@ The maintainer answered the questions that were still open. Where an answer diff
 - **Order (question 3).** Canada 2027, Colorado, Massachusetts and Michigan, then the other missing income taxes, unemployment, and cities.
 - **RL-1 file.** Waits for an employer in Quebec, because Revenu Québec certifies the software each year.
 - **Reviewer and owner (questions 7 and 8).** A certified payroll professional signs off before any state is advertised. The maintainer owns the yearly update.
+
+### Answer of 2026-12-31
+
+- **Tax rules are data.** Nothing an agency decides stays hard-coded: it is replaced with recipes (phase 9).
 
 ## 12. Assumptions and what was not verified
 
