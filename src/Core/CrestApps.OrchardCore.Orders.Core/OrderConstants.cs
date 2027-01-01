@@ -85,6 +85,11 @@ public static class OrderConstants
     public const string StoreCreditRefundPrefix = "store-credit:";
 
     /// <summary>
+    /// What the id of a refund starts with when it was put back on the balances that paid the order, such as a gift card.
+    /// </summary>
+    public const string TenderRefundPrefix = "tender:";
+
+    /// <summary>
     /// The product type the Gift Cards feature makes for selling gift cards.
     /// </summary>
     public const string GiftCardContentType = "GiftCard";

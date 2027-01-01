@@ -167,6 +167,7 @@ public sealed class B2BAccountsTests
         {
             ItemId = "order-1",
             OrderNumber = "261020-APPRV2",
+            UserId = "buyer-1",
             CustomerEmail = "buyer@example.com",
             Status = OrderStatus.AwaitingPayment,
             Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
@@ -204,6 +205,31 @@ public sealed class B2BAccountsTests
         Assert.True(await Approvals(PaidThisMonth(0m).Object).DecideAsync(order, approve: true, "admin", typed.Replace("\n", "\r\n", StringComparison.Ordinal), TestContext.Current.CancellationToken));
 
         Assert.Equal(typed, order.Approval.Note);
+    }
+
+    [Fact]
+    public async Task AnApproval_SendsTheOrdersPayLink_ToABuyerWithoutAnAccount()
+    {
+        // Arrange: an order the store made for an email address.
+        var order = new Order
+        {
+            ItemId = "order-1",
+            OrderNumber = "261020-APPRV3",
+            CustomerEmail = "buyer@example.com",
+            Status = OrderStatus.Draft,
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
+        };
+        var emails = new RecordingCommerceEmailSender();
+
+        // Act
+        await Approvals(PaidThisMonth(0m).Object, emails).DecideAsync(order, approve: true, "admin", null, TestContext.Current.CancellationToken);
+
+        // Assert
+        var (_, content) = Assert.Single(emails.Sent);
+
+        Assert.Contains("admin approved order 261020-APPRV3. Open its pay link to pay it.", content.Text);
+        Assert.Contains("https://store.example/pay", content.Text);
+        Assert.Contains("https://store.example/pay", content.Html);
     }
 
     [Fact]
@@ -247,8 +273,8 @@ public sealed class B2BAccountsTests
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<LinkGenerator>(),
             Mock.Of<ILiveCheckoutLookup>(),
-            Mock.Of<ITransactionStore>(),
-            Mock.Of<IPaymentAttemptStore>());
+            new KeptOrderMoneyService(Mock.Of<ITransactionStore>(), Mock.Of<IPaymentAttemptStore>()),
+            Mock.Of<IOrderLinkService>(links => links.CreatePayUrlAsync(It.IsAny<Order>()) == Task.FromResult("https://store.example/pay")));
     }
 
     private static ISiteService SiteService()

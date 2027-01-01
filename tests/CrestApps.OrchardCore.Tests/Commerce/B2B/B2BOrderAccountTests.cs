@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Transactions.Models;
 
 namespace CrestApps.OrchardCore.Tests.Commerce.B2B;
 
@@ -337,25 +338,69 @@ public sealed class B2BOrderAccountTests
     }
 
     [Theory]
-    [InlineData(CheckoutSessionStatus.AwaitingProvider, "buyer-a")]
-    [InlineData(CheckoutSessionStatus.PaymentPending, "buyer-a")]
-    [InlineData(CheckoutSessionStatus.Completed, "buyer-a")]
-    [InlineData(CheckoutSessionStatus.Pending, "stranger")]
-    [InlineData(CheckoutSessionStatus.Pending, null)]
-    public async Task ALoadedCheckout_GetsNoStep_WhenItIsBeingPaidOrNoBuyers(CheckoutSessionStatus status, string ownerId)
+    [InlineData(CheckoutSessionStatus.Pending, null, true)]
+
+    // A payment that was declined, and the page opened again.
+    [InlineData(CheckoutSessionStatus.AwaitingProvider, PaymentAttemptState.Failed, true)]
+
+    // One that is under way, was taken, or that the provider didn't answer about, whatever the checkout's status says.
+    [InlineData(CheckoutSessionStatus.AwaitingProvider, PaymentAttemptState.Pending, false)]
+    [InlineData(CheckoutSessionStatus.PaymentPending, PaymentAttemptState.Succeeded, false)]
+    [InlineData(CheckoutSessionStatus.Pending, PaymentAttemptState.Created, false)]
+    [InlineData(CheckoutSessionStatus.Completed, PaymentAttemptState.Succeeded, false)]
+    public async Task ACheckoutABuyerTookOver_GetsTheStep_UnlessItMayStillBePaid(CheckoutSessionStatus status, PaymentAttemptState? payment, bool getsStep)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", buyerId: "buyer-a", 60m, payerId: "buyer-a");
+
+        session.Status = status;
+
+        if (payment is { } state)
+        {
+            await harness.AddAttemptAsync(session, state);
+        }
+
+        // Act
+        await harness.LoadAsync(session);
+
+        // Assert
+        Assert.Equal(getsStep, B2BCheckoutStepService.HasStep(session));
+    }
+
+    [Theory]
+    [InlineData("stranger")]
+    [InlineData(null)]
+    public async Task ACheckoutNoBuyerTookOver_GetsNoStep(string ownerId)
     {
         // Arrange
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
         var session = harness.CheckoutBy("order-a", buyerId: null, 60m, payerId: ownerId);
 
         harness.Order("order-a").AccountId = null;
-        session.Status = status;
 
         // Act
         await harness.LoadAsync(session);
 
         // Assert
         Assert.Empty(session.Steps);
+    }
+
+    [Fact]
+    public async Task AnOrderOfAnAccountWithoutABudget_IsTheAccountsOnceItIsPaid()
+    {
+        // Arrange: made before its buyer bought for the account.
+        var harness = new B2BOrderHarness(part => part.OrderLimits = [new BuyerOrderLimit { UserId = "buyer-a", Limit = 100m }]);
+        var session = harness.CheckoutBy("order-a", "buyer-a", 60m, payerId: null);
+
+        harness.Order("order-a").AccountId = null;
+
+        // Act
+        var accepted = await harness.BeginPaymentAsync(session);
+
+        // Assert
+        Assert.False(accepted.IsRefused);
+        Assert.Equal(AccountId, harness.Order("order-a").AccountId);
     }
 
     [Fact]

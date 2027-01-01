@@ -198,6 +198,8 @@ public sealed class B2BBudgetTests
                 .AddSingleton(orderService.Object)
                 .AddSingleton(Mock.Of<ITransactionStore>())
                 .AddSingleton(Mock.Of<IPaymentAttemptStore>())
+                .AddSingleton<KeptOrderMoneyService>()
+                .AddSingleton(Mock.Of<IOrderLinkService>())
                 .AddSingleton(siteService.Object)
                 .AddSingleton<ICommerceEmailSender>(CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()))
                 .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == DateTime.UtcNow))

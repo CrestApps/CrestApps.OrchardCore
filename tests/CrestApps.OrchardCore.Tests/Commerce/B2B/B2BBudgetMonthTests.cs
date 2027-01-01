@@ -551,6 +551,8 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
             .AddSingleton(Mock.Of<IOrderService>())
             .AddSingleton(Mock.Of<ITransactionStore>())
             .AddSingleton(Mock.Of<IPaymentAttemptStore>())
+            .AddSingleton<KeptOrderMoneyService>()
+            .AddSingleton(Mock.Of<IOrderLinkService>())
             .AddSingleton(siteService.Object)
             .AddSingleton<ICommerceEmailSender>(CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()))
             .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == _now))

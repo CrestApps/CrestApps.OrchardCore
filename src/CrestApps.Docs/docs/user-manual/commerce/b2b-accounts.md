@@ -92,7 +92,7 @@ Two settings send a buyer's order to the account's admins before it can be paid:
 
 An admin's own orders never need approval, and neither does an order an admin pays.
 
-The order's own account and the buyer who placed it decide, whoever pays it. Someone who opens the order's pay link without signing in, or who doesn't buy for the account, sees the **Business account** step too. They can ask for approval there, aren't told the account's limits or what it spent, and don't have to give a purchase order number. Once an admin approves, the pay link opens the checkout again.
+The order's own account and the buyer who placed it decide, whoever pays it. Someone who opens the order's pay link without signing in, or who doesn't buy for the account, sees the **Business account** step too. They can ask for approval there, aren't told the account's limits or what it spent, and don't have to give a purchase order number. Once an admin approves, the pay link opens the checkout again; a buyer without an account gets it in the email.
 
 A buyer who is signed in and continues a checkout that a shopping assistant started buys for the account too: the checkout has the **Business account** step, and the order counts against the budget.
 

@@ -101,6 +101,9 @@ internal sealed class B2BOrderHarness
                 return new PageResult<Transaction> { Count = entries.Length, Entries = entries };
             });
 
+        var links = new Mock<IOrderLinkService>();
+        links.Setup(service => service.CreatePayUrlAsync(It.IsAny<Order>())).ReturnsAsync((Order order) => "https://store.example/pay/" + order.ItemId);
+
         var site = new Mock<ISite>();
         site.Setup(value => value.GetOrCreate<CheckoutSettings>()).Returns(new CheckoutSettings { Currency = "USD" });
         var siteService = new Mock<ISiteService>();
@@ -121,6 +124,8 @@ internal sealed class B2BOrderHarness
             .AddSingleton(transactions.Object)
             .AddSingleton<IPaymentAttemptStore>(_attempts)
             .AddSingleton(new B2BAccountService(accounts.Object, new HttpContextAccessor()))
+            .AddSingleton<KeptOrderMoneyService>()
+            .AddSingleton(links.Object)
             .AddSingleton<B2BApprovalService>()
             .AddSingleton<AccountTermsService>()
             .AddSingleton<B2BCheckoutStepService>()

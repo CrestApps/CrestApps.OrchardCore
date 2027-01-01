@@ -79,6 +79,13 @@ public sealed class B2BCheckoutStepService
     }
 
     /// <summary>
+    /// Returns whether a checkout has the step.
+    /// </summary>
+    /// <param name="session">The checkout.</param>
+    public static bool HasStep(ICheckoutFlowSession session)
+        => session.Steps.Any(step => step.Key == StepKey);
+
+    /// <summary>
     /// Returns whether a user buys for an account.
     /// </summary>
     /// <param name="userId">The user id, or <see langword="null"/> for a guest.</param>
@@ -212,7 +219,7 @@ public sealed class B2BCheckoutStepService
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(account);
 
-        if (session.Steps.Any(step => step.Key == StepKey))
+        if (HasStep(session))
         {
             return false;
         }
@@ -252,7 +259,7 @@ public sealed class B2BCheckoutStepService
     {
         ArgumentNullException.ThrowIfNull(session);
 
-        return session.Steps.Any(step => step.Key == StepKey) && session.SavedSteps[StepKey] is null;
+        return HasStep(session) && session.SavedSteps[StepKey] is null;
     }
 
     /// <summary>

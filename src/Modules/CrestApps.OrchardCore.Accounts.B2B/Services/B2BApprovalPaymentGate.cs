@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -69,9 +70,18 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return;
         }
 
-        if (await _step.GetB2BAccountAsync(session, cancellationToken) is not { MonthlyBudget: not null } account)
+        if (await _step.GetB2BAccountAsync(session, cancellationToken) is not { } account)
         {
-            await RefuseWithoutApprovalAsync(context, session, order, invoice, cancellationToken);
+            return;
+        }
+
+        if (account.MonthlyBudget is null)
+        {
+            if (!await RefuseWithoutApprovalAsync(context, session, account, order, invoice, cancellationToken) && string.IsNullOrEmpty(order.AccountId))
+            {
+                order.AccountId = account.AccountId;
+                await _orders.UpdateAsync(order, cancellationToken);
+            }
 
             return;
         }
@@ -87,7 +97,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
         await using (locker)
         {
-            if (await RefuseWithoutApprovalAsync(context, session, order, invoice, cancellationToken))
+            if (await RefuseWithoutApprovalAsync(context, session, account, order, invoice, cancellationToken))
             {
                 return;
             }
@@ -102,7 +112,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
         }
     }
 
-    private async Task<bool> RefuseWithoutApprovalAsync(CheckoutPaymentBeginningContext context, CheckoutSession session, Order order, CheckoutInvoice invoice, CancellationToken cancellationToken)
+    private async Task<bool> RefuseWithoutApprovalAsync(CheckoutPaymentBeginningContext context, CheckoutSession session, B2BAccount account, Order order, CheckoutInvoice invoice, CancellationToken cancellationToken)
     {
         if (await _step.GetApprovalReasonAsync(session, order, invoice, cancellationToken) is not { } reason)
         {
@@ -116,13 +126,17 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return true;
         }
 
-        // Someone else's checkout, opened before its order was the account's, may not have the step to ask in yet. It starts
-        // done for them, so it keeps no payment from completing. A buyer's checkout gets it as it is loaded.
-        if (await _step.GetB2BAccountAsync(session, cancellationToken) is { } account &&
-            !B2BCheckoutStepService.IsPaidByABuyer(account, session) &&
-            _step.AddStep(session, account, order))
+        // A checkout opened before its order was the account's may not have the step to ask in yet, so its page is shown again.
+        // A buyer's gets the step as it is loaded, unless a payment of it is under way; for someone else it is added here,
+        // already done, so that it keeps no payment from completing.
+        if (!B2BCheckoutStepService.HasStep(session))
         {
             context.InvoiceChanged = true;
+
+            if (!B2BCheckoutStepService.IsPaidByABuyer(account, session))
+            {
+                _step.AddStep(session, account, order);
+            }
         }
 
         context.Refuse(S["This order needs approval first: {0}. Ask for it in the 'Business account' step.", reason]);

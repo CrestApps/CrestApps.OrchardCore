@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
 
@@ -13,11 +15,13 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
 {
     private readonly B2BCheckoutStepService _step;
     private readonly IOrderStore _orders;
+    private readonly ILiveCheckoutLookup _checkouts;
 
-    public B2BCheckoutHandler(B2BCheckoutStepService step, IOrderStore orders)
+    public B2BCheckoutHandler(B2BCheckoutStepService step, IOrderStore orders, ILiveCheckoutLookup checkouts)
     {
         _step = step;
         _orders = orders;
+        _checkouts = checkouts;
     }
 
     public override async Task ActivatingAsync(CheckoutFlowActivatingContext context)
@@ -39,14 +43,16 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
     }
 
     // A checkout opened for nobody, such as one a shopping agent started, has no step yet when a buyer who signed in takes it
-    // over. One that is being paid is left as it is: a step to fill in would keep its payment from completing.
+    // over. One whose payment is being made, was taken or may still be is left as it is, whatever its status says: a step to
+    // fill in would keep that payment from completing.
     public override async Task InitializingAsync(CheckoutFlowInitializingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (context.Flow.Session is not CheckoutSession { Status: CheckoutSessionStatus.Pending } session ||
-            session.Steps.Any(step => step.Key == B2BCheckoutStepService.StepKey) ||
+        if (context.Flow.Session is not CheckoutSession { Status: CheckoutSessionStatus.Pending or CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending } session ||
+            B2BCheckoutStepService.HasStep(session) ||
             !await _step.BuysForAnAccountAsync(session.OwnerId) ||
+            await _checkouts.MayStillTakeMoneyAsync(new CheckoutPaymentHold { SessionId = session.SessionId }) ||
             await _step.GetB2BAccountAsync(session) is not { } account)
         {
             return;

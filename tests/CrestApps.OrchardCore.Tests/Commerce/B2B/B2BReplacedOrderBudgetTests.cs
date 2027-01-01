@@ -143,27 +143,29 @@ public sealed class B2BReplacedOrderBudgetTests
     [Theory]
 
     // All of it on the account's terms: unpaid, paid in part, and paid in full before the cancellation.
-    [InlineData(100, 0, 0, 0, 0)]
-    [InlineData(100, 30, 0, 0, 30)]
-    [InlineData(100, 100, 0, 0, 100)]
+    [InlineData(100, 0, 0, 0, 0, 0)]
+    [InlineData(100, 30, 0, 0, 0, 30)]
+    [InlineData(100, 100, 0, 0, 0, 100)]
 
     // A deposit of 20 and the rest on terms, unpaid.
-    [InlineData(80, 0, 0, 0, 20)]
+    [InlineData(80, 0, 0, 0, 0, 20)]
 
-    // 60 on terms, which a refund of 60 took off the invoice: the other 40 was kept.
-    [InlineData(60, 0, 60, 60, 40)]
+    // 60 on terms, which a refund put back there took off the invoice: the other 40 was kept.
+    [InlineData(60, 0, 60, 60, 0, 40)]
 
-    // All of it on terms, and the store waived the invoice, or part of it after a part was paid.
-    [InlineData(100, 0, 100, 0, 0)]
-    [InlineData(100, 30, 70, 0, 30)]
+    // The store waived or wrote off the invoice, or what was left of it; and gave the deposit back to the card.
+    [InlineData(100, 0, 100, 0, 0, 0)]
+    [InlineData(100, 30, 70, 0, 0, 30)]
+    [InlineData(60, 0, 60, 0, 40, 0)]
 
     // Everything given back, whether it was paid or still owed.
-    [InlineData(80, 0, 80, 100, 0)]
-    public async Task ACanceledOrderOnTheAccountsTerms_CountsForWhatWasPaidAndKept(int onTerms, int paidOnTerms, int takenOffTheInvoice, int refunded, int kept)
+    [InlineData(80, 0, 80, 80, 20, 0)]
+    public async Task ACanceledOrderOnTheAccountsTerms_CountsForWhatWasPaidAndKept(int onTerms, int paidOnTerms, int takenOffTheInvoice, int putBackOnTerms, int refundedToTheCard, int kept)
     {
         // Arrange
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
-        var order = new Order
+
+        harness.Add(new Order
         {
             ItemId = "on-account",
             Status = OrderStatus.Paid,
@@ -171,14 +173,12 @@ public sealed class B2BReplacedOrderBudgetTests
             Total = 100m,
             PaidUtc = DateTime.UtcNow,
             Tenders = [new OrderTender { ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = onTerms }],
-        };
-
-        if (refunded > 0)
-        {
-            order.Refunds.Add(new OrderRefund { RefundId = "refund-1", Amount = refunded, Currency = "USD" });
-        }
-
-        harness.Add(order);
+            Refunds =
+            [
+                new OrderRefund { RefundId = "tender:refund-1", Amount = putBackOnTerms, Currency = "USD" },
+                new OrderRefund { RefundId = "refund-2", Amount = refundedToTheCard, Currency = "USD" },
+            ],
+        });
         harness.Cancel("on-account", OrderCancelReason.CanceledByStore);
         harness.Transactions.Add(new Transaction { ReferenceId = "on-account", TotalAmount = onTerms, AmountPaid = paidOnTerms, AmountAdjusted = takenOffTheInvoice, Status = TransactionStatus.Canceled });
 

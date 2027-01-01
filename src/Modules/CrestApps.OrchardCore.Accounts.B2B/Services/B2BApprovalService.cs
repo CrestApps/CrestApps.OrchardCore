@@ -3,15 +3,12 @@ using System.Text.Encodings.Web;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.Models;
-using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
-using CrestApps.OrchardCore.Transactions.Models;
-using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
@@ -45,9 +42,6 @@ public sealed class B2BApprovalService
 
     private const string BudgetLockPrefix = "B2B_BUDGET_";
 
-    // As many of an order's transactions as its own page reads.
-    private const int MaxOrderTransactions = 50;
-
     // A canceled order is listed with both: it can have been paid first, or still be being paid.
     private static readonly OrderStatus[] _paidStatuses = [OrderStatus.Paid, OrderStatus.Canceled];
     private static readonly OrderStatus[] _unpaidStatuses = [OrderStatus.AwaitingPayment, OrderStatus.Draft, OrderStatus.Canceled];
@@ -61,8 +55,8 @@ public sealed class B2BApprovalService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly LinkGenerator _linkGenerator;
     private readonly ILiveCheckoutLookup _checkouts;
-    private readonly ITransactionStore _transactions;
-    private readonly IPaymentAttemptStore _attempts;
+    private readonly KeptOrderMoneyService _keptMoney;
+    private readonly IOrderLinkService _orderLinks;
 
     internal readonly IStringLocalizer S;
 
@@ -77,8 +71,8 @@ public sealed class B2BApprovalService
         IHttpContextAccessor httpContextAccessor,
         LinkGenerator linkGenerator,
         ILiveCheckoutLookup checkouts,
-        ITransactionStore transactions,
-        IPaymentAttemptStore attempts)
+        KeptOrderMoneyService keptMoney,
+        IOrderLinkService orderLinks)
     {
         _orders = orders;
         _orderService = orderService;
@@ -89,8 +83,8 @@ public sealed class B2BApprovalService
         _httpContextAccessor = httpContextAccessor;
         _linkGenerator = linkGenerator;
         _checkouts = checkouts;
-        _transactions = transactions;
-        _attempts = attempts;
+        _keptMoney = keptMoney;
+        _orderLinks = orderLinks;
         S = stringLocalizer;
     }
 
@@ -242,7 +236,7 @@ public sealed class B2BApprovalService
     {
         if (order.PaidUtc is { } paidUtc)
         {
-            return paidUtc >= monthStart && await GetKeptAsync(order, cancellationToken) is > 0m and var kept
+            return paidUtc >= monthStart && await _keptMoney.GetAsync(order, cancellationToken) is > 0m and var kept
                 ? (kept, order.Currency)
                 : null;
         }
@@ -256,51 +250,6 @@ public sealed class B2BApprovalService
             ? (held.Amount, held.Currency ?? order.Currency)
             : null;
     }
-
-    // What the store kept of an order: its total less what it gave back and what never came in. That is what was still owed
-    // when the order was canceled, of what was promised (the account's terms, a payment later) or returned by the payer's bank.
-    private async Task<decimal> GetKeptAsync(Order order, CancellationToken cancellationToken)
-    {
-        var total = order.Total ?? order.Subtotal;
-        var tenders = order.Tenders ?? [];
-        var promised = order.PaymentDeferred
-            ? total - tenders.Where(tender => !IsTerms(tender)).Sum(tender => tender.Amount)
-            : tenders.Where(IsTerms).Sum(tender => tender.Amount);
-        var returned = new Dictionary<string, decimal>(StringComparer.Ordinal);
-
-        foreach (var attemptId in order.ReturnedPaymentAttemptIds ?? [])
-        {
-            if (await _attempts.FindByIdAsync(attemptId, cancellationToken) is { } attempt)
-            {
-                returned[attemptId] = attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount;
-            }
-        }
-
-        var atRisk = promised + returned.Values.Sum();
-
-        if (atRisk <= 0m)
-        {
-            return total - order.RefundedAmount;
-        }
-
-        var ledger = (await _transactions.PageAsync(1, MaxOrderTransactions, new TransactionQuery
-        {
-            ReferenceType = CheckoutReferenceTypes.Order,
-            ReferenceId = order.ItemId,
-        }, cancellationToken)).Entries.ToList();
-
-        // A returned payment the ledger knows is owed there again, and may have been paid since. One it doesn't is gone.
-        var gone = returned.Where(payment => !ledger.Exists(transaction => transaction.Events.Any(entry => entry.PaymentAttemptId == payment.Key))).Sum(payment => payment.Value);
-        var owed = ledger.Count == 0 && !order.IsPaymentCollected ? promised : ledger.Sum(transaction => transaction.OutstandingAmount);
-
-        // What the store waived or wrote off never came in either. A refund can be recorded that way too, and counts once.
-        var waived = Math.Max(0m, ledger.Sum(transaction => transaction.AmountAdjusted) - order.RefundedAmount);
-
-        return total - order.RefundedAmount - gone - Math.Min(owed + waived, atRisk - gone);
-    }
-
-    private static bool IsTerms(OrderTender tender)
-        => string.Equals(tender.ProviderKey, B2BAccountsConstants.TermsTenderKey, StringComparison.Ordinal);
 
     /// <summary>
     /// Holds the order's total against its account's budget as its payment begins, until it's paid or the checkout that is
@@ -396,7 +345,7 @@ public sealed class B2BApprovalService
             account.Buyers.Where(buyer => buyer.Role == AccountMemberRole.Admin).Select(buyer => buyer.Email),
             S["Order {0} needs your approval", order.OrderNumber],
             S["{0} asked you to approve order {1} for {2}: {3}. Approve or reject it on your account page.", buyerName, order.OrderNumber, ProductPriceFormatter.Format(total, currency), reason],
-            "BusinessAccount",
+            GetUrl("BusinessAccount"),
             cancellationToken);
     }
 
@@ -430,15 +379,20 @@ public sealed class B2BApprovalService
             await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
         }
 
+        // Someone without an account pays from the order's link, as they asked from it.
+        var hasAccount = !string.IsNullOrEmpty(order.UserId);
+
         await EmailAsync(
             ApprovalDecidedEmailKind,
             order,
             [order.CustomerEmail],
             approve ? S["Order {0} was approved", order.OrderNumber] : S["Order {0} was rejected", order.OrderNumber],
             approve
-                ? S["{0} approved order {1}. Pay it from your orders to place it.", adminName, order.OrderNumber]
+                ? hasAccount
+                    ? S["{0} approved order {1}. Pay it from your orders to place it.", adminName, order.OrderNumber]
+                    : S["{0} approved order {1}. Open its pay link to pay it.", adminName, order.OrderNumber]
                 : S["{0} rejected order {1}. {2}", adminName, order.OrderNumber, approval.Note ?? string.Empty],
-            "AccountOrders",
+            hasAccount ? GetUrl("AccountOrders") : approve ? await _orderLinks.CreatePayUrlAsync(order) : null,
             cancellationToken);
 
         return true;
@@ -455,7 +409,10 @@ public sealed class B2BApprovalService
         return await _shopperCurrency.ConvertAsync(amount, currency, storeCurrency, isPrice: false, cancellationToken);
     }
 
-    private async Task EmailAsync(string kind, Order order, IEnumerable<string> recipients, string subject, string text, string routeName, CancellationToken cancellationToken)
+    private string GetUrl(string routeName)
+        => _httpContextAccessor.HttpContext is { } httpContext ? _linkGenerator.GetUriByRouteValues(httpContext, routeName, values: null) : null;
+
+    private async Task EmailAsync(string kind, Order order, IEnumerable<string> recipients, string subject, string text, string url, CancellationToken cancellationToken)
     {
         var to = string.Join(",", recipients.Where(email => !string.IsNullOrWhiteSpace(email)).Distinct(StringComparer.OrdinalIgnoreCase));
 
@@ -463,9 +420,6 @@ public sealed class B2BApprovalService
         {
             return;
         }
-
-        var httpContext = _httpContextAccessor.HttpContext;
-        var url = httpContext is null ? null : _linkGenerator.GetUriByRouteValues(httpContext, routeName, values: null);
 
         await _emailSender.SendAsync(new CommerceEmail
         {
