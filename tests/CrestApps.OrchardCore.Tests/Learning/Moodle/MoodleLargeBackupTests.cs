@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 
 namespace CrestApps.OrchardCore.Tests.Learning.Moodle;
 
@@ -36,6 +37,36 @@ public sealed class MoodleLargeBackupTests
         Assert.True(result.Succeeded, result.Error + " " + result.ErrorDetail);
         Assert.Equal(6, Assert.Single(result.Backup.Activities, activity => activity.ModuleName == "quiz").Slots.Count);
         Assert.True(allocated < Budget, string.Create(CultureInfo.InvariantCulture, $"Reading took {allocated:N0} bytes, and {Budget:N0} is the most."));
+    }
+
+    [Fact]
+    public async Task ItsAttempts_AreReadOneByOne()
+    {
+        // Arrange
+        using var folder = new TempFolder();
+        await using (var file = File.OpenRead(MoodleLabBackups.PathOf("4.5", "FORK-1")))
+        {
+            Assert.True(MoodleBackupReader.ExtractAndRead(file, folder.Path, new MoodleBackupLimits(), TestContext.Current.CancellationToken).Succeeded);
+        }
+
+        await AddAttemptsAsync(Assert.Single(Directory.GetFiles(Path.Combine(folder.Path, "activities"), "quiz.xml", SearchOption.AllDirectories)));
+        await using var source = MoodleBackupRecordSource.Open([folder.Path], new MoodleBackupLimits { MaxXmlCharacters = 1_000_000 }).Source;
+        var before = GC.GetTotalMemory(forceFullCollection: true);
+        var most = 0L;
+        var count = 0;
+
+        // Act
+        await foreach (var attempt in source.ReadAsync(MoodleTables.QuizAttempts, TestContext.Current.CancellationToken))
+        {
+            if (++count % 50_000 == 0)
+            {
+                most = Math.Max(most, GC.GetTotalMemory(forceFullCollection: true) - before);
+            }
+        }
+
+        // Assert: what is left after a collection is the row at hand, not the ones before it.
+        Assert.Equal(Attempts + 5, count);
+        Assert.True(most < Budget, string.Create(CultureInfo.InvariantCulture, $"Reading kept {most:N0} bytes, and {Budget:N0} is the most."));
     }
 
     private static async Task AddAttemptsAsync(string path)

@@ -1,8 +1,5 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Xml.Linq;
-using CrestApps.OrchardCore.Archives;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.Core;
 
@@ -101,33 +98,22 @@ public static class MoodleBackupReader
 
         public MoodleBackupReadResult Read()
         {
-            if (!File.Exists(Path.Combine(_folder, "moodle_backup.xml")))
+            var head = MoodleBackupHead.Read(_folder, _limits);
+
+            if (head.Error is not null)
             {
-                return Fail(MoodleBackupErrors.NoBackupFile);
+                return Fail(head.Error, head.ErrorDetail);
             }
 
-            if (Load("moodle_backup.xml") is not { } backupXml)
-            {
-                return Fail(MoodleBackupErrors.InvalidXml, "moodle_backup.xml");
-            }
-
-            var information = backupXml.Element("information");
-            var type = information?.Element("details")?.Elements("detail").Select(detail => Value(detail, "type")).FirstOrDefault();
-
-            if (information is null || !string.Equals(type, "course", StringComparison.Ordinal))
-            {
-                return Fail(MoodleBackupErrors.NotACourse, type);
-            }
-
+            var information = head.Information;
             var backup = new MoodleBackup
             {
                 Folder = _folder,
                 Name = Value(information, "name"),
-                WwwRoot = Value(information, "original_wwwroot"),
-                Release = Value(information, "moodle_release"),
+                WwwRoot = head.WwwRoot,
+                Release = head.Release,
+                SiteKey = head.SiteKey,
             };
-
-            backup.SiteKey = SiteKey(Value(information, "original_site_identifier_hash") ?? backup.WwwRoot ?? "moodle");
 
             var failure = ReadCourse(backup, information)
                 ?? ReadFiles(backup)
@@ -669,19 +655,8 @@ public static class MoodleBackupReader
         private string Find(string directory, string file)
             => Combine(directory, file) is { } path && File.Exists(Path.Combine(_folder, path)) ? path : null;
 
-        // A path inside the backup from a directory the backup names: refused when it leaves the backup.
         private string Combine(string directory, string file)
-        {
-            if (PackagePath.Normalize(directory + "/" + file) is not { } path)
-            {
-                return null;
-            }
-
-            var full = Path.GetFullPath(Path.Combine(_folder, path.Replace('/', Path.DirectorySeparatorChar)));
-            var root = _folder.EndsWith(Path.DirectorySeparatorChar) ? _folder : _folder + Path.DirectorySeparatorChar;
-
-            return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? path : null;
-        }
+            => MoodleBackupHead.Combine(_folder, directory, file);
 
         // The records of people in the files of a course: this reader never needs them, and they can be most of a backup.
         // The record source reads them one by one.
@@ -698,10 +673,7 @@ public static class MoodleBackupReader
                 alsoSkipped is null ? Records : new HashSet<string>(Records, StringComparer.Ordinal) { alsoSkipped });
     }
 
-    private static string SiteKey(string identifier)
-        => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identifier)))[..12];
-
-    private static DateTime? Time(string value)
+    internal static DateTime? Time(string value)
         => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
             ? DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime
             : null;
