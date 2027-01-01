@@ -90,6 +90,12 @@ public sealed class Order : CatalogItem
     public string AccountId { get; set; }
 
     /// <summary>
+    /// Gets or sets whether <see cref="AccountId"/> is the account of who pays the order, which was placed for none. Until it
+    /// is paid, the order is that account's only while one of its buyers pays it.
+    /// </summary>
+    public bool IsForPayersAccount { get; set; }
+
+    /// <summary>
     /// Gets or sets the quote the order started as, when a buyer asked the store for one: what they asked, and whether
     /// it was sent, accepted or turned down.
     /// </summary>

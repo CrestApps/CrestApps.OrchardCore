@@ -68,6 +68,31 @@ public sealed class B2BAccountService
     }
 
     /// <summary>
+    /// Gives an order whose payment begins, or that is sent for approval, the account it belongs to. One that was placed for
+    /// none has its payer's until someone else pays it (<see cref="Order.IsForPayersAccount"/>). Returns whether it changed.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="account">The account <see cref="GetForOrderAsync"/> returned for it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> AssignAsync(Order order, B2BAccount account, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(account);
+
+        var isForPayersAccount = await IsOnlyForPayerAsync(order, cancellationToken);
+
+        if (order.IsForPayersAccount == isForPayersAccount && string.Equals(order.AccountId, account.AccountId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        order.AccountId = account.AccountId;
+        order.IsForPayersAccount = isForPayersAccount;
+
+        return true;
+    }
+
+    /// <summary>
     /// Returns whether an order was placed for no account, so that it only has the one of whoever pays it.
     /// </summary>
     /// <param name="order">The order.</param>
@@ -79,9 +104,42 @@ public sealed class B2BAccountService
         return string.IsNullOrEmpty(GetPlacedFor(order)) && await GetForUserAsync(order.UserId, cancellationToken) is null;
     }
 
-    // The account that only began to pay the order isn't one it was placed for.
+    /// <summary>
+    /// Takes an unpaid order from the account that only began to pay it, or asked to, when it isn't the one of who pays it now:
+    /// what it held and its approval go too. Returns whether it did.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="account">The account of who pays it now, or <see langword="null"/>.</param>
+    public static bool Release(Order order, B2BAccount account)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        if (!IsHeldForPayer(order) || string.Equals(order.AccountId, account?.AccountId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        order.AccountId = null;
+        order.IsForPayersAccount = false;
+        order.BudgetHold = null;
+        order.Approval = null;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Returns the approval an account was asked for or gave, or <see langword="null"/> when it was another account's.
+    /// </summary>
+    /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
+    /// <param name="account">The account.</param>
+    public static OrderApproval GetApproval(Order order, B2BAccount account)
+        => string.Equals(order?.AccountId, account?.AccountId, StringComparison.Ordinal) ? order?.Approval : null;
+
     private static string GetPlacedFor(Order order)
-        => order?.BudgetHold is { IsForPayersAccount: true } ? null : order?.AccountId;
+        => order is null || IsHeldForPayer(order) ? null : order.AccountId;
+
+    private static bool IsHeldForPayer(Order order)
+        => order.IsForPayersAccount && order.PaidUtc is null;
 
     /// <summary>
     /// Returns the account the signed-in user buys for and the buyer they are, or nulls.

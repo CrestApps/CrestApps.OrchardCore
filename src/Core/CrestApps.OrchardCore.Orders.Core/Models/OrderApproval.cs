@@ -29,6 +29,11 @@ public sealed class OrderApproval
 
     public string RequestedBy { get; set; }
 
+    /// <summary>
+    /// Gets or sets the email of who asked, when it's known: told the decision when the order has no email of its own.
+    /// </summary>
+    public string RequestedByEmail { get; set; }
+
     public DateTime? DecidedUtc { get; set; }
 
     public string DecidedBy { get; set; }

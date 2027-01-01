@@ -169,6 +169,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public bool HasOpenDispute { get; }
         public long Id { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderInvoice Invoice { get; set; }
+        public bool IsForPayersAccount { get; set; }
         public bool IsPaymentCollected { get; }
         public int ItemCount { get; }
         public System.Collections.Generic.List<CrestApps.OrchardCore.Orders.Core.Models.OrderLine> Lines { get; set; }
@@ -218,6 +219,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string Note { get; set; }
         public string Reason { get; set; }
         public string RequestedBy { get; set; }
+        public string RequestedByEmail { get; set; }
         public System.DateTime RequestedUtc { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderApprovalStatus Status { get; set; }
         public bool Covers(decimal total, string currency) { }
@@ -235,7 +237,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string CheckoutSessionId { get; set; }
         public string Currency { get; set; }
         public System.DateTime HeldUtc { get; set; }
-        public bool IsForPayersAccount { get; set; }
     }
     public enum OrderCancelReason
     {

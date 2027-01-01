@@ -63,8 +63,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return;
         }
 
-        // The buyer would be charged for a checkout that can't complete. It may have got the step since its page was shown, so
-        // it is saved with the step and the page shown again.
+        // The buyer would be charged for a checkout that can't complete. It may have got the step since its page was shown.
         if (B2BCheckoutStepService.IsUnfinished(session))
         {
             RefuseUnfinished(context);
@@ -72,14 +71,23 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return;
         }
 
-        if (await _step.GetB2BAccountAsync(session, cancellationToken) is not { } account)
+        var account = await _step.GetB2BAccountAsync(session, cancellationToken);
+
+        // Another account's buyer began to pay it, and didn't: that payment can't take money any more, as the order's own gate
+        // made sure. What hears of this payment then finds the order without that account.
+        if (B2BAccountService.Release(order, account))
+        {
+            await _orders.UpdateAsync(order, cancellationToken);
+        }
+
+        if (account is null)
         {
             return;
         }
 
         if (B2BCheckoutStepService.LacksPurchaseOrderNumber(account, order, session))
         {
-            _step.AddStep(session, account, order, startsDone: true);
+            context.CheckoutChanged = _step.AddStep(session, account, order, startsDone: true);
             RefuseUnfinished(context);
 
             return;
@@ -87,7 +95,10 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
         if (account.MonthlyBudget is null)
         {
-            await RefuseWithoutApprovalAsync(context, session, account, order, invoice, cancellationToken);
+            if (!await RefuseWithoutApprovalAsync(context, session, account, order, invoice, cancellationToken) && await _accounts.AssignAsync(order, account, cancellationToken))
+            {
+                await _orders.UpdateAsync(order, cancellationToken);
+            }
 
             return;
         }
@@ -109,12 +120,9 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             }
 
             // An order made before its buyer bought for the account counts for it from now on, and one that was placed for no
-            // account counts for its payer's while they pay it.
-            var isForPayersAccount = await _accounts.IsOnlyForPayerAsync(order, cancellationToken);
-
-            order.AccountId = account.AccountId;
-
-            await _approvals.HoldBudgetAsync(order, session.SessionId, invoice.GrandTotal, invoice.Currency, isForPayersAccount, cancellationToken);
+            // account counts for its payer's.
+            await _accounts.AssignAsync(order, account, cancellationToken);
+            await _approvals.HoldBudgetAsync(order, session.SessionId, invoice.GrandTotal, invoice.Currency, cancellationToken);
 
             // Committed while the lock is held, so the account's next payment counts this order.
             await _session.SaveChangesAsync(cancellationToken);
@@ -122,10 +130,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
     }
 
     private void RefuseUnfinished(CheckoutPaymentBeginningContext context)
-    {
-        context.InvoiceChanged = true;
-        context.Refuse(S["This order is for your business account. Fill in the 'Business account' step, then pay."]);
-    }
+        => context.Refuse(S["This order is for your business account. Open the checkout again, fill in the 'Business account' step, then pay."]);
 
     private async Task<bool> RefuseWithoutApprovalAsync(CheckoutPaymentBeginningContext context, CheckoutSession session, B2BAccount account, Order order, CheckoutInvoice invoice, CancellationToken cancellationToken)
     {
@@ -136,16 +141,19 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
 
         if (order.Status == OrderStatus.Canceled)
         {
-            context.Refuse(_step.DescribeReplaced());
+            context.Refuse(_step.DescribeCanceled(order));
 
             return true;
         }
 
-        // A checkout opened before its order was the account's may not have the step to ask in yet, so it gets it and its page is
-        // shown again. The step is done already, so that it keeps no payment begun before from completing.
+        // A checkout opened before its order was the account's may not have the step to ask in yet, so it gets it. The step is done
+        // already, so that it keeps no payment begun before from completing.
         if (_step.AddStep(session, account, order, startsDone: true))
         {
-            context.InvoiceChanged = true;
+            context.CheckoutChanged = true;
+            context.Refuse(S["This order needs approval first: {0}. Open the checkout again and ask for it in the 'Business account' step.", reason]);
+
+            return true;
         }
 
         context.Refuse(S["This order needs approval first: {0}. Ask for it in the 'Business account' step.", reason]);

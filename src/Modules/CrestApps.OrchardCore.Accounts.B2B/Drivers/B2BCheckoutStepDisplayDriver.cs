@@ -41,8 +41,8 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
             model.PurchaseOrderNumber ??= B2BCheckoutStepService.GetPurchaseOrderNumber(flow.Session);
             model.GivenPurchaseOrderNumber = !model.IsPaidByABuyer && B2BCheckoutStepService.IsGivenByBuyer(order, flow.Session) ? order.PurchaseOrderNumber : null;
             model.ApprovalReason = reason;
-            model.Approval = order?.Approval;
-            model.ReplacedMessage = reason is not null && order.Status == OrderStatus.Canceled ? _step.DescribeReplaced() : null;
+            model.Approval = B2BAccountService.GetApproval(order, account);
+            model.CanceledMessage = reason is not null && order.Status == OrderStatus.Canceled ? _step.DescribeCanceled(order) : null;
         }).Location("Content:5");
     }
 
@@ -98,8 +98,8 @@ public class B2BCheckoutStepViewModel
     public OrderApproval Approval { get; set; }
 
     /// <summary>
-    /// Gets or sets what to tell the payer of an order that a newer one replaced and that would need an approval, which nobody
-    /// can give any more, or none.
+    /// Gets or sets what to tell the payer of an order that was canceled, such as when a newer one replaced it, and that would
+    /// need an approval, which nobody can give any more, or none.
     /// </summary>
-    public string ReplacedMessage { get; set; }
+    public string CanceledMessage { get; set; }
 }

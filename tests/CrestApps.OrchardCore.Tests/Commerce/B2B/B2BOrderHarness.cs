@@ -147,6 +147,9 @@ internal sealed class B2BOrderHarness
     public AccountTermsService Terms
         => _services.GetRequiredService<AccountTermsService>();
 
+    public B2BApprovalService Approvals
+        => _services.GetRequiredService<B2BApprovalService>();
+
     public B2BCheckoutStepService Step
         => _services.GetRequiredService<B2BCheckoutStepService>();
 

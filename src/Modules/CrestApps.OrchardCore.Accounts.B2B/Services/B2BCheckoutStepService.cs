@@ -86,38 +86,6 @@ public sealed class B2BCheckoutStepService
         => session.Steps.Any(step => step.Key == StepKey);
 
     /// <summary>
-    /// Gives a checkout's order, as its payment completes, the account it belongs to: the payer's too, when it was placed for
-    /// none. An account that only began to pay an order someone else pays loses it. Returns whether the order changed.
-    /// </summary>
-    /// <param name="session">The checkout.</param>
-    /// <param name="order">The order.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<bool> SettleAccountAsync(CheckoutSession session, Order order, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(order);
-
-        var isForPayersAccount = order.BudgetHold is { IsForPayersAccount: true };
-
-        if (!string.IsNullOrEmpty(order.AccountId) && !isForPayersAccount)
-        {
-            return false;
-        }
-
-        var accountId = (await GetAccountAndBuyerAsync(session, order, cancellationToken)).Account?.AccountId;
-
-        if (accountId is null && !isForPayersAccount)
-        {
-            return false;
-        }
-
-        order.AccountId = accountId;
-        order.BudgetHold?.IsForPayersAccount = false;
-
-        return true;
-    }
-
-    /// <summary>
     /// Returns whether a user buys for an account.
     /// </summary>
     /// <param name="userId">The user id, or <see langword="null"/> for a guest.</param>
@@ -201,10 +169,10 @@ public sealed class B2BCheckoutStepService
         {
             order.PurchaseOrderNumber = keepsNumber ? order.PurchaseOrderNumber : number;
 
-            // An order that only its payer's account has stays as it is until they paid it.
-            if (string.IsNullOrEmpty(order.AccountId) && !await _accounts.IsOnlyForPayerAsync(order, cancellationToken))
+            // An order that was placed for no account isn't its payer's account's yet.
+            if (!await _accounts.IsOnlyForPayerAsync(order, cancellationToken))
             {
-                order.AccountId = account.AccountId;
+                await _accounts.AssignAsync(order, account, cancellationToken);
             }
 
             await _orders.UpdateAsync(order, cancellationToken);
@@ -214,20 +182,25 @@ public sealed class B2BCheckoutStepService
         {
             if (order.Status == OrderStatus.Canceled)
             {
-                problems["approval"] = DescribeReplaced();
+                problems["approval"] = DescribeCanceled(order);
             }
-            else if (order.Approval?.Status == OrderApprovalStatus.Pending)
+            else if (B2BAccountService.GetApproval(order, account)?.Status == OrderApprovalStatus.Pending)
             {
                 problems["approval"] = isBuyer
                     ? S["This order is waiting for approval. We'll email you when it's decided; pay it from your orders then."]
                     : S["This order is waiting for approval. Its buyer is emailed when it's decided; open its pay link again then."];
+            }
+            else if (requestApproval && !await _approvals.ReleaseAsync(order, account, session.SessionId, cancellationToken))
+            {
+                problems["approval"] = S["A payment for this order was already started on another page and may still go through. Finish it there, or ask again in a few minutes."];
             }
             else if (requestApproval)
             {
                 var payer = account.FindBuyer(session.OwnerId);
                 var requestedBy = isBuyer ? payer.UserName ?? payer.Email : S["Someone with the order's pay link"];
 
-                await _approvals.RequestAsync(account, order, reason, invoice.GrandTotal, invoice.Currency, requestedBy, cancellationToken);
+                await _accounts.AssignAsync(order, account, cancellationToken);
+                await _approvals.RequestAsync(account, order, reason, invoice.GrandTotal, invoice.Currency, requestedBy, payer?.Email, cancellationToken);
                 problems["approval"] = isBuyer
                     ? S["Sent for approval. We'll email you when it's decided; pay it from your orders then."]
                     : S["Sent for approval. The order's buyer is emailed when it's decided; open its pay link again then."];
@@ -320,11 +293,21 @@ public sealed class B2BCheckoutStepService
             !string.Equals(order.PurchaseOrderNumber, GetPurchaseOrderNumber(session), StringComparison.Ordinal);
 
     /// <summary>
-    /// Returns what to tell who pays an order that a newer one replaced and that needs an approval: no admin is asked to
-    /// approve it any more.
+    /// Returns what to tell who pays an order that was canceled and that needs an approval: no admin is asked to approve it any
+    /// more.
     /// </summary>
-    public string DescribeReplaced()
-        => S["This order was replaced when its cart was checked out again, and it would need an approval now. Pay the newer order instead."];
+    /// <param name="order">The order.</param>
+    public string DescribeCanceled(Order order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        return order.CancelReason switch
+        {
+            OrderCancelReason.Replaced => S["This order was replaced when its cart was checked out again, and it would need an approval now. Pay the newer order instead."],
+            OrderCancelReason.Rejected => S["An account admin rejected this order, so it can't be paid."],
+            _ => S["This order was canceled, so it can't be paid."],
+        };
+    }
 
     private async Task<(B2BAccount Account, AccountBuyer Buyer)> GetAccountAndBuyerAsync(CheckoutSession session, Order order, CancellationToken cancellationToken)
     {
@@ -338,14 +321,14 @@ public sealed class B2BCheckoutStepService
     }
 
     private async Task<string> FindReasonAsync(B2BAccount account, AccountBuyer buyer, CheckoutSession session, Order order, CheckoutInvoice invoice, CancellationToken cancellationToken)
-        => account is null || order is null || invoice is null || IsApproved(order, invoice)
+        => account is null || order is null || invoice is null || IsApproved(account, order, invoice)
             ? null
             : await _approvals.GetReasonAsync(account, buyer, invoice.GrandTotal, invoice.Currency, order.ItemId, IsPayer(buyer, session), cancellationToken);
 
     // An approval counts against the budget until its order is paid or canceled. One that was replaced no longer does, so
-    // paying it is checked like any other order.
-    private static bool IsApproved(Order order, CheckoutInvoice invoice)
-        => order.Status != OrderStatus.Canceled && order.Approval?.Covers(invoice.GrandTotal, invoice.Currency) == true;
+    // paying it is checked like any other order. It is the word of the account the order had then, and of no other.
+    private static bool IsApproved(B2BAccount account, Order order, CheckoutInvoice invoice)
+        => order.Status != OrderStatus.Canceled && B2BAccountService.GetApproval(order, account)?.Covers(invoice.GrandTotal, invoice.Currency) == true;
 
     private static bool IsPayer(AccountBuyer buyer, CheckoutSession session)
         => buyer is not null && string.Equals(buyer.UserId, session.OwnerId, StringComparison.Ordinal);

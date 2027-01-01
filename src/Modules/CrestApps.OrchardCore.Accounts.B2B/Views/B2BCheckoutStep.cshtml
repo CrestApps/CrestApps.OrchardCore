@@ -2,9 +2,9 @@
 
 <p class="mb-3">@(Model.IsPaidByABuyer ? T["You're ordering for {0}.", Model.AccountName] : T["This order is for {0}.", Model.AccountName])</p>
 
-@if (!string.IsNullOrEmpty(Model.ReplacedMessage))
+@if (!string.IsNullOrEmpty(Model.CanceledMessage))
 {
-    <div class="alert alert-warning" role="status">@Model.ReplacedMessage</div>
+    <div class="alert alert-warning" role="status">@Model.CanceledMessage</div>
 }
 else if (!string.IsNullOrEmpty(Model.ApprovalReason))
 {

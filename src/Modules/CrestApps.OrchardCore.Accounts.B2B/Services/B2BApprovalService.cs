@@ -260,9 +260,8 @@ public sealed class B2BApprovalService
     /// <param name="checkoutSessionId">The checkout whose payment begins.</param>
     /// <param name="total">The total the payment is for.</param>
     /// <param name="currency">The currency of the total.</param>
-    /// <param name="isForPayersAccount">Whether the order has the account only because one of its buyers pays it.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task HoldBudgetAsync(Order order, string checkoutSessionId, decimal total, string currency, bool isForPayersAccount = false, CancellationToken cancellationToken = default)
+    public async Task HoldBudgetAsync(Order order, string checkoutSessionId, decimal total, string currency, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
         ArgumentException.ThrowIfNullOrEmpty(checkoutSessionId);
@@ -273,7 +272,6 @@ public sealed class B2BApprovalService
             Currency = currency,
             HeldUtc = _clock.UtcNow,
             CheckoutSessionId = checkoutSessionId,
-            IsForPayersAccount = isForPayersAccount,
         };
 
         await _orders.UpdateAsync(order, cancellationToken);
@@ -314,9 +312,35 @@ public sealed class B2BApprovalService
         => utc == default ? order.CreatedUtc : utc;
 
     /// <summary>
-    /// Asks the account's admins to approve the order: it waits, kept as an order to pay, and they're emailed.
+    /// Takes an order from another account that only began to pay it (<see cref="B2BAccountService.Release"/>), before this one
+    /// is asked to approve it. Returns whether the order is free for it: a payment that may still go through keeps it.
     /// </summary>
-    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, CancellationToken cancellationToken = default)
+    /// <param name="order">The order.</param>
+    /// <param name="account">The account to ask.</param>
+    /// <param name="checkoutSessionId">The checkout it is asked from.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> ReleaseAsync(Order order, B2BAccount account, string checkoutSessionId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        if (order.IsForPayersAccount &&
+            order.TryGet<CheckoutPaymentHold>(out var paying) &&
+            !string.Equals(paying.SessionId, checkoutSessionId, StringComparison.Ordinal) &&
+            await _checkouts.MayStillTakeMoneyAsync(paying, cancellationToken))
+        {
+            return false;
+        }
+
+        B2BAccountService.Release(order, account);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Asks the account's admins to approve the order: it waits, kept as an order to pay, and they're emailed. The caller gives
+    /// the order the account first (<see cref="B2BAccountService.AssignAsync"/>).
+    /// </summary>
+    public async Task RequestAsync(B2BAccount account, Order order, string reason, decimal total, string currency, string buyerName, string buyerEmail = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(order);
@@ -329,6 +353,7 @@ public sealed class B2BApprovalService
             Currency = currency,
             RequestedUtc = _clock.UtcNow,
             RequestedBy = buyerName,
+            RequestedByEmail = buyerEmail,
 
             // It can name the account's limits and what it spent, which the page of someone who doesn't buy for it leaves out.
             HidesReasonFromBuyer = account.FindBuyer(order.UserId) is null,
@@ -336,8 +361,6 @@ public sealed class B2BApprovalService
 
         // An order to pay, so it's kept when its checkout ends, and paid from the buyer's orders once approved.
         order.Invoice ??= new OrderInvoice { CreatedBy = buyerName };
-        order.AccountId = account.AccountId;
-        order.BudgetHold?.IsForPayersAccount = false;
         order.ModifiedUtc = _clock.UtcNow;
 
         await _orderService.AddNoteAsync(order, S["{0} asked {1} to approve the order: {2}.", buyerName, account.Name, reason], OrderNoteKind.Event, buyerName, cancellationToken);
@@ -353,7 +376,8 @@ public sealed class B2BApprovalService
     }
 
     /// <summary>
-    /// Records an account admin's decision. A rejected order is canceled. Returns whether the order was waiting.
+    /// Records an account admin's decision. A rejected order is canceled, unless it was placed for no account and only one of
+    /// this account's buyers meant to pay it: it then stays for who it was for. Returns whether the order was waiting.
     /// </summary>
     public async Task<bool> DecideAsync(Order order, bool approve, string adminName, string note, CancellationToken cancellationToken = default)
     {
@@ -372,7 +396,10 @@ public sealed class B2BApprovalService
 
         await _orderService.AddNoteAsync(order, approve ? S["{0} approved the order.", adminName] : S["{0} rejected the order.", adminName], OrderNoteKind.Event, adminName, cancellationToken);
 
-        if (approve)
+        // Who asked to pay someone else's order pays it from its link, like someone without an account.
+        var isForPayersAccount = order.IsForPayersAccount;
+
+        if (approve || B2BAccountService.Release(order, account: null))
         {
             order.ModifiedUtc = _clock.UtcNow;
             await _orders.UpdateAsync(order, cancellationToken);
@@ -382,20 +409,20 @@ public sealed class B2BApprovalService
             await _orderService.CancelAsync(order, OrderCancelReason.Rejected, cancellationToken);
         }
 
-        // Someone without an account pays from the order's link, as they asked from it.
-        var hasAccount = !string.IsNullOrEmpty(order.UserId);
+        var paysFromOrders = !isForPayersAccount && !string.IsNullOrEmpty(order.UserId);
+        var email = isForPayersAccount || string.IsNullOrWhiteSpace(order.CustomerEmail) ? approval.RequestedByEmail : order.CustomerEmail;
 
         await EmailAsync(
             ApprovalDecidedEmailKind,
             order,
-            [order.CustomerEmail],
+            [email],
             approve ? S["Order {0} was approved", order.OrderNumber] : S["Order {0} was rejected", order.OrderNumber],
             approve
-                ? hasAccount
+                ? paysFromOrders
                     ? S["{0} approved order {1}. Pay it from your orders to place it.", adminName, order.OrderNumber]
                     : S["{0} approved order {1}. Open its pay link to pay it.", adminName, order.OrderNumber]
                 : S["{0} rejected order {1}. {2}", adminName, order.OrderNumber, approval.Note ?? string.Empty],
-            hasAccount ? GetUrl("AccountOrders") : approve ? await _orderLinks.CreatePayUrlAsync(order) : null,
+            paysFromOrders ? GetUrl("AccountOrders") : approve ? await _orderLinks.CreatePayUrlAsync(order) : null,
             cancellationToken);
 
         return true;

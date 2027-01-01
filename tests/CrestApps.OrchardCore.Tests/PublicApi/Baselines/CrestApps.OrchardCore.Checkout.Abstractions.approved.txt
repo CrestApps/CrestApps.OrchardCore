@@ -916,6 +916,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     public sealed class CheckoutPaymentBeginningContext
     {
         public CheckoutPaymentBeginningContext(CrestApps.OrchardCore.Checkout.CheckoutFlow flow, string providerKey) { }
+        public bool CheckoutChanged { get; set; }
         public string ErrorMessage { get; }
         public CrestApps.OrchardCore.Checkout.CheckoutFlow Flow { get; }
         public bool InvoiceChanged { get; set; }

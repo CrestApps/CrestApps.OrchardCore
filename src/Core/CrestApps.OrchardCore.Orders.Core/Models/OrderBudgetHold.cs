@@ -24,10 +24,4 @@ public sealed class OrderBudgetHold
     /// order is opened in afterward. <see langword="null"/> on a hold made before it was kept.
     /// </summary>
     public string CheckoutSessionId { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether <see cref="Order.AccountId"/> is only the account of who began this payment, for an order that was
-    /// placed for no account. The order becomes that account's when the payment completes, and not when someone else pays it.
-    /// </summary>
-    public bool IsForPayersAccount { get; set; }
 }

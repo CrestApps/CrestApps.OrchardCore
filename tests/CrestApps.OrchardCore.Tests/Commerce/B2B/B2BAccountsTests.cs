@@ -234,6 +234,30 @@ public sealed class B2BAccountsTests
     }
 
     [Fact]
+    public async Task AnApprovalsDecision_IsEmailedToWhoAsked_WhenTheOrderHasNoEmail()
+    {
+        // Arrange: an order an assistant made, which its buyer took over.
+        var order = new Order
+        {
+            ItemId = "order-1",
+            OrderNumber = "261020-APPRV4",
+            UserId = "buyer-1",
+            Status = OrderStatus.Draft,
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, RequestedByEmail = "ana@fabrikam.example" },
+        };
+        var emails = new RecordingCommerceEmailSender();
+
+        // Act
+        await Approvals(PaidThisMonth(0m).Object, emails).DecideAsync(order, approve: true, "admin", null, TestContext.Current.CancellationToken);
+
+        // Assert
+        var (email, content) = Assert.Single(emails.Sent);
+
+        Assert.Equal("ana@fabrikam.example", email.To);
+        Assert.Contains("Pay it from your orders", content.Text);
+    }
+
+    [Fact]
     public async Task ASaleAtARegister_IsntABusinessOrder_EvenWhenTheCashierBuysForOne()
     {
         var orders = new Mock<IOrderStore>();
