@@ -543,7 +543,6 @@ namespace CrestApps.OrchardCore.Orders.Core
         public const string ReturnsSettingsGroupId = "returns";
         public const string SettingsGroupId = "orders";
         public const string StoreCreditRefundPrefix = "store-credit:";
-        public const string TenderRefundPrefix = "tender:";
         public static class AttemptPolicies
         {
             public const string GiftCardCode = "gift-card-code";

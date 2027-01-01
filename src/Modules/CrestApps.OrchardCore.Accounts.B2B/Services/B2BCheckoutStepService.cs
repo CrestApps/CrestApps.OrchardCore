@@ -214,7 +214,8 @@ public sealed class B2BCheckoutStepService
     /// <param name="session">The checkout.</param>
     /// <param name="account">The account its order belongs to.</param>
     /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
-    public bool AddStep(ICheckoutFlowSession session, B2BAccount account, Order order)
+    /// <param name="startsDone">Whether it starts done for a buyer too, as a payment that was begun before could still complete.</param>
+    public bool AddStep(ICheckoutFlowSession session, B2BAccount account, Order order, bool startsDone = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(account);
@@ -242,7 +243,7 @@ public sealed class B2BCheckoutStepService
             {
                 checkout.SavedSteps[StepKey] = new JsonObject { ["PurchaseOrderNumber"] = null };
             }
-            else if (!string.IsNullOrEmpty(order.PurchaseOrderNumber))
+            else if (startsDone || !string.IsNullOrEmpty(order.PurchaseOrderNumber))
             {
                 checkout.SavedSteps[StepKey] = new JsonObject { ["PurchaseOrderNumber"] = order.PurchaseOrderNumber };
             }
@@ -261,6 +262,15 @@ public sealed class B2BCheckoutStepService
 
         return HasStep(session) && session.SavedSteps[StepKey] is null;
     }
+
+    /// <summary>
+    /// Returns whether a buyer pays an order without the purchase order number their account needs.
+    /// </summary>
+    /// <param name="account">The account the order belongs to.</param>
+    /// <param name="order">The order.</param>
+    /// <param name="session">The checkout.</param>
+    public static bool LacksPurchaseOrderNumber(B2BAccount account, Order order, ICheckoutFlowSession session)
+        => account?.Terms?.RequirePurchaseOrder == true && string.IsNullOrEmpty(order?.PurchaseOrderNumber) && IsPaidByABuyer(account, session);
 
     /// <summary>
     /// Returns whether an order has a purchase order number that this checkout's payer didn't give it.

@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
-using CrestApps.OrchardCore.Orders.Core;
+using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 
@@ -17,26 +18,37 @@ public sealed class KeptOrderMoneyService
     // As many of an order's transactions as its own page reads.
     private const int MaxOrderTransactions = 50;
 
+    // What a gateway calls a dispute the store lost, so the money went back to the payer.
+    private const string LostDisputeStatus = "lost";
+
     private readonly ITransactionStore _transactions;
     private readonly IPaymentAttemptStore _attempts;
+    private readonly ICheckoutTenderLedger _tenders;
+    private readonly IEnumerable<ICheckoutTenderProvider> _tenderProviders;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KeptOrderMoneyService"/> class.
     /// </summary>
     /// <param name="transactions">The ledger, with what was owed and paid for the order.</param>
     /// <param name="attempts">The payment attempts, with what a payment the bank returned was for.</param>
+    /// <param name="tenders">The balances that paid the order, with what a refund put back on each.</param>
+    /// <param name="tenderProviders">The kinds of balances, which say what is owed later, such as the account's terms.</param>
     public KeptOrderMoneyService(
         ITransactionStore transactions,
-        IPaymentAttemptStore attempts)
+        IPaymentAttemptStore attempts,
+        ICheckoutTenderLedger tenders,
+        IEnumerable<ICheckoutTenderProvider> tenderProviders)
     {
         _transactions = transactions;
         _attempts = attempts;
+        _tenders = tenders;
+        _tenderProviders = tenderProviders;
     }
 
     /// <summary>
-    /// Returns what the store kept of an order, in the order's currency: its total less what it gave back and what never came
-    /// in. That is what was still owed or waived when the order was canceled, of what was promised (the account's terms, a
-    /// payment later) or returned by the payer's bank.
+    /// Returns what the store kept of an order, in the order's currency: its total less what it gave back, what the payer's
+    /// bank took back in a dispute, and what never came in. That is what was still owed or waived when the order was canceled,
+    /// of what was promised (the account's terms, a payment later) or returned by the payer's bank.
     /// </summary>
     /// <param name="order">The order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -44,11 +56,17 @@ public sealed class KeptOrderMoneyService
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        var total = order.Total ?? order.Subtotal;
+        var disputed = (order.Disputes ?? [])
+            .Where(dispute => dispute.IsClosed &&
+                string.Equals(dispute.Status, LostDisputeStatus, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(dispute.Currency ?? order.Currency, order.Currency, StringComparison.OrdinalIgnoreCase))
+            .Sum(dispute => dispute.Amount);
+        var kept = (order.Total ?? order.Subtotal) - order.RefundedAmount - disputed;
         var tenders = order.Tenders ?? [];
+        var owedLater = tenders.Where(IsOwedLater).Sum(tender => tender.Amount);
         var promised = order.PaymentDeferred
-            ? total - tenders.Where(tender => !IsTerms(tender)).Sum(tender => tender.Amount)
-            : tenders.Where(IsTerms).Sum(tender => tender.Amount);
+            ? (order.Total ?? order.Subtotal) - tenders.Sum(tender => tender.Amount) + owedLater
+            : owedLater;
         var returned = new Dictionary<string, decimal>(StringComparer.Ordinal);
 
         foreach (var attemptId in order.ReturnedPaymentAttemptIds ?? [])
@@ -63,7 +81,7 @@ public sealed class KeptOrderMoneyService
 
         if (atRisk <= 0m)
         {
-            return total - order.RefundedAmount;
+            return kept;
         }
 
         var ledger = (await _transactions.PageAsync(1, MaxOrderTransactions, new TransactionQuery
@@ -76,16 +94,33 @@ public sealed class KeptOrderMoneyService
         var gone = returned.Where(payment => !ledger.Exists(transaction => transaction.Events.Any(entry => entry.PaymentAttemptId == payment.Key))).Sum(payment => payment.Value);
         var owed = ledger.Count == 0 && !order.IsPaymentCollected ? promised : ledger.Sum(transaction => transaction.OutstandingAmount);
 
-        // What the store waived or wrote off never came in either. A refund put back on the account's terms is taken off the
-        // invoice that way too, and counts once.
-        var putBack = (order.Refunds ?? [])
-            .Where(refund => refund.RefundId?.StartsWith(OrderConstants.TenderRefundPrefix, StringComparison.Ordinal) == true)
-            .Sum(refund => refund.Amount);
-        var waived = Math.Max(0m, ledger.Sum(transaction => transaction.AmountAdjusted) - putBack);
+        // What the store waived or wrote off never came in either. A refund put back on what is owed is taken off its invoice
+        // that way too, and counts once.
+        var adjusted = ledger.Sum(transaction => transaction.AmountAdjusted);
+        var waived = adjusted > 0m ? Math.Max(0m, adjusted - await GetPutBackAsync(order, owedLater, cancellationToken)) : 0m;
 
-        return total - order.RefundedAmount - gone - Math.Min(owed + waived, atRisk - gone);
+        return kept - gone - Math.Min(owed + waived, atRisk - gone);
     }
 
-    private static bool IsTerms(OrderTender tender)
-        => string.Equals(tender.ProviderKey, B2BAccountsConstants.TermsTenderKey, StringComparison.Ordinal);
+    // What refunds put back on what is owed later, rather than on a gift card or a card: what the checkout put there less what
+    // is left of it.
+    private async Task<decimal> GetPutBackAsync(Order order, decimal owedLater, CancellationToken cancellationToken)
+    {
+        if (owedLater <= 0m || string.IsNullOrEmpty(order.CheckoutSessionId))
+        {
+            return 0m;
+        }
+
+        var left = (await _tenders.GetRedeemedAsync(order.CheckoutSessionId, cancellationToken))
+            .Where(hold => IsOwedLater(hold.ProviderKey))
+            .Sum(hold => hold.Amount - hold.ReturnedAmount);
+
+        return Math.Max(0m, owedLater - left);
+    }
+
+    private bool IsOwedLater(OrderTender tender)
+        => IsOwedLater(tender.ProviderKey);
+
+    private bool IsOwedLater(string providerKey)
+        => _tenderProviders.Any(provider => provider is DeferredBalanceTenderProviderBase && string.Equals(provider.Key, providerKey, StringComparison.Ordinal));
 }

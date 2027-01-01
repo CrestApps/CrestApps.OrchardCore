@@ -25,6 +25,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Entities;
@@ -104,6 +105,10 @@ internal sealed class B2BOrderHarness
         var links = new Mock<IOrderLinkService>();
         links.Setup(service => service.CreatePayUrlAsync(It.IsAny<Order>())).ReturnsAsync((Order order) => "https://store.example/pay/" + order.ItemId);
 
+        var tenders = new Mock<ICheckoutTenderLedger>();
+        tenders.Setup(ledger => ledger.GetRedeemedAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string sessionId, CancellationToken _) => [.. TenderHolds.Where(hold => hold.SessionId == sessionId && hold.Amount > hold.ReturnedAmount)]);
+
         var site = new Mock<ISite>();
         site.Setup(value => value.GetOrCreate<CheckoutSettings>()).Returns(new CheckoutSettings { Currency = "USD" });
         var siteService = new Mock<ISiteService>();
@@ -124,6 +129,12 @@ internal sealed class B2BOrderHarness
             .AddSingleton(transactions.Object)
             .AddSingleton<IPaymentAttemptStore>(_attempts)
             .AddSingleton(new B2BAccountService(accounts.Object, new HttpContextAccessor()))
+            .AddSingleton(tenders.Object)
+            .AddSingleton(accounts.Object)
+            .AddSingleton(Mock.Of<ITransactionManager>())
+            .AddSingleton(Mock.Of<ITransactionCommandService>())
+            .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
+            .AddSingleton<ICheckoutTenderProvider, AccountTermsTenderProvider>()
             .AddSingleton<KeptOrderMoneyService>()
             .AddSingleton(links.Object)
             .AddSingleton<B2BApprovalService>()
@@ -143,6 +154,11 @@ internal sealed class B2BOrderHarness
     /// Gets the ledger: what was owed and paid for the orders.
     /// </summary>
     public List<Transaction> Transactions { get; } = [];
+
+    /// <summary>
+    /// Gets what the checkouts took off balances, such as the account's terms and gift cards.
+    /// </summary>
+    public List<CheckoutTenderHold> TenderHolds { get; } = [];
 
     public void Add(Order order)
     {
@@ -214,6 +230,19 @@ internal sealed class B2BOrderHarness
     // Loads the checkout, as each of its pages does.
     public Task LoadAsync(CheckoutSession session)
         => ActivatorUtilities.CreateInstance<B2BCheckoutHandler>(_services).InitializingAsync(new CheckoutFlowInitializingContext(new CheckoutFlow(session)));
+
+    // Loads the checkout as saving a step or paying does: again, while that request holds the checkout's lock.
+    public async Task LoadLockedAsync(CheckoutSession session)
+    {
+        var (locker, locked) = await _lock.TryAcquireLockAsync(CheckoutConstants.SessionLockPrefix + session.SessionId, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1));
+
+        Assert.True(locked);
+
+        await using (locker)
+        {
+            await LoadAsync(session);
+        }
+    }
 
     // Completes the checkout's flow, as the engine does once it is paid.
     public Task CompleteAsync(CheckoutSession session)

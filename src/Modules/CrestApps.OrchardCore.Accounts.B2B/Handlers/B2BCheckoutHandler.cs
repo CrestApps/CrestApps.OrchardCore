@@ -1,9 +1,9 @@
 using CrestApps.OrchardCore.Checkout;
-using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Handlers;
-using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.Handlers;
 
@@ -15,13 +15,13 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
 {
     private readonly B2BCheckoutStepService _step;
     private readonly IOrderStore _orders;
-    private readonly ILiveCheckoutLookup _checkouts;
+    private readonly IPaymentAttemptStore _attempts;
 
-    public B2BCheckoutHandler(B2BCheckoutStepService step, IOrderStore orders, ILiveCheckoutLookup checkouts)
+    public B2BCheckoutHandler(B2BCheckoutStepService step, IOrderStore orders, IPaymentAttemptStore attempts)
     {
         _step = step;
         _orders = orders;
-        _checkouts = checkouts;
+        _attempts = attempts;
     }
 
     public override async Task ActivatingAsync(CheckoutFlowActivatingContext context)
@@ -43,8 +43,8 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
     }
 
     // A checkout opened for nobody, such as one a shopping agent started, has no step yet when a buyer who signed in takes it
-    // over. One whose payment is being made, was taken or may still be is left as it is, whatever its status says: a step to
-    // fill in would keep that payment from completing.
+    // over. One whose payment was taken or may still be is left as it is, whatever its status says: a step to fill in would keep
+    // that payment from completing. Only the payments on record count: who loads it to save a step or to pay holds its lock.
     public override async Task InitializingAsync(CheckoutFlowInitializingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -52,7 +52,7 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
         if (context.Flow.Session is not CheckoutSession { Status: CheckoutSessionStatus.Pending or CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending } session ||
             B2BCheckoutStepService.HasStep(session) ||
             !await _step.BuysForAnAccountAsync(session.OwnerId) ||
-            await _checkouts.MayStillTakeMoneyAsync(new CheckoutPaymentHold { SessionId = session.SessionId }) ||
+            (await _attempts.GetBySessionAsync(session.SessionId)).Any(attempt => attempt.State is PaymentAttemptState.Created or PaymentAttemptState.Pending or PaymentAttemptState.Succeeded) ||
             await _step.GetB2BAccountAsync(session) is not { } account)
         {
             return;

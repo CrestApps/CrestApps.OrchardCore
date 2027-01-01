@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Accounts.B2B;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 
@@ -172,6 +173,7 @@ public sealed class B2BReplacedOrderBudgetTests
             Subtotal = 100m,
             Total = 100m,
             PaidUtc = DateTime.UtcNow,
+            CheckoutSessionId = "session-1",
             Tenders = [new OrderTender { ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = onTerms }],
             Refunds =
             [
@@ -180,7 +182,74 @@ public sealed class B2BReplacedOrderBudgetTests
             ],
         });
         harness.Cancel("on-account", OrderCancelReason.CanceledByStore);
+        harness.TenderHolds.Add(new CheckoutTenderHold { SessionId = "session-1", ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = onTerms, ReturnedAmount = putBackOnTerms });
         harness.Transactions.Add(new Transaction { ReferenceId = "on-account", TotalAmount = onTerms, AmountPaid = paidOnTerms, AmountAdjusted = takenOffTheInvoice, Status = TransactionStatus.Canceled });
+
+        // Act
+        var spent = await harness.GetSpentAsync();
+
+        // Assert
+        Assert.Equal(kept, spent.Amount);
+    }
+
+    /// <summary>
+    /// 40 from a gift card and 60 on the account's terms: what was put back on the card isn't taken for the invoice's.
+    /// </summary>
+    [Theory]
+    [InlineData(40, 0, 60, 0)]
+    [InlineData(40, 0, 0, 0)]
+    [InlineData(0, 60, 60, 40)]
+    [InlineData(0, 0, 60, 40)]
+    public async Task ACanceledOrderPaidByAGiftCardAndOnTerms_CountsForWhatWasKept(int putBackOnTheCard, int putBackOnTerms, int takenOffTheInvoice, int kept)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
+
+        harness.Add(new Order
+        {
+            ItemId = "both",
+            Status = OrderStatus.Paid,
+            Subtotal = 100m,
+            Total = 100m,
+            PaidUtc = DateTime.UtcNow,
+            CheckoutSessionId = "session-1",
+            Tenders = [new OrderTender { ProviderKey = "gift-card", Amount = 40m }, new OrderTender { ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = 60m }],
+            Refunds = [new OrderRefund { RefundId = "refund-1", Amount = putBackOnTheCard + putBackOnTerms, Currency = "USD" }],
+        });
+        harness.Cancel("both", OrderCancelReason.CanceledByStore);
+        harness.TenderHolds.Add(new CheckoutTenderHold { SessionId = "session-1", ProviderKey = "gift-card", Amount = 40m, ReturnedAmount = putBackOnTheCard });
+        harness.TenderHolds.Add(new CheckoutTenderHold { SessionId = "session-1", ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = 60m, ReturnedAmount = putBackOnTerms });
+        harness.Transactions.Add(new Transaction { ReferenceId = "both", TotalAmount = 60m, AmountAdjusted = takenOffTheInvoice, Status = TransactionStatus.Canceled });
+
+        // Act
+        var spent = await harness.GetSpentAsync();
+
+        // Assert
+        Assert.Equal(kept, spent.Amount);
+    }
+
+    [Theory]
+    [InlineData("lost", true, 100, 0, 0)]
+    [InlineData("lost", true, 60, 0, 40)]
+    [InlineData("lost", true, 60, 40, 0)]
+    [InlineData("won", true, 100, 0, 100)]
+    [InlineData("needs_response", false, 100, 0, 100)]
+    public async Task ACanceledOrderWhosePaymentWasDisputed_CountsForWhatTheStoreKept(string status, bool isClosed, int disputed, int refunded, int kept)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
+
+        harness.Add(new Order
+        {
+            ItemId = "disputed",
+            Status = OrderStatus.Paid,
+            Subtotal = 100m,
+            Total = 100m,
+            PaidUtc = DateTime.UtcNow,
+            Disputes = [new OrderDispute { Status = status, IsClosed = isClosed, Amount = disputed, Currency = "USD" }],
+            Refunds = [new OrderRefund { RefundId = "refund-1", Amount = refunded, Currency = "USD" }],
+        });
+        harness.Cancel("disputed", OrderCancelReason.CanceledByStore);
 
         // Act
         var spent = await harness.GetSpentAsync();

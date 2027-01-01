@@ -690,7 +690,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         // Recorded as one of the order's refunds, like a card refund, so what was refunded adds up to its total.
         await _orderService.RecordRefundAsync(order, new OrderRefund
         {
-            RefundId = OrderConstants.TenderRefundPrefix + global::OrchardCore.IdGenerator.GenerateId(),
+            RefundId = "tender:" + global::OrchardCore.IdGenerator.GenerateId(),
             Amount = returned,
             Currency = order.Currency,
             Reason = reason,

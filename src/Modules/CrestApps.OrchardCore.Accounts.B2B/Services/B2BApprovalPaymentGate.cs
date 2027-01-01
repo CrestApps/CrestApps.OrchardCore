@@ -64,14 +64,21 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
         // it is saved with the step and the page shown again.
         if (B2BCheckoutStepService.IsUnfinished(session))
         {
-            context.InvoiceChanged = true;
-            context.Refuse(S["This order is for your business account. Fill in the 'Business account' step, then pay."]);
+            RefuseUnfinished(context);
 
             return;
         }
 
         if (await _step.GetB2BAccountAsync(session, cancellationToken) is not { } account)
         {
+            return;
+        }
+
+        if (B2BCheckoutStepService.LacksPurchaseOrderNumber(account, order, session))
+        {
+            _step.AddStep(session, account, order, startsDone: true);
+            RefuseUnfinished(context);
+
             return;
         }
 
@@ -112,6 +119,12 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
         }
     }
 
+    private void RefuseUnfinished(CheckoutPaymentBeginningContext context)
+    {
+        context.InvoiceChanged = true;
+        context.Refuse(S["This order is for your business account. Fill in the 'Business account' step, then pay."]);
+    }
+
     private async Task<bool> RefuseWithoutApprovalAsync(CheckoutPaymentBeginningContext context, CheckoutSession session, B2BAccount account, Order order, CheckoutInvoice invoice, CancellationToken cancellationToken)
     {
         if (await _step.GetApprovalReasonAsync(session, order, invoice, cancellationToken) is not { } reason)
@@ -126,17 +139,11 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return true;
         }
 
-        // A checkout opened before its order was the account's may not have the step to ask in yet, so its page is shown again.
-        // A buyer's gets the step as it is loaded, unless a payment of it is under way; for someone else it is added here,
-        // already done, so that it keeps no payment from completing.
-        if (!B2BCheckoutStepService.HasStep(session))
+        // A checkout opened before its order was the account's may not have the step to ask in yet, so it gets it and its page is
+        // shown again. The step is done already, so that it keeps no payment begun before from completing.
+        if (_step.AddStep(session, account, order, startsDone: true))
         {
             context.InvoiceChanged = true;
-
-            if (!B2BCheckoutStepService.IsPaidByABuyer(account, session))
-            {
-                _step.AddStep(session, account, order);
-            }
         }
 
         context.Refuse(S["This order needs approval first: {0}. Ask for it in the 'Business account' step.", reason]);

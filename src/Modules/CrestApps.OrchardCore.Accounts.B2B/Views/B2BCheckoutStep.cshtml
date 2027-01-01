@@ -2,7 +2,11 @@
 
 <p class="mb-3">@(Model.IsPaidByABuyer ? T["You're ordering for {0}.", Model.AccountName] : T["This order is for {0}.", Model.AccountName])</p>
 
-@if (!string.IsNullOrEmpty(Model.ApprovalReason))
+@if (!string.IsNullOrEmpty(Model.ReplacedMessage))
+{
+    <div class="alert alert-warning" role="status">@Model.ReplacedMessage</div>
+}
+else if (!string.IsNullOrEmpty(Model.ApprovalReason))
 {
     <div class="alert @(Model.Approval?.Status == CrestApps.OrchardCore.Orders.Core.Models.OrderApprovalStatus.Pending ? "alert-info" : "alert-warning")" role="status">
         @if (Model.Approval?.Status == CrestApps.OrchardCore.Orders.Core.Models.OrderApprovalStatus.Pending)

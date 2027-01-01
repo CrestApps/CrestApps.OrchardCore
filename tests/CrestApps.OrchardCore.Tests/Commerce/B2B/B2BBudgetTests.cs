@@ -198,6 +198,7 @@ public sealed class B2BBudgetTests
                 .AddSingleton(orderService.Object)
                 .AddSingleton(Mock.Of<ITransactionStore>())
                 .AddSingleton(Mock.Of<IPaymentAttemptStore>())
+                .AddSingleton(Mock.Of<ICheckoutTenderLedger>())
                 .AddSingleton<KeptOrderMoneyService>()
                 .AddSingleton(Mock.Of<IOrderLinkService>())
                 .AddSingleton(siteService.Object)

@@ -368,6 +368,51 @@ public sealed class B2BOrderAccountTests
         Assert.Equal(getsStep, B2BCheckoutStepService.HasStep(session));
     }
 
+    [Fact]
+    public async Task ACheckoutABuyerTookOver_HasTheStep_WhenItIsSaved()
+    {
+        // Arrange: each request reads the checkout again, and one that saves or pays holds its lock.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", buyerId: "buyer-a", 60m, payerId: "buyer-a");
+
+        // Act
+        await harness.LoadLockedAsync(session);
+
+        // Assert
+        Assert.True(B2BCheckoutStepService.IsUnfinished(session));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("PO-7", false)]
+    public async Task ABuyerPays_OnlyWithTheNumberTheirAccountNeeds(string number, bool refused)
+    {
+        // Arrange: an assistant began a payment of it that may still go through, so it got no step as its buyer opened it.
+        var harness = new B2BOrderHarness(part => part.Terms = new AccountTerms { RequirePurchaseOrder = true });
+        var session = harness.CheckoutBy("order-a", buyerId: "buyer-a", 60m, payerId: "buyer-a");
+
+        harness.Order("order-a").PurchaseOrderNumber = number;
+        await harness.AddAttemptAsync(session, PaymentAttemptState.Pending);
+        await harness.LoadAsync(session);
+
+        // Act
+        var first = await harness.BeginPaymentAsync(session);
+        var second = await harness.BeginPaymentAsync(session);
+
+        // Assert: the checkout has the step to give it in, which doesn't keep the payment under way from completing.
+        Assert.Equal(refused, first.IsRefused);
+        Assert.Equal(refused, first.InvoiceChanged);
+        Assert.Equal(refused, second.IsRefused);
+        Assert.Equal(refused, B2BCheckoutStepService.HasStep(session));
+        Assert.False(B2BCheckoutStepService.IsUnfinished(session));
+
+        // Act
+        await harness.Step.SaveAsync(session, "PO-8", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False((await harness.BeginPaymentAsync(session)).IsRefused);
+    }
+
     [Theory]
     [InlineData("stranger")]
     [InlineData(null)]
@@ -468,20 +513,24 @@ public sealed class B2BOrderAccountTests
     }
 
     [Fact]
-    public async Task ACheckoutThatIsBeingPaid_GetsNoStep_WhenAnotherPaymentOfItIsRefused()
+    public async Task ACheckoutThatIsBeingPaid_GetsTheStepToAskIn_WhenAnotherPaymentOfItIsRefused()
     {
         // Arrange
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
         var session = harness.Checkout("order-a", "buyer-a", 160m);
 
         session.Status = CheckoutSessionStatus.AwaitingProvider;
+        await harness.AddAttemptAsync(session, PaymentAttemptState.Pending);
+        await harness.LoadAsync(session);
 
         // Act
         var refused = await harness.BeginPaymentAsync(session);
 
-        // Assert: a step to fill in would keep the payment under way from completing.
+        // Assert: it is done already, as a step to fill in would keep the payment under way from completing.
         Assert.True(refused.IsRefused);
-        Assert.Empty(session.Steps);
+        Assert.True(refused.InvoiceChanged);
+        Assert.True(B2BCheckoutStepService.HasStep(session));
+        Assert.False(B2BCheckoutStepService.IsUnfinished(session));
     }
 
     [Fact]

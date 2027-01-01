@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -273,7 +274,7 @@ public sealed class B2BAccountsTests
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<LinkGenerator>(),
             Mock.Of<ILiveCheckoutLookup>(),
-            new KeptOrderMoneyService(Mock.Of<ITransactionStore>(), Mock.Of<IPaymentAttemptStore>()),
+            new KeptOrderMoneyService(Mock.Of<ITransactionStore>(), Mock.Of<IPaymentAttemptStore>(), Mock.Of<ICheckoutTenderLedger>(), []),
             Mock.Of<IOrderLinkService>(links => links.CreatePayUrlAsync(It.IsAny<Order>()) == Task.FromResult("https://store.example/pay")));
     }
 

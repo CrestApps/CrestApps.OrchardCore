@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Mvc.ModelBinding;
@@ -41,6 +42,7 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
             model.GivenPurchaseOrderNumber = !model.IsPaidByABuyer && B2BCheckoutStepService.IsGivenByBuyer(order, flow.Session) ? order.PurchaseOrderNumber : null;
             model.ApprovalReason = reason;
             model.Approval = order?.Approval;
+            model.ReplacedMessage = reason is not null && order.Status == OrderStatus.Canceled ? _step.DescribeReplaced() : null;
         }).Location("Content:5");
     }
 
@@ -93,5 +95,11 @@ public class B2BCheckoutStepViewModel
     /// </summary>
     public string ApprovalReason { get; set; }
 
-    public Orders.Core.Models.OrderApproval Approval { get; set; }
+    public OrderApproval Approval { get; set; }
+
+    /// <summary>
+    /// Gets or sets what to tell the payer of an order that a newer one replaced and that would need an approval, which nobody
+    /// can give any more, or none.
+    /// </summary>
+    public string ReplacedMessage { get; set; }
 }
