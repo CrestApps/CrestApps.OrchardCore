@@ -1,0 +1,35 @@
+[
+  {
+    "page": 7,
+    "text": "Example 1: Single, $300 a week, two allowances",
+    "period": "weekly",
+    "wages": 300,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 2
+    },
+    "expected": 0
+  },
+  {
+    "page": 7,
+    "text": "Example 2: Single, $1,200 a week, two allowances",
+    "period": "weekly",
+    "wages": 1200,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 2
+    },
+    "expected": 44
+  },
+  {
+    "page": 7,
+    "text": "Example 3: Married, $4,500 a week, two allowances",
+    "period": "weekly",
+    "wages": 4500,
+    "certificate": {
+      "FilingStatus": "Married",
+      "Allowances": 2
+    },
+    "expected": 251
+  }
+]

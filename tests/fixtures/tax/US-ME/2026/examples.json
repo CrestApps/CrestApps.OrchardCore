@@ -1,0 +1,71 @@
+[
+  {
+    "page": 7,
+    "text": "Example 1: Single, $300 a week, two allowances",
+    "period": "weekly",
+    "wages": 300,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 2
+    },
+    "expected": 0
+  },
+  {
+    "page": 7,
+    "text": "Example 2: Single, $1,000 a week, two allowances",
+    "period": "weekly",
+    "wages": 1000,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 2
+    },
+    "expected": 33
+  },
+  {
+    "page": 7,
+    "text": "Example 3: Married, $4,500 a week, two allowances",
+    "period": "weekly",
+    "wages": 4500,
+    "certificate": {
+      "FilingStatus": "Married",
+      "Allowances": 2
+    },
+    "expected": 257
+  },
+  {
+    "page": 7,
+    "text": "Example 1: Single, $300 a week, two allowances",
+    "period": "weekly",
+    "wages": 300,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 2
+    },
+    "expected": 0,
+    "date": "2026-09-15"
+  },
+  {
+    "page": 7,
+    "text": "Example 2: Single, $1,000 a week, two allowances",
+    "period": "weekly",
+    "wages": 1000,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 2
+    },
+    "expected": 32,
+    "date": "2026-09-15"
+  },
+  {
+    "page": 7,
+    "text": "Example 3: Married, $4,500 a week, two allowances",
+    "period": "weekly",
+    "wages": 4500,
+    "certificate": {
+      "FilingStatus": "Married",
+      "Allowances": 2
+    },
+    "expected": 256,
+    "date": "2026-09-15"
+  }
+]

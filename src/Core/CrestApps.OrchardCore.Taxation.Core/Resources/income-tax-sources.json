@@ -861,6 +861,27 @@
     "url": "https://www.maine.gov/unemployment/docs/2026/employers/uitaxrates2026.pdf"
   },
   {
+    "id": "us-me-withholding-2026-08",
+    "agency": "Maine Revenue Services",
+    "title": "Withholding Tables for Individual Income Tax, 2026, revised",
+    "edition": "Revised August 2026",
+    "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr_August2026.pdf"
+  },
+  {
+    "id": "us-me-withholding-2026-12-2025",
+    "agency": "Maine Revenue Services",
+    "title": "Withholding Tables for Individual Income Tax, 2026",
+    "edition": "Revised December 2025",
+    "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr.pdf"
+  },
+  {
+    "id": "us-me-withholding-2027",
+    "agency": "Maine Revenue Services",
+    "title": "Withholding Tables for Individual Income Tax, 2027",
+    "edition": "Revised October 2026",
+    "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/27_wh_tab_instr.pdf"
+  },
+  {
     "id": "us-mi-advisor-2025-11",
     "agency": "Michigan Unemployment Insurance Agency",
     "title": "Michigan Employer Advisor, November 2025",
@@ -1482,6 +1503,13 @@
     "title": "Calculating excess wages",
     "edition": "2026",
     "url": "https://jobs.utah.gov/ui/employer/Public/Questions/ExcessWages.aspx"
+  },
+  {
+    "id": "us-ut-pub-14-2026-06",
+    "agency": "Utah State Tax Commission",
+    "title": "Publication 14, Withholding Tax Guide",
+    "edition": "Rev. 4/26, effective June 1, 2026",
+    "url": "https://files.tax.utah.gov/tax/forms/pubs/pub-14.pdf"
   },
   {
     "id": "us-ut-rates-2027",

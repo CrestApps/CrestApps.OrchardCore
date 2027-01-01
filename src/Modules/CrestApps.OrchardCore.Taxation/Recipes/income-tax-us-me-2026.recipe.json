@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesMaine2026",
   "displayName": "United States Payroll Taxes: Maine for 2026",
-  "description": "Adds Maine's taxes on wages for pay dates in 2026: unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Maine's figures for 2026 could not be read from an official document. It applies to employers registered in US-ME. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Maine's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-ME. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -25,8 +25,315 @@
       ]
     },
     {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4cv3d73c1n55mq0pmb71jkw67e",
+          "Name": "Maine income tax 2026-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-08-16T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 27400,
+              "Rate": 0.058,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 27400,
+              "Maximum": 64850,
+              "Rate": 0.0675,
+              "FixedAmount": 0,
+              "BaseAmount": 1589
+            },
+            {
+              "Minimum": 64850,
+              "Maximum": null,
+              "Rate": 0.0715,
+              "FixedAmount": 0,
+              "BaseAmount": 4117
+            }
+          ]
+        },
+        {
+          "ItemId": "40jjz04q1bbx165rg8zxbs5wbg",
+          "Name": "Maine income tax 2026-01-01 StandardDeduction.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-08-16T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 102250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 12450
+            },
+            {
+              "Minimum": 102250,
+              "Maximum": 177250,
+              "Rate": -0.166,
+              "FixedAmount": 0,
+              "BaseAmount": 12450
+            },
+            {
+              "Minimum": 177250,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4gdh9rz909e0t0vcy0n3wvm533",
+          "Name": "Maine income tax 2026-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-08-16T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 54850,
+              "Rate": 0.058,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 54850,
+              "Maximum": 129750,
+              "Rate": 0.0675,
+              "FixedAmount": 0,
+              "BaseAmount": 3181
+            },
+            {
+              "Minimum": 129750,
+              "Maximum": null,
+              "Rate": 0.0715,
+              "FixedAmount": 0,
+              "BaseAmount": 8237
+            }
+          ]
+        },
+        {
+          "ItemId": "4ts1rvv8gbm6sryj2hs4ywv7sd",
+          "Name": "Maine income tax 2026-01-01 StandardDeduction.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-08-16T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 204550,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 27750
+            },
+            {
+              "Minimum": 204550,
+              "Maximum": 354550,
+              "Rate": -0.185,
+              "FixedAmount": 0,
+              "BaseAmount": 27750
+            },
+            {
+              "Minimum": 354550,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "432ssj1mpz64f9ge4ce1e1kyhw",
+          "Name": "Maine income tax 2026-08-17 Brackets.Single",
+          "EffectiveFromUtc": "2026-08-17T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 27400,
+              "Rate": 0.058,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 27400,
+              "Maximum": 64850,
+              "Rate": 0.0675,
+              "FixedAmount": 0,
+              "BaseAmount": 1589
+            },
+            {
+              "Minimum": 64850,
+              "Maximum": 1000000,
+              "Rate": 0.0715,
+              "FixedAmount": 0,
+              "BaseAmount": 4117
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.0915,
+              "FixedAmount": 0,
+              "BaseAmount": 70980.225
+            }
+          ]
+        },
+        {
+          "ItemId": "4xt70qz9adx228ba0zr629adf0",
+          "Name": "Maine income tax 2026-08-17 StandardDeduction.Single",
+          "EffectiveFromUtc": "2026-08-17T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 102250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 12850
+            },
+            {
+              "Minimum": 102250,
+              "Maximum": 177250,
+              "Rate": -0.171333333333,
+              "FixedAmount": 0,
+              "BaseAmount": 12850
+            },
+            {
+              "Minimum": 177250,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4d3hqketjqhgnptp93m1pq5jzy",
+          "Name": "Maine income tax 2026-08-17 Brackets.Married",
+          "EffectiveFromUtc": "2026-08-17T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 54850,
+              "Rate": 0.058,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 54850,
+              "Maximum": 129750,
+              "Rate": 0.0675,
+              "FixedAmount": 0,
+              "BaseAmount": 3181
+            },
+            {
+              "Minimum": 129750,
+              "Maximum": 1500000,
+              "Rate": 0.0715,
+              "FixedAmount": 0,
+              "BaseAmount": 8237
+            },
+            {
+              "Minimum": 1500000,
+              "Maximum": null,
+              "Rate": 0.0915,
+              "FixedAmount": 0,
+              "BaseAmount": 106209.875
+            }
+          ]
+        },
+        {
+          "ItemId": "43sfxvq4q7yp6y99ds3m5kjcwf",
+          "Name": "Maine income tax 2026-08-17 StandardDeduction.Married",
+          "EffectiveFromUtc": "2026-08-17T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 204550,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 28550
+            },
+            {
+              "Minimum": 204550,
+              "Maximum": 354550,
+              "Rate": -0.190333333333,
+              "FixedAmount": 0,
+              "BaseAmount": 28550
+            },
+            {
+              "Minimum": 354550,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "IncomeTaxRules",
       "Rules": [
+        {
+          "ItemId": "4wmw5tm6fjvrdc8yd6kan5v7z4",
+          "TaxCode": "US-ME-SIT",
+          "Name": "Maine income tax",
+          "Jurisdiction": "US-ME",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-08-16",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 5,
+          "Tables": {
+            "Brackets.Single": "4cv3d73c1n55mq0pmb71jkw67e",
+            "StandardDeduction.Single": "40jjz04q1bbx165rg8zxbs5wbg",
+            "Brackets.Married": "4gdh9rz909e0t0vcy0n3wvm533",
+            "StandardDeduction.Married": "4ts1rvv8gbm6sryj2hs4ywv7sd"
+          },
+          "Parameters": {
+            "Allowance": 5300,
+            "RoundTo": 1
+          },
+          "SourceId": "us-me-withholding-2026-12-2025",
+          "SourcePage": "4, 6",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4b0139z59shwqtpvk57evgwwke",
+          "TaxCode": "US-ME-SIT",
+          "Name": "Maine income tax",
+          "Jurisdiction": "US-ME",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-08-17",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 5,
+          "Tables": {
+            "Brackets.Single": "432ssj1mpz64f9ge4ce1e1kyhw",
+            "StandardDeduction.Single": "4xt70qz9adx228ba0zr629adf0",
+            "Brackets.Married": "4d3hqketjqhgnptp93m1pq5jzy",
+            "StandardDeduction.Married": "43sfxvq4q7yp6y99ds3m5kjcwf"
+          },
+          "Parameters": {
+            "Allowance": 5300,
+            "RoundTo": 1
+          },
+          "SourceId": "us-me-withholding-2026-08",
+          "SourcePage": "4, 6",
+          "Evidence": "Compared"
+        },
         {
           "ItemId": "4d6s1ye2wj1hzrd16ajmzph095",
           "TaxCode": "US-ME-SUI",

@@ -29,10 +29,10 @@ YEARS = (2026, 2027)
 NAMES = {
     "AL": "Alabama", "AR": "Arkansas", "AZ": "Arizona", "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware",
     "GA": "Georgia", "HI": "Hawaii", "IA": "Iowa", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "KS": "Kansas", "KY": "Kentucky",
-    "LA": "Louisiana", "MA": "Massachusetts", "MD": "Maryland", "MN": "Minnesota", "MO": "Missouri", "MS": "Mississippi", "MT": "Montana",
+    "LA": "Louisiana", "MA": "Massachusetts", "MD": "Maryland", "ME": "Maine", "MN": "Minnesota", "MO": "Missouri", "MS": "Mississippi", "MT": "Montana",
     "NC": "North Carolina", "ND": "North Dakota", "NE": "Nebraska", "NJ": "New Jersey", "NM": "New Mexico",
     "NY": "New York", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "PR": "Puerto Rico",
-    "RI": "Rhode Island", "SC": "South Carolina", "VA": "Virginia", "WI": "Wisconsin", "WV": "West Virginia",
+    "RI": "Rhode Island", "SC": "South Carolina", "UT": "Utah", "VA": "Virginia", "WI": "Wisconsin", "WV": "West Virginia",
 }
 
 
@@ -357,6 +357,21 @@ def maryland(r, f, b):
             r.put("LocalRate." + row["county"].strip(), percent(row["rate"]))
 
 
+def maine(r, f, b):
+    # The standard deduction is lowered evenly between two limits of the year's wages, not of the taxable income.
+    for status, ours in (("single", "Single"), ("married", "Married")):
+        d = value(f["standardDeduction"])[status]
+        start, end, most = number(d["phaseOutOver"]), number(d["zeroFrom"]), number(d["maximum"])
+        r.table("Brackets." + ours, brackets(b[status], lambda row: row["base"]))
+        r.table("StandardDeduction." + ours, [
+            {"Minimum": 0, "Maximum": start, "Rate": 0, "FixedAmount": 0, "BaseAmount": most},
+            {"Minimum": start, "Maximum": end, "Rate": -round(most / (end - start), 12), "FixedAmount": 0, "BaseAmount": most},
+            {"Minimum": end, "Maximum": None, "Rate": 0, "FixedAmount": 0, "BaseAmount": 0},
+        ])
+    r.set(Allowance=value(f["allowance"]), RoundTo=1)
+    r.field(SupplementalRate=percent(value(f["supplementalRate"])))
+
+
 def minnesota(r, f, b):
     for status, ours in (("single", "Single"), ("married", "Married")):
         r.table("Brackets." + ours, brackets(b[status], lambda row: row["base"]))
@@ -505,6 +520,22 @@ def south_carolina(r, f, b):
     r.set(Allowance=value(f["personalAllowance"]), PercentDeduction=percent(p["value"]), PercentDeductionMaximum=p["maximum"], PercentDeductionFromAllowances=1)
 
 
+def utah(r, f, b):
+    # A credit that wages over a limit take back. The year's schedule over the pay periods gives the printed tables; the
+    # schedules of the pay periods, whose amounts are rounded to whole dollars, are a dollar off in one of eight. Anyone
+    # who isn't married filing jointly on the federal form is in the Single column.
+    base, over, rate = value(f["baseAllowance"])["annual"], value(f["phaseOutOver"])["annual"], number(value(f["phaseOutRate"]))
+    for status, ours in (("single", ""), ("married", ".MarriedFilingJointly")):
+        credit, start = base[status], over[status]
+        end = round(start + credit / rate, 2)
+        r.table("Credit" + ours, [
+            {"Minimum": 0, "Maximum": start, "Rate": 0, "FixedAmount": 0, "BaseAmount": credit},
+            {"Minimum": start, "Maximum": end, "Rate": -rate, "FixedAmount": 0, "BaseAmount": credit},
+            {"Minimum": end, "Maximum": None, "Rate": 0, "FixedAmount": 0, "BaseAmount": 0},
+        ])
+    r.set(Rate=percent(value(f["rate"])), ReadsFederalForm=1, FederalExemption=1, RoundTo=1)
+
+
 def virginia(r, f, b):
     r.table("Brackets", brackets(b["all"]))
     r.set(StandardDeduction=value(f["standardDeduction"])).put("Allowance:Exemptions", value(f["personalExemption"])).put("Allowance:SpecialExemptions", value(f["ageOrBlindExemption"]))
@@ -534,10 +565,10 @@ def wisconsin(r, f, b):
 
 BUILDERS = {
     "AL": alabama, "AR": arkansas, "AZ": arizona, "CA": california, "CO": colorado, "CT": connecticut, "DE": delaware, "GA": georgia,
-    "HI": hawaii, "IA": iowa, "ID": idaho, "IL": illinois, "IN": indiana, "KS": kansas, "KY": kentucky, "LA": louisiana, "MA": massachusetts, "MD": maryland,
+    "HI": hawaii, "IA": iowa, "ID": idaho, "IL": illinois, "IN": indiana, "KS": kansas, "KY": kentucky, "LA": louisiana, "MA": massachusetts, "MD": maryland, "ME": maine,
     "MN": minnesota, "MO": missouri, "MS": mississippi, "MT": montana, "NC": north_carolina, "ND": north_dakota,
     "NE": nebraska, "NJ": new_jersey, "NM": new_mexico, "NY": new_york, "OH": ohio, "OK": oklahoma, "OR": oregon,
-    "PA": pennsylvania, "PR": puerto_rico, "RI": rhode_island, "SC": south_carolina, "VA": virginia, "WI": wisconsin, "WV": west_virginia,
+    "PA": pennsylvania, "PR": puerto_rico, "RI": rhode_island, "SC": south_carolina, "UT": utah, "VA": virginia, "WI": wisconsin, "WV": west_virginia,
 }
 
 
@@ -725,7 +756,7 @@ def build(state, year):
 # What each guide tells the employer of a resident who works in another state that withholds: "residency.residentCredit"
 # in the facts has the words and the page. A state that isn't here says nothing, or asks for its tax in full.
 RESIDENT_CREDIT = {
-    **dict.fromkeys(("CA", "CT", "IN", "KS", "MA", "MN", "MO", "NJ", "NY"), "Difference"),
+    **dict.fromkeys(("CA", "CT", "IN", "KS", "MA", "MN", "MO", "NJ", "NY", "UT"), "Difference"),
     **dict.fromkeys(("AL", "CO", "GA", "IL", "LA", "MS", "NC", "PA", "PR", "SC"), "NotWithheld"),
 }
 

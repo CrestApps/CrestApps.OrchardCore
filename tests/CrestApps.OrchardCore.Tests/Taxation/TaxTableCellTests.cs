@@ -252,6 +252,11 @@ public sealed class TaxTableCellTests
 
     private static decimal Printed(Convention convention, string period, decimal amount)
     {
+        if (convention.Small is { } small && amount < small.Below)
+        {
+            return Math.Ceiling(amount / small.UpTo) * small.UpTo;
+        }
+
         var step = convention.Rounds?.GetValueOrDefault(period) is { } own && own > 0 ? own : convention.Round;
         var steps = amount / step;
 
@@ -307,6 +312,9 @@ public sealed class TaxTableCellTests
 
         // The same for the tables of one pay period.
         public Dictionary<string, decimal> Rounds { get; set; }
+
+        // Amounts under a limit, printed up to the next step of their own.
+        public SmallAmounts Small { get; set; }
 
         // An amount the table leaves out for being too small.
         public decimal BlankBelow { get; set; }
@@ -364,6 +372,13 @@ public sealed class TaxTableCellTests
 
         // The cells known to differ, by year, by how much at most, and why.
         public Dictionary<string, KnownDifferences> Differences { get; set; }
+    }
+
+    private sealed class SmallAmounts
+    {
+        public decimal Below { get; set; }
+
+        public decimal UpTo { get; set; }
     }
 
     private sealed class KnownDifferences

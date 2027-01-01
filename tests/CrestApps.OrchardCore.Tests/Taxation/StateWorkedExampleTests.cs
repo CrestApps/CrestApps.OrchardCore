@@ -103,7 +103,7 @@ public sealed class StateWorkedExampleTests
             HomeJurisdictions = lives,
             WorkJurisdictions = places,
             Elections = elections,
-            PayDate = DateOnly.Parse(map["dates"]?[year]?.GetValue<string>() ?? $"{year}-06-15", CultureInfo.InvariantCulture),
+            PayDate = DateOnly.Parse(example["date"]?.GetValue<string>() ?? map["dates"]?[year]?.GetValue<string>() ?? $"{year}-06-15", CultureInfo.InvariantCulture),
             PeriodsPerYear = periods,
             Income = bonus is null ? pay : [],
             SupplementalIncome = bonus is null ? [] : new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.IncomeTax] = bonus.Value, [IncomeTaxCategories.SocialInsurance] = bonus.Value },
