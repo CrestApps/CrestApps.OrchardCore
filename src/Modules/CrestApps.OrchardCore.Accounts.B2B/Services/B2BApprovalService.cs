@@ -426,7 +426,12 @@ public sealed class B2BApprovalService
         => buyer?.UserName ?? buyer?.Email;
 
     private static AccountBuyer FindAsker(B2BAccount account, string name)
-        => string.IsNullOrEmpty(name) ? null : account?.Buyers.FirstOrDefault(buyer => string.Equals(GetAskerName(buyer), name, StringComparison.OrdinalIgnoreCase));
+    {
+        var named = (account?.Buyers ?? []).Where(buyer => string.Equals(GetAskerName(buyer), name, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+
+        // Two buyers can have one name, such as after one left it: nobody is told rather than the wrong one.
+        return !string.IsNullOrEmpty(name) && named.Count == 1 ? named[0] : null;
+    }
 
     // A rejected order is canceled. One that the account's buyer only meant to pay stays when it is someone else's, who placed it
     // or whom the store made it for, or when someone else may have paid it already: that payment isn't the account's to refuse.

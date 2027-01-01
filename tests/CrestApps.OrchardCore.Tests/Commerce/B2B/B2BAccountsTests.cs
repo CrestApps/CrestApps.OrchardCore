@@ -241,6 +241,7 @@ public sealed class B2BAccountsTests
     [InlineData("ana", null, false, "one@fabrikam.example: Pay it from your orders")]
     [InlineData("ana", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders")]
     [InlineData("two@fabrikam.example", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders|two@fabrikam.example: Sign in and open its pay link")]
+    [InlineData("shared", "order@fabrikam.example", false, "order@fabrikam.example: Pay it from your orders")]
     [InlineData("two@fabrikam.example", "someone@example.com", true, "two@fabrikam.example: Sign in and open its pay link")]
     public async Task AnApprovalsDecision_IsEmailedToTheBuyer_AndToWhoAsked(string askedBy, string orderEmail, bool isForPayersAccount, string expected)
     {
@@ -249,6 +250,8 @@ public sealed class B2BAccountsTests
         [
             new AccountMember { UserId = "buyer-1", UserName = "ana", Email = "one@fabrikam.example", Role = AccountMemberRole.Member },
             new AccountMember { UserId = "buyer-2", Email = "two@fabrikam.example", Role = AccountMemberRole.Member },
+            new AccountMember { UserId = "buyer-3", UserName = "shared", Email = "three@fabrikam.example", Role = AccountMemberRole.Member },
+            new AccountMember { UserId = "buyer-4", UserName = "Shared", Email = "four@fabrikam.example", Role = AccountMemberRole.Member },
         ]);
         var order = new Order
         {

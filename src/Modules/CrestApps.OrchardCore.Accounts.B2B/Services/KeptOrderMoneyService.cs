@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.Services;
@@ -84,12 +85,7 @@ public sealed class KeptOrderMoneyService
             return kept;
         }
 
-        // The later cycles of a recurring plan still point at the order that started it, and aren't owed for it.
-        var ledger = (await _transactions.PageAsync(1, MaxOrderTransactions, new TransactionQuery
-        {
-            ReferenceType = CheckoutReferenceTypes.Order,
-            ReferenceId = order.ItemId,
-        }, cancellationToken)).Entries.Where(transaction => transaction.Recurrence is not { CycleNumber: > 1 }).ToList();
+        var ledger = await ListLedgerAsync(order, cancellationToken);
 
         // A returned payment the ledger knows is owed there again, and may have been paid since. One it doesn't is gone.
         var gone = returned.Where(payment => !ledger.Exists(transaction => transaction.Events.Any(entry => entry.PaymentAttemptId == payment.Key))).Sum(payment => payment.Value);
@@ -103,6 +99,24 @@ public sealed class KeptOrderMoneyService
         var unpaid = Math.Min(owed + waived, atRisk - gone);
 
         return kept - gone - (unpaid > 0m ? Math.Max(0m, unpaid - await GetPaidByPlansAsync(order, cancellationToken)) : 0m);
+    }
+
+    // What the ledger has of the order: what was owed for the order itself, and for its checkout, such as on an invoice another
+    // module made for it. The later cycles of a recurring plan still point at the order that started it, and aren't owed for it.
+    private async Task<List<Transaction>> ListLedgerAsync(Order order, CancellationToken cancellationToken)
+    {
+        var ofOrder = (await _transactions.PageAsync(1, MaxOrderTransactions, new TransactionQuery
+        {
+            ReferenceType = CheckoutReferenceTypes.Order,
+            ReferenceId = order.ItemId,
+        }, cancellationToken)).Entries;
+        var ofCheckout = string.IsNullOrEmpty(order.CheckoutSessionId)
+            ? []
+            : await _transactions.GetByCheckoutSessionAsync(order.CheckoutSessionId, cancellationToken) ?? [];
+
+        return [.. ofOrder.Concat(ofCheckout)
+            .DistinctBy(transaction => transaction.ItemId)
+            .Where(transaction => transaction.Recurrence is not { CycleNumber: > 1 })];
     }
 
     // What came in through an installment plan that replaced what the order owed, and wasn't given back: its payments name the

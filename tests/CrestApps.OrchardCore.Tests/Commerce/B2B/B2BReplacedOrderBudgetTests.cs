@@ -183,7 +183,7 @@ public sealed class B2BReplacedOrderBudgetTests
         });
         harness.Cancel("on-account", OrderCancelReason.CanceledByStore);
         harness.TenderHolds.Add(new CheckoutTenderHold { SessionId = "session-1", ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = onTerms, ReturnedAmount = putBackOnTerms });
-        harness.Transactions.Add(new Transaction { ReferenceId = "on-account", TotalAmount = onTerms, AmountPaid = paidOnTerms, AmountAdjusted = takenOffTheInvoice, Status = TransactionStatus.Canceled });
+        harness.Transactions.Add(new Transaction { ItemId = "transaction-1", ReferenceId = "on-account", TotalAmount = onTerms, AmountPaid = paidOnTerms, AmountAdjusted = takenOffTheInvoice, Status = TransactionStatus.Canceled });
 
         // Act
         var spent = await harness.GetSpentAsync();
@@ -219,7 +219,7 @@ public sealed class B2BReplacedOrderBudgetTests
         harness.Cancel("both", OrderCancelReason.CanceledByStore);
         harness.TenderHolds.Add(new CheckoutTenderHold { SessionId = "session-1", ProviderKey = "gift-card", Amount = 40m, ReturnedAmount = putBackOnTheCard });
         harness.TenderHolds.Add(new CheckoutTenderHold { SessionId = "session-1", ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = 60m, ReturnedAmount = putBackOnTerms });
-        harness.Transactions.Add(new Transaction { ReferenceId = "both", TotalAmount = 60m, AmountAdjusted = takenOffTheInvoice, Status = TransactionStatus.Canceled });
+        harness.Transactions.Add(new Transaction { ItemId = "transaction-2", ReferenceId = "both", TotalAmount = 60m, AmountAdjusted = takenOffTheInvoice, Status = TransactionStatus.Canceled });
 
         // Act
         var spent = await harness.GetSpentAsync();
@@ -265,12 +265,16 @@ public sealed class B2BReplacedOrderBudgetTests
     [InlineData(false, 0, 70)]
     [InlineData(true, 0, 70)]
     [InlineData(true, 30, 100)]
-    public async Task ACanceledOrderWhosePaymentTheBankReturned_CountsForTheRest(bool inTheLedger, int paidAgain, int kept)
+
+    // The ledger has it for the invoice another module made of the order.
+    [InlineData(true, 0, 70, true)]
+    [InlineData(true, 30, 100, true)]
+    public async Task ACanceledOrderWhosePaymentTheBankReturned_CountsForTheRest(bool inTheLedger, int paidAgain, int kept, bool isOnAnInvoice = false)
     {
         // Arrange
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 1000m);
 
-        harness.Add(new Order { ItemId = "returned", Status = OrderStatus.Paid, Subtotal = 100m, Total = 100m, PaidUtc = DateTime.UtcNow, ReturnedPaymentAttemptIds = ["attempt-1"] });
+        harness.Add(new Order { ItemId = "returned", Status = OrderStatus.Paid, Subtotal = 100m, Total = 100m, PaidUtc = DateTime.UtcNow, CheckoutSessionId = "session-1", ReturnedPaymentAttemptIds = ["attempt-1"] });
         harness.Cancel("returned", OrderCancelReason.CanceledByStore);
         await harness.AddReturnedPaymentAsync("attempt-1", 30m);
 
@@ -278,7 +282,9 @@ public sealed class B2BReplacedOrderBudgetTests
         {
             harness.Transactions.Add(new Transaction
             {
-                ReferenceId = "returned",
+                ItemId = "transaction-returned",
+                ReferenceId = isOnAnInvoice ? "invoice-1" : "returned",
+                CheckoutSessionId = "session-1",
                 TotalAmount = 100m,
                 AmountPaid = 70m + paidAgain,
                 Events = [new TransactionEvent { PaymentAttemptId = "attempt-1" }],
@@ -313,9 +319,9 @@ public sealed class B2BReplacedOrderBudgetTests
             Tenders = [new OrderTender { ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = 100m }],
         });
         harness.Cancel("plan", OrderCancelReason.CanceledByStore);
-        harness.Transactions.Add(new Transaction { ReferenceId = "plan", TotalAmount = 100m, Status = TransactionStatus.Canceled });
-        harness.Transactions.Add(new Transaction { ReferenceId = "plan-1", ParentReferenceId = "plan", TotalAmount = 50m, AmountPaid = Math.Min(collected, 50), AmountRefunded = refunded });
-        harness.Transactions.Add(new Transaction { ReferenceId = "plan-1", ParentReferenceId = "plan", TotalAmount = 50m, AmountPaid = Math.Max(0, collected - 50) });
+        harness.Transactions.Add(new Transaction { ItemId = "transaction-3", ReferenceId = "plan", TotalAmount = 100m, Status = TransactionStatus.Canceled });
+        harness.Transactions.Add(new Transaction { ItemId = "transaction-4", ReferenceId = "plan-1", ParentReferenceId = "plan", TotalAmount = 50m, AmountPaid = Math.Min(collected, 50), AmountRefunded = refunded });
+        harness.Transactions.Add(new Transaction { ItemId = "transaction-5", ReferenceId = "plan-1", ParentReferenceId = "plan", TotalAmount = 50m, AmountPaid = Math.Max(0, collected - 50) });
 
         // Act
         var spent = await harness.GetSpentAsync();
@@ -332,10 +338,10 @@ public sealed class B2BReplacedOrderBudgetTests
 
         harness.Add(new Order { ItemId = "later", Status = OrderStatus.Paid, Subtotal = 100m, Total = 100m, PaidUtc = DateTime.UtcNow, PaymentDeferred = true });
         harness.Cancel("later", OrderCancelReason.CanceledByStore);
-        harness.Transactions.Add(new Transaction { ReferenceId = "later", TotalAmount = 100m, AmountPaid = 40m });
+        harness.Transactions.Add(new Transaction { ItemId = "transaction-6", ReferenceId = "later", TotalAmount = 100m, AmountPaid = 40m });
 
         // The next cycle of a plan the order started, which isn't owed for it.
-        harness.Transactions.Add(new Transaction { ReferenceId = "later", TotalAmount = 100m, Recurrence = new TransactionRecurrence { CycleNumber = 2 } });
+        harness.Transactions.Add(new Transaction { ItemId = "transaction-7", ReferenceId = "later", TotalAmount = 100m, Recurrence = new TransactionRecurrence { CycleNumber = 2 } });
 
         // Act
         var spent = await harness.GetSpentAsync();
