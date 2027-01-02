@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A second, simple reading of the calling rules, to compare the gate's decisions with. It must never reference
+    OutboundRules.Core or read its data files: what both read from one place, neither can find wrong in the other.
+    See docs/engineering/testing/call-simulator.md.
+  -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+</Project>

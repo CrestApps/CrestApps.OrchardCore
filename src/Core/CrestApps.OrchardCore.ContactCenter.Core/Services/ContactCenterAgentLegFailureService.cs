@@ -110,19 +110,7 @@ public sealed partial class ContactCenterAgentLegFailureService : IContactCenter
         // Read before the legs are ended below: the agent leg still being connected is the one that failed.
         var agentLeg = session?.Legs.LastOrDefault(leg => leg.Role == CallPartyRole.Agent && !leg.EndedUtc.HasValue);
 
-        if (session is not null && !CallSessionLifecycle.IsTerminal(session.State))
-        {
-            // Every leg ends with the call. The agent leg is already gone and the customer leg is about to be
-            // hung up, so a leg left open here would keep the bridge claiming a party that is not on the call.
-            CallTopologyProjector.EndRemainingLegs(session, now);
-            CallTopologyProjector.EndRemainingMonitorSessions(session, now);
-            CallTopologyProjector.DestroyBridge(session, now);
-
-            session.TransitionTo(VoiceCallState.Ended);
-            session.EndedUtc = now;
-
-            await _callSessionManager.UpdateAsync(session, cancellationToken: cancellationToken);
-        }
+        await EndSessionAsync(session, now, cancellationToken);
 
         interaction.TransitionTo(InteractionStatus.Failed);
         interaction.EndedUtc = now;
@@ -220,6 +208,25 @@ public sealed partial class ContactCenterAgentLegFailureService : IContactCenter
             hangupCause);
 
         return true;
+    }
+
+    private async Task EndSessionAsync(CallSession session, DateTime now, CancellationToken cancellationToken)
+    {
+        if (session is null || CallSessionLifecycle.IsTerminal(session.State))
+        {
+            return;
+        }
+
+        // Every leg ends with the call. The agent leg is already gone and the customer leg is about to be
+        // hung up, so a leg left open here would keep the bridge claiming a party that is not on the call.
+        CallTopologyProjector.EndRemainingLegs(session, now);
+        CallTopologyProjector.EndRemainingMonitorSessions(session, now);
+        CallTopologyProjector.DestroyBridge(session, now);
+
+        session.TransitionTo(VoiceCallState.Ended);
+        session.EndedUtc = now;
+
+        await _callSessionManager.UpdateAsync(session, cancellationToken: cancellationToken);
     }
 
     /// <inheritdoc />

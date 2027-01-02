@@ -100,7 +100,7 @@ public sealed class SimulationScheduler
             var point = actor.LastPoint;
             var stop = actor.GoOnAsync(cancellationToken);
             var wait = _schedule is not null && _position > 0 && !isKnownToBlock ? _options.StuckAfter : _options.BlockedAfter;
-            actor.IsBlocked = !await EndsWithinAsync(stop, wait);
+            actor.IsBlocked = !await stop.EndsWithinAsync(wait, cancellationToken: cancellationToken);
             _steps.Add(new ScheduleStep(actor.Name, point, actor.IsBlocked));
             _last = actor;
 
@@ -108,7 +108,7 @@ public sealed class SimulationScheduler
             // made from the same actors every time.
             foreach (var other in _actors.Where(other => other.IsBlocked && other != actor))
             {
-                other.IsBlocked = !await EndsWithinAsync(other.WaitUntilItStopsAsync(), _options.BlockedAfter);
+                other.IsBlocked = !await other.WaitUntilItStopsAsync().EndsWithinAsync(_options.BlockedAfter, cancellationToken: cancellationToken);
             }
         }
 
@@ -143,31 +143,17 @@ public sealed class SimulationScheduler
         {
             await _queue.RunNextAsync(cancellationToken);
         }
-        else if (!await EndsWithinAsync(Task.WhenAny(blocked.Select(actor => actor.WaitUntilItStopsAsync())), _options.StuckAfter))
+        else if (!await Task.WhenAny(blocked.Select(actor => actor.WaitUntilItStopsAsync())).EndsWithinAsync(_options.StuckAfter, cancellationToken: cancellationToken))
         {
             throw new SimulationStuckException($"Everybody waits for somebody else: {Describe(actor => actor.IsBlocked)}.");
         }
 
         foreach (var actor in blocked)
         {
-            actor.IsBlocked = !await EndsWithinAsync(actor.WaitUntilItStopsAsync(), _options.BlockedAfter);
+            actor.IsBlocked = !await actor.WaitUntilItStopsAsync().EndsWithinAsync(_options.BlockedAfter, cancellationToken: cancellationToken);
         }
     }
 
     private string Describe(Predicate<SimulationActor> which)
         => string.Join(", ", _actors.FindAll(which).Select(actor => $"'{actor.Name}' after '{actor.LastPoint}'"));
-
-    private static async Task<bool> EndsWithinAsync(Task task, TimeSpan wait)
-    {
-        if (task.IsCompleted)
-        {
-            return true;
-        }
-
-        using var cancellation = new CancellationTokenSource();
-        var isDone = await Task.WhenAny(task, Task.Delay(wait, cancellation.Token)) == task;
-        await cancellation.CancelAsync();
-
-        return isDone;
-    }
 }

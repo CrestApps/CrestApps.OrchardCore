@@ -76,6 +76,12 @@ public sealed partial class ProviderVoiceEventService
         return endedWithoutAgent;
     }
 
+    private async Task SaveWithLateAnswerAsync(CallSession session, Interaction interaction, ProviderVoiceEvent providerEvent, DateTime now, CancellationToken cancellationToken)
+    {
+        await RecordLateAnswerAsync(session, interaction, providerEvent, now, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+    }
+
     // A provider can report the answer of a call after its end, such as when what it sent while the site was unreachable
     // arrives together. The call stays ended, but a person did pick up and heard nobody, which is what the limit on
     // abandoned calls counts.

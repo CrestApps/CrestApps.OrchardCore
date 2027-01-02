@@ -32,7 +32,7 @@ public sealed class OutboundRuleScope
     public string[] ExemptionsNotApplied { get; set; } = [];
 
     /// <summary>
-    /// Returns whether the rule is about a contact.
+    /// Returns whether the rule is about a contact. When nobody said how the contact is made, every technology counts.
     /// </summary>
     /// <param name="channel">The contact's channel.</param>
     /// <param name="purpose">The contact's purpose.</param>
@@ -41,5 +41,5 @@ public sealed class OutboundRuleScope
         => (Channels.Length == 0 || Channels.Contains(channel, StringComparer.OrdinalIgnoreCase)) &&
             (Purposes.Length == 0 || Purposes.Contains(purpose, StringComparer.OrdinalIgnoreCase)) &&
             !ExceptPurposes.Contains(purpose, StringComparer.OrdinalIgnoreCase) &&
-            (Technologies.Length == 0 || Technologies.Any(item => (technology & item) != 0));
+            (Technologies.Length == 0 || technology == OutboundTechnology.None || Technologies.Any(item => (technology & item) != 0));
 }

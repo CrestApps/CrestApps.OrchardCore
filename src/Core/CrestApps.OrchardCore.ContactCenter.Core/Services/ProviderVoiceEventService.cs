@@ -297,8 +297,7 @@ public sealed partial class ProviderVoiceEventService : IProviderVoiceEventServi
                     now);
             }
 
-            await RecordLateAnswerAsync(session, interaction, providerEvent, now, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
+            await SaveWithLateAnswerAsync(session, interaction, providerEvent, now, cancellationToken);
             RecordDiscard(activity, providerEvent, discardReason);
 
             return session;

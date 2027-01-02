@@ -33,10 +33,8 @@ public sealed class OutboundRulesProviderActivationTests
 
             return services.GetServices<IContactCenterVoiceProvider>().Select(voice => voice.TechnicalName).ToArray();
         }));
-        var first = await Task.WhenAny(created, Task.Delay(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken));
 
         // Assert
-        Assert.Same(created, first);
-        Assert.Contains(await created, name => string.Equals(name, provider, StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(await created.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken), name => string.Equals(name, provider, StringComparison.OrdinalIgnoreCase));
     }
 }

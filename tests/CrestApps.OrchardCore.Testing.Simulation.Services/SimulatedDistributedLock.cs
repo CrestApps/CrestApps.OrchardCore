@@ -103,18 +103,12 @@ public sealed class SimulatedDistributedLock : IDistributedLock, ILocalLock
 
     private async Task<bool> IsReleasedAsync(string key, Task release, TimeSpan wait, bool isScheduled)
     {
-        using var cancellation = new CancellationTokenSource();
-
         if (!isScheduled)
         {
-            var isReleased = await Task.WhenAny(release, Task.Delay(wait < RealWait ? wait : RealWait, cancellation.Token)) == release;
-            await cancellation.CancelAsync();
-
-            return isReleased;
+            return await release.EndsWithinAsync(wait < RealWait ? wait : RealWait);
         }
 
         // The holder may never release it, because its server died: then it expires, at a moment only the clock knows.
-        List<Task> ends = [release];
         DateTimeOffset? expiresAt;
 
         lock (_gate)
@@ -122,22 +116,25 @@ public sealed class SimulatedDistributedLock : IDistributedLock, ILocalLock
             expiresAt = _held.GetValueOrDefault(key)?.ExpiresAt;
         }
 
-        if (expiresAt is { } moment)
+        var untilItExpires = expiresAt - _clock.GetUtcNow() ?? TimeSpan.MaxValue;
+
+        if (untilItExpires >= wait)
         {
-            ends.Add(Task.Delay(moment - _clock.GetUtcNow(), _clock, cancellation.Token));
+            return wait == TimeSpan.MaxValue
+                ? await WaitAsync(release)
+                : await release.EndsWithinAsync(wait, _clock);
         }
 
-        var timeout = wait == TimeSpan.MaxValue ? null : Task.Delay(wait, _clock, cancellation.Token);
+        await release.EndsWithinAsync(untilItExpires, _clock);
 
-        if (timeout is not null)
-        {
-            ends.Add(timeout);
-        }
+        return true;
+    }
 
-        var ended = await Task.WhenAny(ends);
-        await cancellation.CancelAsync();
+    private static async Task<bool> WaitAsync(Task release)
+    {
+        await release;
 
-        return ended != timeout;
+        return true;
     }
 
     // A lock held for good is asked for with the longest time there is, which no moment can hold.

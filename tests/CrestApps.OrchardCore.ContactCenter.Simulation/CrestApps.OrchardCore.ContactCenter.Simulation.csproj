@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Targets/CrestApps.OrchardCore.Cms.Core.Targets/CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.OutboundRules.Reference/CrestApps.OrchardCore.OutboundRules.Reference.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing.Simulation/CrestApps.OrchardCore.Testing.Simulation.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing.Simulation.Services/CrestApps.OrchardCore.Testing.Simulation.Services.csproj" />

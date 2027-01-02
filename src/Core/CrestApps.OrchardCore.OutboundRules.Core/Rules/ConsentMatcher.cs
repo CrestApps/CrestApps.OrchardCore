@@ -177,7 +177,7 @@ public static class ConsentMatcher
     {
         var isCall = string.Equals(request.Channel, ConsentChannels.Phone, StringComparison.OrdinalIgnoreCase);
 
-        return Names(OutboundTechnology.ArtificialVoice, isCall && (request.Technology & (OutboundTechnology.ArtificialVoice | OutboundTechnology.AIConversation)) != 0) &&
+        return Names(OutboundTechnology.ArtificialVoice, isCall && (request.Technology == OutboundTechnology.None || (request.Technology & (OutboundTechnology.ArtificialVoice | OutboundTechnology.AIConversation)) != 0)) &&
             Names(OutboundTechnology.PrerecordedVoice, isCall && request.Technology.HasFlag(OutboundTechnology.PrerecordedVoice)) &&
             Names(OutboundTechnology.AutomatedDialing, request.Technology == OutboundTechnology.None || (request.Technology & (OutboundTechnology.AutomatedDialing | OutboundTechnology.BulkMessage)) != 0);
 

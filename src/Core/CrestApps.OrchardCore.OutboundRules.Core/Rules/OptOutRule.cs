@@ -65,9 +65,9 @@ public sealed class OptOutRule : IOutboundRule
             yield break;
         }
 
-        var other = stops.FirstOrDefault(stop => !string.Equals(stop.Channel, ConsentChannels.Email, StringComparison.OrdinalIgnoreCase));
+        var others = stops.Where(stop => !string.Equals(stop.Channel, ConsentChannels.Email, StringComparison.OrdinalIgnoreCase)).ToArray();
 
-        if (other is null)
+        if (others.Length == 0)
         {
             yield return PassUnlessWaiting(optOut, context);
 
@@ -76,21 +76,31 @@ public sealed class OptOutRule : IOutboundRule
 
         if (context.Site.StopAppliesToEveryChannel)
         {
-            yield return this.Refuse(OutboundReasonCodes.OptedOut, other.Source);
+            yield return this.Refuse(OutboundReasonCodes.OptedOut, others[0].Source);
 
             yield break;
         }
 
-        var reaching = context
-            .GetRules(OutboundRuleFamilies.Revocation)
-            .FirstOrDefault(rule => rule.Version.GetParameters<RevocationParameters>().Channels.Contains(context.Request.Channel, StringComparer.OrdinalIgnoreCase));
+        // A law about stopping reaches from one channel to another only when it names both.
+        foreach (var rule in context.GetRules(OutboundRuleFamilies.Revocation))
+        {
+            var channels = rule.Version.GetParameters<RevocationParameters>().Channels;
+            var other = channels.Contains(context.Request.Channel, StringComparer.OrdinalIgnoreCase)
+                ? others.FirstOrDefault(stop => channels.Contains(stop.Channel, StringComparer.OrdinalIgnoreCase))
+                : null;
 
-        yield return reaching is null
-            ? PassUnlessWaiting(optOut, context)
-            : this.Refuse(OutboundReasonCodes.OptedOut, other.Source).For(reaching) with
+            if (other is not null)
             {
-                Overridable = false,
-            };
+                yield return this.Refuse(OutboundReasonCodes.OptedOut, other.Source).For(rule) with
+                {
+                    Overridable = false,
+                };
+
+                yield break;
+            }
+        }
+
+        yield return PassUnlessWaiting(optOut, context);
     }
 
     // A machine waits until somebody has read what the person said. An agent may call: reading it is their call to make.

@@ -198,7 +198,7 @@ public sealed partial class CallWorld
     {
         while (!work.IsCompleted)
         {
-            if (await Task.WhenAny(work, Task.Delay(_realPatience, cancellationToken)) != work && _site.Queue.Clock.WaitingCount > 0)
+            if (!await work.EndsWithinAsync(_realPatience, cancellationToken: cancellationToken) && _site.Queue.Clock.WaitingCount > 0)
             {
                 var ran = await _site.Queue.RunNextAsync(cancellationToken);
                 Trace.Add(_site.Queue.Clock.GetUtcNow(), "ran-while-waiting", ran?.Name);

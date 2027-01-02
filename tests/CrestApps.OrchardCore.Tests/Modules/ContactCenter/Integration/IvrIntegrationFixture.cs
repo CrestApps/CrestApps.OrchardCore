@@ -439,7 +439,7 @@ internal sealed class IvrIntegrationFixture : IAsyncDisposable
             Router,
             new AgentExternalTransferOutcomeSink(
                 services.GetRequiredService<IInteractionManager>(),
-                treatment,
+                Treatment,
                 Harness.Session,
                 NullLogger<AgentExternalTransferOutcomeSink>.Instance,
                 new PassThroughStringLocalizer<AgentExternalTransferOutcomeSink>()),
