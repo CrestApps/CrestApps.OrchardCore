@@ -76,6 +76,8 @@ public sealed class MessagingOutreachChannelSender : IOutreachChannelSender
             ActingAgentId = run.ActorId,
             Purpose = MessagingOutboundPurpose.Broadcast,
             BroadcastId = bulkSendId,
+            ContactPurpose = Text(run, MessagingOutreachConstants.ContactPurposeProperty),
+            ContactPurposeSetBy = Text(run, MessagingOutreachConstants.ContactPurposeSetByProperty),
         }, cancellationToken);
 
         // A message held back by the address's sending limits, or waiting for a retry, is queued and the outbox sends it

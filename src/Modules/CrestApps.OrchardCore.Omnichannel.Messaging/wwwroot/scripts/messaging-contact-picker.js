@@ -144,22 +144,22 @@
 				}, 250);
 			});
 		}
-		function initSubjectLine(line) {
+		function initChannelLine(line) {
 			var endpointSelect = document.querySelector(line.getAttribute("data-endpoint-select"));
 			var endpointChannels = {};
-			var subjectChannels = [];
+			var lineChannels = [];
 			try {
 				endpointChannels = JSON.parse(line.getAttribute("data-endpoint-channels") || "{}");
-				subjectChannels = JSON.parse(line.getAttribute("data-subject-channels") || "[]");
+				lineChannels = JSON.parse(line.getAttribute("data-line-channels") || "[]");
 			} catch (e) {
 				endpointChannels = {};
-				subjectChannels = [];
+				lineChannels = [];
 			}
 			function update() {
 				var channel = endpointSelect ? endpointChannels[endpointSelect.value] || "" : "";
-				var visible = subjectChannels.indexOf(channel) !== -1;
+				var visible = lineChannels.indexOf(channel) !== -1;
 				line.classList.toggle("d-none", !visible);
-				Array.prototype.forEach.call(line.querySelectorAll("input, textarea"), function(input) {
+				Array.prototype.forEach.call(line.querySelectorAll("input, select, textarea"), function(input) {
 					input.disabled = !visible;
 				});
 			}
@@ -261,7 +261,7 @@
 		}
 		function initAll() {
 			Array.prototype.forEach.call(document.querySelectorAll("[data-messaging-contact-picker]"), init);
-			Array.prototype.forEach.call(document.querySelectorAll("[data-messaging-subject-line]"), initSubjectLine);
+			Array.prototype.forEach.call(document.querySelectorAll("[data-messaging-channel-line]"), initChannelLine);
 		}
 		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAll);
 		else initAll();

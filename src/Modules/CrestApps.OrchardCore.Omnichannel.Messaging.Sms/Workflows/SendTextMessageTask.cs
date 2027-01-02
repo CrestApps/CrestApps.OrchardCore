@@ -106,6 +106,34 @@ public sealed class SendTextMessageTask : TaskActivity<SendTextMessageTask>
         set => SetProperty(value);
     }
 
+    /// <summary>
+    /// Gets or sets what the text is for, as one of the consent purposes. Empty uses what the campaign says, and
+    /// marketing, which has the strictest rules, without one.
+    /// </summary>
+    public string ContactPurpose
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
+    /// <summary>
+    /// Gets or sets who said what the text is for.
+    /// </summary>
+    public string ContactPurposeSetBy
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
+    /// <summary>
+    /// Gets or sets when that was said.
+    /// </summary>
+    public DateTime? ContactPurposeSetUtc
+    {
+        get => GetProperty<DateTime?>();
+        set => SetProperty(value);
+    }
+
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
@@ -147,6 +175,8 @@ public sealed class SendTextMessageTask : TaskActivity<SendTextMessageTask>
                 ? MessagingOutboundPurpose.Automation
                 : MessagingOutboundPurpose.Reply,
             CampaignId = string.IsNullOrEmpty(campaignId) ? null : campaignId,
+            ContactPurpose = string.IsNullOrEmpty(ContactPurpose) ? null : ContactPurpose,
+            ContactPurposeSetBy = string.IsNullOrEmpty(ContactPurpose) ? null : ContactPurposeSetBy,
         });
 
         if (!result.Succeeded)

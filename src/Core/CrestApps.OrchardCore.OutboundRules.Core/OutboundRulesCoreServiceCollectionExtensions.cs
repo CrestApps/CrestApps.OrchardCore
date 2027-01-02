@@ -61,6 +61,7 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         services.AddConsentTermSource<OutboundConsentTermSource>();
         services.AddPartyBillingProfiles();
         services.TryAddScoped<IReassignedNumberStore, ReassignedNumberStore>();
+        services.TryAddScoped<OutboundPurposeClaims>();
 
         return services
             .AddOutboundRulesGate()

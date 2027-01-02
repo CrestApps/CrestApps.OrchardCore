@@ -29,6 +29,9 @@ public sealed class OmnichannelCampaignRecipeStep : IRecipeStep
                             ("DisplayText", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Human-readable name of the campaign.")),
                             ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Administrative description of the campaign.")),
                             ("CampaignGroupId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Identifier of the campaign group this campaign is reported under.")),
+                            ("ContactPurpose", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("What the campaign's calls and texts are for: 'Marketing' (the default, with the strictest calling rules), 'Informational' or 'Transactional'.")),
+                            ("ContactPurposeSetBy", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Identifier of the user who said that the calls and texts are not marketing. Left out, it is the user who runs the recipe.")),
+                            ("ContactPurposeSetUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("When that was said, in UTC. Left out, it is the time of the import.")),
                             ("InteractionType", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.String)
                                 .Enum("Manual", "Automated")

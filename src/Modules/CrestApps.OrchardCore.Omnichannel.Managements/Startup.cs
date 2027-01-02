@@ -122,7 +122,8 @@ public sealed class Startup : StartupBase
             .AddDisplayDriver<OmnichannelDisposition, OmnichannelDispositionDisplayDriver>();
 
         services
-            .AddDisplayDriver<OmnichannelCampaign, OmnichannelCampaignDisplayDriver>();
+            .AddDisplayDriver<OmnichannelCampaign, OmnichannelCampaignDisplayDriver>()
+            .AddDisplayDriver<OmnichannelCampaign, CampaignPurposeDisplayDriver>();
 
         services
             .AddDisplayDriver<OmnichannelCampaignGroup, OmnichannelCampaignGroupDisplayDriver>();

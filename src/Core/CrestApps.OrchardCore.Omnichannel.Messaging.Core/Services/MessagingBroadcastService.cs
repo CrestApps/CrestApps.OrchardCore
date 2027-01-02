@@ -128,6 +128,12 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
             Skipped = broadcast.SkippedCount,
         };
 
+        if (!string.IsNullOrEmpty(broadcast.ContactPurpose))
+        {
+            run.Properties[MessagingOutreachConstants.ContactPurposeProperty] = broadcast.ContactPurpose;
+            run.Properties[MessagingOutreachConstants.ContactPurposeSetByProperty] = broadcast.ContactPurposeSetBy;
+        }
+
         // A broadcast to an audience, such as a mailing list, lets the audience's provider set the run up: what it reads,
         // the consent it asks for, and each message's unsubscribe link.
         if (!string.IsNullOrEmpty(broadcast.AudienceProvider) && !await ConfigureAudienceAsync(broadcast, run, cancellationToken))

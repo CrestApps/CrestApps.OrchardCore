@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Consent.Core.Services;
 using CrestApps.OrchardCore.Consent.Grants;
 using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.Extensions.Localization;
@@ -10,6 +11,7 @@ namespace CrestApps.OrchardCore.Consent.Services;
 public sealed class ConsentGrantDescriptions
 {
     private readonly IPhoneNumberService _phoneNumbers;
+    private readonly ConsentPurposeNames _purposes;
 
     internal readonly IStringLocalizer S;
 
@@ -17,12 +19,15 @@ public sealed class ConsentGrantDescriptions
     /// Initializes a new instance of the <see cref="ConsentGrantDescriptions"/> class.
     /// </summary>
     /// <param name="phoneNumbers">The phone number service.</param>
+    /// <param name="purposes">The names of the purposes.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ConsentGrantDescriptions(
         IPhoneNumberService phoneNumbers,
+        ConsentPurposeNames purposes,
         IStringLocalizer<ConsentGrantDescriptions> stringLocalizer)
     {
         _phoneNumbers = phoneNumbers;
+        _purposes = purposes;
         S = stringLocalizer;
     }
 
@@ -75,13 +80,7 @@ public sealed class ConsentGrantDescriptions
     /// </summary>
     /// <param name="purpose">The purpose.</param>
     public string DescribePurpose(string purpose)
-        => purpose switch
-        {
-            ConsentPurposes.Marketing => S["Marketing"],
-            ConsentPurposes.Informational => S["Information"],
-            ConsentPurposes.Transactional => S["Service messages"],
-            _ => purpose,
-        };
+        => _purposes.Describe(purpose);
 
     /// <summary>
     /// Returns the name of a technology.

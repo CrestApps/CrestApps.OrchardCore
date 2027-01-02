@@ -38,6 +38,24 @@ public sealed class MessagingBroadcastOutreachTests
     }
 
     [Fact]
+    public async Task EveryTextOfABroadcast_SaysWhatItIsFor()
+    {
+        // Arrange: the harness takes only messages that carry the purpose of the broadcast.
+        var broadcast = NewBroadcast(["+15551110001"]);
+        broadcast.ContactPurpose = ConsentPurposes.Informational;
+        broadcast.ContactPurposeSetBy = "user-1";
+        var sentTo = new List<string>();
+        await using var harness = await CreateAsync(broadcast, sentTo);
+
+        // Act
+        await StartAsync(harness, broadcast);
+        await harness.ProcessDueAsync();
+
+        // Assert
+        Assert.Equal(["+15551110001"], sentTo);
+    }
+
+    [Fact]
     public async Task ALargeBroadcast_IsSentAPageAtATime()
     {
         // Arrange
@@ -401,7 +419,9 @@ public sealed class MessagingBroadcastOutreachTests
                     request.Body == "We are closed on Friday." &&
                     request.ActingAgentId == "agent-1" &&
                     request.Purpose == MessagingOutboundPurpose.Broadcast &&
-                    request.BroadcastId == broadcast.ItemId),
+                    request.BroadcastId == broadcast.ItemId &&
+                    request.ContactPurpose == broadcast.ContactPurpose &&
+                    request.ContactPurposeSetBy == broadcast.ContactPurposeSetBy),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((MessagingDirectSendRequest request, CancellationToken _) =>
             {

@@ -26,6 +26,8 @@ internal sealed class MessagingBroadcastsRecipeStepSchema : RecordsRecipeStepSch
             ("ServiceAddress", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The address the broadcast is sent from, such as the business phone number.")),
             ("Subject", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The subject line sent to every recipient, on a channel that has one, such as email.")),
             ("Body", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The message.")),
+            ("ContactPurpose", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("What the texts are for: 'Marketing' (the default, with the strictest rules), 'Informational' or 'Transactional'.")),
+            ("ContactPurposeSetBy", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The id of the user who said that the texts are not marketing.")),
             ("Recipients", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The addresses the message goes to, unless it goes to an audience.")),
             ("AudienceProvider", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The audience the message goes to instead of recipients, such as MailingList.")),
             ("AudienceId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The id of the audience, such as the mailing list's.")),

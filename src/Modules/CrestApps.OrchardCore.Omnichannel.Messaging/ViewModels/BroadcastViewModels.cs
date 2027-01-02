@@ -31,6 +31,19 @@ public class BroadcastCreateViewModel
     public string Body { get; set; }
 
     /// <summary>
+    /// Gets or sets what the texts are for, which the 'What the calls and texts are for' field binds. Empty means
+    /// marketing.
+    /// </summary>
+    [BindNever]
+    public string ContactPurpose { get; set; }
+
+    /// <summary>
+    /// Gets or sets who said that the texts are for something else than marketing.
+    /// </summary>
+    [BindNever]
+    public string ContactPurposeSetBy { get; set; }
+
+    /// <summary>
     /// Gets or sets the recipient addresses, one per line or comma-separated.
     /// </summary>
     public string RecipientsText { get; set; }

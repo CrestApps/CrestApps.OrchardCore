@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Recipes.Models;
@@ -96,6 +97,11 @@ internal sealed class MessagingBroadcastsStep : CatalogRecipeStepBase<MessagingB
         if (string.IsNullOrWhiteSpace(entry.Body))
         {
             result.Fail(new ValidationResult(S["A message body is required."]));
+        }
+
+        if (!OutboundPurposeClaims.IsChoosable(entry.ContactPurpose))
+        {
+            result.Fail(new ValidationResult(S["'{0}' isn't a purpose a broadcast can have.", entry.ContactPurpose]));
         }
 
         // A broadcast goes to its recipients, or to an audience such as a mailing list.

@@ -20,4 +20,14 @@ public static class MessagingOutreachConstants
     /// until the recipient replies.
     /// </summary>
     public const string Sender = "Messaging";
+
+    /// <summary>
+    /// The run property with what the texts of the run are for, as one of the consent purposes.
+    /// </summary>
+    public const string ContactPurposeProperty = "ContactPurpose";
+
+    /// <summary>
+    /// The run property with who said so.
+    /// </summary>
+    public const string ContactPurposeSetByProperty = "ContactPurposeSetBy";
 }

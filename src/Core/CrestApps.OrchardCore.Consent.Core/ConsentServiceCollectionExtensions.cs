@@ -24,6 +24,7 @@ public static class ConsentServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddScoped<IConsentService, DefaultConsentService>();
+        services.TryAddScoped<ConsentPurposeNames>();
 
         return services;
     }

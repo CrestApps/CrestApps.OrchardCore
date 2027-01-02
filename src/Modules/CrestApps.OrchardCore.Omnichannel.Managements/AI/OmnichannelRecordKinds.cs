@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using CrestApps.Core;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -131,6 +132,7 @@ internal static class OmnichannelRecordKinds
             displayText = campaign.DisplayText,
             description = campaign.Description,
             campaignGroupId = campaign.CampaignGroupId,
+            contactPurpose = campaign.ContactPurpose ?? ConsentPurposes.Marketing,
             interactionType = campaign.InteractionType.ToString(),
             channel = campaign.Channel,
             campaignGoal = campaign.CampaignGoal,

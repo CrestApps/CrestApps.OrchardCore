@@ -1,0 +1,22 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@model OutboundPurposeViewModel
+
+@{
+    var row = new TagBuilder("div");
+    row.AddCssClass("ocat-wrapper");
+    row.MergeAttributes(Model.RowAttributes);
+}
+
+@row.RenderStartTag()
+    <label asp-for="ContactPurpose" class="ocat-label">@T["What the calls and texts are for"]</label>
+    <div class="ocat-end">
+        <select asp-for="ContactPurpose" asp-items="Model.Purposes" class="form-select"></select>
+        <span asp-validation-for="ContactPurpose" class="text-danger"></span>
+        <span class="hint">@T["Marketing is anything that sells or promotes, and has the strictest calling rules. Information is news the person asked for, such as a reminder. Service messages are about something they already have with you, such as an order or an appointment. Calling marketing something else breaks the law."]</span>
+        @if (!Model.CanClaim)
+        {
+            <span class="hint">@T["Only people who can manage the outbound rules can choose something else than marketing."]</span>
+        }
+    </div>
+@row.RenderEndTag()

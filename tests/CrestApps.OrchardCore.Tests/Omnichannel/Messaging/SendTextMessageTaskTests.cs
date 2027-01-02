@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -94,6 +95,27 @@ public sealed class SendTextMessageTaskTests
 
         // Assert
         Assert.Equal("preview", sent.CampaignId);
+    }
+
+    [Fact]
+    public async Task ATextSaysWhatItIsFor_AndWhoSaidSo()
+    {
+        // Arrange
+        MessagingDirectSendRequest sent = null;
+        var conversations = new Mock<IMessagingConversationService>();
+        conversations
+            .Setup(service => service.SendDirectAsync(It.IsAny<MessagingDirectSendRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((MessagingDirectSendRequest request, CancellationToken _) => sent = request)
+            .ReturnsAsync(new MessagingSendResult { Succeeded = true });
+        var task = CreateTask(conversations.Object, from: "+15550000002", to: "+15551112222", body: "Your order is ready.", userName: null);
+        task.ContactPurpose = ConsentPurposes.Transactional;
+        task.ContactPurposeSetBy = "user-1";
+
+        // Act
+        await task.ExecuteAsync(CreateWorkflowContext(), null!);
+
+        // Assert
+        Assert.Equal((ConsentPurposes.Transactional, "user-1"), (sent.ContactPurpose, sent.ContactPurposeSetBy));
     }
 
     [Fact]

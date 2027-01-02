@@ -1,4 +1,9 @@
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.ViewModels;
+using CrestApps.OrchardCore.OutboundRules.Core.Models;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Core.ViewModels;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -15,6 +20,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Workflows;
 public sealed class SendTextMessageTaskDisplayDriver : ActivityDisplayDriver<SendTextMessageTask, SendTextMessageTaskViewModel>
 {
     private readonly ILiquidTemplateManager _liquidTemplateManager;
+    private readonly OutboundPurposeClaims _purposeClaims;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
 
@@ -22,19 +29,29 @@ public sealed class SendTextMessageTaskDisplayDriver : ActivityDisplayDriver<Sen
     /// Initializes a new instance of the <see cref="SendTextMessageTaskDisplayDriver"/> class.
     /// </summary>
     /// <param name="liquidTemplateManager">The Liquid template manager, to validate the expressions.</param>
+    /// <param name="purposeClaims">What a person may say a text is for.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SendTextMessageTaskDisplayDriver(
         ILiquidTemplateManager liquidTemplateManager,
+        OutboundPurposeClaims purposeClaims,
+        IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<SendTextMessageTaskDisplayDriver> stringLocalizer)
     {
         _liquidTemplateManager = liquidTemplateManager;
+        _purposeClaims = purposeClaims;
+        _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
 
     /// <inheritdoc />
     public override IDisplayResult Edit(SendTextMessageTask activity, BuildEditorContext context)
-        => Initialize<SendTextMessageTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
+        => Combine(
+            Initialize<SendTextMessageTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10")),
+            Initialize<OutboundPurposeViewModel>("OutboundPurpose_Edit", async model =>
+                await _purposeClaims.PopulateAsync(model, _httpContextAccessor.HttpContext?.User, activity.ContactPurpose, S["As the campaign says, or marketing without one"]))
+                .Location(l => l.Zone("Content", "2").Card(CommonLocalizationSources.Settings, "10")));
 
     /// <inheritdoc/>
     protected override void EditActivity(SendTextMessageTask activity, SendTextMessageTaskViewModel model)
@@ -72,7 +89,35 @@ public sealed class SendTextMessageTaskDisplayDriver : ActivityDisplayDriver<Sen
         activity.UserName = model.UserName?.Trim();
         activity.Campaign = string.IsNullOrWhiteSpace(model.Campaign) ? null : model.Campaign.Trim();
 
+        await UpdatePurposeAsync(activity, context);
+
         return Edit(activity, context);
+    }
+
+    private async Task UpdatePurposeAsync(SendTextMessageTask activity, UpdateEditorContext context)
+    {
+        var model = new OutboundPurposeViewModel();
+
+        await context.Updater.TryUpdateModelAsync(model, Prefix, field => field.ContactPurpose);
+
+        var claim = await _purposeClaims.ClaimAsync(
+            _httpContextAccessor.HttpContext?.User,
+            model.ContactPurpose,
+            new OutboundPurposeClaim(activity.ContactPurpose, activity.ContactPurposeSetBy, activity.ContactPurposeSetUtc));
+
+        if (claim is null)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ContactPurpose), S["You can't choose this purpose. Only people who can manage the outbound rules can choose something else than marketing."]);
+
+            return;
+        }
+
+        // Marketing is kept as a choice of its own here: it is stricter than what the campaign may say.
+        activity.ContactPurpose = string.Equals(model.ContactPurpose, ConsentPurposes.Marketing, StringComparison.OrdinalIgnoreCase)
+            ? ConsentPurposes.Marketing
+            : claim.Purpose;
+        activity.ContactPurposeSetBy = claim.SetBy;
+        activity.ContactPurposeSetUtc = claim.SetUtc;
     }
 
     private void Require(string value, string member, LocalizedString message, UpdateEditorContext context)

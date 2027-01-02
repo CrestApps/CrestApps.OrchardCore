@@ -216,6 +216,8 @@ public sealed class BroadcastsController : Controller
         broadcast.ServiceAddress = endpoint.Value;
         broadcast.Subject = channel.Capabilities.SupportsSubject ? MessagingSubjects.Clean(model.Subject) : null;
         broadcast.Body = model.Body.Trim();
+        broadcast.ContactPurpose = model.ContactPurpose;
+        broadcast.ContactPurposeSetBy = model.ContactPurposeSetBy;
         broadcast.Recipients = recipients;
         broadcast.AudienceProvider = audienceProvider?.Name;
         broadcast.AudienceId = audienceId;

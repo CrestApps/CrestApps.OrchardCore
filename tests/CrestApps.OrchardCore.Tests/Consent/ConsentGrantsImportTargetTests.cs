@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Consent.ContentTransfer;
+using CrestApps.OrchardCore.Consent.Core.Services;
 using CrestApps.OrchardCore.Consent.Grants;
 using CrestApps.OrchardCore.Consent.Services;
 using CrestApps.OrchardCore.ContentTransfer;
@@ -89,7 +90,7 @@ public sealed class ConsentGrantsImportTargetTests
         var target = new ConsentGrantsImportTarget(
             site.CreateService(session),
             consent.Object,
-            new ConsentGrantDescriptions(phoneNumbers, new PassThroughStringLocalizer<ConsentGrantDescriptions>()),
+            new ConsentGrantDescriptions(phoneNumbers, new ConsentPurposeNames(new PassThroughStringLocalizer<ConsentPurposeNames>()), new PassThroughStringLocalizer<ConsentGrantDescriptions>()),
             phoneNumbers,
             localClock.Object,
             new PassThroughStringLocalizer<ConsentGrantsImportTarget>());

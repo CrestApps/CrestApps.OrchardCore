@@ -38,6 +38,17 @@ public sealed class MessagingBroadcast : CatalogItem, INameAwareModel, IModified
     public string Body { get; set; }
 
     /// <summary>
+    /// Gets or sets what the messages are for, as one of the consent purposes, when they are sent as texts. Empty means
+    /// marketing, which has the strictest rules.
+    /// </summary>
+    public string ContactPurpose { get; set; }
+
+    /// <summary>
+    /// Gets or sets who said that the texts are for something else than marketing.
+    /// </summary>
+    public string ContactPurposeSetBy { get; set; }
+
+    /// <summary>
     /// Gets or sets the recipient addresses on the channel, when the broadcast goes to the people picked rather than to
     /// an audience (<see cref="AudienceProvider"/>).
     /// </summary>
