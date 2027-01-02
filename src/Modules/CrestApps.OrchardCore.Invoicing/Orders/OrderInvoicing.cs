@@ -213,7 +213,7 @@ public sealed class OrderInvoiceBuilder
         // An order stored before orders kept their currency may not have one yet: the site's default is used then.
         invoice.Currency = order.Currency ?? transaction?.Currency ?? invoice.Currency ?? settings.DefaultCurrency;
         invoice.Reference = order.OrderNumber;
-        invoice.PurchaseOrderNumber = order.PurchaseOrderNumber;
+        invoice.PurchaseOrderNumber = order.GetOwnPurchaseOrderNumber();
         invoice.PricesIncludeTax = order.TaxLines.Any(line => line.IncludedInPrice);
         invoice.AllowPartialPayment = settings.AllowPartialPayment;
         invoice.Culture = order.Culture;

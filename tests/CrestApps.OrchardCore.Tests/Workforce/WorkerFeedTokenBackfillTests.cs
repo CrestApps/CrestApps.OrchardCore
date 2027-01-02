@@ -1,15 +1,22 @@
+using System.Globalization;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Staff;
+using CrestApps.OrchardCore.Staff.Core.Indexes;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.Workforce.Migrations;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Tests.Workforce;
@@ -18,7 +25,8 @@ namespace CrestApps.OrchardCore.Tests.Workforce;
 /// SEC-P10 i, second review: feed secrets stored before they were hashed get their hash and protected copy. Bug: on an
 /// upgrade from a build before Staff, the portal's one-time backfill ran on the start that turned Staff on, before the
 /// workers moved to the Staff collection, found none and never ran again; the workers then moved with their plain
-/// secret only. The backfill also read every worker at once and committed once.
+/// secret only. The backfill also read every worker at once and committed once. Issue #1802: it ran in a deferred task,
+/// which a restart lost for good; it is a resumable step now.
 /// </summary>
 public sealed class WorkerFeedTokenBackfillTests
 {
@@ -83,48 +91,136 @@ public sealed class WorkerFeedTokenBackfillTests
     }
 
     [Fact]
-    public async Task TheBackfill_ReadsAndCommitsAPageAtATime_ReachesEveryWorker_AndCanRunAgain()
+    public async Task TheBackfill_ReachesEveryWorkerWithAPlainSecret_AndLeavesTheOthersAlone()
     {
-        // Arrange: more workers than one page, one of them already hashed.
+        // Arrange: more workers than one pass visits, one of them already hashed and one without a feed.
         await using var harness = await CreateAsync();
-        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
-        var ids = new List<string>();
-
-        for (var i = 0; i < 5; i++)
-        {
-            var token = $"{Legacy}-{i}";
-            var worker = await PlanningKit.AddMemberAsync(harness, "Worker " + i, team, member => member.Put(new WorkerPortalSettings { FeedToken = token }));
-
-            ids.Add(worker.ItemId);
-        }
-
+        var ids = await AddWorkersAsync(harness, 5);
         await harness.RunAsync(async services => await services.GetRequiredService<IWorkerFeedService>().GetTokenAsync(await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(ids[0]), renew: true));
+        var renewed = (await ReadSettingsAsync(harness, ids[0])).FeedTokenHash;
 
         // Act
-        var first = await harness.RunAsync(services => RunBackfillAsync(services, batchSize: 2));
-        var second = await harness.RunAsync(services => RunBackfillAsync(services, batchSize: 2));
+        var passes = await RunToEndAsync(harness);
 
         // Assert
-        Assert.Equal(4, first);
-        Assert.Equal(0, second);
-
-        for (var i = 1; i < 5; i++)
-        {
-            var settings = await ReadSettingsAsync(harness, ids[i]);
-
-            Assert.Equal(PortalSecrets.Hash($"{Legacy}-{i}"), settings.FeedTokenHash);
-            Assert.False(string.IsNullOrEmpty(settings.ProtectedFeedToken));
-        }
+        Assert.True(passes > 1);
+        Assert.Equal(renewed, (await ReadSettingsAsync(harness, ids[0])).FeedTokenHash);
+        Assert.Equal(ids.Skip(1), await UpgradedAsync(harness, ids));
     }
 
-    private static Task<int> RunBackfillAsync(IServiceProvider services, int batchSize)
+    [Fact]
+    public async Task ARunStoppedPartWay_GoesOnFromItsCursor()
     {
-        var backfill = services.GetRequiredService<WorkerFeedTokenBackfill>();
+        // Arrange
+        await using var harness = await CreateAsync();
+        var ids = await AddWorkersAsync(harness, 5);
+        var document = new ResumableStepsDocument { Pending = { [WorkerFeedTokenBackfill.StepName] = new ResumableStepContext() } };
 
-        backfill.BatchSize = batchSize;
+        // Act: the site stops after the first pass, and one of its workers is put back as they were.
+        var pending = await PassAsync(harness, document);
+        var afterFirst = await UpgradedAsync(harness, ids);
 
-        return backfill.RunAsync();
+        await harness.RunAsync(async services =>
+        {
+            var workers = services.GetRequiredService<IStaffMemberManager>();
+            var worker = await workers.FindByIdAsync(ids[0]);
+
+            worker.Put(new WorkerPortalSettings { FeedToken = Secret(0) });
+            await workers.UpdateAsync(worker);
+        });
+
+        while (await PassAsync(harness, document))
+        {
+        }
+
+        // Assert: the next passes start after them.
+        Assert.True(pending);
+        Assert.Equal(ids.Take(2), afterFirst);
+        Assert.Equal(ids.Skip(1), await UpgradedAsync(harness, ids));
     }
+
+    [Fact]
+    public async Task ASecondFullRun_ChangesNothing()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        await AddWorkersAsync(harness, 3);
+        await RunToEndAsync(harness);
+        var before = await ResumableStepKit.SnapshotAsync(harness.Store, StaffConstants.CollectionName);
+
+        // Act
+        await RunToEndAsync(harness);
+
+        // Assert
+        Assert.Equal(before, await ResumableStepKit.SnapshotAsync(harness.Store, StaffConstants.CollectionName));
+    }
+
+    [Fact]
+    public async Task AWorkerThatCannotBeRead_IsSkippedAndLogged()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var ids = await AddWorkersAsync(harness, 4);
+        var logger = new RecordingLogger<WorkerFeedTokenBackfill>();
+        await ResumableStepKit.CorruptAsync<StaffMemberIndex>(harness.Store, StaffConstants.CollectionName, ids[1]);
+
+        // Act
+        await RunToEndAsync(harness, logger);
+
+        // Assert
+        Assert.Equal([ids[0], ids[2], ids[3]], await UpgradedAsync(harness, [ids[0], ids[2], ids[3]]));
+        Assert.Contains(ids[1], Assert.Single(logger.At(LogLevel.Warning)), StringComparison.Ordinal);
+    }
+
+    private static string Secret(int number)
+        => $"{Legacy}-{number}";
+
+    // Workers with a plain secret, in the order the step visits them.
+    private static async Task<string[]> AddWorkersAsync(CalendarTestHarness harness, int workers)
+    {
+        var team = await WorkforceTests.AddTeamAsync(harness, "Front desk", TeamKind.Team);
+        var ids = Enumerable.Range(0, workers).Select(number => $"worker-{number}").ToArray();
+
+        for (var number = 0; number < workers; number++)
+        {
+            var itemId = ids[number];
+            var token = Secret(number);
+
+            await PlanningKit.AddMemberAsync(harness, "Worker " + number, team, member =>
+            {
+                member.ItemId = itemId;
+                member.Put(new WorkerPortalSettings { FeedToken = token });
+            });
+        }
+
+        return ids;
+    }
+
+    private static async Task<string[]> UpgradedAsync(CalendarTestHarness harness, string[] ids)
+    {
+        var upgraded = new List<string>();
+
+        foreach (var itemId in ids)
+        {
+            var settings = await ReadSettingsAsync(harness, itemId);
+
+            if (settings.FeedTokenHash == PortalSecrets.Hash(Secret(int.Parse(itemId[^1..], CultureInfo.InvariantCulture))) && !string.IsNullOrEmpty(settings.ProtectedFeedToken))
+            {
+                upgraded.Add(itemId);
+            }
+        }
+
+        return [.. upgraded];
+    }
+
+    private static WorkerFeedTokenBackfill Step(IServiceProvider services, ILogger<WorkerFeedTokenBackfill> logger = null)
+        => new(services.GetRequiredService<global::YesSql.ISession>(), services.GetRequiredService<IDataProtectionProvider>(), logger ?? services.GetRequiredService<ILogger<WorkerFeedTokenBackfill>>()) { BatchSize = 2 };
+
+    private static Task<bool> PassAsync(CalendarTestHarness harness, ResumableStepsDocument document)
+        => harness.RunAsync(services => ResumableStepKit.PassAsync(document, Step(services)));
+
+    private static Task<int> RunToEndAsync(CalendarTestHarness harness, ILogger<WorkerFeedTokenBackfill> logger = null)
+        => harness.RunAsync(services => ResumableStepKit.RunToEndAsync(Step(services, logger)));
 
     private static Task<WorkerPortalSettings> ReadSettingsAsync(CalendarTestHarness harness, string workerId)
     {

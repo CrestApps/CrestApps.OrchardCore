@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Checkout.Models;
+
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
 /// <summary>
@@ -25,4 +27,21 @@ public interface ILiveCheckoutLookup
     /// <param name="sessionIds">The checkout session ids.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<IReadOnlyCollection<string>> ListEndedSessionIdsAsync(IEnumerable<string> sessionIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns whether the payment a hold stands for may still take the money: it is being made, was taken or was begun and
+    /// not finished, however long ago, in a checkout that hasn't ended. It changes nothing, where
+    /// <see cref="Checkout.Services.ICheckoutPaymentHoldService.IsHeldByAnotherAsync"/> would cancel an old one.
+    /// </summary>
+    /// <param name="hold">The hold, or <see langword="null"/> when there is none.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<bool> MayStillTakeMoneyAsync(CheckoutPaymentHold hold, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the user id of the customer a checkout belongs to, or <see langword="null"/> for a guest's and for one that is
+    /// gone.
+    /// </summary>
+    /// <param name="sessionId">The checkout session id, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<string> FindOwnerIdAsync(string sessionId, CancellationToken cancellationToken = default);
 }

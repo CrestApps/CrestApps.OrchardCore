@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes.AIChat;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
@@ -59,7 +60,7 @@ public abstract class AICopilotTool : AIFunction
     /// <param name="max">The largest value.</param>
     /// <returns>The number.</returns>
     protected static int ReadInt(AIFunctionArguments arguments, string name, int fallback, int max)
-        => arguments.TryGetFirstString(name, out var value) && int.TryParse(value, out var number) ? Math.Clamp(number, 1, max) : fallback;
+        => AIModuleTools.TryReadInt(arguments, name, out var number) && number is { } value ? Math.Clamp(value, 1, max) : fallback;
 }
 
 /// <summary>

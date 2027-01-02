@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.Workforce.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -29,7 +30,7 @@ public static class WorkforcePortalServiceCollectionExtensions
         services.TryAddScoped<DefaultWebPushService>();
         services.TryAddScoped<IWebPushService>(provider => provider.GetRequiredService<DefaultWebPushService>());
         services.TryAddScoped<IWorkerFeedService, DefaultWorkerFeedService>();
-        services.TryAddScoped<WorkerFeedTokenBackfill>();
+        services.AddResumableStep<WorkerFeedTokenBackfill>();
         services.AddOptions<WebPushOptions>();
 
         // Endpoints come from workers' browsers, so the client never reaches the site's own network or follows a

@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -111,6 +112,8 @@ public sealed class TestAIProfileTool : AIFunction
                 return $"Nothing was sent: the profile '{AIConfigurationGuard.GetTitle(profile)}' has no chat deployment and the site has no default one.";
             }
 
+            // The tested profile's cost, not the running assistant's.
+            using var agentScope = AIAgentUsageScope.Begin(profile);
             var completion = await services.GetRequiredService<IAICompletionService>().CompleteAsync(
                 deployment,
                 [new ChatMessage(ChatRole.User, message.Trim())],

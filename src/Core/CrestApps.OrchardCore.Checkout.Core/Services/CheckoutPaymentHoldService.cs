@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -47,42 +48,18 @@ public sealed class CheckoutPaymentHoldService : ICheckoutPaymentHoldService
             return false;
         }
 
-        if (await _sessions.GetAsync(hold.SessionId, cancellationToken) is not { } holder ||
-            holder.Status is CheckoutSessionStatus.Completed or CheckoutSessionStatus.Failed or CheckoutSessionStatus.Canceled or CheckoutSessionStatus.Expired)
-        {
-            return false;
-        }
-
-        // A begin still talking to the provider holds its checkout's lock, and the attempt it makes is committed only once
-        // the provider answers. A retry after a decline has only failed attempts on record until then, so the lock is what
-        // says a payment may be under way, however many attempts the holder has.
-        if (await _distributedLock.IsLockAcquiredAsync(CheckoutConstants.SessionLockPrefix + hold.SessionId))
-        {
-            return true;
-        }
-
-        var attempts = (await _attempts.GetBySessionAsync(hold.SessionId, cancellationToken)).ToList();
-
-        // Let through the gate, its payment hasn't reached the provider yet, or didn't and never will.
-        if (attempts.Count == 0)
-        {
-            return _clock.UtcNow - hold.HeldUtc < CheckoutPaymentHold.BeginWindow;
-        }
-
-        if (attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded && isApplied?.Invoke(attempt) != true))
-        {
-            return true;
-        }
-
-        if (!attempts.Any(attempt => attempt.State is PaymentAttemptState.Created or PaymentAttemptState.Pending))
-        {
-            return false;
-        }
+        var holder = await _sessions.GetAsync(hold.SessionId, cancellationToken);
+        var state = await CheckoutPaymentHoldStates.GetAsync(hold, holder?.Status, _attempts, _distributedLock, _clock.UtcNow, isApplied, cancellationToken);
 
         // A payment begun and not finished holds the record for a while; after that it is canceled at the provider,
         // which refuses when the money was taken or is being taken, and the record is free again.
-        return _clock.UtcNow - hold.HeldUtc < CheckoutPaymentHold.PendingHoldLimit ||
-            await _release.ReleaseAsync(hold.SessionId, cancellationToken) != CheckoutPaymentReleaseResult.Released;
+        return state switch
+        {
+            CheckoutPaymentHoldState.Free => false,
+            CheckoutPaymentHoldState.Unfinished => _clock.UtcNow - hold.HeldUtc < CheckoutPaymentHold.PendingHoldLimit ||
+                await _release.ReleaseAsync(hold.SessionId, cancellationToken) != CheckoutPaymentReleaseResult.Released,
+            _ => true,
+        };
     }
 
     /// <inheritdoc/>

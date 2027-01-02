@@ -76,9 +76,6 @@ internal static class RefusedPage
 
         await page.Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
         await Assertions.Expect(page.Page.Locator("html")).ToHaveAttributeAsync("data-bs-theme", "dark");
-
-        // Colors change over a moment; they are read once that ended.
-        await page.Page.WaitForFunctionAsync("() => document.getAnimations().every(animation => animation.playState !== 'running')");
         await CheckAsync(page, name + "-dark");
 
         await page.Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
@@ -87,6 +84,9 @@ internal static class RefusedPage
 
     private static async Task CheckAsync(SitePage page, string name)
     {
+        // Colors change over a moment, as on a button its script enables again; they are read once that ended.
+        await page.Page.WaitForFunctionAsync("() => document.getAnimations().every(animation => animation.playState !== 'running')");
+
         var accessibility = await page.CheckAccessibilityAsync();
         var ux = await page.CheckUxAsync();
         await page.ScreenshotAsync(name);

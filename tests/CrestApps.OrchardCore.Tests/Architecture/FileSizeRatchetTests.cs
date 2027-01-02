@@ -130,7 +130,6 @@ public sealed class FileSizeRatchetTests
         // Existing debt from main's #1410-#1555 (AI tools and agents, mailing lists, waivers, Bookings, Memberships and Skills),
         // baselined when PR #1319 merged main; remove as it is paid down.
         ["src/Core/CrestApps.OrchardCore.MailingLists.Core/Services/DefaultMailingListMemberService.cs"] = 861,
-        ["src/Core/CrestApps.OrchardCore.Orders.Core/Models/Order.cs"] = 816, // raised for main's #1656 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Editors/EditorReplay.cs"] = 943, // raised for main's #1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs"] = 940, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Bookings/Services/BookingService.cs"] = 956, // raised for main's #1582-#1665 when PR #1319 merged main; lower as it is paid down
@@ -173,29 +172,12 @@ public sealed class FileSizeRatchetTests
         // Arrange
         // A ratchet nobody prunes becomes a list of files that were long in 2026. When one is split or deleted,
         // its entry has to go, or the limit quietly stops applying to that path forever.
-        var repositoryRoot = FindRepositoryRoot();
-        var actual = EnumerateSourceFiles(repositoryRoot).ToDictionary(file => file.RelativePath, file => file.Lines, StringComparer.OrdinalIgnoreCase);
-        var stale = new List<string>();
+        var overTheLine = EnumerateSourceFiles(FindRepositoryRoot())
+            .Where(file => file.Lines > MaximumLines)
+            .ToDictionary(file => file.RelativePath, file => file.Lines, StringComparer.OrdinalIgnoreCase);
 
-        // Act
-        foreach (var (relativePath, recorded) in _existing)
-        {
-            if (!actual.TryGetValue(relativePath, out var lines))
-            {
-                stale.Add($"{relativePath} no longer exists; remove it from the ratchet.");
-            }
-            else if (lines <= MaximumLines)
-            {
-                stale.Add($"{relativePath} is now {lines} lines and no longer needs an exception; remove it from the ratchet.");
-            }
-            else if (lines < recorded)
-            {
-                stale.Add($"{relativePath} shrank from {recorded} to {lines} lines; lower its recorded size so the gain is locked in.");
-            }
-        }
-
-        // Assert
-        Assert.True(stale.Count == 0, BuildMessage(stale));
+        // Act and assert
+        Ratchet.AssertNothingStale(overTheLine, _existing, $"{nameof(FileSizeRatchetTests)}.{nameof(_existing)}");
     }
 
     private static string BuildMessage(IReadOnlyList<string> lines)

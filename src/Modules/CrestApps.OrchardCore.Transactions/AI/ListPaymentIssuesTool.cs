@@ -82,6 +82,7 @@ internal sealed class ListPaymentIssuesTool : PaymentLedgerAIToolBase
                 id = issue.ItemId,
                 at = await LocalTimeAsync(services, issue.CreatedUtc),
                 kind = issue.Kind,
+                title = issue.Title,
                 message = issue.Message,
                 error = issue.Error,
                 referenceType = issue.ReferenceType,

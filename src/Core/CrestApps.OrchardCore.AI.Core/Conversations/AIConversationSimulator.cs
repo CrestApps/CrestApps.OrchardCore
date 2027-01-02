@@ -205,13 +205,21 @@ public sealed class AIConversationSimulator
                 break;
             }
 
-            var answer = await _completionService.CompleteAsync(assistantDeployment, BuildAssistantMessages(result.Turns), context, cancellationToken);
-            var reply = answer?.Text?.Trim();
+            var reply = await AnswerAsync(request.Profile, assistantDeployment, result.Turns, context, cancellationToken);
 
             result.Turns.Add(new AIConversationTurn(AIConversationTurn.AssistantRole, string.IsNullOrEmpty(reply) ? "(no reply)" : reply, _clock.UtcNow));
         }
 
         return result;
+    }
+
+    // The profile under test pays for its answers; the simulated customer is nobody's usage.
+    private async Task<string> AnswerAsync(AIProfile profile, AIDeployment deployment, IEnumerable<AIConversationTurn> turns, AICompletionContext context, CancellationToken cancellationToken)
+    {
+        using var agentScope = AIAgentUsageScope.Begin(profile);
+        var answer = await _completionService.CompleteAsync(deployment, BuildAssistantMessages(turns), context, cancellationToken);
+
+        return answer?.Text?.Trim();
     }
 
     /// <summary>

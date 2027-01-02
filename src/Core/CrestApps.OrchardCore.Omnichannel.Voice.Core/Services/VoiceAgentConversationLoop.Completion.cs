@@ -42,6 +42,9 @@ public sealed partial class VoiceAgentConversationLoop
 {
     private async Task<(string Reply, bool HandoffRequested, string Reason, bool EndCallRequested)> CompleteAsync(AIProfile profile, AIChatSession session, OmnichannelActivity activity, string turnGuidance, CancellationToken cancellationToken)
     {
+        // The guardrails' checks carry no session, so the turn says whose usage they are.
+        using var agentScope = AIAgentUsageScope.Begin(profile);
+
         var prompts = await _promptStore.GetPromptsAsync(session.SessionId);
 
         // A caller line the profile's guardrails refuse is answered with its placeholder reply, without asking the

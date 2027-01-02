@@ -82,6 +82,10 @@
             {
                 @T["Invoice emailed to {0} {1:g}. Waiting for payment.", order.CustomerEmail, await LocalAsync(sent)]
             }
+            else if (order.Invoice.IsForApproval)
+            {
+                @T["Kept since its buyer asked for an approval. The store hasn't sent it."]
+            }
             else
             {
                 @T["A draft made by {0}, not sent to the buyer yet.", order.Invoice.CreatedBy ?? T["the store"].Value]

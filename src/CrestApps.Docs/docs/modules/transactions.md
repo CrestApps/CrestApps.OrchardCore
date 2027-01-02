@@ -732,7 +732,7 @@ It is also the only place a refund starts. **Refund** isn't offered on a payment
 
 <YouTube video="payments-issues" title="Video of the Payment Issues list and of marking an issue resolved" />
 
-A module records its own issue through `IPaymentIssueRecorder.RecordAsync(PaymentIssue)` (`Transactions.Abstractions`; `services.AddPaymentIssues()` in `Transactions.Core`, registered by Checkout). The kind is an open string; the built-in kinds are in `PaymentIssueKinds`. Recording never throws, so it is safe inside a failure handler.
+A module records its own issue through `IPaymentIssueRecorder.RecordAsync(PaymentIssue)` (`Transactions.Abstractions`; `services.AddPaymentIssues()` in `Transactions.Core`, registered by Checkout). The kind is an open string; the built-in kinds are in `PaymentIssueKinds`. A module with a kind of its own sets `PaymentIssue.Title`, the row's title in sentence case; without one, a kind the list doesn't know is titled **A payment operation failed**. Recording never throws, so it is safe inside a failure handler.
 
 Both screens require the **Manage payments and refunds** permission.
 

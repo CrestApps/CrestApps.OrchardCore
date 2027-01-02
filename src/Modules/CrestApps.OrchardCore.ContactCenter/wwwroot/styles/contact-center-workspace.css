@@ -646,7 +646,7 @@
   gap: 0.5rem;
 }
 .cc-agent:has(.cc-agent__actions) .cc-agent__actions {
-  grid-column: 1/-1;
+  grid-column: 1 / -1;
   justify-content: flex-start;
 }
 

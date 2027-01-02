@@ -75,7 +75,6 @@ public sealed class DraftOrderService
     /// </summary>
     public async Task<CartPricing> PriceAsync(DraftOrderInput input, string cartId, string currency, Order existing, CancellationToken cancellationToken = default)
     {
-        var user = await FindUserAsync(input.CustomerEmail);
         var now = _clock.UtcNow;
         var kept = (existing?.Lines ?? []).Where(line => !string.IsNullOrEmpty(line.LineId)).ToDictionary(line => line.LineId, StringComparer.Ordinal);
 
@@ -86,7 +85,7 @@ public sealed class DraftOrderService
         {
             // An order's own id when it has no cart, such as a quote, so what it holds, such as a booking's dates, counts as its own.
             ItemId = cartId ?? existing?.ItemId ?? UniqueId.GenerateId(),
-            UserId = user is null ? null : await _userManager.GetUserIdAsync(user),
+            UserId = await GetUserIdAsync(input.CustomerEmail, existing),
             Lines = input.Lines
                 .Where(line => line.Quantity > 0 && !string.IsNullOrEmpty(line.ContentItemId))
                 .Select(line => new CartLine
@@ -220,11 +219,23 @@ public sealed class DraftOrderService
 
         ApplyPrices(order, input.Lines);
 
+        var previousEmail = order.CustomerEmail;
+        var previousUserId = order.UserId;
+
         order.CustomerEmail = email;
         order.CustomerName = string.IsNullOrWhiteSpace(input.CustomerName) ? order.CustomerName ?? email : input.CustomerName.Trim();
-        order.UserId = pricing.Cart.UserId;
+
+        await ChangeUserAsync(order, pricing.Cart.UserId, previousEmail, cancellationToken);
         order.Invoice.Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
         order.Invoice.DueUtc = input.DueUtc;
+
+        // An order kept for an approval is the store's from now on, unless it is still for the user who placed it, who finds it
+        // among theirs.
+        if (order.Invoice.IsForApproval && (order.UserId is null || !string.Equals(order.UserId, previousUserId, StringComparison.Ordinal)))
+        {
+            order.Invoice.IsForApproval = false;
+            order.Invoice.CreatedBy = actorName;
+        }
 
         // With Customers enabled, an order for someone with an account belongs to their customer.
         if (order.UserId is not null && _serviceProvider.GetService<ICustomerService>() is { } customers &&
@@ -243,6 +254,25 @@ public sealed class DraftOrderService
         }
 
         return (order, []);
+    }
+
+    private async Task ChangeUserAsync(Order order, string userId, string previousEmail, CancellationToken cancellationToken)
+    {
+        var previousUserId = order.UserId;
+        var isSameEmail = string.Equals(previousEmail, order.CustomerEmail, StringComparison.OrdinalIgnoreCase);
+
+        order.UserId = userId;
+
+        // Without a user, the email alone says who it is for.
+        if (string.Equals(previousUserId, userId, StringComparison.Ordinal) && (userId is not null || isSameEmail))
+        {
+            return;
+        }
+
+        foreach (var handler in _serviceProvider?.GetServices<IOrderEventHandler>() ?? [])
+        {
+            await handler.UserChangedAsync(new OrderUserChangedContext(order, previousUserId), cancellationToken);
+        }
     }
 
     /// <summary>
@@ -481,6 +511,20 @@ public sealed class DraftOrderService
             .Append(_encoder.Encode(pay)).Append("</a></p></div>");
 
         return (subject, text.ToString(), html.ToString());
+    }
+
+    // Who the draft is for. Staff who leave the customer's email as it was keep the customer, also one who signs in with another
+    // email by now. When their user is gone, whoever signed up with the email since gets it.
+    private async Task<string> GetUserIdAsync(string email, Order existing)
+    {
+        var keptId = string.Equals(existing?.CustomerEmail, email?.Trim(), StringComparison.OrdinalIgnoreCase) ? existing?.UserId : null;
+
+        if (keptId is not null && await _userManager.FindByIdAsync(keptId) is not null)
+        {
+            return keptId;
+        }
+
+        return await FindUserAsync(email) is { } user ? await _userManager.GetUserIdAsync(user) : keptId;
     }
 
     private async Task<IUser> FindUserAsync(string email)

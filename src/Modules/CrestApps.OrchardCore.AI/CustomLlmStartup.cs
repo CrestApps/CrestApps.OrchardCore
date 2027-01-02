@@ -1,6 +1,8 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Clients;
+using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Providers.CustomLlm;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,10 +18,19 @@ namespace CrestApps.OrchardCore.AI;
 [Feature(AIConstants.Feature.CustomLlm)]
 public sealed class CustomLlmStartup : StartupBase
 {
+    /// <summary>
+    /// Gets the order: after <see cref="ConnectionManagementStartup"/>, whose handler copies the values of a recipe onto a
+    /// connection. The handler that protects the API key has to see the key it copied.
+    /// </summary>
+    public override int Order => 10;
+
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAIClientProvider, CustomLlmClientProvider>());
+
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IAIProviderConnectionHandler, CustomLlmConnectionHandler>());
+        services.AddScoped<ICatalogEntryHandler<AIProviderConnection>, CustomLlmConnectionSettingsHandler>();
 
         services.AddCoreAICompletionClient<ProviderAICompletionClient<CustomLlmClientMarker>>(CustomLlmClientMarker.Name, options =>
         {

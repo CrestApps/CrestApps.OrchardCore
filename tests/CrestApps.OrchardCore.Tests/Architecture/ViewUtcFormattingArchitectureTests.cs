@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 public sealed partial class ViewUtcFormattingArchitectureTests
 {
     // Pure dates: picked in a date input and stored as that day, so the date part is the value.
-    private static readonly Dictionary<string, int> _pureDates = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, int> _knownPureDates = new(StringComparer.OrdinalIgnoreCase)
     {
         ["src/Modules/CrestApps.OrchardCore.Subscriptions/Views/InstallmentPlans/Detail.cshtml"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Subscriptions/Views/InstallmentPlans/Pay.cshtml"] = 1,
@@ -50,21 +50,15 @@ public sealed partial class ViewUtcFormattingArchitectureTests
 
         foreach (var (file, count) in counts)
         {
-            if (count > _pureDates.GetValueOrDefault(file))
+            if (count > _knownPureDates.GetValueOrDefault(file))
             {
                 problems.Add($"{file}: a UTC value is passed to T[...] {count} time(s). Convert it with ILocalClock first, or record a pure date here.");
             }
         }
 
-        foreach (var (file, known) in _pureDates)
-        {
-            if (counts.GetValueOrDefault(file) < known)
-            {
-                problems.Add($"{file} now passes fewer UTC values to T[...]; lower its entry.");
-            }
-        }
-
         Assert.True(problems.Count == 0, new StringBuilder().AppendLine().AppendJoin(Environment.NewLine, problems).ToString());
+
+        Ratchet.AssertNothingStale(counts, _knownPureDates, $"{nameof(ViewUtcFormattingArchitectureTests)}.{nameof(_knownPureDates)}");
     }
 
     private static bool IsMachineFormat(string line)

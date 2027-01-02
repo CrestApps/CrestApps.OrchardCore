@@ -9,8 +9,10 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// </summary>
 /// <remarks>
 /// A ratchet holds each offender with a measure: a number of copies, of lines or of parameters. The first comparison
-/// fails when an offender is new or its measure grew. The second fails when a listed offender is gone or its measure
-/// dropped, so a fix is locked in by lowering the entry instead of leaving room for the problem to come back.
+/// fails when an offender is new or its measure grew, always. The second looks for listed offenders that are gone or
+/// whose measure dropped; one switch for every ratchet decides whether those fail (<see cref="RatchetDropPolicy"/>), and
+/// <c>tests/lower-ratchets.ps1</c> lowers their entries, so a fix is locked in instead of leaving room for the problem to
+/// come back.
 /// </remarks>
 internal static class Ratchet
 {
@@ -56,47 +58,42 @@ internal static class Ratchet
     /// <param name="instead">What to do instead.</param>
     public static void AssertNothingAdded(IReadOnlyDictionary<string, int> actual, IReadOnlyDictionary<string, int> allowed, string problem, string instead)
     {
-        var added = new List<string>();
-
-        foreach (var (key, measure) in actual)
-        {
-            var recorded = allowed.GetValueOrDefault(key);
-
-            if (measure > recorded)
-            {
-                added.Add($"{key}: {measure} (allowed {recorded})");
-            }
-        }
+        var added = FindAdded(actual, allowed);
 
         Assert.True(added.Count == 0, BuildMessage($"{problem} {instead} The allowlist only shrinks: never add an entry or raise a number.", added));
     }
 
     /// <summary>
-    /// Fails when an allowlisted offender no longer offends, or offends less than recorded.
+    /// Lists the offenders that are not on the allowlist, or whose measure is above the one recorded.
+    /// </summary>
+    /// <param name="actual">Today's offenders and their measures.</param>
+    /// <param name="allowed">The allowlist.</param>
+    public static List<string> FindAdded(IReadOnlyDictionary<string, int> actual, IReadOnlyDictionary<string, int> allowed)
+        => [.. actual
+            .Where(offender => offender.Value > allowed.GetValueOrDefault(offender.Key))
+            .Select(offender => $"{offender.Key}: {offender.Value} (allowed {allowed.GetValueOrDefault(offender.Key)})")];
+
+    /// <summary>
+    /// Reports the allowlisted offenders that no longer offend, or offend less than recorded: a failure or a warning, as
+    /// the switch in <c>tests/ratchets.json</c> says.
     /// </summary>
     /// <param name="actual">Today's offenders and their measures.</param>
     /// <param name="allowed">The allowlist.</param>
     /// <param name="allowlistName">Where the allowlist is, such as <c>MethodLengthRatchetTests._known</c>.</param>
     public static void AssertNothingStale(IReadOnlyDictionary<string, int> actual, IReadOnlyDictionary<string, int> allowed, string allowlistName)
-    {
-        var stale = new List<string>();
+        => RatchetDrops.Report(FindDrops(actual, allowed, allowlistName));
 
-        foreach (var (key, recorded) in allowed)
-        {
-            var measure = actual.GetValueOrDefault(key);
-
-            if (measure == 0)
-            {
-                stale.Add($"{key} no longer offends. Delete its entry.");
-            }
-            else if (measure < recorded)
-            {
-                stale.Add($"{key} is at {measure}, below the {recorded} recorded. Lower its entry to {measure}.");
-            }
-        }
-
-        Assert.True(stale.Count == 0, BuildMessage($"Offenders were fixed. Update {allowlistName} so the problem cannot come back:", stale));
-    }
+    /// <summary>
+    /// Lists the allowlisted offenders that no longer offend, or offend less than recorded.
+    /// </summary>
+    /// <param name="actual">Today's offenders and their measures.</param>
+    /// <param name="allowed">The allowlist.</param>
+    /// <param name="allowlistName">Where the allowlist is, such as <c>MethodLengthRatchetTests._known</c>.</param>
+    /// <param name="group">The inner dictionary, when the allowlist has one for each pattern.</param>
+    public static List<RatchetDrop> FindDrops(IReadOnlyDictionary<string, int> actual, IReadOnlyDictionary<string, int> allowed, string allowlistName, string group = null)
+        => [.. allowed
+            .Where(entry => actual.GetValueOrDefault(entry.Key) < entry.Value)
+            .Select(entry => new RatchetDrop(allowlistName, group, entry.Key, entry.Value, actual.GetValueOrDefault(entry.Key)))];
 
     public static string BuildMessage(string header, IEnumerable<string> lines)
     {

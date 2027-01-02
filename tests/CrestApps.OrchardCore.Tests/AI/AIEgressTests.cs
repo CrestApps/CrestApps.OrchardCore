@@ -74,6 +74,7 @@ public sealed class AIEgressTests
     [InlineData("CrestApps.Ollama")]
     [InlineData("CrestApps.Claude")]
     [InlineData("CrestApps.Copilot")]
+    [InlineData("CrestApps.CustomLlm")]
     public async Task TheGuardedClients_RefuseALoopbackAddressAtConnect(string clientName)
     {
         var services = new ServiceCollection();

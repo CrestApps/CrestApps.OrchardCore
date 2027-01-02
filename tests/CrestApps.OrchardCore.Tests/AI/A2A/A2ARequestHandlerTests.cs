@@ -13,6 +13,7 @@ using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.A2A.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.AspNetCore.Authorization;
@@ -131,6 +132,27 @@ public sealed class A2ARequestHandlerTests
         Assert.Equal("An error occurred while executing agent 'staff'.", status.Status.Message.Parts.Single().Text);
     }
 
+    [Fact]
+    public async Task WhatAnAgentUses_IsTheAgentsUsage_StreamedOrNot()
+    {
+        // Arrange
+        var completion = new AnsweringCompletionService();
+        var accessor = new HttpContextAccessor();
+        using var services = CreateServices(accessor, completion);
+        accessor.HttpContext = Context(services, SignedInUser(), "staff");
+        var handler = CreateHandler(accessor);
+
+        // Act
+        await handler.SendMessageAsync(Request("hello"), null, TestContext.Current.CancellationToken);
+
+        await foreach (var _ in handler.SendStreamingMessageAsync(Request("hello"), null, TestContext.Current.CancellationToken))
+        {
+        }
+
+        // Assert
+        Assert.Equal(["staff", "staff"], completion.AskedAs);
+    }
+
     private static OrchardCoreA2ARequestHandler CreateHandler(IHttpContextAccessor accessor)
         => new(accessor, Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 19, 0, 0, 0, DateTimeKind.Utc)));
 
@@ -236,6 +258,35 @@ public sealed class A2ARequestHandlerTests
 #pragma warning disable CS0162 // An iterator needs a yield.
             yield break;
 #pragma warning restore CS0162
+        }
+    }
+
+    /// <summary>
+    /// Answers, and notes which agent each request was counted as.
+    /// </summary>
+    private sealed class AnsweringCompletionService : IAICompletionService
+    {
+        public List<string> AskedAs { get; } = [];
+
+        public Task<ChatResponse> CompleteAsync(AIDeployment deployment, IEnumerable<ChatMessage> messages, AICompletionContext context, CancellationToken cancellationToken = default)
+        {
+            AskedAs.Add(AIAgentUsageScope.Current?.ProfileId);
+
+            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "An answer")));
+        }
+
+        // The usage of a streamed answer is recorded when its stream ends, so the agent is read after the last chunk.
+        public async IAsyncEnumerable<ChatResponseUpdate> CompleteStreamingAsync(
+            AIDeployment deployment,
+            IEnumerable<ChatMessage> messages,
+            AICompletionContext context,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "An answer");
+
+            AskedAs.Add(AIAgentUsageScope.Current?.ProfileId);
         }
     }
 

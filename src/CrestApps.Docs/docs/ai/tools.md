@@ -1423,7 +1423,7 @@ These tools need the ticket permissions, for every desk or for the desk of the t
 | `searchTickets` | Finds tickets by number or subject words, status category, desk and assignee (`take` up to 25). |
 | `getTicket` | Reads a ticket by id or number with its latest 20 replies, internal notes and events. |
 | `createTicket` | Opens a ticket on a desk, for a requester named by name and e-mail, with a category from `listTicketOptions`. |
-| `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note, and can set a status with a reply. Asks for approval. |
+| `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note (`internal: true`), and can set a status with a reply. Asks for approval. |
 | `updateTicket` | Changes a ticket's status, priority or category, or its team or assignee. |
 
 ### Service level tools
@@ -1718,7 +1718,7 @@ The territory tools run the same checks as the territory editor. The parent must
 
 | Function | Description |
 | --- | --- |
-| `getB2BAccountSummary` | Returns an account's business-buying setup and standing: enabled, terms, credit limit and available credit, amount owed, open term invoices, monthly budget and spend, price list, buyers with their order limits, and whether punchout is on. Needs **Manage B2B accounts** and **View content** on the account. |
+| `getB2BAccountSummary` | Returns an account's business-buying setup and standing: enabled, terms, credit limit and available credit, amount owed, open term invoices, monthly budget and spend (what can't be converted into the store's currency apart), price list, buyers with their order limits, and whether punchout is on. Needs **Manage B2B accounts** and **View content** on the account. |
 | `saveB2BAccountSettings` | Turns business buying on or off for an account and sets tax id, billing email, payment terms, price list, monthly budget and per-buyer order limits. Only the settings given change. Asks for approval, since it sets credit limits and net terms. |
 | `configureB2BPunchout` | Enables or disables punchout for an account and chooses the member the procurement system shops as. Asks for approval. |
 | `listPriceLists` | Lists price lists with their percent off, currency and entry count, filtered by name; pass an id to get its prices by SKU. |

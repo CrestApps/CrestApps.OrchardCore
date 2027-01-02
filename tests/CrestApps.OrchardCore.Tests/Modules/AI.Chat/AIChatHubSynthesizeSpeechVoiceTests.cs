@@ -10,6 +10,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Security;
 using CrestApps.Core.AI.Speech;
 using CrestApps.OrchardCore.AI.Chat.Hubs;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
@@ -66,6 +67,9 @@ public sealed class AIChatHubSynthesizeSpeechVoiceTests
 
         // Assert
         Assert.Equal("en-US-GuyNeural", harness.TextToSpeech.VoiceId);
+
+        // Speech carries no session, and is still what the profile costs.
+        Assert.Equal("profile-1", harness.TextToSpeech.AgentProfileId);
     }
 
     [Fact]
@@ -383,6 +387,8 @@ public sealed class AIChatHubSynthesizeSpeechVoiceTests
 
         public string Text { get; private set; }
 
+        public string AgentProfileId { get; private set; }
+
         public Task<TextToSpeechResponse> GetAudioAsync(string text, TextToSpeechOptions options = null, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
@@ -394,6 +400,7 @@ public sealed class AIChatHubSynthesizeSpeechVoiceTests
             WasCalled = true;
             VoiceId = options?.VoiceId;
             Text = text;
+            AgentProfileId = AIAgentUsageScope.Current?.ProfileId;
 
             await Task.CompletedTask;
 

@@ -183,6 +183,62 @@ public static class AIModuleTools
     }
 
     /// <summary>
+    /// Reads an optional true or false argument. A model sends it as a JSON value or as text; both are accepted.
+    /// </summary>
+    /// <param name="arguments">The arguments of the tool invocation.</param>
+    /// <param name="key">The name of the argument.</param>
+    /// <param name="value">The value, or <see langword="null"/> when the argument is missing or null.</param>
+    /// <returns><see langword="false"/> when the argument is given but is not true or false.</returns>
+    public static bool TryReadBool(AIFunctionArguments arguments, string key, out bool? value)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        value = null;
+
+        if (!arguments.TryGetFirst(key, out _) || arguments.TryGetFirst(key, out value))
+        {
+            return true;
+        }
+
+        if (arguments.TryGetFirstString(key, out var text) && bool.TryParse(text, out var parsed))
+        {
+            value = parsed;
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Reads an optional whole number argument. A model sends it as a JSON value or as text; both are accepted.
+    /// </summary>
+    /// <param name="arguments">The arguments of the tool invocation.</param>
+    /// <param name="key">The name of the argument.</param>
+    /// <param name="value">The number, or <see langword="null"/> when the argument is missing or null.</param>
+    /// <returns><see langword="false"/> when the argument is given but is not a whole number.</returns>
+    public static bool TryReadInt(AIFunctionArguments arguments, string key, out int? value)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        value = null;
+
+        if (!arguments.TryGetFirst(key, out _) || arguments.TryGetFirst(key, out value))
+        {
+            return true;
+        }
+
+        if (arguments.TryGetFirstString(key, out var text) && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+        {
+            value = parsed;
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Reads an argument that holds a JSON object. A model sends it as an object or as JSON text; both are accepted.
     /// </summary>
     /// <param name="arguments">The arguments of the tool invocation.</param>

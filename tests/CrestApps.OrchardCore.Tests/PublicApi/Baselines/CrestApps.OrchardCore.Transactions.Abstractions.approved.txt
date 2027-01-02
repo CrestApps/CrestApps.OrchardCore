@@ -118,6 +118,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public string ResolvedBy { get; set; }
         public System.DateTime? ResolvedUtc { get; set; }
         public CrestApps.OrchardCore.Transactions.Models.PaymentIssueStatus Status { get; set; }
+        public string Title { get; set; }
     }
     public static class PaymentIssueKinds
     {
