@@ -76,6 +76,24 @@ public sealed class AddTicketReplyToolTests
         Assert.Empty(ReplyEmails(kit));
     }
 
+    [Theory]
+    [InlineData("isInternal")]
+    [InlineData("Internal")]
+    public async Task AMisspelledArgument_AddsNothing(string name)
+    {
+        // Arrange
+        await using var kit = await CreateKitAsync();
+        var ticketId = await OpenTicketAsync(kit);
+
+        // Act
+        var answer = await ReplyAsync(kit, $$"""{"ticket":"{{ticketId}}","body":"The customer is a slow payer.","{{name}}":true}""");
+
+        // Assert
+        Assert.StartsWith($"Nothing was added: '{name}'", answer, StringComparison.Ordinal);
+        Assert.DoesNotContain(await kit.EntriesAsync(ticketId), entry => entry.Body == "The customer is a slow payer.");
+        Assert.Empty(ReplyEmails(kit));
+    }
+
     private static Task<TicketKit> CreateKitAsync()
         => TicketKit.CreateAsync(configureServices: services => services
             .AddSingleton(RecipeRoundTrip.Localizer<TicketEmailObserver>())

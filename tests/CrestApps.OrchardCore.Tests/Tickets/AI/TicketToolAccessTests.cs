@@ -71,6 +71,8 @@ public sealed class TicketToolAccessTests
     [InlineData("\"true\"", true)]
     [InlineData("false", false)]
     [InlineData("null", false)]
+    // The tool adds nothing for a value it can't read, and its answer says why.
+    [InlineData("\"yes\"", true)]
     public async Task AUserWhoMayOnlyAddNotes_AddsANote_ButSendsNoReply_WithTheArgumentsAsAModelSendsThem(string isInternal, bool expected)
     {
         // Arrange

@@ -303,12 +303,19 @@ public sealed class AddTicketReplyTool : TicketAITool
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
+        // A public reply can't be taken back once it is e-mailed, so a misspelled "internal" adds nothing either.
+        var declared = JsonSchema.GetProperty("properties");
+
+        if (arguments.Keys.FirstOrDefault(name => !declared.TryGetProperty(name, out _)) is { } unknown)
+        {
+            return $"Nothing was added: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
+        }
+
         if (await FindAsync(arguments) is not { } ticket)
         {
             return "No ticket has that id or number.";
         }
 
-        // A public reply can't be taken back once it is e-mailed, so a value that can't be read adds nothing.
         if (!AIModuleTools.TryReadBool(arguments, "internal", out var flag))
         {
             return "Nothing was added: internal must be true for an internal note or false for a public reply.";
