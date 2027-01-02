@@ -134,4 +134,4 @@ Thank you to the companies that sponsor CrestApps.OrchardCore and make its conti
 
 ## License
 
-MIT
+[MIT](LICENSE)
