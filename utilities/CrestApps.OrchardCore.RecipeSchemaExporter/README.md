@@ -5,7 +5,7 @@ This temporary console project exports the authoritative runtime recipe JSON sch
 It generates:
 
 - one `<step>.schema.json` file for each registered `IRecipeStep`
-- `recipe.schema.json` for the root recipe contract
+- `recipe.schema.json` for the root recipe contract. It points to the file of each step with a relative `$ref` instead of repeating the step's schema, so keep it next to the step files
 - `index.json` for step-to-file lookup
 
 The schemas live where their feature lives: `CrestApps.OrchardCore.Recipes.Core` holds the Orchard Core ones and some older CrestApps ones, and each CrestApps module owns the schemas of its own recipe steps, workflow activities, site settings, parts and fields. The exporter references the `CrestApps.OrchardCore.Cms.Core.Targets` bundle so every module assembly is copied next to it, and it reads the schema definitions (public or internal) from every `CrestApps.OrchardCore.*` assembly it finds there. Building the exporter therefore builds every module.
