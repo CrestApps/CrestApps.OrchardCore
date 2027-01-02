@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The simulation kit's clock and lock as the services Orchard Core modules take: IClock and IDistributedLock. They are
+    apart from the kit, which knows nothing about Orchard Core, and from CrestApps.OrchardCore.Testing, whose reference to
+    every Orchard Core module a test of a few services doesn't want.
+  -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <RootNamespace>CrestApps.OrchardCore.Testing</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CrestApps.OrchardCore.Testing.Simulation/CrestApps.OrchardCore.Testing.Simulation.csproj" />
+  </ItemGroup>
+
+</Project>

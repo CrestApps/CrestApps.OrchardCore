@@ -414,6 +414,8 @@
     <Project Path="tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Testing.Playwright/CrestApps.OrchardCore.Testing.Playwright.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.Testing.Simulation/CrestApps.OrchardCore.Testing.Simulation.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.Testing.Simulation.Services/CrestApps.OrchardCore.Testing.Simulation.Services.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/CrestApps.OrchardCore.Telephony.PlaywrightTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Tests/CrestApps.OrchardCore.Tests.csproj" />

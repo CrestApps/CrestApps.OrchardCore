@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The simulation kit: a seeded random source, a clock only the simulation moves, a queue of future events, a scheduler
+    that interleaves actors, faults as data, and scenarios that can be stored, replayed and made smaller. It knows nothing
+    about Orchard Core or this repository, so any project can build a simulation on it.
+    See docs/engineering/testing/simulation-kit.md.
+  -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
+  </ItemGroup>
+
+</Project>
