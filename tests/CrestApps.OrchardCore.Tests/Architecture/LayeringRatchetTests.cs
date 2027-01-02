@@ -189,7 +189,7 @@ public sealed class LayeringRatchetTests
         return projects;
     }
 
-    private static HashSet<string> ModuleNames()
+    internal static HashSet<string> ModuleNames()
         => FindProjects()
             .Where(project => project.Layer == "Modules")
             .Select(project => project.Name)
@@ -258,7 +258,7 @@ public sealed class LayeringRatchetTests
 
     // The test project copies the modules it references next to itself; a module it does not reference is read from its
     // own build output. The test project builds those too, in the same configuration, without referencing them.
-    private static string FindModuleAssembly(string module)
+    internal static string FindModuleAssembly(string module)
     {
         var baseDirectory = AppContext.BaseDirectory;
         var candidate = Path.Combine(baseDirectory, module + ".dll");

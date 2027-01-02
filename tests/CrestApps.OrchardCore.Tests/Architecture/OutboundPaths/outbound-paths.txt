@@ -1,0 +1,97 @@
+# The reviewed list of every way the product calls or texts a person. OutboundPathInventoryTests keeps it complete.
+#
+# site  | assembly | type | method | primitive | rows     a method that reaches a carrier
+# entry | assembly | type | method | rows                 where a path without a carrier call of its own is entered
+#
+# The rows are those of table 2.2 of docs/engineering/big-bets/07-call-simulation-and-calling-rules.md. A method that
+# only reads or manages something at the carrier says "no contact: reason" instead.
+
+# Calls through Telnyx
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxContactCenterVoiceProvider | BeginConsultAsync | telnyx-originate | V17
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxContactCenterVoiceProvider | ConnectToAgentAsync | telnyx-originate | V20
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxContactCenterVoiceProvider | EngageAsync | telnyx-originate | V21
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxContactCenterVoiceProvider | PreDialAgentAsync | telnyx-originate | V20
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxContactCenterVoiceProvider | RingReplacementLegAsync | telnyx-originate | V21
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxContactCenterVoiceProvider | RingTakeOverLegAsync | telnyx-originate | V21
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxContactCenterVoiceProvider | TransferAsync | telnyx-transfer | V17, V18
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxOutboundBridgeOrchestrator | DialDestinationAsync | telnyx-originate | V1, V5, V6, V7, V22
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxOutboundBridgeOrchestrator | TryRingContactCenterAgentAgainAsync | telnyx-originate | V20
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxTelephonyProvider | AddExtensionToConferenceAsync | telnyx-originate | V4
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxTelephonyProvider | DialAsync | telnyx-originate | V1, V5, V6, V7
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxTelephonyProvider | DialBrowserBridgeAsync | telnyx-originate | V1, V4
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxTelephonyProvider | StartConsultAsync | telnyx-originate | V16
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxTelephonyProvider | TransferCoreAsync | telnyx-transfer | V16
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxTransferCommands | RingAsync | telnyx-originate | V16
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxVoiceAgentClient | OriginateAsync | telnyx-originate | V12, V13, V14
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxVoiceAgentMediaProvider | DialSideCallAsync | telnyx-originate | V15
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxVoiceAgentMediaProvider | TransferAsync | telnyx-transfer | V15
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxContactCenterVoiceMediaProvider | CreateClient | carrier-http-client | no contact: reads and stores recordings and media of a live call
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxProvisioningApiService | CreateClient | carrier-http-client | no contact: reads and changes the account's numbers, applications and connections
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxRecordingIngestService | CreateApiClient | carrier-http-client | no contact: downloads recordings
+site | CrestApps.OrchardCore.Telnyx.Core | CrestApps.OrchardCore.Telnyx.Services.TelnyxVoiceMediaProvisioner | CreateClient | carrier-http-client | no contact: uploads prompts
+site | CrestApps.OrchardCore.Telnyx | CrestApps.OrchardCore.Telnyx.Controllers.TelnyxConnectController | InspectNumber | carrier-http-client | no contact: reads how a number is set up
+
+# Calls through Asterisk
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskContactCenterVoiceProvider | AddAgentToConversationAsync | asterisk-originate | V19
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskContactCenterVoiceProvider | ConnectToAgentAsync | asterisk-originate | V20
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskContactCenterVoiceProvider | OriginateSupervisorLegAsync | asterisk-originate | V21
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskContactCenterVoiceProvider | TransferAsync | asterisk-originate | V17, V18
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskTelephonyProviderBase | DialAsync | asterisk-originate | V1, V5, V6, V7
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskTelephonyProviderBase | TransferAsync | asterisk-continue | V16
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskTelephonyProviderBase | SendToVoicemailAsync | asterisk-continue | no contact: sends a live inbound caller to the voicemail of the dialplan
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskTelephonyProviderBase | CreateClient | carrier-http-client | no contact: builds the client the methods above use
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskContactCenterVoiceMediaProvider | SendAsync | carrier-http-client | no contact: attaches media to a live channel
+site | CrestApps.OrchardCore.Asterisk | CrestApps.OrchardCore.Asterisk.Services.AsteriskPjsipDialogTerminator | CreateClient | carrier-http-client | no contact: ends the calls of a revoked phone
+
+# Texts
+site | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services.SmsDispatcher | DispatchAsync | sms-dispatch-provider | T1, T2, T3, T4, T5, T6, T7
+site | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services.SmsDispatcher | DispatchAsync | sms-media-dispatch-provider | T1, T2, T3, T4, T5, T6, T7
+site | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services.SmsDispatcher | DispatchAsync | sms-media-sender | T1, T2, T3, T4, T5, T6, T7
+site | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services.SmsDispatcher | DispatchAsync | sms-provider | T1, T2, T3, T4, T5, T6, T7
+site | CrestApps.OrchardCore.Omnichannel.Core | CrestApps.OrchardCore.Omnichannel.Core.Services.SmsProviderRouter | SendAsync | sms-provider | T8, T9, T10
+site | CrestApps.OrchardCore.Omnichannel.Messaging.Sms | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services.TwilioSmsMediaSender | SendAsync | carrier-http-client | T1, T2, T3, T4, T5
+site | CrestApps.OrchardCore.Telnyx | CrestApps.OrchardCore.Telnyx.Services.TelnyxSmsProvider | DispatchAsync | carrier-http-client | T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13
+site | CrestApps.OrchardCore.Dispatch | CrestApps.OrchardCore.Dispatch.Integrations.SmsVisitNoticeSender | SendAsync | sms-service | T11
+site | CrestApps.OrchardCore.AI.Agent | CrestApps.OrchardCore.AI.Agent.Communications.SendSmsTool | InvokeCoreAsync | sms-service | T12
+site | CrestApps.OrchardCore.AI.Agent | CrestApps.OrchardCore.AI.Agent.Communications.SendTestSmsTool | InvokeCoreAsync | sms-provider | T12
+
+# Where the paths without a carrier call of their own are entered
+entry | CrestApps.OrchardCore.Telephony | CrestApps.OrchardCore.Telephony.Hubs.TelephonyHub | Dial | V1
+entry | CrestApps.OrchardCore.Telephony | CrestApps.OrchardCore.Telephony.Hubs.TelephonyHub | DialExtension | V4
+entry | CrestApps.OrchardCore.Telephony | CrestApps.OrchardCore.Telephony.Hubs.TelephonyHub | AddExtensionToConference | V4
+entry | CrestApps.OrchardCore.Telephony | CrestApps.OrchardCore.Telephony.Hubs.TelephonyHub | Transfer | V16
+entry | CrestApps.OrchardCore.Telephony | CrestApps.OrchardCore.Telephony.Endpoints.SoftPhoneDialerEndpoints | HandleDialAsync | V23
+entry | CrestApps.OrchardCore.Telephony | CrestApps.OrchardCore.Telephony.AI.DialFromSoftPhoneTool | InvokeAsync | V23
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.ContactCenterCallCommandService | AcceptInboundOfferAsync | V5, V9
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.DialerStrategyBase | RunCycleAsync | V6, V7
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.PredictiveOverDialPacer | RunCycleAsync | V7
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.DialerRetryScheduler | ScheduleRetryAsync | V8
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.QueuedCallbackService | AcceptAsync | V9
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.CallbackService | ScheduleAsync | V10
+entry | CrestApps.OrchardCore.ContactCenter | CrestApps.OrchardCore.ContactCenter.Workflows.Models.ScheduleCallbackTask | ExecuteAsync | V10
+entry | CrestApps.OrchardCore.ContactCenter | CrestApps.OrchardCore.ContactCenter.AI.CallBackSharedVoicemailTool | InvokeAsync | V11
+entry | CrestApps.OrchardCore.Omnichannel.Managements | CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.AutomatedActivitiesProcessorBackgroundTask | DoWorkAsync | V12, T8
+entry | CrestApps.OrchardCore.ContactCenter | CrestApps.OrchardCore.ContactCenter.Workflows.Models.StartOmnichannelActivityTask | ExecuteAsync | V13
+entry | CrestApps.OrchardCore.Omnichannel.Managements | CrestApps.OrchardCore.Omnichannel.Managements.Endpoints.Api.AIActivitiesApiEndpoints | StartAsync | V14
+entry | CrestApps.OrchardCore.Omnichannel.Managements | CrestApps.OrchardCore.Omnichannel.Managements.Endpoints.Api.AIActivitiesApiEndpoints | StartBatchAsync | V14
+entry | CrestApps.OrchardCore.Omnichannel.Managements | CrestApps.OrchardCore.Omnichannel.Managements.AI.StartAIActivityTool | InvokeCoreAsync | V14
+entry | CrestApps.OrchardCore.Omnichannel.Managements | CrestApps.OrchardCore.Omnichannel.Managements.Workflows.Models.CreateAIActivityTask | ExecuteAsync | V14
+entry | CrestApps.OrchardCore.ContactCenter | CrestApps.OrchardCore.ContactCenter.Workflows.Models.TransferAICallTask | ExecuteAsync | V15
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.ContactCenterTransferService | TransferAsync | V17
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.ConsultTransferService | StartAsync | V17
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.WarmTransferService | StartAsync | V17
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.IvrExternalTransferService | TransferAsync | V18
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.AgentPreDialCoordinator | PreDialAsync | V20
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.AnswerProviderCommandTypeExecutor | ExecuteAsync | V20
+entry | CrestApps.OrchardCore.ContactCenter.Core | CrestApps.OrchardCore.ContactCenter.Core.Services.ContactCenterMonitoringService | EngageAsync | V21
+entry | CrestApps.OrchardCore.Omnichannel.Messaging | CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.AdminController | Send | T1
+entry | CrestApps.OrchardCore.Omnichannel.Messaging | CrestApps.OrchardCore.Omnichannel.Messaging.AI.SendMessagingMessageTool | InvokeAsync | T2
+entry | CrestApps.OrchardCore.Omnichannel.Messaging.Sms | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Workflows.SendTextMessageTask | ExecuteAsync | T3
+entry | CrestApps.OrchardCore.Omnichannel.Messaging.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingBroadcastService | ProcessAsync | T4
+entry | CrestApps.OrchardCore.Omnichannel.Messaging.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach.MessagingOutreachChannelSender | SendAsync | T4
+entry | CrestApps.OrchardCore.Omnichannel.Messaging.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingOutbox | DispatchDueAsync | T5
+entry | CrestApps.OrchardCore.Omnichannel.Messaging.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routers.AutoReplyRouter | TryRouteAsync | T6
+entry | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core | CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services.SmsKeywordInboundHandler | ReceivedAsync | T7
+entry | CrestApps.OrchardCore.Omnichannel.Sms | CrestApps.OrchardCore.Omnichannel.Sms.Services.SmsOmnichannelProcessor | StartAsync | T8
+entry | CrestApps.OrchardCore.Omnichannel.Sms | CrestApps.OrchardCore.Omnichannel.Sms.Handlers.SmsOmnichannelEventHandler | HandleAsync | T9
+entry | CrestApps.OrchardCore.Omnichannel.Sms | CrestApps.OrchardCore.Omnichannel.Sms.BackgroundTasks.SmsReEngagementBackgroundTask | DoWorkAsync | T10
