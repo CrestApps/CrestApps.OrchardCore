@@ -14,7 +14,8 @@ public sealed partial class ChildTenantManager
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
     /// <param name="plan">The plan, or <see langword="null"/> to take it away.</param>
-    public async Task<ChildTenantStateChange> SetPlanAsync(string entryId, ChildTenantPlan plan)
+    /// <param name="keepsExceptions">Whether the higher limits a person granted stay when the plan names none.</param>
+    public async Task<ChildTenantStateChange> SetPlanAsync(string entryId, ChildTenantPlan plan, bool keepsExceptions = false)
     {
         var changed = false;
         ChildTenantSuspension suspension = null;
@@ -23,6 +24,13 @@ public sealed partial class ChildTenantManager
         var result = await WithChildAsync(entryId, async info =>
         {
             suspension = info.Suspension;
+
+            if (keepsExceptions && plan is { Exceptions.Count: 0 } && info.Entry.Plan is { Exceptions.Count: > 0 } current)
+            {
+                plan = plan.Clone();
+                plan.Exceptions.AddRange(current.Clone().Exceptions.Where(exception => plan.Limits.ContainsKey(exception.Kind)));
+            }
+
             (var change, changed, outside) = await SetPlanLockedAsync(info, plan);
 
             return change;
@@ -64,6 +72,11 @@ public sealed partial class ChildTenantManager
         var outside = await ListFeaturesOutsidePlanAsync(info);
         var profiles = await _broker.GetFeatureProfilesAsync();
         string details = S["Plan: {0} → {1}", DescribePlan(previous, profiles), DescribePlan(plan, profiles)];
+
+        if (DescribeLimits(previous, plan) is { Length: > 0 } limits)
+        {
+            details = $"{details}. {S["Limits: {0}", limits]}";
+        }
 
         if (outside.Count > 0)
         {

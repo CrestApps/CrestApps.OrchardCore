@@ -582,6 +582,7 @@ public sealed class DefaultLicensePoolService : ILicensePoolService
             Source = LearningCommerceConstants.SeatSource,
             SourceId = seat.ItemId,
             AccessEndsUtc = pool.AccessDays is > 0 ? _clock.UtcNow.AddDays(pool.AccessDays.Value) : null,
+            WasAcceptedBefore = true,
             Actor = actor,
         }, cancellationToken);
 

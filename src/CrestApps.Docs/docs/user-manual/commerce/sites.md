@@ -66,6 +66,7 @@ New sites are created on the database chosen on the **Tenant onboarding** tab of
 When your platform administrator made your site a [parent site](../administration/tenant-hierarchy.md), the sites you sell are its child sites. Selling them is simpler:
 
 - On the plan, **Tenant onboarding** asks what the **Site starts from** and, if you want to limit what its people can turn on, for a **Feature profile**. You choose from what the platform administrator allows.
+- **Limits** on the same card say how much a site may use, such as 5 staff accounts. The people of the site see them under [Plan and Usage](../administration/plan-and-usage.md).
 - There is no database and no domain to set up under **Settings**. Each site gets an address below your own.
 - The **Your new site** step asks for these fields:
 

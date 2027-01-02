@@ -111,6 +111,13 @@ public interface ITenantHierarchyBroker
     Task<IReadOnlyList<ChildFeatureInfo>> GetChildFeaturesAsync(string entryId);
 
     /// <summary>
+    /// Returns what a child tenant counts for its plan. A child tenant without a plan, or that is not running, counts nothing.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<IReadOnlyList<ChildTenantUsage>> GetChildUsageAsync(string entryId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Enables or disables features in a child tenant of the current parent tenant. Features the child may not
     /// enable and features that are always enabled are ignored.
     /// </summary>

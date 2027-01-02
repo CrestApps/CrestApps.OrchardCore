@@ -118,7 +118,7 @@ public sealed class ChildTenantAutomationService : IChildTenantProvisioner
         => ChangeAsync(
             target,
             actor,
-            entryId => _manager.SetPlanAsync(entryId, plan),
+            entryId => _manager.SetPlanAsync(entryId, plan, keepsExceptions: true),
             info => info.Entry.Status is ChildTenantStatus.Ready or ChildTenantStatus.Provisioning && info.State != ChildTenantRuntimeState.ChangedByPlatform
                 ? default
                 : Obstacle.From(TenantHierarchyResult.Failure(S["The {0} is not ready, so its plan was not changed.", _labelsProvider.GetLabels().ChildLower])),

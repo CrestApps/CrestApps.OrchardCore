@@ -94,6 +94,12 @@ public sealed class DefaultLearningPathService : ILearningPathService
 
             if (progress is null)
             {
+                // Asked once: whoever starts a path is let into all its courses.
+                if (!request.WasAcceptedBefore && await _services.GetServices<IEnrollmentGuard>().FindRefusalAsync(request.UserId, cancellationToken) is { } refusal)
+                {
+                    return new LearningPathStartResult(null, false, refusal.StaffMessage) { LearnerError = refusal.LearnerMessage };
+                }
+
                 var completed = await CompletedCoursesAsync(request.UserId, cancellationToken);
                 var open = LearningPathRules.OpenStage(path, completed, available);
                 var stages = LearningPathRules.Stages(path).Count;
@@ -330,6 +336,7 @@ public sealed class DefaultLearningPathService : ILearningPathService
                 SourceId = progress.ItemId,
                 DueUtc = progress.DueUtc,
                 Actor = actor,
+                WasAcceptedBefore = true,
             }, cancellationToken);
 
             if (!string.IsNullOrEmpty(result.ErrorCode))

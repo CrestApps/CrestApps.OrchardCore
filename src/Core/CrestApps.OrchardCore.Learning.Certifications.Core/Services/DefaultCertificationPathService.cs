@@ -653,6 +653,7 @@ public sealed class DefaultCertificationPathService : ICertificationPathService
             SourceId = $"{progress.ItemId}:{cycle}",
             PreviousEnrollmentId = previous?.ItemId,
             IgnorePrerequisites = true,
+            WasAcceptedBefore = true,
             Actor = CertificationsConstants.Source,
         }, cancellationToken);
 

@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
+using CrestApps.OrchardCore.TenantHierarchy.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
@@ -47,6 +48,7 @@ public sealed class ChildTenantOnboardingPartDisplayDriver : ContentPartDisplayD
             model.RecipeName = part.RecipeName;
             model.Recipes = [.. (await _children.GetRecipeNamesAsync()).Select(name => new SelectListItem(names[name].FirstOrDefault(title => !string.IsNullOrEmpty(title)) ?? name, name))];
             model.FeatureProfile = part.FeatureProfile;
+            model.Limits = [.. (part.Limits ?? []).OrderBy(limit => limit.Key, StringComparer.OrdinalIgnoreCase).Select(limit => new ChildTenantPlanLimitViewModel { Kind = limit.Key, Limit = limit.Value })];
             model.FeatureProfiles = [.. (await _children.GetFeatureProfilesAsync()).Select(profile => new SelectListItem(string.IsNullOrEmpty(profile.Name) ? profile.Id : profile.Name, profile.Id))];
         }).Location("Content:5");
 
@@ -69,7 +71,36 @@ public sealed class ChildTenantOnboardingPartDisplayDriver : ContentPartDisplayD
 
         part.RecipeName = model.RecipeName;
         part.FeatureProfile = string.IsNullOrEmpty(model.FeatureProfile) ? null : model.FeatureProfile;
+        part.Limits = ReadLimits(model, context);
 
         return Edit(part, context);
+    }
+
+    private Dictionary<string, long> ReadLimits(ChildTenantOnboardingViewModel model, UpdatePartEditorContext context)
+    {
+        var limits = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+
+        // A row nobody filled is no limit.
+        foreach (var row in (model.Limits ?? []).Where(row => row.Limit is not null || !string.IsNullOrWhiteSpace(row.Kind)))
+        {
+            var kind = row.Kind?.Trim();
+
+            if (!ChildTenantPlan.IsLimitKind(kind))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Limits), string.IsNullOrEmpty(kind)
+                    ? S["Enter what each limit is for, or remove it."]
+                    : S["'{0}' can't be the name of a limit. Use letters and digits without spaces, such as Staff.", kind]);
+            }
+            else if (row.Limit is not >= 0)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Limits), S["Enter 0 or more for {0}.", kind]);
+            }
+            else if (!limits.TryAdd(kind, row.Limit.Value))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Limits), S["{0} is listed twice.", kind]);
+            }
+        }
+
+        return limits;
     }
 }

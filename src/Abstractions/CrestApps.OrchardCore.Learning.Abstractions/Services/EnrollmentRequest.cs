@@ -56,6 +56,12 @@ public sealed class EnrollmentRequest
     public string PreviousEnrollmentId { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the person was let in before: they paid, have a seat, are on a learning path or renew
+    /// a certification. What an <see cref="IEnrollmentGuard"/> refuses is then written in the history of the enrollment instead.
+    /// </summary>
+    public bool WasAcceptedBefore { get; set; }
+
+    /// <summary>
     /// Gets or sets the user id of the person enrolling, or the name of the process.
     /// </summary>
     public string Actor { get; set; }

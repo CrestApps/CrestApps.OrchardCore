@@ -33,6 +33,11 @@ public sealed class EnrollmentResult
     public string ErrorCode { get; set; }
 
     /// <summary>
+    /// Gets or sets what the guard said, when <see cref="ErrorCode"/> is <see cref="EnrollmentErrors.Refused"/>.
+    /// </summary>
+    public EnrollmentRefusal Refusal { get; set; }
+
+    /// <summary>
     /// Creates a failed result.
     /// </summary>
     /// <param name="errorCode">The reason.</param>

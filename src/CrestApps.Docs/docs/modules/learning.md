@@ -399,7 +399,18 @@ Media uploads are sent in chunks of `MaxUploadChunkSize` (100 MB by default), an
 - `AddCourseItemReleaseRule<T>()` and `AddCourseCompletionCriterion<T>()` add rules.
 - `AddEnrollmentObserver<T>()` hears about every enrollment change after it is saved.
 - `AddCourseItemHandler<T>()` hears about item events.
+- `AddEnrollmentGuard<T>()` can refuse an enrollment. See [below](#refuse-an-enrollment).
 - `ICourseOfferProvider` says that a course page offers another way in than enrolling oneself, such as a price (Learning Commerce).
 - `ICourseFileImporter` turns an uploaded file into a course item, so that a course can be started from it in one action (Learning Packages).
 - `RecordRef` kind `LearningEnrollment` is an enrollment in the modules that attach to any record, such as Follow-ups and Timeline. People who may see the enrollment may see them.
 - A display driver for `Enrollment` with the display type `LearningConstants.EnrollmentDetailDisplayType` adds to the enrollment's page in the admin.
+
+### Refuse an enrollment
+
+Implement `IEnrollmentGuard` to refuse new enrollments for a reason of your own, and register it with `AddEnrollmentGuard<T>()`. It gets the user id and returns `null`, or an `EnrollmentRefusal` with two texts: one the learner reads, and one for staff. The result has the error code `EnrollmentErrors.Refused`.
+
+- A guard is asked before a person enrolls themselves, is enrolled by staff, starts a learning path or puts a course in the cart.
+- A person who was accepted before is never refused: a purchase, a seat, a renewal and the next course of a learning path set `EnrollmentRequest.WasAcceptedBefore`. What the guard said is then written into the history of the enrollment.
+- Imports of learner records don't ask the guards, because those enrollments happened already.
+
+Learning has one guard itself, for the `Learners` limit of [Site Limits](site-limits.md), which also applies the `PublishedCourses` limit.

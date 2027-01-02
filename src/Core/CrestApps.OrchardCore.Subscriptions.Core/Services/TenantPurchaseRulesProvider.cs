@@ -257,6 +257,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
             PlanVersionId = plan?.ContentItemVersionId,
             Name = plan?.DisplayText,
             FeatureProfile = string.IsNullOrWhiteSpace(profile) ? null : profile,
+            Limits = new Dictionary<string, long>(plan.TryGet<TenantOnboardingPart>(out var onboarding) ? onboarding.Limits ?? [] : [], StringComparer.OrdinalIgnoreCase),
             ManagedBy = SoldChildTenants.PlanManager,
         };
     }

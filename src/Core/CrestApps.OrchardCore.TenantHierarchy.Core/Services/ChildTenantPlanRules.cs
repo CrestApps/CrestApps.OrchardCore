@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 
 namespace CrestApps.OrchardCore.TenantHierarchy.Core.Services;
@@ -7,7 +6,7 @@ namespace CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 /// The rules of a <see cref="ChildTenantPlan"/> that don't depend on the site: what can be written to shell settings and read
 /// back the same.
 /// </summary>
-public static partial class ChildTenantPlanRules
+public static class ChildTenantPlanRules
 {
     /// <summary>
     /// The longest name or identifier.
@@ -80,14 +79,11 @@ public static partial class ChildTenantPlanRules
     /// </summary>
     /// <param name="kind">The kind.</param>
     public static bool IsKind(string kind)
-        => !string.IsNullOrEmpty(kind) && KindRegex().IsMatch(kind);
+        => ChildTenantPlan.IsLimitKind(kind);
 
     private static bool IsText(string value, int maxLength)
         => value is null || (value.Length <= maxLength && !value.Any(char.IsControl));
 
     private static string Trim(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    [GeneratedRegex("^[A-Za-z][A-Za-z0-9.-]{0,63}\\z", RegexOptions.CultureInvariant)]
-    private static partial Regex KindRegex();
 }

@@ -1,0 +1,55 @@
+@using System.Globalization
+@model RaiseLimitViewModel
+
+@{
+    var entry = Model.Info.Entry;
+}
+
+<zone Name="Title">
+    <breadcrumb name="TenantHierarchyChildrenRaiseLimit" title="@T["Raise a limit for a while"]">
+        <breadcrumb-item id="TenantHierarchyChildren" action="Index" controller="ChildTenants" area="@TenantHierarchyConstants.Features.Area" permission="@TenantHierarchyPermissions.ViewChildTenants.Name">@Model.Labels.Children</breadcrumb-item>
+        <breadcrumb-item id="TenantHierarchyChildrenLimits" action="Index" controller="ChildLimits" area="@TenantHierarchyConstants.Features.Area" route-id="@entry.EntryId">@T["Limits of {0}", entry.DisplayName]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Raise" asp-route-id="@entry.EntryId" method="post" class="no-multisubmit">
+    <div asp-validation-summary="ModelOnly"></div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="Kind" class="ocat-label ocat-label-required">@T["Limit"]</label>
+        <div class="ocat-end">
+            <select asp-for="Kind" asp-items="Model.Kinds" class="form-select"></select>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="Limit" class="ocat-label ocat-label-required">@T["Higher limit"]</label>
+        <div class="ocat-end">
+            <input asp-for="Limit" type="number" min="1" step="1" class="form-control" required />
+            <span asp-validation-for="Limit" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="EndsOn" class="ocat-label ocat-label-required">@T["Last day"]</label>
+        <div class="ocat-end">
+            <input asp-for="EndsOn" type="date" class="form-control" min="@Model.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+            <span asp-validation-for="EndsOn" class="text-danger"></span>
+            <span class="hint">@T["It applies through this day in the time zone of {0}. The limit of the plan applies again after it.", entry.DisplayName]</span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="Reason" class="ocat-label ocat-label-required">@T["Reason"]</label>
+        <div class="ocat-end">
+            <input asp-for="Reason" class="form-control" maxlength="500" autocomplete="off" required />
+            <span asp-validation-for="Reason" class="text-danger"></span>
+            <span class="hint">@T["People who manage the {0} see it here and in the activity log. The people of the site don't.", Model.Labels.ChildrenLower]</span>
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Raise the limit"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-id="@entry.EntryId">@T["Cancel"]</a>
+    </div>
+</form>

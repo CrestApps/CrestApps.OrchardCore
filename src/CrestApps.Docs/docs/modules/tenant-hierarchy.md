@@ -175,6 +175,17 @@ A child can have a plan, a `ChildTenantPlan`: its name, the feature profile that
 - A smaller plan never turns a feature off. The child's **Features** page marks the ones that are on and no longer in the plan, and the parent can turn them off.
 - `ManagedBy` names the module that decides the plan, such as the one that sold the site. The edit screen then shows the plan and doesn't change it.
 
+### The limits of a child
+
+**Manage** → **Limits** in the list of children opens the limits of one child: what the child uses now, its limits, and the limits that are higher for a while.
+
+- A limit is a whole number of a kind, such as `Staff`. The module that counts the kind names it. See [the kinds of limit](site-limits.md#the-kinds-of-limit).
+- What is used is read from the running child through the broker (`ITenantHierarchyBroker.GetChildUsageAsync`). A child that is suspended or doesn't answer shows its limits without what is used.
+- **Raise a limit** adds a dated exception with a reason. It must be higher than the plan's limit, and applies through its last day in the child's time zone. **End now** takes it away.
+- The limits of a plan that another module decides (`ManagedBy`) can't be changed here. They can be raised for a while, and the exceptions stay when that module writes the plan again.
+- A child with a plan always has the [Site Limits](site-limits.md) feature on, so its administrators can't turn the limits off.
+- Every change is in the audit trail of the parent.
+
 ### The administrator of a child
 
 The people of a site need an administrator of their own. The parent invites one by e-mail from **Manage** → **Site administrator**, and never learns a password:

@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.SiteLimits;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using Microsoft.Extensions.Configuration;
 using OrchardCore.Environment.Shell;
@@ -72,6 +73,16 @@ public static class TenantHierarchySettingsWriter
 
         ClearSection(child, prefix);
         child[TenantHierarchyConstants.SettingsKeys.FeatureProfile] = NullIfEmpty(plan?.FeatureProfile);
+
+        // A site that could turn the feature off would have no limits, and its people see their plan there.
+        if (plan is not null)
+        {
+            EnsureAlwaysEnabledFeature(child, SiteLimitsConstants.Feature);
+        }
+        else
+        {
+            RemoveAlwaysEnabledFeature(child, SiteLimitsConstants.Feature);
+        }
 
         if (plan is null)
         {
@@ -194,6 +205,7 @@ public static class TenantHierarchySettingsWriter
         ClearSection(settings, TenantHierarchyConstants.SettingsKeys.Prefix);
         RemoveAlwaysEnabledFeature(settings, TenantHierarchyConstants.Features.Parent);
         RemoveAlwaysEnabledFeature(settings, TenantHierarchyConstants.Features.Child);
+        RemoveAlwaysEnabledFeature(settings, SiteLimitsConstants.Feature);
     }
 
     private static void ClearSection(ShellSettings settings, string key)

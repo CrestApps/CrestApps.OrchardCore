@@ -59,4 +59,9 @@ public static class EnrollmentErrors
     /// Too many wrong enrollment keys were tried; the person waits before trying again.
     /// </summary>
     public const string TooManyAttempts = "TooManyAttempts";
+
+    /// <summary>
+    /// An <see cref="IEnrollmentGuard"/> lets nobody else in. <see cref="EnrollmentResult.Refusal"/> says why.
+    /// </summary>
+    public const string Refused = "Refused";
 }

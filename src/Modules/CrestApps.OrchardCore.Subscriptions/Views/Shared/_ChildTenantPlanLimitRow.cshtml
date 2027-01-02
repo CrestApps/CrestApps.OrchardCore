@@ -1,0 +1,17 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+
+@model ChildTenantPlanLimitViewModel
+
+@* One limit of a plan. Saved rows and the repeater's template share it. *@
+@{
+    var listName = (string)ViewData["LimitsName"];
+    var key = (string)ViewData["RowKey"];
+    var name = $"{listName}[{key}].";
+}
+
+<div class="d-flex gap-2 mb-2" data-repeater-row>
+    <input type="hidden" name="@(listName).Index" value="@key" />
+    <input name="@(name)Kind" value="@Model.Kind" class="form-control" maxlength="64" autocomplete="off" list="plan-limit-kinds" placeholder="@T["Kind, such as Staff"]" aria-label="@T["Kind of limit"]" />
+    <input name="@(name)Limit" value="@Model.Limit?.ToString(System.Globalization.CultureInfo.InvariantCulture)" type="number" min="0" step="1" class="form-control" placeholder="@T["Limit"]" aria-label="@T["Limit"]" />
+    <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+</div>

@@ -248,7 +248,7 @@ public sealed class EnrollmentsController : Controller
                 return RedirectToAction(nameof(Detail), new { id = result.Enrollment.ItemId });
             }
 
-            ModelState.AddModelError(string.Empty, ErrorText(result.ErrorCode));
+            ModelState.AddModelError(string.Empty, ErrorText(result));
         }
 
         return View(model);
@@ -516,13 +516,14 @@ public sealed class EnrollmentsController : Controller
         }
         else
         {
-            await _notifier.ErrorAsync(H["{0}", ErrorText(result.ErrorCode)]);
+            await _notifier.ErrorAsync(H["{0}", ErrorText(result)]);
         }
     }
 
-    private string ErrorText(string errorCode)
-        => errorCode switch
+    private string ErrorText(EnrollmentResult result)
+        => result.ErrorCode switch
         {
+            EnrollmentErrors.Refused => result.Refusal.StaffMessage,
             EnrollmentErrors.CourseNotFound => S["The course does not exist or is not published."],
             EnrollmentErrors.PrerequisitesNotMet => S["The learner does not meet the course's prerequisites (courses, certifications or skills). Tick \"Skip prerequisites\" to enroll anyway."],
             EnrollmentErrors.InvalidTransition => S["The enrollment cannot make this change in its current state."],

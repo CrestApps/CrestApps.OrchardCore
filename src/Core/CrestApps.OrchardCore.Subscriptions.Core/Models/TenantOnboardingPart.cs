@@ -16,4 +16,10 @@ public class TenantOnboardingPart : ContentPart
     /// Gets or sets the feature profile applied to the provisioned tenant.
     /// </summary>
     public string FeatureProfile { get; set; }
+
+    /// <summary>
+    /// Gets or sets the limits of the sites a parent tenant sells with the plan, by kind, such as <c>Staff</c>. A kind that is not
+    /// listed has no limit.
+    /// </summary>
+    public Dictionary<string, long> Limits { get; set; } = [];
 }

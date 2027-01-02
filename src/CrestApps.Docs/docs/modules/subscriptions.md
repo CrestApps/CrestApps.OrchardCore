@@ -294,6 +294,12 @@ Instead the checkout only records a **provisioning job**, and a sweep builds the
 
 - A failed setup leaves nothing open. The site is saved as uninitialized, with its prefix or host, a random setup secret and the plan's recipe, **before** Orchard's setup runs, so the tenant Orchard reloads after an error answers only on its own address and its setup screen asks for a token only the host has. The administrator's user name, e-mail address and password are held to the store's identity rules in the step, while the buyer can still change them.
 
+### Limits of a sold site
+
+On a parent tenant, the **Tenant onboarding** part of a plan also holds the limits of the sites it sells, such as `Staff` with 5. They become the plan of the site (`ChildTenantPlan.Limits`) with its feature profile, and the [Site Limits](site-limits.md) feature of the site applies them. Site Limits [lists the kinds](site-limits.md#the-kinds-of-limit). A limit for a kind that the site doesn't count has no effect.
+
+The parent can raise one limit of one site for a while on the **Limits** page of the child tenant. It stays when the subscription writes the plan again.
+
 ### Where a sold site answers
 
 **Subscriptions** → **Tenant onboarding** decides it, and the step checks it before payment, again before payment begins, and again before the site is set up:

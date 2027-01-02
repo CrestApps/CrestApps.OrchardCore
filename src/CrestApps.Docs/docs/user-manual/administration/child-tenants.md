@@ -132,6 +132,18 @@ A smaller plan turns nothing off by itself. Open **Manage** → **Features** to 
 
 When a purchase decides the plan, the card shows it and you can't change it here.
 
+### Limit what a child tenant uses
+
+Click **Manage** → **Limits** next to the child tenant. You see what it uses now, and can set how much it may use, for example 5 staff accounts.
+
+1. Type the limits. Leave one empty for no limit.
+2. To limit something that isn't in the list, click **Add another limit** and type its name, such as *Learners* or *PublishedCourses*.
+3. Click **Save**.
+
+At a limit nothing is deleted or hidden. The people of the site only can't add more.
+
+To give a site more for a while, click **Raise a limit**, choose the limit, type the higher number, the last day and a reason, and click **Raise the limit**. After that day the earlier limit applies again. **End now** ends it sooner. You can do this for a site that was sold with its plan too.
+
 ### Invite the site's administrator
 
 Your team opens a child tenant without a password. The people who run the site need an account of their own there.

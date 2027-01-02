@@ -1,0 +1,96 @@
+<script asp-name="crestapps-browser" at="Foot"></script>
+<script asp-name="crestapps-repeater" at="Foot"></script>
+@using System.Globalization
+@model ChildLimitsViewModel
+
+@{
+    var entry = Model.Info.Entry;
+    var hasLimits = Model.Plan?.Limits.Count > 0;
+    ViewData["IsPlanManaged"] = Model.IsPlanManaged;
+    var exceptions = Model.Plan?.Exceptions ?? [];
+}
+
+<zone Name="Title">
+    <breadcrumb name="TenantHierarchyChildrenLimits" title="@T["Limits of {0}", entry.DisplayName]">
+        <breadcrumb-item id="TenantHierarchyChildren" action="Index" controller="ChildTenants" area="@TenantHierarchyConstants.Features.Area" permission="@TenantHierarchyPermissions.ViewChildTenants.Name">@Model.Labels.Children</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Index" asp-route-id="@entry.EntryId" method="post" class="no-multisubmit">
+    <div asp-validation-summary="All"></div>
+
+    @if (Model.IsPlanManaged)
+    {
+        <div class="alert alert-info">@T["{0} keeps the limits of this plan up to date. Change them there, or raise one for a while here.", Model.Plan.ManagedBy]</div>
+    }
+    else
+    {
+        <p>@T["At a limit nothing is deleted or hidden: what is there stays, and no more can be added. Leave a limit empty for none."]</p>
+    }
+
+    <div class="card mb-3" data-repeater>
+        <h2 class="card-header h6">@T["Limits"]</h2>
+        <ul class="list-group list-group-flush" data-repeater-rows>
+            @foreach (var row in Model.Rows)
+            {
+                <partial name="_LimitRow" model="row" view-data="ViewData" />
+            }
+        </ul>
+        @if (!Model.IsPlanManaged)
+        {
+            <template data-repeater-template>
+                <partial name="_LimitRow" model="@(new ChildLimitRowViewModel { IsNew = true, Key = "__KEY__" })" view-data="ViewData" />
+            </template>
+            <div class="card-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add another limit"]</button>
+            </div>
+            <datalist id="limit-kinds"><option value="Staff"></option></datalist>
+        }
+        else if (Model.Rows.Count == 0)
+        {
+            <div class="card-body text-muted">@T["The plan has no limits."]</div>
+        }
+    </div>
+
+    @if (hasLimits)
+    {
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                <h2 class="h6 mb-0">@T["Higher for a while"]</h2>
+                <a class="btn btn-sm btn-secondary" asp-action="Raise" asp-route-id="@entry.EntryId">@T["Raise a limit"]</a>
+            </div>
+            @if (exceptions.Count == 0)
+            {
+                <div class="card-body text-muted">@T["No limit is higher for a while. Raise one for a campaign or while a larger plan is arranged."]</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var exception in exceptions)
+                    {
+                        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2" data-raised="@exception.Kind">
+                            <div>
+                                <span class="fw-semibold">@(Model.Rows.FirstOrDefault(row => string.Equals(row.Kind, exception.Kind, StringComparison.OrdinalIgnoreCase))?.Name ?? exception.Kind)</span>
+                                @if (exception.EndsOn < Model.Today)
+                                {
+                                    <span class="badge text-bg-secondary">@T["Ended"]</span>
+                                }
+                                <div>@T["{0} until {1}", exception.Limit.ToString("N0", CultureInfo.CurrentCulture), exception.EndsOn.ToString("d", CultureInfo.CurrentCulture)]</div>
+                                <div class="small text-muted">@exception.Reason@(string.IsNullOrEmpty(exception.GrantedBy) ? null : $" · {exception.GrantedBy}")</div>
+                            </div>
+                            <a class="btn btn-sm btn-danger" asp-action="End" asp-route-id="@entry.EntryId" asp-route-kind="@exception.Kind" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["End the higher limit"]" data-message="@T["The limit of the plan applies again at once. What is above it stays."]" data-ok-text="@T["End it"]" data-ok-class="btn-danger">@T["End now"]</a>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+
+    <div class="action-bar-bottom">
+        @if (!Model.IsPlanManaged)
+        {
+            <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-controller="ChildTenants" asp-action="Index">@(Model.IsPlanManaged ? T["Back"] : T["Cancel"])</a>
+    </div>
+</form>

@@ -113,6 +113,22 @@ public static class LearningServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers something that can keep more people from enrolling.
+    /// </summary>
+    /// <typeparam name="TGuard">The guard.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddEnrollmentGuard<TGuard>(this IServiceCollection services)
+        where TGuard : class, IEnrollmentGuard
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IEnrollmentGuard, TGuard>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers an observer of enrollments.
     /// </summary>
     /// <typeparam name="TObserver">The observer.</typeparam>

@@ -76,7 +76,7 @@ public interface IChildTenantProvisioner
     /// <summary>
     /// Makes sure child tenants are on a plan. Set <see cref="ChildTenantPlan.ManagedBy"/> so that only the caller changes it
     /// from then on. Features the plan doesn't include stay on, and <see cref="ChildTenantChange.FeaturesOutsidePlan"/> lists
-    /// them.
+    /// them. The higher limits a person granted stay, unless the plan names its own.
     /// </summary>
     /// <param name="target">The child tenants.</param>
     /// <param name="plan">The plan.</param>

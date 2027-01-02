@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks;
@@ -67,6 +68,7 @@ public sealed class ParentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSetup();
+        services.TryAddScoped<SiteCalendar>();
 
         AddCommonServices(services);
 

@@ -19,6 +19,11 @@ public class ChildTenantOnboardingViewModel
     public string FeatureProfile { get; set; }
 
     /// <summary>
+    /// Gets or sets the limits.
+    /// </summary>
+    public IList<ChildTenantPlanLimitViewModel> Limits { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the recipes to choose from.
     /// </summary>
     [BindNever]

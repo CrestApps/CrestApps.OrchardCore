@@ -223,6 +223,7 @@ public sealed class EnrollLearnersStep : DataPipelineStepType<EnrollLearnersStep
         {
             EnrollmentErrors.CourseNotFound => "The course does not exist or is not published.",
             EnrollmentErrors.PrerequisitesNotMet => "The learner does not meet the course's prerequisites.",
+            EnrollmentErrors.Refused => result.Refusal.StaffMessage.Value,
             _ => "The learner could not be enrolled: " + result.ErrorCode,
         };
     }

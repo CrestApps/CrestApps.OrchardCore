@@ -1054,6 +1054,7 @@ Each area has its own meter and activity source, named `CrestApps.OrchardCore.<A
 | `CrestApps.OrchardCore.WorkOrders` (meter only) | `WorkOrdersTelemetry` | `src/Core/CrestApps.OrchardCore.WorkOrders.Core/Telemetry` |
 | `CrestApps.OrchardCore.Solver` (meter only) | `SolverTelemetry`, `SolverRun` | `src/Modules/CrestApps.OrchardCore.OrTools/Telemetry` (no `.Core`) |
 | `CrestApps.OrchardCore.TenantHierarchy` | `TenantHierarchyTelemetry` | `src/Core/CrestApps.OrchardCore.TenantHierarchy.Core/Telemetry` |
+| `CrestApps.OrchardCore.SiteLimits` (meter only) | `SiteLimitsTelemetry` | `src/Core/CrestApps.OrchardCore.SiteLimits.Core/Telemetry` |
 | `CrestApps.OrchardCore.Learning` | `LearningTelemetry` | `src/Core/CrestApps.OrchardCore.Learning.Core/Telemetry` |
 | `CrestApps.OrchardCore.NLWeb` (meter only) | `NLWebTelemetry` | `src/Modules/CrestApps.OrchardCore.NLWeb/Telemetry` (`NLWeb.Core` stays host-free) |
 
@@ -1067,6 +1068,7 @@ Ids (calendar, event, appointment, visit, work order, worker, timesheet, payroll
 | `crestapps.calendars.sync.duration` | Histogram | `s` | `provider` (registered provider name, `unavailable` when the subscription names no registered provider), `sync.direction` (`one_way`, `two_way`), `mode` (`full`, `incremental`; absent when the run failed before reading), `outcome` (`ok`, `error`, `cancelled`, `unauthorized`), `error.type` | One external calendar synchronization (`CalendarSyncService.SyncAsync`). `unauthorized`: the external calendar refused access and the subscription is paused until reconnected. |
 | `crestapps.calendars.sync.events` | Counter | `{event}` | `provider`, `result` (`created`, `updated`, `removed`, `conflict`, `refused`) | Events a successful synchronization changed, in both directions. |
 | `crestapps.calendars.observer.failures` | Counter | `{failure}` | `observer`, `kind` (`CalendarEventChangeKind`) | Event changes an `ICalendarEventObserver` failed to handle (logged and swallowed). |
+| `crestapps.site_limits.checks` | Counter | `{check}` | `kind` (`Staff`, `Learners`, `PublishedCourses` or one a module adds), `outcome` (`allowed`, `refused`, `busy`, `unmeasured`) | Times a limit of a site's plan was asked for. `unmeasured` means that the meter failed and the limit was not applied. |
 | `crestapps.learning.enrollments` | Counter | `{enrollment}` | `source` (grant source: `Manual`, `Self`, `Key`, `Pipeline`, `Workflow` or one a module adds) | Enrollments created. |
 | `crestapps.learning.enrollment.status_changes` | Counter | `{change}` | `from`, `to` (`EnrollmentStatus`) | Enrollment status changes, by a person, a workflow or the upkeep. |
 | `crestapps.learning.items.completed` | Counter | `{item}` | `completed_by` (`learner`, `staff`) | Course items completed. |

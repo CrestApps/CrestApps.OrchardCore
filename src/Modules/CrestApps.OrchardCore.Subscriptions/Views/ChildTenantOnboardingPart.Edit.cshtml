@@ -2,6 +2,10 @@
 
 @model ChildTenantOnboardingViewModel
 
+@{
+    var limitsName = Html.NameFor(model => model.Limits).ToString();
+}
+
 <div class="ocat-wrapper" asp-validation-class-for="RecipeName">
     <label asp-for="RecipeName" class="ocat-label ocat-label-required">@T["Site starts from"]</label>
     <div class="ocat-end">
@@ -23,3 +27,25 @@
         <span class="hint">@T["Limits the features the people of the site can turn on. Your platform administrator makes the profiles."]</span>
     </div>
 </div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Limits" data-repeater>
+    <span class="ocat-label">@T["Limits"]</span>
+    <div class="ocat-end">
+        <p class="text-muted mb-2" data-repeater-empty hidden="@(Model.Limits.Count > 0)">@T["No limits yet: the sites of this plan may hold as much as they want."]</p>
+        <div data-repeater-rows>
+            @for (var i = 0; i < Model.Limits.Count; i++)
+            {
+                <partial name="_ChildTenantPlanLimitRow" model="Model.Limits[i]" view-data="@(new ViewDataDictionary(ViewData) { ["LimitsName"] = limitsName, ["RowKey"] = i.ToString(System.Globalization.CultureInfo.InvariantCulture) })" />
+            }
+        </div>
+        <template data-repeater-template>
+            <partial name="_ChildTenantPlanLimitRow" model="@(new ChildTenantPlanLimitViewModel())" view-data="@(new ViewDataDictionary(ViewData) { ["LimitsName"] = limitsName, ["RowKey"] = "__KEY__" })" />
+        </template>
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add limit"]</button>
+        <datalist id="plan-limit-kinds"><option value="Staff"></option></datalist>
+        <span asp-validation-for="Limits"></span>
+        <span class="hint">@T["How much a site of this plan may hold, by the kinds its modules count, such as Staff for the accounts that can open the admin. The documentation of Site Limits lists them. Sites that are sold already keep their limits."]</span>
+    </div>
+</div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

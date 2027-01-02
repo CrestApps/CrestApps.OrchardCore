@@ -104,6 +104,9 @@ public sealed partial class BuyASiteJourneyTests : IClassFixture<SellerStoreFixt
         await Assertions.Expect(page.Page.GetByLabel("Site starts from")).ToHaveValueAsync("Blank");
         await Assertions.Expect(page.Page.GetByLabel("Feature profile")).ToHaveValueAsync("sold-site");
         await page.Page.GetByLabel("Site starts from").ScrollIntoViewIfNeededAsync();
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add limit" }).ClickAsync();
+        await page.Page.GetByLabel("Kind of limit").Last.FillAsync("Staff");
+        await page.Page.GetByLabel("Limit", new() { Exact = true }).Last.FillAsync("5");
         await CheckAsync(page, "buy-a-site-plan-editor");
     }
 

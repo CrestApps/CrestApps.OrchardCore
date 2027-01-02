@@ -194,6 +194,19 @@ public sealed class ParentSiteFixture : IAsyncLifetime
         });
 
     /// <summary>
+    /// Gives a site a plan with limits.
+    /// </summary>
+    /// <param name="entryId">The registry entry of the site.</param>
+    /// <param name="name">The name of the plan.</param>
+    /// <param name="limits">The limits, by kind.</param>
+    public Task LimitAsync(string entryId, string name, Dictionary<string, long> limits)
+        => Host.InTenantAsync(Parent, async services =>
+        {
+            var (result, _, _, _) = await services.GetRequiredService<ChildTenantManager>().SetPlanAsync(entryId, new ChildTenantPlan { Name = name, Limits = limits });
+            Assert.True(result.Succeeded, result.Error);
+        });
+
+    /// <summary>
     /// Raises a transaction event, as the Transactions module does when an invoice of the client becomes overdue or is
     /// paid.
     /// </summary>

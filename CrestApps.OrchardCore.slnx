@@ -58,6 +58,7 @@
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Parties.Abstractions/CrestApps.OrchardCore.Parties.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/CrestApps.OrchardCore.Payroll.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Scheduling.Abstractions/CrestApps.OrchardCore.Scheduling.Abstractions.csproj" />
+    <Project Path="src/Abstractions/CrestApps.OrchardCore.SiteLimits.Abstractions/CrestApps.OrchardCore.SiteLimits.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Skills.Abstractions/CrestApps.OrchardCore.Skills.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.SiteResources.Abstractions/CrestApps.OrchardCore.SiteResources.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Staff.Abstractions/CrestApps.OrchardCore.Staff.Abstractions.csproj" />
@@ -139,6 +140,7 @@
     <Project Path="src/Core/CrestApps.OrchardCore.Learning.Commerce.Core/CrestApps.OrchardCore.Learning.Commerce.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Learning.Moodle.Core/CrestApps.OrchardCore.Learning.Moodle.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Payroll.Core/CrestApps.OrchardCore.Payroll.Core.csproj" />
+    <Project Path="src/Core/CrestApps.OrchardCore.SiteLimits.Core/CrestApps.OrchardCore.SiteLimits.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Surveys.Core/CrestApps.OrchardCore.Surveys.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Webhooks.Core/CrestApps.OrchardCore.Webhooks.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.ContentTransfer.Core/CrestApps.OrchardCore.ContentTransfer.Core.csproj" />
@@ -235,6 +237,7 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.Outreach/CrestApps.OrchardCore.Outreach.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.EmailOutbox/CrestApps.OrchardCore.EmailOutbox.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Payroll/CrestApps.OrchardCore.Payroll.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.SiteLimits/CrestApps.OrchardCore.SiteLimits.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Surveys/CrestApps.OrchardCore.Surveys.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Surveys.AI/CrestApps.OrchardCore.Surveys.AI.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.TimeTracker/CrestApps.OrchardCore.TimeTracker.csproj" />

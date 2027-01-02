@@ -1,10 +1,12 @@
+using System.Text.RegularExpressions;
+
 namespace CrestApps.OrchardCore.TenantHierarchy.Models;
 
 /// <summary>
 /// What a child tenant may use: the plan it is on, the features the plan includes and its limits. The registry of the
 /// parent keeps it, and the broker writes it to the shell settings of the child tenant, where only the host can change it.
 /// </summary>
-public sealed class ChildTenantPlan
+public sealed partial class ChildTenantPlan
 {
     /// <summary>
     /// Gets or sets the identifier of the plan in the module that sold it, or <see langword="null"/>.
@@ -55,6 +57,13 @@ public sealed class ChildTenantPlan
         (Exceptions is null || Exceptions.Count == 0);
 
     /// <summary>
+    /// Returns whether a text can be the kind of a limit. It is part of a settings key, so it holds no colon.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    public static bool IsLimitKind(string kind)
+        => !string.IsNullOrEmpty(kind) && LimitKindRegex().IsMatch(kind);
+
+    /// <summary>
     /// Returns a copy that can be changed without changing this plan.
     /// </summary>
     public ChildTenantPlan Clone()
@@ -97,6 +106,9 @@ public sealed class ChildTenantPlan
         static bool Same(string left, string right)
             => string.Equals(left ?? string.Empty, right ?? string.Empty, StringComparison.Ordinal);
     }
+
+    [GeneratedRegex("^[A-Za-z][A-Za-z0-9.-]{0,63}\\z", RegexOptions.CultureInvariant)]
+    private static partial Regex LimitKindRegex();
 
     private static IEnumerable<(string Kind, long Limit)> Describe(Dictionary<string, long> limits)
         => (limits ?? []).Select(limit => (limit.Key.ToUpperInvariant(), limit.Value)).Order();

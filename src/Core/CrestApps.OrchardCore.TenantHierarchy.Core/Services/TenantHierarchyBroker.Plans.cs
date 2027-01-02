@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.SiteLimits.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Telemetry;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,38 @@ public sealed partial class TenantHierarchyBroker
                 .Where(profile => profile is not null)
                 .DistinctBy(profile => profile.Id, StringComparer.Ordinal),
         ];
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<ChildTenantUsage>> GetChildUsageAsync(string entryId, CancellationToken cancellationToken = default)
+    {
+        EnsureParent();
+
+        var (_, child) = await ResolveChildAsync(entryId);
+
+        if (child is null || !child.IsRunning())
+        {
+            return [];
+        }
+
+        return await InScopeAsync<IReadOnlyList<ChildTenantUsage>>(child, async services =>
+        {
+            // The feature is on in every child tenant with a plan.
+            if (services.GetService<ISiteLimitService>() is not { } limits)
+            {
+                return [];
+            }
+
+            var meters = services.GetServices<ISiteUsageMeter>().ToDictionary(meter => meter.Kind, StringComparer.OrdinalIgnoreCase);
+
+            return
+            [
+                .. from usage in await limits.MeasureAllAsync(cancellationToken)
+                   where meters.ContainsKey(usage.Kind)
+                   let meter = meters[usage.Kind]
+                   select new ChildTenantUsage(meter.Kind, meter.DisplayName, meter.Description, usage.Used is { } used ? meter.Format(used) : null),
+            ];
+        }) ?? [];
     }
 
     /// <inheritdoc/>
