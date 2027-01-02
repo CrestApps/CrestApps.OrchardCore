@@ -380,6 +380,7 @@ Goal: a first honest score of what exists. Entry: none. The baseline is taken on
 - **04-P0-11 Baseline (key)** (size S; needs 04-P0-7, 04-P0-8, 04-P0-9, 04-P0-10)
   - Build: run the 20 tasks five times on two model families; store results; a short report with the causes of section 5.9.
   - Checks: at most 2% invalid runs; a second person re-reads ten failures and agrees with the cause in at least nine; the result names the commit from before any fix.
+  - Done so far: three models of one provider, in [`office-work-baseline.md`](../ai/office-work-baseline.md): 2, 4 and 4 of 20 tasks. A second family is still to be measured, and nobody has read the failures again who is a person.
 - **04-P0-12 Coverage map and open access issues** (size S; needs nothing)
   - Build: a table in `docs/engineering/ai/tool-coverage/` that maps every step of every family to a tool on `main`, a tool in #1487 at 4cf2e3d6, a tool in #1708 or #1558, or "missing"; correct the "Status" text of [`README.md`](../ai/tool-coverage/README.md) and [`status.md`](../ai/tool-coverage/status.md) about #1412. For #1595, #1596, #1598, #1600 and #1603, compare each "Done when" line with `main`, name the test that proves it, and propose to close or keep the issue.
   - Checks: a test fails when a tool named in the map does not exist; each open issue has a comment draft for the maintainer with the lines done and left. Security questions go through the private channel of [`SECURITY.md`](../../../SECURITY.md), not into the map.
