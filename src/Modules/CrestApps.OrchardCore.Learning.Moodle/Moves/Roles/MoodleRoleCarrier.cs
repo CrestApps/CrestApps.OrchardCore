@@ -181,7 +181,7 @@ internal sealed class MoodleRoleCarrier : IMoodleRecordCarrier
             return;
         }
 
-        var part = new MoodleCarryPlan(new MoodleRecord(MoodleLedgerKinds.StaffSiteRoles, id, new Dictionary<string, string>())) { Label = siteRole };
+        var part = new MoodleCarryPlan(new MoodleRecord(MoodleLedgerKinds.StaffSiteRoles, id, new Dictionary<string, string> { ["userid"] = plan.Record.Get("userid") })) { Label = siteRole };
         var entry = (await context.FindAsync(MoodleLedgerKinds.StaffSiteRoles, [id], cancellationToken)).GetValueOrDefault(id);
 
         await _siteRoles.PlanAsync(context, part, entry, person, siteRole, cancellationToken);

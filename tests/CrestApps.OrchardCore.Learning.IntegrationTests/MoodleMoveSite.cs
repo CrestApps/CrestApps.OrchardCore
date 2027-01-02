@@ -7,8 +7,9 @@ using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Learning.Moodle.SitePackages;
-using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.TenantHierarchy;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Learning.Moodle;
 using CrestApps.OrchardCore.Tests.Learning.Moodle.Moves;
 using CrestApps.OrchardCore.Tests.Learning.Moodle.SitePackages;
@@ -59,6 +60,9 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
             Name = name,
         };
 
+        // The tests of this process run at the same time, each on a site of its own.
+        options.Configuration[$"OrchardCore:{MoodleConstants.MoveConfigurationSection}:{nameof(MoodleMoveOptions.RunsPerServer)}"] = "100";
+
         foreach (var (index, extension) in (mediaExtensions ?? []).Index())
         {
             options.Configuration[$"OrchardCore:OrchardCore_Media:AllowedFileExtensions:{index}"] = extension;
@@ -89,6 +93,14 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
     /// </summary>
     public Task<HttpClient> CreateClientAsync()
         => _host.CreateClientAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+    /// <summary>
+    /// Gives the site a plan, as its operator does for a site that was bought.
+    /// </summary>
+    public Task LimitAsync(params (string Kind, int Limit)[] limits)
+        => _host.ConfigureTenantAsync(
+            ShellSettings.DefaultShellName,
+            [(TenantHierarchyConstants.SettingsKeys.Role, TenantHierarchyConstants.Roles.Child), .. limits.Select(limit => ($"{TenantHierarchyConstants.SettingsKeys.Plan}:Limits:{limit.Kind}", limit.Limit.ToString(CultureInfo.InvariantCulture)))]);
 
     /// <summary>
     /// Gets where the site answers.

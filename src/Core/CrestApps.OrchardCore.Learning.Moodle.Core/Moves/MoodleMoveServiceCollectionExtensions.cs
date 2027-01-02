@@ -37,6 +37,7 @@ public static class MoodleMoveServiceCollectionExtensions
             (serviceProvider, fileStore) => new MoodleSourceFiles(fileStore, serviceProvider.GetRequiredService<IDataProtectionProvider>()),
             removeOnTenantRemoval: true,
             blobStorageIsOptional: true);
+        services.AddSingleton(MoodleRunTurns.Shared);
         services.AddSingleton<MoodleServerPackages>();
         services.AddSingleton<MoodlePackagePreparer>();
         services.AddSingleton<MoodleSourceWorkspaces>();

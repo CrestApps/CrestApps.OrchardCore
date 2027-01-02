@@ -96,9 +96,9 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
                 }
             }
 
-            if (((Work)plan.State).WithCourse)
+            if (((Work)plan.State).WithCourse && !await _courses.PublishAsync(context, plan.Record.Id, plan.Target.Id, cancellationToken))
             {
-                await _courses.PublishAsync(context, plan.Record.Id, plan.Target.Id, cancellationToken);
+                plan.Skip(MoodleReasons.PublishRefused);
             }
         }
     }

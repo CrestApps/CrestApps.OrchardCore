@@ -15,7 +15,7 @@ Two rules keep the day calm. Nothing on it should happen for the first time, so 
 ## Two to four weeks before: rehearse
 
 1. Have a [package of the whole Moodle](move-from-moodle.md#make-a-package) made. Learners keep working in Moodle.
-2. On the new site, upload it, answer the questions, and do a **dry run**. Read the report. Correct what is wrong in Moodle, such as people without an email address, or change an answer.
+2. On the new site, upload it, answer the questions, and do a **dry run**. Read the report. Correct what is wrong in Moodle, such as people without an email address, or change an answer. If the report says that the plan of your site has no room, ask for a larger one now.
 3. Do the **run**. Write down how long each step takes: the package, the upload, the run and the comparison. That is how long the day will take.
 4. Work through **To finish by hand**, and **Compare with Moodle**.
 5. Let the **owner** and two or three teachers look at it: a course with its activities, a learner with old grades, a certificate, a quiz somebody took. Give them the **summary for the owner**.

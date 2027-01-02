@@ -64,13 +64,22 @@ internal sealed class MoodleCourseWriter
     /// <param name="moodleId">The course in Moodle.</param>
     /// <param name="courseId">The course here.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    public async Task PublishAsync(MoodleCarryContext context, string moodleId, string courseId, CancellationToken cancellationToken)
+    public async Task<bool> PublishAsync(MoodleCarryContext context, string moodleId, string courseId, CancellationToken cancellationToken)
     {
         var course = await _contentManager.GetAsync(courseId, VersionOptions.Latest);
         var before = MoodleCourseItems.GetVersion(course);
 
         await _contentManager.PublishAsync(course);
+
+        // A handler can refuse, for example because the plan of the site has no room for another course.
+        if (!course.Published)
+        {
+            return false;
+        }
+
         await context.AcceptVersionAsync(MoodleTables.Courses, moodleId, before, MoodleCourseItems.GetVersion(course), cancellationToken);
+
+        return true;
     }
 
     private async Task<ContentItem> ChangeAsync(ContentItem latest, Action<ContentItem> change)

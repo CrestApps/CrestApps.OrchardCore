@@ -109,6 +109,13 @@
     <section class="mb-4" aria-labelledby="moodle-runs-title">
         <h2 class="h5" id="moodle-runs-title">@T["3. Runs"]</h2>
         <p>@T["A dry run writes nothing and tells what a run would do with every record. A run can be repeated: it updates what it brought before and never doubles it. Nobody gets an email or a notification from either."]</p>
+        @if (Model.DryRunOverPlan is not null)
+        {
+            <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center">
+                <span class="me-auto">@T["The last dry run found more than the plan of this site allows."]</span>
+                <a class="btn btn-sm btn-secondary" asp-controller="MoodleReports" asp-action="Index" asp-route-runId="@Model.DryRunOverPlan">@T["Show what has no room"]</a>
+            </div>
+        }
         <admin-list name="LearningMoodleRuns" context="Model.Runs"
                     show-select-all="false"
                     empty-message="@T["<strong>No runs yet.</strong> Start with a dry run."]">

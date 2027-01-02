@@ -55,6 +55,12 @@
                       "default": "00:02:00",
                       "description": "How long a run works before it lets the other background work have its turn."
                     },
+                    "RunsPerServer": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 2,
+                      "description": "How many sites of one server may move at the same time. The others wait for their turn, so the sites that don't move keep their speed."
+                    },
                     "Lease": {
                       "type": "string",
                       "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",

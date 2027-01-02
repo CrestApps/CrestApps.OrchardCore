@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Plans;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Reports;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Learning.Moodle.ViewModels;
@@ -25,6 +26,7 @@ public sealed class MoodleReportPages
     private readonly MoodleReportText _reportText;
     private readonly MoodleLedgerText _text;
     private readonly LearnerUserLookup _users;
+    private readonly IEnumerable<IMoodlePlanCheck> _plans;
     private readonly IStringLocalizer S;
 
     /// <summary>
@@ -52,6 +54,7 @@ public sealed class MoodleReportPages
         MoodleReportText reportText,
         MoodleLedgerText text,
         LearnerUserLookup users,
+        IEnumerable<IMoodlePlanCheck> plans,
         IStringLocalizer<MoodleReportPages> stringLocalizer)
     {
         _runs = runs;
@@ -64,6 +67,7 @@ public sealed class MoodleReportPages
         _reportText = reportText;
         _text = text;
         _users = users;
+        _plans = plans;
         S = stringLocalizer;
     }
 
@@ -104,6 +108,7 @@ public sealed class MoodleReportPages
             CourseItems = await FindCourseItemsAsync(run, cancellationToken),
             UserNames = (await _users.GetUserNamesAsync(report.Todos.SelectMany(group => group.Items).Select(item => item.Mark?.UserId).Where(id => id is not null).Distinct(StringComparer.Ordinal))).AsReadOnly(),
             Extensions = _exporter.Extensions,
+            PlanRooms = run.IsDryRun && _plans.FirstOrDefault() is { } plan ? await plan.CompareAsync(work, cancellationToken) : [],
         };
     }
 

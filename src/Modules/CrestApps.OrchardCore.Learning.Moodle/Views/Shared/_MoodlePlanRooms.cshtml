@@ -1,0 +1,35 @@
+@model IReadOnlyList<MoodlePlanRoom>
+
+<div class="table-responsive position-relative">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th scope="col">@T["Limit"]</th>
+                <th scope="col" class="text-end">@T["With the move"]</th>
+                <th scope="col" class="text-end">@T["Allowed"]</th>
+                <th scope="col">@T["What happens"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var room in Model)
+            {
+                <tr>
+                    <th scope="row" class="fw-normal">@room.Title</th>
+                    <td class="text-end">@room.Needed.ToString("N0")</td>
+                    <td class="text-end">@room.Limit.ToString("N0")</td>
+                    <td>
+                        @if (room.Fits)
+                        {
+                            <span class="text-body-secondary">@T["There is enough room."]</span>
+                        }
+                        else
+                        {
+                            <i class="fa-solid fa-triangle-exclamation text-warning-emphasis" aria-hidden="true"></i>
+                            @room.Consequence
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

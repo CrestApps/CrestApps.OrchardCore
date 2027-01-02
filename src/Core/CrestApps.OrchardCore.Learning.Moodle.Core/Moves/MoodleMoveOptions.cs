@@ -18,6 +18,11 @@ public sealed class MoodleMoveOptions
     public TimeSpan TimeSlice { get; set; } = TimeSpan.FromMinutes(2);
 
     /// <summary>
+    /// Gets or sets how many sites of one server may move at the same time. The others wait for their turn.
+    /// </summary>
+    public int RunsPerServer { get; set; } = 2;
+
+    /// <summary>
     /// Gets or sets how long a server may take over one batch before another server takes the run over.
     /// </summary>
     public TimeSpan Lease { get; set; } = TimeSpan.FromMinutes(10);

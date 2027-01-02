@@ -100,6 +100,8 @@ Select **Start dry run**. It reads everything, writes nothing, and tells what a 
 
 You can leave the page: a run goes on in the background, and after a restart of the site. **Pause**, **Go on** and **Cancel the run** work at any time; what was carried so far stays. A run stops itself when many records fail, and says so. When one run has not ended, no other can start.
 
+If your site has a plan with limits, the dry run also tells whether the plan has room for the move. **Plan of this site** in its report compares learners, published courses and staff accounts with what the plan allows. Ask for a larger plan before the run, or go on without: everybody moves and can learn, but courses over the limit stay drafts, and people over the limit of staff accounts get no role that opens the admin. After the plan was raised, do the run again and it publishes the rest.
+
 Every course is a draft while the run works on it. At the end, those you chose are published; courses hidden in Moodle stay drafts.
 
 A run can be repeated, with the same or newer backups. It recognizes what it brought before, updates only what changed in Moodle, and never makes anything twice. You can keep working on the new site in the meantime:
@@ -197,6 +199,8 @@ When somebody asks to be forgotten, their name and values are removed from the r
 | **The server has no room for the content of the package** | Ask your administrator for more disk space; the page says how much is needed. |
 | **The backup was made with 'Anonymize user information' on** | Make it again with that setting off. |
 | **Questions have no answer yet** | Answer them. Only a dry run goes without. |
+| A run stays at **Waiting** for a while | Other sites on the same server are moving. Yours begins when it is its turn; you can leave the page. |
+| **This site refused to publish it** | The plan of your site has no room for another published course. Unpublish one or ask for a larger plan, then do the run again. |
 | A person is missing | Look for them in the report. Without a valid email in Moodle nobody gets a user here. |
 | **Another run has not ended yet** | Open it and wait, or cancel it. |
 | An old link says **This page is not available here** | The course is a draft, the visitor may not see it, or the activity did not come over. Look it up in the report. |

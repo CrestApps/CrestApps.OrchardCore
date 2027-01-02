@@ -2,12 +2,14 @@ using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Plans;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
 using YesSql;
@@ -28,6 +30,8 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     private readonly MoodleStages _stages;
     private readonly IMoodleSourceStore _sources;
     private readonly MoodleSourceWorkspaces _workspaces;
+    private readonly MoodleRunTurns _turns;
+    private readonly ShellSettings _shellSettings;
     private readonly IClock _clock;
     private readonly MoodleMoveOptions _options;
     private readonly ILogger _logger;
@@ -40,6 +44,8 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     /// <param name="stages">What carries or compares each kind of record.</param>
     /// <param name="sources">The sources.</param>
     /// <param name="workspaces">The extracted backups.</param>
+    /// <param name="turns">The turns the sites of this server take.</param>
+    /// <param name="shellSettings">The settings of this site.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="options">The options.</param>
     /// <param name="logger">The logger.</param>
@@ -49,6 +55,8 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
         MoodleStages stages,
         IMoodleSourceStore sources,
         MoodleSourceWorkspaces workspaces,
+        MoodleRunTurns turns,
+        ShellSettings shellSettings,
         IClock clock,
         IOptions<MoodleMoveOptions> options,
         ILogger<MoodleRunHandler> logger)
@@ -58,6 +66,8 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
         _stages = stages;
         _sources = sources;
         _workspaces = workspaces;
+        _turns = turns;
+        _shellSettings = shellSettings;
         _clock = clock;
         _options = options.Value;
         _logger = logger;
@@ -74,6 +84,13 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     public async Task<LeasedWorkOutcome> HandleAsync(MoodleRun work, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(work);
+
+        using var turn = _turns.TryTake(_shellSettings.TenantId ?? _shellSettings.Name, _options.RunsPerServer, _clock.UtcNow);
+
+        if (turn is null)
+        {
+            return LeasedWorkOutcome.Wait("Other sites on this server are moving now.");
+        }
 
         using var quiet = QuietWork.Begin();
 
@@ -127,6 +144,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
             }
         }
 
+        await CountNeedsAsync(work, records, cancellationToken);
         await InScopeAsync(async services =>
         {
             if (await FindOpenRunAsync(services, work.ItemId) is { } run)
@@ -342,6 +360,40 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
         await store.SaveAsync(stored, CancellationToken.None);
 
         return stored;
+    }
+
+    // A dry run also says whether the plan of this site has room. Without that, its report is still worth having.
+    private async Task CountNeedsAsync(MoodleRun work, IMoodleRecordSource source, CancellationToken cancellationToken)
+    {
+        if (work.IsComparison)
+        {
+            return;
+        }
+
+        try
+        {
+            await InScopeAsync(async services =>
+            {
+                if (services.GetService<IMoodlePlanCheck>() is not { } check || await FindOpenRunAsync(services, work.ItemId) is not { IsDryRun: true } run)
+                {
+                    return;
+                }
+
+                var context = new MoodleCarryContext(run, source, work.Answers, services.GetRequiredService<IImportLedger>()) { SourceId = work.SourceId };
+                var needs = await check.CountAsync(context, cancellationToken);
+                var store = services.GetRequiredService<IMoodleRunStore>();
+
+                if (await store.FindAsync(work.ItemId, CancellationToken.None) is { } stored && stored.OwnerToken == work.OwnerToken && stored.FenceToken == work.FenceToken)
+                {
+                    stored.Needs = [.. needs];
+                    await store.SaveAsync(stored, CancellationToken.None);
+                }
+            });
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "What the move '{RunId}' needs of the plan of this site could not be counted.", work.ItemId);
+        }
     }
 
     // Brings this server's copy up to date once the scope was saved.

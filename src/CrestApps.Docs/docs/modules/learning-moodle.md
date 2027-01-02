@@ -177,6 +177,17 @@ The ledger keeps a hash of each record of Moodle and a version of the record her
 - **Deleted in Moodle**: `MoodleDeletedRecordCarrier` lists what an earlier run brought and the newer package has no more. Nothing is deleted here, and an activity keeps its place in the course. It runs only on a package with every course and all people, because anything else says nothing about what is missing. Anonymous answers have no number of their own and are not listed.
  People are recognized by their confirmed email, and courses by their source identifier, so courses imported by hand before are adopted.
 
+### On a site with a plan
+
+A site that was bought has limits when its plan does, and the [Site Limits](site-limits.md) feature is then on. `IMoodlePlanCheck` compares the move with them:
+
+- When a dry run ends, it counts what the move needs (`MoodleRun.Needs`): the people with a course who were in Moodle during its last 30 days, the courses a run would publish, and the people who would get a role that opens the admin. The page of the move, the report and the summary for the owner compare that with what the plan allows at that moment, so a larger plan shows at once.
+- A run is not stopped by a limit. Everybody who learned in Moodle is enrolled here. A course the plan has no room for stays a draft with the reason `PublishRefused`, and a later run publishes it once there is room. A person who would need one more staff account keeps their account and misses the role; the report says so.
+
+At most `RunsPerServer` sites of one server move at the same time, comparisons included, so the other sites keep their speed. The others wait for their turn, and the one that waited longest is next (`MoodleRunTurns`). Each server counts for itself.
+
+A [feature profile](tenant-hierarchy.md) of the plan must allow **Move from Moodle** and the features it depends on, which the **Features** page lists. Without a feature profile a child tenant can turn it on.
+
 ### Comparison
 
 A comparison is a run of its own (`ComparisonImporter`, always a dry run) whose stages are the checkers. Each checker looks up what the ledger says a record became and compares values: names, emails and sign-in state, group membership, course titles, activities, enrolments, completions with their time, scores and grades, and the attempts, answers, package attempts and submitted work with its files. Percentages may differ by less than 0.01 and times by less than a second. Files are compared by their SHA-1, which Moodle keeps; for packages the hashes of the files inside are compared, because packages are packed anew. Pictures of people are not compared.
@@ -230,6 +241,7 @@ The names in the reports and the values of a comparison are personal data. `Mood
         "MoodleMove": {
           "BatchSize": 200,
           "TimeSlice": "00:02:00",
+          "RunsPerServer": 2,
           "Lease": "00:10:00",
           "MinimumFailures": 20,
           "MaximumFailureRate": 0.1,
@@ -254,6 +266,7 @@ The names in the reports and the values of a comparison are personal data. `Mood
 | --- | --- |
 | `BatchSize` | How many records are carried and saved together. |
 | `TimeSlice` | How long a run works before other background work has its turn. |
+| `RunsPerServer` | How many sites of one server may move at the same time. |
 | `Lease` | How long a server may take over one batch before another server takes the run over. |
 | `MinimumFailures`, `MaximumFailureRate` | A run stops itself when more records failed than the first, and more than this share of all. |
 | `MaximumFiles` | The most backups one move holds. |

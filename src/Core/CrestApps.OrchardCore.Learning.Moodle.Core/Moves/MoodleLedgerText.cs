@@ -117,6 +117,7 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleReasons.Refused => S["The site refused it: {0}", Value(reason, 0)],
             MoodleReasons.CourseNotFinished => S["The import of the course was stopped before its end. Do the run again."],
             MoodleReasons.HiddenInMoodle => S["It is hidden in Moodle, so it is a draft here. Publish it when it should be seen."],
+            MoodleReasons.PublishRefused => S["This site refused to publish it, so it is a draft here. The plan of the site may have no room for another published course."],
             MoodleReasons.PartsMissing => S["{0} parts of it did not come along, so it is a draft here. Look at them, then publish it.", Value(reason, 0)],
             MoodleReasons.PartOfCourse => S["It is no item of its own here. What it holds is in the course."],
             MoodleReasons.LearnerRole => S["It is the role of learners. Their enrollment in the course gives it."],

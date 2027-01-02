@@ -139,4 +139,13 @@ public sealed class MoodleCarryContext
 
         return false;
     }
+
+    /// <summary>
+    /// Reads what this run wrote down about every record of a kind.
+    /// </summary>
+    /// <param name="kind">The kind of record.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The entries.</returns>
+    public IAsyncEnumerable<ImportLedgerEntry> ReadOutcomesAsync(string kind, CancellationToken cancellationToken = default)
+        => _ledger.ReadAsync(new ImportLedgerQuery { RunId = Run.ItemId, SourceKind = kind }, cancellationToken);
 }

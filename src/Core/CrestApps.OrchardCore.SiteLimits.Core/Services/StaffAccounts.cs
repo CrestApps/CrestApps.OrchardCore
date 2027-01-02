@@ -9,7 +9,7 @@ using OrchardCore.Users.Models;
 using YesSql;
 using YesSql.Services;
 
-namespace CrestApps.OrchardCore.SiteLimits.Services;
+namespace CrestApps.OrchardCore.SiteLimits.Core.Services;
 
 /// <summary>
 /// Knows which accounts can open the admin: those that are enabled and have a role that may.

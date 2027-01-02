@@ -1,4 +1,5 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Plans;
 using CrestApps.OrchardCore.WorkQueues;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
@@ -39,6 +40,12 @@ public sealed class MoodleRun : CatalogItem, ILeasedWorkItem
     /// Gets or sets how many failed records a person accepted by resuming the run after it stopped itself.
     /// </summary>
     public long AcceptedFailures { get; set; }
+
+    /// <summary>
+    /// Gets or sets what a dry run found that the move needs of the plan of this site. Empty while it runs, and on a
+    /// site that can't have a plan.
+    /// </summary>
+    public IList<MoodleNeed> Needs { get; set; } = [];
 
     /// <inheritdoc/>
     public LeasedWorkItemStatus Status { get; set; }

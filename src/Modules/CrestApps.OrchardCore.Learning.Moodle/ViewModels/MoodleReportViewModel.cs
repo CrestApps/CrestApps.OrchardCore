@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Plans;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Reports;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.ViewModels;
@@ -44,6 +45,11 @@ public class MoodleReportViewModel
     /// Gets or sets the endings of the files the records can be downloaded as.
     /// </summary>
     public IReadOnlyList<string> Extensions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the plan of this site has room for what a dry run found. Empty without a plan.
+    /// </summary>
+    public IReadOnlyList<MoodlePlanRoom> PlanRooms { get; set; } = [];
 
     /// <summary>
     /// Gets how many things there are to finish.

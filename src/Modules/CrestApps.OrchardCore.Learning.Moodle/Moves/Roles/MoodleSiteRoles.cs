@@ -98,6 +98,7 @@ internal sealed class MoodleSiteRoles
 
         if (user.IsEmpty)
         {
+            plan.TargetVersion = role;
             plan.Settle(ImportOutcome.Created);
 
             return;

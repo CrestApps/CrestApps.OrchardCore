@@ -35,6 +35,25 @@
     <partial name="_Tiles" model="counts" />
 </section>
 
+@if (Model.PlanRooms.Count > 0)
+{
+    <section class="mb-4" aria-labelledby="moodle-report-plan">
+        <h2 class="h5" id="moodle-report-plan">@T["Plan of this site"]</h2>
+        <p>
+            @if (Model.PlanRooms.All(room => room.Fits))
+            {
+                @T["The plan has enough room for the move."]
+            }
+            else
+            {
+                @T["The move needs more than the plan allows. Ask for a larger plan before the run, or go on and accept what the table says."]
+            }
+            @T["Learners are the people with a course who were in Moodle during its last 30 days."]
+        </p>
+        <partial name="_MoodlePlanRooms" model="Model.PlanRooms" />
+    </section>
+}
+
 <section class="mb-4" aria-labelledby="moodle-report-todos">
     <h2 class="h5" id="moodle-report-todos">@T["To finish by hand"]</h2>
     @if (Model.TodoCount == 0)

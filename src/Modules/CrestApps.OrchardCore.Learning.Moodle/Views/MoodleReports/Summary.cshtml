@@ -81,6 +81,12 @@
         </ul>
     }
 
+    @if (Model.PlanRooms.Any(room => !room.Fits))
+    {
+        <h3 class="h6">@T["What the plan of this site has no room for"]</h3>
+        <partial name="_MoodlePlanRooms" model="Model.PlanRooms.Where(room => !room.Fits).ToList()" />
+    }
+
     <h3 class="h6">@T["What is left to do"]</h3>
     <p>
         @if (Model.TodoCount == 0)

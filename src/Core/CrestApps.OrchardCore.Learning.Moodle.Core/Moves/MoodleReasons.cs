@@ -151,6 +151,11 @@ public static class MoodleReasons
     public const string PartsMissing = "PartsMissing";
 
     /// <summary>
+    /// The site refused to publish it, so it stays a draft. A plan without room for another published course does that.
+    /// </summary>
+    public const string PublishRefused = "PublishRefused";
+
+    /// <summary>
     /// The activity is no item of its own here: what it holds is in the course.
     /// </summary>
     public const string PartOfCourse = "PartOfCourse";

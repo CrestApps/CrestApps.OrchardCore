@@ -44,6 +44,11 @@ public class MoodleMoveViewModel
     public AdminListContext Runs { get; set; }
 
     /// <summary>
+    /// Gets or sets the last run, when it is a dry run that needs more than the plan of this site allows.
+    /// </summary>
+    public string DryRunOverPlan { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a run brought these backups, so there is something to compare.
     /// </summary>
     public bool CanCompare { get; set; }

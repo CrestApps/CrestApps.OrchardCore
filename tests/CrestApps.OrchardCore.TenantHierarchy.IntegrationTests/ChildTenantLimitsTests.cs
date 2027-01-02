@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Models;
+using CrestApps.OrchardCore.Learning.Moodle;
 using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.SiteLimits;
 using CrestApps.OrchardCore.SiteLimits.Services;
@@ -133,6 +134,25 @@ public sealed class ChildTenantLimitsTests : IAsyncDisposable
         Assert.True(ana.Succeeded, ana.ErrorCode);
         Assert.Equal(EnrollmentErrors.Refused, ben.ErrorCode);
         Assert.DoesNotContain("plan", ben.Refusal.LearnerMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ATrainingSite_CanTurnOnTheMoveFromMoodle()
+    {
+        // Arrange
+        var child = await CreateChildAsync("Mover", "mover");
+
+        // Act
+        await _fixture.Host.InTenantAsync(child.TenantName, async services =>
+        {
+            var features = services.GetRequiredService<IShellFeaturesManager>();
+            await features.EnableFeaturesAsync((await features.GetAvailableFeaturesAsync()).Where(feature => feature.Id == MoodleConstants.MoveFeature), force: true);
+        });
+
+        // Assert
+        Assert.Contains(
+            MoodleConstants.MoveFeature,
+            await _fixture.Host.InTenantAsync(child.TenantName, async services => (await services.GetRequiredService<IShellFeaturesManager>().GetEnabledFeaturesAsync()).Select(feature => feature.Id).ToArray()));
     }
 
     private async Task<ChildTenantEntry> CreateChildAsync(string displayName, string slug)

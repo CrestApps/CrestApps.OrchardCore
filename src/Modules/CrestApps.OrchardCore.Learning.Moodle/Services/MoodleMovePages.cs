@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Plans;
 using CrestApps.OrchardCore.Learning.Moodle.ViewModels;
 using OrchardCore.Admin;
 
@@ -22,6 +23,7 @@ public sealed class MoodleMovePages
     private readonly IMoodleRunService _service;
     private readonly IMoodleComparisonService _comparisons;
     private readonly MoodleComparisonPages _comparisonPages;
+    private readonly IEnumerable<IMoodlePlanCheck> _plans;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MoodleMovePages"/> class.
@@ -46,7 +48,8 @@ public sealed class MoodleMovePages
         MoodleLedgerText text,
         IMoodleRunService service,
         IMoodleComparisonService comparisons,
-        MoodleComparisonPages comparisonPages)
+        MoodleComparisonPages comparisonPages,
+        IEnumerable<IMoodlePlanCheck> plans)
     {
         _sources = sources;
         _mappings = mappings;
@@ -58,6 +61,7 @@ public sealed class MoodleMovePages
         _service = service;
         _comparisons = comparisons;
         _comparisonPages = comparisonPages;
+        _plans = plans;
     }
 
     /// <summary>
@@ -86,6 +90,7 @@ public sealed class MoodleMovePages
             IsInUse = isInUse,
             CanCompare = source.SiteKey is not null && await _service.FindLastMoveAsync(source.GetSourceSystem(), cancellationToken) is not null,
             Comparison = compared is null ? null : await _comparisonPages.BuildAsync(compared, cancellationToken),
+            DryRunOverPlan = await FindDryRunOverPlanAsync(runs, cancellationToken),
             Files = new AdminListContext<MoodleFileRow>
             {
                 Source = [.. source.Files.OrderBy(file => file.Course.FullName, StringComparer.CurrentCultureIgnoreCase).Select(file => new MoodleFileRow { SourceId = source.ItemId, File = file, CanRemove = !isInUse })],
@@ -124,6 +129,15 @@ public sealed class MoodleMovePages
             Stages = [.. work.Stages.Select(stage => ToStage(stage, [.. totals.Where(total => total.SourceKind == stage.Kind)]))],
         };
     }
+
+    // The last run, when it is a dry run that found more than the plan of this site allows now.
+    private async Task<string> FindDryRunOverPlanAsync(IReadOnlyList<ImportRun> runs, CancellationToken cancellationToken)
+        => runs is [{ IsDryRun: true, Status: ImportRunStatus.Completed } last, ..] &&
+            _plans.FirstOrDefault() is { } plan &&
+            await _work.FindAsync(last.ItemId, cancellationToken) is { } work &&
+            (await plan.CompareAsync(work, cancellationToken)).Any(room => !room.Fits)
+                ? last.ItemId
+                : null;
 
     private static MoodleRunRow ToRow(ImportRun run, IDictionary<string, string> names)
         => new() { Run = run, StartedBy = names.TryGetValue(run.UserId ?? string.Empty, out var name) ? name : null };

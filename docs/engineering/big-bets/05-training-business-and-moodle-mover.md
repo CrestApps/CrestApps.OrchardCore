@@ -656,6 +656,7 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 - **05-P7-6 The mover on a customer site** (size S; needs 05-P5-12, 05-P1-7)
   - Build: the feature allowed in the training profile; limits checked in the dry run ("this site has 340 learners, the plan allows 200"); run speed limited so other sites do not notice.
   - Checks: the load harness at 100 sites with two runs in progress stays within A6.
+  - Findings (2027-01-02): built. The limit `Learners` counts who learned in a month, not accounts, so the dry run compares the people with a course who were in Moodle during its last 30 days, and the published courses and staff accounts as well. A run was not stopped by the limit of courses but reported the refused ones as published; they now stay drafts with the reason `PublishRefused`. Speed: two sites per server at a time (`RunsPerServer`), each working 2 of every 5 minutes. No feature profile ships, so the docs say what one must allow. The load check waits for the harness of 05-P3-9. Storage joins the comparison with its meter in 05-P1-8.
 
 ### P8. Acceptance
 
