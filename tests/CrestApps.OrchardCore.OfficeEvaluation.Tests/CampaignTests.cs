@@ -77,28 +77,41 @@ public sealed class CampaignTests : IDisposable
     }
 
     [Fact]
-    public async Task InvalidRun_IsRepeatedOnce()
+    public async Task InvalidRun_IsRepeatedOnce_AndAgainWhenTheCampaignGoesOn()
     {
         _run = (task, number, _) => Task.FromResult(task == "a" || _asked.Count(asked => asked.Task == "b") == 1 ? TaskRunRecord.CreateInvalid(task, number, "The address answered 503.") with { Cost = 1m } : Passed(task, number));
 
-        Assert.Equal(CampaignEnd.Finished, await RunAsync(NewDescription()));
+        Assert.Equal(CampaignEnd.LeftInvalid, await RunAsync(NewDescription()));
 
         var folder = new CampaignFolder(_path);
         Assert.Equal([("a", 1), ("a", 1), ("b", 1), ("b", 1)], _asked);
         Assert.Equal([RunStatus.Invalid, RunStatus.Graded], folder.ReadRuns().Select(run => run.Status));
         Assert.Equal(2, folder.ReadRepeatedRuns().Count);
         Assert.Equal(1, _started);
+
+        _asked.Clear();
+        _run = (task, number, _) => Task.FromResult(Passed(task, number));
+
+        // The three tries cost three dollars.
+        Assert.Equal(CampaignEnd.ReachedLimit, await RunAsync(NewDescription(), limit: 3m));
+        Assert.Empty(_asked);
+        Assert.Equal(CampaignEnd.Finished, await RunAsync(NewDescription(), limit: 3.01m));
+        Assert.Equal([("a", 1)], _asked);
+        Assert.Equal(3, folder.ReadRepeatedRuns().Count);
+        Assert.All(folder.ReadRuns(), run => Assert.True(run.Passed));
     }
 
     [Fact]
     public async Task WorkerThatBreaks_IsReplaced()
     {
-        _run = (task, number, _) => _asked.Count == 1 ? throw new IOException("The process is gone.") : Task.FromResult(Passed(task, number));
+        _run = (task, number, _) => _asked.Count == 1 ? throw new OfficeWorkerException("The process is gone.", 0.5m) : Task.FromResult(Passed(task, number));
 
         Assert.Equal(CampaignEnd.Finished, await RunAsync(NewDescription()));
 
         Assert.Equal((2, 2), (_started, _ended));
-        Assert.Contains("The process is gone.", Assert.Single(new CampaignFolder(_path).ReadRepeatedRuns()).InvalidReason, StringComparison.Ordinal);
+        var broken = Assert.Single(new CampaignFolder(_path).ReadRepeatedRuns());
+        Assert.Contains("The process is gone.", broken.InvalidReason, StringComparison.Ordinal);
+        Assert.Equal(0.5m, broken.Cost);
         Assert.All(new CampaignFolder(_path).ReadRuns(), run => Assert.True(run.Passed));
     }
 

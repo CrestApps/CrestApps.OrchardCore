@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.Campaigns;
 /// <summary>
 /// Runs every task several times on a number of workers and keeps the results in a folder.
 /// </summary>
-/// <param name="folder">The folder. Runs that are finished in it are not done again.</param>
+/// <param name="folder">The folder. Runs in it that count are not done again.</param>
 /// <param name="startWorker">Starts a worker. It is called once for each worker, and again when one broke.</param>
 public sealed class Campaign(CampaignFolder folder, Func<CancellationToken, Task<IOfficeWorker>> startWorker)
 {
@@ -15,6 +15,7 @@ public sealed class Campaign(CampaignFolder folder, Func<CancellationToken, Task
     private Queue<(string Task, int Number)> _queue;
     private decimal _spent;
     private int _invalidInARow;
+    private bool _leftInvalid;
 
     /// <summary>
     /// Gets or sets what is told about each run that is finished.
@@ -36,6 +37,12 @@ public sealed class Campaign(CampaignFolder folder, Func<CancellationToken, Task
 
         folder.Open(description);
 
+        // What said nothing about the assistant, such as every run with a wrong key, is done again and stays beside the new run.
+        foreach (var invalid in folder.ReadRuns().Where(run => run.Status == RunStatus.Invalid))
+        {
+            folder.AddRepeated(invalid);
+        }
+
         var finished = folder.ReadRuns();
         var known = finished.Select(run => (run.Task, run.Number)).ToHashSet();
 
@@ -43,11 +50,17 @@ public sealed class Campaign(CampaignFolder folder, Func<CancellationToken, Task
         _queue = new(Enumerable.Range(1, description.Runs).SelectMany(number => description.Tasks.Keys.Order(StringComparer.Ordinal).Select(task => (task, number))).Where(run => !known.Contains(run)));
         _spent = finished.Concat(folder.ReadRepeatedRuns()).Sum(run => run.Cost);
         _invalidInARow = 0;
+        _leftInvalid = false;
 
         await Task.WhenAll(Enumerable.Range(0, Math.Min(workers, _queue.Count)).Select(_ => WorkAsync(limit, cancellationToken)));
         cancellationToken.ThrowIfCancellationRequested();
 
-        return _queue.Count == 0 ? CampaignEnd.Finished : _invalidInARow >= MostInvalidInARow ? CampaignEnd.GaveUp : CampaignEnd.ReachedLimit;
+        if (_queue.Count > 0)
+        {
+            return _invalidInARow >= MostInvalidInARow ? CampaignEnd.GaveUp : CampaignEnd.ReachedLimit;
+        }
+
+        return _leftInvalid ? CampaignEnd.LeftInvalid : CampaignEnd.Finished;
     }
 
     private async Task WorkAsync(decimal? limit, CancellationToken cancellationToken)
@@ -78,7 +91,7 @@ public sealed class Campaign(CampaignFolder folder, Func<CancellationToken, Task
                     }
                     catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                     {
-                        run = TaskRunRecord.CreateInvalid(next.Task, next.Number, $"The worker broke: {exception.Message}");
+                        run = TaskRunRecord.CreateInvalid(next.Task, next.Number, $"The worker broke: {exception.Message}") with { Cost = (exception as OfficeWorkerException)?.Cost ?? 0m };
                         await EndAsync(worker);
                         worker = null;
                     }
@@ -99,6 +112,7 @@ public sealed class Campaign(CampaignFolder folder, Func<CancellationToken, Task
                 lock (_lock)
                 {
                     _invalidInARow = run.Status == RunStatus.Invalid ? _invalidInARow + 1 : 0;
+                    _leftInvalid |= run.Status == RunStatus.Invalid;
                 }
 
                 Progress(run);

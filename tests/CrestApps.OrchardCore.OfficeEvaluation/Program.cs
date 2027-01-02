@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using CrestApps.OrchardCore.OfficeEvaluation.Campaigns;
 using CrestApps.OrchardCore.OfficeEvaluation.Running;
@@ -21,19 +22,23 @@ internal static class Program
             --workers <number>      how many sites work at once (1)
             --limit <dollars>       stops before another run once this is spent
 
-        With the output folder of a campaign that was stopped, it goes on with what is left.
+        With the output folder of a campaign that was stopped, it goes on with what is left, and does the runs again that were
+        invalid. It ends with 0 only when every run counts.
         """;
 
-    // A run is one line here.
-    private static readonly JsonSerializerOptions _lineOptions = new(CampaignFolder.JsonOptions) { WriteIndented = false };
+    private static readonly string[] _runOptions = ["--model", "--output", "--commit", "--tasks", "--tasks-folder", "--runs", "--workers", "--limit"];
+
+    // A run is one line here, and every other letter than those of ASCII is escaped: not every console writes them.
+    private static readonly JsonSerializerOptions _lineOptions = new(CampaignFolder.JsonOptions) { WriteIndented = false, Encoder = JavaScriptEncoder.Default };
 
     private static async Task<int> Main(string[] args)
     {
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
+        var areUnderstood = args.Length % 2 == 1;
 
         for (var i = 1; i + 1 < args.Length; i += 2)
         {
-            options[args[i]] = args[i + 1];
+            areUnderstood &= options.TryAdd(args[i], args[i + 1]);
         }
 
         using var stop = new CancellationTokenSource();
@@ -43,13 +48,28 @@ internal static class Program
             stop.Cancel();
         };
 
-        switch (args.FirstOrDefault())
+        try
         {
-            case "run" when args.Length % 2 == 1 && options.ContainsKey("--model") && options.ContainsKey("--output") && options.ContainsKey("--commit"):
-                return await RunAsync(options, stop.Token);
+            return await StartAsync(args.FirstOrDefault(), options, areUnderstood, stop.Token);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            Console.Error.WriteLine("Stopped. The same command goes on with what is left.");
+
+            return 1;
+        }
+    }
+
+    private static async Task<int> StartAsync(string command, Dictionary<string, string> options, bool areUnderstood, CancellationToken cancellationToken)
+    {
+        switch (command)
+        {
+            // A limit that is misspelled must not become no limit.
+            case "run" when areUnderstood && options.Keys.All(_runOptions.Contains) && options.ContainsKey("--model") && options.ContainsKey("--output") && options.ContainsKey("--commit"):
+                return await RunAsync(options, cancellationToken);
 
             case "worker":
-                await WorkAsync(options, stop.Token);
+                await WorkAsync(options, cancellationToken);
 
                 return 0;
 
@@ -120,7 +140,10 @@ internal static class Program
         var set = OfficeTaskSet.Load(options["--tasks-folder"]);
         var site = await OfficeSite.OpenAsync(typeof(Program).Assembly, options["--snapshot"], model: OfficeModel.Load(options["--model"]));
 
-        await using var worker = new OfficeWorker(site, set, JsonSerializer.Deserialize<RunCaps>(options["--caps"]));
+        await using var worker = new OfficeWorker(site, set, JsonSerializer.Deserialize<RunCaps>(options["--caps"]))
+        {
+            Spent = cost => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{OfficeWorkerProcess.CostPrefix}{cost}")),
+        };
 
         while (await Console.In.ReadLineAsync(cancellationToken) is { } line)
         {

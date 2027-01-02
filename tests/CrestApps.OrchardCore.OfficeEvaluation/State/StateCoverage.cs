@@ -98,9 +98,13 @@ internal static class StateCoverage
     }
 
     /// <summary>
-    /// Gives the fields of a document the names an area has for them, for those that are one fact there.
+    /// Gives the fields of a document the names an area has for them, for those that are the same fact there.
     /// </summary>
-    public static JsonObject Rename(ShownDocument shown, JsonObject document)
+    /// <param name="shown">How the area shows the document.</param>
+    /// <param name="document">The document, or <see langword="null"/>.</param>
+    /// <param name="states">States of the company that tell which fields are the same: a name that is put together from a first and a last name is not.</param>
+    /// <returns>The facts.</returns>
+    public static JsonObject Rename(ShownDocument shown, JsonObject document, params CompanyState[] states)
     {
         if (document is null)
         {
@@ -112,7 +116,7 @@ internal static class StateCoverage
         // A field with the name of the fact wins over another one that is shown as it.
         foreach (var (field, value) in document.OrderByDescending(property => shown.GetNames(property.Key).Contains(property.Key)))
         {
-            if (shown.GetNames(field) is [var name])
+            if (shown.GetNames(field) is [var name] && !states.Any(state => IsAnotherFact(shown, field, name, state)))
             {
                 facts.TryAdd(name, value?.DeepClone());
             }
@@ -125,12 +129,17 @@ internal static class StateCoverage
     /// Gets the facts of an area that its stored documents have too, so that they are known at any moment of a run.
     /// </summary>
     public static IReadOnlySet<string> GetDocumentNames(string area, CompanyState state)
-        => state.Areas
-            .Where(documents => documents.StartsWith(DocumentsPrefix, StringComparison.Ordinal))
-            .SelectMany(documents => documents == area ? state[documents].Values : GetShown(documents).Where(shown => shown.Area == area && shown.As is null).SelectMany(shown => state[documents].Values.Select(document => Rename(shown, document))))
+        => GetDocumentAreas(area, state)
+            .SelectMany(documents => documents == area ? state[documents].Values : GetShown(documents).Where(shown => shown.Area == area && shown.As is null).SelectMany(shown => state[documents].Values.Select(document => Rename(shown, document, state))))
             .SelectMany(facts => facts)
             .Select(fact => fact.Key)
             .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Whether the site has a document of an area, so that its names can be looked up.
+    /// </summary>
+    public static bool HasDocuments(string area, CompanyState state)
+        => GetDocumentAreas(area, state).Any(documents => state[documents].Count > 0);
 
     /// <summary>
     /// Whether a field of a document says something about the record, and not only about the work on it.
@@ -143,6 +152,22 @@ internal static class StateCoverage
     /// </summary>
     public static bool IsSent(string area)
         => area is "emails" or "texts" or "notifications" or "requests";
+
+    private static IEnumerable<string> GetDocumentAreas(string area, CompanyState state)
+        => state.Areas.Where(documents => documents.StartsWith(DocumentsPrefix, StringComparison.Ordinal) && (documents == area || GetShown(documents).Any(shown => shown.Area == area && shown.As is null)));
+
+    // Some record has the fact, and its document doesn't have the same in the field.
+    private static bool IsAnotherFact(ShownDocument shown, string field, string name, CompanyState state)
+    {
+        var documents = state.Areas
+            .Where(area => GetShown(area).Contains(shown))
+            .SelectMany(area => state[area].Values)
+            .Where(document => shown.GetKey(document) is not null)
+            .GroupBy(shown.GetKey, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First()[field], StringComparer.Ordinal);
+
+        return state[shown.Area].Any(record => record.Value.ContainsKey(name) && documents.TryGetValue(state.GetSourceId(shown.Area, record.Key) ?? record.Key, out var value) && !JsonNode.DeepEquals(value, record.Value[name]));
+    }
 
     private static ShownDocument Content(string area, params (string Field, string Facts)[] names)
         => Record(area, "ContentItemId", names);

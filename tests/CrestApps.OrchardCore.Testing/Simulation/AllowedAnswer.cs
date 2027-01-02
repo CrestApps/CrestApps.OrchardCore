@@ -11,6 +11,16 @@ namespace CrestApps.OrchardCore.Testing.Simulation;
 public sealed record AllowedAnswer(string ClientName, Uri Url, string RequestKey, int? StatusCode, string Error)
 {
     /// <summary>
+    /// Gets when the request was sent, as a <see cref="System.Diagnostics.Stopwatch"/> timestamp.
+    /// </summary>
+    public long StartedAt { get; init; }
+
+    /// <summary>
+    /// Gets when the answer came or failed, as a <see cref="System.Diagnostics.Stopwatch"/> timestamp.
+    /// </summary>
+    public long EndedAt { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the server did what it was asked.
     /// </summary>
     public bool Succeeded => StatusCode is >= 200 and < 300;

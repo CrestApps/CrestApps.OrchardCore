@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Completions;
@@ -52,6 +53,16 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
     public string ReachedCap { get; private set; }
 
     /// <summary>
+    /// Gets when it did, as a <see cref="Stopwatch"/> timestamp.
+    /// </summary>
+    public long ReachedCapAt { get; private set; }
+
+    /// <summary>
+    /// Gets or sets what is told about each call of the model.
+    /// </summary>
+    public Action<ModelCall> ModelCalled { get; set; } = _ => { };
+
+    /// <summary>
     /// Starts a run.
     /// </summary>
     /// <param name="caps">How much it may use.</param>
@@ -79,7 +90,11 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
     {
         lock (_lock)
         {
-            ReachedCap ??= cap;
+            if (ReachedCap is null)
+            {
+                ReachedCap = cap;
+                ReachedCapAt = Stopwatch.GetTimestamp();
+            }
         }
 
         _stop.Cancel();
@@ -128,14 +143,17 @@ internal sealed class RunRecorder : IAICompletionUsageObserver
     {
         ArgumentNullException.ThrowIfNull(record);
 
+        var call = new ModelCall(record.ModelName, record.InputTokenCount, record.CachedInputTokenCount, record.OutputTokenCount, record.ResponseLatencyMs);
         int count;
         long tokens;
 
         lock (_lock)
         {
-            _modelCalls.Add(new ModelCall(record.ModelName, record.InputTokenCount, record.CachedInputTokenCount, record.OutputTokenCount, record.ResponseLatencyMs));
-            (count, tokens) = (_modelCalls.Count, _modelCalls.Sum(call => call.InputTokens + call.OutputTokens));
+            _modelCalls.Add(call);
+            (count, tokens) = (_modelCalls.Count, _modelCalls.Sum(made => made.InputTokens + made.OutputTokens));
         }
+
+        ModelCalled(call);
 
         // The call is over, so the run goes on only when it may make another.
         if (count > _caps.ModelCalls)

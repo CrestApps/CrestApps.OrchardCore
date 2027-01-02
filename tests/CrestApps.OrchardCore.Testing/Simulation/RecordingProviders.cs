@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Localization;
@@ -187,14 +188,15 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
             if (_recorder.IsAllowed(request.RequestUri))
             {
                 var key = await GetKeyAsync(request, cancellationToken);
+                var started = Stopwatch.GetTimestamp();
 
                 try
                 {
-                    return Answered(request, key, await base.SendAsync(request, cancellationToken));
+                    return Answered(request, key, started, await base.SendAsync(request, cancellationToken));
                 }
                 catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException)
                 {
-                    _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, key, StatusCode: null, exception.Message));
+                    Add(request, key, started, statusCode: null, exception.Message);
 
                     throw;
                 }
@@ -207,7 +209,19 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
         {
             if (_recorder.IsAllowed(request.RequestUri))
             {
-                return Answered(request, GetKeyAsync(request, cancellationToken).GetAwaiter().GetResult(), base.Send(request, cancellationToken));
+                var key = GetKeyAsync(request, cancellationToken).GetAwaiter().GetResult();
+                var started = Stopwatch.GetTimestamp();
+
+                try
+                {
+                    return Answered(request, key, started, base.Send(request, cancellationToken));
+                }
+                catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException)
+                {
+                    Add(request, key, started, statusCode: null, exception.Message);
+
+                    throw;
+                }
             }
 
             if (request.Content is null)
@@ -232,12 +246,15 @@ internal sealed class RecordingHttpFilter : IHttpMessageHandlerBuilderFilter
             return Convert.ToHexStringLower(SHA256.HashData(await request.Content.ReadAsByteArrayAsync(cancellationToken)));
         }
 
-        private HttpResponseMessage Answered(HttpRequestMessage request, string key, HttpResponseMessage response)
+        private void Add(HttpRequestMessage request, string key, long started, int? statusCode, string error)
+            => _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, key, statusCode, error) { StartedAt = started, EndedAt = Stopwatch.GetTimestamp() });
+
+        private HttpResponseMessage Answered(HttpRequestMessage request, string key, long started, HttpResponseMessage response)
         {
-            _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, key, (int)response.StatusCode, Error: null));
+            Add(request, key, started, (int)response.StatusCode, error: null);
 
             // An answer that is streamed can still break off.
-            response.Content = new WatchedContent(response.Content, message => _recorder.Add(new AllowedAnswer(_clientName, request.RequestUri, key, StatusCode: null, message)));
+            response.Content = new WatchedContent(response.Content, message => Add(request, key, started, statusCode: null, message));
 
             return response;
         }

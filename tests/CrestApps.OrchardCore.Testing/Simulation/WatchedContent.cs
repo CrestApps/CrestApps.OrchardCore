@@ -27,14 +27,33 @@ internal sealed class WatchedContent : HttpContent
     }
 
     /// <inheritdoc/>
-    protected override async Task<Stream> CreateContentReadStreamAsync()
-        => new WatchedStream(await _content.ReadAsStreamAsync(), _onFailure);
+    protected override Task<Stream> CreateContentReadStreamAsync()
+        => CreateContentReadStreamAsync(CancellationToken.None);
 
     /// <inheritdoc/>
-    protected override async Task SerializeToStreamAsync(Stream stream, TransportContext context)
+    protected override async Task<Stream> CreateContentReadStreamAsync(CancellationToken cancellationToken)
+        => new WatchedStream(await _content.ReadAsStreamAsync(cancellationToken), _onFailure);
+
+    /// <inheritdoc/>
+    protected override Stream CreateContentReadStream(CancellationToken cancellationToken)
+        => new WatchedStream(_content.ReadAsStream(cancellationToken), _onFailure);
+
+    /// <inheritdoc/>
+    protected override Task SerializeToStreamAsync(Stream stream, TransportContext context)
+        => SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+    /// <inheritdoc/>
+    protected override async Task SerializeToStreamAsync(Stream stream, TransportContext context, CancellationToken cancellationToken)
     {
-        await using var source = await CreateContentReadStreamAsync();
-        await source.CopyToAsync(stream);
+        await using var source = await CreateContentReadStreamAsync(cancellationToken);
+        await source.CopyToAsync(stream, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    protected override void SerializeToStream(Stream stream, TransportContext context, CancellationToken cancellationToken)
+    {
+        using var source = CreateContentReadStream(cancellationToken);
+        source.CopyTo(stream);
     }
 
     /// <inheritdoc/>

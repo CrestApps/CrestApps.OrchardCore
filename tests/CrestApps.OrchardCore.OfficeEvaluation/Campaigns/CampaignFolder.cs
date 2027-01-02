@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.OfficeEvaluation.Campaigns;
 
 /// <summary>
 /// The folder with the results of a campaign: <c>campaign.json</c> and a file for each run. A file is there when its run is
-/// finished, so a campaign that was stopped goes on with the runs that have none.
+/// finished, so a campaign that was stopped goes on with the runs that have none, and with those that were invalid.
 /// </summary>
 /// <param name="path">The folder.</param>
 public sealed class CampaignFolder(string path)
@@ -91,14 +91,25 @@ public sealed class CampaignFolder(string path)
     }
 
     /// <summary>
-    /// Keeps an invalid run that is done again.
+    /// Keeps an invalid run that is done again, beside the earlier ones.
     /// </summary>
     /// <param name="run">The run.</param>
     public void AddRepeated(TaskRunRecord run)
     {
         ArgumentNullException.ThrowIfNull(run);
 
-        Write(GetPath(run, "repeated"), run);
+        var tries = 1;
+
+        while (File.Exists(GetPath(run, GetExtension(tries))))
+        {
+            tries++;
+        }
+
+        Write(GetPath(run, GetExtension(tries)), run);
+        File.Delete(GetPath(run, "json"));
+
+        static string GetExtension(int number)
+            => string.Create(CultureInfo.InvariantCulture, $"{number}.repeated");
     }
 
     /// <summary>

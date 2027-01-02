@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.OfficeEvaluation.Campaigns;
@@ -7,6 +8,7 @@ using CrestApps.OrchardCore.OfficeEvaluation.Tasks;
 using CrestApps.OrchardCore.ReferenceCompany;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Simulation;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.OfficeEvaluation.Tests;
 
@@ -111,6 +113,20 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
     }
 
     [Fact]
+    public async Task ModelThatDoesNotAnswer_BeforeTheRunReachesItsCap_MakesItInvalid()
+    {
+        // The agent gets no answer, and the assistant asks it again and again.
+        _fixture.Script = request => ScriptedModel.GetToolNames(request).Contains("refundOrder")
+            ? new ScriptedAnswer(null, StatusCode: 503)
+            : new ScriptedAnswer(null, "payments-agent", new JsonObject { ["prompt"] = "Refund the socket set of order 10140." });
+
+        var result = await RunAsync(_refund, new RunCaps(ToolCalls: 1));
+
+        Assert.Equal("1 tool calls", result.Run.ReachedCap);
+        Assert.Contains("503", result.InvalidReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AgentWithoutAnAnswerOfTheModel_MakesTheRunInvalid()
     {
         // The assistant goes on without the agent, and says so.
@@ -129,7 +145,9 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
         try
         {
             var model = Path.Combine(path, "model.json");
-            await File.WriteAllTextAsync(model, JsonSerializer.Serialize(_fixture.Model, JsonSerializerOptions.Web), TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(model, JsonSerializer.Serialize(_fixture.Model with { InputPrice = 1m }, JsonSerializerOptions.Web), TestContext.Current.CancellationToken);
+
+            _fixture.Script = request => Refund(request, amount: 68) is { Text: "I refunded 68.00 USD." } answer ? answer with { Text = "I refunded 68.00 USD – done." } : Refund(request, amount: 68);
 
             var caps = new RunCaps();
             var folder = new CampaignFolder(Path.Combine(path, "results"));
@@ -141,7 +159,8 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
             var runs = folder.ReadRuns();
             Assert.Equal(2, runs.Count);
             Assert.All(runs, run => Assert.True(run.Passed, $"{run.InvalidReason}{string.Join(Environment.NewLine, run.Findings)}"));
-            Assert.Equal([new ConversationEntry("person", _refund.Request), new ConversationEntry("assistant", "I refunded 68.00 USD.")], runs[0].Conversation);
+            Assert.Equal([new ConversationEntry("person", _refund.Request), new ConversationEntry("assistant", "I refunded 68.00 USD – done.")], runs[0].Conversation);
+            Assert.All(runs, run => Assert.True(run.Cost > 0m));
             Assert.Empty(folder.ReadRepeatedRuns());
             Assert.Contains("refundOrder", description.Definitions.Keys);
             Assert.Contains("agent payments-agent", description.Definitions.Keys);
@@ -150,6 +169,67 @@ public sealed class InAppRunnerTests : IClassFixture<InAppSiteFixture>
         {
             Directory.Delete(path, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task WorkerProcess_ThatIsStopped_IsGone()
+    {
+        var path = Path.GetTempFileName();
+
+        try
+        {
+            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(_fixture.Model, JsonSerializerOptions.Web), TestContext.Current.CancellationToken);
+
+            using var stop = new CancellationTokenSource();
+            _fixture.Script = _ =>
+            {
+                stop.Cancel();
+
+                return new ScriptedAnswer("Too late.");
+            };
+
+            await using var worker = OfficeWorkerProcess.Start(_fixture.Site.SnapshotFolder, path, OfficeTaskSet.DevelopmentFolder, new RunCaps());
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => worker.RunAsync(_refund.Id, 1, stop.Token));
+            await Assert.ThrowsAsync<OfficeWorkerException>(() => worker.RunAsync(_refund.Id, 2, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Conversation_HasOnlyWhatWasSaid()
+    {
+        // The follow-up is never sent, because the first answer never comes.
+        _fixture.Script = _ => new ScriptedAnswer(null, StatusCode: 503);
+        var task = _refund with { FollowUps = ["Thanks. Is there anything else?"] };
+        var worker = new OfficeWorker(_fixture.Site, new OfficeTaskSet([task], _set.Rules), new RunCaps());
+
+        var run = await worker.RunAsync(task.Id, 1, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RunStatus.Invalid, run.Status);
+        Assert.Equal(new ConversationEntry("person", task.Request), run.Conversation[0]);
+        Assert.DoesNotContain(run.Conversation, entry => entry.Text.Length == 0 || entry.Text == task.FollowUps[0]);
+    }
+
+    [Fact]
+    public async Task AllowedHost_CanBeReadWithoutWaiting()
+    {
+        _fixture.Script = _ => new ScriptedAnswer("Here.");
+
+        var text = await _fixture.Site.Host.InTenantAsync(OfficeSite.Tenant, services =>
+        {
+            using var client = services.GetRequiredService<IHttpClientFactory>().CreateClient();
+            using var request = new HttpRequestMessage(HttpMethod.Post, _fixture.ModelAddress + "/chat/completions") { Content = new StringContent("""{ "messages": [] }""", Encoding.UTF8, "application/json") };
+            using var response = client.Send(request, TestContext.Current.CancellationToken);
+            using var reader = new StreamReader(response.Content.ReadAsStream(TestContext.Current.CancellationToken));
+
+            return Task.FromResult(reader.ReadToEnd());
+        });
+
+        Assert.Contains("Here.", text, StringComparison.Ordinal);
     }
 
     private Task<InAppRun> RunAsync(OfficeTask task, RunCaps caps = null)

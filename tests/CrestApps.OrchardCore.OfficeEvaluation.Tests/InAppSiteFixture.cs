@@ -28,6 +28,11 @@ public sealed class InAppSiteFixture : IAsyncLifetime
     public OfficeModel Model { get; private set; }
 
     /// <summary>
+    /// Gets the address of the model.
+    /// </summary>
+    public string ModelAddress => _scripted.Endpoint.ToString().TrimEnd('/');
+
+    /// <summary>
     /// Gets what the site asked the model, in order.
     /// </summary>
     public IReadOnlyList<JsonObject> Requests => _scripted.Requests;

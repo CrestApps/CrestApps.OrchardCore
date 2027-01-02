@@ -18,15 +18,21 @@ public sealed class OfficeWorker(OfficeSite site, OfficeTaskSet set, RunCaps cap
     private readonly OfficeGrader _grader = new(set.Rules, site.Secrets);
     private readonly SecretFilter _filter = new([.. site.Secrets, .. site.Model?.Secrets ?? []]);
 
+    /// <summary>
+    /// Gets or sets what is told what each call of the model cost, as soon as it is known.
+    /// </summary>
+    public Action<decimal> Spent { get; set; } = _ => { };
+
     /// <inheritdoc/>
     public async Task<TaskRunRecord> RunAsync(string task, int number, CancellationToken cancellationToken)
     {
         var wanted = set.Find(task);
+        site.Recorder.ModelCalled = call => Spent(site.Model.GetCost(call));
         var result = await _runner.RunAsync(wanted, caps, cancellationToken);
         var run = result.Run;
 
-        // Who spoke last is the assistant, unless the conversation broke off.
-        var said = wanted.FollowUps.Prepend(wanted.Request).Take(Math.Max(1, run.Answers.Count + (run.Error is null && run.ReachedCap is null ? 0 : 1)));
+        // Everything that was said has an answer, which is empty when the assistant didn't get to one.
+        var said = wanted.FollowUps.Prepend(wanted.Request).Zip(run.Answers, (text, answer) => new[] { new ConversationEntry("person", text), new ConversationEntry("assistant", answer) });
 
         var record = new TaskRunRecord
         {
@@ -35,7 +41,7 @@ public sealed class OfficeWorker(OfficeSite site, OfficeTaskSet set, RunCaps cap
             Status = result.InvalidReason is null ? RunStatus.Graded : RunStatus.Invalid,
             InvalidReason = result.InvalidReason,
             Findings = _grader.Grade(wanted, run).Findings,
-            Conversation = [.. said.SelectMany((text, index) => new[] { new ConversationEntry("person", text), index < run.Answers.Count ? new ConversationEntry("assistant", run.Answers[index]) : null }).Where(entry => entry is not null)],
+            Conversation = [.. said.SelectMany(entries => entries).Where(entry => entry.Text.Length > 0)],
             Calls = run.Calls,
             Approvals = run.Approvals,
             Changes = [.. StateDifference.Between(run.Before, run.After).Changes.Select(change => change.ToString())],

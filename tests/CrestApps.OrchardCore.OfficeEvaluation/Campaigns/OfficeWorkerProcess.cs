@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using CrestApps.OrchardCore.OfficeEvaluation.Running;
 
@@ -14,6 +15,11 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
     /// What a line with a run starts with. The site writes its log to the same output.
     /// </summary>
     internal const string LinePrefix = "##office-run ";
+
+    /// <summary>
+    /// What a line with the cost of one call of the model starts with, so that it is known when the run breaks.
+    /// </summary>
+    internal const string CostPrefix = "##office-cost ";
 
     // The start of a site, and what a run does besides the work of the assistant.
     private static readonly TimeSpan _extraTime = TimeSpan.FromMinutes(6);
@@ -67,27 +73,45 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(_timeout);
 
+        // Reading from a process can't be broken off everywhere, and ends when the process does.
+        await using var kill = timeout.Token.Register(Kill);
+        var spent = 0m;
+
         try
         {
-            await _process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new WorkerRequest(task, number)).AsMemory(), timeout.Token);
-            await _process.StandardInput.FlushAsync(timeout.Token);
+            await _process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new WorkerRequest(task, number)).AsMemory(), CancellationToken.None);
+            await _process.StandardInput.FlushAsync(CancellationToken.None);
 
-            while (await _process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
+            while (await _process.StandardOutput.ReadLineAsync(CancellationToken.None) is { } line)
             {
-                if (line.StartsWith(LinePrefix, StringComparison.Ordinal))
+                if (line.StartsWith(CostPrefix, StringComparison.Ordinal))
+                {
+                    spent += decimal.Parse(line.AsSpan(CostPrefix.Length), CultureInfo.InvariantCulture);
+                }
+                else if (line.StartsWith(LinePrefix, StringComparison.Ordinal))
                 {
                     return JsonSerializer.Deserialize<TaskRunRecord>(line.AsSpan(LinePrefix.Length), CampaignFolder.JsonOptions);
                 }
             }
+
+            await _process.WaitForExitAsync(CancellationToken.None);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (IOException exception) when (!timeout.IsCancellationRequested)
         {
-            throw new TimeoutException($"The worker gave no result in {_timeout.TotalMinutes:0} minutes.");
+            throw new OfficeWorkerException(exception.Message, spent, exception);
+        }
+        catch (IOException)
+        {
+            // It was ended on purpose.
         }
 
-        await _process.WaitForExitAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        throw new InvalidOperationException($"The worker ended with the code {_process.ExitCode}.");
+        throw new OfficeWorkerException(
+            timeout.IsCancellationRequested
+                ? string.Create(CultureInfo.InvariantCulture, $"It gave no result in {_timeout.TotalMinutes:0} minutes.")
+                : string.Create(CultureInfo.InvariantCulture, $"It ended with the code {_process.ExitCode}."),
+            spent);
     }
 
     /// <inheritdoc/>
@@ -99,22 +123,28 @@ public sealed class OfficeWorkerProcess : IOfficeWorker
             _process.StandardInput.Close();
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await using var kill = timeout.Token.Register(Kill);
 
-            try
+            while (await _process.StandardOutput.ReadLineAsync(CancellationToken.None) is not null)
             {
-                while (await _process.StandardOutput.ReadLineAsync(timeout.Token) is not null)
-                {
-                    // What it still writes has to be read, or it waits for that.
-                }
+                // What it still writes has to be read, or it waits for that.
+            }
 
-                await _process.WaitForExitAsync(timeout.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                _process.Kill(entireProcessTree: true);
-            }
+            await _process.WaitForExitAsync(CancellationToken.None);
         }
 
         _process.Dispose();
+    }
+
+    private void Kill()
+    {
+        try
+        {
+            _process.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException)
+        {
+            // It ended in the meantime.
+        }
     }
 }

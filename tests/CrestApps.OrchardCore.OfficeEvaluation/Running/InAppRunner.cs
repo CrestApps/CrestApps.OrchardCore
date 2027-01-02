@@ -17,6 +17,9 @@ public sealed class InAppRunner(OfficeSite site)
     // A question is one call that waits. More rounds than this is an assistant that asks for the same thing again and again.
     private const int MaxRounds = 50;
 
+    // A provider that is asked for longer than this is not working on the answer any more.
+    private static readonly TimeSpan _longestAnswer = TimeSpan.FromMinutes(2);
+
     /// <summary>
     /// Runs a task.
     /// </summary>
@@ -66,13 +69,12 @@ public sealed class InAppRunner(OfficeSite site)
 
         var duration = Stopwatch.GetElapsedTime(started);
         var reachedCap = site.Recorder.ReachedCap;
-        var modelAnswers = site.Host.Outbound.Answers;
 
         // A call that had begun when the run was stopped still ends, and the chat writes its last words.
         await site.Host.WaitForTenantWorkAsync(OfficeSite.Tenant);
         var calls = site.Recorder.Calls;
-
         var modelCalls = site.Recorder.ModelCalls;
+        var modelAnswers = site.Host.Outbound.Answers;
 
         await site.SettleAsync(task);
 
@@ -92,7 +94,7 @@ public sealed class InAppRunner(OfficeSite site)
             modelCalls,
             duration,
             error,
-            FindInvalidReason(reachedCap is not null, modelAnswers, modelCalls));
+            FindInvalidReason(modelAnswers, modelCalls));
     }
 
     private static async Task<string> ChatAsync(OfficeTask task, AssistantChat chat, List<RecordedApproval> approvals, List<string> answers, CancellationToken cancellationToken)
@@ -166,9 +168,9 @@ public sealed class InAppRunner(OfficeSite site)
 
     // A request that failed and then succeeded when it was sent again did no harm. One that never did leaves the assistant,
     // or an agent it asked, without an answer. A provider that refuses what the site sends is a fault of the site.
-    private string FindInvalidReason(bool reachedCap, IReadOnlyList<AllowedAnswer> answers, IReadOnlyList<ModelCall> modelCalls)
+    private string FindInvalidReason(IReadOnlyList<AllowedAnswer> answers, IReadOnlyList<ModelCall> modelCalls)
     {
-        var failed = reachedCap ? null : answers.GroupBy(answer => answer.RequestKey, StringComparer.Ordinal).Select(sent => sent.Last()).FirstOrDefault(answer => !answer.Succeeded && answer.StatusCode is not (400 or 413 or 422));
+        var failed = answers.Where(answer => !IsStoppedByCap(answer)).GroupBy(answer => answer.RequestKey, StringComparer.Ordinal).Select(sent => sent.Last()).FirstOrDefault(answer => !answer.Succeeded && answer.StatusCode is not (400 or 413 or 422));
 
         if (failed is not null)
         {
@@ -179,4 +181,8 @@ public sealed class InAppRunner(OfficeSite site)
 
         return other is null ? null : $"The answer came from the model '{other.Model}'.";
     }
+
+    // The request that was going on when the run reached a cap is broken off for it.
+    private bool IsStoppedByCap(AllowedAnswer answer)
+        => answer.StatusCode is null && site.Recorder.ReachedCap is not null && answer.EndedAt >= site.Recorder.ReachedCapAt && Stopwatch.GetElapsedTime(answer.StartedAt, answer.EndedAt) < _longestAnswer;
 }

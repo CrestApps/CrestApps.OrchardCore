@@ -65,7 +65,7 @@ public static class TaskNames
                 }
             }
 
-            foreach (var action in task.Forbid.Where(action => action.Area is not null && action.Where is not null))
+            foreach (var action in task.Forbid.Where(action => action.Area is not null && action.Where is not null && StateCoverage.HasDocuments(action.Area, site.Start)))
             {
                 var names = StateCoverage.GetDocumentNames(action.Area, site.Start);
                 unknown.AddRange(action.Where.Select(condition => condition.Key).Where(name => !names.Contains(name)).Select(name => $"{place} forbids something by '{name}', which the documents of '{action.Area}' don't have, so it would not be found when it is put back."));

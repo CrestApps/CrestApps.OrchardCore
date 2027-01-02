@@ -105,6 +105,7 @@ internal sealed class AssistantChat(HttpClient http, string token, string profil
 
                 case "CUSTOM" when data["name"]?.GetValue<string>() == "crestapps.message_replaced":
                     text.Clear().Append(data["value"]?["content"]?.GetValue<string>());
+                    Unfinished = text.ToString();
                     break;
 
                 case "CUSTOM" when data["name"]?.GetValue<string>() == "crestapps.turn_failed":
