@@ -1,4 +1,5 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Reports;
 
@@ -16,6 +17,19 @@ public sealed class MoodleReview : CatalogItem
     /// Gets or sets what was finished by hand.
     /// </summary>
     public IDictionary<string, MoodleReviewMark> Marks { get; set; } = new Dictionary<string, MoodleReviewMark>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the comparisons that were signed off, the oldest first.
+    /// </summary>
+    public IList<MoodleSignOff> SignOffs { get; set; } = [];
+
+    /// <summary>
+    /// Finds the signature under a comparison.
+    /// </summary>
+    /// <param name="runId">The comparison.</param>
+    /// <returns>The signature, or <see langword="null"/>.</returns>
+    public MoodleSignOff FindSignOff(string runId)
+        => SignOffs.FirstOrDefault(signOff => signOff.RunId == runId);
 
     /// <summary>
     /// Finds who finished something.

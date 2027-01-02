@@ -63,6 +63,7 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleTables.ForumDiscussions => S["Forum topics"],
             MoodleTables.ForumPosts => S["Forum posts"],
             MoodleTables.GlossaryEntries => S["Glossary entries"],
+            MoodleTables.Files => S["Files"],
             _ => null,
         };
 
@@ -172,6 +173,8 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleRunErrors.EmptySource => S["Add a course backup first."],
             MoodleRunErrors.UnreadableSource => DescribeBackupError(result.ErrorDetail, null),
             MoodleRunErrors.Unanswered => S["{0} questions have no answer yet. Answer them, then start the run.", result.ErrorDetail],
+            MoodleRunErrors.NothingMoved => S["Nothing came over from these backups yet, so there is nothing to compare. Do a run first."],
+            MoodleRunErrors.SourceChanged => S["The last run read other backups than these are now. Do a run first, then compare."],
             MoodleRunErrors.NotFound => S["The run does not exist any more."],
             _ => S["That can't be done with the run as it stands now."],
         };

@@ -50,7 +50,7 @@ public sealed class ImportRunStore : DocumentCatalog<ImportRun, ImportRunIndex>,
         var count = await query.CountAsync(cancellationToken);
         var runs = await query
             .OrderByDescending(index => index.CreatedUtc)
-            .ThenByDescending(index => index.ItemId)
+            .ThenByDescending(index => index.DocumentId)
             .Skip(skip)
             .Take(take)
             .ListAsync(cancellationToken);

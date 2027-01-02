@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.ContentTransfer.Ledger;
+
 namespace CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 
 /// <summary>
@@ -14,6 +16,31 @@ public interface IMoodleRunService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The run, or why it was refused.</returns>
     Task<MoodleRunResult> StartAsync(string sourceId, bool isDryRun, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Starts a comparison of the site with Moodle. It writes nothing but what it found, and it is a run like the others:
+    /// it can be paused and goes on after a restart.
+    /// </summary>
+    /// <param name="sourceId">The source to read.</param>
+    /// <param name="userId">The id of the user who starts it.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The run, or why it was refused.</returns>
+    Task<MoodleRunResult> StartComparisonAsync(string sourceId, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the run or comparison that has not ended.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The run, or <see langword="null"/>.</returns>
+    Task<ImportRun> FindOpenAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the last run that brought the records of a Moodle site and was finished.
+    /// </summary>
+    /// <param name="sourceSystem">The site, as in <see cref="MoodleSource.GetSourceSystem"/>.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The run, or <see langword="null"/>.</returns>
+    Task<ImportRun> FindLastMoveAsync(string sourceSystem, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Pauses a run after the batch it works on.

@@ -239,7 +239,7 @@ public sealed class MoodleSourceService : IMoodleSourceService
 
     private async Task<bool> IsInUseAsync(string sourceId, CancellationToken cancellationToken)
     {
-        foreach (var run in await _runs.GetOpenAsync(MoodleConstants.Importer, cancellationToken))
+        foreach (var run in (await _runs.GetOpenAsync(MoodleConstants.Importer, cancellationToken)).Concat(await _runs.GetOpenAsync(MoodleConstants.ComparisonImporter, cancellationToken)))
         {
             if ((await _work.FindAsync(run.ItemId, cancellationToken))?.SourceId == sourceId)
             {

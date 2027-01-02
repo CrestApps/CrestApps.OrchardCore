@@ -8,6 +8,11 @@ namespace CrestApps.OrchardCore.ContentTransfer.Ledger;
 public sealed class ImportRunIndex : CatalogItemIndex
 {
     /// <summary>
+    /// Gets or sets the id of the run's document, which tells two runs of the same moment apart: the later one is higher.
+    /// </summary>
+    public long DocumentId { get; set; }
+
+    /// <summary>
     /// Gets or sets the importer.
     /// </summary>
     public string Importer { get; set; }

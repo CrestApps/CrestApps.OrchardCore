@@ -35,4 +35,9 @@ public static class MoodleConstants
     /// The importer of the runs, as the import ledger keeps it.
     /// </summary>
     public const string Importer = "Moodle";
+
+    /// <summary>
+    /// The importer of the comparisons with Moodle, which are apart from the runs in the import ledger.
+    /// </summary>
+    public const string ComparisonImporter = "MoodleComparison";
 }

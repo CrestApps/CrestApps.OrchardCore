@@ -1,6 +1,7 @@
 using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.WorkQueues;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
@@ -15,6 +16,8 @@ public sealed class MoodleRunService : IMoodleRunService
 {
     internal const string LockName = "MOODLE_MOVE";
 
+    private const int PageSize = 50;
+
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(5);
 
@@ -24,7 +27,7 @@ public sealed class MoodleRunService : IMoodleRunService
     private readonly ILeasedWorkQueue<MoodleRun> _queue;
     private readonly IMoodleMappingService _mappings;
     private readonly MoodleSourceWorkspaces _workspaces;
-    private readonly IEnumerable<IMoodleRecordCarrier> _carriers;
+    private readonly MoodleStages _stages;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -38,7 +41,7 @@ public sealed class MoodleRunService : IMoodleRunService
     /// <param name="queue">The queue the background work takes the runs from.</param>
     /// <param name="mappings">The answers.</param>
     /// <param name="workspaces">The extracted backups.</param>
-    /// <param name="carriers">What carries each kind of record.</param>
+    /// <param name="stages">What carries or compares each kind of record.</param>
     /// <param name="locks">Keeps two starts apart.</param>
     /// <param name="session">The YesSql session.</param>
     /// <param name="clock">The clock.</param>
@@ -49,7 +52,7 @@ public sealed class MoodleRunService : IMoodleRunService
         ILeasedWorkQueue<MoodleRun> queue,
         IMoodleMappingService mappings,
         MoodleSourceWorkspaces workspaces,
-        IEnumerable<IMoodleRecordCarrier> carriers,
+        MoodleStages stages,
         IDistributedLock locks,
         ISession session,
         IClock clock)
@@ -60,7 +63,7 @@ public sealed class MoodleRunService : IMoodleRunService
         _queue = queue;
         _mappings = mappings;
         _workspaces = workspaces;
-        _carriers = carriers;
+        _stages = stages;
         _locks = locks;
         _session = session;
         _clock = clock;
@@ -68,73 +71,82 @@ public sealed class MoodleRunService : IMoodleRunService
 
     /// <inheritdoc/>
     public Task<MoodleRunResult> StartAsync(string sourceId, bool isDryRun, string userId, CancellationToken cancellationToken = default)
-        => LockedAsync(async () =>
-        {
-            if (await _sources.FindByIdAsync(sourceId, cancellationToken) is not { } source)
+        => StartAsync(
+            sourceId,
+            async (source, records) =>
             {
-                return Refuse(MoodleRunErrors.NotFound);
-            }
+                var answers = await _mappings.ResolveAsync(records, cancellationToken);
 
-            if (source.Files.Count == 0)
-            {
-                return Refuse(MoodleRunErrors.EmptySource);
-            }
-
-            if ((await _runs.GetOpenAsync(MoodleConstants.Importer, cancellationToken)).Count > 0)
-            {
-                return Refuse(MoodleRunErrors.AnotherRun);
-            }
-
-            var opened = await _workspaces.OpenAsync(source, cancellationToken);
-
-            if (opened.Source is null)
-            {
-                return Refuse(MoodleRunErrors.UnreadableSource, opened.Error);
-            }
-
-            await using var records = opened.Source;
-            var answers = await _mappings.ResolveAsync(records, cancellationToken);
-
-            if (!isDryRun && answers.Unanswered.Count > 0)
-            {
-                return Refuse(MoodleRunErrors.Unanswered, answers.Unanswered.Count.ToString(CultureInfo.InvariantCulture));
-            }
-
-            var run = new ImportRun
-            {
-                ItemId = UniqueId.GenerateId(),
-                Importer = MoodleConstants.Importer,
-                SourceSystem = source.GetSourceSystem(),
-                Title = source.Title,
-                IsDryRun = isDryRun,
-                Status = ImportRunStatus.Waiting,
-                UserId = userId,
-                CreatedUtc = _clock.UtcNow,
-                Groups = records.Courses.ToDictionary(course => course.Id, course => course.FullName, StringComparer.Ordinal),
-            };
-
-            await _runs.CreateAsync(run, cancellationToken);
-            await _queue.EnqueueAsync(
-                new MoodleRun
+                if (!isDryRun && answers.Unanswered.Count > 0)
                 {
-                    ItemId = run.ItemId,
-                    SourceId = source.ItemId,
-                    MappingVersion = answers.Version,
-                    Answers = answers.Answers,
-                    Stages =
-                    [
-                        .. _carriers.OrderBy(carrier => carrier.Order).Select(carrier => new MoodleRunStage
-                        {
-                            Kind = carrier.Kind,
-                            Status = carrier.CanRead(records) ? MoodleRunStageStatus.Waiting : MoodleRunStageStatus.NotInSource,
-                        }),
-                    ],
-                },
-                cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
+                    return Refuse(MoodleRunErrors.Unanswered, answers.Unanswered.Count.ToString(CultureInfo.InvariantCulture));
+                }
 
-            return new MoodleRunResult { Run = run };
-        });
+                return await EnqueueAsync(
+                    source,
+                    records,
+                    new MoodleRun { MappingVersion = answers.Version, Answers = answers.Answers },
+                    isDryRun,
+                    userId,
+                    cancellationToken);
+            },
+            cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<MoodleRunResult> StartComparisonAsync(string sourceId, string userId, CancellationToken cancellationToken = default)
+        => StartAsync(
+            sourceId,
+            async (source, records) =>
+            {
+                if (await FindLastMoveAsync(source.GetSourceSystem(), cancellationToken) is not { } moved ||
+                    await _work.FindAsync(moved.ItemId, cancellationToken) is not { } work)
+                {
+                    return Refuse(MoodleRunErrors.NothingMoved);
+                }
+
+                // Against other backups it would call everything that is newer a difference.
+                if (work.SourceId != source.ItemId || source.ModifiedUtc > moved.CreatedUtc)
+                {
+                    return Refuse(MoodleRunErrors.SourceChanged);
+                }
+
+                // It reads the records as the run that brought them did, whatever was answered since.
+                return await EnqueueAsync(
+                    source,
+                    records,
+                    new MoodleRun { IsComparison = true, MappingVersion = work.MappingVersion, Answers = work.Answers },
+                    isDryRun: true,
+                    userId,
+                    cancellationToken);
+            },
+            cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ImportRun> FindLastMoveAsync(string sourceSystem, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(sourceSystem);
+
+        for (var skip = 0; ; skip += PageSize)
+        {
+            var (_, runs) = await _runs.PageByImporterAsync(MoodleConstants.Importer, skip, PageSize, cancellationToken);
+
+            if (runs.FirstOrDefault(run => run is { IsDryRun: false, Status: ImportRunStatus.Completed } && run.SourceSystem == sourceSystem) is { } found)
+            {
+                return found;
+            }
+
+            if (runs.Count < PageSize)
+            {
+                return null;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<ImportRun> FindOpenAsync(CancellationToken cancellationToken = default)
+        => await _runs.GetOpenAsync(MoodleConstants.Importer, cancellationToken) is [var run, ..] ? run
+            : await _runs.GetOpenAsync(MoodleConstants.ComparisonImporter, cancellationToken) is [var comparison, ..] ? comparison
+            : null;
 
     /// <inheritdoc/>
     public Task<MoodleRunResult> PauseAsync(string runId, CancellationToken cancellationToken = default)
@@ -206,7 +218,8 @@ public sealed class MoodleRunService : IMoodleRunService
             runId,
             async run =>
             {
-                var stage = (await _work.FindAsync(runId, cancellationToken))?.FindStage(kind);
+                var work = await _work.FindAsync(runId, cancellationToken);
+                var stage = work is { IsComparison: false } ? work.FindStage(kind) : null;
 
                 if (stage is null or { Status: MoodleRunStageStatus.NotInSource }
                     || run.Status is ImportRunStatus.Waiting or ImportRunStatus.Running or ImportRunStatus.Canceled)
@@ -246,11 +259,77 @@ public sealed class MoodleRunService : IMoodleRunService
         return result;
     }
 
+    private static bool IsOurs(ImportRun run)
+        => run?.Importer is MoodleConstants.Importer or MoodleConstants.ComparisonImporter;
+
     private static MoodleRunResult Refuse(string error, string detail = null)
         => new() { Error = error, ErrorDetail = detail };
 
+    private Task<MoodleRunResult> StartAsync(string sourceId, Func<MoodleSource, IMoodleRecordSource, Task<MoodleRunResult>> start, CancellationToken cancellationToken)
+        => LockedAsync(async () =>
+        {
+            if (await _sources.FindByIdAsync(sourceId, cancellationToken) is not { } source)
+            {
+                return Refuse(MoodleRunErrors.NotFound);
+            }
+
+            if (source.Files.Count == 0)
+            {
+                return Refuse(MoodleRunErrors.EmptySource);
+            }
+
+            if (await FindOpenAsync(cancellationToken) is not null)
+            {
+                return Refuse(MoodleRunErrors.AnotherRun);
+            }
+
+            var opened = await _workspaces.OpenAsync(source, cancellationToken);
+
+            if (opened.Source is null)
+            {
+                return Refuse(MoodleRunErrors.UnreadableSource, opened.Error);
+            }
+
+            await using var records = opened.Source;
+
+            return await start(source, records);
+        });
+
+    private async Task<MoodleRunResult> EnqueueAsync(MoodleSource source, IMoodleRecordSource records, MoodleRun work, bool isDryRun, string userId, CancellationToken cancellationToken)
+    {
+        var run = new ImportRun
+        {
+            ItemId = UniqueId.GenerateId(),
+            Importer = work.IsComparison ? MoodleConstants.ComparisonImporter : MoodleConstants.Importer,
+            SourceSystem = source.GetSourceSystem(),
+            Title = source.Title,
+            IsDryRun = isDryRun,
+            Status = ImportRunStatus.Waiting,
+            UserId = userId,
+            CreatedUtc = _clock.UtcNow,
+            Groups = records.Courses.ToDictionary(course => course.Id, course => course.FullName, StringComparer.Ordinal),
+        };
+
+        work.ItemId = run.ItemId;
+        work.SourceId = source.ItemId;
+        work.Stages =
+        [
+            .. _stages.List(work.IsComparison).Select(stage => new MoodleRunStage
+            {
+                Kind = stage.Kind,
+                Status = stage.CanRead(records) ? MoodleRunStageStatus.Waiting : MoodleRunStageStatus.NotInSource,
+            }),
+        ];
+
+        await _runs.CreateAsync(run, cancellationToken);
+        await _queue.EnqueueAsync(work, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+
+        return new MoodleRunResult { Run = run };
+    }
+
     private async Task<bool> IsNewestAsync(ImportRun run, CancellationToken cancellationToken)
-        => (await _runs.PageByImporterAsync(MoodleConstants.Importer, 0, 1, cancellationToken)).Items[0].ItemId == run.ItemId;
+        => (await _runs.PageByImporterAsync(run.Importer, 0, 1, cancellationToken)).Items[0].ItemId == run.ItemId && await FindOpenAsync(cancellationToken) is null;
 
     private async Task ReopenAsync(ImportRun run, CancellationToken cancellationToken)
     {
@@ -284,7 +363,7 @@ public sealed class MoodleRunService : IMoodleRunService
         {
             ArgumentException.ThrowIfNullOrEmpty(runId);
 
-            if (await _runs.FindByIdAsync(runId, cancellationToken) is not { Importer: MoodleConstants.Importer } run)
+            if (await _runs.FindByIdAsync(runId, cancellationToken) is not { } run || !IsOurs(run))
             {
                 return Refuse(MoodleRunErrors.NotFound);
             }

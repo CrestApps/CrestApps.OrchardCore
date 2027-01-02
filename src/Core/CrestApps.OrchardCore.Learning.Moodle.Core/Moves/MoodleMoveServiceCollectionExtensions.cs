@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Reports;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.WorkQueues;
@@ -28,11 +29,13 @@ public static class MoodleMoveServiceCollectionExtensions
         services.AddIndexProvider<MoodleSourceIndexProvider>();
         services.AddIndexProvider<MoodleMappingIndexProvider>();
         services.AddIndexProvider<MoodleReviewIndexProvider>();
+        services.AddIndexProvider<MoodleAcceptanceIndexProvider>();
         services.AddSingleton<MoodleSourceWorkspaces>();
         services.AddScoped<IMoodleSourceStore, MoodleSourceStore>();
         services.AddScoped<IMoodleSourceService, MoodleSourceService>();
         services.AddScoped<IMoodleMappingService, MoodleMappingService>();
         services.AddScoped<IMoodleRunStore, MoodleRunStore>();
+        services.AddScoped<MoodleStages>();
         services.AddScoped<IMoodleRunService, MoodleRunService>();
         services.AddLeasedWorkQueue<MoodleRun>(options => options.CollectionName = MoodleConstants.MoveCollectionName);
         services.AddLeasedWorkRunner<MoodleRun, MoodleRunHandler>();
@@ -47,6 +50,9 @@ public static class MoodleMoveServiceCollectionExtensions
         services.AddScoped<MoodleLedgerText>();
         services.AddImportLedgerText<MoodleLedgerText>();
         services.AddScoped<IMoodleReviewService, MoodleReviewService>();
+        services.AddScoped<IMoodleComparisonService, MoodleComparisonService>();
+        services.AddScoped<MoodleComparisonText>();
+        services.AddImportLedgerText<MoodleComparisonText>();
         services.AddScoped<MoodleReportText>();
         services.AddScoped<MoodleReportBuilder>();
 
@@ -105,6 +111,36 @@ public static class MoodleMoveServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IMoodleMappingSection, TSection>());
 
         return services;
+    }
+
+    /// <summary>
+    /// Adds what compares one kind of record with what is here.
+    /// </summary>
+    /// <typeparam name="TChecker">The checker.</typeparam>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddMoodleRecordChecker<TChecker>(this IServiceCollection services)
+        where TChecker : class, IMoodleRecordChecker
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IMoodleRecordChecker, TChecker>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the kinds of records a comparison counts and doesn't look at, as they stay in Moodle.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddMoodleUnmovedCheckers(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        return services
+            .AddScoped<IMoodleRecordChecker>(_ => new MoodleUnmovedChecker(MoodleTables.QuizAttempts, MoodleStageOrder.Attempts))
+            .AddScoped<IMoodleRecordChecker>(_ => new MoodleUnmovedChecker(MoodleTables.PackageTracks, MoodleStageOrder.Attempts))
+            .AddScoped<IMoodleRecordChecker>(_ => new MoodleUnmovedChecker(MoodleTables.Submissions, MoodleStageOrder.Attempts))
+            .AddScoped<IMoodleRecordChecker>(_ => new MoodleUnmovedChecker(MoodleTables.CertificateIssues, MoodleStageOrder.Certificates));
     }
 
     private static IServiceCollection AddUnmoved(this IServiceCollection services, string kind, int order)

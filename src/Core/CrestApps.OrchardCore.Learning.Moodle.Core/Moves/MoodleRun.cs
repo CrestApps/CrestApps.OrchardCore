@@ -15,6 +15,11 @@ public sealed class MoodleRun : CatalogItem, ILeasedWorkItem
     public string SourceId { get; set; }
 
     /// <summary>
+    /// Gets or sets whether it compares what Moodle has with what is here now, instead of carrying it.
+    /// </summary>
+    public bool IsComparison { get; set; }
+
+    /// <summary>
     /// Gets or sets the version of the saved answers it uses, or zero when nobody answered anything yet.
     /// </summary>
     public int MappingVersion { get; set; }

@@ -74,6 +74,25 @@ public static partial class MoodleFiles
         return LinkPattern().Replace(withoutMedia, "#");
     }
 
+    /// <summary>
+    /// Gets whether a text shows or links a file.
+    /// </summary>
+    /// <param name="html">The text, as Moodle keeps it.</param>
+    /// <param name="file">The file.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool Names(string html, MoodleFile file)
+        => !string.IsNullOrEmpty(html) && LinkPattern().Matches(html).Any(match =>
+        {
+            try
+            {
+                return Uri.UnescapeDataString(match.Groups["path"].Value) == PathOf(file);
+            }
+            catch (UriFormatException)
+            {
+                return false;
+            }
+        });
+
     [GeneratedRegex(@"@@PLUGINFILE@@(?<path>/[^""'\s<>]*)")]
     private static partial Regex LinkPattern();
 

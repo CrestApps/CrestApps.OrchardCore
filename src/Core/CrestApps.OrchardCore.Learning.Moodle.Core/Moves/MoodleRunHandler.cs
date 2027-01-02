@@ -1,6 +1,7 @@
 using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
@@ -23,7 +24,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     private const int MaxAttempts = 3;
 
     private readonly IServiceScopeFactory _scopes;
-    private readonly IEnumerable<IMoodleRecordCarrier> _carriers;
+    private readonly MoodleStages _stages;
     private readonly IMoodleSourceStore _sources;
     private readonly MoodleSourceWorkspaces _workspaces;
     private readonly IClock _clock;
@@ -34,7 +35,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     /// Initializes a new instance of the <see cref="MoodleRunHandler"/> class.
     /// </summary>
     /// <param name="scopes">Makes the scopes of the batches outside a shell scope.</param>
-    /// <param name="carriers">What carries each kind of record.</param>
+    /// <param name="stages">What carries or compares each kind of record.</param>
     /// <param name="sources">The sources.</param>
     /// <param name="workspaces">The extracted backups.</param>
     /// <param name="clock">The clock.</param>
@@ -42,7 +43,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     /// <param name="logger">The logger.</param>
     public MoodleRunHandler(
         IServiceScopeFactory scopes,
-        IEnumerable<IMoodleRecordCarrier> carriers,
+        MoodleStages stages,
         IMoodleSourceStore sources,
         MoodleSourceWorkspaces workspaces,
         IClock clock,
@@ -50,7 +51,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
         ILogger<MoodleRunHandler> logger)
     {
         _scopes = scopes;
-        _carriers = carriers;
+        _stages = stages;
         _sources = sources;
         _workspaces = workspaces;
         _clock = clock;
@@ -130,7 +131,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
 
     private async Task<Step> RunStageAsync(MoodleRun work, MoodleRunStage stage, IMoodleRecordSource source, DateTime until, CancellationToken cancellationToken)
     {
-        if (_carriers.FirstOrDefault(carrier => carrier.Kind == stage.Kind) is not { } carrier)
+        if (_stages.Find(work.IsComparison, stage.Kind) is not { } carrier)
         {
             // The feature that carries it was turned off since the run began.
             return await ChangeStageAsync(work, stage, saved => saved.Status = MoodleRunStageStatus.NotInSource);
@@ -214,8 +215,8 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
                 return;
             }
 
-            var carrier = services.GetServices<IMoodleRecordCarrier>().First(carrier => carrier.Kind == stage.Kind);
-            var context = new MoodleCarryContext(run, source, work.Answers, services.GetRequiredService<IImportLedger>()) { SourceId = work.SourceId };
+            var carrier = services.GetRequiredService<MoodleStages>().Find(work.IsComparison, stage.Kind);
+            var context = new MoodleCarryContext(run, source, work.Answers, services.GetRequiredService<IImportLedger>()) { SourceId = work.SourceId, IsComparison = work.IsComparison };
             var plans = await carrier.PlanAsync(context, batch, cancellationToken);
 
             if (plans.Count != batch.Length)
@@ -223,7 +224,12 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
                 throw new InvalidOperationException($"The carrier of '{stage.Kind}' planned {plans.Count} of {batch.Length} records.");
             }
 
-            if (run.IsDryRun)
+            if (work.IsComparison)
+            {
+                await services.GetRequiredService<IMoodleComparisonService>().AcceptKnownAsync(run, stage.Kind, plans, cancellationToken);
+            }
+
+            if (run.IsDryRun || carrier is not IMoodleRecordCarrier writer)
             {
                 // Whatever the planning wrote by mistake is thrown away. The outcomes are saved in a scope of their own.
                 planned = plans;
@@ -234,7 +240,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
 
             await using (new MoodleRunLease(_scopes, _clock, _logger, work, _options.Lease))
             {
-                await carrier.CarryAsync(context, plans, cancellationToken);
+                await writer.CarryAsync(context, plans, cancellationToken);
             }
 
             saved = await WriteAsync(services, work, stage, run, plans);

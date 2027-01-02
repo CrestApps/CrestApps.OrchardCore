@@ -49,13 +49,20 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
 
     public string AdminId { get; private set; }
 
-    public static async Task<MoodleMoveSite> StartAsync(string name)
+    public static async Task<MoodleMoveSite> StartAsync(string name, string[] mediaExtensions = null)
     {
-        var host = await OrchardTestHost.StartAsync(new OrchardTestHostOptions
+        var options = new OrchardTestHostOptions
         {
             ApplicationAssembly = typeof(MoodleMoveSite).Assembly,
             Name = name,
-        });
+        };
+
+        foreach (var (index, extension) in (mediaExtensions ?? []).Index())
+        {
+            options.Configuration[$"OrchardCore:OrchardCore_Media:AllowedFileExtensions:{index}"] = extension;
+        }
+
+        var host = await OrchardTestHost.StartAsync(options);
         await host.SetupTenantAsync(ShellSettings.DefaultShellName, "Blank", _features);
 
         var site = new MoodleMoveSite(host);
@@ -136,8 +143,18 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
             await AnswerAsync(source, (await GetUnansweredAsync(source)).ToDictionary(key => key, answerWith));
         }
 
-        var started = await RunAsync(services => services.GetRequiredService<IMoodleRunService>().StartAsync(source.ItemId, isDryRun, AdminId, TestContext.Current.CancellationToken));
+        return await WorkAsync(await RunAsync(services => services.GetRequiredService<IMoodleRunService>().StartAsync(source.ItemId, isDryRun, AdminId, TestContext.Current.CancellationToken)));
+    }
 
+    /// <summary>
+    /// Compares the site with the backups, and returns what was found.
+    /// </summary>
+    public async Task<IReadOnlyList<ImportLedgerEntry>> CompareAsync(MoodleSource source)
+        => await WorkAsync(await RunAsync(services => services.GetRequiredService<IMoodleRunService>().StartComparisonAsync(source.ItemId, AdminId, TestContext.Current.CancellationToken)));
+
+    // Lets the background task work until the run has ended.
+    private async Task<IReadOnlyList<ImportLedgerEntry>> WorkAsync(MoodleRunResult started)
+    {
         Assert.True(started.Succeeded, $"{started.Error} {started.ErrorDetail}");
 
         var run = started.Run;

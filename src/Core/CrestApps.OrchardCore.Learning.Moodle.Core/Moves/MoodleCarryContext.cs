@@ -49,6 +49,11 @@ public sealed class MoodleCarryContext
     public string SourceId { get; init; }
 
     /// <summary>
+    /// Gets whether the run compares. It asks what the real runs made of a record, never what it found itself.
+    /// </summary>
+    public bool IsComparison { get; init; }
+
+    /// <summary>
     /// Gets the answers the run uses.
     /// </summary>
     public MoodleAnswers Answers { get; }
@@ -79,7 +84,7 @@ public sealed class MoodleCarryContext
             .Select(id => GetKey(kind, id))
             .ToList();
 
-        return (await _ledger.FindAsync(keys, Run, cancellationToken))
+        return (await _ledger.FindAsync(keys, IsComparison ? null : Run, cancellationToken))
             .ToDictionary(pair => pair.Key.Id, pair => pair.Value, StringComparer.Ordinal);
     }
 
