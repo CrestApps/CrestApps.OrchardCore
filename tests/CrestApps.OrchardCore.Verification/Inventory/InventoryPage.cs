@@ -43,11 +43,11 @@ internal static partial class InventoryPage
         WriteGone(page, gone);
 
         page.Append("## Modules\n\n");
-        WriteProjects(page, rows, onlyChanged);
+        WriteProjects(page, "Module", rows, onlyChanged);
 
         page.Append("\n## Projects that belong to no module\n\n");
         page.Append("Shared libraries and hosts. A change in a shared library reaches every module that uses it.\n\n");
-        WriteProjects(page, libraries, onlyChanged);
+        WriteProjects(page, "Project", libraries, onlyChanged);
 
         InventoryRow[] all = [.. rows, .. libraries];
         WriteFeatures(page, all, onlyChanged);
@@ -88,10 +88,11 @@ internal static partial class InventoryPage
 
     private static void WriteProjects(
         StringBuilder page,
+        string kind,
         IReadOnlyList<InventoryRow> rows,
         bool onlyChanged)
     {
-        page.Append("| Module | State | Features | Migration classes | Steps for an existing site | Recipe steps | Permissions | Public types | Named by tests | Not proven |\n");
+        page.Append(CultureInfo.InvariantCulture, $"| {kind} | State | Features | Migration classes | Steps for an existing site | Recipe steps | Permissions | Public types | Named by tests | Not proven |\n");
         page.Append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
 
         foreach (var row in rows.Where(row => !onlyChanged || row.State != ModuleState.Same))

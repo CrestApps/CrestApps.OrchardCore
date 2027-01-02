@@ -46,7 +46,7 @@ internal static partial class SideInventoryReader
             .Where(file => file.IsManifest && moduleNames.Contains(file.Project))
             .ToDictionary(file => file.Project, file => ReadFeatures(file, constants), StringComparer.Ordinal);
 
-        var namedBy = ReadTestNames(tree, paths, moduleNames, features, constants);
+        var namedBy = ReadTestNames(tree, paths, moduleNames, features, constants, files);
 
         // A module owns its Abstractions and Core projects. A project of no module, such as a shared library, is a row of its own.
         var projects = files
@@ -187,7 +187,8 @@ internal static partial class SideInventoryReader
         List<string> paths,
         HashSet<string> moduleNames,
         Dictionary<string, List<FeatureEntry>> features,
-        SourceConstants constants)
+        SourceConstants constants,
+        List<ParsedFile> files)
     {
         var owners = features
             .SelectMany(module => module.Value.Select(feature => (feature.Id, Module: module.Key)))
@@ -199,6 +200,16 @@ internal static partial class SideInventoryReader
             .Select(reference => (reference.Reference, Module: owners[reference.Value]))
             .Concat(owners.Select(owner => (Reference: owner.Key, Module: owner.Value)))
             .ToLookup(reference => reference.Reference, reference => reference.Module, StringComparer.Ordinal);
+
+        // A module's Abstractions and Core libraries often use the module's namespace, so the name alone doesn't tell them apart.
+        var namespaces = files
+            .SelectMany(file => file.Root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+                .OfType<BaseNamespaceDeclarationSyntax>()
+                .Select(scope => (Name: scope.Name.ToString(), IsModule: moduleNames.Contains(file.Project))))
+            .Distinct()
+            .ToLookup(scope => scope.IsModule, scope => scope.Name);
+        var moduleNamespaces = namespaces[true].ToHashSet(StringComparer.Ordinal);
+        var allNamespaces = namespaces[false].Concat(moduleNamespaces).ToHashSet(StringComparer.Ordinal);
 
         // A test project often begins with the name of a module, so its own name must win over the module's.
         var sources = paths.Where(path => path.StartsWith("src/", StringComparison.Ordinal)).Select(path => path.Split('/')).Where(parts => parts.Length > 3).Select(parts => parts[2]).ToHashSet(StringComparer.Ordinal);
@@ -228,9 +239,9 @@ internal static partial class SideInventoryReader
             // A feature ID may begin with the name of another module than the one that declares it, so the whole ID is tried first.
             var project = owners.ContainsKey(name)
                 ? null
-                : ModuleNames.LongestProject(name, projects);
+                : ModuleNames.LongestPrefix(name, projects);
 
-            if (project is not null && moduleNames.Contains(project))
+            if (project is not null && moduleNames.Contains(project) && !IsOnlyInLibraries(name))
             {
                 return [project];
             }
@@ -241,6 +252,8 @@ internal static partial class SideInventoryReader
                 ? declared.Append(project)
                 : declared;
         }
+
+        bool IsOnlyInLibraries(string name) => ModuleNames.LongestPrefix(name, allNamespaces) is { } scope && !moduleNamespaces.Contains(scope);
     }
 
     private static List<string> Sorted(IEnumerable<string> names)

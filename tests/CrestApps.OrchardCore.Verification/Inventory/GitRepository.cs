@@ -4,7 +4,7 @@ using System.Text;
 namespace CrestApps.OrchardCore.Verification.Inventory;
 
 /// <summary>
-/// Runs read-only git commands in a checkout. It never writes to the repository or to a remote.
+/// Runs git commands in a checkout. The tool itself only asks for ones that read.
 /// </summary>
 internal sealed class GitRepository
 {
@@ -69,13 +69,17 @@ internal sealed class GitRepository
 
         using var output = new MemoryStream();
         process.StandardOutput.BaseStream.CopyTo(output);
-        writing.GetAwaiter().GetResult();
         process.WaitForExit();
 
         if (process.ExitCode != 0)
         {
+            // Writing to a git that has already stopped fails too; its own message says why it stopped.
+            _ = writing.ContinueWith(task => task.Exception, TaskScheduler.Default);
+
             throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {error.GetAwaiter().GetResult().Trim()}");
         }
+
+        writing.GetAwaiter().GetResult();
 
         return output.ToArray();
     }

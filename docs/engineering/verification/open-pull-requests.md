@@ -7,7 +7,7 @@
 | #1706 Orchard Core preview and jobs | `87ff84eaaf` | Not finished | 16 files conflict with `main`. Its author waits for a preview with OrchardCMS/OrchardCore#20578 |
 | #1558 PSA platform | `53097ac783` | **Not ready** | It took in `main` on 2027-01-02, so it has no conflict any more and its code meets newer guards of `main` for the first time. 19 unit test cases fail [on Linux](https://github.com/CrestApps/CrestApps.OrchardCore/commit/53097ac783/checks): see below. Its build and its activation and distributed suites passed; the next push canceled the integration and browser suites |
 | #1321 Theme Designer | `a83c90c2ed` | **Not ready** | It doesn't compile: it needs Orchard Core packages that no preview has yet, as its description says. Changes were requested on 2026-12-31; the 15 findings are answered in a later commit and not reviewed again |
-| #1781 Payroll taxes | `7c9567a443` | Not finished | Nothing found yet, and no conflict. The Linux suites passed on the commit before (`5f3a700db9`) and were running on this one. Windows and browser suites haven't run on GitHub |
+| #1781 Payroll taxes | `7c9567a443` | Not finished | Nothing found yet, and no conflict. The Linux suites passed. Windows and browser suites haven't run on GitHub |
 
 #1711 (Canadian direct deposit, `13825ea740`) has no conflict with `main`. Its [full run](https://github.com/CrestApps/CrestApps.OrchardCore/actions/runs/52071199894) passed on 2026-12-27: Windows, browser and distributed suites. A second run of the same commit was cancelled. `main` has moved since.
 
@@ -17,7 +17,7 @@
 - **2 public API baselines:** Inventory.Core and Orders.Core.
 - **2 others:** an agent missing from the office assistant's list, and the two-factor rule of the Professional Services recipe.
 
-The plan predicted that the combination would fail where each side passes. Most of these rules, or the limits they hold, came to `main` while #1558 was open: with #1319, and with #1839 for deferred work in migrations. One goes the other way: #1558 brings the rule about pages that poll, and two scripts of `main` break it (`checkout-payment.js` and `adherence-board.js`). Several rules are about behaviour and not only style, above all the `HttpClient` registrations, the exception messages, the decimal comma and the recipe.
+The plan predicted that the combination would fail where each side passes. Most of these rules, or the limits they hold, came to `main` while #1558 was open: with #1319, and with #1839 for deferred work in migrations. One goes the other way: #1558 brings the rule about pages that poll. The second timer that `checkout-payment.js` got on `main` breaks it, and so does `adherence-board.js`, which #1558 made out of an inline script of `main` when it took `main` in. Several rules are about behaviour and not only style, above all the `HttpClient` registrations, the exception messages, the decimal comma and the recipe.
 
 Later on 2027-01-02 #1558 moved to `39a57117c7` and #1706 to `f5a53fdc15`, which took in `main` and has no conflict with it any more. The next verdict, with 02-P0-2, is about the heads of that day.
 
@@ -59,7 +59,7 @@ Each pair was merged by itself, without `main` in between. #1706 has the same 16
 
 **One conflict that git doesn't show.** #1706 has a test that refuses a background task without a stated reason. These tasks come from elsewhere and have to become jobs, or the combination fails:
 
-- From `main`, added after #1706 last merged it: `PaidOrdersBackgroundTask`.
+- From `main`, added after #1706 last merged it: `PaidOrdersBackgroundTask`. #1706 has made it a job since, in `f5a53fdc15`, so 12 are left.
 - From #1558 (10): `AccountingPrepaidUsageBackgroundTask`, `AccountingSyncBackgroundTask`, `AssetDiscoveryBackgroundTask`, `BillingPostingRulesBackgroundTask`, `EmailQuarantinePruningBackgroundTask`, `HeldTicketEmailBackgroundTask`, `ProfessionalServicesInsightBackgroundTask`, `ProfessionalServicesKpiSnapshotBackgroundTask`, `RecurringTicketsBackgroundTask`, `TimeApprovalPostingBackgroundTask`.
 - From #1781 (2): `IncomeTaxRulesEndingBackgroundTask`, `PayrollTaxDueBackgroundTask`.
 
@@ -67,7 +67,7 @@ Each pair was merged by itself, without `main` in between. #1706 has the same 16
 
 The plan's order is #1711 at any time, then #1706, then #1558. Recommended for the two it doesn't name:
 
-- **#1781 before #1706.** It has no conflict and touches six existing modules. Its two background tasks then become jobs in #1706, together with the one from `main`.
+- **#1781 before #1706.** It has no conflict and touches six existing modules. Its two background tasks then become jobs in #1706.
 - **#1321 after #1706.** #1706 moves Orchard Core to a newer preview. #1321 doesn't, but it can't compile before somebody does. #1706 should move to a preview that also has the packages #1321 needs.
 
 ## What was not checked

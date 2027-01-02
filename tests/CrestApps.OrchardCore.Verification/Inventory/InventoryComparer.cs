@@ -79,16 +79,23 @@ internal static class InventoryComparer
             .Select(parts => ModuleNames.Owner(parts[2], modules) ?? parts[2])
             .ToHashSet(StringComparer.Ordinal);
 
+        // A site keeps the version of a migration by the name of its class, whichever project holds it.
+        var migrations = before.Modules.Values.Concat(before.Libraries.Values)
+            .SelectMany(project => project.Migrations)
+            .ToLookup(migration => migration.ClassName, StringComparer.Ordinal);
+
         return [.. old.Keys.Union(current.Keys).Order(StringComparer.Ordinal).Select(name => Compare(
             old.GetValueOrDefault(name),
             current.GetValueOrDefault(name),
-            changed.Contains(name)))];
+            changed.Contains(name),
+            migrations))];
     }
 
     private static InventoryRow Compare(
         ModuleEntry before,
         ModuleEntry after,
-        bool isChanged)
+        bool isChanged,
+        ILookup<string, MigrationEntry> oldMigrations)
     {
         var old = before ?? new ModuleEntry { Name = after.Name };
         var current = after ?? new ModuleEntry { Name = before.Name };
@@ -105,7 +112,7 @@ internal static class InventoryComparer
             Module = after ?? before,
             Features = NameChanges.Between(old.Features.Select(feature => feature.Id), current.Features.Select(feature => feature.Id)),
             Migrations = NameChanges.Between(old.Migrations.Select(migration => migration.ClassName), current.Migrations.Select(migration => migration.ClassName)),
-            AddedUpdateSteps = AddedUpdateSteps(old, current),
+            AddedUpdateSteps = AddedUpdateSteps(oldMigrations, current),
             RecipeSteps = NameChanges.Between(old.RecipeSteps, current.RecipeSteps),
             Permissions = NameChanges.Between(old.Permissions, current.Permissions),
             PublicTypes = NameChanges.Between(old.PublicTypes, current.PublicTypes),
@@ -113,15 +120,14 @@ internal static class InventoryComparer
     }
 
     private static Dictionary<string, IReadOnlyList<int>> AddedUpdateSteps(
-        ModuleEntry before,
+        ILookup<string, MigrationEntry> before,
         ModuleEntry after)
     {
-        var old = before.Migrations.ToDictionary(migration => migration.ClassName, StringComparer.Ordinal);
         var added = new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal);
 
         foreach (var migration in after.Migrations)
         {
-            if (!old.TryGetValue(migration.ClassName, out var earlier))
+            if (before[migration.ClassName].FirstOrDefault() is not { } earlier)
             {
                 continue;
             }

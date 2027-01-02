@@ -134,6 +134,9 @@ public sealed class SideInventoryReaderTests
                 {
                     public static readonly Permission ManageOrders = new("ManageOrders", "Manage orders");
                     public static readonly Permission ViewOrders = new Permission("ViewOrders", "View orders", [ManageOrders]);
+                    public static Permission ExportOrders => new($"Export{Kind}", "Export orders");
+                    public static Permission PrintOrders { get; } = new(nameof(PrintOrders), "Print orders");
+                    private const string Kind = "Orders";
                 }
                 """);
 
@@ -142,7 +145,7 @@ public sealed class SideInventoryReaderTests
 
         // Assert
         Assert.Equal(["Orders"], module.RecipeSteps);
-        Assert.Equal(["ManageOrders", "ViewOrders"], module.Permissions);
+        Assert.Equal(["ExportOrders", "ManageOrders", "PrintOrders", "ViewOrders"], module.Permissions);
     }
 
     [Theory]
@@ -152,6 +155,9 @@ public sealed class SideInventoryReaderTests
     [InlineData("var feature = \"CrestApps.OrchardCore.Shop.Gifts\";", false)]
     [InlineData("var feature = \"OrchardCore.Shop\";", false)]
     [InlineData("var feature = OtherConstants.Features.Main;", false)]
+    [InlineData("var feature = OtherPermissions.Features.Main;", false)]
+    [InlineData("using CrestApps.OrchardCore.Shop.Shared;", false)]
+    [InlineData("var order = new CrestApps.OrchardCore.Shop.Shared.Order();", false)]
     public void Read_ATest_NamesAModuleByItsNameOrAFeatureConstant(
         string code,
         bool expected)
@@ -161,6 +167,10 @@ public sealed class SideInventoryReaderTests
             .WithModule("Shop")
             .WithModule("Shop.Gifts")
             .With("src/Modules/CrestApps.OrchardCore.Shop/ShopConstants.cs", "class ShopConstants { class Features { const string Main = \"CrestApps.OrchardCore.Shop\"; } }")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/ShopPermissions.cs", "class ShopPermissions { class Features { const string Main = \"CrestApps.OrchardCore.Shop\"; } }")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/Models/Cart.cs", "namespace CrestApps.OrchardCore.Shop.Models; class Cart;")
+            .With("src/Abstractions/CrestApps.OrchardCore.Shop.Abstractions/Shared/Order.cs", "namespace CrestApps.OrchardCore.Shop.Shared; class Order;")
+            .With("src/Abstractions/CrestApps.OrchardCore.Shop.Abstractions/Models/Line.cs", "namespace CrestApps.OrchardCore.Shop.Models; class Line;")
             .With("tests/CrestApps.OrchardCore.Shop.IntegrationTests/SomeTests.cs", "namespace CrestApps.OrchardCore.Shop.IntegrationTests; " + code);
 
         // Act
@@ -182,6 +192,23 @@ public sealed class SideInventoryReaderTests
         object expected)
     {
         Assert.Equal((TestKind?)expected, TestProjectKinds.Find(project));
+    }
+
+    [Theory]
+    [InlineData("[\"A\", \"B\"]")]
+    [InlineData("new[] { \"A\", \"B\" }")]
+    [InlineData("new string[] { \"A\", \"B\" }")]
+    public void Read_TheDependenciesOfAFeature_AreReadInEveryForm(string dependencies)
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .With("src/Modules/CrestApps.OrchardCore.Shop/Manifest.cs", $"[assembly: Feature(Id = \"Shop\", Dependencies = {dependencies})]");
+
+        // Act
+        var feature = Assert.Single(SideInventoryReader.Read(tree).Modules[Shop].Features);
+
+        // Assert
+        Assert.Equal(["A", "B"], feature.Dependencies);
     }
 
     [Fact]

@@ -37,17 +37,17 @@ internal static class ModuleNames
     }
 
     /// <summary>
-    /// Gets the longest project name that a namespace or ID begins with.
+    /// Gets the longest of some names, such as those of the projects, that a namespace or ID begins with.
     /// </summary>
     /// <param name="name">The name, such as <c>CrestApps.OrchardCore.AI.Chat.Models</c>.</param>
-    /// <param name="projects">The names of the projects.</param>
-    public static string LongestProject(
+    /// <param name="prefixes">The names to look for.</param>
+    public static string LongestPrefix(
         string name,
-        IReadOnlySet<string> projects)
+        IReadOnlySet<string> prefixes)
     {
         while (name.Length > 0)
         {
-            if (projects.Contains(name))
+            if (prefixes.Contains(name))
             {
                 return name;
             }

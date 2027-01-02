@@ -35,6 +35,15 @@ internal static class SourceNames
     }
 
     /// <summary>
+    /// Gets the name of the type around a node without its namespace, from the outermost type on.
+    /// </summary>
+    /// <param name="node">The node.</param>
+    public static string NestedName(SyntaxNode node)
+    {
+        return string.Join('.', node.Ancestors().OfType<BaseTypeDeclarationSyntax>().Select(type => type.Identifier.ValueText).Reverse());
+    }
+
+    /// <summary>
     /// Gets the full name of a type. A generic type ends with its number of type parameters, as in <c>Catalog`1</c>.
     /// </summary>
     /// <param name="type">The declaration of a class, interface, struct, record, enum or delegate.</param>

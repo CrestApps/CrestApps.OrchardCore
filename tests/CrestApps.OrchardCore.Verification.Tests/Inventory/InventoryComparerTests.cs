@@ -83,7 +83,26 @@ public sealed class InventoryComparerTests
     }
 
     [Fact]
-    public void FindGone_AANameThatMovedToAnotherProject_IsNotGone()
+    public void Compare_AMigrationThatMovedToAnotherProject_StillHasItsStepsForAnExistingSite()
+    {
+        // Arrange
+        var before = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/M.cs", "class OrderMigrations : DataMigration { int Create() => 1; }"));
+        var after = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Shop")
+            .WithModule("Orders")
+            .With("src/Modules/CrestApps.OrchardCore.Orders/M.cs", "class OrderMigrations : DataMigration { int Create() => 2; int UpdateFrom1() => 2; }"));
+
+        // Act
+        var rows = InventoryComparer.Compare(before, after, []);
+
+        // Assert
+        Assert.Equal([1], Assert.Single(rows.Single(row => row.Module.Name == "CrestApps.OrchardCore.Orders").AddedUpdateSteps).Value);
+    }
+
+    [Fact]
+    public void FindGone_ANameThatMovedToAnotherProject_IsNotGone()
     {
         // Arrange
         const string declaration = "class P { static readonly Permission A = new(\"ManageTenants\", \"\"); }";

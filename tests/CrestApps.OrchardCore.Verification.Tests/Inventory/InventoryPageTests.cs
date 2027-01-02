@@ -150,6 +150,31 @@ public sealed class InventoryPageTests
     }
 
     [Fact]
+    public void Write_Totals_LeaveOutWhatIsGoneAndCountRecipeSteps()
+    {
+        // Arrange
+        const string library = "src/Core/CrestApps.OrchardCore.Core/A.cs";
+        var before = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Dialer")
+            .With("src/Modules/CrestApps.OrchardCore.Dialer/M.cs", "class CallMigrations : DataMigration { int Create() => 1; }")
+            .With(library, "class A;"));
+        var after = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/Shop.cs", "class OrderMigrations : DataMigration { int Create() => 1; } class OrdersStep() : NamedRecipeStepHandler(\"Orders\");")
+            .With("tests/CrestApps.OrchardCore.PlaywrightTests/ShopTests.cs", "var feature = \"CrestApps.OrchardCore.Shop\";"));
+        var rows = InventoryComparer.Compare(before, after, []);
+
+        // Act
+        var page = InventoryPage.Write("Change", "`a`", "`b`", rows, InventoryComparer.CompareLibraries(before, after, [library]), InventoryComparer.FindGone(before, after));
+
+        // Assert
+        Assert.Contains("| Migration classes | 1 |\n", page, StringComparison.Ordinal);
+        Assert.Contains("| Recipe steps | 1 |\n", page, StringComparison.Ordinal);
+        Assert.Contains("| Projects of no module that changed or are new | 0 |\n", page, StringComparison.Ordinal);
+        Assert.Contains("| Browser | Named by tests on a site; the module check has not run |\n", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Write_Totals_LeaveOutWhatIsGoneAndCountANameOnce()
     {
         // Arrange

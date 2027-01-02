@@ -17,7 +17,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | Recipe steps | 164 |
 | Permissions, by name | 451 |
 | Projects of no module that changed or are new | 23 |
-| Modules no test on a site names | 55 |
+| Modules no test on a site names | 57 |
 
 ## What the older side has and the newer one doesn't
 
@@ -50,7 +50,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | AI.FileSources | New | 1 | 1 | 0 | 1 | 1 | 18 | Activation, Unit | Named by tests on a site; the module check has not run |
 | AI.FileSources.Ftp | New | 1 | 0 | 0 | 0 | 0 | 2 | Unit | No test on a site names it |
 | AI.FileSources.Sftp | New | 1 | 0 | 0 | 0 | 0 | 2 | Unit | No test on a site names it |
-| AI.Mcp | Changed | 3 | 3 (+1, -0) | 0 | 4 (+1, -0) | 2 | 73 (+26, -0) | Browser, Integration, Activation, Unit | Named by tests on a site; the module check has not run |
+| AI.Mcp | Changed | 3 | 3 (+1, -0) | 0 | 4 (+1, -0) | 2 | 73 (+26, -0) | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
 | AI.Mcp.Resources.Ftp | Changed | 1 | 0 | 0 | 0 | 0 | 3 (+0, -3) | Browser, Unit | Named by tests on a site; the module check has not run |
 | AI.Mcp.Resources.Sftp | Changed | 1 | 0 | 0 | 0 | 0 | 3 (+0, -3) | Browser, Unit | Named by tests on a site; the module check has not run |
 | AI.Memory | Changed | 1 | 2 | 0 | 0 | 0 | 19 (+2, -2) | Unit | No test on a site names it |
@@ -61,7 +61,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | AI.WebMcp | New | 1 | 1 | 0 | 0 | 2 | 22 | Browser, Unit | Named by tests on a site; the module check has not run |
 | Accounts | New | 5 | 6 | 0 | 1 | 2 | 99 | Browser, Integration, Activation, Unit | Named by tests on a site; the module check has not run |
 | Accounts.B2B | New | 1 | 1 | 0 | 1 | 1 | 71 | Browser, Integration, Activation, Unit | Named by tests on a site; the module check has not run |
-| Addresses | New | 3 | 3 | 0 | 0 | 1 | 64 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
+| Addresses | New | 3 | 3 | 0 | 0 | 1 | 64 | Integration, Unit | Named by tests on a site; the module check has not run |
 | AgenticCommerce | New | 10 | 1 | 0 | 1 | 3 | 260 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
 | Agreements | New | 1 | 1 | 0 | 3 | 6 | 235 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
 | Agreements.Invoicing | New | 1 | 1 | 0 | 0 | 1 | 48 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
@@ -72,7 +72,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | AzureAIInference | Changed | 1 | 0 | 0 | 0 | 0 | 5 | Unit | No test on a site names it |
 | Banking | New | 6 | 6 | 0 | 6 | 15 | 443 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
 | Bookings | New | 1 | 1 | 0 | 1 | 1 | 123 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
-| BusinessDocuments | New | 2 | 1 | 0 | 1 | 2 | 47 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
+| BusinessDocuments | New | 2 | 1 | 0 | 1 | 2 | 47 | Unit | No test on a site names it |
 | BusinessHours | New | 1 | 0 | 0 | 1 | 1 | 36 | Browser, Integration, Activation, Unit | Named by tests on a site; the module check has not run |
 | Calendars | New | 9 | 3 | 0 | 1 | 8 | 253 | Browser, Integration, Activation, Unit | Named by tests on a site; the module check has not run |
 | Cartesia | New | 1 | 0 | 0 | 0 | 0 | 2 | Unit | No test on a site names it |
@@ -81,7 +81,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | Checkout.BankDebits | New | 1 | 0 | 0 | 0 | 0 | 15 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
 | Checkout.MailingLists | New | 1 | 0 | 0 | 0 | 0 | 9 | Unit | No test on a site names it |
 | Classifieds | New | 1 | 1 | 0 | 0 | 2 | 28 | Integration, Unit | Named by tests on a site; the module check has not run |
-| Commerce | New | 2 | 0 | 0 | 0 | 7 | 43 | Integration, Unit | Named by tests on a site; the module check has not run |
+| Commerce | New | 2 | 0 | 0 | 0 | 7 | 43 | Unit | No test on a site names it |
 | Commerce.StoreProfile | New | 1 | 0 | 0 | 0 | 1 | 7 | Integration, Unit | Named by tests on a site; the module check has not run |
 | Commerce.Webhooks | New | 1 | 0 | 0 | 0 | 0 | 0 | Integration, Unit | Named by tests on a site; the module check has not run |
 | Consent | New | 1 | 1 | 0 | 1 | 0 | 39 | Unit | No test on a site names it |
@@ -126,7 +126,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | Learning.Programs | New | 3 | 1 | 0 | 1 | 3 | 115 | Integration, Unit | Named by tests on a site; the module check has not run |
 | Learning.Surveys | New | 1 | 1 | 0 | 0 | 0 | 16 | Integration, Unit | Named by tests on a site; the module check has not run |
 | Learning.Xapi | New | 1 | 1 | 0 | 1 | 4 | 84 | Integration, Unit | Named by tests on a site; the module check has not run |
-| MailingLists | New | 2 | 2 | 0 | 2 | 4 | 146 | Browser, Activation, Unit | Named by tests on a site; the module check has not run |
+| MailingLists | New | 2 | 2 | 0 | 2 | 4 | 146 | Activation, Unit | Named by tests on a site; the module check has not run |
 | MailingLists.Mailchimp | New | 1 | 0 | 0 | 0 | 0 | 37 | Browser, Unit | Named by tests on a site; the module check has not run |
 | Marketing | New | 1 | 2 | 0 | 2 | 1 | 51 | Browser, Unit | Named by tests on a site; the module check has not run |
 | Marketplace | New | 2 | 1 | 0 | 1 | 1 | 55 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
@@ -176,7 +176,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 | Shipping | New | 3 | 2 | 0 | 1 | 3 | 159 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
 | SignalR | Changed | 3 (+1, -0) | 0 | 0 | 0 | 0 | 5 (+2, -4) | Unit | No test on a site names it |
 | Signatures | New | 1 | 1 | 0 | 0 | 2 | 74 | Browser, Integration, Unit | Named by tests on a site; the module check has not run |
-| SiteResources | New | 1 | 0 | 0 | 1 | 1 | 25 | Unit | No test on a site names it |
+| SiteResources | New | 1 | 0 | 0 | 1 | 1 | 25 | None | No test names it |
 | Skills | New | 2 | 2 | 0 | 1 | 4 | 139 | Integration, Activation, Unit | Named by tests on a site; the module check has not run |
 | Staff | New | 4 | 1 | 0 | 1 | 6 | 134 | Browser, Activation, Unit | Named by tests on a site; the module check has not run |
 | Stripe | New | 1 | 2 | 0 | 1 | 3 | 119 | Integration, Unit | Named by tests on a site; the module check has not run |
@@ -209,7 +209,7 @@ A row says what a module declares and which kinds of test name it. A test that n
 
 Shared libraries and hosts. A change in a shared library reaches every module that uses it.
 
-| Module | State | Features | Migration classes | Steps for an existing site | Recipe steps | Permissions | Public types | Named by tests | Not proven |
+| Project | State | Features | Migration classes | Steps for an existing site | Recipe steps | Permissions | Public types | Named by tests | Not proven |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CrestApps.Aspire.AppHost | Changed | 0 | 0 | 0 | 0 | 0 | 0 | Activation, Unit | Named by tests on a site; the module check has not run |
 | AI.FileTransfer.Core | New | 0 | 0 | 0 | 0 | 0 | 12 | Unit | No test on a site names it |

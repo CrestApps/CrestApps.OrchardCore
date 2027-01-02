@@ -43,7 +43,7 @@ internal sealed class SourceConstants
                     _byMember[variable.Identifier.ValueText] = constants = [];
                 }
 
-                constants.Add(new Constant(name, variable.Initializer.Value));
+                constants.Add(new Constant(name, SourceNames.NestedName(field) + "." + variable.Identifier.ValueText, variable.Initializer.Value));
             }
         }
     }
@@ -58,7 +58,7 @@ internal sealed class SourceConstants
     }
 
     /// <summary>
-    /// Lists the last two parts of the name of each constant that has one of the values, which is how a file names it.
+    /// Lists the name of each constant that has one of the values, from its outermost class on, which is how a file names it.
     /// </summary>
     /// <param name="values">The values to look for.</param>
     public IEnumerable<(string Reference, string Value)> FindReferences(IReadOnlySet<string> values)
@@ -69,15 +69,8 @@ internal sealed class SourceConstants
 
             if (value is not null && values.Contains(value))
             {
-                var parts = constant.Name.Split('.');
-
-                // "Feature.Area" alone is the same in every module, so the name of the outer class stays.
-                var outer = Array.FindLastIndex(parts, parts.Length - 2, part => part.EndsWith("Constants", StringComparison.Ordinal) || part.EndsWith("FeatureIds", StringComparison.Ordinal));
-                var start = outer < 0
-                    ? Math.Max(0, parts.Length - 2)
-                    : outer;
-
-                yield return (string.Join('.', parts.Skip(start)), value);
+                // "Feature.Area" alone is the same in every module, so the name of the outermost class stays.
+                yield return (constant.Reference, value);
             }
         }
     }
@@ -170,5 +163,5 @@ internal sealed class SourceConstants
             : left + right;
     }
 
-    private sealed record Constant(string Name, ExpressionSyntax Value);
+    private sealed record Constant(string Name, string Reference, ExpressionSyntax Value);
 }
