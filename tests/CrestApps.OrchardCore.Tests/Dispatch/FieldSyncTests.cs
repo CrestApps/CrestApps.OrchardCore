@@ -3,9 +3,12 @@ using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
+using CrestApps.OrchardCore.WorkOrders.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Dispatch;
 
@@ -317,6 +320,68 @@ public sealed class FieldSyncTests
         Assert.Equal(today.ItemId, created.ParentWorkOrderId);
         Assert.Equal(["boiler"], created.AssetIds);
         Assert.Contains((await kit.WorkOrderNotesAsync(today.ItemId)), note => note.Text == $"Follow-up {created.Number}: Fit the new pump");
+    }
+
+    // Billing saves the completion before it bills, in the middle of the sync: the visit and its work order must still be
+    // stored once each.
+    [Fact]
+    public async Task FinishingTheVisitOfABilledWorkOrder_StoresTheVisitAndTheWorkOrderOnce()
+    {
+        var billing = new Mock<IWorkOrderBilling>();
+        billing.Setup(b => b.InvoiceAsync(It.IsAny<WorkOrderBillingRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkOrderBillingResult { TransactionId = "invoice-1" });
+        await using var kit = await DispatchKit.CreateAsync(configure: services => services.AddSingleton(billing.Object));
+        await kit.UpdateTypeAsync(type =>
+        {
+            type.BillingMode = WorkOrderBillingMode.FixedPrice;
+            type.FixedPrice = 100;
+        });
+        var ana = await kit.AddTechnicianAsync("Ana Field");
+
+        await kit.PublishShiftsAsync(ana);
+
+        var (workOrder, visit) = await kit.AddJobAsync("No heat", DispatchKit.Depot);
+
+        Assert.True((await kit.AssignAsync(visit, DispatchKit.Monday(10), ana)).Succeeded);
+
+        var results = await ApplyAsync(kit, ana, Status("k1", visit, VisitStatus.EnRoute), Status("k2", visit, VisitStatus.OnSite), Status("k3", visit, VisitStatus.Completed));
+
+        Assert.All(results, result => Assert.Equal(FieldCommandOutcome.Applied, result.Outcome));
+        Assert.Equal(VisitStatus.Completed, Assert.Single(await kit.VisitsOfAsync(workOrder.ItemId)).Status);
+
+        var stored = await kit.Harness.RunAsync(async services => (await services.GetRequiredService<ISession>()
+            .Query<WorkOrder, CrestApps.OrchardCore.WorkOrders.Core.Indexes.WorkOrderIndex>(index => index.ItemId == workOrder.ItemId, collection: CrestApps.OrchardCore.WorkOrders.WorkOrdersConstants.CollectionName)
+            .ListAsync()).ToList(), commit: false);
+        var completed = Assert.Single(stored);
+        Assert.Equal(WorkOrderStatus.Completed, completed.Status);
+        Assert.Equal("invoice-1", completed.InvoiceTransactionId);
+    }
+
+    // The technician app may keep its files somewhere other than the media library (IFieldFileStore).
+    [Fact]
+    public async Task TheAppsOwnPhotoAndSignature_AreKept_WhereverItKeepsThem()
+    {
+        await using var kit = await DispatchKit.CreateAsync(configure: services => services.AddSingleton(Mock.Of<global::OrchardCore.Media.IMediaFileStore>()));
+        var ana = await kit.AddTechnicianAsync("Ana Field");
+
+        await kit.PublishShiftsAsync(ana);
+
+        var (workOrder, visit) = await kit.AddJobAsync("No heat", DispatchKit.Depot);
+
+        Assert.True((await kit.AssignAsync(visit, DispatchKit.Monday(10), ana)).Succeeded);
+
+        var results = await ApplyAsync(
+            kit,
+            ana,
+            Status("k1", visit, VisitStatus.EnRoute),
+            Status("k2", visit, VisitStatus.OnSite),
+            new FieldCommand { Key = "k3", Kind = FieldCommandKind.Signature, VisitId = visit.ItemId, Utc = DispatchKit.Monday(11), Name = "Pat Customer", Data = Png },
+            new FieldCommand { Key = "k4", Kind = FieldCommandKind.Photo, VisitId = visit.ItemId, Utc = DispatchKit.Monday(11), Data = Png });
+
+        Assert.All(results, result => Assert.Equal(FieldCommandOutcome.Applied, result.Outcome));
+        var stored = await kit.WorkOrderAsync(workOrder.ItemId);
+        Assert.Single(stored.Attachments);
+        Assert.NotNull(Assert.Single(stored.Signatures).ImagePath);
     }
 
     private static FieldCommand Status(string key, ServiceVisit visit, VisitStatus status)

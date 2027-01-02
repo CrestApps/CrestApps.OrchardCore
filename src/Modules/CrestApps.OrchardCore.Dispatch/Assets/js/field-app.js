@@ -949,11 +949,27 @@
         place.body.append(links);
         fragment.append(place.card);
         renderEquipment(visit, fragment);
-        renderChecklists(visit, fragment);
-        renderParts(visit, fragment);
+        // A finished job takes no more answers, parts, photos or signatures, so they show but can't be changed.
+        const finished = visit.status === 'Completed' || ['Completed', 'Closed', 'Canceled'].includes(workOrder.status);
+        const work = (render) => {
+            if (!finished) {
+                render(visit, fragment);
+
+                return;
+            }
+
+            const locked = element('fieldset');
+
+            locked.disabled = true;
+            render(visit, locked);
+            fragment.append(locked);
+        };
+
+        work(renderChecklists);
+        work(renderParts);
         renderNotes(visit, fragment);
-        renderPhotos(visit, fragment);
-        renderSignature(visit, fragment);
+        work(renderPhotos);
+        work(renderSignature);
         renderFollowUp(visit, fragment);
         view.replaceChildren(fragment);
     };

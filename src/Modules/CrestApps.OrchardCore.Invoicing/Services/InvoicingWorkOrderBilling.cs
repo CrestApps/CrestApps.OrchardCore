@@ -5,8 +5,10 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
@@ -18,13 +20,19 @@ namespace CrestApps.OrchardCore.Invoicing.Services;
 public sealed class InvoicingWorkOrderBilling : IWorkOrderBilling
 {
     private readonly IInvoiceManager _invoices;
-    private readonly IInvoiceCommandService _commands;
+    private readonly ISession _session;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
-    public InvoicingWorkOrderBilling(IInvoiceManager invoices, IInvoiceCommandService commands, ILogger<InvoicingWorkOrderBilling> logger)
+    public InvoicingWorkOrderBilling(
+        IInvoiceManager invoices,
+        ISession session,
+        IServiceProvider serviceProvider,
+        ILogger<InvoicingWorkOrderBilling> logger)
     {
         _invoices = invoices;
-        _commands = commands;
+        _session = session;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -91,7 +99,16 @@ public sealed class InvoicingWorkOrderBilling : IWorkOrderBilling
 
         await _invoices.CreateAsync(invoice, cancellationToken);
 
-        var issued = await _commands.IssueAsync(invoice.ItemId, cancellationToken);
+        // Saved, then issued in a scope of its own: a command commits or cancels its whole session, and would take with it
+        // whatever the caller hasn't saved yet.
+        await _session.SaveChangesAsync(cancellationToken);
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var issued = await scope.ServiceProvider.GetRequiredService<IInvoiceCommandService>().IssueAsync(invoice.ItemId, cancellationToken);
+
+        // The command saves the invoice and then tells the observers. What they write, such as a webhook to send, is saved
+        // here: nothing else saves a scope of its own.
+        await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
 
         if (!issued.Succeeded)
         {

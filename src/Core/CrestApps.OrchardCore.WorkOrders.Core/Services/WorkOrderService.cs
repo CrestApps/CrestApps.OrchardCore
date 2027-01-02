@@ -13,6 +13,9 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using OrchardCore.FileStorage;
+using OrchardCore.Media;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -46,6 +49,13 @@ public sealed class WorkOrderResult
 /// </summary>
 public sealed class WorkOrderService
 {
+    // More than any job uses, and far under what a total could overflow with.
+    private const decimal MaxQuantity = 1_000_000;
+
+    // A date far outside these years can't be moved between time zones, or shown.
+    private const int FirstYear = 1900;
+    private const int LastYear = 2999;
+
     private readonly ISession _session;
     private readonly INumberSequence _numberSequence;
     private readonly WorkOrderStore _store;
@@ -60,6 +70,7 @@ public sealed class WorkOrderService
     private readonly IEnumerable<IWorkOrderBilling> _billing;
     private readonly IServiceProvider _services;
     private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -80,6 +91,7 @@ public sealed class WorkOrderService
     /// <param name="billing">The billing service, when Transactions is on.</param>
     /// <param name="services">The services, for the agreements when they are on.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public WorkOrderService(
         ISession session,
@@ -96,6 +108,7 @@ public sealed class WorkOrderService
         IEnumerable<IWorkOrderBilling> billing,
         IServiceProvider services,
         IClock clock,
+        ILogger<WorkOrderService> logger,
         IStringLocalizer<WorkOrderService> stringLocalizer)
     {
         _session = session;
@@ -112,6 +125,7 @@ public sealed class WorkOrderService
         _billing = billing;
         _services = services;
         _clock = clock;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -330,6 +344,11 @@ public sealed class WorkOrderService
             return WorkOrderResult.Fail(S["Enter how many were used."]);
         }
 
+        if (quantity > MaxQuantity)
+        {
+            return WorkOrderResult.Fail(S["Enter {0} or fewer.", MaxQuantity.ToString("N0", CultureInfo.CurrentCulture)]);
+        }
+
         if (!WorkOrderStatusRules.IsOpen(workOrder.Status))
         {
             return WorkOrderResult.Fail(S["Parts can't be added to a {0} work order.", workOrder.Status.Text().ToLowerInvariant()]);
@@ -395,6 +414,12 @@ public sealed class WorkOrderService
             return WorkOrderResult.Fail(S["The question doesn't exist."]);
         }
 
+        // What was completed, and perhaps signed for, stays as it was.
+        if (!WorkOrderStatusRules.IsOpen(workOrder.Status))
+        {
+            return WorkOrderResult.Fail(S["Answers can't be changed on a {0} work order.", workOrder.Status.Text().ToLowerInvariant()]);
+        }
+
         value = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         if (value is not null && Check(question, value) is { } refused)
@@ -425,7 +450,23 @@ public sealed class WorkOrderService
     /// <param name="actor">Who took it.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The result.</returns>
-    public async Task<WorkOrderResult> SignAsync(string id, string name, string imagePath, string actor, CancellationToken cancellationToken = default)
+    public Task<WorkOrderResult> SignAsync(string id, string name, string imagePath, string actor, CancellationToken cancellationToken = default)
+        => SignAsync(id, name, imagePath, stored: false, actor, cancellationToken);
+
+    /// <summary>
+    /// Records the customer's signature with an image the caller has just saved itself, such as the technician app's,
+    /// which may be kept outside the media library.
+    /// </summary>
+    /// <param name="id">The work order.</param>
+    /// <param name="name">Who signed.</param>
+    /// <param name="imagePath">Where the image was saved.</param>
+    /// <param name="actor">Who took it.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result.</returns>
+    public Task<WorkOrderResult> SignStoredFileAsync(string id, string name, string imagePath, string actor, CancellationToken cancellationToken = default)
+        => SignAsync(id, name, imagePath, stored: true, actor, cancellationToken);
+
+    private async Task<WorkOrderResult> SignAsync(string id, string name, string imagePath, bool stored, string actor, CancellationToken cancellationToken)
     {
         var workOrder = await _store.FindByIdAsync(id, cancellationToken);
 
@@ -439,7 +480,19 @@ public sealed class WorkOrderService
             return WorkOrderResult.Fail(S["Enter the name of who signed."]);
         }
 
-        workOrder.Signatures.Add(new WorkOrderSignature { Name = name.Trim(), ImagePath = string.IsNullOrWhiteSpace(imagePath) ? null : imagePath.Trim(), Utc = _clock.UtcNow });
+        if (!WorkOrderStatusRules.IsOpen(workOrder.Status))
+        {
+            return WorkOrderResult.Fail(S["A {0} work order can't be signed.", workOrder.Status.Text().ToLowerInvariant()]);
+        }
+
+        imagePath = string.IsNullOrWhiteSpace(imagePath) ? null : imagePath.Trim();
+
+        if (imagePath is not null && !stored && !await FileExistsAsync(imagePath))
+        {
+            return WorkOrderResult.Fail(S["The signature image isn't in the media library."]);
+        }
+
+        workOrder.Signatures.Add(new WorkOrderSignature { Name = name.Trim(), ImagePath = imagePath, Utc = _clock.UtcNow });
         await NoteAsync(workOrder, actor, S["Signed by {0}.", name.Trim()]);
         await _store.UpdateAsync(workOrder, cancellationToken);
 
@@ -454,7 +507,22 @@ public sealed class WorkOrderService
     /// <param name="actor">Who.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The result.</returns>
-    public async Task<WorkOrderResult> AttachAsync(string id, string path, string actor, CancellationToken cancellationToken = default)
+    public Task<WorkOrderResult> AttachAsync(string id, string path, string actor, CancellationToken cancellationToken = default)
+        => AttachAsync(id, path, stored: false, actor, cancellationToken);
+
+    /// <summary>
+    /// Adds a file the caller has just saved itself, such as the technician app's photo, which may be kept outside the
+    /// media library.
+    /// </summary>
+    /// <param name="id">The work order.</param>
+    /// <param name="path">Where the file was saved.</param>
+    /// <param name="actor">Who.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result.</returns>
+    public Task<WorkOrderResult> AttachStoredFileAsync(string id, string path, string actor, CancellationToken cancellationToken = default)
+        => AttachAsync(id, path, stored: true, actor, cancellationToken);
+
+    private async Task<WorkOrderResult> AttachAsync(string id, string path, bool stored, string actor, CancellationToken cancellationToken)
     {
         var workOrder = await _store.FindByIdAsync(id, cancellationToken);
 
@@ -468,8 +536,18 @@ public sealed class WorkOrderService
             return WorkOrderResult.Fail(S["Choose the file."]);
         }
 
+        if (!WorkOrderStatusRules.IsOpen(workOrder.Status))
+        {
+            return WorkOrderResult.Fail(S["Files can't be added to a {0} work order.", workOrder.Status.Text().ToLowerInvariant()]);
+        }
+
         if (!workOrder.Attachments.Contains(path.Trim(), StringComparer.OrdinalIgnoreCase))
         {
+            if (!stored && !await FileExistsAsync(path.Trim()))
+            {
+                return WorkOrderResult.Fail(S["The file isn't in the media library."]);
+            }
+
             workOrder.Attachments.Add(path.Trim());
             await NoteAsync(workOrder, actor, S["Added {0}.", Path.GetFileName(path.Trim())]);
             await _store.UpdateAsync(workOrder, cancellationToken);
@@ -563,27 +641,24 @@ public sealed class WorkOrderService
         await MoveAsync(workOrder, WorkOrderStatus.Completed, null, cancellationToken);
         workOrder.CompletedUtc = _clock.UtcNow;
 
-        if (type is not null && (type.BillingMode != WorkOrderBillingMode.NotBillable || workOrder.AgreedPrice is not null) && string.IsNullOrEmpty(workOrder.InvoiceTransactionId))
+        var amount = type is not null && (type.BillingMode != WorkOrderBillingMode.NotBillable || workOrder.AgreedPrice is not null) && string.IsNullOrEmpty(workOrder.InvoiceTransactionId)
+            ? BillableAmount(workOrder, type)
+            : 0;
+
+        if (amount > 0)
         {
-            var amount = BillableAmount(workOrder, type);
-
-            if (amount > 0)
-            {
-                await SetAgreedCurrencyAsync(workOrder, cancellationToken);
-            }
-
-            // The billing with the highest priority bills it: Invoicing's when it is on, else the debt Transactions posts.
-            if (amount > 0 && _billing.OrderByDescending(billing => billing.Priority).FirstOrDefault() is { } billing)
-            {
-                var billed = await billing.InvoiceAsync(CreateBillingRequest(workOrder, type, amount), cancellationToken);
-
-                workOrder.InvoiceTransactionId = billed?.TransactionId;
-                workOrder.InvoiceId = billed?.InvoiceId;
-            }
+            await SetAgreedCurrencyAsync(workOrder, cancellationToken);
         }
 
         await NoteAsync(workOrder, actor, S["Completed."]);
         await _store.UpdateAsync(workOrder, cancellationToken);
+
+        // The billing with the highest priority bills it: Invoicing's when it is on, else the debt Transactions posts.
+        if (amount > 0 && _billing.OrderByDescending(billing => billing.Priority).FirstOrDefault() is { } billing)
+        {
+            workOrder = await BillAsync(workOrder, type, amount, billing, actor, cancellationToken);
+        }
+
         await NotifyAsync(workOrder, WorkOrdersConstants.Events.Completed, null, cancellationToken);
 
         return new WorkOrderResult { WorkOrder = workOrder };
@@ -761,6 +836,59 @@ public sealed class WorkOrderService
     }
 
     // A visit made before work orders kept the currency of their agreed price takes the agreement's when it is billed.
+    // Billing makes documents of its own, and may commit or cancel the session to do so. The completion is saved first, so
+    // the work order stays completed, and is stored once, whatever billing does.
+    private async Task<WorkOrder> BillAsync(WorkOrder workOrder, WorkOrderType type, decimal amount, IWorkOrderBilling billing, string actor, CancellationToken cancellationToken)
+    {
+        await _session.SaveChangesAsync(cancellationToken);
+
+        WorkOrderBillingResult billed = null;
+        var failed = false;
+
+        try
+        {
+            billed = await billing.InvoiceAsync(CreateBillingRequest(workOrder, type, amount), cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            failed = true;
+            _logger.LogError(exception, "Work order '{WorkOrderId}' was completed, but it couldn't be invoiced.", workOrder.ItemId);
+        }
+
+        // Saving detached what was loaded, so it is read again before it is changed.
+        workOrder = await _store.FindByIdAsync(workOrder.ItemId, cancellationToken);
+        workOrder.InvoiceTransactionId = billed?.TransactionId;
+        workOrder.InvoiceId = billed?.InvoiceId;
+
+        if (failed)
+        {
+            await NoteAsync(workOrder, actor, S["It couldn't be invoiced."]);
+        }
+
+        await _store.UpdateAsync(workOrder, cancellationToken);
+
+        return workOrder;
+    }
+
+    // A path that names nothing in the media library is refused.
+    private async Task<bool> FileExistsAsync(string path)
+    {
+        // Asked for only here: Media is another feature, which may be off.
+        if (_services.GetService<IMediaFileStore>() is not { } files)
+        {
+            return true;
+        }
+
+        try
+        {
+            return await files.GetFileInfoAsync(path) is not null;
+        }
+        catch (Exception exception) when (exception is FileStoreException or ArgumentException or IOException)
+        {
+            return false;
+        }
+    }
+
     private async Task SetAgreedCurrencyAsync(WorkOrder workOrder, CancellationToken cancellationToken)
     {
         if (workOrder.AgreedPrice is null || !string.IsNullOrWhiteSpace(workOrder.AgreedCurrency) || string.IsNullOrEmpty(workOrder.AgreementId))
@@ -905,6 +1033,16 @@ public sealed class WorkOrderService
             errors.Add(S["Choose the work order's type."]);
         }
 
+        if (!Enum.IsDefined(workOrder.Priority))
+        {
+            errors.Add(S["Choose a priority from the list."]);
+        }
+
+        if (IsOutsideCalendar(workOrder.EarliestUtc) || IsOutsideCalendar(workOrder.LatestUtc))
+        {
+            errors.Add(S["Choose visit dates between the years {0} and {1}.", FirstYear, LastYear]);
+        }
+
         if (workOrder.EarliestUtc > workOrder.LatestUtc)
         {
             errors.Add(S["The latest visit can't come before the earliest."]);
@@ -917,6 +1055,9 @@ public sealed class WorkOrderService
 
         return errors;
     }
+
+    private static bool IsOutsideCalendar(DateTime? date)
+        => date is { Year: < FirstYear or > LastYear };
 
     // A locked, gap-free sequence. A site that numbered its work orders before the sequence carries on after its highest
     // number.

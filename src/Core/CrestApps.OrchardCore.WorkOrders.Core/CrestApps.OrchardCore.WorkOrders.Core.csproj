@@ -21,6 +21,7 @@
     <PackageReference Include="NodaTime" />
     <PackageReference Include="OrchardCore.Abstractions" />
     <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+    <PackageReference Include="OrchardCore.Media.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>

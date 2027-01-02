@@ -65,7 +65,7 @@ internal sealed class DispatchKit : IAsyncDisposable
 
     public static DateTime Monday(int hour, int minute = 0) => PlanningKit.Utc(PlanningKit.Monday, new TimeOnly(hour, minute));
 
-    public static async Task<DispatchKit> CreateAsync(bool realLocks = false, TimeSpan? travelDelay = null)
+    public static async Task<DispatchKit> CreateAsync(bool realLocks = false, TimeSpan? travelDelay = null, Action<IServiceCollection> configure = null)
     {
         var kit = new DispatchKit();
         var settings = new Mock<IDispatchSettingsProvider>();
@@ -150,6 +150,8 @@ internal sealed class DispatchKit : IAsyncDisposable
                 {
                     services.AddSingleton<IDistributedLock>(new LocalLock(NullLogger<LocalLock>.Instance));
                 }
+
+                configure?.Invoke(services);
             },
             async schema =>
             {

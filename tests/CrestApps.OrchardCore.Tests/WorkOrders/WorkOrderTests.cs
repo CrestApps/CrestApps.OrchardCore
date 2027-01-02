@@ -11,7 +11,11 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.FileStorage;
+using OrchardCore.Media;
 using OrchardCore.Modules;
+using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.WorkOrders;
 
@@ -123,6 +127,128 @@ public sealed class WorkOrderTests
         Assert.Contains((WorkOrdersConstants.Events.Completed, done.Number), setup.Events);
     }
 
+    // Invoicing saves the session when it issues an invoice, and cancels it when it can't.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Completing_IsStoredOnce_WhateverBillingDoesWithTheSession(bool cancels)
+    {
+        // Arrange
+        await using var setup = await SetupAsync(services => services.AddScoped<IWorkOrderBilling>(provider => new SessionBilling(provider.GetRequiredService<ISession>(), cancels)));
+        var workOrder = await CreateAsync(setup, WorkOrderPriority.Normal);
+        await ChangeAsync(setup, workOrder.ItemId, WorkOrderStatus.InProgress);
+        Assert.Empty(await ErrorsAsync(setup, service => service.AnswerAsync(workOrder.ItemId, 0, "pressure", "20", "tech")));
+        Assert.Empty(await ErrorsAsync(setup, service => service.SignAsync(workOrder.ItemId, "Pat Customer", null, "tech")));
+
+        // Act
+        await setup.Harness.RunAsync(services => services.GetRequiredService<WorkOrderService>().CompleteAsync(workOrder.ItemId, "tech"));
+
+        // Assert
+        var stored = await setup.Harness.RunAsync(async services => (await services.GetRequiredService<ISession>()
+            .Query<WorkOrder, WorkOrderIndex>(index => index.ItemId == workOrder.ItemId, collection: WorkOrdersConstants.CollectionName)
+            .ListAsync()).ToList());
+        var completed = Assert.Single(stored);
+        Assert.Equal(WorkOrderStatus.Completed, completed.Status);
+
+        // A billing that cancels the session takes nothing with it that was stored before it ran.
+        Assert.Equal(cancels ? null : "invoice-1", completed.InvoiceTransactionId);
+    }
+
+    // What the customer signed for stays as it was once the work is done.
+    [Fact]
+    public async Task ACompletedWorkOrder_TakesNoMoreSignaturesAnswersOrFiles()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var workOrder = await CreateAsync(setup, WorkOrderPriority.Normal);
+        await ChangeAsync(setup, workOrder.ItemId, WorkOrderStatus.InProgress);
+        Assert.Empty(await ErrorsAsync(setup, service => service.AnswerAsync(workOrder.ItemId, 0, "pressure", "20", "tech")));
+        Assert.Empty(await ErrorsAsync(setup, service => service.SignAsync(workOrder.ItemId, "Pat Customer", null, "tech")));
+        Assert.Empty(await ErrorsAsync(setup, service => service.CompleteAsync(workOrder.ItemId, "tech")));
+
+        // Act
+        var signed = await ErrorsAsync(setup, service => service.SignAsync(workOrder.ItemId, "Someone Else", null, "tech"));
+        var attached = await ErrorsAsync(setup, service => service.AttachAsync(workOrder.ItemId, "work-orders/late.jpg", "tech"));
+        var answered = await ErrorsAsync(setup, service => service.AnswerAsync(workOrder.ItemId, 0, "pressure", "21", "tech"));
+        var cleared = await ErrorsAsync(setup, service => service.AnswerAsync(workOrder.ItemId, 0, "pressure", string.Empty, "tech"));
+
+        // Assert
+        Assert.All([signed, attached, answered, cleared], errors => Assert.NotEmpty(errors));
+        var stored = await setup.Harness.RunAsync(async services => await services.GetRequiredService<WorkOrderService>().FindAsync(workOrder.ItemId), commit: false);
+        Assert.Equal("Pat Customer", Assert.Single(stored.Signatures).Name);
+        Assert.Empty(stored.Attachments);
+        Assert.Equal("20", Assert.Single(stored.Checklists[0].Answers).Value);
+    }
+
+    [Fact]
+    public async Task AFile_MustBeInTheMediaLibrary()
+    {
+        // Arrange
+        var media = new Mock<IMediaFileStore>();
+        media.Setup(store => store.GetFileInfoAsync("work-orders/photo.jpg")).ReturnsAsync(Mock.Of<IFileStoreEntry>());
+        await using var setup = await SetupAsync(services => services.AddSingleton(media.Object));
+        var workOrder = await CreateAsync(setup, WorkOrderPriority.Normal);
+
+        // Act
+        var missing = await ErrorsAsync(setup, service => service.AttachAsync(workOrder.ItemId, "no-such-file-1", "tech"));
+        var unsigned = await ErrorsAsync(setup, service => service.SignAsync(workOrder.ItemId, "Pat", "no-such-file-2", "tech"));
+        var attached = await ErrorsAsync(setup, service => service.AttachAsync(workOrder.ItemId, "work-orders/photo.jpg", "tech"));
+        var signed = await ErrorsAsync(setup, service => service.SignAsync(workOrder.ItemId, "Pat", null, "tech"));
+
+        // Assert
+        Assert.NotEmpty(missing);
+        Assert.NotEmpty(unsigned);
+        Assert.Empty(attached);
+        Assert.Empty(signed);
+        var stored = await setup.Harness.RunAsync(async services => await services.GetRequiredService<WorkOrderService>().FindAsync(workOrder.ItemId), commit: false);
+        Assert.Equal(["work-orders/photo.jpg"], stored.Attachments);
+    }
+
+    [Theory]
+    [InlineData("0001-01-01", null, 1)]
+    [InlineData(null, "9999-12-31", 1)]
+    [InlineData(null, null, 99)]
+    public async Task AWorkOrderWithATimeOrPriorityNothingCanShow_IsRefused(string earliest, string latest, int priority)
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+
+        // Act
+        var errors = await setup.Harness.RunAsync(async services =>
+        {
+            var service = services.GetRequiredService<WorkOrderService>();
+            var workOrder = await service.NewAsync(setup.TypeId);
+
+            workOrder.Summary = "No heat";
+            workOrder.Priority = (WorkOrderPriority)priority;
+            workOrder.EarliestUtc = Day(earliest);
+            workOrder.LatestUtc = Day(latest);
+
+            return (await service.CreateAsync(workOrder, "dispatcher")).Errors;
+        });
+
+        // Assert
+        Assert.Single(errors);
+
+        static DateTime? Day(string value)
+            => value is null ? null : DateTime.SpecifyKind(DateTime.Parse(value, System.Globalization.CultureInfo.InvariantCulture), DateTimeKind.Utc);
+    }
+
+    [Fact]
+    public async Task AQuantityNoJobCouldUse_IsRefused()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var workOrder = await CreateAsync(setup, WorkOrderPriority.Normal);
+
+        // Act
+        var errors = await ErrorsAsync(setup, service => service.UsePartAsync(workOrder.ItemId, workOrder.Lines[0].Id, decimal.MaxValue, "van-12", "tech"));
+
+        // Assert
+        Assert.Single(errors);
+        Assert.Empty(setup.PartsUsed);
+    }
+
     [Fact]
     public async Task APartRefusedByInventory_IsNotRecorded()
     {
@@ -207,7 +333,7 @@ public sealed class WorkOrderTests
             return result.WorkOrder;
         });
 
-    private static async Task<Setup> SetupAsync()
+    private static async Task<Setup> SetupAsync(Action<IServiceCollection> configure = null)
     {
         var setup = new Setup();
         var clock = new Mock<IClock>();
@@ -255,6 +381,7 @@ public sealed class WorkOrderTests
                 services.AddSingleton(parts.Object);
                 services.AddSingleton(billing.Object);
                 services.AddWorkOrdersWithServiceLevels();
+                configure?.Invoke(services);
             },
             WorkOrderTestStores.CreateSchemaAsync,
             [.. WorkOrderTestStores.IndexProviders],
@@ -304,6 +431,26 @@ public sealed class WorkOrderTests
         });
 
         return setup;
+    }
+
+    // Wins over the recording billing, and does to the caller's session what an invoice command does.
+    private sealed class SessionBilling(ISession session, bool cancels) : IWorkOrderBilling
+    {
+        public int Priority => 20;
+
+        public async Task<string> InvoiceAsync(WorkOrder workOrder, decimal amount, string currency, CancellationToken cancellationToken = default)
+        {
+            if (cancels)
+            {
+                await session.CancelAsync();
+
+                return null;
+            }
+
+            await session.SaveChangesAsync(cancellationToken);
+
+            return "invoice-1";
+        }
     }
 
     private sealed class Setup : IAsyncDisposable
