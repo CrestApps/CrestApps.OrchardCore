@@ -46,6 +46,12 @@ public sealed class OrchardTestHostOptions
     public bool RunBackgroundTasks { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets the clock used by tenant services, or <see langword="null"/> for the normal clock.
+    /// This does not replace <see cref="TimeProvider"/> or block outbound traffic.
+    /// </summary>
+    public SimulationClock SimulationClock { get; set; }
+
+    /// <summary>
     /// Gets or sets a callback that configures Orchard Core, such as adding tenant services every tenant gets.
     /// </summary>
     public Action<OrchardCoreBuilder> ConfigureOrchard { get; set; }

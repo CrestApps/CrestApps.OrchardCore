@@ -76,6 +76,10 @@ dotnet build .\CrestApps.OrchardCore.slnx -c Release
 >
 > The asset build needs Node.js 24, the version pinned in `.node-version`. `npm install` at the repository root installs the packages of every module, and `npm run rebuild` builds each module's `Assets.json` with Vite. See [Building Front-End Assets](building-assets.md) for the commands, the `Assets.json` format, and how to add a script or a library to a module.
 
+### Site test clock
+
+Site tests can pass a `SimulationClock` to `OrchardTestHostOptions.SimulationClock` to give tenant `IClock` services a fixed start. The clock starts stopped unless `running` is set; tests can call `Start`, `Stop` and `Advance`. This option does not replace `TimeProvider` and does not intercept outbound traffic. Do not use it as an outbound safety barrier.
+
 ## Run the startup apps
 
 ### CMS host

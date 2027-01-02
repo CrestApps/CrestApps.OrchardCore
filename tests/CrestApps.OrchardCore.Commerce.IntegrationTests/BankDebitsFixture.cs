@@ -51,7 +51,7 @@ public sealed class BankDebitsFixture : IAsyncLifetime
     /// <summary>
     /// Gets the clock of the site.
     /// </summary>
-    public MovingClock Clock { get; } = new();
+    public SimulationClock Clock { get; } = new(TimeProvider.System.GetUtcNow(), running: true);
 
     /// <summary>
     /// Gets what the site told its customers.
@@ -70,8 +70,8 @@ public sealed class BankDebitsFixture : IAsyncLifetime
             ApplicationAssembly = typeof(BankDebitsFixture).Assembly,
             Name = "bank-debits",
             RunBackgroundTasks = false,
+            SimulationClock = Clock,
             ConfigureOrchard = builder => builder.ConfigureServices(services => services
-                .AddSingleton<IClock>(Clock)
                 .AddSingleton<ICustomerOwnerNotifier>(Messages), order: int.MaxValue),
         });
 
@@ -267,26 +267,3 @@ public sealed class BankDebitsFixture : IAsyncLifetime
 /// An invoice of one test, with the bank account and the authorization it is paid with.
 /// </summary>
 public sealed record BankInvoice(string InvoiceId, string TransactionId, string BankAccountId, string AuthorizationId);
-
-/// <summary>
-/// The real clock, moved ahead by a test.
-/// </summary>
-public sealed class MovingClock : IClock
-{
-    private readonly Clock _clock = new();
-
-    /// <summary>
-    /// Gets or sets how far ahead it is.
-    /// </summary>
-    public TimeSpan Ahead { get; set; }
-
-    public DateTime UtcNow => _clock.UtcNow + Ahead;
-
-    public ITimeZone[] GetTimeZones() => _clock.GetTimeZones();
-
-    public ITimeZone GetTimeZone(string timeZoneId) => _clock.GetTimeZone(timeZoneId);
-
-    public ITimeZone GetSystemTimeZone() => _clock.GetSystemTimeZone();
-
-    public DateTimeOffset ConvertToTimeZone(DateTimeOffset dateTimeOffset, ITimeZone timeZone) => _clock.ConvertToTimeZone(dateTimeOffset, timeZone);
-}
