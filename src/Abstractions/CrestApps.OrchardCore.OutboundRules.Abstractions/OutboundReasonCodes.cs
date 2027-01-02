@@ -102,6 +102,11 @@ public static class OutboundReasonCodes
     public const string RegistryNotCovered = "registry-not-covered";
 
     /// <summary>
+    /// The site has no way to ask the national registry.
+    /// </summary>
+    public const string RegistryNotSetUp = "registry-not-set-up";
+
+    /// <summary>
     /// It is outside the hours the person may be contacted in.
     /// </summary>
     public const string OutsideHours = "outside-hours";

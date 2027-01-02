@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.OutboundRules.Core.Indexes;
 using CrestApps.OrchardCore.OutboundRules.Core.Models;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,7 @@ internal sealed class OutboundDecisionPersonalDataContributor : IPersonalDataCon
     private readonly ISession _session;
     private readonly IPhoneNumberService _phoneNumbers;
     private readonly IKeyedHasher _hasher;
+    private readonly IReassignedNumberStore _reassignedNumbers;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OutboundDecisionPersonalDataContributor"/> class.
@@ -33,14 +35,17 @@ internal sealed class OutboundDecisionPersonalDataContributor : IPersonalDataCon
     /// <param name="session">The session.</param>
     /// <param name="phoneNumbers">Brings a number into the form it is stored in.</param>
     /// <param name="hasher">The hasher with the site's key.</param>
+    /// <param name="reassignedNumbers">The answers about reassigned numbers.</param>
     public OutboundDecisionPersonalDataContributor(
         ISession session,
         IPhoneNumberService phoneNumbers,
-        IKeyedHasher hasher)
+        IKeyedHasher hasher,
+        IReassignedNumberStore reassignedNumbers)
     {
         _session = session;
         _phoneNumbers = phoneNumbers;
         _hasher = hasher;
+        _reassignedNumbers = reassignedNumbers;
     }
 
     /// <inheritdoc/>
@@ -76,16 +81,17 @@ internal sealed class OutboundDecisionPersonalDataContributor : IPersonalDataCon
             erased++;
         }
 
+        foreach (var number in GetNumbers(context.Subject))
+        {
+            await _reassignedNumbers.DeleteAsync(number, cancellationToken);
+        }
+
         context.Result.Count(DecisionKind, erased);
     }
 
     private async Task<IEnumerable<OutboundDecisionRecord>> ListAsync(PersonalDataSubject subject, CancellationToken cancellationToken)
     {
-        var numbers = subject.PhoneNumbers
-            .SelectMany(number => new[] { number, _phoneNumbers.TryFormatToE164(number, regionCode: null, out var formatted) ? formatted : null })
-            .Where(number => !string.IsNullOrEmpty(number))
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
+        var numbers = GetNumbers(subject);
 
         return numbers.Length == 0
             ? []
@@ -95,6 +101,12 @@ internal sealed class OutboundDecisionPersonalDataContributor : IPersonalDataCon
                     collection: OutboundRulesConstants.CollectionName)
                 .ListAsync(cancellationToken);
     }
+
+    private string[] GetNumbers(PersonalDataSubject subject)
+        => [.. subject.PhoneNumbers
+            .SelectMany(number => new[] { number, _phoneNumbers.TryFormatToE164(number, regionCode: null, out var formatted) ? formatted : null })
+            .Where(number => !string.IsNullOrEmpty(number))
+            .Distinct(StringComparer.Ordinal)];
 
     private static string ToText(DateTime valueUtc)
         => DateTime.SpecifyKind(valueUtc, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture);

@@ -52,7 +52,7 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
         var site = new OutboundRulesSite();
         site.Sources.Add(SourceKey, source => source.Technology = OutboundTechnology.HumanDialed);
         site.Store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={site._databasePath};Pooling=False"));
-        site.Store.RegisterIndexes([new OutboundDecisionIndexProvider()], OutboundRulesConstants.CollectionName);
+        site.Store.RegisterIndexes([new OutboundDecisionIndexProvider(), new ReassignedNumberIndexProvider()], OutboundRulesConstants.CollectionName);
 
         await site.Store.InitializeAsync(cancellationToken);
         await site.Store.InitializeCollectionAsync(OutboundRulesConstants.CollectionName, cancellationToken);
@@ -61,6 +61,7 @@ internal sealed class OutboundRulesSite : IAsyncDisposable
         var transaction = await session.BeginTransactionAsync(cancellationToken);
 
         await new OutboundDecisionMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
+        await new ReassignedNumberMigrations { SchemaBuilder = new SchemaBuilder(site.Store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(cancellationToken);
 
         return site;

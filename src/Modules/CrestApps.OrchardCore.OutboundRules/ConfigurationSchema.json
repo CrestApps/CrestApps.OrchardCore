@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps Outbound Rules configuration",
+  "description": "The settings of the Outbound Rules module read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "OutboundRules": {
+              "type": "object",
+              "description": "The check every outbound call and text passes.",
+              "additionalProperties": false,
+              "properties": {
+                "PermitSeconds": {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 120,
+                  "default": 30,
+                  "description": "How long a permission to call or text may be used after it is given, in seconds."
+                },
+                "RetryMinutes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 10,
+                  "description": "How many minutes to wait before a contact is asked about again when a fact could not be read."
+                },
+                "RecordOnlyFamilies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "coverage",
+                      "hours",
+                      "consent",
+                      "revocation",
+                      "frequency",
+                      "abandonment",
+                      "campaign",
+                      "voice",
+                      "recording",
+                      "message-content",
+                      "caller-id",
+                      "registration",
+                      "reassigned-number",
+                      "requested-callback"
+                    ]
+                  },
+                  "default": [],
+                  "description": "Rule families that record what they would refuse and refuse nothing, for moving a busy site over step by step. Opt-outs, do-not-call lists and destinations always refuse."
+                },
+                "RetentionDays": {
+                  "type": "integer",
+                  "minimum": 731,
+                  "default": 1827,
+                  "description": "How long decisions are kept as evidence, in days. Never less than 731."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

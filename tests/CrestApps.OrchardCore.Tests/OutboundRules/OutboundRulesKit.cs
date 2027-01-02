@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.DncRegistry;
 using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.OutboundRules.Data;
@@ -44,6 +45,7 @@ internal static class OutboundRulesKit
             Site(),
             At([.. places.Select(place => (place, Array.Empty<string>()))]),
             OutboundFact.Known(OutboundFactKeys.OptOut, new OptOutFact()),
+            OutboundFact.Known(OutboundFactKeys.DoNotCall, new DoNotCallFact { Lists = [NotListed("US"), NotListed("CA")] }),
             OutboundFact.Known(OutboundFactKeys.ConsentGrants, new ConsentGrantsFact()),
             OutboundFact.Known(OutboundFactKeys.Attempts, new AttemptsFact()),
             OutboundFact.Known(OutboundFactKeys.CallerId, new CallerIdFact { IsGiven = true, HasNumberList = true, Ownership = CallerIdOwnership.Owned, CanBeCalledBack = true }),
@@ -106,6 +108,9 @@ internal static class OutboundRulesKit
     /// </summary>
     public static DateTime Local(string timeZoneId, string time)
         => TimeZoneInfo.ConvertTimeToUtc(DateTime.Parse(time, System.Globalization.CultureInfo.InvariantCulture), TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
+
+    private static DoNotCallListAnswer NotListed(string country)
+        => new() { Name = country, Country = country, State = DoNotCallListState.NotListed };
 
     private static OutboundRuleEvaluator CreateEvaluator()
     {

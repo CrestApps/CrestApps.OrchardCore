@@ -82,9 +82,10 @@ public static class ConsentMatcher
                     continue;
                 }
 
-                // An implied consent serves only where its own basis is named.
-                var serves = waiver.Kind == ConsentGrantKind.Implied
-                    ? grant.Kind != ConsentGrantKind.Implied || string.IsNullOrEmpty(waiver.Basis) || string.Equals(waiver.Basis, grant.Basis, StringComparison.OrdinalIgnoreCase)
+                // A dealing the law names, such as a purchase, is proven by a record of that dealing only. Without a
+                // name any consent of that kind or a stronger one serves.
+                var serves = waiver.Kind == ConsentGrantKind.Implied && !string.IsNullOrEmpty(waiver.Basis)
+                    ? grant.Kind == ConsentGrantKind.Implied && string.Equals(waiver.Basis, grant.Basis, StringComparison.OrdinalIgnoreCase)
                     : grant.Kind >= waiver.Kind;
 
                 if (serves && (waiver.WithinMonths is null || nowUtc < grant.GivenUtc.AddMonths(waiver.WithinMonths.Value)))

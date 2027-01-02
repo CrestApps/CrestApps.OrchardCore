@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.DncRegistry.RegistryFiles.ViewModels
+@model RegistryFileUploadViewModel
+
+<zone Name="Title">
+    <breadcrumb name="DncRegistryFilesUpload" title="@T["Upload registry file"]">
+        <breadcrumb-item id="DncRegistryFilesIndex" action="Index" controller="RegistryFiles" area="@DncRegistryConstants.Features.Area" permission="@DncRegistryPermissions.ManageDncRegistrySettings.Name">@T["DNC registry files"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Upload" method="post" enctype="multipart/form-data" class="no-multisubmit">
+    @Html.ValidationSummary(true, string.Empty, new { @class = "alert alert-danger" })
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary">@T["Upload"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

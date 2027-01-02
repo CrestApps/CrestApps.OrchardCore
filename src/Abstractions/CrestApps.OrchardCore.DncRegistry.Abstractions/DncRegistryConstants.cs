@@ -22,6 +22,11 @@ public static class DncRegistryConstants
         public const string CanadaDncl = "CrestApps.OrchardCore.DncRegistry.CanadaDncl";
 
         public const string Local = "CrestApps.OrchardCore.DncRegistry.Local";
+
+        /// <summary>
+        /// The site's copies of national registries, built from files downloaded from them.
+        /// </summary>
+        public const string RegistryFiles = "CrestApps.OrchardCore.DncRegistry.RegistryFiles";
     }
 
     /// <summary>

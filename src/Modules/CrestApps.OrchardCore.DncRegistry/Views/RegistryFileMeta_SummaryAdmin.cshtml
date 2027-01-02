@@ -1,0 +1,11 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CrestApps.OrchardCore.DncRegistry.RegistryFiles.ViewModels
+@model RegistryFileViewModel
+
+<small class="text-body-secondary">
+    @T["Downloaded {0}", Model.File.DownloadedOn.ToString("d")]
+    @if (Model.File.Records > 0)
+    {
+        <span class="ms-1">@T.Plural((int)Math.Min(Model.File.Records, int.MaxValue), "1 record", "{1} records", Model.File.Records.ToString("N0"))</span>
+    }
+</small>

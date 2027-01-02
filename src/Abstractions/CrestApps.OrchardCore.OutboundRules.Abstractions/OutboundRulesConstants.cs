@@ -16,13 +16,8 @@ public static class OutboundRulesConstants
     public const string DestinationHashPurpose = "OutboundRules.Destination";
 
     /// <summary>
-    /// The feature ids of the Outbound Rules module.
+    /// The feature id: the rules every outbound call and text is checked against, the stored decisions, and their
+    /// screens.
     /// </summary>
-    public static class Features
-    {
-        /// <summary>
-        /// The rules every outbound call and text is checked against, the stored decisions, and their screens.
-        /// </summary>
-        public const string OutboundRules = "CrestApps.OrchardCore.OutboundRules";
-    }
+    public const string FeatureId = "CrestApps.OrchardCore.OutboundRules";
 }

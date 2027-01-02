@@ -22,6 +22,16 @@ public sealed class OutboundRulesOptions
     public const int MaximumPermitSeconds = 120;
 
     /// <summary>
+    /// How long decisions are kept when the host doesn't say, in days: five years.
+    /// </summary>
+    public const int DefaultRetentionDays = 1827;
+
+    /// <summary>
+    /// The shortest time decisions are kept, in days: two years, in which most claims are made.
+    /// </summary>
+    public const int MinimumRetentionDays = 731;
+
+    /// <summary>
     /// Gets or sets how long a permit is valid, from <see cref="MinimumPermitSeconds"/> to
     /// <see cref="MaximumPermitSeconds"/>.
     /// </summary>
@@ -37,6 +47,11 @@ public sealed class OutboundRulesOptions
     /// site over step by step. What a person said, the do-not-call lists and the destinations always refuse.
     /// </summary>
     public string[] RecordOnlyFamilies { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets how long decisions are kept, in days, and never less than <see cref="MinimumRetentionDays"/>.
+    /// </summary>
+    public int RetentionDays { get; set; } = DefaultRetentionDays;
 
     /// <summary>
     /// Gets how long a permit is valid, within its limits.

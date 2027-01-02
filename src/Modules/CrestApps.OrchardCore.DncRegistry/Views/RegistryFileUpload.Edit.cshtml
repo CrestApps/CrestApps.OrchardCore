@@ -1,0 +1,58 @@
+@using CrestApps.OrchardCore.DncRegistry.RegistryFiles.Models
+@using CrestApps.OrchardCore.DncRegistry.RegistryFiles.ViewModels
+@model RegistryFileUploadViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="Country" class="ocat-label ocat-label-required">@T["Registry"]</label>
+    <div class="ocat-end">
+        <select asp-for="Country" asp-items="Model.Countries" class="form-select"></select>
+        <span asp-validation-for="Country" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Kind" class="ocat-label ocat-label-required">@T["The file holds"]</label>
+    <div class="ocat-end">
+        <select asp-for="Kind" class="form-select">
+            <option value="@RegistryFileKind.Full">@T["Every number of my area codes"]</option>
+            <option value="@RegistryFileKind.Changes">@T["Only the changes since my last file"]</option>
+        </select>
+        <span class="hint">@T["Begin with a full file. After that, a file with changes is enough, in the order you downloaded them."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="DownloadedOn" class="ocat-label ocat-label-required">@T["Downloaded on"]</label>
+    <div class="ocat-end">
+        <input asp-for="DownloadedOn" type="date" class="form-control" />
+        <span asp-validation-for="DownloadedOn" class="text-danger"></span>
+        <span class="hint">@T["The day you got the file from the registry, not the day you upload it. A copy may be used for 31 days from this day."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="AreaCodes" class="ocat-label">@T["Area codes you subscribed to"]</label>
+    <div class="ocat-end">
+        <input asp-for="AreaCodes" class="form-control" placeholder="305, 786" />
+        <span asp-validation-for="AreaCodes" class="text-danger"></span>
+        <span class="hint">@T["For a full file. Leave it empty to take the area codes from the numbers in the file. Marketing calls to other area codes of this country are refused, because the file can't say anything about them."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="ExpectedRecords" class="ocat-label">@T["Number of records"]</label>
+    <div class="ocat-end">
+        <input asp-for="ExpectedRecords" type="number" min="0" class="form-control" />
+        <span asp-validation-for="ExpectedRecords" class="text-danger"></span>
+        <span class="hint">@T["When the registry shows how many records the file holds, enter it here. A file that was cut off is then noticed and not used."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="File" class="ocat-label ocat-label-required">@T["File"]</label>
+    <div class="ocat-end">
+        <input asp-for="File" type="file" class="form-control" accept=".txt,.csv" />
+        <span asp-validation-for="File" class="text-danger"></span>
+        <span class="hint">@T["The plain text file, with one number on each line. Unpack it first when you got a zip file."]</span>
+    </div>
+</div>

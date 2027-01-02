@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.DncRegistry;
+
 namespace CrestApps.OrchardCore.OutboundRules.Facts;
 
 /// <summary>

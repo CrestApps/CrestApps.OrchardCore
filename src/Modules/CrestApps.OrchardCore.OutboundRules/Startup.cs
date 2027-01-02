@@ -1,4 +1,6 @@
+using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.OutboundRules.ContentTransfer;
 using CrestApps.OrchardCore.OutboundRules.Core.Indexes;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.OutboundRules.Migrations;
@@ -43,8 +45,11 @@ public sealed class Startup : StartupBase
 
         services
             .AddDataMigration<OutboundDecisionMigrations>()
-            .AddIndexProvider<OutboundDecisionIndexProvider>();
+            .AddIndexProvider<OutboundDecisionIndexProvider>()
+            .AddDataMigration<ReassignedNumberMigrations>()
+            .AddIndexProvider<ReassignedNumberIndexProvider>();
         services.AddRetentionPolicy<OutboundDecisionRetentionPolicy>();
+        services.AddRetentionPolicy<ReassignedNumberRetentionPolicy>();
         services.AddPersonalDataContributor<OutboundDecisionPersonalDataContributor>();
         services.AddPermissionProvider<OutboundRulesPermissionsProvider>();
     }

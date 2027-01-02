@@ -38,6 +38,9 @@ public sealed class CanadaDnclRegistry : INationalDoNotCallRegistry
     /// </summary>
     public string Description { get; }
 
+    /// <inheritdoc/>
+    public string CountryCode => "CA";
+
     /// <summary>
     /// Initializes a new instance of the <see cref="CanadaDnclRegistry"/> class.
     /// </summary>
@@ -81,6 +84,35 @@ public sealed class CanadaDnclRegistry : INationalDoNotCallRegistry
 
             throw;
         }
+    }
+
+    /// <inheritdoc/>
+    public async Task<DoNotCallListAnswer> CheckAsync(PhoneNumber phoneNumber, CancellationToken cancellationToken = default)
+    {
+        var answer = new DoNotCallListAnswer
+        {
+            Name = Key,
+            Country = CountryCode,
+            State = DoNotCallListState.NotSetUp,
+        };
+        var site = await _siteService.GetSiteSettingsAsync();
+
+        if (site.GetOrCreate<CanadaDnclRegistrySettings>()?.StoredApiKey.IsSet != true)
+        {
+            return answer;
+        }
+
+        if (ConvertToApiFormat(phoneNumber.Value) is null)
+        {
+            answer.State = DoNotCallListState.NotCovered;
+
+            return answer;
+        }
+
+        var listed = await GetRegisteredNumbersAsync([phoneNumber], cancellationToken);
+        answer.State = listed.Count > 0 ? DoNotCallListState.Listed : DoNotCallListState.NotListed;
+
+        return answer;
     }
 
     private async Task<HashSet<PhoneNumber>> ScreenAsync(

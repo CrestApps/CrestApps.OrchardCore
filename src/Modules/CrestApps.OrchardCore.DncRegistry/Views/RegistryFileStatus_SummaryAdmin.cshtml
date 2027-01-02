@@ -1,0 +1,22 @@
+@using CrestApps.OrchardCore.DncRegistry.RegistryFiles.Models
+@using CrestApps.OrchardCore.DncRegistry.RegistryFiles.ViewModels
+@model RegistryFileViewModel
+
+@switch (Model.File.Status)
+{
+    case RegistryFileStatus.Waiting:
+        <span class="badge text-bg-secondary">@T["Waiting"]</span>
+        break;
+    case RegistryFileStatus.Loading:
+        <span class="badge text-bg-primary">@T["Reading"]</span>
+        break;
+    case RegistryFileStatus.Loaded:
+        <span class="badge text-bg-success">@T["In use"]</span>
+        break;
+    case RegistryFileStatus.Refused:
+        <span class="badge text-bg-danger">@T["Not used"]</span>
+        break;
+    case RegistryFileStatus.Failed:
+        <span class="badge text-bg-warning">@T["Stopped"]</span>
+        break;
+}

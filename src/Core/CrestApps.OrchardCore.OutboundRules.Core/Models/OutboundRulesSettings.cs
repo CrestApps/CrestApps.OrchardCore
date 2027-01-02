@@ -9,16 +9,6 @@ namespace CrestApps.OrchardCore.OutboundRules.Core.Models;
 public sealed class OutboundRulesSettings
 {
     /// <summary>
-    /// How long decisions are kept when the site doesn't say, in days: five years.
-    /// </summary>
-    public const int DefaultRetentionDays = 1827;
-
-    /// <summary>
-    /// The shortest time decisions are kept, in days: two years, in which most claims are made.
-    /// </summary>
-    public const int MinimumRetentionDays = 731;
-
-    /// <summary>
     /// Gets or sets the business hours schedule people may be contacted in, besides the law's hours.
     /// </summary>
     public string CallingScheduleId { get; set; }
@@ -74,9 +64,4 @@ public sealed class OutboundRulesSettings
     /// Gets or sets who chose <see cref="HandDialedPurpose"/>.
     /// </summary>
     public string HandDialedPurposeClaimedBy { get; set; }
-
-    /// <summary>
-    /// Gets or sets how long decisions are kept, in days.
-    /// </summary>
-    public int RetentionDays { get; set; } = DefaultRetentionDays;
 }

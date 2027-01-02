@@ -1,4 +1,4 @@
-namespace CrestApps.OrchardCore.OutboundRules.Facts;
+namespace CrestApps.OrchardCore.DncRegistry;
 
 /// <summary>
 /// What one do-not-call list says.

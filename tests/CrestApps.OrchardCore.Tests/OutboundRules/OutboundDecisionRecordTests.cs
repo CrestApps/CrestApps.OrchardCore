@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.OutboundRules.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
+using Microsoft.Extensions.Options;
 using Moq;
 using static CrestApps.OrchardCore.Tests.OutboundRules.OutboundRulesKit;
 
@@ -27,7 +28,7 @@ public sealed class OutboundDecisionRecordTests
         await node.Gate.DecideAsync(Selling() with { AttemptKey = "other", Destination = PhoneNumbers.PhoneNumber.FromE164("+13055550102") }, cancellationToken);
         var hasher = new Mock<IKeyedHasher>();
         hasher.Setup(item => item.Hash(OutboundRulesConstants.DestinationHashPurpose, Destination.Value)).Returns("hash");
-        var contributor = new OutboundDecisionPersonalDataContributor(node.Session, new DefaultPhoneNumberService(), hasher.Object);
+        var contributor = new OutboundDecisionPersonalDataContributor(node.Session, new DefaultPhoneNumberService(), hasher.Object, new ReassignedNumberStore(node.Session));
         var subject = new PersonalDataSubject(phoneNumber: Destination.Value);
         var result = new PersonalDataAnonymizeResult();
 
@@ -55,16 +56,16 @@ public sealed class OutboundDecisionRecordTests
         await using var site = await OutboundRulesSite.CreateAsync(cancellationToken);
         await using var node = site.CreateNode();
         await node.Gate.DecideAsync(Selling(), cancellationToken);
-        var policy = new OutboundDecisionRetentionPolicy(node.Session, node.Settings);
+        var policy = new OutboundDecisionRetentionPolicy(node.Session, Options.Create(new OutboundRulesOptions()));
+        var shortPolicy = new OutboundDecisionRetentionPolicy(node.Session, Options.Create(new OutboundRulesOptions { RetentionDays = 1 }));
         var created = site.NowUtc;
 
         // Act
         policy.TryGetCutoff(created.AddDays(1826), out var fiveYears);
         var early = await policy.PurgeBatchAsync(fiveYears, 10, cancellationToken);
-        site.Change(settings => settings.RetentionDays = 1);
-        policy.TryGetCutoff(created.AddDays(730), out var shortened);
+        shortPolicy.TryGetCutoff(created.AddDays(730), out var shortened);
         var stillEarly = await policy.PurgeBatchAsync(shortened, 10, cancellationToken);
-        policy.TryGetCutoff(created.AddDays(732), out var due);
+        shortPolicy.TryGetCutoff(created.AddDays(732), out var due);
         var late = await policy.PurgeBatchAsync(due, 10, cancellationToken);
 
         // Assert

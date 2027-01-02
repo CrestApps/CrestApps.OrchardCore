@@ -1,0 +1,49 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CrestApps.OrchardCore.DncRegistry.RegistryFiles.Services
+@using CrestApps.OrchardCore.DncRegistry.RegistryFiles.ViewModels
+@model RegistryFilesIndexViewModel
+
+<zone Name="Title">
+    <breadcrumb name="DncRegistryFilesIndex" title="@T["DNC registry files"]" />
+</zone>
+
+<div class="card text-bg-theme mb-3 position-sticky action-bar">
+    <div class="card-body">
+        <div class="row gx-2 justify-content-end">
+            <div class="col-auto">
+                <a class="btn btn-secondary create" role="button" asp-action="Upload">@T["Upload registry file"]</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@foreach (var copy in Model.Copies)
+{
+    var age = Model.Today.DayNumber - copy.DownloadedOn.DayNumber;
+    var isOld = age > RegistryFilesRegistry.MaximumCopyDays;
+    var registry = copy.Country == "CA" ? T["Canada"] : T["United States"];
+
+    <div class="alert @(isOld ? "alert-danger" : age > RegistryFilesRegistry.MaximumCopyDays - 7 ? "alert-warning" : "alert-info")" role="status">
+        <strong>@registry</strong>:
+        @if (isOld)
+        {
+            @T["the newest file is from {0}, {1} days ago. Marketing calls to this country stop until you upload a newer one.", copy.DownloadedOn.ToString("D"), age]
+        }
+        else
+        {
+            @T["up to date as of {0}. Upload the next file by {1}.", copy.DownloadedOn.ToString("D"), copy.DownloadedOn.AddDays(RegistryFilesRegistry.MaximumCopyDays).ToString("D")]
+        }
+        @T.Plural(copy.AreaCodes.Length, "It covers 1 area code: {1}.", "It covers {0} area codes: {1}.", string.Join(", ", copy.AreaCodes.Take(20)) + (copy.AreaCodes.Length > 20 ? "…" : string.Empty))
+    </div>
+}
+
+<admin-list name="DncRegistryFiles" context="Model.List"
+            show-select-all="false"
+            empty-message="@T["<strong>Nothing here!</strong> Download the file of your area codes from the do-not-call registry and upload it here. Numbers are then checked against it before a marketing call."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Name" position="10" title="@T["File"]" />
+        <admin-list-column name="Dates" position="20" title="@T["Downloaded"]" />
+        <admin-list-column name="Status" position="30" title="@T["Status"]" width="auto" />
+    </admin-list-grid>
+</admin-list>

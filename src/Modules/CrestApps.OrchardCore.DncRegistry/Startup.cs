@@ -95,16 +95,7 @@ public sealed class LocalDncRegistryStartup : StartupBase
         services.Configure<BackgroundWorkPacingOptions>(_configuration.GetSection(BackgroundWorkPacingOptions.SectionName));
         services.Configure<StoreCollectionOptions>(o => o.Collections.Add(DncRegistryConstants.CollectionName));
 
-        services.AddSingleton<ILocalDncFileStore>(serviceProvider =>
-        {
-            var shellOptions = serviceProvider.GetRequiredService<IOptions<ShellOptions>>().Value;
-            var shellSettings = serviceProvider.GetRequiredService<ShellSettings>();
-            var logger = serviceProvider.GetRequiredService<ILogger<FileSystemStore>>();
-            var path = Path.Combine(shellOptions.ShellsApplicationDataPath, shellOptions.ShellsContainerName, shellSettings.Name, "DncRegistry");
-            var fileStore = new FileSystemStore(path, logger);
-
-            return new LocalDncFileStore(fileStore);
-        });
+        services.AddDncFileStore();
 
         services.Configure<StoreCollectionOptions>(options =>
         {

@@ -25,6 +25,12 @@ public interface INationalDoNotCallRegistry
     string Description { get; }
 
     /// <summary>
+    /// Gets the country whose national registry this is, such as <c>US</c>; <see langword="null"/> for a list the site
+    /// keeps itself.
+    /// </summary>
+    string CountryCode => null;
+
+    /// <summary>
     /// Checks whether the given phone numbers are listed on this registry.
     /// </summary>
     /// <param name="phoneNumbers">The canonical phone numbers to check.</param>
@@ -56,4 +62,23 @@ public interface INationalDoNotCallRegistry
         NumberSearchContext context,
         CancellationToken cancellationToken = default)
         => GetRegisteredNumbersAsync(phoneNumbers, cancellationToken);
+
+    /// <summary>
+    /// Asks the registry about one number, and says what it can and cannot answer: whether the number is listed, how old
+    /// the answer is, and why there is none.
+    /// </summary>
+    /// <param name="phoneNumber">The canonical phone number.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The registry's answer. It has no time of its own when the registry was asked just now.</returns>
+    async Task<DoNotCallListAnswer> CheckAsync(PhoneNumber phoneNumber, CancellationToken cancellationToken = default)
+    {
+        var listed = await GetRegisteredNumbersAsync([phoneNumber], cancellationToken);
+
+        return new DoNotCallListAnswer
+        {
+            Name = Key,
+            Country = CountryCode,
+            State = listed.Count > 0 ? DoNotCallListState.Listed : DoNotCallListState.NotListed,
+        };
+    }
 }

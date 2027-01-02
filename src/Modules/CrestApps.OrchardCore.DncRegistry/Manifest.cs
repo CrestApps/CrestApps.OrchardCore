@@ -56,3 +56,15 @@ using OrchardCore.Modules.Manifest;
         DncRegistryConstants.Features.Area,
     ]
 )]
+
+[assembly: Feature(
+    Name = "Do Not Call Registry Files",
+    Id = DncRegistryConstants.Features.RegistryFiles,
+    Category = "Compliance",
+    Description = "Checks numbers against the files you download from the do-not-call registries of the United States and Canada, and keeps the day each file is from.",
+    Dependencies =
+    [
+        ResourcesConstants.Feature.Area,
+        DncRegistryConstants.Features.Area,
+    ]
+)]

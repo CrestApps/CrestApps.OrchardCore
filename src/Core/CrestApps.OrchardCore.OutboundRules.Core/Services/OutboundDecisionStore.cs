@@ -108,10 +108,15 @@ public sealed class OutboundDecisionStore : IOutboundDecisionStore
 
                 return record;
             }
-            catch (Exception exception) when (attempt < MaximumTries && CanTryAgain(exception))
+            catch (Exception exception)
             {
-                await Task.Delay(_busyDelay * attempt, _timeProvider, cancellationToken);
+                if (attempt >= MaximumTries || !CanTryAgain(exception))
+                {
+                    throw;
+                }
             }
+
+            await Task.Delay(_busyDelay * attempt, _timeProvider, cancellationToken);
         }
     }
 

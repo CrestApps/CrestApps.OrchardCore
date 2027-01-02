@@ -45,11 +45,14 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddConsent();
+        services.AddConsentTermSource<OutboundConsentTermSource>();
+        services.TryAddScoped<IReassignedNumberStore, ReassignedNumberStore>();
 
         return services
             .AddOutboundRulesGate()
             .AddOutboundRule<CoverageRule>()
             .AddOutboundRule<OptOutRule>()
+            .AddOutboundRule<DoNotCallListRule>()
             .AddOutboundRule<CallingHoursRule>()
             .AddOutboundRule<ConsentRequiredRule>()
             .AddOutboundRule<ContactFrequencyRule>()
@@ -64,6 +67,9 @@ public static class OutboundRulesCoreServiceCollectionExtensions
             .AddOutboundFactSource<SiteRulesFactSource>()
             .AddOutboundFactSource<LocationFactSource>()
             .AddOutboundFactSource<OptOutFactSource>()
+            .AddOutboundFactSource<DoNotCallFactSource>()
+            .AddOutboundFactSource<ConsentGrantsFactSource>()
+            .AddOutboundFactSource<ReassignedNumberFactSource>()
             .AddOutboundFactSource<AttemptsFactSource>()
             .AddOutboundFactSource<CallerIdFactSource>()
             .AddOutboundFactSource<SenderRegistrationFactSource>()
