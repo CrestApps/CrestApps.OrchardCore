@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using OrchardCore.DisplayManagement;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
@@ -26,6 +28,7 @@ public sealed class SiteTermsController : Controller
     private readonly SiteTermsForm _form;
     private readonly UserManager<IUser> _userManager;
     private readonly SignInManager<IUser> _signInManager;
+    private readonly IShapeFactory _shapeFactory;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SiteTermsController"/> class.
@@ -34,16 +37,19 @@ public sealed class SiteTermsController : Controller
     /// <param name="form">The box to tick.</param>
     /// <param name="userManager">The users.</param>
     /// <param name="signInManager">Renews the session once nothing is left to accept.</param>
+    /// <param name="shapeFactory">Creates the pages, so a theme can replace them.</param>
     public SiteTermsController(
         SoldSiteTerms terms,
         SiteTermsForm form,
         UserManager<IUser> userManager,
-        SignInManager<IUser> signInManager)
+        SignInManager<IUser> signInManager,
+        IShapeFactory shapeFactory)
     {
         _terms = terms;
         _form = form;
         _userManager = userManager;
         _signInManager = signInManager;
+        _shapeFactory = shapeFactory;
     }
 
     /// <summary>
@@ -75,13 +81,12 @@ public sealed class SiteTermsController : Controller
         {
             await RenewSessionAsync(user);
 
-            return string.IsNullOrEmpty(returnUrl) ? View("Accepted", GetAccepted(standings)) : GoTo(returnUrl);
+            return string.IsNullOrEmpty(returnUrl)
+                ? View("Accepted", await _shapeFactory.CreateAsync("SiteTermsAcceptedPage", Arguments.From(new { Texts = GetAccepted(standings) })))
+                : GoTo(returnUrl);
         }
 
-        var model = new SiteTermsViewModel { ReturnUrl = returnUrl };
-        _form.Populate(model, outstanding);
-
-        return View(model);
+        return await ShowAsync(returnUrl, outstanding);
     }
 
     /// <summary>
@@ -89,6 +94,7 @@ public sealed class SiteTermsController : Controller
     /// </summary>
     /// <param name="model">The form.</param>
     [HttpPost("site-terms")]
+    [RateLimitGroup(SubscriptionConstants.RateLimitGroups.SiteTerms)]
     [ActionName(nameof(Index))]
     public async Task<IActionResult> IndexPost(SiteTermsViewModel model)
     {
@@ -107,10 +113,8 @@ public sealed class SiteTermsController : Controller
             {
                 ModelState.Clear();
                 ModelState.AddModelError(nameof(model.Accept), error);
-                model.Accept = false;
-                _form.Populate(model, outstanding);
 
-                return View(model);
+                return await ShowAsync(model.ReturnUrl, outstanding);
             }
 
             var acceptance = await _terms.AcceptAsync(outstanding.Select(standing => standing.Document), user.UserName, user.Email, user.UserId, HttpContext.RequestAborted);
@@ -122,6 +126,13 @@ public sealed class SiteTermsController : Controller
 
         return GoTo(model.ReturnUrl);
     }
+
+    private async Task<IActionResult> ShowAsync(string returnUrl, WaiverStanding[] outstanding)
+        => View(nameof(Index), await _shapeFactory.CreateAsync<SiteTermsViewModel>("SiteTermsPage", model =>
+        {
+            model.ReturnUrl = returnUrl;
+            _form.Populate(model, outstanding);
+        }));
 
     private static WaiverStanding[] GetOutstanding(IEnumerable<WaiverStanding> standings)
         => [.. standings.Where(standing => !standing.IsSigned)];

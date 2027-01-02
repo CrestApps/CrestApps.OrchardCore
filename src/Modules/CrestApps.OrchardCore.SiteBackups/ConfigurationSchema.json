@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps Site Backups configuration",
+  "description": "Where and how the backups of child tenants are kept, read from the OrchardCore section of the host or the parent tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "SiteBackups": {
+              "type": "object",
+              "description": "None of this can be changed from a page, because whoever chooses the folder or the key can read or lose every site.",
+              "additionalProperties": false,
+              "properties": {
+                "EncryptionKey": {
+                  "type": "string",
+                  "default": "",
+                  "description": "The key new backups are encrypted with: 32 random bytes as base64. Keep it in a secret store, and a copy outside the server: without it no backup can be read."
+                },
+                "PreviousEncryptionKeys": {
+                  "type": "array",
+                  "default": [],
+                  "description": "Keys that were used before. Older backups are still read with them.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "Folder": {
+                  "type": "string",
+                  "default": "",
+                  "description": "The full path of the folder backups are kept in. It should be a mounted volume of another server."
+                },
+                "WorkFolder": {
+                  "type": "string",
+                  "default": "",
+                  "description": "The full path of the folder a site is copied to before it is encrypted. What is in it is not encrypted, and it is removed when the backup is done. Empty uses a folder in App_Data."
+                },
+                "PostgreSqlToolsFolders": {
+                  "type": "array",
+                  "default": [],
+                  "description": "Folders with the client tools of PostgreSQL, such as /opt/pgsql-17/bin. The usual places are looked at as well.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "TimeLimit": {
+                  "type": "string",
+                  "default": "06:00:00",
+                  "description": "How long one backup may take, as hours:minutes:seconds."
+                },
+                "Lease": {
+                  "type": "string",
+                  "default": "00:10:00",
+                  "description": "How long a server keeps a backup it stopped working on before another server starts it again, as hours:minutes:seconds."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+@model SiteBackupSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="KeepAllDays">
+    <label asp-for="KeepAllDays" class="ocat-label ocat-label-required">@T["Keep every backup for (days)"]</label>
+    <div class="ocat-end">
+        <input asp-for="KeepAllDays" type="number" min="1" max="3650" class="form-control" required />
+        <span asp-validation-for="KeepAllDays"></span>
+        <span class="hint">@T["Useful when a site is backed up more than once a day."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="KeepDays">
+    <label asp-for="KeepDays" class="ocat-label ocat-label-required">@T["Then one a day for (days)"]</label>
+    <div class="ocat-end">
+        <input asp-for="KeepDays" type="number" min="0" max="3650" class="form-control" required />
+        <span asp-validation-for="KeepDays"></span>
+        <span class="hint">@T["Counted from today. A plan with the limit 'BackupKeepDays' has its own number, and then none of its backups is kept longer than that."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="KeepWeeks">
+    <label asp-for="KeepWeeks" class="ocat-label ocat-label-required">@T["Then one a week for (weeks)"]</label>
+    <div class="ocat-end">
+        <input asp-for="KeepWeeks" type="number" min="0" max="520" class="form-control" required />
+        <span asp-validation-for="KeepWeeks"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="KeepMonths">
+    <label asp-for="KeepMonths" class="ocat-label ocat-label-required">@T["Then one a month for (months)"]</label>
+    <div class="ocat-end">
+        <input asp-for="KeepMonths" type="number" min="0" max="120" class="form-control" required />
+        <span asp-validation-for="KeepMonths"></span>
+        <span class="hint">@T["Backups hold personal data. Keep them only as long as your terms say. The newest backup of a site that exists is always kept."]</span>
+    </div>
+</div>

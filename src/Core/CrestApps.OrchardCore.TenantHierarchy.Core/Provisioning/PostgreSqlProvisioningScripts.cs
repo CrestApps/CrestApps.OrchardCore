@@ -77,7 +77,9 @@ public static class PostgreSqlProvisioningScripts
             $"CREATE ROLE \"{role}\" LOGIN PASSWORD '{password}' NOSUPERUSER NOCREATEDB NOCREATEROLE;",
             $"CREATE SCHEMA \"{schema}\" AUTHORIZATION \"{role}\";",
             $"ALTER ROLE \"{role}\" SET search_path = \"{schema}\";",
-            "DO $$ BEGIN EXECUTE format('GRANT CONNECT ON DATABASE %I TO " + $"\"{role}\"" + "', current_database()); END $$;",
+
+            // YesSql runs CREATE SCHEMA IF NOT EXISTS, which PostgreSQL refuses without this right, also when the schema is there.
+            "DO $$ BEGIN EXECUTE format('GRANT CONNECT, CREATE ON DATABASE %I TO " + $"\"{role}\"" + "', current_database()); END $$;",
         ];
     }
 

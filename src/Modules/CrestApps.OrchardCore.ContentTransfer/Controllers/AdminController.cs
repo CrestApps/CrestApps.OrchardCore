@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.ContentTransfer.Services;
 using CrestApps.OrchardCore.ContentTransfer.Telemetry;
 using CrestApps.OrchardCore.ContentTransfer.ViewModels;
+using CrestApps.OrchardCore.Core.FileStorage;
 using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -1420,7 +1421,7 @@ public sealed partial class AdminController : Controller, IUpdateModel
             case ContentTransferUploadError.MaxFileSizeExceeded:
                 return StatusCode(
                     StatusCodes.Status413PayloadTooLarge,
-                    new { error = S["The file exceeds the maximum allowed size of {0}.", FormatFileSize(_contentImportOptions.MaxUploadFileSize)].Value });
+                    new { error = S["The file exceeds the maximum allowed size of {0}.", FileSizeText.Format(_contentImportOptions.MaxUploadFileSize)].Value });
 
             case ContentTransferUploadError.MaxChunkSizeExceeded:
                 return StatusCode(
@@ -1430,21 +1431,6 @@ public sealed partial class AdminController : Controller, IUpdateModel
             default:
                 return BadRequest(new { error = S["The upload request was invalid. Please try again."].Value });
         }
-    }
-
-    private static string FormatFileSize(long bytes)
-    {
-        string[] units = ["bytes", "KB", "MB", "GB", "TB"];
-        double size = bytes;
-        var unitIndex = 0;
-
-        while (size >= 1024 && unitIndex < units.Length - 1)
-        {
-            size /= 1024;
-            unitIndex++;
-        }
-
-        return $"{size:0.##} {units[unitIndex]}";
     }
 
     private IQuery<ContentItem> BuildExportQuery(

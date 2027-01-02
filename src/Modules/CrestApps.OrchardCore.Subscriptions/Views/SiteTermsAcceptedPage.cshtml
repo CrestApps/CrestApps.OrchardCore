@@ -1,0 +1,18 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@* The terms a person who has a site accepted, to read again. *@
+@{
+    var texts = (IReadOnlyList<SiteTermsText>)Model.Texts;
+}
+
+<div class="container my-5" style="max-width: 720px">
+    <h1 class="h3 mb-3">@T["Terms you accepted"]</h1>
+    @if (texts.Count == 0)
+    {
+        <p>@T["There are no terms to accept."]</p>
+    }
+    else
+    {
+        <p>@T["Select a name to read the text."]</p>
+        @await DisplayAsync(await New.SiteTermsTexts(Texts: texts))
+    }
+</div>

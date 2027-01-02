@@ -1,0 +1,18 @@
+@model ShapeViewModel<SiteBackupRow>
+
+@if (Model.Value.Backup.IsComplete)
+{
+    <span class="badge ta-badge fw-normal" title="@T["State"]"><i class="fa-solid fa-check text-success me-1" aria-hidden="true"></i>@T["Complete"]</span>
+}
+else if (Model.Value.IsBeingTaken)
+{
+    <span class="badge ta-badge fw-normal" title="@T["State"]"><span class="spinner-border spinner-border-sm text-info me-1" aria-hidden="true"></span>@T["Being taken"]</span>
+}
+else if (Model.Value.Backup.IsOpen)
+{
+    <span class="badge ta-badge fw-normal" title="@T["State"]"><i class="fa-solid fa-clock text-info me-1" aria-hidden="true"></i>@(Model.Value.Error is null ? T["Waiting"] : T["Waiting to try again"])</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" title="@T["State"]"><i class="fa-solid fa-circle-exclamation text-danger me-1" aria-hidden="true"></i>@T["Failed"]</span>
+}

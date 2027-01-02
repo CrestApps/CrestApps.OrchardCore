@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Indexes;
+using CrestApps.OrchardCore.TenantHierarchy.Core.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Deployments;
 using CrestApps.OrchardCore.TenantHierarchy.Drivers;

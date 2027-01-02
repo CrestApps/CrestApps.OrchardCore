@@ -19,6 +19,11 @@ public static class SubscriptionConstants
         /// Opening a subscription's card page and changing the card: 20 a minute per client.
         /// </summary>
         public const string SubscriptionCard = "subscription-card";
+
+        /// <summary>
+        /// Accepting the terms of a site: 20 a minute per client.
+        /// </summary>
+        public const string SiteTerms = "site-terms";
     }
 
     /// <summary>

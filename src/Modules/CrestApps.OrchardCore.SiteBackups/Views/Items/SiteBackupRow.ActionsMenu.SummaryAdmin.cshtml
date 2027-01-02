@@ -1,0 +1,3 @@
+@model ShapeViewModel<SiteBackupRow>
+
+<a class="dropdown-item text-danger" asp-controller="SiteBackups" asp-action="Remove" asp-route-id="@Model.Value.Backup.SiteId" asp-route-backupId="@Model.Value.Backup.ItemId" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Remove the backup"]" data-message="@T["Remove this backup for good? The site can't be brought back to this moment afterwards."]"><i class="fa-solid fa-trash fa-fw me-2" aria-hidden="true"></i>@T["Remove"]</a>

@@ -1,0 +1,10 @@
+@model SiteBackupSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="EveryHours">
+    <label asp-for="EveryHours" class="ocat-label ocat-label-required">@T["Back up every (hours)"]</label>
+    <div class="ocat-end">
+        <input asp-for="EveryHours" type="number" min="0" max="744" class="form-control" required />
+        <span asp-validation-for="EveryHours"></span>
+        <span class="hint">@T["How much work a site loses at most when it has to be restored. 24 is once a day, and 0 turns the scheduled backups off. A plan with the limit 'BackupEveryHours' has its own number."]</span>
+    </div>
+</div>

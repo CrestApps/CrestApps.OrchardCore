@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.TenantHierarchy.Core;
+using CrestApps.OrchardCore.TenantHierarchy.Core.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;

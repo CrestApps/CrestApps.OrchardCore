@@ -1,0 +1,8 @@
+[
+  {
+    "action": "vite",
+    "name": "site-backups.js",
+    "source": "Assets/js/site-backups.js",
+    "dest": "wwwroot/scripts/site-backups.js"
+  }
+]

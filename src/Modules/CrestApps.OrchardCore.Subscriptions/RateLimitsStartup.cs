@@ -7,7 +7,7 @@ using OrchardCore.RateLimits;
 namespace CrestApps.OrchardCore.Subscriptions;
 
 /// <summary>
-/// The built-in limits of the installment down payment routes and of the page where a subscriber changes their card, listed read-only under Tools &gt; Rate Limits.
+/// The built-in limits of the installment down payment routes, of the page where a subscriber changes their card and of accepting the terms of a site, listed read-only under Tools &gt; Rate Limits.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
 public sealed class RateLimitsStartup : StartupBase
@@ -17,5 +17,6 @@ public sealed class RateLimitsStartup : StartupBase
         => services.Configure<RateLimitsOptions>(options => options
             .AddClientGroupRateLimit(SubscriptionConstants.RateLimitGroups.InstallmentPayment, 60, TimeSpan.FromMinutes(1))
             .AddClientGroupRateLimit(SubscriptionConstants.RateLimitGroups.SubscriptionCard, 20, TimeSpan.FromMinutes(1))
+            .AddClientGroupRateLimit(SubscriptionConstants.RateLimitGroups.SiteTerms, 20, TimeSpan.FromMinutes(1))
             .AddJsonRejectionHandler(SubscriptionConstants.InstallmentPlans.BeginPaymentRouteName, SubscriptionConstants.InstallmentPlans.PaymentStatusRouteName));
 }

@@ -119,6 +119,15 @@ public interface ITenantHierarchyBroker
     Task<IReadOnlyList<ChildTenantUsage>> GetChildUsageAsync(string entryId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets where the data of a child tenant is, for the parent's own work on it, such as a backup. Callers check the
+    /// permission of that work, and never show what they get.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The data, or <see langword="null"/> when the child tenant is gone or was never set up.</returns>
+    Task<ChildTenantData> GetChildDataAsync(string entryId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Enables or disables features in a child tenant of the current parent tenant. Features the child may not
     /// enable and features that are always enabled are ignored.
     /// </summary>

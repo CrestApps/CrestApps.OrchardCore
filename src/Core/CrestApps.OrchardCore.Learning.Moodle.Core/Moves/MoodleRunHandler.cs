@@ -24,6 +24,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     private const int MaxAttempts = 3;
 
     private readonly IServiceScopeFactory _scopes;
+    private readonly ILeasedWorkQueue<MoodleRun> _queue;
     private readonly MoodleStages _stages;
     private readonly IMoodleSourceStore _sources;
     private readonly MoodleSourceWorkspaces _workspaces;
@@ -35,6 +36,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     /// Initializes a new instance of the <see cref="MoodleRunHandler"/> class.
     /// </summary>
     /// <param name="scopes">Makes the scopes of the batches outside a shell scope.</param>
+    /// <param name="queue">The queue, which keeps a run with this server while a batch takes long.</param>
     /// <param name="stages">What carries or compares each kind of record.</param>
     /// <param name="sources">The sources.</param>
     /// <param name="workspaces">The extracted backups.</param>
@@ -43,6 +45,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
     /// <param name="logger">The logger.</param>
     public MoodleRunHandler(
         IServiceScopeFactory scopes,
+        ILeasedWorkQueue<MoodleRun> queue,
         MoodleStages stages,
         IMoodleSourceStore sources,
         MoodleSourceWorkspaces workspaces,
@@ -51,6 +54,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
         ILogger<MoodleRunHandler> logger)
     {
         _scopes = scopes;
+        _queue = queue;
         _stages = stages;
         _sources = sources;
         _workspaces = workspaces;
@@ -238,7 +242,7 @@ public sealed class MoodleRunHandler : ILeasedWorkHandler<MoodleRun>
                 return;
             }
 
-            await using (new MoodleRunLease(_scopes, _clock, _logger, work, _options.Lease))
+            await using (new LeasedWorkRenewal<MoodleRun>(_queue, _clock, _logger, work, _options.Lease))
             {
                 await writer.CarryAsync(context, plans, cancellationToken);
             }

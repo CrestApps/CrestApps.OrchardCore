@@ -1,4 +1,4 @@
-namespace CrestApps.OrchardCore.TenantHierarchy.Services;
+namespace CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 
 /// <summary>
 /// Holds the words a parent tenant shows for the hierarchy, with the defaults filled in.

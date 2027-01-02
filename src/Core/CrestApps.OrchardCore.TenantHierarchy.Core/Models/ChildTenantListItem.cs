@@ -1,6 +1,7 @@
-using CrestApps.OrchardCore.TenantHierarchy.Services;
+using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
+using CrestApps.OrchardCore.TenantHierarchy.Models;
 
-namespace CrestApps.OrchardCore.TenantHierarchy.Models;
+namespace CrestApps.OrchardCore.TenantHierarchy.Core.Models;
 
 /// <summary>
 /// A row of the child tenants list: a child tenant, with what the current user may do with it.

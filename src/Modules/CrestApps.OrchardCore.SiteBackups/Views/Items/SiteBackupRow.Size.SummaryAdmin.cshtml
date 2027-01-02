@@ -1,0 +1,10 @@
+@model ShapeViewModel<SiteBackupRow>
+
+@{
+    var backup = Model.Value.Backup;
+}
+
+<span class="badge ta-badge fw-normal" title="@T["Database {0}, files {1}. The store took {2}, as content of earlier backups isn't stored again.", FileSizeText.Format(backup.DatabaseSize), FileSizeText.Format(backup.FilesSize), FileSizeText.Format(backup.StoredSize)]">
+    <i class="fa-solid fa-database text-secondary me-1" aria-hidden="true"></i>@FileSizeText.Format(backup.DatabaseSize + backup.FilesSize)
+</span>
+<span class="badge ta-badge fw-normal"><i class="fa-regular fa-file text-secondary me-1" aria-hidden="true"></i>@T.Plural(backup.FileCount, "1 file", "{0} files")</span>

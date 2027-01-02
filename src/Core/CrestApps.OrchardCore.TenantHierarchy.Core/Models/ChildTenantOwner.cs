@@ -1,6 +1,6 @@
 using CrestApps.OrchardCore.Records;
 
-namespace CrestApps.OrchardCore.TenantHierarchy.Models;
+namespace CrestApps.OrchardCore.TenantHierarchy.Core.Models;
 
 /// <summary>
 /// The record a child tenant belongs to, as one user may see it.

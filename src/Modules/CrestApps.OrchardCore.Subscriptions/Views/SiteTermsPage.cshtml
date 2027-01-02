@@ -1,0 +1,33 @@
+@* The terms a person who has a site is asked to accept. *@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SiteTermsViewModel
+
+@{
+    var title = Model.AcceptedBefore ? T["Our terms have changed"] : T["Accept the terms"];
+    var later = Url.IsLocalUrl(Model.ReturnUrl) && !Model.ReturnUrl.Contains("/my-sites", StringComparison.OrdinalIgnoreCase) ? Model.ReturnUrl : Url.Content("~/");
+}
+
+<div class="container my-5" style="max-width: 720px">
+    <h1 class="h3 mb-3">@title</h1>
+    <p>
+        @(Model.AcceptedBefore
+            ? T["Read what changed for your site, and accept it to open your sites."]
+            : T["They apply to your site. Read and accept them to open your sites."])
+    </p>
+
+    <form method="post" asp-action="Index" class="no-multisubmit">
+        @await DisplayAsync(await New.SiteTermsTexts(Texts: Model.Texts))
+
+        <input type="hidden" asp-for="Shown" />
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <div class="form-check my-3">
+            <input asp-for="Accept" class="form-check-input" required />
+            <label asp-for="Accept" class="form-check-label">@Model.ConsentText</label>
+            <span asp-validation-for="Accept" class="text-danger d-block"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">@T["Accept"]</button>
+        <a class="btn btn-link" href="@later">@T["Not now"]</a>
+    </form>
+</div>
