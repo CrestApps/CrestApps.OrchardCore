@@ -32,6 +32,7 @@ The module ships with these provider features:
 | USA FTC Do Not Call Registry | `CrestApps.OrchardCore.DncRegistry.UsaFtc` | **Settings** → **DNC registries** → **USA FTC registry** |
 | Canada LNNTE-DNCL Registry | `CrestApps.OrchardCore.DncRegistry.CanadaDncl` | **Settings** → **DNC registries** → **Canada LNNTE-DNCL Registry** |
 | Local Do Not Call Registry | `CrestApps.OrchardCore.DncRegistry.Local` | **Interaction center** → **Local DNC registry** |
+| Do Not Call Registry Files | `CrestApps.OrchardCore.DncRegistry.RegistryFiles` | **Interaction center** → **DNC registry files** -- see [below](#downloaded-registry-files) |
 | DNC Registry - Azure Blob Storage | `CrestApps.OrchardCore.DncRegistry.Azure` | Configuration only -- see [below](#store-local-registry-files-in-azure-blob-storage) |
 
 Enable the core **DNC Registry** feature first, then enable the provider features you want to use. The **USA FTC registry**, **Canada LNNTE-DNCL Registry**, and **Local DNC registry** admin pages are only added to the admin menu when their matching provider feature is enabled.
@@ -196,6 +197,17 @@ The `LocalDncLists` recipe step queues each list for import as if its numbers we
   ]
 }
 ```
+
+## Downloaded registry files
+
+The registries of the United States and Canada are made to be downloaded: a caller subscribes to area codes, downloads their numbers and checks against the copy, which may be at most 31 days old. The **Do Not Call Registry Files** feature keeps that copy.
+
+- **Interaction center** → **DNC registry files** → **Upload registry file** takes the plain text file, the day it was downloaded, whether it is full or has only changes, and the area codes. `RegistryFilesBackgroundTask` reads it in the background, in parts that go on after a restart.
+- A file whose number of records doesn't match the one the registry showed isn't used.
+- The numbers are in a table of their own (`RegistryNumberTable`), one row per number, and not in documents.
+- The two registries (`UsaRegistryFilesRegistry`, `CanadaRegistryFilesRegistry`) answer with a `DoNotCallListAnswer`: listed, not listed, the copy is too old, or the copy doesn't cover the area code. The [outbound rules](../omnichannel/outbound-rules.md) refuse marketing calls for the last two, because nobody can say that the number isn't listed.
+
+`INationalDoNotCallRegistry.CheckAsync` has a default implementation for registries that answer only yes or no.
 
 ## Report Builder data source
 

@@ -7,6 +7,7 @@ The site's one e-mail preferences page and its signed unsubscribe links. Every m
 | Feature | Id | Description |
 | --- | --- | --- |
 | E-mail Preferences | `CrestApps.OrchardCore.Consent` | Dependency only. The consent service, the address opt-outs and their consent source, the unsubscribe links, the e-mail preferences page, personal data, and the `ConsentAddressOptOuts` recipe and deployment step. |
+| Consent Records | `CrestApps.OrchardCore.Consent.Grants` | The consents people gave to be called, texted or e-mailed, with their exact wording, scope and end: record, import, see on a contact and withdraw. Also keeps the messages that may be a stop until somebody has read them. |
 
 ## Dependencies
 

@@ -185,7 +185,9 @@ A broadcast sends the same message to many people; each recipient gets it on the
 
 1. Open **Messaging** → **Broadcasts** and click **New broadcast**.
 2. Enter a **Name**, pick **Send from** (the address decides the channel), choose **Recipients** (search your contacts and leads by name or number; only people with an address on that channel are offered) and add **Additional addresses** for numbers that are not in your contacts (one per line or comma-separated, in international format such as `+12015550123`).
-3. Type the **Message** and click **Queue broadcast**.
+3. Type the **Message**, choose **What the calls and texts are for**, and click **Queue broadcast**.
+
+To look before you send, click **Save as draft** instead. The draft's menu in the list has **Check the calling rules**, which shows how many people can be texted now, later or not at all, and why. Then click **Send**, or **Delete** to throw the draft away.
 
 When **Send from** is an email address, a **Subject** line appears above the **Message**, and the address must send through its own SMTP server so the email can carry the one-click unsubscribe header. People on the [suppression list](#the-email-suppression-list) are never emailed. This video shows a broadcast by email:
 
@@ -193,7 +195,7 @@ When **Send from** is an email address, a **Subject** line appears above the **M
 
 The list shows each broadcast's channel, sending address, status, recipients, and how many messages were sent, queued, failed and skipped. A broadcast starts as **Queued**, because the messages are sent in the background, and becomes **Completed** when every recipient has been handled. A message held back to be sent later, for example because an email address reached its sending limit, is counted as queued rather than sent until it goes out, and the broadcast shows **Sending** until then. **Failed** counts the messages the provider refused; the people who opted out are counted as skipped. A queued broadcast cannot be cancelled, so read it twice before you queue it.
 
-A message the provider does not accept is tried again after 1, 5, 15 and 60 minutes before it counts as failed. A broadcast does not wait for the channel's quiet hours and does not check the do-not-call registry, so send it only to people who agreed to hear from you. A person who opted out of SMS never receives it.
+A message the provider does not accept is tried again after 1, 5, 15 and 60 minutes before it counts as failed. Every text asks the [calling rules](administration/calling-rules.md) first: a text that sells only goes to people who agreed to it in writing, waits for the hours where the person is, and never goes to somebody who opted out or is on a do-not-call list. Those who can't be texted are counted as skipped.
 
 ## The email suppression list
 

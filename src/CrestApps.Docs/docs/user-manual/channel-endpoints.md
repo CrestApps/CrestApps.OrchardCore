@@ -33,7 +33,8 @@ An **omnichannel address** is an address the business owns, such as a phone numb
    - **Voice calls**: the **Agents who dial from this number**. Each agent dials from one number. Which entry point answers its calls is set on the entry point.
 
    Agents on no number's list use the default numbers chosen under **Settings** → **Contact center** → [**Default numbers**](contact-center-settings.md#default-numbers).
-5. Add an optional **Description** and click **Save**.
+5. For a number that texts, choose its **Registration with the carriers**. Carriers in the United States block automated texts from a number without a registered brand and campaign, so those aren't sent from it. A Telnyx number is checked at Telnyx, whatever you choose.
+6. Add an optional **Description** and click **Save**.
 
 An **Email address** has an **Email** box under **Used for**. Its **Email** card sets how the address sends (**Sender name**, **Signature**, **Send through**, **Default subject**) and how its mail arrives (**Receive mail by**). See [Email channel](../omnichannel/email.md#add-an-email-address).
 

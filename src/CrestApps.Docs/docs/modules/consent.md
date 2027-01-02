@@ -29,8 +29,9 @@ What recipients see on the page is described in the User Manual: [E-mail Prefere
 | Feature | ID | Depends on |
 | --- | --- | --- |
 | E-mail Preferences (dependency only) | `CrestApps.OrchardCore.Consent` | Nothing |
+| Consent Records | `CrestApps.OrchardCore.Consent.Grants` | Phone Numbers |
 
-The feature can't be turned on by itself: Mailing Lists, Marketing and the Email Messaging Channel depend on it and turn it on. It registers the consent service, the address opt-outs and their consent source, the unsubscribe links, the page and the personal data contributor. With Orchard Core Recipes and Deployment on, it adds the `ConsentAddressOptOuts` step.
+The first feature can't be turned on by itself: Mailing Lists, Marketing and the Email Messaging Channel depend on it and turn it on. It registers the consent service, the address opt-outs and their consent source, the unsubscribe links, the page and the personal data contributor. With Orchard Core Recipes and Deployment on, it adds the `ConsentAddressOptOuts` step.
 
 ## Purposes
 
@@ -55,6 +56,26 @@ Outreach runs pass their purpose too: `OutreachRun.ConsentPurpose` (see [Outreac
 ## Address opt-outs
 
 `ConsentAddressOptOut` (`Channel`, `Address`, `Purpose`, `Source`, `OptedOutUtc`) is a YesSql document with `ConsentAddressOptOutIndex` (address, channel, purpose). An e-mail address is stored trimmed and in lower case, a phone number in E.164 form (`ConsentAddresses.Normalize`). `IConsentAddressOptOutStore` lists, saves, deletes and pages them. Only opt-outs with a purpose are kept here; an opt-out of every purpose at an address no contact holds stays in the CRM's address opt-outs.
+
+## Consent records
+
+Automated calls and texts that sell need more than "didn't opt out": a consent with its exact wording. The **Consent Records** feature keeps them as `ConsentGrant` documents.
+
+| Part | What it is |
+| --- | --- |
+| Address and channel | The one number or address it counts for, for calls, texts or e-mail |
+| `Kind` | `Implied` (follows from a purchase or an inquiry, always ends), `Express` (said), `ExpressWritten` (in writing, next to the wording). A stronger kind also serves where a weaker one is needed |
+| `Purposes`, `Technologies`, `Seller` | What the wording names: marketing, automated calls, an artificial voice, and the company |
+| `Evidence`, `WordingSha256`, `EvidenceLocation` | The wording word for word, how it was given, and where the proof is |
+| `GivenUtc`, `EndsUtc`, `RevokedUtc` | Since when, until when, and when it was taken back |
+
+`IConsentGrantService` records, finds, pages and withdraws them. A consent can't be changed after it was recorded: withdraw it and record another one. The screens are **Interaction center** → **Consents** and the card on a contact (permissions `ViewConsentGrants` and `ManageConsentGrants`), and records come in by file, recipe and deployment plan.
+
+A stop always wins over a consent. The [outbound rules](../omnichannel/outbound-rules.md) read both.
+
+### Stops in any words
+
+People stop in their own words: "please take me off this list". A text or a sentence of a call is a stop, could be one, or isn't. A certain one is recorded at once. A possible one is kept with `IStopRequestService` under **Interaction center** → **Possible stops**, and until somebody has read it, nothing automatic is sent to the person. `IConsentChangeObserver` tells every module of a stop, and planned calls and messages are then taken back.
 
 ## Unsubscribe links
 

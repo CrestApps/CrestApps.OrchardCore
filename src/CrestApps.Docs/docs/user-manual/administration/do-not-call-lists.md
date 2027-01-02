@@ -109,6 +109,18 @@ On the import screen for a contact or lead type, the **Do-not-call registry** se
 
 See [Contacts](../contacts.md) for the full contact import.
 
+## Upload files of the national registries
+
+The registries let you download the numbers of the area codes you subscribed to. With the **Do Not Call Registry Files** feature you upload those files, and marketing calls are checked against them.
+
+1. Download the file from the registry, and unpack it if it is a zip file.
+2. Go to **Interaction center** → **DNC registry files** → **Upload registry file**.
+3. Choose the registry and whether the file holds every number of your area codes or only the changes since your last file. Begin with a full file.
+4. Enter the day you **downloaded** it, the area codes, and the number of records if the registry shows one.
+5. Choose the file, and select **Upload**. Reading it can take some minutes. Its status is then **In use**.
+
+A copy may be used for 31 days. The page says by when you need the next one. After that day, marketing calls to the country stop until you upload a newer file, and so do calls to area codes you have no file for.
+
 ## Connect a national registry
 
 <YouTube video="do-not-call-lists" title="Video of connecting the national registries" start={358} end={428} />

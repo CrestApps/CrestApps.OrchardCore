@@ -394,7 +394,7 @@ The Diagnostics tab shows:
 - A live **microphone level meter** that labels the device actually being captured (for example `Using: Microphone Array (Realtek)`), so a wrong or silent input device is obvious at a glance — a flat bar while speaking means the selected microphone is not producing audio.
 - The **live call quality** for the active call: estimated MOS, packet loss, jitter, round-trip time, bytes received, negotiated **codec**, and the selected ICE candidate types.
 - **Provider warnings** raised by the browser media SDK (for example a low-microphone-audio advisory).
-- An **audio test**: place a call to a configurable echo/loopback destination and confirm round-trip audio without a second person (the destination is configured per provider — for Telnyx, the **Audio test destination** advanced setting).
+- An **audio test**: place a call to a configurable echo/loopback destination and confirm round-trip audio without a second person (the destination is configured per provider — for Telnyx, the **Audio test destination** advanced setting). The server places the test call, and it asks the [outbound rules](../omnichannel/outbound-rules.md) as every call does.
 - A **Dump SDP/stats** action that prints the current call's SDP and a full `getStats` snapshot for deep inspection.
 
 Enabling diagnostics does **not** add any browser console logging; the data is shown in the tab and forwarded (throttled and de-duplicated) to server telemetry, where poor call quality and client-side errors are logged for alerting. The soft phone continuously samples media quality during every call regardless of the tab, so a poor connection is reported to the server even when no one has the Diagnostics tab open.

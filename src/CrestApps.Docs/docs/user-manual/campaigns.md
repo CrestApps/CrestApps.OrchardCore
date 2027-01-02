@@ -33,7 +33,8 @@ A **campaign** is a named push of work, such as *Spring lead drive*. Every activ
 
 1. Open **Interaction center** → **Management** → **Campaigns** and click **Add campaign**.
 2. Enter a **Name**, pick a **Campaign group** (or *No campaign group*), and add an optional **Description**.
-3. Click **Save**.
+3. Under **What the calls and texts are for**, choose the purpose. Marketing is anything that sells or promotes, also in part, and has the strictest [calling rules](administration/calling-rules.md). Only people who can manage those rules can choose something else.
+4. Click **Save**.
 
 Campaigns and campaign groups cannot be deleted, because activities and reports keep pointing at them: their list rows have an **Edit** button and no **Delete** button. Moving a campaign to another group changes how its past activities are grouped in reports too.
 

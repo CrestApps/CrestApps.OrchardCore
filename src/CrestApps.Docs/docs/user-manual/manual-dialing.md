@@ -4,17 +4,18 @@ sidebar_position: 41.5
 title: Manual Dialing and Compliance
 description: What happens when an agent dials a number by hand from the soft phone, which calls are blocked, and why.
 technical_manual:
+  - omnichannel/outbound-rules
   - contact-center/agents-queues-dialer
   - telephony/index
 ---
 
-A call an agent dials by hand, from the soft phone keypad or by clicking a phone number, is not part of a campaign: there is no dialer profile, no retry rule and no abandonment cap. It is still checked before it is placed, so a hand-dialed call cannot reach a number that a campaign call would never be allowed to reach.
+A call an agent dials by hand, from the soft phone keypad or by clicking a phone number, is not part of a campaign: there is no dialer profile, no retry rule and no abandonment cap. It is still checked before it is placed, by the same [calling rules](administration/calling-rules.md) as a campaign's calls.
 
 | | |
 | --- | --- |
 | **Where** | The soft phone keypad, and the call button next to a phone number on a contact |
-| **Feature** | Contact Center (the Outbound Dialer feature adds the checks) and Telephony |
-| **Set up by** | Your technical team. The settings are on the site's configuration, not on a screen. |
+| **Feature** | Telephony, which turns on Outbound Rules |
+| **Set up by** | A manager, under **Settings** → **Outbound rules** |
 
 <AskYourAdmin />
 
@@ -24,9 +25,12 @@ A call an agent dials by hand, from the soft phone keypad or by clicking a phone
 
 | Check | What it does |
 | --- | --- |
-| **Do not call** | The call is blocked when the contact opted out of phone calls, when somebody reachable at one of the contact's numbers opted out, or when the number is on a connected [do-not-call list or national registry](administration/do-not-call-lists.md). It is on by default. |
-| **A number that cannot be read** | A number that cannot be turned into a full international number cannot be compared with a do-not-call list, so the call is blocked instead of guessed. Type the number with its country code, or ask your administrator to set a default country for dialing. |
-| **Calling window** | When your technical team turns it on, the call is blocked outside the hours of the [business hours calendar](business-hours.md) chosen for manual calls. It is off by default. A calendar that is disabled or missing blocks every manual call while the window is on. |
+| **Stops** | The call is refused when the person asked not to be called. |
+| **Do-not-call lists** | A sales call is refused when the number is on your own list or on a national or state [do-not-call registry](administration/do-not-call-lists.md). |
+| **Hours** | The call waits when it is too early or too late where the person is, or on a day the law closes. Your own hours can be shorter. |
+| **How often** | The call waits when the person was contacted too often lately, where the law or your site has a limit. |
+| **The number you show** | It has to be one of your numbers. |
+| **A number that cannot be read** | A number that cannot be turned into a full international number cannot be checked, so the call is refused. Type the number with its country code. |
 | **Extensions** | A call to a colleague's [extension](extensions.md) is never checked: it stays inside your own phone system. |
 | **Emergency numbers** | Emergency numbers can never be dialed, and cannot be added to the allowed short codes. |
 
@@ -36,14 +40,16 @@ Short numbers, such as a carrier service number, are refused unless they are lis
 
 <YouTube video="telephony-soft-phone-administration" title="Video of the Soft Phone tab and its Allowed short codes" start={38} end={102} />
 
+A call counts as a sales call until a manager says otherwise: **Settings** → **Outbound rules** → **Calls and texts by a person** has **What the calls and texts are for**. Change it only when your agents never sell on the phone.
+
 ## What the agent sees
 
-The soft phone does not place the call and shows the reason, for example *The contact opted out of phone calls.*, *The destination is listed on a national do-not-call registry.* or *The destination is outside the permitted manual calling window.*
+The soft phone does not place the call and shows the reason, for example *The person asked not to be contacted this way.*, *The number is on a national do-not-call registry.* or *It's outside the hours in which the person can be contacted.*, and from when the call is possible.
 
-Every blocked call is recorded as an event, with the number and the reason, so a supervisor or an auditor can see what was stopped and why.
+Every call is recorded with the decision about it. See [Find a decision](administration/calling-rules.md#find-a-decision).
 
-## If a call you need is blocked
+## If a call you need is refused
 
-- **Contact opted out:** do not call. If the customer asked to be called again, update the contact's communication preferences first.
-- **On a list:** the number is blocked for everyone. Ask the person who manages the lists whether it should be there.
-- **Outside the window:** call during the permitted hours.
+- **The person asked to stop:** do not call. If the customer asked to be called again, update the contact's communication preferences first.
+- **On a list:** the number is refused for everyone. Ask the person who manages the lists whether it should be there.
+- **Outside the hours:** call when the phone says it is possible. If the customer just asked you to call now and you have the permission, select **Call anyway** and write the reason. Your name and the reason are kept with the call.

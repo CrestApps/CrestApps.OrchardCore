@@ -42,6 +42,8 @@ The **soft phone** makes and takes calls in the browser. Agents usually run it i
 | *No provider is configured...* at the top of the phone | No phone system is set up for the site yet. Ask your administrator to turn one on and choose it as the default (see [Phone and SMS provider setup](telephony-settings.md)). |
 | **Connect to provider** | Some phone systems need you to connect your own account once. Click the button and sign in to the phone system in the window that opens. If nothing opens, allow pop-ups for the site and try again. The built-in Telnyx and Asterisk connections never ask for this. |
 | A microphone message with **Retry microphone** | The browser could not use your microphone. The message says why, for example that access is blocked for the site, that no microphone was found, or that another application such as Teams or Zoom is using it. Fix the cause, then click **Retry microphone**. |
+| *Your phone could not be reached, so the call was not placed.* with **Try again** | The phone in your browser lost its connection to the phone system. Click **Try again**: the phone connects again and places the call. |
+| A reason in place of the call, such as *It's outside the hours in which the person can be contacted.* | The [calling rules](administration/calling-rules.md) don't allow this call now. See [Manual dialing](manual-dialing.md#if-a-call-you-need-is-refused). |
 
 When the connection drops, the phone reconnects by itself and shows *Reconnecting...*. When call quality falls, it shows *Poor connection*.
 
