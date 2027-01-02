@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.OrchardCore.Surveys.Core.Indexes;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Dapper;
 using YesSql;
 using YesSql.Sql;
@@ -31,6 +32,12 @@ internal sealed class SurveyIndexSql
 
     public string Column(string name)
         => _dialect.QuoteForColumnName(name);
+
+    public string InList(string column, string parameterName)
+        => _dialect.InList(column, parameterName);
+
+    public string NotInList(string column, string parameterName)
+        => _dialect.NotInList(column, parameterName);
 
     /// <summary>
     /// Quotes a column alias for the dialect. A bare alias can be a reserved word (<c>Percent</c> on SQL Server), and
@@ -67,7 +74,7 @@ internal sealed class SurveyIndexSql
 
         if (filter.VersionNumbers is { Count: > 0 })
         {
-            builder.WhereAnd($"{Column(nameof(SurveyAnswerIndex.VersionNumber))} IN @VersionNumbers");
+            builder.WhereAnd(InList(Column(nameof(SurveyAnswerIndex.VersionNumber)), "@VersionNumbers"));
             parameters.Add("VersionNumbers", filter.VersionNumbers.ToArray());
         }
 
@@ -103,7 +110,7 @@ internal sealed class SurveyIndexSql
 
         if (responseIds is not null)
         {
-            builder.WhereAnd($"{Column(nameof(SurveyAnswerIndex.ResponseId))} IN @ResponseIds");
+            builder.WhereAnd(InList(Column(nameof(SurveyAnswerIndex.ResponseId)), "@ResponseIds"));
             parameters.Add("ResponseIds", responseIds.ToArray());
         }
     }

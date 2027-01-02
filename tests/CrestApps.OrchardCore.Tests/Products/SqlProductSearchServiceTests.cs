@@ -35,13 +35,19 @@ public sealed class SqlProductSearchServiceTests : IAsyncLifetime
         var cancellationToken = TestContext.Current.CancellationToken;
 
         _store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={_databasePath};Pooling=False"));
-        _store.RegisterIndexes([new ProductSearchIndexProvider()]);
-        await _store.InitializeAsync(cancellationToken);
+        await InitializeStoreAsync(_store, cancellationToken);
+    }
 
-        await using (var session = _store.CreateSession())
+    // The index tables and six products, also for the tests that run on another database.
+    internal static async Task InitializeStoreAsync(IStore store, CancellationToken cancellationToken)
+    {
+        store.RegisterIndexes([new ProductSearchIndexProvider()]);
+        await store.InitializeAsync(cancellationToken);
+
+        await using (var session = store.CreateSession())
         {
             var transaction = await session.BeginTransactionAsync(cancellationToken);
-            var schema = new SchemaBuilder(_store.Configuration, transaction);
+            var schema = new SchemaBuilder(store.Configuration, transaction);
 
             await schema.CreateMapIndexTableAsync<ProductSearchIndex>(table => table
                 .Column<string>(nameof(ProductSearchIndex.ContentItemId), column => column.WithLength(26))
@@ -70,7 +76,7 @@ public sealed class SqlProductSearchServiceTests : IAsyncLifetime
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await using (var session = _store.CreateSession())
+        await using (var session = store.CreateSession())
         {
             //               id      type        title                 price  color    brand       rating  category path
             await SaveAsync(session, "p1", "Apparel", "Crew Tee", 18m, "Black", "Northwind", 4.6m, ("apparel", "Apparel"), ("t-shirts", "T-Shirts"));

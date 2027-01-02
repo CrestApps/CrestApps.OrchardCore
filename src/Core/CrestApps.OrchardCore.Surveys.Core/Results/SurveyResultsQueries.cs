@@ -440,7 +440,7 @@ public sealed class SurveyResultsQueries
 
                 if (chunk is not null)
                 {
-                    builder.WhereAnd($"{surveyId} IN @SurveyIds");
+                    builder.WhereAnd(_sql.InList(surveyId, "@SurveyIds"));
                     parameters.Add("SurveyIds", chunk);
                 }
 
@@ -542,20 +542,20 @@ public sealed class SurveyResultsQueries
 
         if (scope.Statuses is { Count: > 0 })
         {
-            builder.WhereAnd($"{_sql.Column(nameof(SurveyResponseIndex.Status))} IN @Statuses");
+            builder.WhereAnd(_sql.InList(_sql.Column(nameof(SurveyResponseIndex.Status)), "@Statuses"));
             parameters.Add("Statuses", scope.Statuses.Select(status => status.ToString()).ToArray());
         }
 
         if (scope.ExcludedStatuses is { Count: > 0 })
         {
-            builder.WhereAnd($"({_sql.Column(nameof(SurveyResponseIndex.Status))} NOT IN @ExcludedStatuses OR {_sql.Column(nameof(SurveyResponseIndex.IsTest))} = @ExcludedTest)");
+            builder.WhereAnd($"({_sql.NotInList(_sql.Column(nameof(SurveyResponseIndex.Status)), "@ExcludedStatuses")} OR {_sql.Column(nameof(SurveyResponseIndex.IsTest))} = @ExcludedTest)");
             parameters.Add("ExcludedStatuses", scope.ExcludedStatuses.Select(status => status.ToString()).ToArray());
             parameters.Add("ExcludedTest", true);
         }
 
         if (scope.VersionNumbers is { Count: > 0 })
         {
-            builder.WhereAnd($"{_sql.Column(nameof(SurveyResponseIndex.VersionNumber))} IN @VersionNumbers");
+            builder.WhereAnd(_sql.InList(_sql.Column(nameof(SurveyResponseIndex.VersionNumber)), "@VersionNumbers"));
             parameters.Add("VersionNumbers", scope.VersionNumbers.ToArray());
         }
 

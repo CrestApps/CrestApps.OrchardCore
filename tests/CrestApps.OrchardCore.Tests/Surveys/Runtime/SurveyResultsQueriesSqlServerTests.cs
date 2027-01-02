@@ -173,7 +173,7 @@ public sealed class SurveyResultsQueriesSqlServerTests
 
     // Three completed responses (r2 on collector A within an enrollment, waiting for a grader), one in progress and one
     // test response, with a choice question and a number question.
-    private static async Task SeedAsync(ResultsSqliteStore store)
+    internal static async Task SeedAsync(ResultsSqliteStore store)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var version = ResultsSqliteStore.Version("version1", "survey1", 1, ResultsSqliteStore.ChoiceQuestion("q1", "color", "red", "blue"), ResultsSqliteStore.NumberQuestion("q2", "score"));

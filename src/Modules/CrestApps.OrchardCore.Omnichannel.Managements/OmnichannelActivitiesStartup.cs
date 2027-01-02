@@ -63,7 +63,8 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddCatalogs()
+        services.AddDataMigration<DocumentTypeColumnMigrations>() // Has to be the first migration; its remarks say why.
+            .AddCatalogs()
             .AddCatalogManagers();
 
         services.AddScoped<IActivityBatchLoadCoordinator, DefaultActivityBatchLoadCoordinator>();
@@ -126,8 +127,7 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
             .AddYesSqlDocumentCatalog<Cadence, CadenceIndex>(collection: OmnichannelConstants.CollectionName)
             .AddScoped<ICatalogEntryHandler<Cadence>, CadenceHandler>()
             .AddIndexProvider<CadenceIndexProvider>()
-            .AddDataMigration<CadenceIndexMigrations>()
-            .AddDataMigration<DocumentTypeColumnMigrations>();
+            .AddDataMigration<CadenceIndexMigrations>();
 
         // Numbers known not to be in service, read by the loader, the dialer and the automated caller alike.
         services
