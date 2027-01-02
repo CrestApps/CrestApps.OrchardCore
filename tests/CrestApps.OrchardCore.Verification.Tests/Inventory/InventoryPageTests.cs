@@ -113,6 +113,43 @@ public sealed class InventoryPageTests
     }
 
     [Fact]
+    public void Write_StepsOnlyAnExistingSiteRuns_AreInTheTableTheTotalAndTheShortPage()
+    {
+        // Arrange
+        const string path = "src/Modules/CrestApps.OrchardCore.Shop/OrderMigrations.cs";
+        const string library = "src/Core/CrestApps.OrchardCore.Core/A.cs";
+        var before = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Shop")
+            .With(path, "class OrderMigrations : DataMigration { int Create() => 1; }")
+            .With(library, "class A;")
+            .With("src/Core/CrestApps.OrchardCore.Other/B.cs", "class B;"));
+        var after = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Shop")
+            .WithModule("Blog")
+            .With(path, "class OrderMigrations : DataMigration { int Create() => 3; int UpdateFrom1() => 2; int UpdateFrom2() => 3; }")
+            .With("src/Modules/CrestApps.OrchardCore.Blog/PostMigrations.cs", "class PostMigrations : DataMigration { int Create() => 1; }")
+            .With(library, "class A;")
+            .With("src/Core/CrestApps.OrchardCore.Other/B.cs", "class B;"));
+
+        // Act
+        var page = InventoryPage.Write(
+            "Change",
+            "`a`",
+            "`b`",
+            InventoryComparer.Compare(before, after, [path, library]),
+            InventoryComparer.CompareLibraries(before, after, [path, library]),
+            InventoryComparer.FindGone(before, after),
+            onlyChanged: true);
+
+        // Assert
+        Assert.Contains("| Shop | Changed | 1 | 1 | 2 |", page, StringComparison.Ordinal);
+        Assert.Contains("| Migration steps only an existing site runs | 2 |\n", page, StringComparison.Ordinal);
+        Assert.Contains("| Migration classes added to projects that both sides have | 0 |\n", page, StringComparison.Ordinal);
+        Assert.Contains("| Projects of no module that changed or are new | 1 |\n", page, StringComparison.Ordinal);
+        Assert.Contains("| `OrderMigrations` | Shop | Same | 3 | 1, 2 |\n", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Write_Totals_LeaveOutWhatIsGoneAndCountANameOnce()
     {
         // Arrange

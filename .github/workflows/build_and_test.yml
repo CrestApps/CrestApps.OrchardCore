@@ -171,7 +171,8 @@ jobs:
         code=0
         dotnet run -c Release --no-build --project ./tests/CrestApps.OrchardCore.Verification -- inventory --to HEAD --check docs/engineering/verification/main-since-2.1.5.md > inventory-check.txt || code=$?
         cat inventory-check.txt
-        if [ "$code" = 1 ]; then
+        # "dotnet run" ends with 1 too when it can't start the tool, so the code alone isn't enough.
+        if [ "$code" = 1 ] && grep -q '^No row for the ' inventory-check.txt; then
           echo "::warning title=Inventory::docs/engineering/verification/main-since-2.1.5.md is behind. The log of this step lists the $(wc -l < inventory-check.txt) missing row(s)."
         elif [ "$code" != 0 ]; then
           echo "::error title=Inventory::The inventory check could not run (exit code $code)."

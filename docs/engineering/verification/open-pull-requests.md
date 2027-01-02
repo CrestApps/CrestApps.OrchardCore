@@ -5,7 +5,7 @@
 | Pull request | Head | Verdict | What stops it now |
 | --- | --- | --- | --- |
 | #1706 Orchard Core preview and jobs | `87ff84eaaf` | Not finished | 16 files conflict with `main`. Its author waits for a preview with OrchardCMS/OrchardCore#20578 |
-| #1558 PSA platform | `53097ac783` | **Not ready** | It took in `main` on 2027-01-02, so it has no conflict any more and its code meets the guards of #1319 for the first time. 19 unit test cases fail [on Linux](https://github.com/CrestApps/CrestApps.OrchardCore/pull/1558/checks): see below. Its build and its activation and distributed suites passed; its integration and browser suites were still running |
+| #1558 PSA platform | `53097ac783` | **Not ready** | It took in `main` on 2027-01-02, so it has no conflict any more and its code meets newer guards of `main` for the first time. 19 unit test cases fail [on Linux](https://github.com/CrestApps/CrestApps.OrchardCore/commit/53097ac783/checks): see below. Its build and its activation and distributed suites passed; the next push canceled the integration and browser suites |
 | #1321 Theme Designer | `a83c90c2ed` | **Not ready** | It doesn't compile: it needs Orchard Core packages that no preview has yet, as its description says. Changes were requested on 2026-12-31; the 15 findings are answered in a later commit and not reviewed again |
 | #1781 Payroll taxes | `7c9567a443` | Not finished | Nothing found yet, and no conflict. The Linux suites passed on the commit before (`5f3a700db9`) and were running on this one. Windows and browser suites haven't run on GitHub |
 
@@ -17,7 +17,9 @@
 - **2 public API baselines:** Inventory.Core and Orders.Core.
 - **2 others:** an agent missing from the office assistant's list, and the two-factor rule of the Professional Services recipe.
 
-The plan predicted the first group: these rules came with #1319 and had never seen this code. Several of them are about behaviour and not only style, above all the `HttpClient` registrations, the exception messages, the decimal comma and the recipe.
+The plan predicted that the combination would fail where each side passes. Most of these rules, or the limits they hold, came to `main` while #1558 was open: with #1319, and with #1839 for deferred work in migrations. One goes the other way: #1558 brings the rule about pages that poll, and two scripts of `main` break it (`checkout-payment.js` and `adherence-board.js`). Several rules are about behaviour and not only style, above all the `HttpClient` registrations, the exception messages, the decimal comma and the recipe.
+
+Later on 2027-01-02 #1558 moved to `39a57117c7` and #1706 to `f5a53fdc15`, which took in `main` and has no conflict with it any more. The next verdict, with 02-P0-2, is about the heads of that day.
 
 ## What each one changes
 
@@ -32,7 +34,7 @@ From the merge base of each pull request to its head, by the inventory tool.
 | New migration classes in existing modules | 0 | 22 | 0 | 17 |
 | Features, migration classes, recipe steps or permissions removed | None | None | None | None |
 | New permissions in existing modules and libraries | None | 24, in Abstractions, Accounts, Approvals, DataConnectors, Inventory, Invoicing, KnowledgeBase, Tickets, TimeTracker and Users | None | None |
-| New modules that no test on a site names | | AccountingSync.QuickBooksOnline, AccountingSync.Xero, Tickets.Assets | None | Geo.Census |
+| New modules that no test on a site names | None | AccountingSync.QuickBooksOnline, AccountingSync.Xero, Tickets.Assets | None | Geo.Census |
 
 An upgrade rehearsal from `main` needs these modules on, with records in them. Their new steps run on no new site, and their new classes meet data that is already there:
 

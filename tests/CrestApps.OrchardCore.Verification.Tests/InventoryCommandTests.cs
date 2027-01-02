@@ -23,12 +23,13 @@ public sealed class InventoryCommandTests : IDisposable
     public void Run_TwoCommits_WritesThePageAndTheJson()
     {
         // Act
-        var exitCode = Run("--from", "first", "--to", "second", "--markdown", "page.md", "--json", "rows.json");
+        var exitCode = Run("--from", "first", "--to", "second", "--markdown", "page.md", "--json", "rows.json", "--title", "What is new");
 
         // Assert
         Assert.Equal(0, exitCode);
 
         var page = File.ReadAllText(Path.Combine(_directory.FullName, "page.md"));
+        Assert.StartsWith("# What is new\n", page, StringComparison.Ordinal);
         Assert.Contains("| Blog | New |", page, StringComparison.Ordinal);
         Assert.Contains("| Shop | Changed | 1 | 0 | 0 | 0 | 0 | 1 (+1, -0) |", page, StringComparison.Ordinal);
         Assert.Contains("Generated from the source of `first` (`", page, StringComparison.Ordinal);

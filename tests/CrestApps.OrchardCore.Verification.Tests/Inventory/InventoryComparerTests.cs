@@ -62,7 +62,28 @@ public sealed class InventoryComparerTests
     }
 
     [Fact]
-    public void FindGone_ANameThatMovedToAnotherProject_IsNotGone()
+    public void FindGone_AMigrationClassOrARecipeStepThatIsNoLongerThere_IsListed()
+    {
+        // Arrange
+        const string path = "src/Modules/CrestApps.OrchardCore.Shop/Shop.cs";
+        var before = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Shop")
+            .With(path, "class OldMigrations : DataMigration { int Create() => 1; } class OldStep() : NamedRecipeStepHandler(\"Orders\");")
+            .With("src/Core/CrestApps.OrchardCore.Core/A.cs", "class LibraryMigrations : DataMigration { int Create() => 1; }"));
+        var after = SideInventoryReader.Read(new SourceTreeStub()
+            .WithModule("Shop")
+            .With(path, "class RenamedMigrations : DataMigration { int Create() => 1; }"));
+
+        // Act
+        var gone = InventoryComparer.FindGone(before, after);
+
+        // Assert
+        Assert.Equal(["LibraryMigrations", "OldMigrations"], gone.Migrations);
+        Assert.Equal(["Orders"], gone.RecipeSteps);
+    }
+
+    [Fact]
+    public void FindGone_AANameThatMovedToAnotherProject_IsNotGone()
     {
         // Arrange
         const string declaration = "class P { static readonly Permission A = new(\"ManageTenants\", \"\"); }";

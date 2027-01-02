@@ -294,6 +294,23 @@ public sealed class SideInventoryReaderTests
     }
 
     [Fact]
+    public void Read_AMigrationInTwoFiles_IsOneClassWithTheStepsOfBoth()
+    {
+        // Arrange
+        var tree = new SourceTreeStub()
+            .WithModule("Shop")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/A.cs", "partial class OrderMigrations : DataMigration { int Create() => 1; }")
+            .With("src/Modules/CrestApps.OrchardCore.Shop/B.cs", "partial class OrderMigrations : DataMigration { int UpdateFrom1() => 2; }");
+
+        // Act
+        var migration = Assert.Single(SideInventoryReader.Read(tree).Modules[Shop].Migrations);
+
+        // Assert
+        Assert.Equal(2, migration.LastVersion);
+        Assert.Equal([1], migration.UpdateSteps);
+    }
+
+    [Fact]
     public void Read_ATheme_IsAModule()
     {
         // Arrange
@@ -307,6 +324,9 @@ public sealed class SideInventoryReaderTests
 
         // Assert
         Assert.Empty(side.Libraries);
-        Assert.Equal([TestKind.Browser], Assert.Single(side.Modules).Value.NamedBy);
+
+        var theme = Assert.Single(side.Modules).Value;
+        Assert.Equal([TestKind.Browser], theme.NamedBy);
+        Assert.Equal("CrestApps.OrchardCore.ShopTheme", Assert.Single(theme.Features).Id);
     }
 }
