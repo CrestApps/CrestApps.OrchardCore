@@ -55,6 +55,11 @@ public sealed class ImportLedgerEntryIndex : CatalogItemIndex
     public string TargetId { get; set; }
 
     /// <summary>
+    /// Gets or sets the id, in the other system, of the person the record is about.
+    /// </summary>
+    public string PersonId { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the entry belongs to a dry run.
     /// </summary>
     public bool IsDryRun { get; set; }

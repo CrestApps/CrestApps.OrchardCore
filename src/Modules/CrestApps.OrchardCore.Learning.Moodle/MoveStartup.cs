@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Learning.Moodle.Moves.People;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Roles;
 using CrestApps.OrchardCore.Learning.Moodle.Services;
 using CrestApps.OrchardCore.Learning.Moodle.ViewModels;
+using CrestApps.OrchardCore.PersonalData.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.BackgroundTasks;
@@ -52,6 +53,7 @@ public sealed class MoveStartup : StartupBase
         services.AddScoped<MoodleMovePages>();
         services.AddScoped<MoodleReportPages>();
         services.AddScoped<MoodleComparisonPages>();
+        services.AddPersonalDataContributor<MoodlePersonalDataContributor>();
         services.AddNavigationProvider<MoodleAdminMenu>();
         services.AddResourceConfiguration<MoodleResourceConfiguration>();
         services.AddDisplayDriver<MoodleSource, MoodleSourceDisplayDriver>();

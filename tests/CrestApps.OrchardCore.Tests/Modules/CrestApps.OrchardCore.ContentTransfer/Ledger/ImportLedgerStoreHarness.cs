@@ -84,6 +84,19 @@ internal sealed class ImportLedgerStoreHarness : IAsyncDisposable
         return await read(Ledger(session));
     }
 
+    /// <summary>
+    /// Changes the ledger in a unit of work of its own.
+    /// </summary>
+    public async Task<T> ChangeAsync<T>(Func<ImportLedger, Task<T>> change)
+    {
+        await using var session = Store.CreateSession();
+
+        var result = await change(Ledger(session));
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return result;
+    }
+
     public ValueTask DisposeAsync()
     {
         TemporarySqliteDatabase.DisposeAndDelete(Store, _databasePath);

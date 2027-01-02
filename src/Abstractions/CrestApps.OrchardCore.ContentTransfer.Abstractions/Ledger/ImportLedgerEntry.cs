@@ -55,9 +55,15 @@ public sealed class ImportLedgerEntry : CatalogItem
     public string GroupId { get; set; }
 
     /// <summary>
-    /// Gets or sets a short text that helps a person recognize the record. It holds no personal data.
+    /// Gets or sets a short text that helps a person recognize the record. When it names somebody,
+    /// <see cref="PersonId"/> says who.
     /// </summary>
     public string Label { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id, in the other system, of the person the record is about, or <see langword="null"/>.
+    /// </summary>
+    public string PersonId { get; set; }
 
     /// <summary>
     /// Gets or sets the run that last looked at the record.

@@ -74,4 +74,12 @@ public interface IMoodleComparisonService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>One of <see cref="MoodleSignOffErrors"/>, or <see langword="null"/> when it is signed.</returns>
     Task<string> SignOffAsync(ImportRun run, string name, string note, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes why differences of records were accepted, when the person the records are about asks to be forgotten.
+    /// </summary>
+    /// <param name="records">What the ledger says about the records.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>How many were deleted.</returns>
+    Task<int> ForgetAsync(IReadOnlyCollection<ImportLedgerEntry> records, CancellationToken cancellationToken = default);
 }

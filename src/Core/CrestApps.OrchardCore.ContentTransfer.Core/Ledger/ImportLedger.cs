@@ -137,6 +137,38 @@ public sealed class ImportLedger : IImportLedger
         return [.. entries];
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ImportLedgerEntry>> FindByPersonAsync(string sourceSystem, string personId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(sourceSystem);
+        ArgumentException.ThrowIfNullOrEmpty(personId);
+
+        var entries = await _session
+            .Query<ImportLedgerEntry, ImportLedgerEntryIndex>(index => index.PersonId == personId, collection: ImportLedgerConstants.CollectionName)
+            .OrderBy(index => index.DocumentId)
+            .ListAsync(cancellationToken);
+
+        // Another system may have a person with the same number.
+        return [.. entries.Where(entry => string.Equals(entry.SourceSystem, sourceSystem, StringComparison.Ordinal))];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ImportLedgerEntry>> ForgetPersonAsync(string sourceSystem, string personId, CancellationToken cancellationToken = default)
+    {
+        var entries = await FindByPersonAsync(sourceSystem, personId, cancellationToken);
+
+        foreach (var entry in entries)
+        {
+            entry.Label = null;
+
+            // A sentence needs as many values as before.
+            entry.Reason = entry.Reason is { Values.Length: > 0 } reason ? new ImportReason(reason.Code, [.. reason.Values.Select(_ => string.Empty)]) : entry.Reason;
+            await _session.SaveAsync(entry, collection: ImportLedgerConstants.CollectionName, cancellationToken: cancellationToken);
+        }
+
+        return entries;
+    }
+
     /// <inheritdoc/>
     public async Task<IReadOnlyList<ImportLedgerTotal>> GetTotalsAsync(string runId, CancellationToken cancellationToken = default)
     {
@@ -217,6 +249,7 @@ public sealed class ImportLedger : IImportLedger
         entry.ModifiedUtc = now;
         entry.GroupId = result.GroupId ?? entry.GroupId;
         entry.Label = result.Label ?? entry.Label;
+        entry.PersonId = result.PersonId ?? entry.PersonId;
         entry.SourceHash = result.SourceHash ?? entry.SourceHash;
         entry.TargetVersion = result.TargetVersion ?? entry.TargetVersion;
 

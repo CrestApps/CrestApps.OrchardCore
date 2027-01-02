@@ -37,4 +37,7 @@ public sealed class MoodleFile
 
     /// <summary>Gets or sets its sort order; the main file of a resource has the highest.</summary>
     public int SortOrder { get; set; }
+
+    /// <summary>Gets or sets the id of the person who uploaded or handed in the file.</summary>
+    public string UserId { get; set; }
 }

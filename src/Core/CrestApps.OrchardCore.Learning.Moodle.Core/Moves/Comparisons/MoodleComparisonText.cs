@@ -43,8 +43,10 @@ public sealed class MoodleComparisonText : IImportLedgerText
             MoodleComparisonReasons.Same => S["It is the same here."],
             MoodleComparisonReasons.Missing => S["It is not on this site."],
             MoodleComparisonReasons.NotMoved => S["No run has brought it. It may be newer than the last run."],
+            MoodleComparisonReasons.Different when !Read(reason).Any(value => !value.IsSame) => S["It is different here."],
             MoodleComparisonReasons.Different => new LocalizedString(reason.Code, string.Join(' ', Read(reason).Where(value => !value.IsSame).Select(value => S["{0}: {1} in Moodle, {2} here.", value.Field, value.InMoodle, value.Here].Value))),
-            MoodleComparisonReasons.Accepted when reason.Values is [var code, .. var values] => DescribeReason(new ImportReason(code, values)),
+            MoodleComparisonReasons.Accepted when reason.Values is [{ Length: > 0 } code, .. var values] => DescribeReason(new ImportReason(code, values)),
+            MoodleComparisonReasons.Accepted => S["It is different here."],
             MoodleComparisonReasons.OtherAccount => S["The person has several accounts in Moodle. The record of another one of them is here."],
             MoodleComparisonReasons.FileNotMoved => S["It belongs to something that stays in Moodle, or to no text that came over."],
             _ => _text.DescribeReason(reason),
@@ -69,7 +71,7 @@ public sealed class MoodleComparisonText : IImportLedgerText
         }
 
         return reason.Code is MoodleComparisonReasons.Same or MoodleComparisonReasons.Different
-            ? [.. reason.Values.Chunk(3).Where(value => value.Length == 3).Select(value => new MoodleComparedValue(DescribeField(value[0]), DescribeValue(value[0], value[1]), DescribeValue(value[0], value[2]), IsSame(value[0], value[1], value[2])))]
+            ? [.. reason.Values.Chunk(3).Where(value => value is [{ Length: > 0 }, _, _]).Select(value => new MoodleComparedValue(DescribeField(value[0]), DescribeValue(value[0], value[1]), DescribeValue(value[0], value[2]), IsSame(value[0], value[1], value[2])))]
             : [];
     }
 

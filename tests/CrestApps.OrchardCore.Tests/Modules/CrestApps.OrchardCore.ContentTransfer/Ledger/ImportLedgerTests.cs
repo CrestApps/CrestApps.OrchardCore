@@ -342,6 +342,31 @@ public sealed class ImportLedgerTests
     }
 
     [Fact]
+    public async Task Forgetting_EmptiesWhatNamesThePerson_AndKeepsTheRecords()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var run = Run("run-1");
+        await harness.RecordAsync(
+            run,
+            new ImportLedgerResult { Key = Key("user", 7), PersonId = "7", Label = "Ada", Outcome = ImportOutcome.Conflict, Reason = new("Email", "ada@example.com", "a@example.com") },
+            new ImportLedgerResult { Key = Key("grade", 1), PersonId = "7", Label = "Ada: Quiz", Outcome = ImportOutcome.Created },
+            new ImportLedgerResult { Key = Key("user", 8), PersonId = "8", Label = "Bruno", Outcome = ImportOutcome.Created });
+
+        // Act
+        var forgotten = await harness.ChangeAsync(ledger => ledger.ForgetPersonAsync(ImportLedgerStoreHarness.System, "7", Cancellation));
+        var another = await harness.ChangeAsync(ledger => ledger.ForgetPersonAsync("Moodle/other", "8", Cancellation));
+
+        // Assert
+        Assert.Equal(2, forgotten.Count);
+        Assert.Empty(another);
+        Assert.All(forgotten, entry => Assert.Null(entry.Label));
+        Assert.Equal(["", ""], forgotten[0].Reason.Values);
+        Assert.Equal("Email", forgotten[0].Reason.Code);
+        Assert.Equal(["Bruno"], (await harness.ReadAsync(ledger => ledger.PageAsync(new ImportLedgerQuery { RunId = run.ItemId }, 0, 10, Cancellation))).Items.Select(entry => entry.Label).Where(label => label is not null));
+    }
+
+    [Fact]
     public async Task Totals_AreAnsweredFromAnIndexAlone()
     {
         // Arrange

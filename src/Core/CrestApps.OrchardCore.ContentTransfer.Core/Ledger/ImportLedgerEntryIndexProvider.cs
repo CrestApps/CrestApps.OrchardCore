@@ -33,6 +33,7 @@ public sealed class ImportLedgerEntryIndexProvider : IndexProvider<ImportLedgerE
                 GroupId = entry.GroupId,
                 TargetKind = entry.Target.Kind,
                 TargetId = entry.Target.Id,
+                PersonId = entry.PersonId,
                 IsDryRun = entry.IsDryRun,
                 ModifiedUtc = entry.ModifiedUtc,
             });

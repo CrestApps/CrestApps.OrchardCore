@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Reports;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Cohorts;
+using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Tests.Learning.Moodle;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core.Models;
@@ -70,6 +71,43 @@ public sealed class MoodleComparisonTests
         Assert.Equal(planted.Order(StringComparer.Ordinal), found.Where(entry => entry.Outcome is ImportOutcome.Conflict or ImportOutcome.Failed).Select(KeyOf).Order(StringComparer.Ordinal));
         await AssertAcceptingAsync(site, source, found);
     }
+
+    [Fact]
+    public async Task APersonWhoIsForgotten_IsNamedNowhere_AndTheNumbersStay()
+    {
+        // Arrange
+        await using var site = await MoodleMoveSite.StartAsync("moodle-forgotten", [".txt"]);
+        var source = await site.AddSourceAsync("5.3", "FORK-1");
+        await MoveAsync(site, source);
+        var person = (await site.CompareAsync(source)).First(entry => entry.SourceKind == MoodleTables.Users && IsOwn(entry) && entry.Label.StartsWith("Bruno", StringComparison.Ordinal));
+        await ChangeUserAsync(site, person, user => user.Email = "other@example.com");
+        var runId = (await site.CompareAsync(source))[0].RunId;
+        Assert.Equal(1, await ChangeAsync(site, runId, (service, run) => service.AcceptAsync(run, null, new ImportLedgerQuery(), "Bruno asked for it", site.AdminId)));
+        var before = await GetTotalsAsync(site, runId);
+
+        // Act
+        var result = await site.RunAsync(async services =>
+        {
+            var done = new PersonalDataAnonymizeResult();
+            var contributor = services.GetServices<IPersonalDataContributor>().Single(contributor => contributor.GetType().Name == "MoodlePersonalDataContributor");
+            await contributor.AnonymizeAsync(new PersonalDataAnonymizeContext(new PersonalDataSubject(person.Target.Id), "Erased", done), TestContext.Current.CancellationToken);
+
+            return done;
+        });
+
+        // Assert
+        var entries = await site.RunAsync(async services => (await services.GetRequiredService<ISession>().Query<ImportLedgerEntry>(collection: ImportLedgerConstants.CollectionName).ListAsync(TestContext.Current.CancellationToken)).ToList());
+        Assert.DoesNotContain(entries, entry => entry.Label?.Contains("Bruno", StringComparison.OrdinalIgnoreCase) == true || entry.Reason?.Values?.Any(value => value.Contains("bruno", StringComparison.OrdinalIgnoreCase) || value.Contains("other@", StringComparison.Ordinal)) == true);
+        Assert.Contains(entries, entry => entry.Label?.StartsWith("Ada", StringComparison.Ordinal) == true);
+        Assert.Equal(before, await GetTotalsAsync(site, runId));
+        Assert.Empty(await site.RunAsync(async services => (await services.GetRequiredService<ISession>().Query<MoodleAcceptance>(collection: MoodleConstants.MoveCollectionName).ListAsync(TestContext.Current.CancellationToken)).ToList()));
+        Assert.Equal(["MoodleMoveAcceptedDifference", "MoodleMoveRecord"], result.Records.Keys.Order(StringComparer.Ordinal));
+        Assert.Single(result.Warnings);
+    }
+
+    private static async Task<IEnumerable<string>> GetTotalsAsync(MoodleMoveSite site, string runId)
+        => (await site.RunAsync(services => services.GetRequiredService<IImportLedger>().GetTotalsAsync(runId, TestContext.Current.CancellationToken)))
+            .Select(total => $"{total.SourceKind} {total.Outcome} {total.ReasonCode} {total.GroupId}: {total.Count}");
 
     // Differences are accepted with a reason, stay accepted while they are the same, and the comparison is signed.
     private static async Task AssertAcceptingAsync(MoodleMoveSite site, MoodleSource source, IReadOnlyList<ImportLedgerEntry> found)

@@ -150,6 +150,36 @@ public sealed class MoodleSourceServiceTests
         Assert.Equal(MoodleRunErrors.EmptySource, started.Error);
     }
 
+    [Fact]
+    public async Task AComparison_NeedsARun_AndTheBackupsItRead()
+    {
+        // Arrange
+        await using var harness = await MoodleMoveHarness.CreateAsync();
+        var source = await harness.AddSourceAsync("FIRE");
+
+        // Act
+        var beforeARun = await CompareAsync(harness, source);
+        await harness.StartAsync(source);
+        await harness.WorkAsync();
+        harness.Clock.UtcNow = harness.Clock.UtcNow.AddMinutes(5);
+        Assert.True((await harness.AddFileAsync(source, MoodleLabBackups.PathOf("4.5", "VAN"))).Succeeded);
+        var withOtherBackups = await CompareAsync(harness, source);
+        harness.Clock.UtcNow = harness.Clock.UtcNow.AddMinutes(5);
+        await harness.StartAsync(source);
+        await harness.WorkAsync();
+        var afterARun = await CompareAsync(harness, source);
+        var atTheSameTime = await CompareAsync(harness, source);
+
+        // Assert
+        Assert.Equal(MoodleRunErrors.NothingMoved, beforeARun.Error);
+        Assert.Equal(MoodleRunErrors.SourceChanged, withOtherBackups.Error);
+        Assert.True(afterARun.Succeeded);
+        Assert.Equal(MoodleRunErrors.AnotherRun, atTheSameTime.Error);
+    }
+
+    private static Task<MoodleRunResult> CompareAsync(MoodleMoveHarness harness, string source)
+        => harness.ChangeAsync(service => service.StartComparisonAsync(source, "admin", TestContext.Current.CancellationToken));
+
     private static Task<MoodleSource> FindAsync(MoodleMoveHarness harness, string id)
         => harness.RunAsync(async services => await services.GetRequiredService<IMoodleSourceStore>().FindByIdAsync(id, TestContext.Current.CancellationToken));
 

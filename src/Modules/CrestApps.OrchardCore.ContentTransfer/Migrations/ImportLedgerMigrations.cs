@@ -41,6 +41,7 @@ internal sealed class ImportLedgerMigrations : DataMigration
             .Column<string>("GroupId", column => column.Nullable().WithLength(64))
             .Column<string>("TargetKind", column => column.Nullable().WithLength(64))
             .Column<string>("TargetId", column => column.Nullable().WithLength(ExternalRecordKey.MaxIdLength))
+            .Column<string>("PersonId", column => column.Nullable().WithLength(ExternalRecordKey.MaxIdLength))
             .Column<bool>("IsDryRun")
             .Column<DateTime>("ModifiedUtc"),
             collection: ImportLedgerConstants.CollectionName);
@@ -56,6 +57,7 @@ internal sealed class ImportLedgerMigrations : DataMigration
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Totals", "RunId", "SourceKind", "Outcome", "ReasonCode", "GroupId", "DocumentId");
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Group", "RunId", "GroupId", "DocumentId");
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Target", "TargetKind", "TargetId", "DocumentId");
+            table.CreateIndex("IDX_ImportLedgerEntryIndex_Person", "PersonId", "DocumentId");
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Expired", "IsDryRun", "ModifiedUtc", "DocumentId");
         }, collection: ImportLedgerConstants.CollectionName);
 

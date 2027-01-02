@@ -76,4 +76,23 @@ public interface IImportLedger
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task that ends when the entry is changed.</returns>
     Task AcceptVersionAsync(ExternalRecordKey key, string knownVersion, string version, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds everything the ledger says about a person of another system, in every run and dry run.
+    /// </summary>
+    /// <param name="sourceSystem">The other system.</param>
+    /// <param name="personId">The person's id there.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The entries.</returns>
+    Task<IReadOnlyList<ImportLedgerEntry>> FindByPersonAsync(string sourceSystem, string personId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Empties the labels and the values of the reasons of everything the ledger says about a person. The ids, the
+    /// outcomes and the codes stay, so the totals do too and a later run still knows the records.
+    /// </summary>
+    /// <param name="sourceSystem">The other system.</param>
+    /// <param name="personId">The person's id there.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The entries that were emptied.</returns>
+    Task<IReadOnlyList<ImportLedgerEntry>> ForgetPersonAsync(string sourceSystem, string personId, CancellationToken cancellationToken = default);
 }

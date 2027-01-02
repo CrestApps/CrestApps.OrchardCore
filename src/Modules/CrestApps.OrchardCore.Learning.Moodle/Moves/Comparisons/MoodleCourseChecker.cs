@@ -129,6 +129,8 @@ internal sealed class MoodleCourseChecker : MoodleRecordChecker
             }
             else
             {
+                // The name of a file somebody handed in may be theirs.
+                plan.PersonId = file.File.UserId;
                 plan.Skip(MoodleComparisonReasons.FileNotMoved);
             }
         }
@@ -160,7 +162,10 @@ internal sealed class MoodleCourseChecker : MoodleRecordChecker
 
         foreach (var file in backup.Files.Values.Where(file => MoodleCourseFiles.IsCounted(file) && !seen.Contains(file.Id)))
         {
-            Add(course, MoodleTables.Files, file.Id, file.FileName).Skip(MoodleComparisonReasons.FileNotMoved);
+            var plan = Add(course, MoodleTables.Files, file.Id, file.FileName);
+
+            plan.PersonId = file.UserId;
+            plan.Skip(MoodleComparisonReasons.FileNotMoved);
         }
     }
 

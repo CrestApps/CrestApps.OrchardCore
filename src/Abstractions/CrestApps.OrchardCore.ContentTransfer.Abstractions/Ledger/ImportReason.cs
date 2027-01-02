@@ -5,7 +5,8 @@ namespace CrestApps.OrchardCore.ContentTransfer.Ledger;
 /// it is shown, in the reader's language, by the importer's <see cref="IImportLedgerText"/>.
 /// </summary>
 /// <param name="Code">The code, such as <c>DuplicateEmail</c>. Totals are grouped by it.</param>
-/// <param name="Values">The values of the sentence. They hold no name, address or other personal data.</param>
+/// <param name="Values">The values of the sentence. A value that is about a person needs the person's id on the
+/// entry (<see cref="ImportLedgerEntry.PersonId"/>), so it is emptied when they ask to be forgotten.</param>
 public sealed record ImportReason(string Code, params string[] Values)
 {
     /// <summary>

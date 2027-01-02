@@ -58,9 +58,14 @@ public sealed class MoodleCarryPlan
     public string GroupId { get; set; }
 
     /// <summary>
-    /// Gets or sets a short text that helps a person recognize the record. It holds no personal data.
+    /// Gets or sets a short text that helps a person recognize the record. The record of a person, or one with their number, may name them.
     /// </summary>
     public string Label { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id in Moodle of the person the record is about, when the record itself doesn't say so.
+    /// </summary>
+    public string PersonId { get; set; }
 
     /// <summary>
     /// Gets or sets what the carrier keeps from the plan for the writing.
@@ -156,5 +161,6 @@ public sealed class MoodleCarryPlan
             TargetVersion = TargetVersion,
             GroupId = GroupId,
             Label = Label,
+            PersonId = PersonId ?? (kind == MoodleTables.Users ? Record.Id : Record.Get("userid") is { Length: > 0 } person ? person : null),
         };
 }

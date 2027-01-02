@@ -45,8 +45,13 @@ public sealed class ImportLedgerResult
     public string GroupId { get; init; }
 
     /// <summary>
-    /// Gets a short text that helps a person recognize the record, such as an activity's title. It holds no name,
-    /// address or other personal data, because the ledger outlives a person's request to be forgotten.
+    /// Gets a short text that helps a person recognize the record, such as an activity's title. A text that names
+    /// somebody needs <see cref="PersonId"/>, so it is emptied when that person asks to be forgotten.
     /// </summary>
     public string Label { get; init; }
+
+    /// <summary>
+    /// Gets the id, in the other system, of the person the record is about. When it is left empty, the earlier one stays.
+    /// </summary>
+    public string PersonId { get; init; }
 }

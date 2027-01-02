@@ -272,6 +272,7 @@ public static class MoodleBackupReader
                     FileSize = Long(Value(file, "filesize")),
                     MimeType = Value(file, "mimetype"),
                     SortOrder = (int)Long(Value(file, "sortorder")),
+                    UserId = Value(file, "userid"),
                 };
             }
 

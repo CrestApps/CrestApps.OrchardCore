@@ -164,7 +164,7 @@ public sealed class MoodleComparisonService : IMoodleComparisonService
             () => ChangeEntriesAsync(
                 run,
                 records,
-                entry => entry.Reason is { Code: MoodleComparisonReasons.Accepted, Values.Length: > 0 },
+                entry => entry.Reason is { Code: MoodleComparisonReasons.Accepted, Values: [{ Length: > 0 }, ..] },
                 (entry, acceptance) =>
                 {
                     if (acceptance is not null)
@@ -237,8 +237,26 @@ public sealed class MoodleComparisonService : IMoodleComparisonService
         return error;
     }
 
+    /// <inheritdoc/>
+    public async Task<int> ForgetAsync(IReadOnlyCollection<ImportLedgerEntry> records, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+
+        var acceptances = await ReadAcceptancesAsync(records.Select(entry => MoodleAcceptance.GetRecordKey(GetSiteKey(entry.SourceSystem), entry.SourceKind, entry.SourceId)), cancellationToken);
+
+        foreach (var acceptance in acceptances.Values)
+        {
+            _session.Delete(acceptance, MoodleConstants.MoveCollectionName);
+        }
+
+        return acceptances.Count;
+    }
+
     private static string GetSiteKey(ImportRun run)
-        => run.SourceSystem[(MoodleConstants.Importer.Length + 1)..];
+        => GetSiteKey(run.SourceSystem);
+
+    private static string GetSiteKey(string sourceSystem)
+        => sourceSystem[(MoodleConstants.Importer.Length + 1)..];
 
     private static bool IsOpen(ImportReason reason)
         => reason is not null && MoodleComparisonReasons.Open.Contains(reason.Code, StringComparer.Ordinal);
