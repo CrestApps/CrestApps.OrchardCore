@@ -62,17 +62,6 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds the <see cref="UserPrincipals"/>, which tell what a user who isn't signed in to the request may do.
-    /// </summary>
-    /// <param name="services">The services.</param>
-    public static IServiceCollection AddUserPrincipals(this IServiceCollection services)
-    {
-        services.TryAddScoped<UserPrincipals>();
-
-        return services;
-    }
-
-    /// <summary>
     /// Adds the <see cref="ISensitiveValueProtector"/>, which protects the sensitive values records store, such as
     /// bank account numbers and tax numbers, with the tenant's data protection keys.
     /// </summary>

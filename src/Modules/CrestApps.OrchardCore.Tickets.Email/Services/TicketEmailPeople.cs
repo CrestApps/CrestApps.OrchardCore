@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Accounts.Services;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email;
@@ -7,6 +6,7 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.AspNetCore.Identity;
 using OrchardCore.ContentManagement;
 using OrchardCore.Users;

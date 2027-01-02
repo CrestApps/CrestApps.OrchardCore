@@ -4,7 +4,7 @@ using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
-namespace CrestApps.OrchardCore.Core.Security;
+namespace CrestApps.OrchardCore.Users.Core.Services;
 
 /// <summary>
 /// Builds the claims principal of a user who isn't signed in to this request, to check what that person may do: who set

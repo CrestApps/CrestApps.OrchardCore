@@ -1,8 +1,8 @@
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Indexes;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Kpis;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Services;
+using CrestApps.OrchardCore.Users.Core.Services;
 using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;

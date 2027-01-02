@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.Tickets.Email.Migrations;
 using CrestApps.OrchardCore.Tickets.Email.Models;
 using CrestApps.OrchardCore.Tickets.Email.Navigation;
 using CrestApps.OrchardCore.Tickets.Email.Services;
+using CrestApps.OrchardCore.Users.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;

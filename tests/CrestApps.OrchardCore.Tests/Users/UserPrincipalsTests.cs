@@ -1,6 +1,6 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Agent.Users;
+using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,7 +10,7 @@ using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
-namespace CrestApps.OrchardCore.Tests.Core.Security;
+namespace CrestApps.OrchardCore.Tests.Users;
 
 /// <summary>
 /// Work that runs for a user without their request signs in as them only while they may sign in themselves.

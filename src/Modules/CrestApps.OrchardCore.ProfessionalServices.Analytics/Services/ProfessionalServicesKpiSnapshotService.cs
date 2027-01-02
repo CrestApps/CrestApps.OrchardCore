@@ -1,8 +1,8 @@
 using CrestApps.OrchardCore.Calendars;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Indexes;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Kpis;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Models;
+using CrestApps.OrchardCore.Users.Core.Services;
 using OrchardCore;
 using OrchardCore.Modules;
 using YesSql;

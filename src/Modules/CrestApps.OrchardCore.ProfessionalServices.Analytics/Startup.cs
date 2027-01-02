@@ -1,6 +1,5 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Suggestions;
-using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.BackgroundTasks;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Drivers;
@@ -11,6 +10,7 @@ using CrestApps.OrchardCore.ProfessionalServices.Analytics.Navigation;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Reports;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Services;
 using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Users.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
