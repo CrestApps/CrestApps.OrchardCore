@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Reflection;
 
-namespace CrestApps.OrchardCore.Telephony.Services;
+namespace CrestApps.OrchardCore.YesSql.Core.Services;
 
 /// <summary>
 /// Recognizes a database error that only says another writer held the database at that moment, so the same work can
@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Telephony.Services;
 /// <see cref="DbException.IsTransient"/> left false, so those two codes are read from the provider's exception. The
 /// provider is not referenced for this, which keeps the module free of any one database provider.
 /// </remarks>
-internal static class TransientDatabaseErrors
+public static class TransientDatabaseErrors
 {
     private const int SqliteBusy = 5;
     private const int SqliteLocked = 6;
