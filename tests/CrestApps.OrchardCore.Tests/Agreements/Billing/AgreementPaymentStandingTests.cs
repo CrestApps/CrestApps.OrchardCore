@@ -922,6 +922,39 @@ public sealed class AgreementPaymentStandingTests
         Assert.Equal(expected, await CheckAsync(kit, agreement.ItemId, AgreementPaymentsCheck.Overdue, ofAccount));
     }
 
+    // What is late is being paid, and the rest isn't due yet.
+    [Theory]
+    [InlineData(0, "OnItsWay")]
+    [InlineData(1, "Overdue")]
+    public async Task TheTask_CountsOnlyThePartsThatAreLate(int partInFlight, string expected)
+    {
+        // Arrange: $100 due on December 1, and $200 on December 20.
+        string inFlight = null;
+        await using var kit = await CreateAsync(configure: services =>
+        {
+            var payments = new Mock<IPaymentsInFlight>();
+            payments
+                .Setup(service => service.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((string id, CancellationToken _) => id == inFlight ? new PaymentAttempt { ItemId = "attempt-1" } : null);
+            services.AddSingleton(payments.Object);
+        });
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Additions = [Line()];
+        });
+        kit.SetCard(true);
+        var parts = await AgreementCollectionTests.SplitAsync(kit, Assert.Single(await kit.InvoicesAsync()).ItemId);
+        kit.Now = new DateTime(2026, 12, 5, 9, 0, 0, DateTimeKind.Utc);
+        await kit.SyncDueAsync();
+
+        // Act
+        inFlight = parts[partInFlight];
+
+        // Assert
+        Assert.Equal(expected, await CheckAsync(kit, agreement.ItemId, AgreementPaymentsCheck.Overdue, ofAccount: false));
+    }
+
     [Theory]
     [InlineData(AgreementCollectionMode.AutoPay, false, null, "Missing")]
     [InlineData(AgreementCollectionMode.AutoPay, true, null, "Clear")]

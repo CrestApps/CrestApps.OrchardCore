@@ -3,8 +3,10 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
+using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Reports.AI.Access;
@@ -12,7 +14,8 @@ namespace CrestApps.OrchardCore.Reports.AI.Access;
 /// <summary>
 /// Checks what listing, describing, running and exporting reports needs, as the report pages do. A built-in report asks
 /// for its own permission. A designed report asks for the permission to view it, which its owner and the people and roles
-/// it is shared with hold. Listing asks for the permission to open any report at all.
+/// it is shared with hold. Listing asks for the permission to open any report at all, and shows only the ones the caller may
+/// open.
 /// </summary>
 internal sealed class OpenReportPolicy : AIToolPermissionPolicy
 {
@@ -70,20 +73,20 @@ internal sealed class OpenReportPolicy : AIToolPermissionPolicy
             ? null
             : ReportsAIToolBase.ReadString(context.Arguments, "id");
 
-        // The list names every designed report with its group and owner, unless the call asks for the built-in ones only.
-        if (context.ToolName == ListReportsTool.TheName &&
-            !string.Equals(ReportsAIToolBase.ReadString(context.Arguments, "kind"), "builtIn", StringComparison.Ordinal) &&
-            !await AuthorizationService.AuthorizeAsync(context.User, Permission))
+        if (id is null && !await CanOfferAsync(context.User))
         {
-            return AIToolAccessDecision.Refuse("The current user may not list the designed reports of other people. Set kind to builtIn for the built-in reports.");
+            return AIToolAccessDecision.Refuse("The current user may open no reports of this site.");
         }
 
-        // The call lists the reports, or the tool only asks for the ID that is missing.
+        if (context.ToolName == ListReportsTool.TheName)
+        {
+            return AIToolAccessDecision.Allow(new OpenableReports(await GetOpenableAsync(context)));
+        }
+
+        // The tool only asks for the ID that is missing.
         if (id is null)
         {
-            return await CanOfferAsync(context.User)
-                ? AIToolAccessDecision.Allow()
-                : AIToolAccessDecision.Refuse("The current user may open no reports of this site.");
+            return AIToolAccessDecision.Allow();
         }
 
         if (_reportManager.GetDescriptor(id) is { } report)
@@ -104,6 +107,34 @@ internal sealed class OpenReportPolicy : AIToolPermissionPolicy
         return await ReportToolCatalog.FindDesignedAsync(context.Services, id) is { } design && await CanOpenAsync(context, design)
             ? AIToolAccessDecision.Allow(design)
             : AIToolAccessDecision.Refuse(GetRefusal(context, id));
+    }
+
+    private async Task<HashSet<string>> GetOpenableAsync(AIToolAccessContext context)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var reports in _reportManager.GetReports().GroupBy(report => report.Permission.Name, StringComparer.Ordinal))
+        {
+            if (await AuthorizationService.AuthorizeAsync(context.User, reports.First().Permission))
+            {
+                ids.UnionWith(reports.Select(report => report.Name));
+            }
+        }
+
+        if (context.Services.GetService<ReportDesignService>() is not { } designService)
+        {
+            return ids;
+        }
+
+        foreach (var design in await designService.GetAllAsync())
+        {
+            if (await AuthorizationService.AuthorizeAsync(context.User, Permission, design))
+            {
+                ids.Add(design.ItemId);
+            }
+        }
+
+        return ids;
     }
 
     private async Task<bool> CanOpenAsync(AIToolAccessContext context, ReportDescriptor report)

@@ -1,9 +1,11 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Tickets.AI;
 using CrestApps.OrchardCore.Tickets.AI.Access;
+using CrestApps.OrchardCore.Tickets.AI.Batches;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
@@ -53,7 +55,21 @@ public sealed class AIToolsStartup : StartupBase
         services.AddCoreAITool<AddTicketReplyTool>(AddTicketReplyTool.TheName).WithTitle(S["Add ticket reply"]).WithDescription(S["Sends a public reply or adds an internal note to a ticket."]).WithCategory(S["Tickets"]).AsExternal()
             .RequirePolicy<TicketPolicy>()
             .Selectable();
-        services.AddCoreAITool<UpdateTicketTool>(UpdateTicketTool.TheName).WithTitle(S["Update ticket"]).WithDescription(S["Changes a ticket's status, priority, team or assignee."]).WithCategory(S["Tickets"]).AsWrite()
+        services.AddCoreAITool<PrepareTicketRepliesTool>(PrepareTicketRepliesTool.TheName).WithTitle(S["Prepare ticket replies"]).WithDescription(S["Lists public replies on several tickets, so that one question covers them all. It sends nothing."]).WithCategory(S["Tickets"]).AsRead()
+            .RequirePolicy<TicketRepliesPolicy>()
+            .Selectable();
+        services.AddCoreAITool<SendTicketRepliesTool>(SendTicketRepliesTool.TheName).WithTitle(S["Send ticket replies"]).WithDescription(S["Sends the public replies of a prepared list."]).WithCategory(S["Tickets"]).AsExternal()
+            .RequirePolicy<TicketRepliesPolicy>()
+            .Selectable();
+        services.AddCoreAITool<UpdateTicketTool>(UpdateTicketTool.TheName).WithTitle(S["Update ticket"]).WithDescription(S["Changes a ticket's status, priority, category, desk, team, assignee or planning."]).WithCategory(S["Tickets"]).AsWrite()
+            .RequirePolicy<TicketPolicy>()
+            .Selectable();
+        services.AddCoreAITool<MergeTicketsTool>(MergeTicketsTool.TheName).WithTitle(S["Merge tickets"]).WithDescription(S["Closes a ticket and goes on with its conversation on another one. It can't be undone."]).WithCategory(S["Tickets"]).AsDestructive()
+            .RequirePolicy<TicketPolicy>()
+            .Selectable();
+
+        services.AddAIToolCallDescriber<TicketCallDescriber>(AddTicketReplyTool.TheName, SendTicketRepliesTool.TheName, MergeTicketsTool.TheName);
+        services.AddCoreAITool<LinkTicketTool>(LinkTicketTool.TheName).WithTitle(S["Link ticket"]).WithDescription(S["Links a ticket to another ticket or record the user may see, or removes the link."]).WithCategory(S["Tickets"]).AsWrite()
             .RequirePolicy<TicketPolicy>()
             .Selectable();
 

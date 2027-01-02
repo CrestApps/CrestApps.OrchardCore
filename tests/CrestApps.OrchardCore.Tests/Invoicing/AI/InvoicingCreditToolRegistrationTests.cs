@@ -11,8 +11,9 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 /// <summary>
 /// The credit note, estimate, recurring plan and billing AI tools are registered by the startup of the feature they belong
 /// to, which requires the AI feature, with a title, a description and a category, can be picked on a profile, and ask for
-/// approval only where the action moves money or credit or leaves the site: issuing a credit note, sending an estimate,
-/// and pausing or resuming a recurring plan, whose next run may issue, e-mail or charge with nobody asked again.
+/// approval only where the action moves money or credit, leaves the site or can't be undone: issuing a credit note, sending
+/// an estimate, deleting a draft, and everything that changes a recurring plan, whose next run may issue, e-mail or charge
+/// with nobody asked again.
 /// </summary>
 public sealed class InvoicingCreditToolRegistrationTests
 {
@@ -24,6 +25,18 @@ public sealed class InvoicingCreditToolRegistrationTests
         { SendEstimateTool.TheName, true },
         { ConvertEstimateToInvoiceTool.TheName, false },
         { PauseOrResumeRecurringPlanTool.TheName, true },
+        { SaveRecurringInvoicePlanTool.TheName, true },
+        { ActivateRecurringPlanTool.TheName, true },
+        { RunRecurringPlanNowTool.TheName, true },
+        { CancelRecurringPlanTool.TheName, true },
+        { UpdateDraftInvoiceTool.TheName, false },
+        { DeleteDraftInvoiceTool.TheName, true },
+        { ReviseInvoiceTool.TheName, false },
+        { RequestInvoiceDepositTool.TheName, false },
+        { DeductInvoiceDepositTool.TheName, false },
+        { AddBillableChargesToInvoiceTool.TheName, false },
+        { PreviewRecurringPlanTool.TheName, false },
+        { AddTimeToInvoiceTool.TheName, false },
     };
 
     [Theory]
@@ -31,7 +44,7 @@ public sealed class InvoicingCreditToolRegistrationTests
     public void Tool_IsRegisteredWithItsTextsAndApproval(string toolName, bool requiresApproval)
     {
         // Act
-        var tools = Register(typeof(CreditNoteAIToolsStartup), typeof(EstimateAIToolsStartup), typeof(RecurringPlanAIToolsStartup), typeof(BillingAIToolsStartup));
+        var tools = Register(typeof(CreditNoteAIToolsStartup), typeof(EstimateAIToolsStartup), typeof(RecurringPlanAIToolsStartup), typeof(BillingAIToolsStartup), typeof(InvoicingDraftAIToolsStartup), typeof(TimeBillingAIToolsStartup));
 
         // Assert
         Assert.True(tools.TryGetValue(toolName, out var tool), $"The tool '{toolName}' is not registered.");
@@ -46,9 +59,10 @@ public sealed class InvoicingCreditToolRegistrationTests
 
     [Theory]
     [InlineData(typeof(CreditNoteAIToolsStartup), 2, InvoicingConstants.Features.Area)]
+    [InlineData(typeof(InvoicingDraftAIToolsStartup), 5, InvoicingConstants.Features.Area)]
     [InlineData(typeof(EstimateAIToolsStartup), 3, InvoicingConstants.Features.Estimates)]
-    [InlineData(typeof(RecurringPlanAIToolsStartup), 1, InvoicingConstants.Features.Recurring)]
-    [InlineData(typeof(BillingAIToolsStartup), 0, InvoicingConstants.Features.Billing)]
+    [InlineData(typeof(RecurringPlanAIToolsStartup), 6, InvoicingConstants.Features.Recurring)]
+    [InlineData(typeof(BillingAIToolsStartup), 1, InvoicingConstants.Features.Billing)]
     public void EachStartup_RegistersItsTools_ForItsFeature_WhenTheAIFeatureIsOn(Type startupType, int expectedCount, string featureId)
     {
         // Act

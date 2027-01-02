@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Tests.Modules.Omnichannel.Managements;
 using CrestApps.OrchardCore.Tests.Utilities;
+using Microsoft.AspNetCore.Authorization;
 using Moq;
 using OrchardCore.ContentFields.Fields;
 using OrchardCore.ContentManagement;
@@ -56,7 +57,7 @@ public sealed class PartySourceEmailLookupTests
             }
 
             await using var reading = store.CreateSession();
-            var source = new ContactPartySource(reading, Mock.Of<IContentManager>(), Mock.Of<IOmnichannelContactTypeProvider>(), Mock.Of<IContactMethodsAccessor>());
+            var source = new ContactPartySource(reading, Mock.Of<IContentManager>(), Mock.Of<IOmnichannelContactTypeProvider>(), Mock.Of<IContactMethodsAccessor>(), Mock.Of<IAuthorizationService>());
 
             // Act
             var ids = await source.FindIdsByEmailAsync("ANA@example.com", TestContext.Current.CancellationToken);

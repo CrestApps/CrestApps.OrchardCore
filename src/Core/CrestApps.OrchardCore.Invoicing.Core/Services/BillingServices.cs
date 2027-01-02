@@ -382,20 +382,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
                     continue;
                 }
 
-                invoice.Lines.Add(new DocumentLine
-                {
-                    Id = lineId,
-                    Kind = candidate.Kind,
-                    Name = candidate.Description,
-                    Quantity = candidate.Quantity,
-                    Unit = candidate.Unit,
-                    UnitPrice = candidate.UnitPrice,
-                    TaxCategoryCode = candidate.TaxCategoryCode,
-                    ServiceStart = candidate.Date,
-                    ServiceEnd = candidate.Date,
-                    SourceType = LineSourcePrefix + found.Type,
-                    SourceId = candidate.Id,
-                });
+                invoice.Lines.Add(CreateLine(candidate, found.Type, lineId));
                 invoice.BilledItems.Add(new InvoiceBilledItem { Source = found.Type, Id = candidate.Id, LineId = lineId });
                 added++;
             }
@@ -442,6 +429,23 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
                 }
             }
         }
+
+        // The line that bills an item, for what bills it and what only shows what will be billed.
+        internal static DocumentLine CreateLine(BillableCandidate candidate, string source, string lineId)
+            => new()
+            {
+                Id = lineId,
+                Kind = candidate.Kind,
+                Name = candidate.Description,
+                Quantity = candidate.Quantity,
+                Unit = candidate.Unit,
+                UnitPrice = candidate.UnitPrice,
+                TaxCategoryCode = candidate.TaxCategoryCode,
+                ServiceStart = candidate.Date,
+                ServiceEnd = candidate.Date,
+                SourceType = LineSourcePrefix + source,
+                SourceId = candidate.Id,
+            };
 
         private async Task<bool> IsCoveredAsync(BillableCandidate candidate, CancellationToken cancellationToken)
         {

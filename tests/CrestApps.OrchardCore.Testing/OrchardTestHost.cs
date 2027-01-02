@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Testing.Simulation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -15,6 +17,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Abstractions.Setup;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Builders;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
 using OrchardCore.Setup.Services;
@@ -45,10 +48,12 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     private string _sqlServerDatabase;
     private string _sqlServerConnectionString;
 
-    private OrchardTestHost(WebApplication application, string applicationDataPath, string siteTimeZone)
+    private OrchardTestHost(WebApplication application, string applicationDataPath, OrchardTestHostOptions options)
     {
+        Clock = options.Clock;
+        Outbound = options.Outbound;
         _application = application;
-        _siteTimeZone = siteTimeZone;
+        _siteTimeZone = options.SiteTimeZone;
         _applicationDataPath = applicationDataPath;
     }
 
@@ -66,6 +71,16 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     /// Gets the host's address, which is the Default tenant's address.
     /// </summary>
     public Uri BaseAddress { get; private set; }
+
+    /// <summary>
+    /// Gets the clock the tenants' dates follow, or <see langword="null"/> when they follow the real time.
+    /// </summary>
+    public SimulationClock Clock { get; }
+
+    /// <summary>
+    /// Gets what the tenants would have sent outside, or <see langword="null"/> when they really send it.
+    /// </summary>
+    public OutboundRecorder Outbound { get; }
 
     /// <summary>
     /// Gets the host's temporary content root, which holds <c>App_Data</c> and <c>wwwroot</c>.
@@ -93,6 +108,11 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
 
         try
         {
+            if (options.Snapshot is not null)
+            {
+                WriteSnapshot(options.Snapshot, applicationDataPath);
+            }
+
             application = Build(options, applicationAssembly, applicationDataPath, webRootPath);
         }
         catch
@@ -103,10 +123,15 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
             throw;
         }
 
-        var host = new OrchardTestHost(application, applicationDataPath, options.SiteTimeZone);
+        var host = new OrchardTestHost(application, applicationDataPath, options);
 
         try
         {
+            if (options.Snapshot is not null)
+            {
+                host.ResetSimulation(options.Snapshot);
+            }
+
             if (TestDatabase.IsSqlServer)
             {
                 await host.CreateSqlServerDatabaseAsync();
@@ -156,9 +181,12 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         }
 
         var orchardCore = builder.Services.AddOrchardCms();
+        AddSimulation(orchardCore, options);
         options.ConfigureOrchard?.Invoke(orchardCore);
         options.ConfigureServices?.Invoke(builder.Services);
         builder.Services.Configure<ShellOptions>(shellOptions => shellOptions.ShellsApplicationDataPath = applicationDataPath);
+
+        AddTenantStarts(builder.Services);
 
         if (!options.RunBackgroundTasks)
         {
@@ -180,6 +208,32 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         }
 
         return application;
+    }
+
+    private static void AddTenantStarts(IServiceCollection services)
+    {
+        var registration = services.Last(descriptor => descriptor.ServiceType == typeof(IShellContextFactory));
+
+        services.Remove(registration);
+        services.AddSingleton<IShellContextFactory>(provider => new TenantStarts((IShellContextFactory)ActivatorUtilities.CreateInstance(provider, registration.ImplementationType)));
+    }
+
+    /// <summary>
+    /// Adds the clock and the recorder of the options to every tenant, after the services of its features.
+    /// </summary>
+    /// <param name="orchardCore">The Orchard Core builder.</param>
+    /// <param name="options">The host's options.</param>
+    private static void AddSimulation(OrchardCoreBuilder orchardCore, OrchardTestHostOptions options)
+    {
+        if (options.Clock is not null)
+        {
+            orchardCore.ConfigureServices(services => services.AddSimulationClock(options.Clock), order: int.MaxValue);
+        }
+
+        if (options.Outbound is not null)
+        {
+            orchardCore.ConfigureServices(services => services.AddOutboundRecorder(options.Outbound), order: int.MaxValue);
+        }
     }
 
     /// <summary>
@@ -490,6 +544,11 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
 
             await services.GetRequiredService<IRecipeExecutor>().ExecuteAsync(Guid.NewGuid().ToString("n"), descriptor, new Dictionary<string, object>(), CancellationToken.None);
         }
+        catch (RecipeExecutionException exception)
+        {
+            // Its own message does not say what was wrong.
+            throw new InvalidOperationException($"The recipe step '{exception.StepResult?.StepName}' failed: {string.Join(" ", exception.StepResult?.Errors ?? [])}", exception);
+        }
         finally
         {
             Directory.Delete(folder, recursive: true);
@@ -610,7 +669,7 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         // Microsoft.Data.Sqlite pools its connections, and a pooled connection keeps the database file open after the host
         // is gone; on Windows that blocks deleting the folder. It is only a dependency of the CMS targets, so it is reached
         // by name.
-        Type.GetType("Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite")
+        Type.GetType(SqliteConnectionTypeName)
             ?.GetMethod("ClearAllPools", BindingFlags.Public | BindingFlags.Static)
             ?.Invoke(null, null);
 
@@ -634,17 +693,43 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     private static async Task DeleteFolderAsync(string path)
     {
         // The system can take a moment to release a file after its handle closes.
-        for (var attempt = 0; attempt < 10 && Directory.Exists(path); attempt++)
+        await PollAsync(() =>
         {
             try
             {
-                Directory.Delete(path, recursive: true);
+                if (Directory.Exists(path))
+                {
+                    Directory.Delete(path, recursive: true);
+                }
+
+                return true;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                await Task.Delay(200);
+                return false;
             }
+        }, TimeSpan.FromSeconds(2));
+    }
+
+    /// <summary>
+    /// Waits for something that gives no signal when it happens: a file that is released, or a tenant that nothing uses any more.
+    /// </summary>
+    /// <returns>Whether it happened in time.</returns>
+    private static async Task<bool> PollAsync(Func<bool> isDone, TimeSpan timeout)
+    {
+        var started = Stopwatch.GetTimestamp();
+
+        while (!isDone())
+        {
+            if (Stopwatch.GetElapsedTime(started) > timeout)
+            {
+                return false;
+            }
+
+            await Task.Delay(20);
         }
+
+        return true;
     }
 
     private Uri GetTenantAddress(ShellSettings settings)

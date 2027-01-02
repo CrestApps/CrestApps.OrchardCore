@@ -46,7 +46,7 @@ Where your employer asks for it, you're told when your pay is calculated, before
 
 ## Ask an assistant about your pay
 
-If your site has an AI assistant with the payroll tools, ask it to explain your pay statement, such as "Why is my pay lower this time?". It reads only your own statements, compares the latest with the one before, and never sees your tax id or bank account numbers.
+If your site has an AI assistant with the payroll tools, ask it to explain your pay statement, such as "Why is my pay lower this time?". It gives you a link to a page where you enter your password, as **My pay** does: type it there and never in the chat, then tell the assistant that you confirmed it. Open such a link only when you asked about pay yourself. The assistant reads only your own statements, compares the latest with the one before, and never sees your tax id or bank account numbers.
 
 ## Change your tax election or where your pay goes
 

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Invoicing.AI.Batches;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -77,22 +78,11 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
         var replacedBy = string.IsNullOrEmpty(invoice.ReplacedById) ? null : await manager.FindByIdAsync(invoice.ReplacedById, cancellationToken);
         var related = string.IsNullOrEmpty(invoice.RelatedInvoiceId) ? null : await manager.FindByIdAsync(invoice.RelatedInvoiceId, cancellationToken);
 
+        var parts = invoice.Status == InvoiceStatus.Open ? InvoiceAging.OwedByDay(invoice, today) : [];
+        var hold = invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m ? await ReminderHolds.FindAsync(services, invoice, cancellationToken) : null;
+        var credit = invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m ? await ReminderHolds.GetCreditAsync(services, invoice, cancellationToken) : 0m;
         var lines = invoice.Lines ?? [];
         var history = invoice.History ?? [];
-        var historyItems = new List<object>();
-
-        foreach (var entry in history.OrderByDescending(entry => entry.CreatedUtc).Take(MaxHistory))
-        {
-            historyItems.Add(new
-            {
-                kind = entry.Kind,
-                at = await LocalTimeAsync(services, entry.CreatedUtc),
-                actor = entry.ActorName,
-                amount = entry.Amount,
-                message = entry.Message,
-            });
-        }
-
         var (inFlight, returned) = await services.GetRequiredService<InvoicePaymentStates>().GetAsync(invoice, cancellationToken);
 
         return Json(new
@@ -118,7 +108,7 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
             amountCredited = invoice.AmountCredited,
             amountDue = invoice.AmountDue,
             issueDate = Date(invoice.IssueDate),
-            dueDate = Date(invoice.DueDate),
+            dueDate = Date(InvoiceAging.DueDate(invoice)),
             paymentTerm = invoice.PaymentTermName,
             sentAt = await LocalTimeAsync(services, invoice.SentUtc),
             viewedAt = await LocalTimeAsync(services, invoice.ViewedUtc),
@@ -129,32 +119,11 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
                 name = invoice.BillTo?.Contact?.Name,
                 email = invoice.BillTo?.Contact?.Email,
             },
-            lines = lines.Take(MaxLines).Select(line => new
-            {
-                kind = ToCamel(line.Kind.ToString()),
-                name = line.Name,
-                description = line.Description,
-                quantity = line.Quantity,
-                unit = line.Unit,
-                unitPrice = line.UnitPrice,
-                discountPercent = line.DiscountPercent,
-                discountAmount = line.DiscountAmount,
-                tax = line.TaxAmount,
-                total = line.Total,
-            }),
+            lines = lines.Take(MaxLines).Select(DescribeLine),
             linesTruncated = lines.Count > MaxLines,
-            history = historyItems,
+            history = await DescribeHistoryAsync(services, history),
             historyTruncated = history.Count > MaxHistory,
-            approval = invoice.Approval is { } approval
-                ? new
-                {
-                    submittedBy = approval.SubmittedBy,
-                    submittedAt = await LocalTimeAsync(services, approval.SubmittedUtc),
-                    approvedBy = approval.ApprovedBy,
-                    rejectedBy = approval.RejectedBy,
-                    rejectionReason = approval.RejectionReason,
-                }
-                : null,
+            approval = await DescribeApprovalAsync(services, invoice.Approval),
             revisionOf = revisionOf is null ? null : new { id = revisionOf.ItemId, number = revisionOf.Number },
             replacedBy = replacedBy is null ? null : new { id = replacedBy.ItemId, number = replacedBy.Number },
             relatedInvoice = related is null ? null : new { id = related.ItemId, number = related.Number },
@@ -173,10 +142,15 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
                 status = ToCamel(note.Status.ToString()),
                 total = note.Totals?.Total ?? 0m,
             }),
+            owedParts = parts.Count > 1 || invoice.Schedule is { Count: > 0 }
+                ? parts.Select(part => new { dueDate = Date(part.Due), amount = part.Amount, daysLate = Math.Max(0, today.DayNumber - part.Due.DayNumber) })
+                : null,
             hasPaymentSchedule = invoice.Schedule is { Count: > 0 } || !string.IsNullOrEmpty(invoice.InstallmentPlanId),
             autoCharge = invoice.AutoCharge,
             lateFeesExempt = invoice.LateFeesExempt,
             remindersPaused = invoice.RemindersPaused,
+            noReminderBecause = hold,
+            customerCredit = credit > 0m ? credit : (decimal?)null,
             transactionId = invoice.TransactionId,
 
             // Still owed until it clears, but nobody should pay it again or be chased for it meanwhile.
@@ -209,6 +183,53 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
             },
         });
     }
+
+    private static async Task<List<object>> DescribeHistoryAsync(IServiceProvider services, IList<DocumentEvent> history)
+    {
+        var items = new List<object>();
+
+        foreach (var entry in history.OrderByDescending(entry => entry.CreatedUtc).Take(MaxHistory))
+        {
+            items.Add(new
+            {
+                kind = entry.Kind,
+                at = await LocalTimeAsync(services, entry.CreatedUtc),
+                actor = entry.ActorName,
+                amount = entry.Amount,
+                message = entry.Message,
+            });
+        }
+
+        return items;
+    }
+
+    private static async Task<object> DescribeApprovalAsync(IServiceProvider services, InvoiceApproval approval)
+        => approval is null
+            ? null
+            : new
+            {
+                submittedBy = approval.SubmittedBy,
+                submittedAt = await LocalTimeAsync(services, approval.SubmittedUtc),
+                approvedBy = approval.ApprovedBy,
+                rejectedBy = approval.RejectedBy,
+                rejectionReason = approval.RejectionReason,
+            };
+
+    private static object DescribeLine(DocumentLine line)
+        => new
+        {
+            id = line.Id,
+            kind = ToCamel(line.Kind.ToString()),
+            name = line.Name,
+            description = line.Description,
+            quantity = line.Quantity,
+            unit = line.Unit,
+            unitPrice = line.UnitPrice,
+            discountPercent = line.DiscountPercent,
+            discountAmount = line.DiscountAmount,
+            tax = line.TaxAmount,
+            total = line.Total,
+        };
 
     // What the invoice's page offers now (InvoiceDisplayDriver), less what the tools refuse: issuing or
     // approving a draft that charges a saved card or that replaces another invoice is done on the page.

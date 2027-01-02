@@ -99,7 +99,7 @@ internal sealed class TicketsMigrations : DataMigration
         await DefineCategoriesAsync();
         await SeedAsync();
 
-        return 20;
+        return 21;
     }
 
     /// <summary>
@@ -379,6 +379,17 @@ internal sealed class TicketsMigrations : DataMigration
         await SchemaBuilder.AlterIndexTableAsync<TicketIndex>(table => table.AddColumn<DateTime>("FirstSolvedUtc", column => column.Nullable()));
 
         return 20;
+    }
+
+    /// <summary>
+    /// Adds the name of a requester kept as a contact to the ticket index. A ticket not saved since is not found by it.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom20Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<TicketIndex>(table => table.AddColumn<string>("RequesterName", column => column.Nullable().WithLength(TicketIndexProvider.RequesterNameLength)));
+
+        return 21;
     }
 
     // The part a ticket category's term carries, and a term type with it for taxonomies of ticket categories.

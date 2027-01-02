@@ -230,8 +230,8 @@ public sealed class DefaultInvoiceStatementService : IInvoiceStatementService
                         [_document] = invoice.Number,
                         [_date] = invoice.IssueDate?.ToString("d", culture),
                         [_description] = item.DaysOverdue > 0
-                            ? S["{0} ({1} days late)", invoice.DueDate?.ToString("d", culture), item.DaysOverdue]
-                            : invoice.DueDate?.ToString("d", culture),
+                            ? S["{0} ({1} days late)", item.DueDate?.ToString("d", culture), item.DaysOverdue]
+                            : item.DueDate?.ToString("d", culture),
                         [_charge] = Money(total),
                         [_credit] = Money(total - invoice.AmountDue),
                         [_balance] = Money(invoice.AmountDue),
@@ -330,20 +330,24 @@ public sealed class DefaultInvoiceStatementService : IInvoiceStatementService
     // The invoices still owed on the day, oldest due first, and what is owed by how late it is.
     private static void BuildOpenItems(InvoiceStatement statement, List<Invoice> invoices, DateOnly day)
     {
-        foreach (var invoice in invoices.Where(invoice => invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m).OrderBy(invoice => invoice.DueDate ?? invoice.IssueDate))
-        {
-            var late = invoice.DueDate is { } due ? Math.Max(0, day.DayNumber - due.DayNumber) : 0;
-            var bucket = late switch
-            {
-                0 => 0,
-                <= 30 => 1,
-                <= 60 => 2,
-                <= 90 => 3,
-                _ => 4,
-            };
+        var open = invoices
+            .Where(invoice => invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m)
+            .Select(invoice => (Invoice: invoice, Owed: InvoiceAging.OwedByDay(invoice, day)))
+            .OrderBy(item => item.Owed[0].Due);
 
-            statement.Aging[bucket] += invoice.AmountDue;
-            statement.OpenItems.Add(new InvoiceStatementOpenItem { Invoice = invoice, DaysOverdue = late });
+        foreach (var (invoice, owed) in open)
+        {
+            foreach (var (due, amount) in owed)
+            {
+                statement.Aging[InvoiceAging.Bucket(due, day)] += amount;
+            }
+
+            statement.OpenItems.Add(new InvoiceStatementOpenItem
+            {
+                Invoice = invoice,
+                DueDate = owed[0].Due,
+                DaysOverdue = Math.Max(0, day.DayNumber - owed[0].Due.DayNumber),
+            });
         }
 
         statement.ClosingBalance = statement.OpenItems.Sum(item => item.Invoice.AmountDue);
@@ -372,58 +376,18 @@ public sealed class DefaultInvoiceStatementService : IInvoiceStatementService
 
         if (!string.IsNullOrEmpty(invoice.TransactionId) && await _transactions.FindByIdAsync(invoice.TransactionId, cancellationToken) is { } transaction)
         {
-            // What is still owed on the invoice as its entries go by, so a debt canceled on the ledger credits that.
-            var owed = invoice.Totals?.Total ?? 0m;
+            // An installment plan canceled the invoice's debt and put a payment for each part in its place, so the parts say
+            // what was paid and what was canceled.
+            var isSplit = !string.IsNullOrEmpty(invoice.InstallmentPlanId);
 
-            foreach (var entry in transaction.Events.OrderBy(entry => entry.CreatedUtc))
+            await AddLedgerEntriesAsync(invoice, transaction, invoice.Totals?.Total ?? 0m, isSplit, entries);
+
+            foreach (var part in (invoice.Schedule ?? []).Where(part => isSplit && !string.IsNullOrEmpty(part.TransactionId)))
             {
-                InvoiceStatementLineKind lineKind;
-                string description;
-                bool charge;
-                var amount = entry.Amount ?? 0m;
-
-                switch (entry.Type)
+                if (await _transactions.FindByIdAsync(part.TransactionId, cancellationToken) is { } payment)
                 {
-                    case TransactionEventType.Canceled when owed > 0m:
-                        (lineKind, description, charge, amount) = (InvoiceStatementLineKind.Adjustment, string.IsNullOrEmpty(entry.Reason) ? S["Canceled"].Value : S["Canceled: {0}", entry.Reason].Value, false, owed);
-                        break;
-                    case TransactionEventType.Canceled:
-                        continue;
-                    case TransactionEventType.PaymentRecorded:
-                        (lineKind, description, charge) = (InvoiceStatementLineKind.Payment, S["Payment, thank you"].Value, false);
-                        break;
-                    case TransactionEventType.Adjusted:
-                        lineKind = entry.AdjustmentKind == TransactionAdjustmentKind.Credit ? InvoiceStatementLineKind.CreditNote : InvoiceStatementLineKind.Adjustment;
-                        description = string.IsNullOrEmpty(entry.Reason) ? S["Adjustment"].Value : entry.Reason;
-                        charge = false;
-                        break;
-                    case TransactionEventType.Reversed:
-                        (lineKind, description, charge) = (InvoiceStatementLineKind.Reversal, S["Payment or adjustment taken back"].Value, true);
-                        break;
-                    case TransactionEventType.Refunded:
-                        (lineKind, description, charge) = (InvoiceStatementLineKind.Refund, S["Refund"].Value, true);
-                        break;
-                    default:
-                        continue;
+                    await AddLedgerEntriesAsync(invoice, payment, payment.TotalAmount, isReplaced: false, entries);
                 }
-
-                if (amount <= 0m)
-                {
-                    continue;
-                }
-
-                owed += charge ? amount : -amount;
-
-                entries.Add(new InvoiceStatementLine
-                {
-                    Date = DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(entry.CreatedUtc, DateTimeKind.Utc))).DateTime),
-                    Kind = lineKind,
-                    DocumentNumber = invoice.Number,
-                    InvoiceId = invoice.ItemId,
-                    Description = description,
-                    Charge = charge ? amount : 0m,
-                    Credit = charge ? 0m : amount,
-                });
             }
         }
 
@@ -442,6 +406,62 @@ public sealed class DefaultInvoiceStatementService : IInvoiceStatementService
                 InvoiceId = invoice.ItemId,
                 Description = S["Credit note for invoice {0}", invoice.Number].Value,
                 Credit = creditNote.Totals?.Total ?? 0m,
+            });
+        }
+    }
+
+    // Adds what happened to a debt of the invoice on the ledger. What is still owed of it is followed as its entries go by, so
+    // a debt canceled on the ledger credits that, unless other payments took its place.
+    private async Task AddLedgerEntriesAsync(Invoice invoice, Transaction transaction, decimal owed, bool isReplaced, List<InvoiceStatementLine> entries)
+    {
+        foreach (var entry in transaction.Events.OrderBy(entry => entry.CreatedUtc))
+        {
+            InvoiceStatementLineKind lineKind;
+            string description;
+            bool charge;
+            var amount = entry.Amount ?? 0m;
+
+            switch (entry.Type)
+            {
+                case TransactionEventType.Canceled when owed > 0m && !isReplaced:
+                    (lineKind, description, charge, amount) = (InvoiceStatementLineKind.Adjustment, string.IsNullOrEmpty(entry.Reason) ? S["Canceled"].Value : S["Canceled: {0}", entry.Reason].Value, false, owed);
+                    break;
+                case TransactionEventType.Canceled:
+                    continue;
+                case TransactionEventType.PaymentRecorded:
+                    (lineKind, description, charge) = (InvoiceStatementLineKind.Payment, S["Payment, thank you"].Value, false);
+                    break;
+                case TransactionEventType.Adjusted:
+                    lineKind = entry.AdjustmentKind == TransactionAdjustmentKind.Credit ? InvoiceStatementLineKind.CreditNote : InvoiceStatementLineKind.Adjustment;
+                    description = string.IsNullOrEmpty(entry.Reason) ? S["Adjustment"].Value : entry.Reason;
+                    charge = false;
+                    break;
+                case TransactionEventType.Reversed:
+                    (lineKind, description, charge) = (InvoiceStatementLineKind.Reversal, S["Payment or adjustment taken back"].Value, true);
+                    break;
+                case TransactionEventType.Refunded:
+                    (lineKind, description, charge) = (InvoiceStatementLineKind.Refund, S["Refund"].Value, true);
+                    break;
+                default:
+                    continue;
+            }
+
+            if (amount <= 0m)
+            {
+                continue;
+            }
+
+            owed += charge ? amount : -amount;
+
+            entries.Add(new InvoiceStatementLine
+            {
+                Date = DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(entry.CreatedUtc, DateTimeKind.Utc))).DateTime),
+                Kind = lineKind,
+                DocumentNumber = invoice.Number,
+                InvoiceId = invoice.ItemId,
+                Description = description,
+                Charge = charge ? amount : 0m,
+                Credit = charge ? 0m : amount,
             });
         }
     }

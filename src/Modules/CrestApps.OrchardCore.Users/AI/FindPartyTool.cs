@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Users.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +13,7 @@ namespace CrestApps.OrchardCore.Users.AI;
 /// <summary>
 /// Finds people and organizations of every party kind (users, customers, accounts, contacts, staff) by name or email
 /// through <see cref="IPartyDirectory.SearchAsync"/>, the directory the owner pickers of other modules use. Kinds this
-/// tool does not know are not searched.
+/// tool does not know, or that the user may not search, are not searched.
 /// </summary>
 internal sealed class FindPartyTool : UsersAIToolBase
 {
@@ -53,7 +56,7 @@ internal sealed class FindPartyTool : UsersAIToolBase
         "kind": {
           "type": "string",
           "enum": ["User", "Customer", "Account", "Contact", "Staff"],
-          "description": "Only this kind of party: User (a site user), Customer (a store customer), Account (a business account), Contact (a CRM contact) or Staff (a person who works for the business). Leave it out to search every kind."
+          "description": "Only when you are sure of the kind: User (a site user), Customer (a person who shops in the store, never a business), Account (a business), Contact (a person at a business, in the CRM) or Staff (a person who works for this business). Leave it out to search every kind. When nobody of the kind matches, the other kinds are searched too."
         },
         "limit": {
           "type": "integer",
@@ -101,46 +104,37 @@ internal sealed class FindPartyTool : UsersAIToolBase
 
         var limit = Math.Clamp(ReadWholeNumber(arguments, "limit") ?? DefaultLimit, 1, MaxLimit);
         var directory = services.GetService<IPartyDirectory>();
-        var available = directory?.Kinds ?? [];
+        var provided = _knownKinds.Where(known => directory?.Kinds.Contains(known, StringComparer.Ordinal) == true).ToList();
+
+        // The access rule left out the kinds the user may not search.
+        var access = arguments.GetAuthorizedRecord<SearchablePartyKinds>();
+        var allowed = access?.Kinds;
+        var available = allowed is null ? provided : provided.Where(known => allowed.Contains(known, StringComparer.Ordinal)).ToList();
         var kinds = requested is not null ? new[] { requested } : _knownKinds;
         var items = new List<object>();
         var searched = new List<string>();
         var notAvailable = new List<string>();
+        var notAllowed = new List<string>();
         var truncated = false;
 
-        foreach (var partyKind in kinds)
+        await SearchAsync(kinds);
+
+        // The model often guesses the kind wrong, above all a business as a Customer, so nobody found means: look in the rest.
+        var isOtherKind = requested is not null && searched.Count > 0 && items.Count == 0;
+
+        if (isOtherKind)
         {
-            if (directory is null || !available.Contains(partyKind, StringComparer.Ordinal))
-            {
-                notAvailable.Add(partyKind);
-
-                continue;
-            }
-
-            searched.Add(partyKind);
-
-            var found = await directory.SearchAsync(partyKind, query, limit + 1, cancellationToken);
-
-            if (found.Count > limit)
-            {
-                truncated = true;
-                found = [.. found.Take(limit)];
-            }
-
-            items.AddRange(found.Select(party => new
-            {
-                kind = partyKind,
-                id = party.Id,
-                name = party.Name,
-                party = new PartyRef(partyKind, party.Id).ToString(),
-            }));
+            await SearchAsync(_knownKinds.Where(known => known != requested));
         }
 
         if (searched.Count == 0)
         {
-            return requested is not null
-                ? $"Nothing was searched: no enabled feature provides {requested} records on this site."
-                : "Nothing was searched: no enabled feature provides people or organizations on this site.";
+            return (notAllowed.Count, requested) switch
+            {
+                (> 0, _) => $"Nothing was searched: the current user may not search {string.Join(", ", notAllowed)} records.",
+                (_, not null) => $"Nothing was searched: no enabled feature provides {requested} records on this site.",
+                _ => "Nothing was searched: no enabled feature provides people or organizations on this site.",
+            };
         }
 
         return Json(new
@@ -150,13 +144,47 @@ internal sealed class FindPartyTool : UsersAIToolBase
             total = items.Count,
             truncated,
             searchedKinds = searched,
+            notAllowedKinds = notAllowed.Count > 0 ? notAllowed : null,
             notAvailableKinds = requested is not null && notAvailable.Count > 0 ? notAvailable : null,
-            message = items.Count == 0
-                ? $"Nobody matching '{query}' was found among the {string.Join(", ", searched)} records."
-                : truncated
-                    ? $"Only the first {limit} matches of a kind are shown; give more of the name to narrow it."
-                    : null,
+            message = (items.Count, isOtherKind) switch
+            {
+                (0, _) => $"Nobody matching '{query}' was found among the {string.Join(", ", searched)} records.",
+                (_, true) => $"No {requested} matches '{query}', so the other kinds were searched too: these are of another kind.",
+                _ when truncated => $"Only the first {limit} matches of a kind are shown; give more of the name to narrow it.",
+                _ => null,
+            },
         });
+
+        async Task SearchAsync(IEnumerable<string> partyKinds)
+        {
+            foreach (var partyKind in partyKinds)
+            {
+                if (!available.Contains(partyKind, StringComparer.Ordinal))
+                {
+                    (provided.Contains(partyKind, StringComparer.Ordinal) ? notAllowed : notAvailable).Add(partyKind);
+
+                    continue;
+                }
+
+                searched.Add(partyKind);
+
+                var found = await directory.SearchAsync(partyKind, query, limit + 1, access?.User, cancellationToken);
+
+                if (found.Count > limit)
+                {
+                    truncated = true;
+                    found = [.. found.Take(limit)];
+                }
+
+                items.AddRange(found.Select(party => new
+                {
+                    kind = partyKind,
+                    id = party.Id,
+                    name = party.Name,
+                    party = new PartyRef(partyKind, party.Id).ToString(),
+                }));
+            }
+        }
     }
 
     private static int? ReadWholeNumber(AIFunctionArguments arguments, string name)

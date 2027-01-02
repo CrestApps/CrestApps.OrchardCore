@@ -68,9 +68,13 @@ public sealed class OrderReturnStore : DocumentCatalog<OrderReturn, OrderReturnI
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var search = query.Search.Trim().ToUpperInvariant();
-
-            returns = returns.Where(index => index.Number.StartsWith(search) || index.OrderNumber.StartsWith(search));
+            foreach (var word in SearchWords.Split(query.Search))
+            {
+                returns = returns.Where(index =>
+                    index.Number.StartsWith(word) ||
+                    index.OrderNumber.StartsWith(word) ||
+                    index.OrderId.IsIn<OrderSearchIndex>(row => row.OrderId, row => row.Text.Contains(word)));
+            }
         }
 
         var count = await returns.CountAsync(cancellationToken);

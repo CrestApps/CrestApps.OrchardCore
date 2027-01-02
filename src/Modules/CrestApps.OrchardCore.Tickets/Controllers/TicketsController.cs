@@ -317,6 +317,9 @@ public sealed class TicketsController : Controller
     [Admin("tickets/new/{contentType?}", "TicketsCreate")]
     public async Task<IActionResult> Create(string contentType = null, string requester = null, string accountId = null, string conversation = null)
     {
+        // The form would name the requester, so one the user may not choose is left out.
+        requester = await MayChooseRequesterAsync(requester) ? requester : null;
+
         var model = new TicketCreateViewModel { ContentType = contentType, Requester = requester, AccountId = accountId };
 
         // The type is chosen once, before the form: the form is that type's, and it can't change there.
@@ -358,7 +361,7 @@ public sealed class TicketsController : Controller
             model.ConversationId = seed.ConversationId;
             model.Body = seed.Body;
 
-            if (!seed.Requester.IsEmpty)
+            if (!seed.Requester.IsEmpty && await MayChooseRequesterAsync(seed.Requester.ToString()))
             {
                 model.Requester = seed.Requester.ToString();
             }
@@ -438,21 +441,10 @@ public sealed class TicketsController : Controller
             return View(model);
         }
 
+        // The driver of the form refused a requester the user may not choose.
         if (!PartyRef.TryParse(model.Requester, out var requester))
         {
             requester = default;
-        }
-
-        // A requester is only taken from a kind of party the user may search (as the party picker allows), so a posted id
-        // can't be used to read someone's contact details; an account only if the user may view it.
-        if (!requester.IsEmpty
-            && !(_serviceProvider.GetService<IOptions<PartySourceOptions>>()?.Value.Kinds.TryGetValue(requester.Kind, out var descriptor) == true
-                && descriptor.SearchPermission is not null
-                && await _authorizationService.AuthorizeAsync(User, descriptor.SearchPermission)))
-        {
-            ModelState.AddModelError(nameof(model.Requester), S["You may not choose that requester."]);
-
-            return View(model);
         }
 
         if (!string.IsNullOrEmpty(model.AccountId)
@@ -753,15 +745,7 @@ public sealed class TicketsController : Controller
             return Forbid();
         }
 
-        // The name the user's time shows, as their own clocking in gives it.
-        var name = User.Identity?.Name;
-
-        if (HttpContext.RequestServices.GetService<global::CrestApps.OrchardCore.Users.IDisplayNameProvider>() is { } names
-            && await HttpContext.RequestServices.GetRequiredService<global::Microsoft.AspNetCore.Identity.UserManager<global::OrchardCore.Users.IUser>>().GetUserAsync(User) is { } user)
-        {
-            name = await names.GetAsync(user, cancellationToken) ?? name;
-        }
-
+        var name = await global::CrestApps.OrchardCore.Tickets.TimeTracker.TicketTimeUserName.GetAsync(HttpContext.RequestServices, User, cancellationToken);
         var result = stop
             ? await time.StopAsync(id, UserId(), name, User.Identity?.Name, cancellationToken)
             : await time.StartAsync(ticket, UserId(), name, User.Identity?.Name, cancellationToken);
@@ -933,8 +917,7 @@ public sealed class TicketsController : Controller
         if (!string.IsNullOrEmpty(category.DeskId) && category.DeskId != part.DeskId)
         {
             if (await _desks.FindByIdAsync(category.DeskId, cancellationToken) is { } desk
-                && (await _access.GetViewScopesAsync(User, cancellationToken)).ContainsKey(desk.ItemId)
-                && await _authorizationService.AuthorizeAsync(User, TicketsPermissions.ForDesk(TicketOperation.Edit, desk)))
+                && await TicketDeskMoves.MayMoveToAsync(User, desk, _access, _authorizationService, cancellationToken))
             {
                 change.DeskId = desk.ItemId;
             }
@@ -1031,8 +1014,7 @@ public sealed class TicketsController : Controller
         };
 
         if (change.DeskId is not null && await _desks.FindByIdAsync(change.DeskId, cancellationToken) is { } newDesk
-            && (!(await _access.GetViewScopesAsync(User, cancellationToken)).ContainsKey(newDesk.ItemId)
-                || !await _authorizationService.AuthorizeAsync(User, TicketsPermissions.ForDesk(TicketOperation.Edit, newDesk))))
+            && !await TicketDeskMoves.MayMoveToAsync(User, newDesk, _access, _authorizationService, cancellationToken))
         {
             await _notifier.ErrorAsync(H["You may not move tickets to the {0} desk.", newDesk.Name]);
 
@@ -1288,7 +1270,7 @@ public sealed class TicketsController : Controller
 
         // A link is only made to a record the user may see: a ticket in their scope, or another record its kind lets them see.
         // Removing a link needs no such check.
-        if (!string.IsNullOrEmpty(kind) && !await CanSeeRecordAsync(target, cancellationToken))
+        if (!string.IsNullOrEmpty(kind) && !await TicketLinkAccess.CanSeeAsync(User, target, _tickets, _access, _serviceProvider.GetService<IRecordDirectory>(), cancellationToken))
         {
             await _notifier.ErrorAsync(H["You can't link to that record."]);
 
@@ -1435,6 +1417,9 @@ public sealed class TicketsController : Controller
         model.RequestEditor = await _createDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true, TicketCreateEditDisplayDriver.RequestGroup, string.Empty);
         model.MessageEditor = await _createDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true, TicketCreateEditDisplayDriver.MessageGroup, string.Empty);
     }
+
+    private async Task<bool> MayChooseRequesterAsync(string requester)
+        => !PartyRef.TryParse(requester, out var party) || await _serviceProvider.GetRequiredService<TicketRequesterAccess>().MayChooseAsync(User, party, HttpContext.RequestAborted);
 
     private async Task<bool> PrepareCreateAsync(TicketCreateViewModel model)
     {
@@ -1674,18 +1659,6 @@ public sealed class TicketsController : Controller
         return parts.Length == 4 && parts[1] is "note" or "reply"
             ? (parts[3], parts[1] == "note", string.IsNullOrEmpty(parts[2]) ? null : parts[2])
             : (string.Join("\n", parts.Skip(1)), true, null);
-    }
-
-    private async Task<bool> CanSeeRecordAsync(RecordRef record, CancellationToken cancellationToken)
-    {
-        if (string.Equals(record.Kind, TicketsConstants.RecordKind, StringComparison.OrdinalIgnoreCase))
-        {
-            return await _tickets.GetAsync(record.Id) is { } linked && await _access.CanAsync(User, linked, TicketOperation.ViewAssigned, cancellationToken);
-        }
-
-        return _serviceProvider.GetService<IRecordDirectory>()?.GetSource(record.Kind) is { } source &&
-            await source.CanSearchAsync(User, cancellationToken) &&
-            await source.CanViewAsync(User, record.Id, cancellationToken);
     }
 
     private static bool Edited(string value, string loaded)

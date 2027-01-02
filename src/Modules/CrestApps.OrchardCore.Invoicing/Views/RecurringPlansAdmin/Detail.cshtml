@@ -236,7 +236,7 @@
                     @if (plan.Status == RecurringPlanStatus.Paused && !Model.IsManagedElsewhere)
                     {
                         <form asp-action="Resume" asp-route-itemId="@plan.ItemId" method="post" class="d-grid">
-                            <button type="submit" class="btn btn-success">@T["Resume from today"]</button>
+                            <button type="submit" class="btn btn-success">@(Model.HasMissedRuns ? T["Resume from today"] : T["Resume"])</button>
                         </form>
                     }
 

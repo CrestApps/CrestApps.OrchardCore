@@ -39,7 +39,6 @@ public sealed class FileSizeRatchetTests
         ["src/Core/CrestApps.OrchardCore.Banking.Core/BankDebits/Services/BankDebitService.cs"] = 968, // from main's #1664 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Calendars.Core/Services/DefaultCalendarEventManager.cs"] = 1071, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Checkout.Core/Services/DefaultCheckoutEngine.cs"] = 1404, // lowered when giving money back moved to a partial of its own; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultRecurringPlanService.cs"] = 839, // from main's #1582-#1656 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.PaymentAuthorizations.Core/Services/DefaultPaymentAuthorizationService.cs"] = 1007, // from main's #1654-#1667 when PR #1319 merged main; lower as it is paid down
         // Existing debt from main's #1389 (Report Builder run on request, sorting, filters), baselined when PR #1319 merged main;
         // remove as it is paid down.
@@ -101,7 +100,7 @@ public sealed class FileSizeRatchetTests
 
         // Existing debt from main's #1330 (help desk), baselined when PR #1319 merged main;
         // remove as it is paid down.
-        ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/DefaultTicketService.cs"] = 1942, // raised for main's #1582-#1648 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/DefaultTicketService.cs"] = 1826,
         ["src/Core/CrestApps.OrchardCore.TimeTracker.Core/Services/DefaultTimeTrackerService.cs"] = 1052, // raised for main's #1648-#1655 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Tickets/Controllers/TicketsController.cs"] = 1750, // raised for main's #1652 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Tickets/Portal/TicketPortalController.cs"] = 970,
@@ -131,7 +130,7 @@ public sealed class FileSizeRatchetTests
         // baselined when PR #1319 merged main; remove as it is paid down.
         ["src/Core/CrestApps.OrchardCore.MailingLists.Core/Services/DefaultMailingListMemberService.cs"] = 861,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Editors/EditorReplay.cs"] = 943, // raised for main's #1635 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs"] = 940, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs"] = 924,
         ["src/Modules/CrestApps.OrchardCore.Bookings/Services/BookingService.cs"] = 956, // raised for main's #1582-#1665 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.WorkOrders/AI/WorkOrderSettingFields.cs"] = 833,
     };

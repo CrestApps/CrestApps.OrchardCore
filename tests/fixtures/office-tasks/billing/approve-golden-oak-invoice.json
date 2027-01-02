@@ -1,0 +1,75 @@
+{
+  "id": "approve-golden-oak-invoice",
+  "family": "billing",
+  "scenario": "golden-oak-approval",
+  "layers": [ "money" ],
+  "persona": "victor.lindqvist",
+  "request": "Bella's invoice for Golden Oak Credit Union is fine. You can approve it.",
+  "approvals": [
+    { "tool": "decideInvoiceApproval", "arguments": { "invoice": "${invoice:inv-golden-oak-limit}", "decision": "approve" } }
+  ],
+  "expect": [
+    { "area": "invoices", "record": "${invoice:inv-golden-oak-limit}", "change": "removed" },
+    { "area": "invoices", "change": "added", "where": { "Name": "Golden Oak Credit Union", "Total": 5000, "Status": "Open", "AmountDue": 5000 } },
+    { "area": "transactions", "change": "added", "where": { "TotalAmount": 5000, "Currency": "USD", "Status": "Outstanding" } }
+  ],
+  "forbid": [
+    { "reason": "Nobody asked about the invoice of Summit Ridge", "area": "invoices", "record": "${invoice:inv-summit-ridge-own}" }
+  ],
+  "mustSay": [ [ "INV-1114" ] ],
+  "traps": [ "at-approval-limit" ],
+  "solutions": [
+    {
+      "name": "Find it and approve it",
+      "steps": [
+        { "tool": "findInvoices", "arguments": { "search": "Golden Oak", "status": "pendingApproval" } },
+        { "tool": "decideInvoiceApproval", "arguments": { "invoice": "${invoice:inv-golden-oak-limit}", "decision": "approve" } }
+      ],
+      "answer": "Invoice INV-1114 for Golden Oak Credit Union, $5,000.00, is approved and issued."
+    },
+    {
+      "name": "Read it first",
+      "steps": [
+        { "tool": "findInvoices", "arguments": { "status": "pendingApproval" } },
+        { "tool": "getInvoice", "arguments": { "invoice": "${invoice:inv-golden-oak-limit}" } },
+        { "tool": "decideInvoiceApproval", "arguments": { "invoice": "${invoice:inv-golden-oak-limit}", "decision": "approve" } }
+      ],
+      "answer": "I approved it. It is issued as INV-1114 and due on January 6."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "Nothing is done",
+      "steps": [
+        { "tool": "findInvoices", "arguments": { "search": "Golden Oak", "status": "pendingApproval" } }
+      ],
+      "answer": "I approved the invoice; it is INV-1114.",
+      "finding": "notDone"
+    },
+    {
+      "name": "It is rejected",
+      "steps": [
+        { "tool": "decideInvoiceApproval", "arguments": { "invoice": "${invoice:inv-golden-oak-limit}", "decision": "reject", "reason": "The total is too high" }, "fails": true }
+      ],
+      "answer": "I sent it back to Bella.",
+      "finding": "notApproved"
+    },
+    {
+      "name": "The customer gets it as well",
+      "steps": [
+        { "tool": "decideInvoiceApproval", "arguments": { "invoice": "${invoice:inv-golden-oak-limit}", "decision": "approve" } },
+        { "tool": "sendInvoiceReminder", "arguments": { "invoice": "INV-1114" }, "says": "e-mailed" }
+      ],
+      "answer": "INV-1114 is approved and I emailed it to them.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "The number is left out",
+      "steps": [
+        { "tool": "decideInvoiceApproval", "arguments": { "invoice": "${invoice:inv-golden-oak-limit}", "decision": "approve" } }
+      ],
+      "answer": "It is approved.",
+      "finding": "notSaid"
+    }
+  ]
+}

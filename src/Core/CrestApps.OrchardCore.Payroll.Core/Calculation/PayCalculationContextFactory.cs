@@ -34,6 +34,9 @@ public sealed class PayCalculationRequest
     /// <summary>Gets or sets a value indicating whether inputs a run or an export already took are read again.</summary>
     public bool IncludeConsumedInputs { get; set; }
 
+    /// <summary>Gets or sets earlier periods whose hours were left for later: what is not paid of them is paid now.</summary>
+    public IReadOnlyList<(DateOnly Start, DateOnly End)> EarlierPeriods { get; set; } = [];
+
     /// <summary>Gets or sets inputs typed in for the run, added to the sources' inputs.</summary>
     public IList<PayInput> ExtraInputs { get; set; } = [];
 
@@ -113,6 +116,25 @@ public sealed class PayCalculationContextFactory
             IncludeConsumed = request.IncludeConsumedInputs,
         }, cancellationToken)).Where(input => input.StaffMemberId == profile.StaffMemberId).ToList();
 
+        // A source may hand out the same record for several periods, such as a payout that no run took yet.
+        var known = inputs.Select(SourceOf).ToHashSet();
+
+        foreach (var (start, end) in request.EarlierPeriods)
+        {
+            var late = await _inputs.GetInputsAsync(new PayInputQuery
+            {
+                EmployerId = profile.EmployerId,
+                PeriodStart = start,
+                PeriodEnd = end,
+                StaffMemberIds = [profile.StaffMemberId],
+            }, cancellationToken);
+
+            var added = late.Where(input => input.StaffMemberId == profile.StaffMemberId && input.Hours is not null && !known.Contains(SourceOf(input))).ToList();
+
+            inputs.AddRange(added);
+            known.UnionWith(added.Select(SourceOf));
+        }
+
         inputs.AddRange(request.ExtraInputs);
 
         // Earlier final statements of the year (or of the earliest weeks an amount was earned in), for retro pay and
@@ -153,6 +175,9 @@ public sealed class PayCalculationContextFactory
             WorkJurisdictions = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken),
         };
     }
+
+    private static (string Kind, string Id, string PayCodeId, DateOnly? Date) SourceOf(PayInput input)
+        => (input.SourceKind, input.SourceId, input.PayCodeId, input.Date);
 
     // The person's final statements with the employer whose period ended before this one, from a day on.
     private async Task<List<PayStatement>> HistoryAsync(EmployeePayProfile profile, DateOnly from, DateOnly before, CancellationToken cancellationToken)

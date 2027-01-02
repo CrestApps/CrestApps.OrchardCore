@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.WorkOrders.AI;
 using CrestApps.OrchardCore.WorkOrders.AI.Access;
@@ -87,6 +88,8 @@ public sealed class WorkOrdersAIToolsStartup : StartupBase
             .RequirePermission(WorkOrdersPermissions.ManageWorkOrders)
             .Selectable()
             .AsDestructive();
+
+        services.AddAIToolCallDescriber<WorkOrderCallDescriber>(CloseWorkOrderTool.ToolName, CompleteWorkOrderTool.ToolName);
 
         services.AddCoreAITool<ListWorkOrderSettingsTool>(ListWorkOrderSettingsTool.ToolName)
             .WithTitle(S["List work order settings"])
@@ -180,5 +183,10 @@ public sealed class ServiceAgreementsAIToolsStartup : StartupBase
             .RequirePermission(AgreementsPermissions.ManageAgreements)
             .Selectable()
             .AsDestructive();
+
+        services.AddAIToolCallDescriber<WorkOrderCallDescriber>(
+            SaveServiceAgreementTool.ToolName,
+            RunServiceAgreementTool.ToolName,
+            DeleteServiceAgreementTool.ToolName);
     }
 }

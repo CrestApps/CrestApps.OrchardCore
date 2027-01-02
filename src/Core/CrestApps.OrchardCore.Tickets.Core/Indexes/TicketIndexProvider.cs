@@ -18,6 +18,11 @@ public sealed class TicketIndexProvider : IndexProvider<ContentItem>
     public const int EmailLength = 254;
 
     /// <summary>
+    /// The most characters the index keeps of a requester's name.
+    /// </summary>
+    public const int RequesterNameLength = 255;
+
+    /// <summary>
     /// The longest category path the index keeps.
     /// </summary>
     public const int CategoryPathLength = 255;
@@ -52,6 +57,7 @@ public sealed class TicketIndexProvider : IndexProvider<ContentItem>
                     AssigneeId = part.AssigneeId,
                     Requester = part.Requester.IsEmpty ? null : part.Requester.ToString(),
                     RequesterEmail = NormalizeEmail(part.RequesterContact?.Email),
+                    RequesterName = part.RequesterContact?.Name?.Trim() is { Length: > 0 and <= RequesterNameLength } name ? name : null,
                     AccountId = part.AccountId,
                     Channel = part.Channel,
                     MergedIntoId = part.MergedIntoId,

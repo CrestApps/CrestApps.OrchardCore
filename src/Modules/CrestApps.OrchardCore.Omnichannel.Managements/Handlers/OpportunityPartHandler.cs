@@ -53,7 +53,7 @@ internal sealed class OpportunityPartHandler : ContentPartHandler<OpportunityPar
 
         if (stage is null)
         {
-            stage = stages.FirstOrDefault(entry => !entry.IsClosed) ?? (stages.Count > 0 ? stages[0] : null);
+            stage = OpportunityStages.First(stages);
             part.StageId = stage?.ItemId;
             part.Probability = null;
         }

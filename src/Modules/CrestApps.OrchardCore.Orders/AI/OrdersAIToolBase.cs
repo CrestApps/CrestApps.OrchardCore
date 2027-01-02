@@ -33,7 +33,7 @@ internal abstract class OrdersAIToolBase : AIFunction
     /// <param name="arguments">The arguments, with <c>orderId</c> or <c>orderNumber</c>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The order, or the sentence that says it was not found.</returns>
-    protected static async Task<(Order Order, string Error)> FindOrderAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    internal static async Task<(Order Order, string Error)> FindOrderAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         var store = services.GetRequiredService<IOrderStore>();
 

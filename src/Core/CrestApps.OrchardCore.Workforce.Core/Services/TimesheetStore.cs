@@ -34,6 +34,20 @@ internal sealed class TimesheetStore : DocumentCatalog<Timesheet, TimesheetIndex
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Timesheet>> ListStartingInAsync(DateOnly from, DateOnly to, IReadOnlyCollection<string> workerIds = null, CancellationToken cancellationToken = default)
+    {
+        var (first, last) = (WorkforceDates.ToKey(from), WorkforceDates.ToKey(to));
+        var search = Session.Query<Timesheet, TimesheetIndex>(index => index.PeriodStart >= first && index.PeriodStart <= last, collection: CollectionName);
+
+        // A long list of people would pass the database's parameter limit, so it is filtered in memory.
+        if (workerIds is { Count: <= 500 })
+        {
+            search = search.Where(index => index.WorkerId.IsIn(workerIds));
+        }
+
+        return [.. (await search.ListAsync(cancellationToken)).Where(timesheet => workerIds is null || workerIds.Contains(timesheet.WorkerId))];
+    }
+
     public async Task<IReadOnlyList<Timesheet>> ListForPeriodAsync(string calendarId, DateOnly periodStart, TimesheetStatus status, CancellationToken cancellationToken = default)
     {
         var start = WorkforceDates.ToKey(periodStart);

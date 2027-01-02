@@ -256,6 +256,6 @@ internal sealed class AgreementBillingPlans
         }
     }
 
-    private static DateOnly Latest(params DateOnly[] days)
+    internal static DateOnly Latest(params DateOnly[] days)
         => days.Max();
 }

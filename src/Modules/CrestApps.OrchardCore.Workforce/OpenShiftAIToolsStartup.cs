@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Workforce.AI;
 using CrestApps.OrchardCore.Workforce.AI.Access;
@@ -87,6 +88,12 @@ public sealed class OpenShiftAIToolsStartup : StartupBase
             .RequirePolicy<TeamShiftExchangePolicy>()
             .Selectable()
             .AsExternal();
+
+        services.AddAIToolCallDescriber<ScheduleCallDescriber>(
+            PostOpenShiftTool.ToolName,
+            DecideOpenShiftClaimTool.ToolName,
+            CreateShiftTradeTool.ToolName,
+            DecideShiftTradeTool.ToolName);
     }
 }
 

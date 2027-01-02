@@ -145,6 +145,34 @@ public sealed class SubscriptionAIToolTests
     };
 
     [Theory]
+    [InlineData(CancelSubscriptionTool.TheName, true, "Cancel 'Pro plan' of $20.00 USD at the end of the period paid for, ")]
+    [InlineData(CancelSubscriptionTool.TheName, false, "Cancel 'Pro plan' of $20.00 USD and end its access now. Nothing more is billed, and nothing is refunded.")]
+    [InlineData(SetSubscriptionPausedTool.TheName, true, "Pause 'Pro plan': the customer is not billed $20.00 USD until it is resumed.")]
+    [InlineData(SetSubscriptionPausedTool.TheName, false, "This will be refused: 'Pro plan' is not paused.")]
+    public async Task TheApprovalCardOfASubscription_SaysWhatStops(string tool, bool flag, string expected)
+    {
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<SubscriptionCallDescriber>(tool), Build(), new() { ["subscriptionId"] = "sub-1", ["atPeriodEnd"] = flag, ["paused"] = flag });
+
+        // Assert
+        Assert.StartsWith(expected, said, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ChargeInstallmentPaymentTool.TheName, 2, 100, "Charge Thompson $100.00 USD now with their saved payment method: payment 2 of the plan 'Season fee'.")]
+    [InlineData(ChargeInstallmentPaymentTool.TheName, 2, 90, "This will be refused: payment 2 of the plan 'Season fee' is $100.00 USD, and the amount given is not.")]
+    [InlineData(ChargeInstallmentPaymentTool.TheName, 1, 100, "This will be refused: the plan 'Season fee' has no such payment to collect.")]
+    [InlineData(CancelInstallmentPlanTool.TheName, 0, 0, "Cancel the plan 'Season fee' of Thompson. Payments not yet received are not collected, and the $100.00 USD already received is not refunded.")]
+    public async Task TheApprovalCardOfAnInstallmentPlan_SaysWhoPaysHowMuch(string tool, int number, double amount, string expected)
+    {
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<SubscriptionCallDescriber>(tool), Build(), new() { ["planId"] = "plan-1", ["paymentNumber"] = number, ["amount"] = (decimal)amount, ["currency"] = "USD" });
+
+        // Assert
+        Assert.Equal(expected, said);
+    }
+
+    [Theory]
     [MemberData(nameof(Tools))]
     public async Task Tool_RunsForACallerWhoIsNotSignedIn(string toolName)
     {

@@ -30,14 +30,14 @@ public sealed class PurchaseOrderReceiverTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={_path};Pooling=False"));
-        _store.RegisterIndexes([new StockItemIndexProvider(), new StockMovementIndexProvider(), new StockReservationIndexProvider(), new PurchaseOrderIndexProvider()], InventoryConstants.CollectionName);
+        _store.RegisterIndexes([new StockItemIndexProvider(), new StockMovementIndexProvider(), new StockReservationIndexProvider(), new PurchaseOrderIndexProvider(), new PurchaseOrderLineIndexProvider()], InventoryConstants.CollectionName);
         await _store.InitializeAsync(TestContext.Current.CancellationToken);
         await _store.InitializeCollectionAsync(InventoryConstants.CollectionName, TestContext.Current.CancellationToken);
 
         await using var session = _store.CreateSession();
         var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
         await new InventoryMigrations(Mock.Of<IContentDefinitionManager>()) { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
-        await new PurchaseOrderMigrations { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
+        await new PurchaseOrderMigrations(steps: null) { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
     }
 

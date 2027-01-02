@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 
@@ -10,13 +11,9 @@ namespace CrestApps.OrchardCore.Invoicing.Reports;
 internal static class InvoicingReportMath
 {
     /// <summary>
-    /// The aging buckets, by days past due: not due yet, 1 to 30, 31 to 60, 61 to 90 and over 90.
-    /// </summary>
-    public const int BucketCount = 5;
-
-    /// <summary>
     /// Sums what open invoices still owe per customer and currency, by how long it is past due on <paramref name="today"/>.
-    /// An invoice without a due date is due on its issue date.
+    /// An invoice without a due date is due on its issue date. What an invoice paid in parts still owes is counted by the day
+    /// of each part it is owed for: payments and credits settle the earliest part first.
     /// </summary>
     public static IReadOnlyList<AgingRow> Aging(IEnumerable<Invoice> invoices, DateOnly today)
         => [.. invoices
@@ -24,35 +21,20 @@ internal static class InvoicingReportMath
             .GroupBy(invoice => (Customer: CustomerName(invoice), Currency: invoice.Currency ?? string.Empty))
             .Select(group =>
             {
-                var buckets = new decimal[BucketCount];
+                var buckets = new decimal[InvoiceAging.BucketCount];
 
                 foreach (var invoice in group)
                 {
-                    buckets[Bucket(invoice, today)] += invoice.AmountDue;
+                    foreach (var (due, amount) in InvoiceAging.OwedByDay(invoice, today))
+                    {
+                        buckets[InvoiceAging.Bucket(due, today)] += amount;
+                    }
                 }
 
                 return new AgingRow(group.Key.Customer, group.Key.Currency, buckets, group.Count());
             })
             .OrderBy(row => row.Currency, StringComparer.Ordinal)
             .ThenByDescending(row => row.Total)];
-
-    /// <summary>
-    /// Returns the aging bucket of an open invoice on a day.
-    /// </summary>
-    public static int Bucket(Invoice invoice, DateOnly today)
-    {
-        var due = invoice.DueDate ?? invoice.IssueDate ?? today;
-        var late = today.DayNumber - due.DayNumber;
-
-        return late switch
-        {
-            <= 0 => 0,
-            <= 30 => 1,
-            <= 60 => 2,
-            <= 90 => 3,
-            _ => 4,
-        };
-    }
 
     /// <summary>
     /// Sums what was invoiced per customer and currency, less what credit notes issued in the same period took off.

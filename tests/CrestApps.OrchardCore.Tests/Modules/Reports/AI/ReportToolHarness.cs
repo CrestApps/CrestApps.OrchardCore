@@ -23,6 +23,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.DataSources;
 using OrchardCore.DataSources.Expressions;
 using OrchardCore.DisplayManagement;
@@ -33,6 +34,7 @@ using OrchardCore.Modules;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
+using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using YesSql.Provider.Sqlite;
@@ -104,6 +106,11 @@ internal sealed class ReportToolHarness : IAsyncDisposable
         return harness;
     }
 
+    /// <summary>
+    /// Gets or sets the site's base URL.
+    /// </summary>
+    public string BaseUrl { get; set; }
+
     public async ValueTask DisposeAsync()
     {
         await _session.DisposeAsync();
@@ -138,6 +145,11 @@ internal sealed class ReportToolHarness : IAsyncDisposable
         services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddSingleton(CreateLinkGenerator());
+
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(() => Mock.Of<ISite>(site => site.BaseUrl == BaseUrl));
+        services.AddSingleton(siteService.Object);
+        services.AddSingleton(new ShellSettings { Name = "Shop", RequestUrlPrefix = "shop" });
         services.AddScoped<ReportToolScopeChanges>();
 
         // Built-in reports.
@@ -281,6 +293,17 @@ internal sealed class ReportToolHarness : IAsyncDisposable
                     _ => null,
                 };
             });
+
+        // Without a request, the caller says what the tenant's pages are under.
+        linkGenerator
+            .Setup(generator => generator.GetPathByAddress(
+                It.IsAny<RouteValuesAddress>(),
+                It.IsAny<RouteValueDictionary>(),
+                It.IsAny<PathString>(),
+                It.IsAny<FragmentString>(),
+                It.IsAny<LinkOptions>()))
+            .Returns((RouteValuesAddress address, RouteValueDictionary _, PathString pathBase, FragmentString _, LinkOptions _) =>
+                address.RouteName == "ReportsExport" ? $"{pathBase}/Admin/Reports/view/{address.ExplicitValues["id"]}/export/{address.ExplicitValues["format"]}" : null);
 
         return linkGenerator.Object;
     }

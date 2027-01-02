@@ -1,0 +1,6 @@
+key,code,kind,percentage,amount,currency,minimumAmount,startsOn,endsOn,maxRedemptions,enabled,description
+welcome10,WELCOME10,Percentage,10,,,,2026-01-01,,,yes,10% off
+summer15,SUMMER15,Percentage,15,,,100,2026-06-01,2026-08-31,,yes,15% off orders from 100
+pine20,PINE20,FixedAmount,,20,USD,150,2026-09-01,2026-12-31,,yes,20 off orders from 150
+holiday25,HOLIDAY25,Percentage,25,,,,2026-12-14,2026-12-31,,yes,Starts on 14 December
+staffonly,STAFFONLY,Percentage,30,,,,2026-01-01,,,no,Turned off

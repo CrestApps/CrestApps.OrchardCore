@@ -63,7 +63,7 @@ internal sealed class GetOrderTool : OrdersAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns one order by id or order number: customer and addresses, lines, discounts, tax, totals, how it was paid, its latest 20 notes and events (getTimeline reads older ones), refunds, disputes, payment risk, what can still be refunded and what is still owed, plus links to its admin page, invoice and packing slip, and whether it has a pay link. Use it before refunding, canceling, shipping or answering a customer.";
+    public override string Description => "Returns one order by id or order number: customer and addresses, lines, discounts, tax, totals, how it was paid, its latest 20 notes and events (getTimeline reads older ones), refunds, returns, disputes, payment risk, what can still be refunded and what is still owed, plus links to its admin page, invoice and packing slip, and whether it has a pay link. Use it before refunding, canceling, shipping or answering a customer.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -91,35 +91,6 @@ internal sealed class GetOrderTool : OrdersAIToolBase
                 kind = ToCamel(note.Kind == TimelineConstants.Kinds.Event ? nameof(OrderNoteKind.Event) : nameof(OrderNoteKind.Note)),
                 by = note.AuthorName,
                 when = await LocalTimeAsync(services, note.CreatedUtc),
-            });
-        }
-
-        var refunds = new List<object>();
-
-        foreach (var refund in order.Refunds ?? [])
-        {
-            refunds.Add(new
-            {
-                amount = refund.Amount,
-                currency = refund.Currency,
-                reason = refund.Reason,
-                when = await LocalTimeAsync(services, refund.CreatedUtc),
-            });
-        }
-
-        var disputes = new List<object>();
-
-        foreach (var dispute in order.Disputes ?? [])
-        {
-            disputes.Add(new
-            {
-                amount = dispute.Amount,
-                currency = dispute.Currency,
-                reason = dispute.Reason,
-                status = dispute.Status,
-                closed = dispute.IsClosed,
-                gateway = dispute.Gateway,
-                when = await LocalTimeAsync(services, dispute.CreatedUtc),
             });
         }
 
@@ -201,8 +172,9 @@ internal sealed class GetOrderTool : OrdersAIToolBase
             owed = money.Outstanding,
             canRefundAsStoreCredit = money.CanRefundAsStoreCredit,
             refunded = order.RefundedAmount,
-            refunds,
-            disputes,
+            refunds = await ReadRefundsAsync(services, order),
+            returns = await ReadReturnsAsync(services, order, cancellationToken),
+            disputes = await ReadDisputesAsync(services, order),
             paymentRisk = order.PaymentRisk is { } risk
                 ? new
                 {
@@ -244,6 +216,60 @@ internal sealed class GetOrderTool : OrdersAIToolBase
                 packingSlip = isDraft ? null : GetAdminPath(services, "OrdersPackingSlip", new { orderId = order.ItemId }),
             },
         });
+    }
+
+    private static async Task<List<object>> ReadRefundsAsync(IServiceProvider services, Order order)
+    {
+        var refunds = new List<object>();
+
+        foreach (var refund in order.Refunds ?? [])
+        {
+            refunds.Add(new
+            {
+                amount = refund.Amount,
+                currency = refund.Currency,
+                reason = refund.Reason,
+                when = await LocalTimeAsync(services, refund.CreatedUtc),
+            });
+        }
+
+        return refunds;
+    }
+
+    // Left out when the order has none, or the Returns feature is off. A refund for a return needs its ID or number.
+    private static async Task<object[]> ReadReturnsAsync(IServiceProvider services, Order order, CancellationToken cancellationToken)
+    {
+        if (services.GetService<IOrderReturnStore>() is not { } store)
+        {
+            return null;
+        }
+
+        var returns = await store.ListByOrderAsync(order.ItemId, cancellationToken);
+
+        return returns.Count == 0
+            ? null
+            : [.. returns.Select(entry => new { returnId = entry.ItemId, number = entry.Number, status = ReturnToolSupport.NameOf(entry.Status) })];
+    }
+
+    private static async Task<List<object>> ReadDisputesAsync(IServiceProvider services, Order order)
+    {
+        var disputes = new List<object>();
+
+        foreach (var dispute in order.Disputes ?? [])
+        {
+            disputes.Add(new
+            {
+                amount = dispute.Amount,
+                currency = dispute.Currency,
+                reason = dispute.Reason,
+                status = dispute.Status,
+                closed = dispute.IsClosed,
+                gateway = dispute.Gateway,
+                when = await LocalTimeAsync(services, dispute.CreatedUtc),
+            });
+        }
+
+        return disputes;
     }
 
     // The order's latest notes and history from its timeline, as many as a page of getTimeline, oldest first; entries

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using YesSql.Indexes;
 
@@ -57,7 +58,7 @@ public sealed class InvoiceIndexProvider : IndexProvider<Invoice>
                 Currency = Truncate(invoice.Currency, 3),
                 Total = invoice.Totals?.Total ?? 0m,
                 AmountDue = invoice.AmountDue,
-                DueDate = invoice.DueDate?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+                DueDate = InvoiceAging.DueDate(invoice)?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
                 IssuedUtc = invoice.IssuedUtc,
                 CreatedUtc = invoice.CreatedUtc,
                 TransactionId = Truncate(invoice.TransactionId, IdLength),

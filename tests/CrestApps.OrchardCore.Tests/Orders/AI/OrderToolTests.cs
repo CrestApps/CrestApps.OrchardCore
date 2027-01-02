@@ -13,9 +13,11 @@ using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -99,6 +101,21 @@ public sealed class OrderToolTests
         // Assert
         Assert.Equal("order-1", anonymous.GetProperty("orderId").GetString());
         Assert.Equal("order-1", denied.GetProperty("orderId").GetString());
+    }
+
+    [Fact]
+    public async Task ListOrders_ExportsWhatItLists_WhenNoOrderHasEveryWord()
+    {
+        // Arrange: no order has both words, and two have the name.
+        _orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((OrderQuery query, int _, int _, CancellationToken _) => query.Search == "Reed" ? (1, [_order]) : (0, []));
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ListOrdersTool.TheName, Build(), new() { ["search"] = "Reed drill" }));
+
+        // Assert
+        Assert.Equal("Nothing has every word of 'Reed drill'. These have 'Reed'.", json.GetProperty("note").GetString());
+        Assert.EndsWith("Options.Search=Reed", json.GetProperty("exportLink").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -383,6 +400,22 @@ public sealed class OrderToolTests
     }
 
     [Fact]
+    public async Task TheApprovalCard_OfARefund_SaysHowMuchCanBeRefunded_WhenTheAmountDoesNotFit()
+    {
+        // Act
+        var fits = await SayAsync(20m);
+        var tooMuch = await SayAsync(500m);
+
+        // Assert
+        Assert.StartsWith("Refund Jane Buyer $20.00 USD on order 1042, through how they paid.", fits, StringComparison.Ordinal);
+        Assert.StartsWith("This will be refused: $", tooMuch, StringComparison.Ordinal);
+        Assert.EndsWith(" USD can still be refunded on order 1042, and what the call gives does not fit that.", tooMuch, StringComparison.Ordinal);
+
+        Task<string> SayAsync(decimal amount)
+            => AgentToolTestContext.InvokeAsync(new ToolCallSentence<OrderRefundCallDescriber>(RefundOrderTool.TheName), Build(), new() { ["orderId"] = "order-1", ["amount"] = amount, ["currency"] = "USD" });
+    }
+
+    [Fact]
     public async Task RefundOrder_RefusesATokenThatWasAlreadyUsed()
     {
         // Arrange
@@ -457,6 +490,34 @@ public sealed class OrderToolTests
         Assert.Contains("refundOrder", json.GetProperty("message").GetString(), StringComparison.Ordinal);
         _operations.Verify(operations => operations.CancelAsync(_order, "Buyer asked", false, true, AgentToolTestContext.UserName, It.IsAny<CancellationToken>()), Times.Once);
         VerifyNoRefund();
+    }
+
+    [Fact]
+    public async Task TheApprovalCard_NamesTheOrderTheBuyerAndTheTotal()
+    {
+        // Act
+        var canceled = await DescribeAsync(CancelOrderTool.TheName);
+        var restocked = await DescribeAsync(CancelOrderTool.TheName, restock: true);
+        var confirmed = await DescribeAsync(ResendOrderConfirmationTool.TheName);
+        var withoutInvoice = await DescribeAsync(SendOrderInvoiceTool.TheName);
+        _order.Status = OrderStatus.AwaitingPayment;
+        _order.Invoice = new OrderInvoice();
+        var invoiced = await DescribeAsync(SendOrderInvoiceTool.TheName);
+        var unpaid = await DescribeAsync(ResendOrderConfirmationTool.TheName);
+        _order.Status = OrderStatus.Canceled;
+        var twice = await DescribeAsync(CancelOrderTool.TheName);
+
+        // Assert
+        Assert.Equal("Cancel order 1042 of Jane Buyer, $55.00 USD. Nothing is refunded by this.", canceled);
+        Assert.Equal("Cancel order 1042 of Jane Buyer, $55.00 USD, and put its items back into stock. Nothing is refunded by this.", restocked);
+        Assert.Equal("E-mail the confirmation of order 1042 to jane@example.com again.", confirmed);
+        Assert.Equal("This will be refused: order 1042 has no open invoice to send.", withoutInvoice);
+        Assert.Equal("E-mail Jane Buyer the invoice of order 1042, $55.00 USD, with the link that pays it.", invoiced);
+        Assert.Equal("This will be refused: order 1042 has no confirmation to send, or no customer e-mail address.", unpaid);
+        Assert.Equal("This will be refused: order 1042 is canceled already.", twice);
+
+        Task<string> DescribeAsync(string tool, bool restock = false)
+            => AgentToolTestContext.InvokeAsync(new ToolCallSentence<OrderCallDescriber>(tool), Build(), new() { ["orderId"] = "order-1", ["restock"] = restock });
     }
 
     [Fact]
@@ -711,6 +772,7 @@ public sealed class OrderToolTests
         }
 
         services.AddSingleton(clock);
+        services.AddSingleton<LinkGenerator>(new TemplateLinkGenerator((name, values) => name == "OrdersExport" ? "/Admin/orders/export?Options.Search=" + values["Options.Search"] : null));
 
         if (user is not null)
         {

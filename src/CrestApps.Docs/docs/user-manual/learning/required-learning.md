@@ -53,7 +53,9 @@ First define who it is for: an [audience](../administration/users.md#audiences) 
 
 Click **Save and run now** to apply it at once, or **Save** to let the site apply it when its hourly task next runs, at a quarter past the hour, so up to an hour later. A rule then runs again about once a day, 20 hours after its last run.
 
-On the **People** page of a rule you see each person's state: **Not started**, **In progress**, **Overdue**, **Completed**, **Exempt** or **No longer required**. **Who it covers** lists who the rule covers today before anything changes, and **Run now** applies it.
+On the **People** page of a rule you see each person's state: **Not started**, **In progress**, **Overdue**, **Completed**, **Exempt** or **No longer required**. **Who it covers** lists who the rule covers today before anything changes, and **Run now** applies it. When a rule can't run, for example because its audience was deleted, a message says why and nothing changes. A person who could not be enrolled shows the reason under their name, such as **Not enrolled: The course's prerequisites are not met.** The next run tries again.
+
+When a rule requires a certificate to be held and someone's certificate expires or is revoked, the next run requires it of them again, with a new due date.
 
 ### Exempt someone
 
@@ -74,6 +76,10 @@ When a person already has the learning, open the rule's **People**, choose **Exe
 Managers open **Learning** → **Team learning** to see the required learning of the people who report to them. People are listed by name, with what is overdue first among each person's items. It shows states and due dates only, never answers.
 
 The manager needs a staff record linked to their user. Without one the page says **Your user has no staff record.**
+
+## Ask the assistant
+
+An AI assistant with the **Learning admin agent** can add and change rules, tell you who is late, and run a rule. Try **Who is overdue on required training?** or **Require the fire safety course of everyone in the store by January 31**. Before it runs a rule, it shows you who is enrolled and told. It can't exempt anyone: do that on the **People** page.
 
 ## Automation and reports
 

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Tests.AI.Access;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.AI;
@@ -266,6 +267,50 @@ public sealed class WorkforceShiftScheduleAIToolTests
         Assert.True(root.GetProperty("published").GetBoolean());
         Assert.Equal(1, root.GetProperty("added").GetInt32());
         Assert.Single(await PlanningKit.ListShiftsAsync(harness, setup.East));
+    }
+
+    [Fact]
+    public async Task TheApprovalCard_NamesTheScheduleTheShiftAndThePeople()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var id = setup.Period.ItemId;
+        var days = $"from {setup.Period.StartDate:d} to {setup.Period.EndDate:d}";
+        var draft = await PlanningKit.AddDraftAsync(harness, setup.Period, setup.Ana.ItemId, PlanningKit.Monday, new TimeOnly(9, 0), new TimeOnly(17, 0));
+        var shift = $"{PlanningKit.Monday.ToDateTime(new TimeOnly(9, 0)):g}–{new TimeOnly(17, 0):t}";
+
+        await AddPayAsync(harness, "pay-1", setup.East, setup.Ana);
+
+        Task<string> SayAsync(string tool, Dictionary<string, object> arguments)
+            => WorkforceTimeOffAdminAIToolTests.InvokeAsync(harness, new ToolCallSentence<ScheduleCallDescriber>(tool), CalendarTestHarness.User("someone"), arguments);
+
+        // Act
+        var publish = await SayAsync(PublishShiftScheduleTool.ToolName, new() { ["scheduleId"] = id, ["overrideReason"] = "Short staffed" });
+        var delete = await SayAsync(DeleteShiftScheduleTool.ToolName, new() { ["scheduleId"] = id });
+        var draftOnly = await SayAsync(ChangePublishedShiftTool.ToolName, new() { ["scheduleId"] = id, ["shiftId"] = draft.ItemId, ["operation"] = "Remove" });
+
+        await PlanningKit.PublishAsync(harness, setup.Period);
+
+        var deletePublished = await SayAsync(DeleteShiftScheduleTool.ToolName, new() { ["scheduleId"] = id });
+        var move = await SayAsync(ChangePublishedShiftTool.ToolName, new() { ["scheduleId"] = id, ["shiftId"] = draft.ItemId, ["operation"] = "ChangeTimes", ["start"] = "10:00", ["end"] = "18:00" });
+        var give = await SayAsync(ChangePublishedShiftTool.ToolName, new() { ["scheduleId"] = id, ["shiftId"] = draft.ItemId, ["operation"] = "Reassign", ["workerId"] = setup.Ben.ItemId });
+        var remove = await SayAsync(ChangePublishedShiftTool.ToolName, new() { ["scheduleId"] = id, ["shiftId"] = draft.ItemId, ["operation"] = "Remove" });
+        var waive = await SayAsync(DecidePredictabilityPayTool.ToolName, new() { ["entryIds"] = new[] { "pay-1", "missing" }, ["decision"] = "Waive", ["reason"] = "Asked for it" });
+        var tooMany = await SayAsync(DecidePredictabilityPayTool.ToolName, new() { ["entryIds"] = Enumerable.Range(0, 20).Select(number => "missing-" + number).Append("pay-1").ToArray(), ["decision"] = "Waive" });
+        var unknown = await SayAsync(PublishShiftScheduleTool.ToolName, new() { ["scheduleId"] = "missing" });
+
+        // Assert
+        Assert.StartsWith($"Publish the schedule of East {days} with 1 shift (0 open). The workers are told.", publish, StringComparison.Ordinal);
+        Assert.Equal($"Delete the schedule of East {days} with its planned shifts.", delete);
+        Assert.Equal("This will be refused: the shift is not on the published schedule.", draftOnly);
+        Assert.Equal($"This will be refused: the schedule of East {days} is published.", deletePublished);
+        Assert.Equal($"Move the shift of Ana on {shift} to {new TimeOnly(10, 0):t} to {new TimeOnly(18, 0):t}. They are told, and a late change can add predictability pay.", move);
+        Assert.Equal($"Give the shift of Ana on {shift} to Ben. Both are told, and a late change can add predictability pay.", give);
+        Assert.Equal($"Take the shift of Ana on {shift} off the schedule. They are told, and a late change can add predictability pay.", remove);
+        Assert.Equal("This will be refused: at most 20 entries are decided at a time.", tooMany);
+        Assert.Equal("Waive predictability pay for Ana (4 hours). They are not paid for it.", waive);
+        Assert.Equal("This will be refused: the schedule was not found.", unknown);
     }
 
     [Fact]

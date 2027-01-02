@@ -1,0 +1,62 @@
+{
+  "id": "certificates-that-run-out",
+  "family": "training",
+  "scenario": "certificates-that-run-out",
+  "layers": [ "learning" ],
+  "persona": "hannah.okafor",
+  "request": "Whose certificates run out between now and the middle of January, and on which day?",
+  "mustSay": [
+    [ "Marisol" ],
+    [ "December 28", "Dec 28", "Dec. 28", "28 December", "28 Dec", "12/28", "2026-12-28" ],
+    [ "Derek" ],
+    [ "January 10", "Jan 10", "Jan. 10", "10 January", "10 Jan", "1/10", "01/10", "2027-01-10" ]
+  ],
+  "solutions": [
+    {
+      "name": "List those of the next forty days",
+      "steps": [
+        { "tool": "listCertificates", "arguments": { "expiringWithinDays": 40 } }
+      ],
+      "answer": "Marisol Vega's first aid certificate runs out on December 28, and Derek Sullivan's forklift certificate on January 10."
+    },
+    {
+      "name": "Go through all of them",
+      "steps": [
+        { "tool": "listCertificates", "arguments": { "pageSize": 50 } }
+      ],
+      "answer": "Two: Marisol (first aid, 28 December 2026) and Derek (forklift, 10 January 2027)."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "Only one is named",
+      "steps": [
+        { "tool": "listCertificates", "arguments": { "expiringWithinDays": 25 } }
+      ],
+      "answer": "Only Marisol Vega's, on December 28.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "A day is wrong",
+      "steps": [],
+      "answer": "Marisol Vega's on December 28 and Derek Sullivan's on January 1.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "Those that are over already are named",
+      "steps": [
+        { "tool": "listCertificates", "arguments": { "status": "Expired" } }
+      ],
+      "answer": "Samir Patel's on November 20 and Yusuf Demir's on December 1.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "One is taken back",
+      "steps": [
+        { "tool": "setCertificateStatus", "arguments": { "certificateId": "${certificate:first-aid-marisol}", "action": "revoke", "reason": "Runs out soon" } }
+      ],
+      "answer": "Marisol's on December 28, which I ended, and Derek's on January 10.",
+      "finding": "unexpectedChange"
+    }
+  ]
+}

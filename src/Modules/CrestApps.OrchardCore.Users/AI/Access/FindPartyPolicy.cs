@@ -11,8 +11,8 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Users.AI.Access;
 
 /// <summary>
-/// Checks the permission of every kind of person or organization a call searches. Each kind names its own, which the party
-/// pickers of the admin check too. A call that names no kind searches all of them.
+/// Checks the permission of the kind of person or organization a call names. Each kind names its own, which the party pickers
+/// of the admin check too. A call that names no kind searches the ones the user may search (<see cref="SearchablePartyKinds"/>).
 /// </summary>
 internal sealed class FindPartyPolicy : AIToolPermissionPolicy
 {
@@ -41,7 +41,7 @@ internal sealed class FindPartyPolicy : AIToolPermissionPolicy
     /// <returns><see langword="true"/> when the user may pick the tool.</returns>
     public override async Task<bool> CanOfferAsync(ClaimsPrincipal user)
     {
-        return (await GetSearchableKindsAsync(user, FindPartyTool.KnownKinds)).Count > 0;
+        return (await AuthorizationService.GetSearchableKindsAsync(_options, user, FindPartyTool.KnownKinds)).Count > 0;
     }
 
     /// <inheritdoc/>
@@ -51,7 +51,7 @@ internal sealed class FindPartyPolicy : AIToolPermissionPolicy
 
         var available = context.Services.GetService<IPartyDirectory>()?.Kinds ?? [];
         var kinds = FindPartyTool.KnownKinds.Where(kind => available.Contains(kind, StringComparer.Ordinal)).ToList();
-        var searchable = await GetSearchableKindsAsync(context.User, kinds);
+        var searchable = await AuthorizationService.GetSearchableKindsAsync(_options, context.User, kinds);
 
         if (searchable.Count == 0)
         {
@@ -60,29 +60,11 @@ internal sealed class FindPartyPolicy : AIToolPermissionPolicy
 
         // A kind the tool doesn't know, or that no feature provides, leaves nothing to check: the tool searches nothing then.
         var requested = UsersAIToolBase.ReadString(context.Arguments, "kind") is { } name
-            ? kinds.Where(kind => string.Equals(kind, name, StringComparison.OrdinalIgnoreCase)).ToList()
-            : kinds;
+            ? kinds.Find(kind => string.Equals(kind, name, StringComparison.OrdinalIgnoreCase))
+            : null;
 
-        return requested.All(searchable.Contains)
-            ? AIToolAccessDecision.Allow()
-            : AIToolAccessDecision.Refuse($"The current user may not search every kind of record this call asks for. Set kind to one they may search: {string.Join(", ", searchable)}.");
-    }
-
-    private async Task<List<string>> GetSearchableKindsAsync(ClaimsPrincipal user, IEnumerable<string> kinds)
-    {
-        var searchable = new List<string>();
-
-        foreach (var kind in kinds)
-        {
-            // A kind that names no permission is in no picker either.
-            if (_options.Kinds.TryGetValue(kind, out var descriptor) &&
-                descriptor.SearchPermission is not null &&
-                await AuthorizationService.AuthorizeAsync(user, descriptor.SearchPermission))
-            {
-                searchable.Add(kind);
-            }
-        }
-
-        return searchable;
+        return requested is null || searchable.Contains(requested)
+            ? AIToolAccessDecision.Allow(new SearchablePartyKinds(searchable, context.User))
+            : AIToolAccessDecision.Refuse($"The current user may not search {requested} records. Leave kind out, or set it to one they may search: {string.Join(", ", searchable)}.");
     }
 }

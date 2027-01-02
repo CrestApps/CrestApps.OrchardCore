@@ -86,16 +86,6 @@ namespace CrestApps.OrchardCore.AI;
 /// </summary>
 public sealed class Startup : StartupBase
 {
-    // The rules every code-defined agent follows, in this site's words: a tool the agent lacks may belong to a feature that
-    // is turned off.
-    private const string AgentSharedInstructions =
-        "How you work:\n" +
-        "- Look things up with your tools before you change them, and use the ids they return. Never guess an id or a name.\n" +
-        "- Do only what the job asks. When it leaves out something you need and your tools can't find it, say what is missing instead of guessing.\n" +
-        "- When part of the job needs a tool you don't have, say that this part isn't available on this site, maybe because its feature is turned off. Don't say you couldn't retrieve it.\n" +
-        "- Some tools ask the person for approval before they run. When a tool says you are not allowed, or that nothing was changed, report that as it is and don't look for a way around it.\n" +
-        "- When you are done, say what you changed or found, with names and ids, in a few plain sentences. Never say something was done when a tool said it wasn't.";
-
     private readonly IShellConfiguration _shellConfiguration;
 
     /// <summary>
@@ -189,13 +179,7 @@ public sealed class Startup : StartupBase
             .AddScoped<IAIToolAccessEvaluator, OrchardCoreAIToolAccessEvaluator>()
             .AddPermissionProvider<AIToolPermissionProvider>();
 
-        // Agents the enabled features add: listed unchecked on the Capabilities tab, used only by roles with the
-        // agent's permission. CrestApps.Core lists them and gives them every one of their tools when they run; this site's
-        // wording tells an agent that a missing tool may be a feature that is turned off.
-        services
-            .AddPermissionProvider<AIAgentPermissionProvider>()
-            .AddScoped<IAICompletionContextBuilderHandler, AIAgentAccessCompletionContextBuilderHandler>();
-        services.Configure<AIAgentOptions>(options => options.SharedInstructions = AgentSharedInstructions);
+        services.AddFeatureAgents();
 
         // Conversations: the system message rendered with the conversation's values, and tool parameters filled
         // from the conversation, on every channel.

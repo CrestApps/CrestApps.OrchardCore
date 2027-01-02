@@ -58,7 +58,7 @@ public sealed class IssueCreditNoteToolTests
         var answer = await _context.InvokeAsync(harness, new IssueCreditNoteTool(), Issue(preview));
 
         // Assert
-        Assert.Contains("issued for other arguments, or the document changed", answer, StringComparison.Ordinal);
+        Assert.Contains("issued for other arguments, or something changed", answer, StringComparison.Ordinal);
         Assert.Equal(CreditNoteStatus.Draft, (await FindAsync(harness, preview.CreditNoteId)).Status);
     }
 

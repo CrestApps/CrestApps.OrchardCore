@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Reports.AI;
 using CrestApps.OrchardCore.Reports.AI.Access;
 using CrestApps.OrchardCore.Reports.Subscriptions;
@@ -54,6 +55,8 @@ public sealed class SubscriptionsAIToolsStartup : StartupBase
             .AsExternal()
             .RequirePolicy<ReportSubscriptionPolicy>()
             .Selectable();
+
+        services.AddAIToolCallDescriber<ReportSubscriptionCallDescriber>(SaveReportSubscriptionTool.TheName, SendReportSubscriptionTool.TheName);
 
         services.AddCoreAITool<DeleteReportSubscriptionTool>(DeleteReportSubscriptionTool.TheName)
             .WithTitle(S["Delete report subscription"])

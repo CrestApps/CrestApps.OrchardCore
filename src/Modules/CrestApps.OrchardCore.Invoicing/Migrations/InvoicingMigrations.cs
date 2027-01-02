@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.Data.Migration;
 using YesSql.Sql;
 
@@ -9,6 +10,17 @@ namespace CrestApps.OrchardCore.Invoicing.Migrations;
 /// </summary>
 internal sealed class InvoicingMigrations : DataMigration
 {
+    private readonly ResumableSteps _steps;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="InvoicingMigrations"/> class.
+    /// </summary>
+    /// <param name="steps">The steps that go on in the background.</param>
+    public InvoicingMigrations(ResumableSteps steps)
+    {
+        _steps = steps;
+    }
+
     public async Task<int> CreateAsync()
     {
         await SchemaBuilder.CreateMapIndexTableAsync<InvoiceIndex>(table => table
@@ -82,7 +94,7 @@ internal sealed class InvoicingMigrations : DataMigration
 
         await CreateRelatedInvoiceColumnAsync();
 
-        return 3;
+        return 4;
     }
 
     /// <summary>
@@ -110,6 +122,19 @@ internal sealed class InvoicingMigrations : DataMigration
         await CreateRelatedInvoiceColumnAsync();
 
         return 3;
+    }
+
+    /// <summary>
+    /// The due date of the invoice index became the day of the oldest part still owed. The open invoices with a payment
+    /// schedule are indexed again in the background, some a minute until none is left, by the
+    /// <see cref="InvoicePartDueDatesStep"/>.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom3Async()
+    {
+        await _steps.RequestAsync(InvoicePartDueDatesStep.StepName);
+
+        return 4;
     }
 
     private async Task CreateRelatedInvoiceColumnAsync()

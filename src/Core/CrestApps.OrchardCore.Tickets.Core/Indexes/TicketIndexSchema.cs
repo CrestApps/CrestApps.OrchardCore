@@ -30,6 +30,7 @@ public static class TicketIndexSchema
             .Column<string>("AssigneeId", column => column.Nullable().WithLength(26))
             .Column<string>("Requester", column => column.Nullable().WithLength(128))
             .Column<string>("RequesterEmail", column => column.Nullable().WithLength(TicketIndexProvider.EmailLength))
+            .Column<string>("RequesterName", column => column.Nullable().WithLength(TicketIndexProvider.RequesterNameLength))
             .Column<string>("AccountId", column => column.Nullable().WithLength(26))
             .Column<string>("Channel", column => column.Nullable().WithLength(64))
             .Column<string>("MergedIntoId", column => column.Nullable().WithLength(26))

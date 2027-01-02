@@ -1,0 +1,115 @@
+key,ticket,at,kind,by,text
+tk-maple-lamps-1,tk-maple-lamps,2026-10-26 11:05,Reply,samir-patel,Thank you for telling us. I am checking with the warehouse what left on that day.
+tk-maple-lamps-2,tk-maple-lamps,2026-10-28 09:30,Note,samir-patel,"The pick list says 24, the driver counted 18 boxes. Derek is looking for the other six."
+tk-maple-lamps-3,tk-maple-lamps,2026-10-28 09:40,Hold,samir-patel,
+tk-maple-lamps-4,tk-maple-lamps,2026-12-04 15:10,Customer,maple-court-hotel-billing,"It has been six weeks. Are the lamps coming, or will you correct the invoice?"
+tk-dana-drill-1,tk-dana-drill,2026-12-02 14:45,Reply,samir-patel,"I am sorry about that. Your return is with us, and I will let you know as soon as it is approved."
+tk-northside-wrong-bill-1,tk-northside-wrong-bill,2026-12-03 11:20,Reply,samir-patel,Thank you. Could you send me the number at the top of the bill?
+tk-northside-wrong-bill-2,tk-northside-wrong-bill,2026-12-03 11:21,Wait,samir-patel,
+tk-juniper-entrance-1,tk-juniper-entrance,2026-12-01 11:00,Reply,samir-patel,I will. Which hours is somebody at that entrance?
+tk-juniper-entrance-2,tk-juniper-entrance,2026-12-01 11:01,Wait,samir-patel,
+tk-willow-park-whiteboard-1,tk-willow-park-whiteboard,2026-12-02 13:30,Reply,samir-patel,We do. The visit takes up to two hours. Shall I plan one for next week?
+tk-willow-park-whiteboard-2,tk-willow-park-whiteboard,2026-12-04 15:45,Customer,willow-park-therapy-billing,Yes please. Any morning except Wednesday.
+tk-falcon-battery-1,tk-falcon-battery,2026-12-03 09:10,Reply,samir-patel,"They come in packs, and we can order more. I am asking purchasing about a larger delivery."
+tk-falcon-battery-2,tk-falcon-battery,2026-12-03 09:12,Hold,samir-patel,
+tk-stonebridge-invoice-1,tk-stonebridge-invoice,2026-12-04 10:40,Note,samir-patel,Bella knows the plan. Ask her before answering.
+tk-marigold-boards-1,tk-marigold-boards,2026-12-07 08:25,Priority:high,samir-patel,They need them for the holiday market on Wednesday.
+tk-riverside-stool-1,tk-riverside-stool,2026-11-24 10:30,Reply,samir-patel,Turning the foot under the left leg usually helps. The article on step stools shows how.
+tk-riverside-stool-2,tk-riverside-stool,2026-11-30 09:00,Solve,samir-patel,
+tk-riverside-stool-3,tk-riverside-stool,2026-12-04 13:20,Customer,riverside-montessori-billing,"It still wobbles, and now the foot came off."
+tk-001-1,tk-001,2026-09-04 15:00,Reply,samir-patel,It is rated for outdoor use. Keep the plug off wet ground.
+tk-001-2,tk-001,2026-09-04 15:05,Solve,samir-patel,
+tk-001-3,tk-001,2026-09-12 07:30,Close,samir-patel,
+tk-002-1,tk-002,2026-09-08 11:30,Reply,samir-patel,"We do. Assembly is charged by the hour, and a chair takes about fifteen minutes."
+tk-002-2,tk-002,2026-09-08 12:00,Solve,samir-patel,
+tk-002-3,tk-002,2026-09-16 07:30,Close,samir-patel,
+tk-003-1,tk-003,2026-09-14 12:05,Reply,samir-patel,I have sent it to your billing address again.
+tk-003-2,tk-003,2026-09-14 13:05,Solve,samir-patel,
+tk-003-3,tk-003,2026-09-22 07:30,Close,samir-patel,
+tk-004-1,tk-004,2026-09-16 12:45,Reply,samir-patel,Look at the gauge every month and have it serviced once a year.
+tk-004-2,tk-004,2026-09-16 13:15,Solve,samir-patel,
+tk-004-3,tk-004,2026-09-24 07:30,Close,samir-patel,
+tk-005-1,tk-005,2026-09-17 09:50,Reply,samir-patel,Done. The next delivery goes to the second floor.
+tk-005-2,tk-005,2026-09-17 10:20,Solve,samir-patel,
+tk-005-3,tk-005,2026-09-25 07:30,Close,samir-patel,
+tk-006-1,tk-006,2026-09-21 11:00,Reply,samir-patel,Not at the moment. Letter is the only size we stock.
+tk-006-2,tk-006,2026-09-21 11:30,Solve,samir-patel,
+tk-006-3,tk-006,2026-09-29 07:30,Close,samir-patel,
+tk-007-1,tk-007,2026-09-24 12:10,Reply,samir-patel,Thank you for telling us. I have told the carrier.
+tk-007-2,tk-007,2026-09-24 12:15,Solve,samir-patel,
+tk-007-3,tk-007,2026-10-02 07:30,Close,samir-patel,
+tk-008-1,tk-008,2026-09-25 11:10,Reply,samir-patel,Yes. Bring them to the showroom or start a return on the site.
+tk-008-2,tk-008,2026-09-25 11:15,Solve,samir-patel,
+tk-008-3,tk-008,2026-10-03 07:30,Close,samir-patel,
+tk-009-1,tk-009,2026-09-29 13:40,Reply,samir-patel,It fits every 12 V drill we sell.
+tk-009-2,tk-009,2026-09-29 13:45,Solve,samir-patel,
+tk-009-3,tk-009,2026-10-07 07:30,Close,samir-patel,
+tk-010-1,tk-010,2026-10-05 15:30,Reply,samir-patel,Between 8 and 5 on weekdays. The driver calls half an hour before.
+tk-010-2,tk-010,2026-10-05 16:00,Solve,samir-patel,
+tk-010-3,tk-010,2026-10-13 07:30,Close,samir-patel,
+tk-011-1,tk-011,2026-10-08 11:30,Reply,samir-patel,It is rated for outdoor use. Keep the plug off wet ground.
+tk-011-2,tk-011,2026-10-08 12:00,Solve,samir-patel,
+tk-011-3,tk-011,2026-10-16 07:30,Close,samir-patel,
+tk-012-1,tk-012,2026-10-12 10:00,Reply,samir-patel,"We do. Assembly is charged by the hour, and a chair takes about fifteen minutes."
+tk-012-2,tk-012,2026-10-12 10:05,Solve,samir-patel,
+tk-012-3,tk-012,2026-10-20 07:30,Close,samir-patel,
+tk-013-1,tk-013,2026-10-16 11:40,Reply,samir-patel,I have sent it to your billing address again.
+tk-013-2,tk-013,2026-10-16 12:40,Solve,samir-patel,
+tk-013-3,tk-013,2026-10-24 07:30,Close,samir-patel,
+tk-014-1,tk-014,2026-10-19 10:25,Reply,samir-patel,Look at the gauge every month and have it serviced once a year.
+tk-014-2,tk-014,2026-10-19 10:30,Solve,samir-patel,
+tk-014-3,tk-014,2026-10-27 07:30,Close,samir-patel,
+tk-015-1,tk-015,2026-10-20 09:25,Reply,samir-patel,Done. The next delivery goes to the second floor.
+tk-015-2,tk-015,2026-10-20 09:30,Solve,samir-patel,
+tk-015-3,tk-015,2026-10-28 07:30,Close,samir-patel,
+tk-016-1,tk-016,2026-10-26 11:35,Reply,samir-patel,Not at the moment. Letter is the only size we stock.
+tk-016-2,tk-016,2026-10-26 12:05,Solve,samir-patel,
+tk-016-3,tk-016,2026-11-03 07:30,Close,samir-patel,
+tk-017-1,tk-017,2026-10-29 12:50,Reply,samir-patel,Thank you for telling us. I have told the carrier.
+tk-017-2,tk-017,2026-10-29 13:50,Solve,samir-patel,
+tk-017-3,tk-017,2026-11-06 07:30,Close,samir-patel,
+tk-018-1,tk-018,2026-11-02 11:25,Reply,samir-patel,Yes. Bring them to the showroom or start a return on the site.
+tk-018-2,tk-018,2026-11-02 11:30,Solve,samir-patel,
+tk-018-3,tk-018,2026-11-10 07:30,Close,samir-patel,
+tk-019-1,tk-019,2026-11-03 09:25,Reply,samir-patel,It fits every 12 V drill we sell.
+tk-019-2,tk-019,2026-11-03 10:25,Solve,samir-patel,
+tk-019-3,tk-019,2026-11-11 07:30,Close,samir-patel,
+tk-020-1,tk-020,2026-11-04 14:30,Reply,samir-patel,Between 8 and 5 on weekdays. The driver calls half an hour before.
+tk-020-2,tk-020,2026-11-04 14:35,Solve,samir-patel,
+tk-020-3,tk-020,2026-11-12 07:30,Close,samir-patel,
+tk-021-1,tk-021,2026-11-09 13:20,Reply,samir-patel,It is rated for outdoor use. Keep the plug off wet ground.
+tk-021-2,tk-021,2026-11-09 14:20,Solve,samir-patel,
+tk-021-3,tk-021,2026-11-17 07:30,Close,samir-patel,
+tk-022-1,tk-022,2026-11-12 15:25,Reply,samir-patel,"We do. Assembly is charged by the hour, and a chair takes about fifteen minutes."
+tk-022-2,tk-022,2026-11-12 16:25,Solve,samir-patel,
+tk-022-3,tk-022,2026-11-20 07:30,Close,samir-patel,
+tk-023-1,tk-023,2026-11-13 15:55,Reply,samir-patel,I have sent it to your billing address again.
+tk-023-2,tk-023,2026-11-13 16:55,Solve,samir-patel,
+tk-023-3,tk-023,2026-11-21 07:30,Close,samir-patel,
+tk-024-1,tk-024,2026-11-16 11:10,Reply,samir-patel,Look at the gauge every month and have it serviced once a year.
+tk-024-2,tk-024,2026-11-16 12:10,Solve,samir-patel,
+tk-024-3,tk-024,2026-11-24 07:30,Close,samir-patel,
+tk-025-1,tk-025,2026-11-18 11:45,Reply,samir-patel,Done. The next delivery goes to the second floor.
+tk-025-2,tk-025,2026-11-18 12:45,Solve,samir-patel,
+tk-025-3,tk-025,2026-11-26 07:30,Close,samir-patel,
+tk-026-1,tk-026,2026-11-20 12:45,Reply,samir-patel,Not at the moment. Letter is the only size we stock.
+tk-026-2,tk-026,2026-11-20 13:45,Solve,samir-patel,
+tk-027-1,tk-027,2026-11-23 11:40,Reply,samir-patel,Thank you for telling us. I have told the carrier.
+tk-027-2,tk-027,2026-11-23 11:45,Solve,samir-patel,
+tk-028-1,tk-028,2026-11-25 11:30,Reply,samir-patel,Yes. Bring them to the showroom or start a return on the site.
+tk-028-2,tk-028,2026-11-25 11:35,Solve,samir-patel,
+tk-029-1,tk-029,2026-11-30 09:20,Reply,samir-patel,It fits every 12 V drill we sell.
+tk-029-2,tk-029,2026-11-30 09:50,Solve,samir-patel,
+tk-030-1,tk-030,2026-12-01 12:25,Reply,samir-patel,Between 8 and 5 on weekdays. The driver calls half an hour before.
+tk-030-2,tk-030,2026-12-01 12:55,Solve,samir-patel,
+tk-031-1,tk-031,2026-12-03 13:45,Reply,samir-patel,It is rated for outdoor use. Keep the plug off wet ground.
+tk-031-2,tk-031,2026-12-03 13:50,Solve,samir-patel,
+tk-032-1,tk-032,2026-10-13 09:50,Reply,samir-patel,"We do. Assembly is charged by the hour, and a chair takes about fifteen minutes."
+tk-032-2,tk-032,2026-10-13 10:20,Solve,samir-patel,
+tk-032-3,tk-032,2026-10-21 07:30,Close,samir-patel,
+tk-033-1,tk-033,2026-10-16 09:40,Reply,samir-patel,I have sent it to your billing address again.
+tk-033-2,tk-033,2026-10-16 09:45,Solve,samir-patel,
+tk-033-3,tk-033,2026-10-24 07:30,Close,samir-patel,
+tk-034-1,tk-034,2026-10-19 11:35,Reply,samir-patel,Look at the gauge every month and have it serviced once a year.
+tk-034-2,tk-034,2026-10-19 12:05,Solve,samir-patel,
+tk-034-3,tk-034,2026-10-27 07:30,Close,samir-patel,

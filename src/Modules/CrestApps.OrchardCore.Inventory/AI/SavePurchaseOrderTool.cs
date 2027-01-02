@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Numbering;
-using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -50,7 +49,7 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
         },
         "currency": {
           "type": "string",
-          "description": "The currency of the unit costs, a code the store sells in such as USD. A new purchase order uses the store's first currency when left out."
+          "description": "The currency of the unit costs, a code the store sells in such as USD. A new purchase order uses the store's own currency when left out."
         },
         "expectedDate": {
           "type": "string",
@@ -62,7 +61,7 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
         },
         "startWithLowStock": {
           "type": "boolean",
-          "description": "For a new purchase order only: start it with every item at or below its low-stock threshold at the location, each ordered up to twice its threshold."
+          "description": "For a new purchase order only: start it with every item at or below its low-stock threshold at the location, each ordered up to twice its threshold, counting what is already on its way. It takes the items of every supplier: to order from one supplier, give lines instead."
         },
         "lines": {
           "type": "array",
@@ -158,7 +157,8 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             }
         }
 
-        var currencies = await services.GetRequiredService<IProductCurrencyProvider>().GetCurrenciesAsync(cancellationToken);
+        var orderCurrencies = services.GetRequiredService<PurchaseOrderCurrencies>();
+        var currencies = await orderCurrencies.GetCurrenciesAsync(cancellationToken);
         var currency = ReadString(arguments, "currency")?.ToUpperInvariant();
 
         if (currency is not null && currencies.Count > 0 && !currencies.Any(entry => string.Equals(entry.CurrencyCode, currency, StringComparison.OrdinalIgnoreCase)))
@@ -166,23 +166,9 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             return $"Nothing was saved: the store doesn't sell in '{currency}'. Use one of: {string.Join(", ", currencies.Select(entry => entry.CurrencyCode))}.";
         }
 
-        var expectedText = ReadString(arguments, "expectedDate");
-        DateTime? expectedDate = order?.ExpectedUtc?.Date;
-
-        if (expectedText is not null)
+        if (!TryReadExpectedDate(arguments, order, out var expectedDate))
         {
-            if (string.Equals(expectedText, "none", StringComparison.OrdinalIgnoreCase))
-            {
-                expectedDate = null;
-            }
-            else if (TryReadDate(expectedText, out var parsed))
-            {
-                expectedDate = parsed;
-            }
-            else
-            {
-                return "Nothing was saved: write the expected date as yyyy-MM-dd, or 'none' to clear it.";
-            }
+            return "Nothing was saved: write the expected date as yyyy-MM-dd, or 'none' to clear it.";
         }
 
         var (lines, linesError) = ReadLines(arguments);
@@ -221,7 +207,7 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             Supplier = supplier ?? order.Supplier,
             SupplierEmail = ReadString(arguments, "supplierEmail") ?? order.SupplierEmail,
             LocationId = locationId ?? (isNew ? locations[0].LocationId : order.LocationId),
-            Currency = currency ?? order.Currency ?? (currencies.Count > 0 ? currencies[0].CurrencyCode : null),
+            Currency = currency ?? order.Currency ?? await orderCurrencies.GetDefaultAsync(currencies, cancellationToken),
             ExpectedDate = expectedDate,
             Note = ReadString(arguments, "note") ?? order.Note,
         }, locations);
@@ -234,7 +220,7 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
 
             if (ReadJson(arguments, "startWithLowStock") is { ValueKind: JsonValueKind.True })
             {
-                order.Lines = await PurchaseOrderRules.LowStockLinesAsync(items, order.LocationId, cancellationToken);
+                order.Lines = await PurchaseOrderRules.LowStockLinesAsync(items, services.GetRequiredService<IPurchaseOrderStore>(), order.LocationId, cancellationToken);
                 startedWithLowStock = order.Lines.Count;
             }
         }
@@ -262,6 +248,33 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
                     : $"Purchase order {order.Number} started as a draft. Nothing was sent to the supplier."
                 : $"Purchase order {order.Number} saved. Nothing was sent to the supplier.",
         });
+    }
+
+    // The day given, none when it is cleared, or the one the order has when it isn't given.
+    private static bool TryReadExpectedDate(AIFunctionArguments arguments, PurchaseOrder order, out DateTime? date)
+    {
+        date = order?.ExpectedUtc?.Date;
+
+        if (ReadString(arguments, "expectedDate") is not { } text)
+        {
+            return true;
+        }
+
+        if (string.Equals(text, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            date = null;
+
+            return true;
+        }
+
+        if (!TryReadDate(text, out var parsed))
+        {
+            return false;
+        }
+
+        date = parsed;
+
+        return true;
     }
 
     // The lines given, each a line to change (by line id) or a stock item to add or whose line to change.

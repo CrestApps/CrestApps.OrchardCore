@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The source tables of the reference company and the answers worked out from them. It references no module and no Orchard
+    Core package on purpose: an answer must never come from the code a test checks with it.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <RootNamespace>CrestApps.OrchardCore.ReferenceCompany</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../fixtures/reference-company/**" LinkBase="reference-company" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

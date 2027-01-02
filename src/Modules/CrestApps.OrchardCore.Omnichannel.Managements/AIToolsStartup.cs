@@ -1,12 +1,14 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.AI;
 using CrestApps.OrchardCore.Omnichannel.Managements.AI.Access;
+using CrestApps.OrchardCore.Staff.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -104,7 +106,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<GetOmnichannelActivityTool>(GetOmnichannelActivityTool.TheName)
             .WithTitle(S["Get omnichannel activity"])
-            .WithDescription(S["Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, notes, hand-off summary and whether an AI session ran it."])
+            .WithDescription(S["Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, instructions, notes, hand-off summary, whether an AI session ran it, and the dispositions an open one can be completed with."])
             .WithCategory(S["Omnichannel"])
             .AsRead()
             .RequirePolicy<OmnichannelActivityPolicy>()
@@ -112,11 +114,31 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<CompleteOmnichannelActivityTool>(CompleteOmnichannelActivityTool.TheName)
             .WithTitle(S["Complete omnichannel activity"])
-            .WithDescription(S["Completes an activity with a disposition and notes. The disposition's subject actions then run (follow-up activity, retry, do-not-contact flags, lead conversion), so read the subject flow first when unsure."])
+            .WithDescription(S["Completes an activity with a disposition and notes. The disposition's subject actions then run (follow-up activity, retry, do-not-contact flags, lead conversion), so read the activity first when unsure."])
             .WithCategory(S["Omnichannel"])
             .AsWrite()
             .RequirePolicy<OmnichannelActivityPolicy>()
             .Selectable();
+
+        services.AddPersonLookup();
+
+        services.AddCoreAITool<CreateOmnichannelActivityTool>(CreateOmnichannelActivityTool.TheName)
+            .WithTitle(S["Create omnichannel activity"])
+            .WithDescription(S["Schedules a follow-up activity for a contact or lead, or logs a call, text or email that came in with its disposition. An activity with an automated subject contacts the customer when it is due."])
+            .WithCategory(S["Omnichannel"])
+            .AsExternal()
+            .RequirePolicy<OmnichannelActivityEditPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<UpdateOmnichannelActivitiesTool>(UpdateOmnichannelActivitiesTool.TheName)
+            .WithTitle(S["Update omnichannel activities"])
+            .WithDescription(S["Reassigns or reschedules open activities, changes their instructions, urgency or subject, or corrects the disposition and notes of completed ones. An activity with an automated subject contacts the customer when it is due."])
+            .WithCategory(S["Omnichannel"])
+            .AsExternal()
+            .RequirePolicy<OmnichannelActivityEditPolicy>()
+            .Selectable();
+
+        services.AddAIToolCallDescriber<ActivityCallDescriber>(CreateOmnichannelActivityTool.TheName, UpdateOmnichannelActivitiesTool.TheName);
 
         services.AddCoreAITool<PurgeOmnichannelActivitiesTool>(PurgeOmnichannelActivitiesTool.TheName)
             .WithTitle(S["Purge omnichannel activities"])
@@ -330,6 +352,24 @@ public sealed class CrmAIToolsStartup : StartupBase
             .WithCategory(S["Omnichannel"])
             .AsWrite()
             .RequirePermission(OmnichannelConstants.Permissions.ConvertLead)
+            .Selectable();
+
+        services.AddScoped<CrmRecordTypes>();
+
+        services.AddCoreAITool<ListCrmRecordsTool>(ListCrmRecordsTool.TheName)
+            .WithTitle(S["List CRM records"])
+            .WithDescription(S["Finds leads, opportunities, contacts or accounts by name, phone number, email, status, stage, owner or account. It lists the published records the user may view."])
+            .WithCategory(S["Omnichannel"])
+            .AsRead()
+            .RequirePolicy<ListCrmRecordsPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<SaveCrmRecordTool>(SaveCrmRecordTool.TheName)
+            .WithTitle(S["Save CRM record"])
+            .WithDescription(S["Creates or changes a lead, opportunity or contact with the rules of its editor: name and fields, owner, a lead's status and rating, an opportunity's stage, amount and close date, and added phone numbers and email addresses."])
+            .WithCategory(S["Omnichannel"])
+            .AsWrite()
+            .RequirePolicy<SaveCrmRecordPolicy>()
             .Selectable();
 
         services.AddAIRecordKind<LeadStatus>(OmnichannelRecordKinds.LeadStatusKind, kind => kind

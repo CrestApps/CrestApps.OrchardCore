@@ -40,6 +40,7 @@ public sealed class Batch21ToolRegistrationTests
         { SetCertificateStatusTool.TheName, false },
         { DeleteCertificateTool.TheName, true },
         { GetStaffMemberTool.TheName, false },
+        { GetStaffPayTool.TheName, false },
         { SaveStaffMemberTool.TheName, false },
         { TerminateStaffMemberTool.TheName, true },
         { DeleteStaffMemberTool.TheName, true },
@@ -70,19 +71,19 @@ public sealed class Batch21ToolRegistrationTests
     }
 
     [Fact]
-    public void TheBatch_RegistersNineteenTools_AndNoPayTool()
+    public void TheBatch_RegistersTwentyTools_AndNoneThatSetsPay()
     {
         // Act
         var tools = GetTools(_startups);
 
         // Assert
-        Assert.Equal(19, tools.Count);
+        Assert.Equal(20, tools.Count);
         Assert.DoesNotContain("setStaffPay", tools.Keys);
     }
 
     [Theory]
     [InlineData(typeof(SkillsAIToolsStartup), 12, null)]
-    [InlineData(typeof(StaffManagementAIToolsStartup), 7, null)]
+    [InlineData(typeof(StaffManagementAIToolsStartup), 8, null)]
     public void EachStartup_RegistersItsTools_ForItsFeature_WhenTheAIFeatureIsOn(Type startupType, int expectedCount, string featureId)
     {
         // Act

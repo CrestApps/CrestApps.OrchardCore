@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Subscriptions.AI;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +46,8 @@ public sealed class AIToolsStartup : StartupBase
             .AsRead()
             .RequirePermission(SubscriptionPermissions.ManageSubscriptions)
             .Selectable();
+
+        services.AddAIToolCallDescriber<SubscriptionCallDescriber>(CancelSubscriptionTool.TheName, SetSubscriptionPausedTool.TheName);
 
         services.AddCoreAITool<CancelSubscriptionTool>(CancelSubscriptionTool.TheName)
             .WithTitle(S["Cancel subscription"])
@@ -148,6 +151,8 @@ public sealed class InstallmentPlansAIToolsStartup : StartupBase
             .AsWrite()
             .RequirePermission(SubscriptionPermissions.ManageInstallmentPlans)
             .Selectable();
+
+        services.AddAIToolCallDescriber<SubscriptionCallDescriber>(ChargeInstallmentPaymentTool.TheName, CancelInstallmentPlanTool.TheName);
 
         services.AddCoreAITool<ChargeInstallmentPaymentTool>(ChargeInstallmentPaymentTool.TheName)
             .WithTitle(S["Charge installment payment"])

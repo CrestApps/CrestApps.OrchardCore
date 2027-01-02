@@ -57,4 +57,15 @@ To triage every new ticket, add the **Triage ticket with AI** task to a workflow
 
 ## Ticket tools for chat
 
-Tickets also come as tools for any chat AI profile, apart from the assistant on a ticket. Edit the profile under **Artificial Intelligence** → **Profiles**, open the tab **Capabilities**, and tick tools in the category **Tickets**: **List ticket options**, **Search tickets** and **Get ticket** read; **Create ticket**, **Add ticket reply** and **Update ticket** write, so give them only to a profile whose users should change tickets. They need the Orchard Core AI Agent feature, and act with the permissions of the person chatting. See [the technical guide](../../modules/tickets/ai.md).
+Tickets also come as tools for any chat AI profile, apart from the assistant on a ticket. Edit the profile under **Artificial Intelligence** → **Profiles**, open the tab **Capabilities**, and tick tools in the category **Tickets**: **List ticket options**, **Search tickets** and **Get ticket** read; **Create ticket**, **Add ticket reply**, **Update ticket**, **Prepare ticket replies** with **Send ticket replies**, **Merge tickets**, **Link ticket** and **Log ticket time** write, so give them only to a profile whose users should change tickets. They need the Orchard Core AI Agent feature, and act with the permissions of the person chatting. See [the technical guide](../../modules/tickets/ai.md).
+
+You can then ask, for example:
+
+- "Which support tickets miss their target before 1 pm?" lists them, soonest first, with the time of each.
+- "Move T-58 to the Field service desk and plan two hours for tomorrow at 9." You need to be allowed to edit tickets on both desks.
+- "T-58 asks the same as T-50. Merge them." The assistant shows what it is about to do and waits for your approval, because a merge can't be undone.
+- "Tell everyone with an open ticket about the printers that a technician comes at 2 pm." The assistant shows every reply with its ticket and who reads it, and asks you once. A ticket somebody answers or changes before you say yes is left out, and it tells you which.
+- "Log 45 minutes on T-50." The time goes to your own time record.
+- "What does T-61 ask me to approve?", then "Approve it", when you are one of its approvers. You don't need access to the desk.
+
+Logging time needs Time Tracker, and approvals need Ticket Approvals.

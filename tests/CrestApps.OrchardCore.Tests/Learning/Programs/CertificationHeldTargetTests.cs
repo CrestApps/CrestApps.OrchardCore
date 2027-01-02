@@ -69,6 +69,47 @@ public sealed class CertificationHeldTargetTests
     }
 
     [Fact]
+    public async Task RunAsync_RequiresItAgain_OfSomeoneWhoseCertificateEnded()
+    {
+        // Arrange
+        var compliance = new FakeCompliance();
+        var h = await ProgramsHarness.CreateAsync(services => AddTarget(services, compliance));
+
+        h.Audiences["coaches"] = ["ana", "ben"];
+        compliance.Held["ana"] = Record("ana", CertificationStatus.Valid);
+        compliance.Held["ben"] = Record("ben", CertificationStatus.Valid);
+
+        var requirement = new LearningRequirement
+        {
+            Name = "Coaches hold first aid",
+            TargetKind = ProgramsConstants.TargetKinds.CertificationHeld,
+            TargetId = FirstAid,
+            AudienceName = "coaches",
+            DueRule = RequiredLearningDueRule.DaysAfterRequired,
+            DueDays = 30,
+        };
+
+        await h.RunAsync(services => services.GetRequiredService<IRequiredLearningService>().SaveAsync(requirement));
+        await h.RunAsync(services => services.GetRequiredService<IRequiredLearningService>().RunAsync(requirement.ItemId, "admin"));
+
+        // Act: Ana's certificate expires a year later.
+        h.Clock.UtcNow = h.Clock.UtcNow.AddYears(1);
+        compliance.Held.Remove("ana");
+
+        var preview = await h.RunAsync(services => services.GetRequiredService<IRequiredLearningService>().PreviewRunAsync(requirement.ItemId));
+        var run = await h.RunAsync(services => services.GetRequiredService<IRequiredLearningService>().RunAsync(requirement.ItemId, "admin"));
+        var states = await StatesAsync(h, requirement.ItemId);
+
+        // Assert
+        Assert.Equal(["ana"], preview.Required.Select(person => person.UserId));
+        Assert.Equal((2, 1, 0), (run.Covered, run.Added, run.Removed));
+        Assert.Equal(RequiredLearningState.Required, states["ana"].State);
+        Assert.Null(states["ana"].CompletedUtc);
+        Assert.Equal(h.Clock.UtcNow.Date.AddDays(31).AddSeconds(-1), states["ana"].DueUtc);
+        Assert.Equal(RequiredLearningState.Completed, states["ben"].State);
+    }
+
+    [Fact]
     public async Task SaveAsync_RefusesACertificationThatDoesNotExist()
     {
         // Arrange

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DataSources;
@@ -150,6 +151,26 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         // Assert
         var ids = json.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetString()).ToArray();
         Assert.Equal([SalesTestReport.Name, "r1", "r2"], ids);
+    }
+
+    [Fact]
+    public async Task ListReports_FindsReportsByTheirWords_AndTheClosestOnesWhenNoneHasThemAll()
+    {
+        // Arrange
+        await _harness.Designs.CreateAsync(ReportToolHarness.Report("r2", "Overdue invoices by region"), TestContext.Current.CancellationToken);
+        var services = _harness.Build();
+
+        // Act
+        var all = AgentToolTestContext.ReadJson(await InvokeAsync(ListReportsTool.TheName, services, new() { ["query"] = "region invoices" }));
+        var closest = AgentToolTestContext.ReadJson(await InvokeAsync(ListReportsTool.TheName, services, new() { ["query"] = "region invoices today" }));
+        var none = AgentToolTestContext.ReadJson(await InvokeAsync(ListReportsTool.TheName, services, new() { ["query"] = "zebra" }));
+
+        // Assert
+        Assert.Equal("r2", Assert.Single(all.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+        Assert.False(all.TryGetProperty("message", out _));
+        Assert.Equal("r2", Assert.Single(closest.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+        Assert.Contains("most of them", closest.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal(0, none.GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -305,6 +326,37 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         Assert.Contains("ReportFilter.To=2026-03-10T23%3A59%3A59", url);
         Assert.Contains("ReportFilter.Range=custom", url);
         Assert.Equal("salesTest-20260301-to-20260310.csv", json.GetProperty("fileName").GetString());
+    }
+
+    [Theory]
+    [InlineData("https://www.example.com/app/shop/", "/app/shop/Admin/")]
+    [InlineData("https://www.example.com", "/shop/Admin/")]
+    public async Task ExportReport_WithoutARequest_ReturnsTheAddressUnderTheSitesBaseUrl(string baseUrl, string expected)
+    {
+        // Arrange: an application below the root of its host, as the site's base URL says.
+        var services = _harness.Build(true, _viewSales);
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext = null;
+        _harness.BaseUrl = baseUrl;
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ExportReportTool.TheName, services, new() { ["id"] = SalesTestReport.Name }));
+
+        // Assert
+        Assert.StartsWith(expected, json.GetProperty("downloadUrl").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExportReport_WithoutARequest_ReturnsTheAddressUnderTheTenantsPrefix()
+    {
+        // Arrange: a chat that goes on in the background has no request.
+        var services = _harness.Build(true, _viewSales);
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext = null;
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ExportReportTool.TheName, services, new() { ["id"] = SalesTestReport.Name }));
+
+        // Assert
+        Assert.StartsWith("/shop/Admin/Reports/view/salesTest/export/csv", json.GetProperty("downloadUrl").GetString());
     }
 
     [Fact]

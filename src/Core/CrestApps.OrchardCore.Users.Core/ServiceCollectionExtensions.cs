@@ -1,4 +1,5 @@
-﻿using CrestApps.OrchardCore.Users.Core.Handlers;
+﻿using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Users.Core.Handlers;
 using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Identity;
@@ -25,13 +26,16 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds the password confirmation sensitive pages ask for (<see cref="IPasswordConfirmation"/>).
+    /// Adds the password confirmation sensitive pages ask for (<see cref="IPasswordConfirmation"/>), and the one a chat or a
+    /// connected application asks for (<see cref="IConnectionPasswordConfirmation"/>).
     /// </summary>
     /// <param name="services">The services.</param>
     public static IServiceCollection AddPasswordConfirmation(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();
+        services.AddSignedLinks();
         services.TryAddScoped<IPasswordConfirmation, PasswordConfirmation>();
+        services.TryAddScoped<IConnectionPasswordConfirmation, ConnectionPasswordConfirmation>();
 
         return services;
     }

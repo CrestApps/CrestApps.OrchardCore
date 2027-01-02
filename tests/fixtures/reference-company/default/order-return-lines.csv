@@ -1,0 +1,14 @@
+key,return,orderLine,quantity,reason,restocked
+r01-1,r01,o10019-1,1,Arrived damaged,no
+r02-1,r02,o10050-1,1,Changed my mind,no
+r03-1,r03,o10080-1,2,Changed my mind,yes
+r04-1,r04,o10111-1,1,Other,no
+r05-1,r05,o10159-1,1,Not as described,yes
+r06-1,r06,o10151-1,1,Arrived damaged,no
+r07-1,r07,o10140-1,1,Changed my mind,yes
+r08-1,r08,o10145-1,1,Not as described,no
+r09-1,r09,o10168-1,2,Arrived damaged,no
+r10-1,r10,o10149-1,1,Doesn't fit,no
+r11-1,r11,o10160-1,1,Not as described,no
+r12-1,r12,o10152-1,1,Changed my mind,no
+r13-1,r13,o10154-1,2,Arrived damaged,no

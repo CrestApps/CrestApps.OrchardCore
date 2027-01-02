@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Tests.AI.Agents;
 using CrestApps.OrchardCore.Tests.Architecture;
+using CrestApps.OrchardCore.Users.Core.AI;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Security;
@@ -284,6 +285,7 @@ public sealed class AIToolAccessRuleListTests
             { Requirement: SignedInUserRequirement } => "Any signed-in user",
             { Requirement: { } requirement } => requirement.GetType().Name,
             { RequiresSignedInUser: true } => "Any signed-in user",
+            { PolicyType: { IsGenericType: true } policy } when policy.GetGenericTypeDefinition() == typeof(ConfirmPasswordPolicy<>) => $"Policy `{policy.GetGenericArguments()[0].Name}`, and the person's password again",
             _ => $"Policy `{rule.PolicyType.Name}`",
         };
     }

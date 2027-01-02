@@ -99,7 +99,6 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.DataConnectors/AI/SaveDataConnectionTool.cs: InvokeAsync"] = 156, // from main's #1590-#1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.DncRegistry/Services/DefaultLocalDncListManager.cs: DeleteAsync"] = 159,
         ["src/Modules/CrestApps.OrchardCore.DncRegistry/Services/DefaultLocalDncListManager.cs: ProcessImportCoreAsync"] = 192,
-        ["src/Modules/CrestApps.OrchardCore.Invoicing/AI/GetInvoiceTool.cs: InvokeAsync"] = 160, // from main's #1590-#1656 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.EventGrid/Endpoints/AzureEventGridEndpoint.cs: HandleCoreAsync"] = 214,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/BackgroundTasks/AutomatedActivitiesProcessorBackgroundTask.cs: ProcessAsync"] = 294, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Controllers/ActivitiesController.cs: ManageActivitiesBulkActionPost"] = 166,
@@ -141,7 +140,6 @@ public sealed partial class MethodLengthRatchetTests
         // remove as it is paid down.
         ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultCreditNoteCommandService.cs: IssueAsync"] = 195, // raised for main's #1582-#1662 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultInvoiceCommandService.cs: IssueCoreAsync"] = 247,
-        ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultRecurringPlanService.cs: RunOccurrenceAsync"] = 233, // raised for main's #1582-#1656 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Services/DefaultInstallmentPlanService.cs: CreateScheduleAsync"] = 152,
         ["src/Modules/CrestApps.OrchardCore.Transactions/Services/TransactionCreditSettlement.cs: SettleAsync"] = 185,
 
@@ -207,7 +205,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Roles/SaveRoleTool.cs: InvokeCoreAsync"] = 265,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Taxonomies/SaveTaxonomyTermTool.cs: InvokeCoreAsync"] = 203,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Users/ResetUserSignInFactorsTool.cs: InvokeCoreAsync"] = 158,
-        ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs: ConfigureServices"] = 165, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs: ConfigureServices"] = 159,
         ["src/Modules/CrestApps.OrchardCore.Calendars/AI/UpdateCalendarEventTool.cs: PrepareAsync"] = 187,
         ["src/Modules/CrestApps.OrchardCore.Checkout/AI/SaveCouponTool.cs: ApplyArgumentsAsync"] = 161,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/ActivityAnalyzer.cs: Analyze"] = 169, // from main's #1291 when PR #1319 merged main; lower as it is paid down
@@ -220,7 +218,6 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Inventory/AI/SavePurchaseOrderTool.cs: InvokeAsync"] = 153,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/AI/PreviewCreditNoteTool.cs: InvokeAsync"] = 241,
         ["src/Modules/CrestApps.OrchardCore.MailingLists.Mailchimp/Endpoints/MailchimpWebhookEndpoint.cs: HandleCoreAsync"] = 189,
-        ["src/Modules/CrestApps.OrchardCore.Orders/AI/GetOrderTool.cs: InvokeAsync"] = 176,
         ["src/Modules/CrestApps.OrchardCore.Reports/AI/SaveReportDesignTool.cs: InvokeAsync"] = 167,
         ["src/Modules/CrestApps.OrchardCore.Staff/AI/SaveStaffMemberTool.cs: InvokeAsync"] = 241,
         ["src/Modules/CrestApps.OrchardCore.Transactions/AI/RecordTransactionPaymentTool.cs: InvokeAsync"] = 152,

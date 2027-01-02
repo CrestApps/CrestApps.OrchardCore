@@ -52,7 +52,7 @@ Only goods can be returned: downloads and services have nothing to send back. An
 
 <YouTube video="returns" title="Handling a return" start={158} end={207} />
 
-**Commerce** → **Returns** lists the open returns, newest first. Search by return or order number, or show **Requested**, **Approved**, **Received**, **Completed**, **Declined**, **Withdrawn** or **All**. A return's page shows what's coming back, why, what it was paid, what the buyer wants and what they wrote, with a link to the order. The order's page lists its returns too.
+**Commerce** → **Returns** lists the open returns, newest first. Search by return or order number, customer or item, or show **Requested**, **Approved**, **Received**, **Completed**, **Declined**, **Withdrawn** or **All**. A return's page shows what's coming back, why, what it was paid, what the buyer wants and what they wrote, with a link to the order. The order's page lists its returns too.
 
 | Status | Meaning |
 | --- | --- |
@@ -73,6 +73,10 @@ Only goods can be returned: downloads and services have nothing to send back. An
 Under **The items arrived**, tick what can be sold again, and click **Mark received**. The ticked items go back into stock; the others don't. When you keep stock in more than one place, choose **Back into stock at**, or leave **Where it was sold from**. See [Stock in several locations](inventory.md#stock-in-several-locations).
 
 You can mark a return received without approving it first, such as when a parcel arrives unannounced.
+
+### Someone brings goods back without a receipt
+
+Find the order under **Commerce** → **Orders** by the person's name and the item. An AI profile with the **Orders agent** can do it for you: say who it is and what they brought, and it finds the order and makes the return. It tells you when the return window has passed, and only goes on when you say so. The buyer gets no email that a return was requested.
 
 ### Refund
 

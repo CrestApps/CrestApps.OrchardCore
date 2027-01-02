@@ -378,7 +378,7 @@ Each place consent is kept is an `IConsentSource`, registered with `services.Add
 
 | Source (`ConsentSourceNames`) | Feature | Answers | Records |
 | --- | --- | --- | --- |
-| `contact-preferences` | Omnichannel activities | A CRM contact's do-not-call, do-not-text and do-not-e-mail flags (followed to every record that shares the number, through `IContactOptOutResolver`) and the opt-outs recorded against an address no contact held | Sets or clears the contact's flag; records or lifts the opt-out against the address when no contact holds it |
+| `contact-preferences` | Omnichannel activities | A CRM contact's do-not-call, do-not-text and do-not-e-mail flags (followed to every record that shares the number or the e-mail address, through `IContactOptOutResolver`) and the opt-outs recorded against an address no contact held | Sets or clears the contact's flag; records or lifts the opt-out against the address when no contact holds it |
 | `do-not-call-lists` | Local DNC lists | A phone number on one of the site's completed do-not-call lists | Nothing; the lists are imported files |
 | `customer-marketing` | Customers | E-mail to a commerce customer (`ContactKind` `Customer`) who hasn't said yes to marketing | Sets the customer's `AcceptsMarketing` |
 | `survey-invitations` | Survey Invitations | An e-mail address that used a survey invitation's unsubscribe link; unknown while the list's Data Protection key can't be read | Keeps the address when the change's `Source` is `survey-invitations` |

@@ -18,10 +18,10 @@
 
         <div class="card text-bg-theme mb-3 position-sticky action-bar">
             <div class="card-body">
-                <div class="row gx-2">
-                    <div class="col">
+                <div class="row g-2">
+                    <div class="col-12 col-sm">
                         <div class="input-group">
-                            <input asp-for="Options.Search" class="form-control" placeholder="@T["Search by order number or customer email"]" type="search" autocomplete="off" />
+                            <input asp-for="Options.Search" class="form-control" placeholder="@T["Search by order number, customer or item"]" type="search" autocomplete="off" />
                             <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                         </div>
                     </div>

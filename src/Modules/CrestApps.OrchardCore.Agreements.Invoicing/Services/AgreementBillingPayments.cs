@@ -604,13 +604,12 @@ internal sealed class AgreementBillingPayments
     /// <returns>Whether it is overdue.</returns>
     internal static async Task<bool> IsOverdueAsync(IServiceProvider services, AgreementBillingInvoice entry, Invoice invoice, DateOnly today, CancellationToken cancellationToken)
         => invoice is { Status: InvoiceStatus.Open, AmountDue: > 0m }
-            && invoice.DueDate < today
-            && (entry.IsOverdue || !await IsRestInFlightAsync(services, invoice, cancellationToken));
+            && InvoiceLifecycle.IsOverdue(invoice, today)
+            && (entry.IsOverdue || !await IsRestInFlightAsync(services, invoice, cancellationToken, dueBefore: today));
 
-    // Whether everything still owed on an invoice has a payment on its way. As on the ledger, a transaction with a payment
-    // in flight isn't late, whatever the amount: no other payment is taken meanwhile, and what is left is late once it
-    // clears. Each part of a payment schedule is a transaction of its own.
-    internal static async Task<bool> IsRestInFlightAsync(IServiceProvider services, Invoice invoice, CancellationToken cancellationToken)
+    // Whether everything owed on an invoice, or on its parts due before a day, has a payment on its way. As on the ledger,
+    // a transaction with a payment in flight isn't late, whatever the amount: what is left is late once it clears.
+    internal static async Task<bool> IsRestInFlightAsync(IServiceProvider services, Invoice invoice, CancellationToken cancellationToken, DateOnly? dueBefore = null)
     {
         if (services.GetService<IPaymentsInFlight>() is not { } payments)
         {
@@ -619,8 +618,9 @@ internal sealed class AgreementBillingPayments
 
         var transactions = services.GetRequiredService<ITransactionManager>();
         var isInFlight = false;
+        var later = (invoice.Schedule ?? []).Where(part => part.DueDate >= dueBefore).Select(part => part.TransactionId).ToHashSet(StringComparer.Ordinal);
 
-        foreach (var id in TransactionsOf(invoice))
+        foreach (var id in TransactionsOf(invoice).Where(id => !later.Contains(id)))
         {
             if (await payments.FindAsync(id, cancellationToken) is not null)
             {

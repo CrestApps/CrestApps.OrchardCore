@@ -88,7 +88,7 @@ internal abstract class ShippingAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The order, or the sentence that says why there is none.</returns>
-    protected static async Task<(Order Order, string Error)> FindOrderAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    protected internal static async Task<(Order Order, string Error)> FindOrderAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         var store = services.GetRequiredService<IOrderStore>();
 
@@ -116,7 +116,7 @@ internal abstract class ShippingAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The shipment, or the sentence that says why there is none.</returns>
-    protected static async Task<(Shipment Shipment, string Error)> FindShipmentAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    protected internal static async Task<(Shipment Shipment, string Error)> FindShipmentAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         if (ReadString(arguments, "shipmentId") is not { } shipmentId)
         {
@@ -275,7 +275,7 @@ internal abstract class ShippingAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (ReadJson(arguments, name) is not { } element)
         {
@@ -294,7 +294,7 @@ internal abstract class ShippingAIToolBase : AIFunction
     /// <param name="name">The argument's name.</param>
     /// <param name="value">The number, or <see langword="null"/> when it is missing.</param>
     /// <returns><see langword="false"/> when it is given but is not a number.</returns>
-    protected static bool TryReadDecimal(AIFunctionArguments arguments, string name, out decimal? value)
+    protected internal static bool TryReadDecimal(AIFunctionArguments arguments, string name, out decimal? value)
     {
         value = null;
 

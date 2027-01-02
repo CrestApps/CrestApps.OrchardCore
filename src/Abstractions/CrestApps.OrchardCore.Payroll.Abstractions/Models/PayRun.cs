@@ -58,6 +58,18 @@ public sealed class PayRun : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets or sets a stamp of the last calculation: an approval is for this version only.</summary>
     public string Version { get; set; }
 
+    /// <summary>
+    /// Gets or sets which inputs each person was last calculated with: a text for each staff member who has some, or whom
+    /// the run pays and whose hours an earlier run left. The run is not submitted or paid when they changed since.
+    /// </summary>
+    public IDictionary<string, string> InputsVersions { get; set; }
+
+    /// <summary>
+    /// Gets or sets the staff members whose hours the run leaves for a later one: 0 hours were entered for them. A later
+    /// regular run pays what comes in for this run's period.
+    /// </summary>
+    public IList<string> LeftForLaterIds { get; set; } = [];
+
     /// <summary>Gets or sets the approval request, while there is one.</summary>
     public string ApprovalRequestId { get; set; }
 
@@ -246,6 +258,21 @@ public sealed class PayRunIssue
 
     /// <summary>Gets or sets a value indicating whether it stops the run from being submitted.</summary>
     public bool IsBlocker { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the person's hours can be left for a later run, so that this one goes on.</summary>
+    public bool CanPayLater { get; set; }
+
+    /// <summary>
+    /// Gets or sets the earlier run whose hours it is about, when the hours that run left for later can be marked as paid
+    /// another way, or <see langword="null"/>.
+    /// </summary>
+    public string LeftByRunId { get; set; }
+
+    /// <summary>Gets or sets the first day of the period whose hours that run left, with <see cref="LeftByRunId"/>.</summary>
+    public DateOnly? LeftFrom { get; set; }
+
+    /// <summary>Gets or sets the last day of the period whose hours that run left, with <see cref="LeftByRunId"/>.</summary>
+    public DateOnly? LeftTo { get; set; }
 }
 
 /// <summary>

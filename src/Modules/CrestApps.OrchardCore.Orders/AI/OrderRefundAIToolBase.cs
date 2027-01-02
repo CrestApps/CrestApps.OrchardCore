@@ -36,7 +36,7 @@ internal abstract class OrderRefundAIToolBase : OrdersAIToolBase
     /// <param name="refused">How a refusal starts, such as "Nothing was refunded".</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The checked refund, or the sentence that says why it is refused.</returns>
-    protected static async Task<(OrderRefundRequest Request, string Error)> ReadRefundAsync(
+    internal static async Task<(OrderRefundRequest Request, string Error)> ReadRefundAsync(
         IServiceProvider services,
         AIFunctionArguments arguments,
         Order order,
@@ -111,11 +111,13 @@ internal abstract class OrderRefundAIToolBase : OrdersAIToolBase
                 return (null, $"{refused}: a return's refund goes back to how the buyer paid and puts nothing back into stock. Leave out restock and asStoreCredit, and use receiveOrderReturn to restock the returned items.");
             }
 
-            orderReturn = await returnStore.FindByIdAsync(returnId, cancellationToken);
+            // The number (RMA-1003) is what a person and the lists call it, so it is taken too.
+            orderReturn = await returnStore.FindByIdAsync(returnId, cancellationToken) ??
+                (await ReturnToolSupport.FindAsync(services, null, returnId, cancellationToken)).Return;
 
             if (orderReturn is null || !string.Equals(orderReturn.OrderId, order.ItemId, StringComparison.Ordinal))
             {
-                return (null, $"{refused}: order {order.OrderNumber} has no return with the id '{returnId}'. Use listOrderReturns to find it.");
+                return (null, $"{refused}: order {order.OrderNumber} has no return with the id or number '{returnId}'. Use listOrderReturns to find it.");
             }
 
             if (orderReturn.Status is not (OrderReturnStatus.Approved or OrderReturnStatus.Received))

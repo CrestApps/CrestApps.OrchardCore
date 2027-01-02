@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Reports.Services;
 using CrestApps.OrchardCore.Reports.Subscriptions;
 using CrestApps.OrchardCore.Reports.Subscriptions.Models;
 using CrestApps.OrchardCore.Reports.Subscriptions.Services;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
 using Microsoft.AspNetCore.Authorization;
@@ -25,7 +26,6 @@ using OrchardCore.Modules;
 using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
-using AgentToolTestContext = CrestApps.OrchardCore.Tests.Agent.AgentToolTestContext;
 using ReportsAuthorizationService = CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module.FakeAuthorizationService;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Reports.AI;
@@ -44,6 +44,24 @@ public sealed class ReportSubscriptionToolTests
 
     private readonly Dictionary<string, ReportSubscription> _subscriptions = new(StringComparer.Ordinal);
     private readonly List<MailMessage> _emails = [];
+
+    [Theory]
+    [InlineData(SendReportSubscriptionTool.TheName, "s1", true, "E-mail the report subscription 'Weekly sales' now to finance@example.com, ceo@example.com. It can't be taken back.")]
+    [InlineData(SaveReportSubscriptionTool.TheName, "s1", true, "E-mail the report subscription 'Weekly sales' every week to finance@example.com, ceo@example.com, until it is turned off.")]
+    [InlineData(SaveReportSubscriptionTool.TheName, "s1", false, "Save the report subscription 'Weekly sales' turned off, so it e-mails nobody.")]
+    [InlineData(SendReportSubscriptionTool.TheName, "s9", true, "This will be refused: no report subscription has the id 's9'.")]
+    public async Task TheApprovalCard_SaysWhoGetsTheReport(string tool, string id, bool enabled, string expected)
+    {
+        // Arrange
+        AddSubscription();
+
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<ReportSubscriptionCallDescriber>(tool), Build(signedIn: true, _manage), new() { ["id"] = id, ["enabled"] = enabled });
+
+        // Assert
+        Assert.Equal(expected, said);
+        Assert.Empty(_emails);
+    }
 
     [Fact]
     public async Task SaveReportSubscription_SaysNobodyIsSignedIn_AndChangesNothing()

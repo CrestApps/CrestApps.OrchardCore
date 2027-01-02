@@ -535,6 +535,7 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
         // question here is whether anybody has told us to stop -- not whether the record has been approved.
         var contact = await contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Latest);
 
-        return OmnichannelHelper.HasOptedOut(contact, activity.Channel);
+        // Another record that holds the same number or address counts too: the person is the one who asked.
+        return await serviceProvider.GetRequiredService<IContactOptOutResolver>().HasOptedOutAsync(contact, activity.Channel, cancellationToken);
     }
 }

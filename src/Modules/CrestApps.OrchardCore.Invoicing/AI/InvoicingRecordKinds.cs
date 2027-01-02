@@ -165,6 +165,7 @@ internal static class InvoicingRecordKinds
             billUnbilledCharges = plan.BillUnbilledCharges,
             lines = (plan.Lines ?? []).Select(line => new
             {
+                id = line.Id,
                 name = line.Name,
                 quantity = line.HasAmount ? line.Quantity : (decimal?)null,
                 unitPrice = line.HasAmount ? line.UnitPrice : (decimal?)null,

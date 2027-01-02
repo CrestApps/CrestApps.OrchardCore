@@ -1,16 +1,11 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Managements.Services;
-using CrestApps.OrchardCore.Users;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
@@ -36,7 +31,7 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
         },
         "dispositionId": {
           "type": "string",
-          "description": "The ID of the disposition, from listRecords with the kind omnichannelDisposition. It must be one the activity's subject is configured for. Required when the subject flow requires a disposition."
+          "description": "The disposition, by name or ID. It must be one the activity's subject offers: getOmnichannelActivity lists them with what each one does. Required when the subject requires one."
         },
         "notes": {
           "type": "string",
@@ -52,7 +47,7 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Completes an activity with a disposition and notes. The disposition's subject actions then run (follow-up activity, retry, do-not-contact flags, lead conversion), so read the subject flow first when unsure. The subject's own form fields are not filled; follow-up dates use the subject actions' defaults.";
+    public override string Description => "Completes an activity with a disposition and notes. The disposition's subject actions then run (follow-up activity, retry, do-not-contact flags, lead conversion), so read the activity with getOmnichannelActivity first when unsure. The subject's own form fields are not filled; follow-up dates use the subject actions' defaults.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -89,21 +84,11 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
             return "Nothing was completed: this activity was already completed, so the disposition was not recorded.";
         }
 
-        var dispositionId = AIModuleTools.ReadString(arguments, "dispositionId");
-        OmnichannelDisposition disposition = null;
+        var (disposition, problem) = await ActivityToolArguments.FindDispositionAsync(services, activity, AIModuleTools.ReadString(arguments, "dispositionId"));
 
-        if (dispositionId is not null)
+        if (problem is not null)
         {
-            disposition = await SubjectDispositionRules.FindAllowedAsync(
-                services.GetRequiredService<ISourceCatalog<SubjectAction>>(),
-                services.GetRequiredService<INamedCatalog<OmnichannelDisposition>>(),
-                activity,
-                dispositionId);
-
-            if (disposition is null)
-            {
-                return $"Nothing was completed: the disposition '{dispositionId}' is not one the subject '{activity.SubjectContentType}' offers. Its subject flow lists the dispositions it accepts.";
-            }
+            return $"Nothing was completed: {problem}";
         }
 
         // The signed-in caller, when there is one, is recorded as the person who completed the activity.
@@ -111,11 +96,11 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
         var request = new ActivityDispositionRequest
         {
             Activity = activity,
-            DispositionId = dispositionId,
+            DispositionId = disposition?.ItemId,
             Notes = AIModuleTools.ReadString(arguments, "notes"),
             Source = ActivityDispositionSource.Agent,
             ActorId = caller?.FindFirstValue(ClaimTypes.NameIdentifier),
-            ActorDisplayName = caller is null ? null : await GetDisplayNameAsync(services, caller, cancellationToken),
+            ActorDisplayName = caller is null ? null : await ActivityToolSupport.GetDisplayNameAsync(services, caller, cancellationToken),
         };
         var result = await services.GetRequiredService<IActivityDispositionService>().ApplyAsync(request, cancellationToken);
 
@@ -157,24 +142,5 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
             },
             followUpActivities = followUps,
         });
-    }
-
-    private static async Task<string> GetDisplayNameAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
-    {
-        var userManager = services.GetService<UserManager<IUser>>();
-        var displayNameProvider = services.GetService<IDisplayNameProvider>();
-        var user = userManager is null ? null : await userManager.GetUserAsync(caller);
-
-        if (user is not null && displayNameProvider is not null)
-        {
-            var displayName = await displayNameProvider.GetAsync(user, cancellationToken);
-
-            if (!string.IsNullOrWhiteSpace(displayName))
-            {
-                return displayName;
-            }
-        }
-
-        return caller.Identity?.Name;
     }
 }

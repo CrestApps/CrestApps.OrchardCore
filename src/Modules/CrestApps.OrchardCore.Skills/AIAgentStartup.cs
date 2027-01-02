@@ -36,7 +36,7 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Skills agent"];
-            agent.Description = S["Works with skills and certifications: manages the skill catalog and the certification types, shows the skills and certificates a person holds, gives people skills or takes them away, finds who holds a skill, and records, verifies, revokes and deletes certificates. It also lists the learners whose course is overdue or whose course access ends soon. Hand it any job about skills, proficiency, certification types, certificates, expiring certificates or overdue training. Pass the skill and certification names, the people (users or staff members), the proficiency levels, dates and certificate numbers the user gave."];
+            agent.Description = S["Works with skills and certifications: manages the skill catalog and the certification types, shows the skills and certificates a person holds, gives people skills or takes them away, finds who holds a skill, and records, verifies, revokes and deletes certificates. Courses, enrollments and required training belong to the learning admin agent. Hand it any job about skills, proficiency, certification types, certificates or expiring certificates. Pass the skill and certification names, the people (users or staff members), the proficiency levels, dates and certificate numbers the user gave."];
             agent.Instructions = """
                 You work with the skill catalog, the certification types, and the skills and certificates people hold.
                 - Get skill ids with listSkills, and certification type ids with listSkills with kind certificationType, before you save, assign or delete one.
@@ -44,7 +44,7 @@ public sealed class AIAgentStartup : StartupBase
                 - A skill that requires a certification does not count until the person holds a valid certificate of it; saveSkillAssignment says whether it counts today.
                 - A new certificate from saveCertificate stays pending until setCertificateStatus verifies it. Revoke with setCertificateStatus rather than deleteCertificate to keep the history; a certificate the site issued can only be withdrawn that way.
                 - While people still hold a skill or certificates of a type exist, disable it with saveSkill or saveCertificationType instead of deleting it.
-                - Use findSkillHolders for who can do something, and listOverdueLearners or listLearnersExpiringSoon for training that is late or about to lapse.
+                - Use findSkillHolders for who can do something, and listCertificates with expiringWithinDays, and without a person, for whose certificates run out.
                 """;
 
             agent.AddTools(
@@ -59,9 +59,7 @@ public sealed class AIAgentStartup : StartupBase
                 ListCertificatesTool.TheName,
                 SaveCertificateTool.TheName,
                 SetCertificateStatusTool.TheName,
-                DeleteCertificateTool.TheName,
-                "listOverdueLearners",
-                "listLearnersExpiringSoon");
+                DeleteCertificateTool.TheName);
         });
     }
 }

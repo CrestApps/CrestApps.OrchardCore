@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Approvals.AI;
 using CrestApps.OrchardCore.Approvals.AI.Access;
@@ -58,6 +59,8 @@ public sealed class AIToolsStartup : StartupBase
             .AsDestructive()
             .RequirePolicy<ApprovalRequestPolicy>()
             .Selectable();
+
+        services.AddAIToolCallDescriber<ApprovalCallDescriber>(DecideApprovalRequestTool.TheName);
 
         services.AddAIRecordKind<ApprovalPolicy>("approvalPolicy", kind => kind
             .WithTitle(S["Approval policy"])

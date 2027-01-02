@@ -246,6 +246,11 @@ public class RequiredLearningAssignmentRowViewModel
 {
     public RequiredLearningAssignment Assignment { get; set; }
 
+    /// <summary>
+    /// Gets or sets why the last run could not enroll the person, or <see langword="null"/>.
+    /// </summary>
+    public string StartError { get; set; }
+
     public string UserName { get; set; }
 
     public string Due { get; set; }
@@ -376,6 +381,16 @@ public class TeamLearningItem
     public string Name { get; set; }
 
     public RequiredLearningState State { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it is due, in UTC.
+    /// </summary>
+    public DateTime? DueUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it was completed, in UTC.
+    /// </summary>
+    public DateTime? CompletedUtc { get; set; }
 
     public string Due { get; set; }
 }

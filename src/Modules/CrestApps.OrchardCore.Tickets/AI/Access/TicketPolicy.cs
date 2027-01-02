@@ -1,8 +1,9 @@
 using System.Security.Claims;
-using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -12,13 +13,16 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tickets.AI.Access;
 
 /// <summary>
-/// Checks what the ticket page checks on the ticket a call names: the caller may view it, and may reply, add notes, edit
-/// or assign it when the call does that. Every ticket permission can be granted for one desk.
+/// Checks what the ticket page checks on the ticket a call names: the caller may view it, and may reply, add notes, edit,
+/// assign or merge it when the call does that. Merging needs the same on the other ticket, moving needs the new desk and
+/// linking needs the other record. Every ticket permission can be granted for one desk.
 /// </summary>
 internal sealed class TicketPolicy : AIToolRecordPolicy<ContentItem>
 {
     private readonly ITicketAccessService _access;
     private readonly ITicketService _tickets;
+    private readonly ICatalog<TicketDesk> _desks;
+    private readonly IRecordDirectory _records;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketPolicy"/> class.
@@ -26,14 +30,20 @@ internal sealed class TicketPolicy : AIToolRecordPolicy<ContentItem>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="access">The service that tells what a user may do with a ticket.</param>
     /// <param name="tickets">The ticket service.</param>
+    /// <param name="desks">The desks.</param>
+    /// <param name="records">The kinds of record a ticket can be linked to.</param>
     public TicketPolicy(
         IAuthorizationService authorizationService,
         ITicketAccessService access,
-        ITicketService tickets)
+        ITicketService tickets,
+        ICatalog<TicketDesk> desks,
+        IEnumerable<IRecordDirectory> records)
         : base(authorizationService)
     {
         _access = access;
         _tickets = tickets;
+        _desks = desks;
+        _records = records.FirstOrDefault();
     }
 
     /// <inheritdoc/>
@@ -52,9 +62,7 @@ internal sealed class TicketPolicy : AIToolRecordPolicy<ContentItem>
     /// <inheritdoc/>
     protected override async ValueTask<ContentItem> FindAsync(AIToolAccessContext context, CancellationToken cancellationToken)
     {
-        return Read(context, "ticket") is { } id
-            ? await _tickets.GetAsync(id) ?? await _tickets.FindByNumberAsync(id)
-            : null;
+        return await TicketAITool.FindAsync(_tickets, Read(context, "ticket"));
     }
 
     /// <inheritdoc/>
@@ -68,15 +76,55 @@ internal sealed class TicketPolicy : AIToolRecordPolicy<ContentItem>
             }
         }
 
-        return true;
+        return context.ToolName switch
+        {
+            MergeTicketsTool.TheName => await TicketAITool.FindAsync(_tickets, Read(context, "intoTicket")) is { } into &&
+                await _access.CanAsync(context.User, into, TicketOperation.Merge),
+            LinkTicketTool.TheName => await MayLinkAsync(context),
+            UpdateTicketTool.TheName => await MayMoveAsync(context, record),
+            _ => true,
+        };
+    }
+
+    // A link is only made to a record the caller may see. Removing one needs no such check, as on the ticket page.
+    private async Task<bool> MayLinkAsync(AIToolAccessContext context)
+    {
+        if (AIModuleTools.TryReadBool(context.Arguments, "remove", out var remove) && remove == true)
+        {
+            return true;
+        }
+
+        var target = await LinkTicketTool.ReadRecordAsync(context.Arguments, _tickets);
+
+        return await TicketLinkAccess.CanSeeAsync(context.User, target, _tickets, _access, _records, CancellationToken.None);
+    }
+
+    private async Task<bool> MayMoveAsync(AIToolAccessContext context, ContentItem ticket)
+    {
+        return Read(context, "deskId") is not { } deskId ||
+            deskId == ticket.GetOrCreate<TicketPart>().DeskId ||
+            (await _desks.FindByIdAsync(deskId) is { } desk &&
+                await TicketDeskMoves.MayMoveToAsync(context.User, desk, _access, AuthorizationService, CancellationToken.None));
     }
 
     /// <inheritdoc/>
     protected override string GetRefusal(AIToolAccessContext context)
     {
-        return Read(context, "ticket") is { } id
-            ? $"The current user has no ticket with the ID or number '{id}' that they may do this with. Use searchTickets to find the right one."
-            : "The ticket argument is required.";
+        if (Read(context, "ticket") is not { } id)
+        {
+            return "The ticket argument is required.";
+        }
+
+        var refusal = $"The current user has no ticket with the ID or number '{id}' that they may do this with. Use searchTickets to find the right one.";
+
+        // What else may be wrong is the same whether the other record is missing or not theirs, so nothing is given away.
+        return context.ToolName switch
+        {
+            MergeTicketsTool.TheName => refusal + " They must also be allowed to merge the ticket in intoTicket.",
+            LinkTicketTool.TheName => refusal + " They must also be allowed to see the record it is linked to, given as Kind:Id.",
+            UpdateTicketTool.TheName when Read(context, "deskId") is not null => refusal + " They must also be allowed to edit tickets on the desk it moves to; listTicketOptions has the desks.",
+            _ => refusal,
+        };
     }
 
     // What the call does to the ticket. Viewing it is part of every operation.
@@ -104,30 +152,34 @@ internal sealed class TicketPolicy : AIToolRecordPolicy<ContentItem>
         }
         else if (context.ToolName == UpdateTicketTool.TheName)
         {
-            // A blank category, team or assignee clears it, so it counts too.
-            if (Read(context, "statusId") is not null || Read(context, "priorityId") is not null || Has(context, "categoryId"))
+            if (UpdateTicketTool.Changes(context.Arguments, UpdateTicketTool.EditArguments))
             {
                 operations.Add(TicketOperation.Edit);
             }
 
-            if (Has(context, "teamId") || Has(context, "assigneeId"))
+            if (UpdateTicketTool.Changes(context.Arguments, UpdateTicketTool.AssignArguments))
             {
                 operations.Add(TicketOperation.Assign);
             }
+        }
+        else if (context.ToolName == LinkTicketTool.TheName)
+        {
+            operations.Add(TicketOperation.Edit);
+        }
+        else if (context.ToolName == MergeTicketsTool.TheName)
+        {
+            operations.Add(TicketOperation.Merge);
+        }
+        else if (context.ToolName == LogTicketTimeTool.TheName)
+        {
+            operations.Add(TicketOperation.Reply);
         }
 
         return operations;
     }
 
-    private static bool Has(AIToolAccessContext context, string argument)
-    {
-        return context.Arguments.TryGetFirstString(argument, out _);
-    }
-
     private static string Read(AIToolAccessContext context, string argument)
     {
-        return context.Arguments.TryGetFirstString(argument, out var value) && !string.IsNullOrWhiteSpace(value)
-            ? value.Trim()
-            : null;
+        return TicketToolArguments.Text(context.Arguments, argument);
     }
 }

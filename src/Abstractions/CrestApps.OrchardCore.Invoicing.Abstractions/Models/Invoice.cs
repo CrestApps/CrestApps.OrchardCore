@@ -171,6 +171,12 @@ public sealed class InvoiceInstallment
     /// Gets or sets what the payment comes to, worked out at issue.
     /// </summary>
     public decimal IssuedAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the payment still owes, kept in step with its ledger transaction. <see langword="null"/> until the
+    /// invoice follows the payment: each one can be paid on its own, so a later one can be paid while an earlier one is late.
+    /// </summary>
+    public decimal? OutstandingAmount { get; set; }
 }
 
 /// <summary>

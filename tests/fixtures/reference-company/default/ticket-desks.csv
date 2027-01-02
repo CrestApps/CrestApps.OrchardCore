@@ -1,0 +1,4 @@
+key,name,audience,team,description
+support,Support,Customers,service,"Questions and problems about orders, products and bills."
+field-service,Field service,Customers,field,"Repairs, assembly and installation visits."
+internal-help,Internal help,Internal,management,"Requests of the staff about devices, access and the building."

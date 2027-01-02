@@ -1,0 +1,25 @@
+{
+  "hours": {
+    "name": "Service hours",
+    "weekdays": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday"
+    ],
+    "open": "08:00",
+    "close": "17:00",
+    "closedOn": [
+      "2026-09-07",
+      "2026-11-26",
+      "2026-12-25",
+      "2027-01-01"
+    ]
+  },
+  "policy": {
+    "name": "Standard service",
+    "warningPercent": 75
+  },
+  "reopenWindowDays": 7
+}

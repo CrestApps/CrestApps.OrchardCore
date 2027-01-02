@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Bookings.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -69,6 +70,8 @@ public sealed class AIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(BookingsPermissions.ManageBookings)
             .Selectable();
+
+        services.AddAIToolCallDescriber<BookingCallDescriber>(CancelBookingTool.TheName, ChargeBookingBalanceTool.TheName);
 
         services.AddCoreAITool<ListBookingDatesTool>(ListBookingDatesTool.TheName)
             .WithTitle(S["List booking dates"])

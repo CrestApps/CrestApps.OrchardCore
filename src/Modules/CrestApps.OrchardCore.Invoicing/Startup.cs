@@ -28,6 +28,7 @@ using CrestApps.OrchardCore.Taxation;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.WorkOrders.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,6 +82,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<CreditNoteIndexProvider>()
             .AddIndexNumberReading()
             .AddDataMigration<InvoicingMigrations>()
+            .AddResumableStep<InvoicePartDueDatesStep>()
             .AddPermissionProvider<InvoicingPermissionProvider>()
             .AddSiteDisplayDriver<InvoicingSettingsDisplayDriver>()
             .AddNavigationProvider<InvoicingSettingsAdminMenu>()
@@ -104,7 +106,11 @@ public sealed class Startup : StartupBase
             .AddCommerceEmailKind(
                 InvoicingConstants.EmailKinds.InvoiceIssued,
                 LocalizationSource.Create<Startup>("Invoice sent to its customer"),
-                LocalizationSource.Create<Startup>("{{ Document }}: the invoice, such as {{ Document.Number }}; {{ Number }}, {{ Total }}, {{ AmountDue }}, {{ DueDate }}, {{ PayUrl }}, {{ ViewUrl }}, {{ CustomerName }} and {{ StoreName }}. The PDF is attached."));
+                LocalizationSource.Create<Startup>("{{ Document }}: the invoice, such as {{ Document.Number }}; {{ Number }}, {{ Total }}, {{ AmountDue }}, {{ DueDate }}, {{ PayUrl }}, {{ ViewUrl }}, {{ CustomerName }} and {{ StoreName }}. The PDF is attached."))
+            .AddCommerceEmailKind(
+                InvoicingConstants.EmailKinds.InvoiceReminder,
+                LocalizationSource.Create<Startup>("Reminder of an unpaid invoice"),
+                LocalizationSource.Create<Startup>("{{ Document }}: the invoice, such as {{ Document.Number }}; {{ Number }}, {{ Total }}, {{ AmountDue }}, {{ AmountDueLater }}, {{ DueDate }}, {{ PayUrl }}, {{ ViewUrl }}, {{ CustomerName }} and {{ StoreName }}. The PDF is attached."));
 
         // The PDFs of issued invoices and credit notes, kept privately under the tenant's App_Data folder. A module of its
         // own can register the same store in Azure Blob Storage, as the other .Azure modules do.

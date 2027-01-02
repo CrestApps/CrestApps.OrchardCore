@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Learning.Programs.Core;
 using CrestApps.OrchardCore.Learning.Programs.Models;
 using CrestApps.OrchardCore.Learning.Programs.Services;
 using CrestApps.OrchardCore.Learning.Programs.ViewModels;
-using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -32,8 +31,7 @@ public sealed class RequiredLearningController : Controller
 
     private readonly IAuthorizationService _authorizationService;
     private readonly IRequiredLearningService _requiredLearning;
-    private readonly IEnumerable<IRequiredLearningTarget> _targets;
-    private readonly IUserAudienceService _audiences;
+    private readonly RequiredLearningRules _rules;
     private readonly LearnerUserLookup _users;
     private readonly ILocalClock _localClock;
     private readonly INotifier _notifier;
@@ -47,8 +45,7 @@ public sealed class RequiredLearningController : Controller
     public RequiredLearningController(
         IAuthorizationService authorizationService,
         IRequiredLearningService requiredLearning,
-        IEnumerable<IRequiredLearningTarget> targets,
-        IUserAudienceService audiences,
+        RequiredLearningRules rules,
         LearnerUserLookup users,
         ILocalClock localClock,
         INotifier notifier,
@@ -60,8 +57,7 @@ public sealed class RequiredLearningController : Controller
     {
         _authorizationService = authorizationService;
         _requiredLearning = requiredLearning;
-        _targets = targets;
-        _audiences = audiences;
+        _rules = rules;
         _users = users;
         _localClock = localClock;
         _notifier = notifier;
@@ -119,22 +115,22 @@ public sealed class RequiredLearningController : Controller
                 return NotFound();
             }
 
-            var names = await _users.GetUserNamesAsync(rule.UserIds);
+            var values = await _rules.DescribeAsync(rule);
 
             model = new RequiredLearningEditViewModel
             {
                 Id = rule.ItemId,
-                Name = rule.Name,
-                Enabled = rule.Enabled,
-                TargetKind = rule.TargetKind,
-                TargetId = rule.TargetId,
-                AudienceName = rule.AudienceName,
-                UserNames = string.Join(", ", rule.UserIds.Select(userId => names.TryGetValue(userId, out var name) ? name : userId)),
-                DueRule = rule.DueRule,
-                DueDate = rule.DueDate,
-                DueDays = rule.DueDays,
-                ReminderDays = string.Join(", ", rule.ReminderDays),
-                EscalateAfterDays = rule.EscalateAfterDays,
+                Name = values.Name,
+                Enabled = values.Enabled,
+                TargetKind = values.TargetKind,
+                TargetId = values.TargetId,
+                AudienceName = values.AudienceName,
+                UserNames = values.UserNames,
+                DueRule = values.DueRule,
+                DueDate = values.DueDate,
+                DueDays = values.DueDays,
+                ReminderDays = values.ReminderDays,
+                EscalateAfterDays = values.EscalateAfterDays,
             };
         }
 
@@ -169,50 +165,27 @@ public sealed class RequiredLearningController : Controller
 
         model.Editor = await _editDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: string.IsNullOrEmpty(model.Id));
 
-        var userIds = new List<string>();
-
-        foreach (var userName in (model.UserNames ?? string.Empty).Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        if (ModelState.IsValid)
         {
-            var userId = await _users.FindUserIdAsync(userName);
-
-            if (userId is null)
+            foreach (var error in await _rules.ApplyAsync(rule, new RequiredLearningInput(
+                model.Name,
+                model.Enabled,
+                model.TargetKind,
+                model.TargetId,
+                model.AudienceName,
+                model.UserNames,
+                model.DueRule,
+                model.DueDate,
+                model.DueDays,
+                model.ReminderDays,
+                model.EscalateAfterDays)))
             {
-                ModelState.AddModelError(nameof(model.UserNames), S["No user is named '{0}'.", userName]);
-            }
-            else
-            {
-                userIds.Add(userId);
-            }
-        }
-
-        var reminders = new List<int>();
-
-        foreach (var value in (model.ReminderDays ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (int.TryParse(value, out var days) && days > 0)
-            {
-                reminders.Add(days);
-            }
-            else
-            {
-                ModelState.AddModelError(nameof(model.ReminderDays), S["'{0}' is not a number of days.", value]);
+                ModelState.AddModelError(error.Key, error.Value);
             }
         }
 
         if (ModelState.IsValid)
         {
-            rule.Name = model.Name;
-            rule.Enabled = model.Enabled;
-            rule.TargetKind = model.TargetKind;
-            rule.TargetId = model.TargetId;
-            rule.AudienceName = model.AudienceName;
-            rule.UserIds = userIds;
-            rule.DueRule = model.DueRule;
-            rule.DueDate = model.DueRule == RequiredLearningDueRule.FixedDate ? model.DueDate : null;
-            rule.DueDays = model.DueDays;
-            rule.ReminderDays = reminders;
-            rule.EscalateAfterDays = model.EscalateAfterDays;
-
             var errors = await _requiredLearning.SaveAsync(rule, HttpContext.RequestAborted);
 
             foreach (var error in errors)
@@ -226,7 +199,14 @@ public sealed class RequiredLearningController : Controller
                 {
                     var result = await _requiredLearning.RunAsync(rule.ItemId, User.Identity?.Name, HttpContext.RequestAborted);
 
-                    await _notifier.SuccessAsync(H["The rule has been saved and run: it covers {0} people, {1} newly.", result.Covered, result.Added]);
+                    if (result.Problem is not null)
+                    {
+                        await _notifier.WarningAsync(H["The rule has been saved, but it did not run. {0}", result.Problem]);
+
+                        return RedirectToAction(nameof(Index));
+                    }
+
+                    await _notifier.SuccessAsync(H.Plural(result.Covered, "The rule has been saved and run: it covers 1 person, {1} newly.", "The rule has been saved and run: it covers {0} people, {1} newly.", result.Added));
 
                     return RedirectToAction(nameof(People), new { id = rule.ItemId });
                 }
@@ -245,36 +225,16 @@ public sealed class RequiredLearningController : Controller
     /// </summary>
     [HttpPost]
     [Admin("learning/required/delete/{id}", "RequiredLearningDelete")]
-    public async Task<IActionResult> Delete(string id, [FromServices] IProtectedFileStore<RequiredLearningEvidence> files)
+    public async Task<IActionResult> Delete(string id)
     {
         if (!await _authorizationService.AuthorizeAsync(User, LearningProgramsPermissions.ManageRequiredLearning))
         {
             return Forbid();
         }
 
-        // The evidence of the rule's exemptions goes with the rule.
-        var evidence = new List<string>();
-
-        for (var skip = 0; ; skip += 500)
-        {
-            var (_, page) = await _requiredLearning.PageAsync(id, RequiredLearningState.Exempt, skip, 500, HttpContext.RequestAborted);
-
-            evidence.AddRange(page.Select(assignment => assignment.Exemption?.EvidenceFileId).Where(fileId => !string.IsNullOrEmpty(fileId)));
-
-            if (page.Count < 500)
-            {
-                break;
-            }
-        }
-
-        if (!await _requiredLearning.DeleteAsync(id, HttpContext.RequestAborted))
+        if (!await _rules.DeleteAsync(id, HttpContext.RequestAborted))
         {
             return NotFound();
-        }
-
-        foreach (var fileId in evidence)
-        {
-            await files.DeleteAsync(fileId, HttpContext.RequestAborted);
         }
 
         await _notifier.SuccessAsync(H["The rule has been deleted. The enrollments it made stay."]);
@@ -301,7 +261,14 @@ public sealed class RequiredLearningController : Controller
 
         var result = await _requiredLearning.RunAsync(id, User.Identity?.Name, HttpContext.RequestAborted);
 
-        await _notifier.SuccessAsync(H["The rule covers {0} people: {1} newly required, {2} no longer required, {3} states changed.", result.Covered, result.Added, result.Removed, result.Changed]);
+        if (result.Problem is not null)
+        {
+            await _notifier.ErrorAsync(H["The rule did not run. {0}", result.Problem]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        await _notifier.SuccessAsync(H.Plural(result.Covered, "The rule covers 1 person: {1} newly required, {2} no longer required, {3} states changed.", "The rule covers {0} people: {1} newly required, {2} no longer required, {3} states changed.", result.Added, result.Removed, result.Changed));
 
         return RedirectToAction(nameof(People), new { id });
     }
@@ -375,12 +342,10 @@ public sealed class RequiredLearningController : Controller
             routeValues["state"] = state.ToString();
         }
 
-        var target = _targets.FirstOrDefault(candidate => candidate.Kind == rule.TargetKind);
-
         return View(new RequiredLearningPeopleViewModel
         {
             Requirement = rule,
-            TargetName = target is null ? rule.TargetId : await target.GetDisplayTextAsync(rule.TargetId, HttpContext.RequestAborted) ?? rule.TargetId,
+            TargetName = await _rules.GetTargetNameAsync(rule, HttpContext.RequestAborted),
             State = state,
             CanExempt = await _authorizationService.AuthorizeAsync(User, LearningProgramsPermissions.ExemptFromRequiredLearning),
             LastRun = await ProgramsDatesFormat(rule.LastRunUtc),
@@ -567,23 +532,7 @@ public sealed class RequiredLearningController : Controller
 
     private async Task PopulateAsync(RequiredLearningEditViewModel model)
     {
-        var targets = new List<RequiredLearningTargetChoice>();
-
-        foreach (var target in _targets)
-        {
-            targets.Add(new RequiredLearningTargetChoice
-            {
-                Kind = target.Kind,
-                DisplayName = target.DisplayName,
-                Options = (await target.GetOptionsAsync(HttpContext.RequestAborted))
-                    .Select(option => new SelectListItem(option.DisplayText, option.Id, target.Kind == model.TargetKind && option.Id == model.TargetId))
-                    .ToList(),
-            });
-        }
-
-        model.Targets = targets;
-        model.Audiences = (await _audiences.ListAsync(HttpContext.RequestAborted))
-            .Select(audience => new SelectListItem(audience.DisplayName, audience.Name, string.Equals(audience.Name, model.AudienceName, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
+        model.Targets = await _rules.ListTargetsAsync(model.TargetKind, model.TargetId, HttpContext.RequestAborted);
+        model.Audiences = await _rules.ListAudiencesAsync(model.AudienceName, HttpContext.RequestAborted);
     }
 }

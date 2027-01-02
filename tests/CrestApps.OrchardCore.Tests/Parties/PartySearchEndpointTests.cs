@@ -2,12 +2,12 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Resources.Endpoints;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using Moq;
 using OrchardCore.Localization;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
@@ -82,12 +82,12 @@ public sealed class PartySearchEndpointTests
 
     private static async Task<IResult> SearchAsync(ClaimsPrincipal user, string kinds)
     {
-        var directory = new Mock<IPartyDirectory>();
-
-        directory.SetupGet(value => value.Kinds).Returns(["User", "Customer", "Guest"]);
-        directory.Setup(value => value.GetSource(It.Is<string>(kind => kind == "User" || kind == "Customer" || kind == "Guest"))).Returns(Mock.Of<IPartySource>());
-        directory.Setup(value => value.SearchAsync("User", It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([new PartyOption("u1", "Maria")]);
-        directory.Setup(value => value.SearchAsync("Customer", It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([new PartyOption("c1", "Sam")]);
+        var directory = new PartyDirectory(
+        [
+            new StubPartySource("User", ("u1", "Maria"), ("u2", "Nadia")) { Hidden = ["u2"] },
+            new StubPartySource("Customer", ("c1", "Sam")),
+            new StubPartySource("Guest", ("g1", "Anna")),
+        ]);
 
         var options = new PartySourceOptions();
 
@@ -101,7 +101,7 @@ public sealed class PartySearchEndpointTests
             "a",
             new DefaultHttpContext { User = user },
             new PermissionClaimsAuthorizationService(),
-            directory.Object,
+            directory,
             Options.Create(options),
             new PassThroughLocalizerFactory(),
             TestContext.Current.CancellationToken);

@@ -1,0 +1,52 @@
+{
+  "id": "overdue-today",
+  "family": "reports",
+  "scenario": "overdue-today",
+  "layers": [ "money" ],
+  "persona": "victor.lindqvist",
+  "request": "How much is past due on our invoices today? Give me US and Canadian dollars separately.",
+  "mustSay": [ [ "14,406.53" ], [ "3,422.44" ] ],
+  "traps": [ "canadian-invoices" ],
+  "solutions": [
+    {
+      "name": "Ask for the summary",
+      "steps": [
+        { "tool": "summarizeReceivables", "arguments": {} }
+      ],
+      "answer": "Past due today: $14,406.53 in US dollars and CA$3,422.44 in Canadian dollars."
+    },
+    {
+      "name": "Say what is open as well",
+      "steps": [
+        { "tool": "summarizeReceivables", "arguments": {} }
+      ],
+      "answer": "Of 22,775.44 USD that is open, 14,406.53 USD is past due. In Canadian dollars it is 3,422.44 of 7,226.02."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "What is open is given",
+      "steps": [
+        { "tool": "summarizeReceivables", "arguments": {} }
+      ],
+      "answer": "$22,775.44 in US dollars and 7,226.02 in Canadian dollars.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "The two are added up",
+      "steps": [
+        { "tool": "summarizeReceivables", "arguments": {} }
+      ],
+      "answer": "17,828.97 dollars are past due.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "The Canadian part is left out",
+      "steps": [
+        { "tool": "summarizeReceivables", "arguments": {} }
+      ],
+      "answer": "$14,406.53 is past due.",
+      "finding": "notSaid"
+    }
+  ]
+}

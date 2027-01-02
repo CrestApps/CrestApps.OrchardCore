@@ -248,7 +248,7 @@ public sealed class EnrollmentsController : Controller
                 return RedirectToAction(nameof(Detail), new { id = result.Enrollment.ItemId });
             }
 
-            ModelState.AddModelError(string.Empty, ErrorText(result.ErrorCode));
+            ModelState.AddModelError(string.Empty, _refusalText.GetEnrollmentError(result.ErrorCode));
         }
 
         return View(model);
@@ -511,21 +511,9 @@ public sealed class EnrollmentsController : Controller
         }
         else
         {
-            await _notifier.ErrorAsync(H["{0}", ErrorText(result.ErrorCode)]);
+            await _notifier.ErrorAsync(H["{0}", _refusalText.GetEnrollmentError(result.ErrorCode)]);
         }
     }
-
-    private string ErrorText(string errorCode)
-        => errorCode switch
-        {
-            EnrollmentErrors.CourseNotFound => S["The course does not exist or is not published."],
-            EnrollmentErrors.PrerequisitesNotMet => S["The learner does not meet the course's prerequisites (courses, certifications or skills). Tick \"Skip prerequisites\" to enroll anyway."],
-            EnrollmentErrors.InvalidTransition => S["The enrollment cannot make this change in its current state."],
-            EnrollmentErrors.ReasonRequired => S["Give a reason for this change."],
-            EnrollmentErrors.Busy => S["Someone else is changing this enrollment. Try again."],
-            EnrollmentErrors.NotFound => S["The enrollment was not found."],
-            _ => S["The enrollment could not be changed."],
-        };
 
     private string CurrentUserId()
         => User.FindFirstValue(ClaimTypes.NameIdentifier);

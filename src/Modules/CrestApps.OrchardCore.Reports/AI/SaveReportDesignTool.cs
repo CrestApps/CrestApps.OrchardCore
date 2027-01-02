@@ -249,7 +249,7 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
             id = result.Id,
             title = result.Design?.DisplayText ?? incoming.DisplayText,
             versionNumber = published.VersionNumber,
-            runUrl = GetRoutePath(services, "ReportDesignsRun", new { id = result.Id }),
+            runUrl = await GetRoutePathAsync(services, "ReportDesignsRun", new { id = result.Id }),
             warnings = result.Warnings.Count > 0 ? result.Warnings : null,
             note = result.Warnings.Count > 0
                 ? "The report was published with problems; it shows them when it runs until they are fixed."

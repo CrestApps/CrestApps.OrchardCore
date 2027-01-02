@@ -86,6 +86,28 @@ public sealed class ServiceLevelTimerStore : DocumentCatalog<ServiceLevelTimer, 
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<ServiceLevelTimer>> ListDueAsync(string subjectKind, DateTime? dueFromUtc, DateTime dueBeforeUtc, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        var query = Session.Query<ServiceLevelTimer, ServiceLevelTimerIndex>(
+            index => index.State == ServiceLevelTimerState.Running && index.SubjectKind == subjectKind && index.DueUtc < dueBeforeUtc,
+            collection: CollectionName);
+
+        if (dueFromUtc is { } dueFrom)
+        {
+            query = query.Where(index => index.DueUtc >= dueFrom);
+        }
+
+        var timers = await query
+            .OrderBy(index => index.DueUtc)
+            .ThenBy(index => index.Id)
+            .Skip(Math.Max(skip, 0))
+            .Take(Math.Max(take, 1))
+            .ListAsync(cancellationToken);
+
+        return timers.ToArray();
+    }
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<ServiceLevelTimer>> ListNewlyWarnedAsync(DateTime nowUtc, int take, CancellationToken cancellationToken = default)
     {
         var timers = await Session.Query<ServiceLevelTimer, ServiceLevelTimerIndex>(

@@ -60,7 +60,7 @@ public sealed class CurrencyPrecisionTests
     {
         var line = new OrderLine { LineTotal = DecimalConversion.FromDouble(lineTotal), Quantity = quantity };
 
-        Assert.Equal(DecimalConversion.FromDouble(expected), OrderReturnPolicy.UnitPriceOf(line, currency));
+        Assert.Equal(DecimalConversion.FromDouble(expected), OrderReturnPolicy.UnitPriceOf(new Order { Currency = currency, Lines = [line] }, line));
     }
 
     [Theory]

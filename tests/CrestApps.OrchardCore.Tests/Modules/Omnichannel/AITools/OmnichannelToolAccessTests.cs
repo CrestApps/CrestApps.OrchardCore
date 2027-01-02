@@ -189,6 +189,43 @@ public sealed class OmnichannelToolAccessTests
         Assert.False((await DecideAsync(RecordContactOptOutTool.TheName, new() { ["address"] = "+15551234567" }, "ListActivities")).IsAllowed);
     }
 
+    [Fact]
+    public async Task AFollowUp_IsCreatedForAContactTheCallerMayView()
+    {
+        // Arrange
+        _harness.AddContact().Weld(new OmnichannelContactPart());
+        _harness.AddContact("account-1");
+        var services = _harness.Build(authorize: (permission, _) => permission.Name is "EditActivity" or "ViewContent");
+
+        // Act & Assert
+        Assert.True((await CreateAsync(services, "contact-1")).IsAllowed);
+        Assert.False((await CreateAsync(services, "account-1")).IsAllowed);
+        Assert.False((await CreateAsync(services, null)).IsAllowed);
+        Assert.False((await CreateAsync(_harness.Build(authorize: (permission, _) => permission.Name == "EditActivity"), "contact-1")).IsAllowed);
+        Assert.False((await CreateAsync(_harness.Build(authorize: (permission, _) => permission.Name == "ViewContent"), "contact-1")).IsAllowed);
+
+        static Task<AIToolAccessDecision> CreateAsync(IServiceProvider services, string contactId)
+            => AIToolAccessTestServices.DecideAsync(CreateOmnichannelActivityTool.TheName, services, new() { ["contactId"] = contactId });
+    }
+
+    [Fact]
+    public async Task ChangingActivities_IsCheckedOnEachOfThem()
+    {
+        // Arrange: the permission is granted on the agent's own activity, as the authorization handler does.
+        var own = _harness.AddActivity("own");
+        _harness.AddActivity("other");
+        var services = _harness.Build(authorize: (permission, resource) => permission.Name == "EditActivity" && ReferenceEquals(resource, own));
+
+        // Act & Assert
+        Assert.True((await UpdateAsync("own")).IsAllowed);
+        Assert.False((await UpdateAsync("own", "other")).IsAllowed);
+        Assert.False((await UpdateAsync("gone")).IsAllowed);
+        Assert.False((await UpdateAsync()).IsAllowed);
+
+        Task<AIToolAccessDecision> UpdateAsync(params string[] ids)
+            => AIToolAccessTestServices.DecideAsync(UpdateOmnichannelActivitiesTool.TheName, services, new() { ["ids"] = ids });
+    }
+
     private Task<AIToolAccessDecision> DecideAsync(string toolName, Dictionary<string, object> arguments, params string[] held)
     {
         var services = _harness.Build(authorize: (permission, _) => held.Length == 0 || held.Contains(permission.Name));

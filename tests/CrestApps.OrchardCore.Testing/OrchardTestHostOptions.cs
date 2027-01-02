@@ -1,4 +1,5 @@
 using System.Reflection;
+using CrestApps.OrchardCore.Testing.Simulation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -44,6 +45,25 @@ public sealed class OrchardTestHostOptions
     /// runs it itself inside <see cref="OrchardTestHost.InTenantAsync{T}(string, Func{IServiceProvider, Task{T}})"/>.
     /// </summary>
     public bool RunBackgroundTasks { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the clock the tenants' dates follow, or <see langword="null"/> for the real time. Sign-in cookies,
+    /// OpenID tokens and protected data keep the real time.
+    /// </summary>
+    public SimulationClock Clock { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recorder that catches the emails, text messages, notifications and HTTP requests the tenants send,
+    /// or <see langword="null"/> to let them go out as they would on a site.
+    /// </summary>
+    public OutboundRecorder Outbound { get; set; }
+
+    /// <summary>
+    /// Gets or sets the snapshot the host starts with, or <see langword="null"/> to start empty. The tenant of the snapshot is
+    /// set up already, and the clock starts at the snapshot's time. The host needs the same application assembly as the one
+    /// that took it.
+    /// </summary>
+    public TenantSnapshot Snapshot { get; set; }
 
     /// <summary>
     /// Gets or sets a callback that configures Orchard Core, such as adding tenant services every tenant gets.

@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Omnichannel.Messaging.AI;
 using CrestApps.OrchardCore.Omnichannel.Messaging.AI.Access;
@@ -51,6 +52,8 @@ public sealed class AIToolsStartup : StartupBase
             .AsRead()
             .RequirePolicy<MessagingConversationPolicy>()
             .Selectable();
+
+        services.AddAIToolCallDescriber<MessagingCallDescriber>(SendMessagingMessageTool.TheName);
 
         services.AddCoreAITool<SendMessagingMessageTool>(SendMessagingMessageTool.TheName)
             .WithTitle(S["Send messaging message"])

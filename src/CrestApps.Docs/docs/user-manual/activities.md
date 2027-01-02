@@ -92,7 +92,7 @@ If the caller is not in the system yet, create the contact first, then log the c
 
 <YouTube video="ai-agents-crm-and-customer-service" title="Video of working the day's activities by chat" start={120} end={176} />
 
-With **Orchard Core AI Agent** on, the **CRM agent** lists the activities due today, completes one with a disposition and a note, converts a lead and records an opt-out. Tick it on the profile; the role needs **Access AI agent - CRM Agent**. Completing an activity asks you to click **Allow** first.
+With **Orchard Core AI Agent** on, the **Sales agent** lists the activities due today, schedules, reassigns and reschedules follow-ups, completes one with a disposition and a note, adds and changes leads and opportunities, converts a lead and records an opt-out. Tick it on the profile; the role needs **Access AI agent - Sales agent**. Completing an activity asks you to click **Allow** first.
 
 ## Other actions on a contact's activities
 

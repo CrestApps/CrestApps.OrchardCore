@@ -44,4 +44,34 @@ public static class LocalTimeArguments
             ? (null, $"{refused}: {what} can't be in the future.")
             : (utc, null);
     }
+
+    /// <summary>
+    /// Reads a time something has to be done by, such as a due date, entered in the local time zone. A day alone means
+    /// the end of that day.
+    /// </summary>
+    /// <param name="localClock">The local clock, whose time zone the text is in.</param>
+    /// <param name="text">The text; blank means the argument was not given.</param>
+    /// <returns>Whether the text can be read, and the UTC time, <see langword="null"/> when nothing was given.</returns>
+    public static async Task<(bool IsValid, DateTime? Utc)> ReadDeadlineAsync(ILocalClock localClock, string text)
+    {
+        ArgumentNullException.ThrowIfNull(localClock);
+
+        text = text?.Trim();
+
+        if (string.IsNullOrEmpty(text))
+        {
+            return (true, null);
+        }
+
+        // The last year a date can hold has no room for the end of its last day, or for the time zone.
+        if (!DateTime.TryParseExact(text, _formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local) || local.Year == DateTime.MaxValue.Year)
+        {
+            return (false, null);
+        }
+
+        // Due dates are kept to the second.
+        var end = text.Length == "yyyy-MM-dd".Length ? local.AddDays(1).AddSeconds(-1) : local;
+
+        return (true, DateTime.SpecifyKind(await localClock.ToUtcLenientAsync(DateTime.SpecifyKind(end, DateTimeKind.Unspecified)), DateTimeKind.Utc));
+    }
 }

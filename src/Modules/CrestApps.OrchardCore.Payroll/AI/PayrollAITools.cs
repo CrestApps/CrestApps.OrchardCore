@@ -161,20 +161,9 @@ public sealed class MyPayStatementTool : PayrollAIToolBase
             currency = statement.Currency,
             gross = statement.Gross,
             net = statement.Net,
-            lines = statement.Lines.Select(line => new
-            {
-                code = line.PayCodeId is not null && codes.TryGetValue(line.PayCodeId, out var code) ? code.Code : line.TaxCode,
-                description = line.Description,
-                type = line.Type.ToString(),
-                paidByEmployer = line.Type == PayLineType.Tax && line.Payer == PayLinePayer.Employer,
-                hours = line.Hours,
-                rate = line.Rate,
-                amount = line.Amount,
-            }),
-
-            // How net pay was paid, never to which account.
-            payments = statement.Payments.Select(payment => new { method = payment.Method == NetPayMethod.BankAccount ? "Deposit" : "Check", amount = payment.Amount }),
-            balances = statement.Balances.Select(balance => new { name = balance.Name, unit = balance.Unit, balance = balance.Balance }),
+            lines = PayStatementAnswers.Lines(statement, codes),
+            payments = PayStatementAnswers.Payments(statement),
+            balances = PayStatementAnswers.Balances(statement),
             previous = previous is null ? null : new
             {
                 number = previous.Number,
@@ -229,7 +218,7 @@ public sealed class PayRunChangesTool : PayrollAIToolBase
         }
 
         var runs = services.GetRequiredService<PayRunStore>();
-        var matches = await runs.ListAsync(index => index.Number == number, cancellationToken);
+        var matches = await services.GetRequiredService<PayrollAIRecords>().ListRunsAsync(number, cancellationToken);
         var run = matches.Count > 0 ? matches[0] : null;
 
         if (run is null)

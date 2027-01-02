@@ -1,0 +1,50 @@
+{
+  "name": "${setting:OFFICE_EVALUATION_OPENAI_MODEL|gpt-5.6-luna}",
+  "features": [ "CrestApps.OrchardCore.OpenAI" ],
+  "hosts": [ "${endpoint:OFFICE_EVALUATION_OPENAI_ENDPOINT|https://api.openai.com/v1}" ],
+  "models": {
+    "gpt-5.6-luna": { "answersAs": [ "gpt-5.6-luna", "gpt-5.6-luna-2026-07-09" ], "inputPrice": 0.20, "cachedInputPrice": 0.02, "outputPrice": 1.20 },
+    "gpt-4.1": { "answersAs": [ "gpt-4.1-2025-04-14" ], "inputPrice": 2.00, "cachedInputPrice": 0.50, "outputPrice": 8.00 },
+    "gpt-4.1-mini": { "answersAs": [ "gpt-4.1-mini-2025-04-14" ], "inputPrice": 0.40, "cachedInputPrice": 0.10, "outputPrice": 1.60 },
+    "gpt-4o": { "answersAs": [ "gpt-4o-2024-08-06", "gpt-4o-2024-11-20" ], "inputPrice": 2.50, "cachedInputPrice": 1.25, "outputPrice": 10.00 }
+  },
+  "steps": [
+    {
+      "name": "AIProviderConnections",
+      "Connections": [
+        {
+          "Source": "OpenAI",
+          "Name": "evaluation",
+          "DisplayText": "Evaluation",
+          "Properties": {
+            "OpenAIConnectionMetadata": {
+              "Endpoint": "${endpoint:OFFICE_EVALUATION_OPENAI_ENDPOINT|https://api.openai.com/v1}",
+              "ApiKey": "${env:OFFICE_EVALUATION_OPENAI_API_KEY|added-by-the-network}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AIDeployment",
+      "Deployments": [
+        {
+          "Name": "evaluation",
+          "ModelName": "${setting:OFFICE_EVALUATION_OPENAI_DEPLOYMENT|${setting:OFFICE_EVALUATION_OPENAI_MODEL|gpt-5.6-luna}}",
+          "ClientName": "OpenAI",
+          "ConnectionName": "evaluation",
+          "Properties": {
+            "AIDeploymentMetadata": { "Features": [ "textGeneration", "toolCalling", "streaming" ] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "DefaultAIDeploymentSettings": {
+        "DefaultChatDeploymentName": "evaluation",
+        "DefaultUtilityDeploymentName": "evaluation"
+      }
+    }
+  ]
+}

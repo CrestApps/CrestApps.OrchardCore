@@ -104,6 +104,22 @@ public sealed class InvoicingToolAccessTests
     }
 
     [Theory]
+    [InlineData("ManageInvoices,IssueInvoices", true)]
+    [InlineData("ManageInvoices", false)]
+    [InlineData("IssueInvoices", false)]
+    public async Task RevisingAnInvoice_NeedsBothPermissions(string held, bool expected)
+    {
+        // Arrange
+        using var services = CreateServices(held);
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(ReviseInvoiceTool.TheName, services, new() { ["invoice"] = "INV-1001" });
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
+    }
+
+    [Theory]
     [InlineData("IssueInvoices", true, false, false)]
     [InlineData("ManageInvoices", true, false, false)]
     [InlineData("VoidInvoices", false, true, false)]

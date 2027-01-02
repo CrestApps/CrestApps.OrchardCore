@@ -162,7 +162,7 @@ An estimate that asked for a deposit works the same way: the deposit invoice mad
 
 <YouTube video="invoicing-invoices" title="Video of splitting an invoice into payments" start={231} end={262} />
 
-With **Installment plans** enabled, an invoice can be paid in parts that fall due on their own dates. In the invoice editor, under **Payment schedule**, choose once whether the parts are **Amounts** or **Percents of the total**, then click **Add payment** for each part and give it a **Due** date and its value; the cross removes a part. Below the parts, **Allocated** and **Left to allocate** show what is still to share out (amounts must add up to the total, percents to 100). When you issue the invoice, each part becomes a payment of its own: the customer can pay it from its pay link, is reminded about it, and, if you ticked **Charge the customer's saved payment method**, it is charged on its date. The invoice's page lists the parts and their status, the PDF prints them, and the invoice is partly paid as each part is paid. To stop the schedule, void the invoice while nothing is paid.
+With **Installment plans** enabled, an invoice can be paid in parts that fall due on their own dates. In the invoice editor, under **Payment schedule**, choose once whether the parts are **Amounts** or **Percents of the total**, then click **Add payment** for each part and give it a **Due** date and its value; the cross removes a part. Below the parts, **Allocated** and **Left to allocate** show what is still to share out (amounts must add up to the total, percents to 100). When you issue the invoice, each part becomes a payment of its own: the customer can pay it from its pay link, is reminded about it, and, if you ticked **Charge the customer's saved payment method**, it is charged on its date. The link in the invoice's e-mails pays the oldest part still owed. As soon as a part is late, the invoice shows as overdue with that part's date. The invoice's page lists the parts and their status, the PDF prints them, and the invoice is partly paid as each part is paid. To stop the schedule, void the invoice while nothing is paid.
 
 ## Charge an invoice to the customer's saved card
 
@@ -207,7 +207,13 @@ A subscription paid with **Pay later** is invoiced for its first period when the
 
 <YouTube video="invoicing-settings-and-automation" title="Video of the Invoicing tools of an AI profile and an answer in the admin chat" start={262} end={304} />
 
-With AI on, open an AI profile's **Capabilities** tab and, in the card **Agents and tools**, tick the tools of the category **Invoicing**, or use **Select All in Invoicing**. The assistant can then find an invoice and read it in full (for example *which invoices are overdue?*), sum up what customers owe and how late it is (**Summarize receivables**), draft an invoice or an estimate, issue an invoice, approve or reject one waiting for approval, void or write off an invoice, record a payment, preview and issue a credit note, send an estimate, a reminder or a statement, convert an estimate to an invoice, and pause or resume a recurring invoice plan. The person chatting needs the same permissions as on the pages, such as **View invoices**, **Create invoices and change drafts**, **Issue invoices** or **Record invoice payments**. Preview tools show what a credit note, or a void, write-off or payment, would do before anything is changed.
+With AI on, open an AI profile's **Capabilities** tab and, in the card **Agents and tools**, tick the tools of the category **Invoicing**, or use **Select All in Invoicing**. The assistant can then find an invoice and read it in full (for example *which invoices are overdue?*), sum up what customers owe and how late it is (**Summarize receivables**), draft an invoice or an estimate, issue an invoice, approve or reject one waiting for approval, void or write off an invoice, record a payment, preview and issue a credit note, send an estimate, a reminder or a statement, convert an estimate to an invoice, and add, change, start, run, pause, resume or cancel a recurring invoice plan. It can also change or delete a draft, put unbilled time and charges on it, ask for a deposit and take a paid one off, and charge a late fee. Before a recurring invoice is started, resumed or run, the assistant shows you who is billed what, when and how. A running one is paused before it is changed. An issued invoice is never changed: the assistant says how to correct it, or drafts a revision that you check and issue on its page.
+
+To remind many customers at once, ask for it in one sentence: *remind everyone whose invoice is more than 30 days late*. The assistant first shows the list with each invoice, customer and amount, and asks you once. Invoices that wait to be issued work the same way, with or without sending them. An invoice that is paid or changed before you say yes is left out, and the assistant tells you.
+
+The tools come with two agents you can tick instead: the **Invoicing agent** for invoices, statements and credit notes, and the **Billing agent** for estimates, recurring invoices, agreements, unbilled time and charges, and deposits. The **Transactions agent** charges late fees.
+
+The person chatting needs the same permissions as on the pages, such as **View invoices**, **Create invoices and change drafts**, **Issue invoices** or **Record invoice payments**. Preview tools show what a credit note, or a void, write-off or payment, would do before anything is changed.
 
 ## Approve large invoices
 
@@ -262,7 +268,7 @@ With **Invoicing Collections** enabled, **Commerce** → **Late fees** holds the
 4. Optionally, set a **Minimum balance** below which no fee is charged, tick **Tax the fee** if late fees are taxed where you are, and tick **E-mail each fee to the customer**.
 5. Click **Save**.
 
-Fees are charged automatically every hour. An overdue invoice's page lists its late fees and has **Charge the late fee due now**; a debit note's page links to the invoice it charges a fee on. To spare one invoice, tick **No late fees** in its editor. To spare a customer altogether, open their account or customer page and tick **Charge no late fees** (and **Send no payment reminders** to stop reminders too) under **Reminders and late fees**, then click **Save**. A late fee can be voided or credited like any invoice.
+Fees are charged automatically: the site checks every hour. A fee that repeats is charged once each time it repeats. An invoice paid in parts gets a late fee once its last part is late, on what the parts still owe. An overdue invoice's page lists its late fees and has **Charge the late fee due now**; a debit note's page links to the invoice it charges a fee on. To spare one invoice, tick **No late fees** in its editor. To spare a customer altogether, open their account or customer page and tick **Charge no late fees** (and **Send no payment reminders** to stop reminders too) under **Reminders and late fees**, then click **Save**. A late fee can be voided or credited like any invoice.
 
 ## Send a customer their statement
 
@@ -274,6 +280,8 @@ With **Invoicing Collections** enabled, **Commerce** → **Statements** prints a
 2. Choose **The invoices still owed, with how late each is**, or **What was charged and paid in a period** and its dates.
 3. Click **Show the statement**.
 4. Click **Download PDF**, or **E-mail** it (to the address on their latest invoice, or one you type).
+
+When an invoice is paid in parts, the statement shows the due date of the oldest part still owed, and counts each part as late from its own date.
 
 A statement of a period starts with the balance brought forward, lists every invoice, payment, credit and refund in the period with the balance after each, and ends with the balance due (or the credit the customer holds). Each currency has a statement of its own.
 
@@ -292,7 +300,7 @@ With **Invoicing Recurring** enabled, **Commerce** → **Recurring invoices** li
 
 The plan's page shows its next runs and every run it made, with a link to each invoice. Runs happen on their own; **Run what is due now** makes the invoices due today at once. A run that can't issue its invoice (for example, with no one to bill) keeps the draft and shows as **Failed** with the reason, and the plan carries on with its next run. A plan that starts in the past catches up the runs it missed when it next runs, up to 12 runs at a time.
 
-**Pause** stops the runs; **Resume from today** carries on, without invoicing what was missed while paused. **Cancel the plan** stops it for good; the invoices it made stay as they are. A change to a running plan applies to the runs after it.
+**Pause** stops the runs and **Resume** carries on. When runs were missed while the plan was paused, the button reads **Resume from today**: those runs are not invoiced. **Cancel the plan** stops it for good; the invoices it made stay as they are. A change to a running plan applies to the runs after it.
 
 ## See how invoicing is doing
 
@@ -300,7 +308,7 @@ The plan's page shows its next runs and every run it made, with a link to each i
 
 With **Reports** enabled, **Reports** → **Commerce** has six invoicing reports. Each shows amounts per currency.
 
-- **Receivables aging**: what customers still owe today and how late it is, from not due yet to over 90 days.
+- **Receivables aging**: what customers still owe today and how late it is, from not due yet to over 90 days. When an invoice is paid in parts, each part counts from its own due date.
 - **Invoice register**: every invoice issued in a period, with what was paid and what is still due.
 - **Payments collected**: the payments received toward invoices in a period, by method, and the refunds.
 - **Invoiced sales by customer** and **Invoiced sales by item**: what was invoiced in a period, less credit notes.

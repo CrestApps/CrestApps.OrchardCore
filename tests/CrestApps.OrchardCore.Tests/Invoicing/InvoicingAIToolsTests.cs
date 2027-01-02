@@ -17,6 +17,25 @@ namespace CrestApps.OrchardCore.Tests.Invoicing;
 /// </summary>
 public sealed class InvoicingAIToolsTests
 {
+    [Theory]
+    [InlineData("Ltd. fabrikam", 1, false)]
+    [InlineData("PO-77 Fabrikam", 1, false)]
+    [InlineData("Fabrikam Contoso", 1, true)]
+    [InlineData("Contoso", 0, false)]
+    public async Task FindInvoices_FindsWordsOfTheNameAndTheReference_InAnyOrder_AndSaysWhenOnlySomeMatched(string search, int count, bool isClosest)
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        await harness.CreateDraftAsync(invoice => invoice.Reference = "PO-77");
+
+        // Act
+        using var found = JsonDocument.Parse(await InvokeAsync(harness, new FindInvoicesTool(), new() { ["search"] = search }));
+
+        // Assert
+        Assert.Equal(count, found.RootElement.GetProperty("count").GetInt32());
+        Assert.Equal(isClosest, found.RootElement.TryGetProperty("note", out var note) && note.GetString() is not null);
+    }
+
     [Fact]
     public async Task FindAndSummarize_ListTheOverdueInvoice_AndAgeWhatIsOwed()
     {
@@ -77,9 +96,9 @@ public sealed class InvoicingAIToolsTests
         var skipped = await InvokeAsync(harness, new SendInvoiceReminderTool(), new() { ["invoice"] = draft.ItemId }, sender: sender.Object);
 
         // Assert
-        Assert.Contains("e-mailed again", sent, StringComparison.Ordinal);
+        Assert.Contains("A reminder of invoice ", sent, StringComparison.Ordinal);
         Assert.Contains("owes nothing", skipped, StringComparison.Ordinal);
-        sender.Verify(item => item.SendAsync(It.Is<InvoiceSendRequest>(request => request.InvoiceId == open.ItemId), It.IsAny<CancellationToken>()), Times.Once);
+        sender.Verify(item => item.SendAsync(It.Is<InvoiceSendRequest>(request => request.InvoiceId == open.ItemId && request.IsReminder), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private static async Task<Invoice> IssueAsync(InvoicingTestHarness harness, DateOnly? issueDate)

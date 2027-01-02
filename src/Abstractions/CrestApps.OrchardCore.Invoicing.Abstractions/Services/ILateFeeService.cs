@@ -40,6 +40,14 @@ public interface ILateFeeService
     Task<LateFeeResult> AssessAsync(string invoiceId, DateOnly today, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Works out the fees <see cref="AssessAsync"/> would charge on one invoice now, and charges nothing.
+    /// </summary>
+    /// <param name="invoiceId">The invoice.</param>
+    /// <param name="today">The site's date.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<LateFeeDue>> ListDueFeesAsync(string invoiceId, DateOnly today, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the debit notes charged on an invoice, oldest first.
     /// </summary>
     /// <param name="invoiceId">The invoice.</param>

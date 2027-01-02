@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Parties.Models;
 
 namespace CrestApps.OrchardCore.Parties.Services;
@@ -11,6 +12,26 @@ public static class PartyDirectoryExtensions
     // come after many others.
     private const int FirstOptions = 10;
     private const int MostOptions = 1000;
+
+    /// <summary>
+    /// Finds parties of a kind by name, of those a user may find. First check that they may search the kind, with
+    /// <see cref="PartySearchAccess.GetSearchableKindsAsync"/>.
+    /// </summary>
+    /// <param name="directory">The party directory.</param>
+    /// <param name="kind">The kind of party.</param>
+    /// <param name="query">The text typed, or empty for the first ones.</param>
+    /// <param name="count">The most to return.</param>
+    /// <param name="user">The user.</param>
+    /// <param name="cancellationToken">A token to cancel the search.</param>
+    /// <returns>The parties found, by name.</returns>
+    public static async Task<IReadOnlyList<PartyOption>> SearchAsync(this IPartyDirectory directory, string kind, string query, int count, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(directory);
+
+        return directory.GetSource(kind) is { } source
+            ? await source.SearchAsync(query, count, user, cancellationToken)
+            : [];
+    }
 
     /// <summary>
     /// Finds the one party of a kind that a text names: the party whose id it is, or else the parties whose whole name it

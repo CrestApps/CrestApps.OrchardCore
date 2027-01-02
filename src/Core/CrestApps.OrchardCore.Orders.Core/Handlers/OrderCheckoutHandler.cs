@@ -203,6 +203,11 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
                 Target = discount.Target,
             })];
 
+        foreach (var line in order.Lines)
+        {
+            line.DiscountShare = invoice.LineItems.FirstOrDefault(item => item.ItemId == line.LineId)?.DiscountAmount;
+        }
+
         // What a gift card or store credit paid toward the total, so the order shows how it was paid.
         order.Tenders = [.. (invoice.Tenders ?? [])
             .Where(tender => tender.Amount > 0m)

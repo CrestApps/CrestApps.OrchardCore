@@ -1,0 +1,10 @@
+key,agreement,text,quantity,unitPrice,frequency,timing,proRata,taxPercent
+agr-northwest-1,agr-northwest,Monthly furniture check,1,380.00,Month,Arrears,None,
+agr-northwest-2,agr-northwest,"On-call repair hours, block of 2",2,95.00,Month,Arrears,None,
+agr-tidewater-1,agr-tidewater,"Office care, two floors",2,245.00,Month,Arrears,Daily,
+agr-golden-oak-1,agr-golden-oak,"Branch care, four branches",4,185.00,Month,Arrears,Daily,
+agr-summit-ridge-1,agr-summit-ridge,"Safety program, per quarter",1,1350.00,Quarter,Arrears,None,
+agr-pecan-street-1,agr-pecan-street,Shelving check,1,120.00,Month,Arrears,None,
+agr-cedar-hollow-1,agr-cedar-hollow,Cellar tool care,1,210.00,Month,Arrears,None,
+agr-prairie-sky-1,agr-prairie-sky,Equipment care,1,560.00,Month,Arrears,None,13
+agr-granite-peak-1,agr-granite-peak,"Workplace services, all floors",1,5400.00,Month,Arrears,None,

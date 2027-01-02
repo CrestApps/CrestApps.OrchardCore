@@ -63,6 +63,53 @@ public sealed class ReturnAndGiftCardToolTests
             .ReturnsAsync(new OrderMoney { Currency = "USD", Refundable = 55m });
     }
 
+    [Theory]
+    [InlineData(AdjustGiftCardBalanceTool.TheName, 20, "USD", false, "Add $20.00 USD to the gift card that ends in 7Q2K. It then holds $50.00 USD.")]
+    [InlineData(AdjustGiftCardBalanceTool.TheName, -10, "usd", false, "Take $10.00 USD off the gift card that ends in 7Q2K. It then holds $20.00 USD.")]
+    [InlineData(AdjustGiftCardBalanceTool.TheName, -31, "USD", false, "This will be refused: the gift card that ends in 7Q2K holds $30.00 USD, and the amount given does not fit that.")]
+    [InlineData(IssueGiftCardTool.TheName, 25, "usd", true, "Issue a gift card of $25.00 USD and e-mail its code to maria@example.com. Whoever has the code can pay with it.")]
+    [InlineData(IssueGiftCardTool.TheName, 25, "USD", false, "Issue a gift card of $25.00 USD. Its code is not e-mailed.")]
+    [InlineData(IssueGiftCardTool.TheName, -25, "USD", false, null)]
+    public async Task TheApprovalCardOfAGiftCard_SaysWhatItIsWorth_AndNeverItsCode(string tool, double amount, string currency, bool sendEmail, string expected)
+    {
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<GiftCardCallDescriber>(tool), Build(), new() { ["giftCardId"] = "card-1", ["amount"] = (decimal)amount, ["currency"] = currency, ["sendEmail"] = sendEmail, ["recipientEmail"] = "maria@example.com" });
+
+        // Assert
+        Assert.Equal(expected, said);
+    }
+
+    [Fact]
+    public async Task TheApprovalCardOfAGiftCardEmail_SaysWhoGetsTheCode_AndNeverTheCode()
+    {
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<GiftCardCallDescriber>(EmailGiftCardTool.TheName), Build(), new() { ["giftCardId"] = "card-1" });
+        _card.RecipientEmail = null;
+        var withoutAddress = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<GiftCardCallDescriber>(EmailGiftCardTool.TheName), Build(), new() { ["giftCardId"] = "card-1" });
+
+        // Assert
+        Assert.StartsWith("E-mail the code of the gift card that ends in ", said, StringComparison.Ordinal);
+        Assert.EndsWith(" to maria@example.com. Whoever has the code can pay with it.", said, StringComparison.Ordinal);
+        Assert.EndsWith("has no e-mail address to send it to.", withoutAddress, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("approve", "Approve return RMA-1 of Maria Lopez on order 1042 and e-mail the buyer how to send the items back. No money is given back yet.")]
+    [InlineData("decline", "Decline return RMA-1 of Maria Lopez on order 1042 and e-mail the buyer why.")]
+    [InlineData("exchanged", "Close return RMA-1 of Maria Lopez on order 1042 as exchanged and e-mail the buyer.")]
+    [InlineData("lose", null)]
+    public async Task TheApprovalCardOfAReturn_NamesTheReturnTheBuyerAndTheOrder(string action, string expected)
+    {
+        // Arrange
+        UseReturn(0).CustomerName = "Maria Lopez";
+
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<OrderReturnCallDescriber>(UpdateOrderReturnStatusTool.TheName), Build(), new() { ["returnId"] = "return-1", ["action"] = action });
+
+        // Assert
+        Assert.Equal(expected, said);
+    }
+
     [Fact]
     public async Task ListOrderReturns_UsesTheReturnsPagesFilters()
     {
@@ -199,6 +246,16 @@ public sealed class ReturnAndGiftCardToolTests
         Assert.Equal("Nothing was changed: the card is in USD; give the amount in USD.", euros);
         Assert.Equal("Nothing was changed: the card's balance is only 30.00 USD.", tooMuch);
         Assert.Equal(30m, _card.Balance);
+    }
+
+    [Fact]
+    public async Task UpdateGiftCard_KeepsTheCardUsable_ThroughItsLastDay()
+    {
+        // Act
+        await InvokeAsync(UpdateGiftCardTool.TheName, Build(), new() { ["giftCardId"] = "card-1", ["expires"] = "2026-12-31" });
+
+        // Assert
+        Assert.Equal(new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc), _card.ExpiresUtc);
     }
 
     [Fact]

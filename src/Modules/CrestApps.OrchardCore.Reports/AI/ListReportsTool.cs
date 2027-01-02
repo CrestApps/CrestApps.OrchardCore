@@ -1,7 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.Reports.AI.Access;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -10,7 +13,7 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Lists every report, as the Reports page and the Report Builder's list show them: the built-in reports and, when the
-/// Report Builder is on, the designed reports. It checks no permission.
+/// Report Builder is on, the designed reports. It shows the ones its access rule says the caller may open.
 /// </summary>
 public sealed class ListReportsTool : ReportsAIToolBase
 {
@@ -26,7 +29,7 @@ public sealed class ListReportsTool : ReportsAIToolBase
       "properties": {
         "query": {
           "type": "string",
-          "description": "Only return the reports whose title, description, category or group contains this text."
+          "description": "Only return the reports whose title, description, category or group has every one of these words, in any order. When no report has them all, the closest ones are returned."
         },
         "category": {
           "type": "string",
@@ -113,8 +116,22 @@ public sealed class ListReportsTool : ReportsAIToolBase
             }
         }
 
-        var matches = entries
-            .Where(entry => Matches(entry, query) && InCategory(entry, category))
+        // The access rule hands over what the caller may open.
+        var openable = arguments.GetAuthorizedRecord<OpenableReports>()?.Ids;
+        var words = SearchWords.Split(query);
+        var candidates = entries
+            .Where(entry => (openable is null || openable.Contains(entry.Id)) && InCategory(entry, category))
+            .Select(entry => (Entry: entry, Found: words.Count(word => HasWord(entry, word))))
+            .ToList();
+
+        // Every word when a report has them all, else as many as the best ones have.
+        var best = candidates.Count == 0
+            ? 0
+            : candidates.Max(candidate => candidate.Found);
+        var closest = best < words.Count;
+        var matches = candidates
+            .Where(candidate => candidate.Found == best && (best > 0 || words.Count == 0))
+            .Select(candidate => candidate.Entry)
             .OrderBy(entry => entry.Order)
             .ThenBy(entry => entry.Category, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(entry => entry.Title, StringComparer.CurrentCultureIgnoreCase)
@@ -138,6 +155,7 @@ public sealed class ListReportsTool : ReportsAIToolBase
         {
             items,
             total = matches.Count,
+            message = closest && matches.Count > 0 ? $"No report has every word of '{query}'. These have most of them." : null,
             page,
             pageSize,
             truncated = page * pageSize < matches.Count ? true : (bool?)null,
@@ -148,11 +166,10 @@ public sealed class ListReportsTool : ReportsAIToolBase
         });
     }
 
-    private static bool Matches(Entry entry, string query)
-        => string.IsNullOrEmpty(query) ||
-            Contains(entry.Title, query) ||
-            Contains(entry.Description, query) ||
-            Contains(entry.Category, query);
+    private static bool HasWord(Entry entry, string word)
+        => Contains(entry.Title, word) ||
+            Contains(entry.Description, word) ||
+            Contains(entry.Category, word);
 
     // A designed report's group matches its own path and the path of any group it is nested in.
     private static bool InCategory(Entry entry, string category)

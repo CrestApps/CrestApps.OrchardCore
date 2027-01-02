@@ -1,4 +1,6 @@
 using System.Data.Common;
+using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
@@ -78,6 +80,81 @@ public sealed class TicketListSqliteTests
         // Assert
         Assert.Equal(7, seen.Count);
         Assert.Equal(7, seen.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public async Task SeveralRequesters_AreThePeople_AndEveryoneAtTheAccounts()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        await SaveAsync(harness,
+            From("mine", new PartyRef(PartyKinds.Contact, "c1"), null),
+            From("colleague", new PartyRef(PartyKinds.Contact, "c2"), "a1"),
+            From("stranger", new PartyRef(PartyKinds.Contact, "c3"), "a2"),
+            From("nobody", default, null));
+
+        // Act
+        var (tickets, total) = await ListAsync(harness, new TicketScopedQuery
+        {
+            Query = new TicketQuery { Take = 10 },
+            AllDeskIds = ["support"],
+            Requesters = ["Contact:c1", "Account:a1"],
+        });
+        var (_, none) = await ListAsync(harness, new TicketScopedQuery { Query = new TicketQuery { Take = 10 }, AllDeskIds = ["support"], Requesters = [] });
+
+        // Assert
+        Assert.Equal((2, 0), (total, none));
+        Assert.Equal(["colleague", "mine"], tickets.Select(ticket => ticket.ContentItemId).Order(StringComparer.Ordinal));
+
+        static ContentItem From(string id, PartyRef requester, string accountId)
+        {
+            var ticket = Ticket(id, "support", "teamA", null);
+
+            ticket.Alter<TicketPart>(part =>
+            {
+                part.Requester = requester;
+                part.AccountId = accountId;
+            });
+
+            return ticket;
+        }
+    }
+
+    [Fact]
+    public async Task ARequesterName_AlsoFindsWhoIsNobodyTheSiteKnows()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        await SaveAsync(harness,
+            Named("walk-in", "Dana  Lowe", default),
+            Named("other", "Dana Price", default),
+            Named("known", null, new PartyRef(PartyKinds.Contact, "c1")));
+
+        // Act
+        var (tickets, total) = await ListAsync(harness, new TicketScopedQuery
+        {
+            Query = new TicketQuery { Take = 10 },
+            AllDeskIds = ["support"],
+            Requesters = ["Contact:c1"],
+            RequesterName = "lowe dana",
+        });
+
+        // Assert
+        Assert.Equal(2, total);
+        Assert.Equal(["known", "walk-in"], tickets.Select(ticket => ticket.ContentItemId).Order(StringComparer.Ordinal));
+
+        static ContentItem Named(string id, string name, PartyRef requester)
+        {
+            var ticket = Ticket(id, "support", "teamA", null);
+
+            ticket.Alter<TicketPart>(part =>
+            {
+                part.Requester = requester;
+                part.RequesterContact = name is null ? null : new ContactInfo { Name = name };
+            });
+
+            return ticket;
+        }
     }
 
     [Fact]

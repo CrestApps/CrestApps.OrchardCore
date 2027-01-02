@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Products.Core.Models;
@@ -39,10 +40,35 @@ public static class OrderReturnPolicy
             paid.AddDays(Math.Max(0, settings?.WindowDays ?? 0)) >= utcNow;
 
     /// <summary>
-    /// Gets what the returned units were paid, before tax and shipping: each line's price per unit.
+    /// Gets what the returned units were paid, before tax and shipping.
     /// </summary>
     public static decimal GetItemsValue(OrderReturn orderReturn)
-        => orderReturn.Lines.Sum(line => line.UnitPrice * line.Quantity);
+        => orderReturn.Lines?.Sum(GetLineValue) ?? 0m;
+
+    /// <summary>
+    /// Gets what the units of one line of a return were paid, before tax and shipping.
+    /// </summary>
+    /// <param name="line">The return's line.</param>
+    /// <returns>The amount. A return from before its lines kept it has the unit price times the units.</returns>
+    public static decimal GetLineValue(OrderReturnLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+
+        return line.PaidAmount ?? line.UnitPrice * line.Quantity;
+    }
+
+    /// <summary>
+    /// Gets what the units covered by an order's returns were paid, by order line id. Returns that were declined or withdrawn
+    /// cover nothing.
+    /// </summary>
+    /// <param name="returns">The order's returns.</param>
+    /// <returns>The amounts by line id.</returns>
+    public static IReadOnlyDictionary<string, decimal> GetReturnedAmounts(IEnumerable<OrderReturn> returns)
+        => (returns ?? [])
+            .Where(orderReturn => orderReturn.IsActive)
+            .SelectMany(orderReturn => orderReturn.Lines)
+            .GroupBy(line => line.LineId)
+            .ToDictionary(group => group.Key, group => group.Sum(GetLineValue), StringComparer.Ordinal);
 
     /// <summary>
     /// Gets the refund to suggest for a return: what its items were paid, less what was already refunded for it, up to
@@ -62,11 +88,60 @@ public static class OrderReturnPolicy
         => orderReturn.Status is OrderReturnStatus.Requested or OrderReturnStatus.Approved && orderReturn.RefundedAmount <= 0m;
 
     /// <summary>
-    /// Gets what one unit of an order line was paid, add-ons and line discounts included, rounded to the currency's
-    /// precision.
+    /// Gets what one unit of an order line was paid, add-ons, line discounts and the line's part of the order's discounts
+    /// (such as a coupon) included, rounded to the currency's precision.
     /// </summary>
+    /// <param name="order">The order.</param>
     /// <param name="line">The order line.</param>
-    /// <param name="currency">The order's currency, or <see langword="null"/> for two decimals.</param>
-    public static decimal UnitPriceOf(OrderLine line, string currency = null)
-        => line.Quantity > 0 ? Money.Round(line.LineTotal / line.Quantity, currency) : line.UnitPrice;
+    public static decimal UnitPriceOf(Order order, OrderLine line)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(line);
+
+        return line.Quantity > 0
+            ? Money.Round(PaidFor(order, line) / line.Quantity, order.Currency)
+            : line.UnitPrice;
+    }
+
+    /// <summary>
+    /// Gets what some units of an order line were paid together: their share of what earlier returns leave of the line. The
+    /// parts of a cent a discount leaves on one unit are shared out over the units, so returning all of them, at once or one
+    /// by one, comes to what was paid, also after a return was declined.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="line">The order line.</param>
+    /// <param name="left">How many units no other return covers.</param>
+    /// <param name="returnedAmount">What the other returns say the units they cover were paid.</param>
+    /// <param name="quantity">How many units come back, at most <paramref name="left"/>.</param>
+    /// <returns>The amount, rounded to the currency's precision.</returns>
+    public static decimal PaidAmountOf(Order order, OrderLine line, int left, decimal returnedAmount, int quantity)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(line);
+
+        if (line.Quantity <= 0 || left <= 0)
+        {
+            return line.UnitPrice * quantity;
+        }
+
+        var unreturned = Math.Max(0m, Money.Round(PaidFor(order, line), order.Currency) - returnedAmount);
+
+        return Money.Round(unreturned * quantity / left, order.Currency);
+    }
+
+    private static decimal PaidFor(Order order, OrderLine line)
+        => Math.Max(0m, line.LineTotal - (line.DiscountShare ?? ShareOfDiscounts(order, line)));
+
+    // An order paid before its lines kept their part of the discounts: it is in proportion to each line's total. A discount of
+    // the shipping took nothing off the goods, and a discount nothing off a line sold at a quoted price.
+    private static decimal ShareOfDiscounts(Order order, OrderLine line)
+    {
+        var discounts = (order.Discounts ?? []).Where(discount => discount.Target == DiscountTarget.OneTime).Sum(discount => discount.Amount);
+        var total = order.Lines.Where(IsDiscounted).Sum(entry => entry.LineTotal);
+
+        return discounts <= 0m || total <= 0m || !IsDiscounted(line) ? 0m : Math.Min(line.LineTotal, discounts * line.LineTotal / total);
+    }
+
+    private static bool IsDiscounted(OrderLine line)
+        => !line.ExcludeFromDiscounts && line.QuotedUnitPrice is null;
 }

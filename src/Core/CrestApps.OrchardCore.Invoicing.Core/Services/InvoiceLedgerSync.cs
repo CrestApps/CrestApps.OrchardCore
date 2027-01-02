@@ -103,30 +103,53 @@ public sealed class InvoiceLedgerSync
         return transaction is null ? invoice : await SyncAsync(invoice.ItemId, transaction, cancellationToken) ?? invoice;
     }
 
-    // The payments of an invoice's schedule as one transaction: their totals, what was paid, adjusted and refunded, and
-    // their timelines. Canceled only once every payment is.
-    private async Task<Transaction> GetScheduleTransactionAsync(Invoice invoice, CancellationToken cancellationToken)
+    /// <summary>
+    /// Writes what each part of an invoice's payment schedule still owes onto the invoice, as its payment on the ledger says.
+    /// Saves nothing.
+    /// </summary>
+    /// <param name="invoice">The invoice.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The payments of the parts, and whether one of the parts changed.</returns>
+    public async Task<(IReadOnlyList<Transaction> Payments, bool HasPartChanged)> ReadPartsAsync(Invoice invoice, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(invoice);
+
         var payments = new List<Transaction>();
+        var hasPartChanged = false;
 
         foreach (var part in invoice.Schedule.Where(part => !string.IsNullOrEmpty(part.TransactionId)))
         {
             if (await _transactions.FindByIdAsync(part.TransactionId, cancellationToken) is { } payment)
             {
+                var outstanding = payment.Status == TransactionStatus.Canceled ? 0m : payment.OutstandingAmount;
+
+                hasPartChanged |= part.OutstandingAmount != outstanding;
+                part.OutstandingAmount = outstanding;
                 payments.Add(payment);
             }
         }
 
+        return (payments, hasPartChanged);
+    }
+
+    // The payments of an invoice's schedule as one transaction: their totals, what was paid, adjusted and refunded, and
+    // their timelines. Canceled only once every payment is. Each part of the invoice follows its own payment as well, and the
+    // result says whether one changed.
+    private async Task<(Transaction Transaction, bool HasPartChanged)> GetScheduleTransactionAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        var (payments, hasPartChanged) = await ReadPartsAsync(invoice, cancellationToken);
+
         if (payments.Count == 0)
         {
-            return null;
+            return (null, false);
         }
 
         var combined = new Transaction
         {
             ItemId = invoice.TransactionId,
             Currency = invoice.Currency,
-            TotalAmount = payments.Where(payment => payment.Status != TransactionStatus.Canceled).Sum(payment => payment.TotalAmount),
+            // A canceled part counts for what was paid and adjusted on it, so it owes nothing and takes nothing off the others.
+            TotalAmount = payments.Sum(payment => payment.Status == TransactionStatus.Canceled ? payment.AmountPaid + payment.AmountAdjusted : payment.TotalAmount),
             AmountPaid = payments.Sum(payment => payment.AmountPaid),
             AmountAdjusted = payments.Sum(payment => payment.AmountAdjusted),
             AmountRefunded = payments.Sum(payment => payment.AmountRefunded),
@@ -138,7 +161,7 @@ public sealed class InvoiceLedgerSync
             combined.Events.Add(entry);
         }
 
-        return combined;
+        return (combined, hasPartChanged);
     }
 
     private async Task<Invoice> SyncAsync(string invoiceId, Transaction transaction, CancellationToken cancellationToken)
@@ -167,10 +190,12 @@ public sealed class InvoiceLedgerSync
             return invoice;
         }
 
+        var hasPartChanged = false;
+
         if (!string.IsNullOrEmpty(invoice.InstallmentPlanId))
         {
             // A scheduled invoice owes what its payments owe.
-            transaction = await GetScheduleTransactionAsync(invoice, cancellationToken);
+            (transaction, hasPartChanged) = await GetScheduleTransactionAsync(invoice, cancellationToken);
 
             if (transaction is null)
             {
@@ -189,7 +214,7 @@ public sealed class InvoiceLedgerSync
         var paidBefore = invoice.AmountPaid;
         var settlementBefore = invoice.Settlement;
 
-        if (InvoiceLedgerMirror.Apply(invoice, transaction, credited, S))
+        if (InvoiceLedgerMirror.Apply(invoice, transaction, credited, S) | hasPartChanged)
         {
             invoice.ModifiedUtc = _clock.UtcNow;
 

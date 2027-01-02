@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Calendars;
 using Moq;
 using OrchardCore.Modules;
@@ -52,6 +53,24 @@ public sealed class LocalTimeArgumentsTests
         // Assert
         Assert.Null(utc);
         Assert.Null(error);
+    }
+
+    [Theory]
+    [InlineData("2026-11-12", true, "2026-11-13T04:59:59")]
+    [InlineData("2026-11-12T09:30", true, "2026-11-12T14:30:00")]
+    [InlineData(" ", true, null)]
+    [InlineData(null, true, null)]
+    [InlineData("next Friday", false, null)]
+    [InlineData("9999-12-31", false, null)]
+    [InlineData("9999-12-31T23:59", false, null)]
+    public async Task ReadDeadline_TakesADayAsItsEnd(string text, bool isValid, string expected)
+    {
+        // Act
+        var (valid, utc) = await LocalTimeArguments.ReadDeadlineAsync(NewYork(), text);
+
+        // Assert
+        Assert.Equal(isValid, valid);
+        Assert.Equal(expected, utc?.ToString("s", CultureInfo.InvariantCulture));
     }
 
     private static ILocalClock NewYork()

@@ -1,0 +1,12 @@
+@model int
+
+<zone Name="Title">
+    <breadcrumb name="UsersPasswordConfirmed" title="@T["Password confirmed"]" />
+</zone>
+
+<div class="card mb-3">
+    <div class="card-header">@T["It's you"]</div>
+    <div class="card-body">
+        <p class="mb-0">@T["Go back to the chat or the application and say that you confirmed your password. It can show you private information for the next {0} minutes. You can close this page.", Model]</p>
+    </div>
+</div>

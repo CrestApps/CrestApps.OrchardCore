@@ -1,0 +1,13 @@
+key,staff,code,amount,percent,startsOn,goal,matchPercent,matchLimitPercent,note
+item-grace-401k,grace-holloway,401K,,8,2026-01-01,,50,6,
+item-victor-401k,victor-lindqvist,401K,,6,2026-01-01,,50,6,
+item-hannah-401k,hannah-okafor,401K,,5,2026-01-01,,50,6,
+item-derek-401k,derek-sullivan,401K,,4,2026-01-01,,50,6,
+item-bella-health,bella-tran,MED,62.50,,2026-01-01,,,,
+item-omar-health,omar-haddad,MED,118.00,,2026-01-01,,,,
+item-paul-health,paul-novak,MED,62.50,,2026-01-01,,,,
+item-samir-health,samir-patel,MED,62.50,,2026-01-01,,,,
+item-andre-health,andre-silva,MED,154.00,,2026-01-01,,,,
+item-derek-health,derek-sullivan,MED,62.50,,2026-01-01,,,,
+item-yusuf-health,yusuf-demir,MED,154.00,,2026-01-01,,,,
+item-kira-loan,kira-johansson,LOAN,75.00,,2026-09-01,450.00,,,Advance for a move. Six payments.

@@ -184,7 +184,8 @@ internal static class InvoicingDocumentSchema
                 (nameof(InvoiceInstallment.Percent), DecimalNumber("The percent of the total, when the part is set by percent.", optional: true)),
                 (nameof(InvoiceInstallment.Number), WholeNumber("The payment's number in the installment plan, once issued.")),
                 (nameof(InvoiceInstallment.TransactionId), Text("The ledger transaction of the payment, once issued.")),
-                (nameof(InvoiceInstallment.IssuedAmount), DecimalNumber("What the payment comes to, worked out at issue."))), "The payment schedule set by staff: when each part falls due and how much, by amount or by percent of the total. Once issued, the invoice's debt is split into these payments on the ledger by an installment plan.")),
+                (nameof(InvoiceInstallment.IssuedAmount), DecimalNumber("What the payment comes to, worked out at issue.")),
+                (nameof(InvoiceInstallment.OutstandingAmount), DecimalNumber("What the payment still owes, kept in step with its transaction.", optional: true))), "The payment schedule set by staff: when each part falls due and how much, by amount or by percent of the total. Once issued, the invoice's debt is split into these payments on the ledger by an installment plan.")),
             (nameof(Invoice.InstallmentPlanId), Text("The installment plan that collects the schedule, once the invoice is issued.")),
         ];
 

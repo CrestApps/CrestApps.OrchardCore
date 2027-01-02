@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Orders.AI;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Services;
@@ -40,7 +41,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<ListOrdersTool>(ListOrdersTool.TheName)
             .WithTitle(S["List orders"])
-            .WithDescription(S["Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed. Filters by order number or customer email, status (placed, paid, awaiting payment, canceled, drafts, any), channel, customer, and placed-between dates, with paging; it also returns the link that exports the same list as CSV."])
+            .WithDescription(S["Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed. Filters by order number, customer name or email, what was bought, status (placed, paid, awaiting payment, canceled, drafts, any), channel, customer, and placed-between dates, with paging; it also returns the link that exports the same list as CSV."])
             .WithCategory(S["Orders"])
             .AsRead()
             .RequirePermission(OrderPermissions.ManageOrders)
@@ -69,6 +70,10 @@ public sealed class AIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(OrderPermissions.ManageOrders)
             .Selectable();
+
+        services.AddAIToolCallDescriber<OrderRefundCallDescriber>(RefundOrderTool.TheName);
+
+        services.AddAIToolCallDescriber<OrderCallDescriber>(CancelOrderTool.TheName, ResendOrderConfirmationTool.TheName, SendOrderInvoiceTool.TheName);
 
         services.AddCoreAITool<CancelOrderTool>(CancelOrderTool.TheName)
             .WithTitle(S["Cancel order"])

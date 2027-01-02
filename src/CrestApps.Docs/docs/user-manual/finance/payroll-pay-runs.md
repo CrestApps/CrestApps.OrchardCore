@@ -56,6 +56,8 @@ To enter many at once, such as a file of bonuses, use a data pipeline: read the 
 
 Choose **Calculate**. The page shows the totals (**Statements**, **Gross**, **Employees' taxes**, **Deductions**, **Net pay**, **Employer's taxes**, **Employer contributions** and **Cash needed**), anything that blocks the run (such as a person with no tax election), and the register with a statement per person. Open a statement to see its lines. Fix a blocker, then calculate again; a changed input is calculated again for that person on its own.
 
+If your site uses the time clock, a person paid by the hour blocks the run while their time sheet of the period is missing, not handed in, waiting for approval, sent back or not locked. Finish the time sheet under **Workforce** → **Time management** → **Timesheets** and calculate again. To pay the others now, choose **Pay in a later run** beside that person. Once the time sheet is locked, the next regular run you calculate pays those hours too and says so. If you paid them another way in the meantime, choose **Don't pay these hours** there. If you change the inputs and the run can't be calculated again, it can't be submitted or paid until it is.
+
 <YouTube video="payroll-calculate-review-and-approve" title="Video of calculating a run" start={83} end={130} />
 
 <YouTube video="payroll-calculate-review-and-approve" title="Video of blockers and warnings" start={130} end={173} />
@@ -63,6 +65,14 @@ Choose **Calculate**. The page shows the totals (**Statements**, **Gross**, **Em
 <YouTube video="payroll-calculate-review-and-approve" title="Video of the register" start={173} end={206} />
 
 <YouTube video="payroll-pay-statements" title="Video of reading a pay statement" start={80} end={142} />
+
+## Prepare a run with an assistant
+
+If your site has an AI assistant with the **Payroll agent**, such as the **Office assistant**, ask it to prepare the run: "Prepare the pay run for the two weeks that ended on Saturday, add a bonus of 200 for Jordan Smith, and tell me who can't be paid yet". It opens the run, adds the amounts, calculates it and names everyone who blocks it. It submits the run only when you ask for that. It can't approve one: someone who didn't prepare the run does that on its page.
+
+Once the run is approved, ask "Process pay run 12". If it isn't approved yet, the assistant tells you who can approve it. You can also ask it to cancel a run, take a wrong bonus out of it, void a pay statement, or pay a lost check again. Before each of these it asks **Allow this action?** with the people and the amounts. Read them, then select **Allow** or **Deny**.
+
+Before it shows pay, it gives you a link to **Confirm your password**. Open it, enter your password there, never in the chat, and tell the assistant that you confirmed it. It can then show pay for 10 minutes. The assistant can only see and do what your own permissions allow.
 
 ## Approve
 
@@ -97,11 +107,11 @@ Each person whose staff record has a user is told their statement is ready, by t
 
 <YouTube video="payroll-pay-statements" title="Video of the pay stub" start={142} end={170} />
 
-## Void or reissue
+## Void a statement or pay again
 
 A final statement never changes. On its page, someone who voids pay statements for the employer can:
 
-- **Reissue** a payment, such as a lost check: say why, and the old check is voided (or the deposit cancelled if it was not sent to the bank yet) and a new one is made;
+- **Pay again**: for a payment that was lost or could not be made, such as a lost check. Say why, and the old check is voided (or the deposit cancelled if it was not sent to the bank yet) and a new one is made;
 - **Void** the statement: say why, and a reversing statement with the opposite amounts cancels it in the year's totals, its pay items go back, its time clock hours can be paid again and its checks and deposits are stopped where they have not gone out. Pay what is owed in a new run.
 
 <YouTube video="payroll-process-and-pay" title="Video of reissuing a payment" start={205} end={233} />

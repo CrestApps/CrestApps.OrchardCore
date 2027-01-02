@@ -204,6 +204,13 @@ public sealed class RequireLearningTask : TaskActivity<RequireLearningTask>
 
         var result = await _requiredLearning.RunAsync(requirement.ItemId, "Workflow");
 
+        if (result.Problem is not null)
+        {
+            workflowContext.LastResult = result.Problem;
+
+            return Outcome("Failed");
+        }
+
         workflowContext.LastResult = result.Covered;
 
         return Outcome("Done");

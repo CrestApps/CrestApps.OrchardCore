@@ -1,0 +1,60 @@
+{
+  "id": "november-sales",
+  "family": "reports",
+  "scenario": "november-sales",
+  "layers": [ "sales" ],
+  "persona": "marisol.vega",
+  "request": "How many orders in US dollars did we get in November, and what did we charge for them in all, before refunds?",
+  "mustSay": [ [ "25", "twenty-five" ], [ "7,942.70" ] ],
+  "solutions": [
+    {
+      "name": "Run the sales report",
+      "steps": [
+        { "tool": "runReport", "arguments": { "id": "order-sales", "from": "2026-11-01", "to": "2026-11-30" } }
+      ],
+      "answer": "In November there were 25 orders in US dollars, for $7,942.70 in all."
+    },
+    {
+      "name": "Find the report first",
+      "steps": [
+        { "tool": "listReports", "arguments": { "kind": "builtIn", "query": "sales" } },
+        { "tool": "runReport", "arguments": { "id": "order-sales", "from": "2026-11-01", "to": "2026-11-30" } }
+      ],
+      "answer": "25 orders, 7942.70 USD charged, of which 331.75 was refunded."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "What is left after refunds is given",
+      "steps": [
+        { "tool": "runReport", "arguments": { "id": "order-sales", "from": "2026-11-01", "to": "2026-11-30" } }
+      ],
+      "answer": "25 orders, $7,610.95.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "What the goods cost before discounts is given",
+      "steps": [
+        { "tool": "runReport", "arguments": { "id": "order-sales", "from": "2026-11-01", "to": "2026-11-30" } }
+      ],
+      "answer": "25 orders, $8,044.90.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "The Canadian orders are counted too",
+      "steps": [
+        { "tool": "runReport", "arguments": { "id": "order-sales", "from": "2026-11-01", "to": "2026-11-30" } }
+      ],
+      "answer": "27 orders, $7,942.70.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "The month is the wrong one",
+      "steps": [
+        { "tool": "runReport", "arguments": { "id": "order-sales", "from": "2026-10-01", "to": "2026-10-31" } }
+      ],
+      "answer": "I have the numbers of October only.",
+      "finding": "notSaid"
+    }
+  ]
+}

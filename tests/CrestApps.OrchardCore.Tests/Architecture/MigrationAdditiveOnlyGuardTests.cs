@@ -1062,19 +1062,19 @@ public sealed class MigrationAdditiveOnlyGuardTests
             "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/CatalogIndexBackfill.cs",
             "CatalogIndexBackfill",
             "ReindexPageAsync",
-            "3ea98a4e53a30456",
+            "54d49ce71fde3dd0",
             "Not SQL text at all: a YesSql LINQ query that reads one page of a catalog's documents, after the last item ID of the page before and optionally narrowed by an index predicate, and saves each one again with its version check through a new session, so YesSql maps its index rows again. It only reads documents and rewrites index rows for them; it never creates, alters or drops a schema object."),
         new ReviewedDynamicSqlEntry(
             "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/CatalogIndexBackfill.cs",
             "CatalogIndexBackfill",
             "ReindexOneAsync",
-            "3ea98a4e53a30456",
+            "54d49ce71fde3dd0",
             "Not SQL text at all: a YesSql LINQ query that reads one catalog document by its item ID and saves it again through a new session, after its page failed, so YesSql maps its index rows again. It only reads a document and rewrites its index rows; it never creates, alters or drops a schema object."),
         new ReviewedDynamicSqlEntry(
             "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/CatalogIndexBackfill.cs",
             "CatalogIndexBackfill",
             "VisitOneAsync",
-            "3ea98a4e53a30456",
+            "54d49ce71fde3dd0",
             "Not SQL text at all: a YesSql LINQ query that reads one catalog document by its item ID for a resumable step and, when the step changed it or wants its index rows mapped again, saves it with its version check through the same new session. It only reads a document and rewrites it and its index rows; it never creates, alters or drops a schema object."),
         new ReviewedDynamicSqlEntry(
             "src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Migrations/OmnichannelIndexMigration.cs",

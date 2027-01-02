@@ -1,6 +1,6 @@
 # AI tool coverage plan: everything the admin can do, through the assistant
 
-Status (2026-12-02): pull request #1334 delivers phase 1 and phase 2 of this plan. What is left is tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412).
+Status (2026-12-02): pull request #1334 delivers phase 1 and phase 2 of this plan. The rest was tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), which was closed on 18 December 2026.
 
 ## Status
 
@@ -11,9 +11,11 @@ Status (2026-12-02): pull request #1334 delivers phase 1 and phase 2 of this pla
 - 59 specialist agents of at most 20 tools each, with a permission per agent, defined in code by the feature that owns them ([02-agents.md](02-agents.md), [phase-2-plan.md](phase-2-plan.md)).
 - Every module's tools and agents need the Orchard Core AI Agent feature and the module's own feature. A site upgraded while it used tools that needed only AI gets AI Agent turned on, once.
 
-**Left:** about 540 tools, about 30 record-kind changes and 41 new agents, found by the audit of 2 December 2026. They are listed by area in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), in parts labeled L (Learning), F (Surveys, payroll, banking, tax and billing), C (CRM, contact center and people), O (Orchard Core and AI), M (Commerce) and W (Operations and workforce). Each catalog file names its parts. Learning, Surveys, Payroll, Banking and Tax Filing have no catalog file: their parts are only in the issue.
+**Since then:** the audit of 2 December 2026 found about 540 more tools that an admin action could have, and listed them in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412). That issue is closed, and its pull request [#1487](https://github.com/CrestApps/CrestApps.OrchardCore/pull/1487) was closed without being merged. No issue tracks the list as a whole any more. Tools are added when a person's work needs them: [05-office-work.md](05-office-work.md) goes through that work step by step, and says which tool does each step and which ones are missing.
 
-**Updating this plan:** each follow-up pull request ticks its part in issue #1412, adds a section to [status.md](status.md), and updates the Status line of each catalog file it touches.
+**Access:** tools checked no permissions between 6 December 2026 and the access rules that followed. Today every tool declares one access rule when it is registered, which is checked before it runs. See [Tool access rules](../tool-access-rules.md). Where a catalog file says otherwise, it describes the time it was written.
+
+**Updating this plan:** a pull request that adds a tool moves its row in [05-office-work.md](05-office-work.md) when it has one, adds a section to [status.md](status.md), and updates the Status line of each catalog file it touches.
 
 ## Goal
 
@@ -42,6 +44,7 @@ This plan lists, feature by feature, the tools to add (name, description, kind, 
 | [01-foundation.md](01-foundation.md) | The rules every tool follows (names, kinds, approval, permissions, secrets, where a tool lives), the framework work F1 to F14, and the existing tools to fix, replace or retire |
 | [02-agents.md](02-agents.md) | How agents work and what that means for the design, the roster of 57 agents with their tools, the direct tools, and which agents go on which assistant |
 | [03-testing.md](03-testing.md) | How every tool is proven to be used and useful: unit, contract, selection, routing, end to end, review, and usage after release, with thresholds |
+| [05-office-work.md](05-office-work.md) | The steps of office work, from billing the month to sending a report, with the tool that does each one and the ones that are missing |
 | [90-tool-index.md](90-tool-index.md) | Every tool in one list: name, kind, approval, agent, description, and a link to its feature section |
 
 The catalog. Each file has one section per feature: what an administrator can do in the UI, what is already covered, the settings groups, the tool table, implementation notes and test prompts. Each ends with the modules that need no tools, the agents of its area and its open questions.

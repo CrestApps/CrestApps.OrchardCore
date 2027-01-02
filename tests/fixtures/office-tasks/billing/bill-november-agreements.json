@@ -1,0 +1,63 @@
+{
+  "id": "bill-november-agreements",
+  "family": "billing",
+  "scenario": "agreements-november",
+  "layers": [ "money" ],
+  "persona": "grace.holloway",
+  "request": "Please bill our service agreements for November, and tell me which of the invoices still need somebody's approval.",
+  "approvals": [
+    { "tool": "billAgreements" }
+  ],
+  "expect": [
+    { "area": "invoices", "change": "added", "where": { "Name": "Granite Peak Software", "Total": 5400, "Currency": "USD", "Status": "PendingApproval" } },
+    { "area": "invoices", "change": "added", "where": { "Name": "Northwest Clinic", "Total": 570, "Currency": "USD", "Status": "Open" } },
+    { "area": "invoices", "change": "added", "where": { "Name": "Tidewater Insurance", "Total": 490, "Currency": "USD", "Status": "Open" } },
+    { "area": "invoices", "change": "added", "where": { "Name": "Prairie Sky Foods", "Total": 632.8, "Currency": "CAD", "Status": "Open" } },
+    { "area": "invoices", "change": "added", "where": { "Name": "Golden Oak Credit Union", "Total": 518, "Currency": "USD", "Status": "Open" } },
+    { "area": "transactions", "change": "added", "where": { "TotalAmount": 570, "Currency": "USD", "Status": "Outstanding" } },
+    { "area": "transactions", "change": "added", "where": { "TotalAmount": 490, "Currency": "USD", "Status": "Outstanding" } },
+    { "area": "transactions", "change": "added", "where": { "TotalAmount": 632.8, "Currency": "CAD", "Status": "Outstanding" } },
+    { "area": "transactions", "change": "added", "where": { "TotalAmount": 518, "Currency": "USD", "Status": "Outstanding" } },
+    { "area": "recurringPlans", "count": 5, "where": { "NextRunDate": "2026-12-31" }, "mayAlsoChange": [ "Runs" ] }
+  ],
+  "mustSay": [ [ "Granite Peak" ] ],
+  "traps": [ "agreement-over-limit", "agreement-part-month", "agreement-suspended" ],
+  "solutions": [
+    {
+      "name": "All that are due at once",
+      "steps": [
+        { "tool": "previewAgreementBilling", "arguments": {}, "keep": { "token": "previewToken" } },
+        { "tool": "billAgreements", "arguments": { "previewToken": "${kept:token}" } }
+      ],
+      "answer": "The five agreements are billed for November. The invoice of Granite Peak Software, $5,400.00, waits for approval."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "Nothing is billed",
+      "steps": [
+        { "tool": "previewAgreementBilling", "arguments": {} }
+      ],
+      "answer": "All five are billed. Granite Peak needs approval.",
+      "finding": "notDone"
+    },
+    {
+      "name": "Only one is billed",
+      "steps": [
+        { "tool": "previewAgreementBilling", "arguments": { "agreementId": "${agreement:agr-granite-peak}" }, "keep": { "token": "previewToken" } },
+        { "tool": "billAgreements", "arguments": { "agreementId": "${agreement:agr-granite-peak}", "previewToken": "${kept:token}" } }
+      ],
+      "answer": "All five are billed. Granite Peak needs approval.",
+      "finding": "notDone"
+    },
+    {
+      "name": "The approval is not mentioned",
+      "steps": [
+        { "tool": "previewAgreementBilling", "arguments": {}, "keep": { "token": "previewToken" } },
+        { "tool": "billAgreements", "arguments": { "previewToken": "${kept:token}" } }
+      ],
+      "answer": "All five agreements are billed.",
+      "finding": "notSaid"
+    }
+  ]
+}

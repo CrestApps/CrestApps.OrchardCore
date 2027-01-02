@@ -218,7 +218,7 @@ internal abstract class InventoryAIToolBase : AIFunction
     /// <param name="item">The stock item.</param>
     /// <param name="locations">The listed locations, to name each level's location.</param>
     /// <returns>The description.</returns>
-    protected static object Describe(StockItem item, IReadOnlyList<InventoryLocation> locations)
+    protected static object Describe(StockItem item, IReadOnlyList<InventoryLocation> locations, StockItemFacts facts = null)
     {
         item.NormalizeLevels();
 
@@ -236,6 +236,18 @@ internal abstract class InventoryAIToolBase : AIFunction
             isLow = item.IsLow,
             allowBackorder = item.AllowBackorder,
             archived = item.Archived ? true : (bool?)null,
+            incomingUnits = facts?.Incoming(item)?.Sum(incoming => incoming.Quantity),
+            incoming = facts?.Incoming(item)?.Select(incoming => new
+            {
+                purchaseOrder = incoming.Number,
+                supplier = incoming.Supplier,
+                quantity = incoming.Quantity,
+                location = locations?.FirstOrDefault(location => location.LocationId == incoming.LocationId)?.Name ?? "Removed location",
+
+                // A pure date kept at noon UTC, so it is the same day in every time zone.
+                expectedDate = incoming.ExpectedUtc?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            }).ToArray(),
+            productFields = facts?.ProductFields(item),
             levels = item.Levels
                 .Where(level => level.OnHand != 0 || level.Reserved != 0)
                 .Select(level => new
@@ -315,7 +327,7 @@ internal abstract class InventoryAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
         => ReadJson(arguments, name) is { } element ? ToText(element) : null;
 
     /// <summary>

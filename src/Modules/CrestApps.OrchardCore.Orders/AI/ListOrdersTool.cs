@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Calls;
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -33,7 +35,7 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
       "properties": {
         "search": {
           "type": "string",
-          "description": "An order number or a customer's email."
+          "description": "Words to find, in any order: the start of an order number, the customer's email or purchase order number, or words of the customer's name or of an item's title or SKU. Each word has to match, so 'Reed chair' finds Dana Reed's orders with a chair."
         },
         "status": {
           "type": "string",
@@ -85,7 +87,7 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed. Filters by order number or customer email, status (placed, paid, awaiting payment, canceled, drafts, any), channel, customer, and placed-between dates, with paging; it also returns the link that exports the same list as CSV.";
+    public override string Description => "Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed. Filters by order number, customer name or email, what was bought, status (placed, paid, awaiting payment, canceled, drafts, any), channel, customer, and placed-between dates, with paging; it also returns the link that exports the same list as CSV.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -115,14 +117,21 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
         }
 
         var search = ReadString(arguments, "search");
-        var query = OrderListQuery.Build(status, channel, search, userId: null);
-
-        query.CustomerId = ReadString(arguments, "customerId");
-        query.CreatedOnOrAfter = from;
-        query.CreatedBefore = to;
-
+        var customerId = ReadString(arguments, "customerId");
         var (page, pageSize) = ReadPaging(arguments);
-        var (total, orders) = await services.GetRequiredService<IOrderStore>().PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
+        var store = services.GetRequiredService<IOrderStore>();
+        var ((total, orders, searched), note) = await ClosestSearch.RunAsync(search, async words =>
+        {
+            var query = OrderListQuery.Build(status, channel, words, userId: null);
+
+            query.CustomerId = customerId;
+            query.CreatedOnOrAfter = from;
+            query.CreatedBefore = to;
+
+            var (count, found) = await store.PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
+
+            return (Total: count, Orders: found, Words: words);
+        }, found => found.Total);
         var operations = services.GetRequiredService<IOrderOperationsService>();
         var items = new List<object>();
 
@@ -135,6 +144,8 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
                 placed = await LocalTimeAsync(services, order.CreatedUtc),
                 customer = order.CustomerName,
                 customerEmail = order.CustomerEmail,
+                // Tells two customers of the same name apart.
+                shipsTo = JoinPlace(order.ShippingAddress ?? order.BillingAddress),
                 status = ToCamel(order.Status.ToString()),
                 channel = order.Channel,
                 fulfillment = order.FulfillmentStatus is { } fulfillment ? ToCamel(fulfillment.ToString()) : null,
@@ -147,9 +158,10 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
 
         var exportValues = new Dictionary<string, object>();
 
-        if (search is not null)
+        // The export shows what is listed here, also when that took fewer words.
+        if (searched is not null)
         {
-            exportValues["Options.Search"] = search;
+            exportValues["Options.Search"] = searched;
         }
 
         if (status != OrderStatusFilter.Placed)
@@ -166,11 +178,12 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
         {
             items,
             total,
+            note,
             page,
             pageSize,
             truncated = total > page * pageSize,
             exportLink = GetAdminPath(services, "OrdersExport", exportValues),
-            exportNote = query.CustomerId is not null || from is not null || to is not null
+            exportNote = customerId is not null || from is not null || to is not null
                 ? "The export takes the search, status and channel only, not the customer or the dates."
                 : null,
         });
@@ -190,5 +203,12 @@ internal sealed class ListOrdersTool : OrdersAIToolBase
         }
 
         return (await localClock.ToUtcLenientAsync(nextDay ? day.AddDays(1) : day), null);
+    }
+
+    private static string JoinPlace(Address address)
+    {
+        var place = string.Join(", ", new[] { address?.City, address?.Region }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+        return place.Length == 0 ? null : place;
     }
 }

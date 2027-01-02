@@ -1,0 +1,5 @@
+key,name,firstResponseMinutes,nextResponseMinutes,resolutionMinutes
+low,Low,480,960,4800
+normal,Normal,240,480,1920
+high,High,120,240,960
+urgent,Urgent,60,120,480

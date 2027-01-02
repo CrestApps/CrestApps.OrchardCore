@@ -428,6 +428,12 @@ public sealed class OrderLine
     public List<OrderLineDetail> DetailLines { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the line's part of what the order's discounts took off, or <see langword="null"/> when it was not kept,
+    /// as on an order paid before it was. <see cref="LineTotal"/> is without it.
+    /// </summary>
+    public decimal? DiscountShare { get; set; }
+
+    /// <summary>
     /// Gets or sets whether no discount takes anything off the line, such as a donation.
     /// </summary>
     public bool ExcludeFromDiscounts { get; set; }

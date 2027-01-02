@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Inventory.Controllers;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
+using CrestApps.OrchardCore.Products.Core.Listing;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -10,6 +11,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
@@ -257,7 +260,7 @@ public sealed class PurchaseOrdersAdminControllerTests
             Mock.Of<IStockItemStore>(),
             locations.Object,
             receiver: null,
-            currencies.Object,
+            new PurchaseOrderCurrencies(currencies.Object, new ProductOwnShopperCurrency(), new ProductAttributeCatalog(Mock.Of<IContentDefinitionManager>(manager => manager.ListTypeDefinitionsAsync() == Task.FromResult(Enumerable.Empty<ContentTypeDefinition>())), [])),
             new InMemoryNumberSequence(),
             clock.Object,
             TestSecurity.Granting(grants),

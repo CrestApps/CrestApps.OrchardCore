@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Customers.ViewModels;
@@ -78,11 +79,11 @@ internal sealed class ListCustomersTool : CustomersAIToolBase
 
         var page = Math.Max(1, ReadInt(arguments, "page") ?? 1);
         var pageSize = Math.Clamp(ReadInt(arguments, "pageSize") ?? DefaultPageSize, 1, MaxPageSize);
-        var (count, customers) = await services.GetRequiredService<ICustomerStore>().PageAsync(
-            CustomerEditorRules.ToQuery(filter, ReadString(arguments, "search")),
-            (page - 1) * pageSize,
-            pageSize,
-            cancellationToken);
+        var store = services.GetRequiredService<ICustomerStore>();
+        var ((count, customers), note) = await ClosestSearch.RunAsync(
+            ReadString(arguments, "search"),
+            words => store.PageAsync(CustomerEditorRules.ToQuery(filter, words), (page - 1) * pageSize, pageSize, cancellationToken),
+            found => found.Item1);
         var items = new List<object>();
 
         foreach (var customer in customers)
@@ -104,6 +105,7 @@ internal sealed class ListCustomersTool : CustomersAIToolBase
         {
             items,
             total = count,
+            note,
             page,
             pageSize,
             truncated = (page - 1) * pageSize + items.Count < count,

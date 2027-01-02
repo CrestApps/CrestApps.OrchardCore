@@ -8,8 +8,8 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Workforce.AI.Access;
 
 /// <summary>
-/// Checks who may work with the time off of the teams they manage, as the time-off pages do: deciding requests needs the
-/// permission to approve time off, changing a balance the one to adjust balances, and reading a worker's balances either one.
+/// Checks who may work with the time off of the teams they manage, as the time-off pages do: deciding requests and
+/// asking for a worker needs the permission to approve time off, changing a balance the one to adjust balances, and reading a worker's balances either one.
 /// </summary>
 internal sealed class TeamTimeOffPolicy : ManagedTeamsPolicy
 {
@@ -58,7 +58,7 @@ internal sealed class TeamTimeOffPolicy : ManagedTeamsPolicy
             ListTimeOffRequestsTool.ToolName => await NamesOwnTeamAndWorkerAsync(context, scope, cancellationToken),
             DecideTimeOffRequestTool.ToolName => await NamesOwnRecordsAsync(context, "requestIds", scope,
                 async id => (await context.Services.GetRequiredService<ITimeOffRequestService>().FindAsync(id, cancellationToken))?.TeamId),
-            GetWorkerTimeOffTool.ToolName or AdjustTimeOffBalanceTool.ToolName => await NamesOwnWorkerAsync(context, context.Arguments, cancellationToken),
+            GetWorkerTimeOffTool.ToolName or AdjustTimeOffBalanceTool.ToolName or RequestTimeOffForWorkerTool.ToolName => await NamesOwnWorkerAsync(context, context.Arguments, cancellationToken),
             _ => false,
         };
     }
@@ -68,7 +68,7 @@ internal sealed class TeamTimeOffPolicy : ManagedTeamsPolicy
     {
         return context.ToolName switch
         {
-            ListTimeOffRequestsTool.ToolName => "The current user sees the time-off requests of the teams they manage. Name one of those teams (teamName). One worker in it (workerId or workerName) narrows the list.",
+            ListTimeOffRequestsTool.ToolName => "The current user sees the time-off requests of the teams they manage. Leave teamName out for all of those teams, or name one of them, and name only workers of those teams (workerId, or a workerName only one person has).",
             DecideTimeOffRequestTool.ToolName => "Nothing was decided: the current user does not manage the team of every time-off request with these IDs. Use listTimeOffRequests with a team they manage to find the right ones.",
             _ => "The current user manages no such worker. Name one worker of a team they manage by workerId, or by a workerName only one person has.",
         };

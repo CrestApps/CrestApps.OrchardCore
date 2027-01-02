@@ -1,8 +1,11 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using Microsoft.AspNetCore.Authorization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
 using YesSql;
@@ -21,6 +24,7 @@ public sealed class ContactPartySource : IPartySource
     private readonly IContentManager _contentManager;
     private readonly IOmnichannelContactTypeProvider _contactTypes;
     private readonly IContactMethodsAccessor _contactMethods;
+    private readonly IAuthorizationService _authorizationService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContactPartySource"/> class.
@@ -29,16 +33,19 @@ public sealed class ContactPartySource : IPartySource
     /// <param name="contentManager">The content manager.</param>
     /// <param name="contactTypes">The contact content types.</param>
     /// <param name="contactMethods">Reads a contact's e-mail addresses and phone numbers.</param>
+    /// <param name="authorizationService">The authorization service.</param>
     public ContactPartySource(
         ISession session,
         IContentManager contentManager,
         IOmnichannelContactTypeProvider contactTypes,
-        IContactMethodsAccessor contactMethods)
+        IContactMethodsAccessor contactMethods,
+        IAuthorizationService authorizationService)
     {
         _session = session;
         _contentManager = contentManager;
         _contactTypes = contactTypes;
         _contactMethods = contactMethods;
+        _authorizationService = authorizationService;
     }
 
     /// <inheritdoc/>
@@ -46,21 +53,24 @@ public sealed class ContactPartySource : IPartySource
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<PartyOption>> SearchAsync(string query, int count, CancellationToken cancellationToken = default)
-    {
-        var types = (await _contactTypes.GetContactContentTypesAsync(cancellationToken)).ToArray();
+        => await SearchAsync(query, count, await GetTypesAsync(cancellationToken), cancellationToken);
 
-        if (types.Length == 0)
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<PartyOption>> SearchAsync(string query, int count, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        => await SearchAsync(query, count, await _authorizationService.GetListableTypesAsync(user, await GetTypesAsync(cancellationToken)), cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<bool> CanFindAsync(string id, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(id))
         {
-            return [];
+            return false;
         }
 
-        var search = query?.Trim();
+        var types = await _authorizationService.GetListableTypesAsync(user, await GetTypesAsync(cancellationToken));
 
-        var items = string.IsNullOrEmpty(search)
-            ? _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentType.IsIn(types))
-            : _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentType.IsIn(types) && index.DisplayText.Contains(search));
-
-        return [.. (await items.OrderBy(index => index.DisplayText).Take(count).ListAsync(cancellationToken)).Select(item => new PartyOption(item.ContentItemId, item.DisplayText))];
+        return types.Length > 0 &&
+            await _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentItemId == id && index.ContentType.IsIn(types)).FirstOrDefaultAsync(cancellationToken) is not null;
     }
 
     /// <inheritdoc/>
@@ -116,5 +126,24 @@ public sealed class ContactPartySource : IPartySource
         var contacts = await _session.QueryIndex<OmnichannelContactIndex>(index => index.Latest && index.NormalizedPrimaryEmailAddress == address).ListAsync(cancellationToken);
 
         return [.. contacts.Select(contact => contact.ContentItemId).Distinct(StringComparer.Ordinal)];
+    }
+
+    private async Task<string[]> GetTypesAsync(CancellationToken cancellationToken)
+        => [.. await _contactTypes.GetContactContentTypesAsync(cancellationToken)];
+
+    private async Task<IReadOnlyList<PartyOption>> SearchAsync(string query, int count, string[] types, CancellationToken cancellationToken)
+    {
+        if (types.Length == 0)
+        {
+            return [];
+        }
+
+        var search = query?.Trim();
+
+        var items = string.IsNullOrEmpty(search)
+            ? _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentType.IsIn(types))
+            : _session.QueryIndex<ContentItemIndex>(index => index.Latest && index.ContentType.IsIn(types) && index.DisplayText.Contains(search));
+
+        return [.. (await items.OrderBy(index => index.DisplayText).Take(count).ListAsync(cancellationToken)).Select(item => new PartyOption(item.ContentItemId, item.DisplayText))];
     }
 }

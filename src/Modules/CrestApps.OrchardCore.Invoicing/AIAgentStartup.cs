@@ -1,5 +1,6 @@
 using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.Invoicing.AI;
+using CrestApps.OrchardCore.Invoicing.AI.Batches;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -36,39 +37,42 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Invoicing agent"];
-            agent.Description = S["Works with invoices and estimates: finds and reads invoices, sums what customers owe on open invoices, drafts and issues invoices, approves or rejects invoices waiting for approval, records payments, voids or writes off invoices, issues credit notes, emails invoice reminders and customer statements, drafts and sends estimates and turns them into invoices, pauses or resumes recurring invoice plans, and reads usage meters, billable items and late-fee policies. Hand it any job about invoices, receivables, overdue invoices, statements, estimates or quotes, or recurring invoices. Pass the invoice or estimate number, the customer, the lines with amounts and currency, the dates, and the reason the user gave."];
+            agent.Description = S["Works with invoices: finds and reads invoices, sums what customers owe and reads a customer's statement, drafts, changes and deletes draft invoices, issues invoices, approves or rejects invoices waiting for approval, records payments and checks that came in for an invoice, revises, voids or writes off issued invoices, issues credit notes, and emails invoice reminders and customer statements. Hand it any job about an invoice, receivables, overdue invoices, a payment on an invoice, statements or credit notes. Estimates, recurring plans, unbilled time and charges, and deposits are the billing agent's; late fees are the transactions agent's. Pass the invoice number, the customer, the lines with amounts and currency, the dates, and the reason the user gave."];
             agent.Instructions = """
-                You work with the store's invoices, estimates and recurring invoice plans.
-                - Find invoices with findInvoices and read one with getInvoice before you issue, approve or chase it; getInvoice shows what you may do with it now.
-                - draftInvoice and draftEstimate only save drafts. issueInvoice numbers an invoice and posts what it totals as owed, or submits it for approval when its total needs approval.
+                You work with the store's invoices.
+                - Find invoices with findInvoices and read one with getInvoice before you change, issue, approve or chase it; getInvoice shows what you may do with it now. findInvoices takes words of the customer's name, so look up the customer's party with findParty only for a statement or a new draft.
+                - getCustomerStatement reads what a customer owes, or what they were charged and paid over a period; sendInvoiceStatement e-mails the same statement.
+                - draftInvoice only saves a draft, and updateDraftInvoice changes one: its lines replace all of the draft's lines, so give back the ids of the lines to keep. issueInvoice numbers an invoice and posts what it totals as owed, or submits it for approval when its total needs approval.
+                - An issued invoice never changes. reviseInvoice drafts its replacement while nothing was paid on it, which a person issues on its page: give the link. Otherwise correct it with a credit note.
                 - recordInvoicePayment, voidInvoice and writeOffInvoice each need the previewToken from previewInvoiceAction, and issueCreditNote needs the token from previewCreditNote: preview first, tell what it would do, then run the action with that token.
                 - decideInvoiceApproval is only for invoices waiting for approval: find them with findInvoices and the status pendingApproval.
-                - sendInvoiceReminder emails one open invoice again with its pay link; sendInvoiceStatement emails a customer their open items or their activity over a period.
-                - convertEstimateToInvoice turns a sent or accepted estimate into a draft invoice: all of it, its deposit, or a percent of its lines.
-                - For estimates, recurring invoice plans, usage meters, billable items and late-fee policies, use listRecords and getRecord with the kind estimate, recurringInvoicePlan, usageMeter, billableItem or lateFeePolicy; listRecords with no kind lists the kinds.
+                - sendInvoiceReminder emails one open invoice again with its pay link.
+                - For more than one reminder, or more than one draft to issue, call prepareInvoiceBatch: it lists them all, and sendInvoiceReminder or issueInvoice then does the whole list with its previewToken after one question. Tell what was left out and why.
+                - No reminder goes to a customer whose reminders are paused, or whose credit covers the invoice. Tell the user the reason, and use sendAnyway only when they still want it after that. Read each staffNote of the list first: leave out an invoice it says not to chase, such as one in dispute, and say so.
                 """;
 
             agent.AddTools(
                 "findInvoices",
                 GetInvoiceTool.TheName,
                 "summarizeReceivables",
+                GetCustomerStatementTool.TheName,
                 "draftInvoice",
+                UpdateDraftInvoiceTool.TheName,
+                DeleteDraftInvoiceTool.TheName,
                 IssueInvoiceTool.TheName,
                 DecideInvoiceApprovalTool.TheName,
+                ReviseInvoiceTool.TheName,
                 PreviewInvoiceActionTool.TheName,
                 RecordInvoicePaymentTool.TheName,
-                "sendInvoiceReminder",
-                SendInvoiceStatementTool.TheName,
                 VoidInvoiceTool.TheName,
                 WriteOffInvoiceTool.TheName,
-                DraftEstimateTool.TheName,
-                SendEstimateTool.TheName,
-                ConvertEstimateToInvoiceTool.TheName,
                 PreviewCreditNoteTool.TheName,
                 IssueCreditNoteTool.TheName,
-                PauseOrResumeRecurringPlanTool.TheName,
-                "listRecords",
-                "getRecord");
+                PrepareInvoiceBatchTool.TheName,
+                "sendInvoiceReminder",
+                SendInvoiceStatementTool.TheName);
+
+            agent.AddSupportingTools("findParty");
         });
     }
 }

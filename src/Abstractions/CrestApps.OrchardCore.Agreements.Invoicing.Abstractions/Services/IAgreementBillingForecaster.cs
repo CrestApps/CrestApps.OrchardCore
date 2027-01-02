@@ -4,8 +4,8 @@ using CrestApps.OrchardCore.Agreements.Models;
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
 /// <summary>
-/// Works out what the recurring lines of an agreement will be invoiced at, before there is an agreement: the same periods,
-/// amounts and taxes its billing comes to, for a text a client agrees to.
+/// Works out what an agreement will be invoiced at, with the same periods, amounts and taxes its billing comes to: before
+/// there is an agreement, for a text a client agrees to, and for one that is being billed.
 /// </summary>
 public interface IAgreementBillingForecaster
 {
@@ -18,4 +18,15 @@ public interface IAgreementBillingForecaster
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The charges, or why they can't be worked out.</returns>
     Task<AgreementBillingForecast> ForecastAsync(Agreement agreement, DateOnly until, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Works out what a saved agreement will be invoiced for until a day, less what was billed of it already: everything its
+    /// billing bills, with the taxes, and what it doesn't bill, with why. Nothing is saved. The hours past what is included
+    /// are in it once their period is closed. It reads what is committed, in a unit of work of its own.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="until">The last day to look at; today or later.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What is to come, or <see langword="null"/> when the agreement doesn't exist.</returns>
+    Task<AgreementBillingPreview> PreviewAsync(string agreementId, DateOnly until, CancellationToken cancellationToken = default);
 }

@@ -57,7 +57,6 @@
         var hasStatus = !string.IsNullOrWhiteSpace(document.Status?.Label);
         var partyColumnClass = parties.Count + (hasStatus ? 1 : 0) > 2 ? "col-md-4" : "col-md-6";
         var hasTable = columns.Count > 0 && rows.Count > 0;
-        var labelColumns = Math.Max(1, columns.Count - 1);
         var contacts = new[] { document.Issuer?.Email, document.Issuer?.Phone, document.Issuer?.Website }.Where(value => !string.IsNullOrWhiteSpace(value)).ToList();
 
         <style>
@@ -252,22 +251,12 @@
                                     }
                                 }
                             </tbody>
-                            @if (totals.Count > 0)
-                            {
-                                <tfoot>
-                                    @foreach (var total in totals)
-                                    {
-                                        <tr class="@(total.Muted && !total.Emphasized ? "text-muted" : null)">
-                                            <th scope="row" class="text-end @(total.Emphasized ? null : "fw-normal")" colspan="@labelColumns">@total.Label</th>
-                                            <th scope="row" class="text-end @(total.Emphasized ? (accent is null ? null : "business-document-accent") : "fw-normal")">@total.Value</th>
-                                        </tr>
-                                    }
-                                </tfoot>
-                            }
                         </table>
                     </div>
                 }
-                else if (totals.Count > 0)
+
+                @* Below the lines rather than in their footer, which a phone scrolls out of sight and paper repeats on each page. *@
+                @if (totals.Count > 0)
                 {
                     <table class="table w-auto ms-auto">
                         <tbody>
@@ -275,7 +264,7 @@
                             {
                                 <tr class="@(total.Muted && !total.Emphasized ? "text-muted" : null)">
                                     <th scope="row" class="text-end @(total.Emphasized ? null : "fw-normal")">@total.Label</th>
-                                    <td class="text-end @(total.Emphasized ? "fw-bold" : null)">@total.Value</td>
+                                    <td class="text-end @(total.Emphasized ? "fw-bold" : null) @(total.Emphasized && accent is not null ? "business-document-accent" : null)">@total.Value</td>
                                 </tr>
                             }
                         </tbody>

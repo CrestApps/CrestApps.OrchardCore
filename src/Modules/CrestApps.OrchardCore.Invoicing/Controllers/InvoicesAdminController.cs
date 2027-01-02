@@ -598,7 +598,14 @@ public sealed class InvoicesAdminController : Controller
 
         model.Editor = await _editorManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew);
 
+        var before = invoice.BillTo?.Party ?? default;
+
         InvoiceDraftEditor.Apply(model, invoice);
+
+        if (InvoiceDraftEditor.BillsWorkOfAnother(invoice, before))
+        {
+            ModelState.AddModelError(nameof(model.BillTo), S["This draft bills time or charges of the customer it was for, or takes off a deposit they paid. Remove those lines before you bill someone else."]);
+        }
 
         if (!string.IsNullOrEmpty(invoice.Currency) && invoice.Currency.Length != 3)
         {

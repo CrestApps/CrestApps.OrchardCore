@@ -1,11 +1,14 @@
 using System.Text.Encodings.Web;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Moq;
+using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Orders;
@@ -56,7 +59,127 @@ public sealed class OrderReturnTests
 
     [Fact]
     public void AUnitsPrice_IsWhatTheLinePaidPerUnit_DiscountsIncluded()
-        => Assert.Equal(18m, OrderReturnPolicy.UnitPriceOf(_order.Lines[2]));
+        => Assert.Equal(18m, OrderReturnPolicy.UnitPriceOf(_order, _order.Lines[2]));
+
+    [Fact]
+    public void AUnitsPrice_IsLessTheLinesPartOfTheOrdersDiscounts()
+    {
+        var order = new Order
+        {
+            Currency = "USD",
+            Lines =
+            [
+                new() { LineId = "chair", Quantity = 4, LineTotal = 656m },
+                new() { LineId = "lamp", Quantity = 4, LineTotal = 164m },
+                new() { LineId = "donation", Quantity = 1, LineTotal = 50m, ExcludeFromDiscounts = true },
+            ],
+            Discounts =
+            [
+                new() { Code = "PINE20", Amount = 20m },
+                new() { Description = "Free shipping", Amount = 12m, Target = DiscountTarget.Shipping },
+            ],
+        };
+
+        // 16 of the 20 are the chairs' part: (656 - 16) / 4.
+        Assert.Equal(160m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[0]));
+        Assert.Equal(50m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[2]));
+
+        // The part the checkout kept goes before one worked out from the totals, such as a coupon for lamps only.
+        order.Lines[0].DiscountShare = 0m;
+        order.Lines[1].DiscountShare = 20m;
+
+        Assert.Equal(164m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[0]));
+        Assert.Equal(36m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[1]));
+    }
+
+    [Fact]
+    public void AnOrderFromBeforeItsLinesKeptTheirDiscount_GivesNoneToAQuotedPrice()
+    {
+        var order = new Order
+        {
+            Currency = "USD",
+            Lines =
+            [
+                new() { LineId = "quoted", Quantity = 1, LineTotal = 100m, QuotedUnitPrice = 100m },
+                new() { LineId = "listed", Quantity = 1, LineTotal = 100m },
+            ],
+            Discounts = [new() { Code = "TAKE20", Amount = 20m }],
+        };
+
+        Assert.Equal(100m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[0]));
+        Assert.Equal(80m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[1]));
+    }
+
+    // 20 paid for three units is 6.67 each, which would come to 20.01.
+    [Fact]
+    public void ReturningAllUnits_AtOnceOrOneByOne_ComesToWhatWasPaid()
+    {
+        var line = new OrderLine { LineId = "mug", Quantity = 3, LineTotal = 30m, DiscountShare = 10m };
+        var order = new Order { Currency = "USD", Lines = [line] };
+
+        var together = OrderReturnPolicy.PaidAmountOf(order, line, left: 3, returnedAmount: 0m, quantity: 3);
+        var first = OrderReturnPolicy.PaidAmountOf(order, line, left: 3, returnedAmount: 0m, quantity: 1);
+        var second = OrderReturnPolicy.PaidAmountOf(order, line, left: 2, returnedAmount: first, quantity: 1);
+        var third = OrderReturnPolicy.PaidAmountOf(order, line, left: 1, returnedAmount: first + second, quantity: 1);
+
+        // The first return is declined, so its unit comes back again after the others.
+        var firstAgain = OrderReturnPolicy.PaidAmountOf(order, line, left: 1, returnedAmount: second + third, quantity: 1);
+        var value = OrderReturnPolicy.GetItemsValue(new OrderReturn { Lines = [new() { Quantity = 3, UnitPrice = 6.67m, PaidAmount = together }] });
+
+        Assert.Equal(20m, together);
+        Assert.Equal(20m, first + second + third);
+        Assert.Equal(20m, firstAgain + second + third);
+        Assert.All([first, second, third, firstAgain], amount => Assert.InRange(amount, 6.66m, 6.67m));
+        Assert.Equal(20m, value);
+    }
+
+    [Theory]
+    [InlineData(2, 2, "Only 1 of Mug can be returned.")]
+    [InlineData(3, 1, "Only 0 of Mug can be returned.")]
+    [InlineData(2, 1, null)]
+    public async Task ARequest_ThatNamesALineTwice_ReturnsNoMoreThanWasBought(int first, int second, string problem)
+    {
+        // Arrange: three mugs were bought for $30.
+        var site = new Mock<ISite>();
+        site.Setup(value => value.GetOrCreate<ReturnSettings>()).Returns(new ReturnSettings { Reasons = ["Damaged"] });
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
+        var returns = new Mock<IOrderReturnStore>();
+        returns.Setup(store => store.ListByOrderAsync(_order.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var service = new OrderReturnService(
+            returns.Object,
+            null,
+            Mock.Of<IOrderService>(),
+            [],
+            null,
+            null,
+            Mock.Of<INumberSequence>(),
+            siteService.Object,
+            Mock.Of<IClock>(clock => clock.UtcNow == _paid.AddDays(3)),
+            null,
+            null,
+            new PassThroughStringLocalizer<OrderReturnService>());
+
+        // Act
+        var (created, problems) = await service.RequestAsync(_order, new OrderReturnRequest
+        {
+            Lines = [("mug", first, "Damaged"), ("mug", second, "Damaged")],
+            StaffName = "Jane",
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        if (problem is null)
+        {
+            Assert.Empty(problems);
+            Assert.Equal(3, created.Lines.Sum(line => line.Quantity));
+            Assert.Equal(30m, OrderReturnPolicy.GetItemsValue(created));
+        }
+        else
+        {
+            Assert.Null(created);
+            Assert.Equal(problem, Assert.Single(problems));
+        }
+    }
 
     [Theory]
     [InlineData(0, 55, 50)]

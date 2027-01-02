@@ -11,22 +11,27 @@ user_manual: user-manual/service-desk/ai-assistant
 
 <YouTube video="ai-agents-crm-and-customer-service" title="Video of tickets and the inbox by chat" start={218} end={273} />
 
-The **Customer service agent** lists and makes tickets and tells how long a ticket has left on its service level. Tick it on the profile; the role needs **Access AI agent - Customer Service Agent**.
+The **Customer service agent** finds, opens, answers, changes, merges and links tickets, logs the time you spent on one, and tells which tickets miss their target before a time. The **Admin inbox agent** reads and decides the approval of a ticket. Tick it on the profile; the role needs **Access AI agent - Customer Service Agent**.
 
 ## AI tools
 
 <YouTube video="service-desk-ai-assistant" title="Video of the ticket tools for chat" start={235} end={287} />
 
-With AI on, these tools can be picked on AI profiles (category **Tickets**). They need the ticket permissions of the person using the AI, for every desk or for the desk of the ticket: one to view the ticket, and **Reply to tickets**, **Add internal notes to tickets**, **Edit tickets** or **Assign tickets** for a change. Opening a ticket needs **Reply to tickets** on its desk. Searching needs **View all tickets**, for every desk or the desk named; anyone else who may view tickets can search the ones assigned to them. The person is recorded as the author or actor.
+With AI on, these tools can be picked on AI profiles (category **Tickets**). They need the ticket permissions of the person using the AI, for every desk or for the desk of the ticket: one to view the ticket, and **Reply to tickets**, **Add internal notes to tickets**, **Edit tickets**, **Assign tickets** or **Merge tickets** for a change. Moving a ticket also needs to view and edit tickets on the new desk. Opening a ticket needs **Reply to tickets** on its desk. Searching needs **View all tickets**, for every desk or the desk named; anyone else who may view tickets can search the ones assigned to them and those of their teams. The person is recorded as the author or actor.
 
 | Tool | Does |
 | --- | --- |
 | `listTicketOptions` | Lists the desks, the statuses, the priorities and the categories of the default ticket type, with their ids |
-| `searchTickets` | Finds tickets by number or subject, status category, desk and assignee |
+| `searchTickets` | Finds tickets by number or subject words, status category, desk, team, assignee and requester (a name finds the person, or everyone at the business), or by the service-level target they miss before a time (`dueBefore`) or missed already (`overdue`), sorted and in pages |
 | `getTicket` | Reads a ticket and its latest 20 entries |
 | `createTicket` | Opens a ticket on a desk, with a category |
 | `addTicketReply` | Sends a public reply, or adds an internal note with `internal: true`. An `internal` that is neither true nor false, or an argument the tool doesn't have, adds nothing |
-| `updateTicket` | Changes the status, priority, category, team or assignee |
+| `prepareTicketReplies`, `sendTicketReplies` | The first shows up to 20 public replies, each with its own text and, when given, a status, and returns a `previewToken`. The second sends exactly those after one approval. A ticket somebody wrote on or changed since is left out and named, and the token works once |
+| `updateTicket` | Changes the status, priority, category, desk, team, assignee and the planning values; `clear` names the values to empty |
+| `mergeTickets` | Merges a ticket into another one, after the person approves the call |
+| `linkTicket` | Links a ticket to another ticket or record the person may see, or removes the link |
+| `logTicketTime` | Logs time the person spent, with Time Tracker on |
+| `getTicketApproval`, `decideTicketApproval` | Read and decide the approval of a ticket as its approver, with Ticket Approvals on. An approver needs no permission on the desk |
 
 ## AI assistant
 

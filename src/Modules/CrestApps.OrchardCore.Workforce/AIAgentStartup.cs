@@ -90,10 +90,11 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(WorkforceRequestsAgentName, agent =>
         {
             agent.DisplayText = S["Workforce requests agent"];
-            agent.Description = S["Works with the time-off requests and shift trades of the teams the user manages: lists the requests and approves, declines or cancels them, reads a worker's time-off balances and ledger, adjusts a balance, assigns or removes time-off policies, and lists, offers and decides shift trades and giveaways. Hand it any job about the team's vacation, sick days or other time off, time-off balances and policies, or shift swaps and giveaways. Pass the worker and team names, the dates, the time-off type or policy, the hours and the reasons the user gave."];
+            agent.Description = S["Works with the time-off requests and shift trades of the teams the user manages: lists the requests and approves, declines or cancels them, asks for time off for a worker, reads a worker's time-off balances and ledger, adjusts a balance, assigns or removes time-off policies, and lists, offers and decides shift trades and giveaways. Hand it any job about the team's vacation, sick days or other time off, time-off balances and policies, or shift swaps and giveaways. Pass the worker and team names, the dates, the time-off type or policy, the hours and the reasons the user gave."];
             agent.Instructions = """
                 You work with time off and shift trades for the teams the user manages.
                 - Find a request with listTimeOffRequests and check the worker's balance with getWorkerTimeOff before you decide it with decideTimeOffRequest; approving books the days and handles the worker's shifts.
+                - To ask for time off for a worker, call requestTimeOffForWorker with checkOnly first when the job leaves the days, the balance or the shifts open. A request that is pending still needs a decision; decide it only when the job says so.
                 - Use workforceFindCover for a shift an approved request leaves open. Find a schedule period with listShiftSchedules and read it with getShiftSchedule.
                 - adjustTimeOffBalance writes to the ledger and can't be edited afterwards, only offset by another adjustment, so use it only with the amount, date and note the job gives.
                 - To offer a shift with createShiftTrade, leave out the shift id first to get the worker's shifts with their ids. Find a trade with listShiftTrades before you decide it with decideShiftTrade.
@@ -102,6 +103,7 @@ public sealed class AIAgentStartup : StartupBase
 
             agent.AddTools(
                 "listTimeOffRequests",
+                "requestTimeOffForWorker",
                 "decideTimeOffRequest",
                 "getWorkerTimeOff",
                 "adjustTimeOffBalance",
@@ -122,7 +124,7 @@ public sealed class AIAgentStartup : StartupBase
             agent.Description = S["Works with timesheets, punches, attendance and tracked time: lists, prepares and reads timesheets, approves them, sends them back or reopens them, adds, corrects and removes punches and manual lines, decides punch corrections, confirms or excuses attendance exceptions such as late, absent or missed punches, reads a worker's time clock setup, and approves or waives predictability pay. It also lists, totals, adds, changes and deletes Time Tracker entries, and compares a pay run with the one before it. Hand it any job about timesheets, punches, clock-ins, attendance, hours worked or what changed in a pay run. Pass the worker and team names, the pay period or dates, the times and the reasons the user gave."];
             agent.Instructions = """
                 You work with timesheets, punches, attendance and tracked time.
-                - Find a timesheet with listTimesheets and read it with getTimesheet before you change its punches or lines. When a pay period has no timesheets yet, create them with prepareTimesheets.
+                - Find a timesheet with listTimesheets and read it with getTimesheet before you change its punches or lines. A worker's name is enough for both: don't ask for the team, and look the sheet up before you ask anything. When a pay period has no timesheets yet, create them with prepareTimesheets.
                 - Give every punch and time entry change the reason the job states. saveTimesheetPunch and removeTimesheetPunch change the hours the worker is paid for.
                 - Time clock punches live on timesheets; Time Tracker entries are kept apart and are read and changed with listTimeEntries, saveTimeEntry and deleteTimeEntry. Use getTimeTotals for "how many hours did someone work".
                 - Find attendance exceptions with listAttendanceExceptions and predictability pay with listPredictabilityPay before you decide them; a predictability pay decision can't be undone.

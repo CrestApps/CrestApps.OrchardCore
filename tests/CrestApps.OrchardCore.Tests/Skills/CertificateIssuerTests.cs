@@ -160,6 +160,36 @@ public sealed class CertificateIssuerTests
         Assert.Equal(2, records.Count);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARenewalThatIsTakenBack_LeavesTheOldCertificateToRenewAgain(bool revoked)
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync();
+        var cpr = await harness.AddCertificationAsync("CPR");
+        var first = await IssueAsync(harness, Request(cpr.ItemId, _ana, "one"));
+        var renewed = await harness.RunAsync(services => services.GetRequiredService<ICertificateIssuer>().RenewAsync(first.Record.ItemId, Request(cpr.ItemId, _ana, "two")));
+
+        // Act
+        if (revoked)
+        {
+            await harness.RunAsync(services => services.GetRequiredService<ICertificateIssuer>().RevokeAsync(renewed.Record.ItemId, "auditor", "Voided"));
+        }
+        else
+        {
+            await harness.RunAsync(services => services.GetRequiredService<ICertificationRecordService>().DeleteAsync(renewed.Record.ItemId));
+        }
+
+        var previous = await harness.RunAsync(services => services.GetRequiredService<ICertificationRecordService>().FindByIdAsync(first.Record.ItemId), commit: false);
+        var again = await harness.RunAsync(services => services.GetRequiredService<ICertificateIssuer>().RenewAsync(first.Record.ItemId, Request(cpr.ItemId, _ana, "three")));
+
+        // Assert
+        Assert.Null(previous.RenewedByRecordId);
+        Assert.True(again.Succeeded, string.Join(" ", again.Errors));
+        Assert.False(again.AlreadyIssued);
+    }
+
     [Fact]
     public async Task RevokeAsync_RecordsWhoAndWhyAndWhen_WithoutTouchingTheNotes()
     {

@@ -121,6 +121,25 @@ public sealed class CouponToolTests
     }
 
     [Fact]
+    public async Task SaveCoupon_StartsWithADay_AndEndsAfterOne()
+    {
+        // Act
+        await InvokeAsync(SaveCouponTool.TheName, Build(), new()
+        {
+            ["code"] = "ONEDAY",
+            ["percentage"] = 20,
+            ["starts"] = "2026-04-30",
+            ["ends"] = "2026-04-30",
+        });
+
+        // Assert
+        var created = Assert.Single(_store.Items.Values, coupon => coupon.Code == "ONEDAY");
+
+        Assert.Equal(new DateTime(2026, 4, 30, 0, 0, 0, DateTimeKind.Utc), created.StartsUtc);
+        Assert.Equal(new DateTime(2026, 4, 30, 23, 59, 59, DateTimeKind.Utc), created.EndsUtc);
+    }
+
+    [Fact]
     public async Task SaveCoupon_ChangesOnlyWhatIsGiven_AndNeverTheUseCount()
     {
         // Act

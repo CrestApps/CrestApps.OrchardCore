@@ -466,7 +466,7 @@ public sealed class ActivitiesController : Controller
     }
 
     private static bool IsConvertedLead(ContentItem contact)
-        => contact.TryGet<LeadPart>(out var leadPart) && leadPart.IsConverted;
+        => OmnichannelActivityCreationService.IsConvertedLead(contact);
 
     private async Task<PageResult<OmnichannelActivity>> PageAccountActivitiesAsync(string[] contactIds, bool completed, Pager pager)
     {
@@ -567,30 +567,14 @@ public sealed class ActivitiesController : Controller
             return Forbid();
         }
 
-        if (IsConvertedLead(contact))
-        {
-            await _notifier.WarningAsync(H["This lead was converted, so new activities go on the contact it became."]);
+        var (_, refusal) = await Creation.FindSubjectsAsync(contact, SubjectDirection.Outbound, HttpContext.RequestAborted);
 
-            return RedirectToAction(nameof(List), new { contentItemId = contact.ContentItemId });
+        if (refusal is not null)
+        {
+            return await RefuseNewActivityAsync(contact, refusal);
         }
 
-        var outboundSubjects = await _subjectFlowSettingsService.GetConfiguredSubjectTypesAsync(SubjectDirection.Outbound);
-
-        if (outboundSubjects.Count == 0)
-        {
-            await _notifier.WarningAsync(H["There is no configured outbound subject yet. You can't create a scheduled activity."]);
-
-            return RedirectToAction(nameof(List), new { contentItemId = contact.ContentItemId });
-        }
-
-        var activity = await _omnichannelActivityManager.NewAsync();
-
-        activity.ContactContentItemId = contact.ContentItemId;
-        activity.ContactContentType = contact.ContentType;
-        activity.Status = ActivityStatus.NotStated;
-        activity.CreatedById = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        activity.CreatedByUsername = User.Identity?.Name;
-        activity.CreatedUtc = _clock.UtcNow;
+        var activity = await Creation.BuildScheduledAsync(contact, User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name, HttpContext.RequestAborted);
 
         var model = await _activityDisplayManager.UpdateEditorAsync(activity, _updateModelAccessor.ModelUpdater, isNew: true);
 
@@ -701,20 +685,11 @@ public sealed class ActivitiesController : Controller
             return Forbid();
         }
 
-        if (IsConvertedLead(contact))
+        var (inboundSubjects, refusal) = await Creation.FindSubjectsAsync(contact, SubjectDirection.Inbound, HttpContext.RequestAborted);
+
+        if (refusal is not null)
         {
-            await _notifier.WarningAsync(H["This lead was converted, so new activities go on the contact it became."]);
-
-            return RedirectToAction(nameof(List), new { contentItemId = contact.ContentItemId });
-        }
-
-        var inboundSubjects = await _subjectFlowSettingsService.GetConfiguredSubjectTypesAsync(SubjectDirection.Inbound);
-
-        if (inboundSubjects.Count == 0)
-        {
-            await _notifier.WarningAsync(H["There is no configured inbound subject yet. You can't log an inbound activity."]);
-
-            return RedirectToAction(nameof(List), new { contentItemId = contact.ContentItemId });
+            return await RefuseNewActivityAsync(contact, refusal);
         }
 
         var model = new CreateInboundActivityViewModel
@@ -755,9 +730,7 @@ public sealed class ActivitiesController : Controller
                 activity.Subject = subject;
             }
 
-            await _omnichannelActivityManager.CreateAsync(activity);
-
-            var result = await _activityDispositionService.ApplyAsync(new ActivityDispositionRequest
+            var result = await Creation.SaveAndCompleteAsync(new ActivityDispositionRequest
             {
                 Activity = activity,
                 DispositionId = activity.DispositionId,
@@ -803,50 +776,19 @@ public sealed class ActivitiesController : Controller
             : null;
     }
 
-    private async Task<OmnichannelActivity> BuildInboundActivityAsync(ContentItem contact, string subjectContentType)
+    // The rules the assistant's activity tools share with these pages.
+    private OmnichannelActivityCreationService Creation
+        => HttpContext.RequestServices.GetRequiredService<OmnichannelActivityCreationService>();
+
+    private async Task<IActionResult> RefuseNewActivityAsync(ContentItem contact, LocalizedString refusal)
     {
-        var now = _clock.UtcNow;
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var username = User.Identity?.Name;
+        await _notifier.WarningAsync(new LocalizedHtmlString(refusal.Name, "{0}", false, refusal.Value));
 
-        var activity = await _omnichannelActivityManager.NewAsync();
-
-        activity.ContactContentItemId = contact.ContentItemId;
-        activity.ContactContentType = contact.ContentType;
-        activity.ContactResolutionStatus = ContactResolutionStatus.Resolved;
-        activity.Source = ActivitySources.Inbound;
-        activity.Status = ActivityStatus.NotStated;
-        activity.InteractionType = ActivityInteractionType.Manual;
-        activity.CreatedById = userId;
-        activity.CreatedByUsername = username;
-        activity.CreatedUtc = now;
-        activity.AssignedToId = userId;
-        activity.AssignedToUsername = username;
-        activity.AssignedToUtc = now;
-        activity.ScheduledUtc = now;
-
-        if (!string.IsNullOrEmpty(subjectContentType))
-        {
-            activity.SubjectContentType = subjectContentType;
-
-            var flowSettings = await _subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(subjectContentType);
-
-            if (flowSettings is not null)
-            {
-                activity.CampaignId = flowSettings.CampaignId;
-                activity.Channel = flowSettings.Channel;
-                activity.InteractionType = flowSettings.InteractionType;
-                activity.ChannelEndpointId = flowSettings.ChannelEndpointId;
-
-                if (!string.IsNullOrEmpty(flowSettings.Channel))
-                {
-                    activity.PreferredDestination = OmnichannelHelper.GetPreferredDestenation(contact, _contactMethods.Get(contact), flowSettings.Channel);
-                }
-            }
-        }
-
-        return activity;
+        return RedirectToAction(nameof(List), new { contentItemId = contact.ContentItemId });
     }
+
+    private Task<OmnichannelActivity> BuildInboundActivityAsync(ContentItem contact, string subjectContentType)
+        => Creation.BuildInboundAsync(contact, subjectContentType, User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name);
 
     /// <summary>
     /// Performs the edit operation.

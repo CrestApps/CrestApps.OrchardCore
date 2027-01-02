@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
@@ -59,6 +60,95 @@ public sealed class InvoicePaymentScheduleTests
         Assert.False(onReplacedDebt.Succeeded);
         Assert.Equal((300m, 700m, InvoiceSettlement.PartiallyPaid), (afterFirst.AmountPaid, afterFirst.AmountDue, afterFirst.Settlement));
         Assert.Equal((1000m, 0m, InvoiceSettlement.Paid), (afterSecond.AmountPaid, afterSecond.AmountDue, afterSecond.Settlement));
+    }
+
+    [Fact]
+    public async Task AStatement_CountsAnInvoicePaidInParts_ByTheDayOfEachPartStillOwed()
+    {
+        // Arrange: three parts of $40, and the first one is paid.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IInstallmentPlanService, FakeSchedulePlanService>());
+        var customer = new PartyRef(PartyKinds.User, "u-parts");
+        var draft = await harness.CreateDraftAsync(invoice =>
+        {
+            invoice.BillTo = new DocumentParty { Party = customer, Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } };
+            invoice.Lines[0].Quantity = 1m;
+            invoice.Lines[0].UnitPrice = 120m;
+            invoice.Schedule = [new() { DueDate = _today.AddDays(5), Amount = 40m }, new() { DueDate = _today.AddDays(30), Amount = 40m }, new() { DueDate = _today.AddDays(60), Amount = 40m }];
+        });
+        var issued = await harness.RunAsync(commands => commands.IssueAsync(draft.ItemId, TestContext.Current.CancellationToken));
+        Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
+        var invoice = await harness.FindInvoiceAsync(draft.ItemId);
+        await harness.OnLedgerAsync(ledger => ledger.RecordOfflinePaymentAsync(invoice.Schedule[0].TransactionId, 40m, "check", null, TestContext.Current.CancellationToken));
+
+        // Act: 13 days after the second part was due.
+        var statement = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceStatementService>().BuildAsync(new InvoiceStatementRequest
+        {
+            Party = customer,
+            Kind = InvoiceStatementKind.OpenItem,
+            To = _today.AddDays(43),
+            Currency = invoice.Currency,
+        }, TestContext.Current.CancellationToken));
+
+        var activity = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceStatementService>().BuildAsync(new InvoiceStatementRequest
+        {
+            Party = customer,
+            Kind = InvoiceStatementKind.Activity,
+            From = _today.AddDays(-5),
+            To = _today.AddDays(43),
+            Currency = invoice.Currency,
+        }, TestContext.Current.CancellationToken));
+
+        // Assert: what was charged and paid has the payment of the part, and not the debt that the parts replaced.
+        Assert.Equal([(120m, 0m, 120m), (0m, 40m, 80m)], activity.Lines.Select(line => (line.Charge, line.Credit, line.Balance)));
+        Assert.Equal(80m, activity.ClosingBalance);
+
+        var item = Assert.Single(statement.OpenItems);
+        Assert.Equal((_today.AddDays(30), 13), (item.DueDate, item.DaysOverdue));
+        Assert.Equal([40m, 40m, 0m, 0m, 0m], statement.Aging);
+        Assert.Equal(80m, statement.ClosingBalance);
+    }
+
+    [Fact]
+    public async Task ALaterPartPaidOnItsOwn_LeavesTheEarlierOneLate()
+    {
+        // Arrange: three parts of $40. The charge of the first one failed, and the last one is paid.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IInstallmentPlanService, FakeSchedulePlanService>());
+        var draft = await harness.CreateDraftAsync(invoice =>
+        {
+            invoice.BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.User, "u-parts"), Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } };
+            invoice.Lines[0].Quantity = 1m;
+            invoice.Lines[0].UnitPrice = 120m;
+            invoice.Schedule = [new() { DueDate = _today, Amount = 40m }, new() { DueDate = _today.AddDays(30), Amount = 40m }, new() { DueDate = _today.AddDays(60), Amount = 40m }];
+        });
+        var issued = await harness.RunAsync(commands => commands.IssueAsync(draft.ItemId, TestContext.Current.CancellationToken));
+        Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
+        var invoice = await harness.FindInvoiceAsync(draft.ItemId);
+
+        // Act
+        await harness.OnLedgerAsync(ledger => ledger.RecordOfflinePaymentAsync(invoice.Schedule[2].TransactionId, 40m, "check", null, TestContext.Current.CancellationToken));
+        invoice = await harness.FindInvoiceAsync(draft.ItemId);
+        var overdueToday = await FindOverdueAsync(_today);
+        var overdueTomorrow = await FindOverdueAsync(_today.AddDays(1));
+        var reminded = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest { InvoiceId = draft.ItemId, IsReminder = true }, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal([40m, 40m, 0m], invoice.Schedule.Select(part => part.OutstandingAmount.Value));
+        Assert.Equal([(_today, 40m), (_today.AddDays(30), 40m)], InvoiceAging.OwedByDay(invoice, _today));
+        Assert.Equal(_today, InvoiceAging.DueDate(invoice));
+        Assert.False(InvoiceLifecycle.IsOverdue(invoice, _today));
+        Assert.True(InvoiceLifecycle.IsOverdue(invoice, _today.AddDays(1)));
+        Assert.Equal(0, overdueToday);
+        Assert.Equal(1, overdueTomorrow);
+
+        // The reminder asks for the part that is due, not for the one that isn't yet.
+        Assert.True(reminded.Succeeded, string.Join(" ", reminded.Errors));
+        var text = harness.Emails[^1].Content.Text;
+        Assert.Contains($"{invoice.Currency} 40.00 of invoice {invoice.Number} is still to be paid", text, StringComparison.Ordinal);
+        Assert.Contains($"Due date: {_today:d}.", text, StringComparison.Ordinal);
+        Assert.Contains($"{invoice.Currency} 40.00 of the invoice is due later.", text, StringComparison.Ordinal);
+
+        async Task<int> FindOverdueAsync(DateOnly day)
+            => (await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceStore>().PageAsync(1, 10, new InvoiceQuery { OverdueOn = day }, TestContext.Current.CancellationToken))).Count;
     }
 
     [Fact]
@@ -408,77 +498,5 @@ public sealed class InvoicePaymentScheduleTests
 
         public Task<bool> IsLockAcquiredAsync(string key)
             => _inner.IsLockAcquiredAsync(key);
-    }
-
-    /// <summary>
-    /// Splits a balance into its scheduled payments on the ledger as the installment plan service does (its own tests
-    /// cover the service itself), and cancels them.
-    /// </summary>
-    private sealed class FakeSchedulePlanService : IInstallmentPlanService
-    {
-        private static readonly Dictionary<string, List<string>> _plans = [];
-
-        private readonly ITransactionManager _transactions;
-
-        public FakeSchedulePlanService(ITransactionManager transactions)
-        {
-            _transactions = transactions;
-        }
-
-        public async Task<InstallmentPlanResult> CreateScheduleAsync(CreateInstallmentScheduleRequest request, CancellationToken cancellationToken = default)
-        {
-            var source = await _transactions.FindByIdAsync(request.TransactionId, cancellationToken);
-            var plan = new InstallmentPlan { ItemId = Guid.NewGuid().ToString("N"), ReferenceType = source.ReferenceType, ReferenceId = source.ReferenceId, Status = InstallmentPlanStatus.Active };
-            var ids = new List<string>();
-
-            for (var i = 0; i < request.Payments.Count; i++)
-            {
-                var payment = await _transactions.NewAsync(cancellationToken: cancellationToken);
-                payment.Title = $"Payment {i + 1}";
-                payment.OwnerId = source.OwnerId;
-                payment.OwnerKind = source.OwnerKind;
-                payment.ReferenceType = "InstallmentPlan";
-                payment.ReferenceId = plan.ItemId;
-                payment.ParentReferenceType = source.ReferenceType;
-                payment.ParentReferenceId = source.ReferenceId;
-                payment.Currency = source.Currency;
-                payment.Amount = request.Payments[i].Amount;
-                payment.TotalAmount = request.Payments[i].Amount;
-                payment.Status = TransactionStatus.Outstanding;
-                payment.DueUtc = request.Payments[i].DueUtc;
-                await _transactions.CreateAsync(payment, cancellationToken: cancellationToken);
-
-                plan.Payments.Add(new InstallmentPlanPayment { Number = i + 1, Amount = request.Payments[i].Amount, DueUtc = request.Payments[i].DueUtc, TransactionId = payment.ItemId });
-                ids.Add(payment.ItemId);
-            }
-
-            source.Status = TransactionStatus.Canceled;
-            await _transactions.UpdateAsync(source, cancellationToken: cancellationToken);
-            _plans[plan.ItemId] = ids;
-
-            return InstallmentPlanResult.Success(plan);
-        }
-
-        public async Task<InstallmentPlanResult> CancelAsync(string planId, string reason, CancellationToken cancellationToken = default)
-        {
-            foreach (var id in _plans[planId])
-            {
-                var payment = await _transactions.FindByIdAsync(id, cancellationToken);
-                payment.Status = TransactionStatus.Canceled;
-                await _transactions.UpdateAsync(payment, cancellationToken: cancellationToken);
-            }
-
-            return InstallmentPlanResult.Success(new InstallmentPlan { ItemId = planId });
-        }
-
-        public Task<InstallmentPlanResult> CreateAsync(CreateInstallmentPlanRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<InstallmentPlanResult> CreateFromTransactionAsync(CreateInstallmentPlanFromTransactionRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<InstallmentPlanResult> ActivateAsync(string planId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<InstallmentPlanResult> ChargeAsync(string planId, int paymentNumber, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<InstallmentPlanResult> ProcessAsync(string planId, bool waitForLock = true, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

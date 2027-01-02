@@ -165,7 +165,7 @@ public sealed class SaveReportSubscriptionTool : ReportsAIToolBase
     }
 
     // Reads the arguments over the stored values, as the editor shows them, or over the editor's defaults for a new one.
-    private static string ReadInput(AIFunctionArguments arguments, ReportSubscription existing, out ReportSubscriptionInput input)
+    internal static string ReadInput(AIFunctionArguments arguments, ReportSubscription existing, out ReportSubscriptionInput input)
     {
         input = null;
 

@@ -2,8 +2,10 @@ using System.ComponentModel.DataAnnotations;
 using CrestApps.Core.AI;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Records;
+using CrestApps.OrchardCore.Invoicing.AI.Calls;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -42,6 +44,10 @@ public sealed class InvoicingCollectionsAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddAIToolCallDescriber<CollectionsCallDescriber>(
+            SendInvoiceStatementTool.TheName,
+            AssessLateFeeTool.TheName);
+
         services.TryAddScoped<InvoicingToolScope>();
 
         services.AddCoreAITool<SendInvoiceStatementTool>(SendInvoiceStatementTool.TheName)
@@ -50,6 +56,22 @@ public sealed class InvoicingCollectionsAIToolsStartup : StartupBase
             .WithCategory(S["Invoicing"])
             .AsExternal()
             .RequirePermission(InvoicingPermissions.ManageInvoices)
+            .Selectable();
+
+        services.AddCoreAITool<GetCustomerStatementTool>(GetCustomerStatementTool.TheName)
+            .WithTitle(S["Get a customer statement"])
+            .WithDescription(S["Reads what a customer owes and how late it is, or what they were charged and paid over a period, without sending it."])
+            .WithCategory(S["Invoicing"])
+            .AsRead()
+            .RequirePermission(InvoicingPermissions.ViewInvoices)
+            .Selectable();
+
+        services.AddCoreAITool<AssessLateFeeTool>(AssessLateFeeTool.TheName)
+            .WithTitle(S["Charge a late fee"])
+            .WithDescription(S["Charges the next late fee due on an overdue invoice by the late-fee policies, as an issued debit note."])
+            .WithCategory(S["Invoicing"])
+            .AsExternal()
+            .RequirePermission(InvoicingPermissions.IssueInvoices)
             .Selectable();
 
         services.AddAIRecordKind<LateFeePolicy>(LateFeePolicyKind, kind => kind

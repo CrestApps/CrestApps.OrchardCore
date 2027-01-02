@@ -69,4 +69,7 @@ public enum PayRunChangeKind
 
     /// <summary>The run was cancelled.</summary>
     Canceled,
+
+    /// <summary>Hours that the run had left for later were marked as paid another way.</summary>
+    LeftHoursSettled,
 }

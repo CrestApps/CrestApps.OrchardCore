@@ -94,13 +94,13 @@ The list and the labels shoppers see count every location together.
 With the **Purchase Orders** feature on, **Commerce** → **Purchase Orders** keeps the stock you order from suppliers, and receives it into a location.
 
 1. Click **Add purchase order**, and enter the **Supplier** (earlier suppliers are suggested), the **Supplier's email**, where to **Receive at**, what currency the costs are in (**Costs in**), when it's **Expected**, and a **Note**.
-2. Leave **Start with the items that are low on stock where it's received** ticked to fill it with what's running low, each ordered up to twice its low-stock threshold, or untick it to start empty. Click **Start the order**.
+2. Leave **Start with the items that are low on stock where it's received** ticked to fill it with what's running low, each ordered up to twice its low-stock threshold, less what is already on its way from another purchase order, or untick it to start empty. Click **Start the order**.
 3. Under **Add items**, click **Find items to order**, search by SKU or name, and click **Save**. Each comes in with a quantity of 1. Set how many are **Ordered** and the **Unit cost** of each, or tick **Remove**. The total adds up as you save.
 4. When you've sent it to the supplier, click **Mark as ordered**. Its items can no longer change; the costs still can.
 
 When stock arrives, enter what came under **Arrived now**, and click **Receive what arrived**, or **Receive everything** for all that's still to come. The units go on hand at the location, and each item's history shows *Received* with the purchase order's number. The order shows **Partly received** until everything is in, then **Received**.
 
-**Cancel order** stops what's still to come; what was received stays in stock. A draft can be deleted. The list shows the open orders, newest first; search by number or supplier, and **Show** picks **Drafts**, **Ordered**, **Partly received**, **Received**, **Canceled** or **All**.
+**Cancel order** stops what's still to come; what was received stays in stock. A draft can be deleted. The list shows the open orders, newest first; search by number, supplier or an item on the order, in any words, and **Show** picks **Drafts**, **Ordered**, **Partly received**, **Received**, **Canceled** or **All**.
 
 The supplier isn't emailed: send them the order yourself.
 

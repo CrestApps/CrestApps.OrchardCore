@@ -62,7 +62,7 @@ internal sealed class GetStockItemTool : InventoryAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns one stock item, found by id, by SKU, or by product and variant, with its level at each location, the units held for unpaid orders, how many shoppers wait for a back-in-stock email, and a page of its movement history. Use it before changing stock.";
+    public override string Description => "Returns one stock item, found by id, by SKU, or by product and variant, with its level at each location, the units held for unpaid orders, how many shoppers wait for a back-in-stock email, what is on its way from suppliers, the fields the store keeps on the product (such as its supplier or pack size), and a page of its movement history. Use it before changing stock.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -138,7 +138,7 @@ internal sealed class GetStockItemTool : InventoryAIToolBase
 
         return Json(new
         {
-            item = Describe(item, locations),
+            item = Describe(item, locations, await StockItemFacts.LoadAsync(services, caller, [item], cancellationToken)),
             holds = heldFor,
             waitingForBackInStockEmail = alerts is null ? (int?)null : await alerts.CountWaitingAsync(item.ItemId, cancellationToken),
             movements = history,

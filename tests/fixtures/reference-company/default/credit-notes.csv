@@ -1,0 +1,6 @@
+key,invoice,disposition,status,at,reason
+cn-redbud,inv-redbud-aug,CustomerCredit,Issued,2026-10-05 11:10,Three work lights were returned.
+cn-juniper,inv-juniper-jul,CustomerCredit,Issued,2026-08-25 15:45,Price correction on the brackets.
+cn-falcon,inv-falcon-oct,ReduceBalance,Draft,2026-12-04 16:30,Delivered to the wrong site and sent back.
+cn-pacific,inv-pacific-crest-sep,ReduceBalance,Issued,2026-10-28 13:00,One shelf was scratched.
+cn-cedar,inv-cedar-hollow-sep,RefundedElsewhere,Issued,2026-10-14 11:00,One socket set was returned; refunded at the card terminal.

@@ -81,6 +81,18 @@ namespace CrestApps.OrchardCore.Orders.Core.Indexes
         public OrderReturnIndexProvider() { }
         public override void Describe(YesSql.Indexes.DescribeContext<CrestApps.OrchardCore.Orders.Core.Models.OrderReturn> context) { }
     }
+    public sealed class OrderSearchIndex : YesSql.Indexes.MapIndex
+    {
+        public const int MaxTextLength = 400;
+        public OrderSearchIndex() { }
+        public string OrderId { get; set; }
+        public string Text { get; set; }
+    }
+    public sealed class OrderSearchIndexProvider : YesSql.Indexes.IndexProvider<CrestApps.OrchardCore.Orders.Core.Models.Order>
+    {
+        public OrderSearchIndexProvider() { }
+        public override void Describe(YesSql.Indexes.DescribeContext<CrestApps.OrchardCore.Orders.Core.Models.Order> context) { }
+    }
 }
 namespace CrestApps.OrchardCore.Orders.Core.Models
 {
@@ -310,6 +322,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string ContentType { get; set; }
         public System.Collections.Generic.List<CrestApps.OrchardCore.Orders.Core.Models.OrderLineDetail> DetailLines { get; set; }
         public System.Collections.Generic.Dictionary<string, string> Details { get; set; }
+        public decimal? DiscountShare { get; set; }
         public bool ExcludeFromDiscounts { get; set; }
         public bool ExcludeFromTax { get; set; }
         public string LineId { get; set; }
@@ -460,6 +473,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     {
         public OrderReturnLine() { }
         public string LineId { get; set; }
+        public decimal? PaidAmount { get; set; }
         public int Quantity { get; set; }
         public string Reason { get; set; }
         public bool Restocked { get; set; }
@@ -969,10 +983,13 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
     {
         public static bool CanDecline(CrestApps.OrchardCore.Orders.Core.Models.OrderReturn orderReturn) { }
         public static decimal GetItemsValue(CrestApps.OrchardCore.Orders.Core.Models.OrderReturn orderReturn) { }
+        public static decimal GetLineValue(CrestApps.OrchardCore.Orders.Core.Models.OrderReturnLine line) { }
         public static System.Collections.Generic.IReadOnlyDictionary<string, int> GetReturnable(CrestApps.OrchardCore.Orders.Core.Models.Order order, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Models.OrderReturn> returns) { }
+        public static System.Collections.Generic.IReadOnlyDictionary<string, decimal> GetReturnedAmounts(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Models.OrderReturn> returns) { }
         public static decimal GetSuggestedRefund(CrestApps.OrchardCore.Orders.Core.Models.OrderReturn orderReturn, decimal refundable) { }
         public static bool IsOpen(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Orders.Core.Models.ReturnSettings settings, System.DateTime utcNow) { }
-        public static decimal UnitPriceOf(CrestApps.OrchardCore.Orders.Core.Models.OrderLine line, string currency = null) { }
+        public static decimal PaidAmountOf(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Orders.Core.Models.OrderLine line, int left, decimal returnedAmount, int quantity) { }
+        public static decimal UnitPriceOf(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Orders.Core.Models.OrderLine line) { }
     }
     public sealed class OrderReturnQuery
     {

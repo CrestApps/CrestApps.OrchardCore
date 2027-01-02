@@ -1,0 +1,41 @@
+key,name,industry,currency,owner,billingEmail,phone,addressLine1,city,region,postalCode,country
+northside-dental,Northside Dental,Health care,USD,ruben-castillo,ap@northside-dental.example.com,+15125550124,1772 Elm Avenue,Austin,TX,78758,US
+northside-dental-group,Northside Dental Group,Health care,USD,ivy-chandler,ap@northside-dental-group.example.com,+15125550125,5188 Lakeview Street,San Antonio,TX,78205,US
+northwest-clinic,Northwest Clinic,Health care,USD,sofia-marchetti,ap@northwest-clinic.example.com,+15125550126,1432 Magnolia Avenue,Austin,TX,78701,US
+lakeline-pediatrics,Lakeline Pediatrics,Health care,USD,ruben-castillo,ap@lakeline-pediatrics.example.com,+15125550127,8894 Harbor Street,Waco,TX,76701,US
+bright-harbor-law,Bright Harbor Law,Legal,USD,ivy-chandler,ap@bright-harbor-law.example.com,+15125550128,6732 Quarry Avenue,Round Rock,TX,78664,US
+kestrel-architects,Kestrel Architects,Architecture,USD,sofia-marchetti,ap@kestrel-architects.example.com,+15125550129,3443 Harbor Road,Round Rock,TX,78664,US
+maple-court-hotel,Maple Court Hotel,Hospitality,USD,ruben-castillo,ap@maple-court-hotel.example.com,+15125550130,7880 Spruce Lane,Georgetown,TX,78626,US
+blue-heron-cafe,Blue Heron Cafe,Hospitality,USD,ivy-chandler,ap@blue-heron-cafe.example.com,+15125550131,2193 Juniper Lane,Houston,TX,77002,US
+summit-ridge-school,Summit Ridge School,Education,USD,sofia-marchetti,ap@summit-ridge-school.example.com,+15125550132,987 Dogwood Street,San Marcos,TX,78666,US
+pecan-street-books,Pecan Street Books,Retail,USD,ruben-castillo,ap@pecan-street-books.example.com,+15125550133,2871 Dogwood Street,Georgetown,TX,78626,US
+ironwood-builders,Ironwood Builders,Construction,USD,ivy-chandler,ap@ironwood-builders.example.com,+15125550134,6023 Dogwood Street,Round Rock,TX,78664,US
+silver-creek-realty,Silver Creek Realty,Real estate,USD,sofia-marchetti,ap@silver-creek-realty.example.com,+15125550135,6525 Cedar Avenue,Houston,TX,77002,US
+tidewater-insurance,Tidewater Insurance,Insurance,USD,ruben-castillo,ap@tidewater-insurance.example.com,+15125550136,8486 Spruce Avenue,Austin,TX,78704,US
+golden-oak-credit-union,Golden Oak Credit Union,Finance,USD,ivy-chandler,ap@golden-oak-credit-union.example.com,+15125550137,5353 Spruce Lane,Austin,TX,78701,US
+redbud-veterinary,Redbud Veterinary,Health care,USD,sofia-marchetti,ap@redbud-veterinary.example.com,+15125550138,2545 Cedar Street,Houston,TX,77002,US
+cobalt-design-studio,Cobalt Design Studio,Design,USD,ruben-castillo,ap@cobalt-design-studio.example.com,+15125550139,4292 Harbor Lane,Georgetown,TX,78626,US
+prairie-wind-energy,Prairie Wind Energy,Energy,USD,ivy-chandler,ap@prairie-wind-energy.example.com,+15125550140,2636 Lakeview Street,Austin,TX,78704,US
+hilltop-community-church,Hilltop Community Church,Nonprofit,USD,sofia-marchetti,ap@hilltop-community-church.example.com,+15125550141,4786 Elm Avenue,Houston,TX,77002,US
+evergreen-accounting,Evergreen Accounting,Finance,USD,ruben-castillo,ap@evergreen-accounting.example.com,+15125550142,6313 Dogwood Road,Georgetown,TX,78626,US
+copper-kettle-catering,Copper Kettle Catering,Hospitality,USD,ivy-chandler,ap@copper-kettle-catering.example.com,+15125550143,7746 Fern Lane,Austin,TX,78701,US
+stonebridge-logistics,Stonebridge Logistics,Transport,USD,sofia-marchetti,ap@stonebridge-logistics.example.com,+15125550144,9185 Elm Street,Waco,TX,76701,US
+willow-park-therapy,Willow Park Therapy,Health care,USD,ruben-castillo,ap@willow-park-therapy.example.com,+15125550145,2527 Birch Road,Austin,TX,78758,US
+atlas-print-works,Atlas Print Works,Printing,USD,ivy-chandler,ap@atlas-print-works.example.com,+15125550146,2889 Grove Lane,Austin,TX,78758,US
+juniper-fitness,Juniper Fitness,Fitness,USD,sofia-marchetti,ap@juniper-fitness.example.com,+15125550147,5586 Oak Street,Waco,TX,76701,US
+falcon-security,Falcon Security,Security,USD,ruben-castillo,ap@falcon-security.example.com,+15125550148,4696 Oak Road,Georgetown,TX,78626,US
+riverside-montessori,Riverside Montessori,Education,USD,ivy-chandler,ap@riverside-montessori.example.com,+15125550149,6430 River Street,Austin,TX,78758,US
+marigold-florists,Marigold Florists,Retail,USD,sofia-marchetti,ap@marigold-florists.example.com,+15125550150,5504 Fern Street,Austin,TX,78701,US
+granite-peak-software,Granite Peak Software,Software,USD,ruben-castillo,ap@granite-peak-software.example.com,+15125550151,4167 Lakeview Lane,Austin,TX,78704,US
+cedar-hollow-winery,Cedar Hollow Winery,Hospitality,USD,ivy-chandler,ap@cedar-hollow-winery.example.com,+15125550152,6665 Spruce Road,Dallas,TX,75201,US
+quarry-lane-storage,Quarry Lane Storage,Storage,USD,sofia-marchetti,ap@quarry-lane-storage.example.com,+15125550153,6444 Birch Road,Austin,TX,78758,US
+sunset-senior-living,Sunset Senior Living,Health care,USD,ruben-castillo,ap@sunset-senior-living.example.com,+15125550154,435 Cedar Avenue,Round Rock,TX,78664,US
+beacon-travel,Beacon Travel,Travel,USD,ivy-chandler,ap@beacon-travel.example.com,+15125550155,2386 Alder Road,Georgetown,TX,78626,US
+oak-and-anvil,Oak and Anvil,Manufacturing,USD,sofia-marchetti,ap@oak-and-anvil.example.com,+15125550156,6005 Harbor Lane,Waco,TX,76701,US
+lone-star-uniforms,Lone Star Uniforms,Retail,USD,ruben-castillo,ap@lone-star-uniforms.example.com,+15125550157,2985 Dogwood Lane,San Antonio,TX,78205,US
+bluebonnet-nonprofit,Bluebonnet Food Network,Nonprofit,USD,ivy-chandler,ap@bluebonnet-nonprofit.example.com,+15125550158,5973 Juniper Lane,Austin,TX,78701,US
+maple-leaf-dental,Maple Leaf Dental,Health care,CAD,sofia-marchetti,ap@maple-leaf-dental.example.com,+15125550159,5720 Juniper Lane,Calgary,AB,T2P 1J9,CA
+harbourfront-legal,Harbourfront Legal,Legal,CAD,ruben-castillo,ap@harbourfront-legal.example.com,+15125550160,5203 Pecan Street,Toronto,ON,M5H 2N2,CA
+prairie-sky-foods,Prairie Sky Foods,Food,CAD,ivy-chandler,ap@prairie-sky-foods.example.com,+15125550161,1371 Elm Lane,Toronto,ON,M5H 2N2,CA
+pacific-crest-design,Pacific Crest Design,Design,CAD,sofia-marchetti,ap@pacific-crest-design.example.com,+15125550162,1357 River Street,Toronto,ON,M5H 2N2,CA
+atlantic-marine-supply,Atlantic Marine Supply,Marine,CAD,ruben-castillo,ap@atlantic-marine-supply.example.com,+15125550163,1235 Pecan Road,Vancouver,BC,V6B 1A1,CA

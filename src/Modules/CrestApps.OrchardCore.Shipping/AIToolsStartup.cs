@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Shipping.AI;
@@ -92,6 +93,8 @@ public sealed class AIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(ShippingPermissions.FulfillOrders)
             .Selectable();
+
+        services.AddAIToolCallDescriber<ShipmentCallDescriber>(ShipShipmentTool.TheName, DeleteShipmentTool.TheName, BuyShipmentLabelTool.TheName);
 
         services.AddCoreAITool<TestShippingRatesTool>(TestShippingRatesTool.TheName)
             .WithTitle(S["Test shipping rates"])

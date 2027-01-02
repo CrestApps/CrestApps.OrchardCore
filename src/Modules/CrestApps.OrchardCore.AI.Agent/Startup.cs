@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.AI.Agent.System;
 using CrestApps.OrchardCore.AI.Agent.Users;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
 using CrestApps.OrchardCore.AI.Agent.Workflows.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -499,6 +500,8 @@ public sealed class NotificationsStartup : StartupBase
             .RequirePermission(CommunicationToolPermissions.SendNotifications)
             .Selectable();
 
+        services.AddAIToolCallDescriber<CommunicationCallDescriber>(SendNotificationTool.TheName);
+
         services.AddPermissionProvider<SendNotificationToolPermissionProvider>();
     }
 }
@@ -533,6 +536,8 @@ public sealed class EmailStartup : StartupBase
             .RequirePolicy<SendEmailPolicy>()
             .Selectable();
 
+        services.AddAIToolCallDescriber<CommunicationCallDescriber>(SendEmailTool.TheName);
+
         services.AddPermissionProvider<SendEmailToolPermissionProvider>();
     }
 }
@@ -561,6 +566,8 @@ public sealed class SmsStartup : StartupBase
         // conversation, at the number the channel reports. The rule stays in the tool: the decision
         // hands the tool the only address it may use, which an offer, made before there is a recipient, can't know. The tool is External, so it
         // asks for approval, except where it can only write back to the customer of the call or text conversation: nobody is there to ask.
+        services.AddAIToolCallDescriber<CommunicationCallDescriber>(SendSmsTool.TheName);
+
         services.AddCoreAITool<SendSmsTool>(SendSmsTool.TheName)
             .WithTitle(S["Send SMS message"])
             .WithDescription(S["Sends a SMS message to a user."])

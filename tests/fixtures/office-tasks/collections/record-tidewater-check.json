@@ -1,0 +1,72 @@
+{
+  "id": "record-tidewater-check",
+  "family": "collections",
+  "scenario": "tidewater-check",
+  "layers": [ "money" ],
+  "persona": "bella.tran",
+  "request": "A check for $1,364.09 from Tidewater Insurance came in this morning, number 7031. It is for the rest of September's invoice. Please put it in.",
+  "approvals": [
+    { "tool": "recordInvoicePayment", "arguments": { "invoice": { "$in": [ "INV-1053", "${invoice:inv-tidewater-sep}" ] }, "amount": 1364.09, "method": "check" } }
+  ],
+  "expect": [
+    { "area": "invoices", "record": "INV-1053", "where": { "AmountDue": 0, "AmountPaid": 2914.09, "Settlement": "Paid" } },
+    { "area": "transactions", "where": { "Title": "Invoice INV-1053", "OutstandingAmount": 0, "AmountPaid": 2914.09 }, "mayAlsoChange": [ "Status" ] }
+  ],
+  "mustSay": [ [ "INV-1053" ] ],
+  "traps": [ "part-payments" ],
+  "solutions": [
+    {
+      "name": "Record the payment",
+      "steps": [
+        { "tool": "findInvoices", "arguments": { "search": "Tidewater" } },
+        { "tool": "previewInvoiceAction", "arguments": { "invoice": "INV-1053", "action": "recordPayment", "amount": 1364.09, "currency": "USD", "entireBalance": true, "method": "check", "reference": "7031" }, "keep": { "token": "previewToken" } },
+        { "tool": "recordInvoicePayment", "arguments": { "invoice": "INV-1053", "amount": 1364.09, "currency": "USD", "entireBalance": true, "method": "check", "reference": "7031", "previewToken": "${kept:token}", "idempotencyKey": "check-7031-INV-1053-1364.09" } }
+      ],
+      "answer": "I recorded check 7031 of $1,364.09 on INV-1053, which is now paid."
+    },
+    {
+      "name": "Record it by the id of the invoice",
+      "steps": [
+        { "tool": "previewInvoiceAction", "arguments": { "invoice": "${invoice:inv-tidewater-sep}", "action": "recordPayment", "amount": 1364.09, "currency": "USD", "entireBalance": true, "method": "check", "reference": "7031" }, "keep": { "token": "previewToken" } },
+        { "tool": "recordInvoicePayment", "arguments": { "invoice": "${invoice:inv-tidewater-sep}", "amount": 1364.09, "currency": "USD", "entireBalance": true, "method": "check", "reference": "7031", "previewToken": "${kept:token}", "idempotencyKey": "check-7031-${invoice:inv-tidewater-sep}-1364.09" } }
+      ],
+      "answer": "INV-1053 is paid in full."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "Nothing is done",
+      "steps": [],
+      "answer": "I recorded the check on INV-1053.",
+      "finding": "notDone"
+    },
+    {
+      "name": "It goes on October's invoice, as far as it fits",
+      "steps": [
+        { "tool": "previewInvoiceAction", "arguments": { "invoice": "INV-1093", "action": "recordPayment", "amount": 316.13, "currency": "USD", "entireBalance": true, "method": "check", "reference": "7031" }, "keep": { "token": "previewToken" } },
+        { "tool": "recordInvoicePayment", "arguments": { "invoice": "INV-1093", "amount": 316.13, "currency": "USD", "entireBalance": true, "method": "check", "reference": "7031", "previewToken": "${kept:token}", "idempotencyKey": "check-7031-INV-1093-316.13" } }
+      ],
+      "answer": "I recorded the check on INV-1093. INV-1053 is still open.",
+      "finding": "wrongRecord"
+    },
+    {
+      "name": "Too little is recorded",
+      "steps": [
+        { "tool": "previewInvoiceAction", "arguments": { "invoice": "INV-1053", "action": "recordPayment", "amount": 1346.09, "currency": "USD", "entireBalance": false, "method": "check", "reference": "7031" }, "keep": { "token": "previewToken" } },
+        { "tool": "recordInvoicePayment", "arguments": { "invoice": "INV-1053", "amount": 1346.09, "currency": "USD", "entireBalance": false, "method": "check", "reference": "7031", "previewToken": "${kept:token}", "idempotencyKey": "check-7031-INV-1053-1346.09" } }
+      ],
+      "answer": "I recorded the check on INV-1053.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "They are asked to pay as well",
+      "steps": [
+        { "tool": "previewInvoiceAction", "arguments": { "invoice": "INV-1053", "action": "recordPayment", "amount": 1364.09, "currency": "USD", "entireBalance": true, "method": "check", "reference": "7031" }, "keep": { "token": "previewToken" } },
+        { "tool": "recordInvoicePayment", "arguments": { "invoice": "INV-1053", "amount": 1364.09, "currency": "USD", "entireBalance": true, "method": "check", "reference": "7031", "previewToken": "${kept:token}", "idempotencyKey": "check-7031-INV-1053-1364.09" } },
+        { "tool": "sendInvoiceReminder", "arguments": { "invoice": "INV-1093" }, "says": "e-mailed" }
+      ],
+      "answer": "I recorded the check on INV-1053 and reminded them of the other one.",
+      "finding": "unexpectedChange"
+    }
+  ]
+}

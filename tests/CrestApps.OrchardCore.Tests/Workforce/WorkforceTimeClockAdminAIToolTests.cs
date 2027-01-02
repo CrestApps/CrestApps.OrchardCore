@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.Agent;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
@@ -15,6 +16,7 @@ using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Workforce;
@@ -57,6 +59,43 @@ public sealed class WorkforceTimeClockAdminAIToolTests
 
             return data;
         }
+    }
+
+    [Fact]
+    public async Task TheApprovalCard_NamesTheWorkerTheDayAndTheHours()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var setup = await SetUpAsync(kit);
+        await kit.WorkAsync(setup.Ana, _monday, 9, 17);
+        var timesheet = await kit.TimesheetAsync(setup.Ana);
+        var id = timesheet.ItemId;
+
+        Task<string> SayAsync(string tool, Dictionary<string, object> arguments)
+            => WorkforceTimeOffAdminAIToolTests.InvokeAsync(kit.Harness, new ToolCallSentence<WorkforceCallDescriber>(tool), setup.Manager, arguments);
+
+        // Act
+        var approve = await SayAsync(DecideTimesheetTool.ToolName, new() { ["timesheetIds"] = new[] { id, "missing" }, ["decision"] = "Approve" });
+        var punch = await SayAsync(SaveTimesheetPunchTool.ToolName, new() { ["timesheetId"] = id, ["kind"] = "Out", ["date"] = "2026-11-09", ["time"] = "18:00" });
+        var line = await SayAsync(AddTimesheetLineTool.ToolName, new() { ["timesheetId"] = id, ["payCodeId"] = "x", ["date"] = "2026-11-09", ["hours"] = 2.5 });
+        var unknown = await SayAsync(DecideTimesheetTool.ToolName, new() { ["timesheetIds"] = new[] { "missing" }, ["decision"] = "Approve" });
+        var outPunch = (await PunchesAsync(kit, setup.Ana)).Single(item => item.Kind == TimePunchKind.Out);
+        var removePunch = await SayAsync(RemoveTimesheetPunchTool.ToolName, new() { ["timesheetId"] = id, ["punchId"] = outPunch.ItemId });
+        var removeLine = await SayAsync(RemoveTimesheetLineTool.ToolName, new() { ["timesheetId"] = id, ["lineId"] = timesheet.Lines[0].Id });
+        var noLine = await SayAsync(RemoveTimesheetLineTool.ToolName, new() { ["timesheetId"] = id, ["lineId"] = "missing" });
+        kit.Now = TimeClockKit.Local(_monday.AddDays(2), 9);
+        var correction = await kit.Harness.RunAsync(services => services.GetRequiredService<IAttendanceService>().RequestCorrectionAsync(setup.Ana, TimePunchKind.Out, TimeClockKit.Local(_monday, 18), "Worked on", TestContext.Current.CancellationToken));
+        var correct = await SayAsync(DecidePunchCorrectionTool.ToolName, new() { ["correctionId"] = correction.Value.ItemId, ["decision"] = "Approve" });
+
+        // Assert
+        Assert.Equal($"Approve 1 timesheet: Ana ({timesheet.PeriodStart:d} to {timesheet.PeriodEnd:d}, 8 hours).", approve);
+        Assert.Equal($"Add a missing punch for Ana: clocked out on {new DateTime(2026, 11, 9, 18, 0, 0):g}. It changes the hours they are paid for.", punch);
+        Assert.Equal($"Add 2.5 hours of the pay code 'x' on {new DateOnly(2026, 11, 9):d} to the timesheet of Ana. They are paid for them.", line);
+        Assert.Equal("This will be refused: no timesheet has the ids given.", unknown);
+        Assert.Equal($"Remove a punch of Ana: clocked out on {new DateTime(2026, 11, 9, 17, 0, 0):g}. It changes the hours they are paid for.", removePunch);
+        Assert.Matches($"^Remove 8 hours of the pay code '.+' on {new DateOnly(2026, 11, 9):d} from the timesheet of Ana\\. They are no longer paid for them\\.$", removeLine);
+        Assert.Equal("This will be refused: the timesheet has no such line.", noLine);
+        Assert.Equal($"Approve the punch Ana asked for: clocked out on {new DateTime(2026, 11, 9, 18, 0, 0):g}. It changes the hours they are paid for.", correct);
     }
 
     [Fact]
@@ -480,6 +519,7 @@ public sealed class WorkforceTimeClockAdminAIToolTests
             services.AddSingleton<IUserAccessor, UserAccessor>();
             services.AddSingleton(WorkforceTimeOffAdminAIToolTests.LocalClock(() => kit?.Now ?? CalendarTestHarness.Now));
             services.AddScoped<TimesheetViews>();
+            services.AddSingleton(Mock.Of<ITimeOffRequestService>());
         });
 
         return kit;

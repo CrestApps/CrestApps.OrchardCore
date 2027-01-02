@@ -71,7 +71,7 @@ internal sealed class TeamShiftExchangePolicy : ManagedTeamsPolicy
             ListOpenShiftsTool.ToolName or PostOpenShiftTool.ToolName => "The current user works with the open shifts of the teams they manage. Name one of those teams (teamName).",
             CancelOpenShiftTool.ToolName => "Nothing was canceled: the current user manages no team with such an open shift. Use listOpenShifts with a team they manage to find the right one.",
             DecideOpenShiftClaimTool.ToolName => "Nothing was decided: the current user must manage the team of the open shift and the worker. Use listOpenShifts with a team they manage to find both.",
-            ListShiftTradesTool.ToolName => "The current user sees the shift trades of the teams they manage. Name one of those teams (teamName). One worker in it (workerId or workerName) narrows the list.",
+            ListShiftTradesTool.ToolName => "The current user sees the shift trades of the teams they manage. Leave teamName out for all of those teams, or name one of them, and name only workers of those teams (workerId, or a workerName only one person has).",
             CreateShiftTradeTool.ToolName => "Nothing was offered: every worker named must be in a team the current user manages. Name each by ID, or by a name only one person has.",
             _ => "Nothing was decided: the current user must manage the team of the shift trade and the worker who takes the shift. Use listShiftTrades with a team they manage to find the right trade.",
         };

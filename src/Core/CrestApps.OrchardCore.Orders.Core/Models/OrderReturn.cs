@@ -103,6 +103,13 @@ public sealed class OrderReturnLine
     /// </summary>
     public decimal UnitPrice { get; set; }
 
+    /// <summary>
+    /// Gets or sets what the returned units were paid together, or <see langword="null"/> on a return made before it was
+    /// kept. Discounts can leave parts of a cent on one unit, so it isn't always <see cref="UnitPrice"/> times
+    /// <see cref="Quantity"/>.
+    /// </summary>
+    public decimal? PaidAmount { get; set; }
+
     public string Reason { get; set; }
 
     /// <summary>

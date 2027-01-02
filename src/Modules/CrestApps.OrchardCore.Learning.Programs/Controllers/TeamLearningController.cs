@@ -1,10 +1,8 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Learning.Programs.Core;
 using CrestApps.OrchardCore.Learning.Programs.Drivers;
-using CrestApps.OrchardCore.Learning.Programs.Models;
 using CrestApps.OrchardCore.Learning.Programs.Services;
 using CrestApps.OrchardCore.Learning.Programs.ViewModels;
-using CrestApps.OrchardCore.Staff.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.Admin;
@@ -20,25 +18,22 @@ namespace CrestApps.OrchardCore.Learning.Programs.Controllers;
 public sealed class TeamLearningController : Controller
 {
     private readonly IAuthorizationService _authorizationService;
-    private readonly IStaffMemberManager _staff;
-    private readonly IStaffHierarchy _hierarchy;
-    private readonly IRequiredLearningService _requiredLearning;
-    private readonly IEnumerable<IRequiredLearningTarget> _targets;
+    private readonly TeamLearningReader _reader;
     private readonly ILocalClock _localClock;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TeamLearningController"/> class.
+    /// </summary>
+    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="reader">Reads the learning of a manager's reports.</param>
+    /// <param name="localClock">The local clock.</param>
     public TeamLearningController(
         IAuthorizationService authorizationService,
-        IStaffMemberManager staff,
-        IStaffHierarchy hierarchy,
-        IRequiredLearningService requiredLearning,
-        IEnumerable<IRequiredLearningTarget> targets,
+        TeamLearningReader reader,
         ILocalClock localClock)
     {
         _authorizationService = authorizationService;
-        _staff = staff;
-        _hierarchy = hierarchy;
-        _requiredLearning = requiredLearning;
-        _targets = targets;
+        _reader = reader;
         _localClock = localClock;
     }
 
@@ -54,51 +49,17 @@ public sealed class TeamLearningController : Controller
             return Forbid();
         }
 
-        var me = await _staff.FindByUserIdAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
-        var rows = new List<TeamLearningRow>();
+        var rows = await _reader.ReadAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
 
-        if (me is not null)
+        foreach (var item in rows?.SelectMany(row => row.Items) ?? [])
         {
-            var reports = (await _hierarchy.GetReportsAsync(me.ItemId, includeIndirect: true, HttpContext.RequestAborted))
-                .Where(member => !string.IsNullOrEmpty(member.UserId))
-                .ToArray();
-            var assignments = (await _requiredLearning.ListForUsersAsync(reports.Select(member => member.UserId).ToArray(), HttpContext.RequestAborted))
-                .Where(assignment => assignment.State != RequiredLearningState.NotRequired)
-                .ToLookup(assignment => assignment.UserId, StringComparer.Ordinal);
-            var names = new Dictionary<string, string>(StringComparer.Ordinal);
-
-            foreach (var member in reports.OrderBy(member => member.DisplayName, StringComparer.CurrentCultureIgnoreCase))
-            {
-                var items = new List<TeamLearningItem>();
-
-                foreach (var assignment in assignments[member.UserId])
-                {
-                    if (!names.TryGetValue(assignment.RequirementId, out var name))
-                    {
-                        var rule = await _requiredLearning.FindByIdAsync(assignment.RequirementId, HttpContext.RequestAborted);
-                        var target = _targets.FirstOrDefault(candidate => candidate.Kind == rule?.TargetKind);
-
-                        name = rule is null ? assignment.RequirementId : target is null ? rule.Name : await target.GetDisplayTextAsync(rule.TargetId, HttpContext.RequestAborted) ?? rule.Name;
-                        names[assignment.RequirementId] = name;
-                    }
-
-                    items.Add(new TeamLearningItem { Name = name, State = assignment.State, Due = await ProgramsDates.FormatAsync(_localClock, assignment.DueUtc) });
-                }
-
-                rows.Add(new TeamLearningRow
-                {
-                    UserId = member.UserId,
-                    Name = member.DisplayName,
-                    JobTitle = member.JobTitle,
-                    Items = items.OrderBy(item => item.State == RequiredLearningState.Overdue ? 0 : 1).ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ToArray(),
-                });
-            }
+            item.Due = await ProgramsDates.FormatAsync(_localClock, item.DueUtc);
         }
 
         return View(new TeamLearningViewModel
         {
-            IsManager = me is not null,
-            List = new AdminListContext<TeamLearningRow> { Source = rows },
+            IsManager = rows is not null,
+            List = new AdminListContext<TeamLearningRow> { Source = [.. rows ?? []] },
         });
     }
 }

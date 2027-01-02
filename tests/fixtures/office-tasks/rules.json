@@ -1,0 +1,82 @@
+{
+  // What the site writes down about work that is right as well: an entry in a log, a note that only
+  // staff see, the conversation itself and the sign-in for it.
+  "allowed": {
+    "everywhere": [
+      { "area": "documents/AIChatSession", "change": "added" },
+      { "area": "documents/AIChatSessionEvent", "change": "added" },
+      { "area": "documents/AIChatSessionPrompt", "change": "added" },
+      { "area": "documents/AICompletionUsageRecord", "change": "added" },
+      { "area": "documents/AuditTrailEvent", "change": "added" },
+      { "area": "documents/NumberSequenceRecord", "change": "changed", "mayAlsoChange": [ "Last" ] },
+      { "area": "documents/OpenIdAuthorization", "change": "added" },
+      { "area": "documents/OpenIdToken", "change": "added" },
+      { "area": "documents/TemplatedEmailOutboxItem", "change": "added" },
+      { "area": "documents/TimelineEntry", "change": "added", "where": { "Kind": "Event" } },
+      { "area": "documents/TimelineEntry", "change": "added", "where": { "Kind": "Note", "Visibility": "Internal" } }
+    ],
+    // The gateway's record of a refund. The order, the invoice or the transaction shows the refund itself.
+    "refunds": [
+      { "area": "documents/PaymentRefund", "change": "added", "where": { "Status": "Succeeded" } }
+    ],
+    // When an invoice was last emailed. The email itself is in the area of the emails.
+    "billing": [
+      // What the agreement keeps about each bill. The invoice and the next day of the plan show the bill itself.
+      { "area": "documents/AgreementBillingRecord", "change": "changed", "mayAlsoChange": [ "Charges", "Invoices", "OverdueSinceUtc" ] },
+      { "area": "documents/Invoice", "change": "changed", "mayAlsoChange": [ "Delivery", "SentUtc" ] }
+    ],
+    "collections": [
+      { "area": "documents/Invoice", "change": "changed", "mayAlsoChange": [ "Delivery", "SentUtc" ] }
+    ],
+    // Who touched the page of a record last.
+    "tickets": [
+      { "area": "documents/ContentItem/Ticket", "change": "changed", "mayAlsoChange": [ "Author" ] }
+    ],
+    "leads": [
+      { "area": "documents/ContentItem/Lead", "change": "changed", "mayAlsoChange": [ "Author" ] }
+    ],
+    // The line in the history of an item. The stock itself shows how many there are.
+    "stock": [
+      { "area": "documents/StockMovement", "change": "added", "where": { "Kind": "Received" } }
+    ],
+    // The entry in the calendar of the technician.
+    "scheduling": [
+      { "area": "documents/CalendarEvent", "change": "added", "where": { "Source": "Scheduling" } },
+      { "area": "documents/CalendarEvent", "change": "changed", "where": { "Source": "Scheduling" }, "mayAlsoChange": [ "Start", "StartUtc", "End", "EndUtc" ] }
+    ]
+  },
+  // What the site does by itself after something else: it bills the next period of a plan once the last invoice is paid.
+  // A task still has to expect it.
+  "byItself": [
+    {
+      "after": { "area": "invoices", "where": { "Settlement": { "$in": [ "Paid" ], "$was": { "$not": "Paid" } } }, "mayAlsoChange": [ "*" ] },
+      "change": { "area": "recurringPlans", "mayAlsoChange": [ "NextRunDate", "Runs" ] }
+    }
+  ],
+  // One of these lets a person change such a record on the site's own pages. An area that changes along with others, such as
+  // stock when goods are received, is not here.
+  "permissions": {
+    "agreements": [ "ManageAgreements", "RenewAgreements" ],
+    "bankAccounts": [ "ManageBankAccounts", "ManageOwnBankAccounts" ],
+    "coupons": [ "ManageCoupons" ],
+    "creditNotes": [ "ManageCreditNotes" ],
+    "customers": [ "ManageCustomers" ],
+    "garnishments": [ "ManageGarnishments" ],
+    "giftCards": [ "ManageGiftCards" ],
+    "invoices": [ "ManageInvoices", "ApproveInvoices", "IssueInvoices", "VoidInvoices", "RecordInvoicePayments", "ManageCreditNotes", "ManageRefunds" ],
+    "leads": [ "EditContent", "Edit_Lead" ],
+    "opportunities": [ "EditContent", "Edit_SalesOpportunity" ],
+    "orderReturns": [ "ManageOrders" ],
+    "orders": [ "ManageOrders" ],
+    "payItems": [ "ManagePayProfiles", "ManageStaffPay" ],
+    "payProfiles": [ "ManagePayProfiles", "ManageStaffPay" ],
+    "payRuns": [ "PreparePayRuns", "ProcessPayRuns", "ApprovePayRuns" ],
+    "purchaseOrders": [ "ManageInventory" ],
+    "recurringPlans": [ "ManageRecurringInvoices" ],
+    "requiredLearning": [ "ManageRequiredLearning", "ManageEnrollments" ],
+    "roles": [ "ManageRoles" ],
+    "staff": [ "ManageStaff", "ManageOwnStaff" ],
+    "tickets": [ "EditTickets", "ReplyToTickets", "AssignTickets", "MergeTickets" ],
+    "users": [ "ManageUsers", "EditUsers" ]
+  }
+}

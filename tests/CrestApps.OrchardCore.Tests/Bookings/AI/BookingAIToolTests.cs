@@ -205,6 +205,36 @@ public sealed class BookingAIToolTests
     }
 
     [Fact]
+    public async Task TheApprovalCard_NamesTheBookingAndTheMoneyThatMoves()
+    {
+        // Arrange
+        var services = Build();
+        var title = _booking.Title;
+
+        Task<string> SayAsync(string tool, Dictionary<string, object> arguments)
+            => AgentToolTestContext.InvokeAsync(new ToolCallSentence<BookingCallDescriber>(tool), services, arguments);
+
+        // Act
+        var refund = await SayAsync(CancelBookingTool.TheName, new() { ["bookingId"] = "booking-1", ["refundAmount"] = 150m, ["currency"] = "USD" });
+        var nothing = await SayAsync(CancelBookingTool.TheName, new() { ["bookingId"] = "booking-1", ["refundAmount"] = 0m, ["currency"] = "USD" });
+        var unclear = await SayAsync(CancelBookingTool.TheName, new() { ["bookingId"] = "booking-1", ["refundAmount"] = 150m, ["currency"] = "USD", ["refundAll"] = true });
+        var tooMuch = await SayAsync(CancelBookingTool.TheName, new() { ["bookingId"] = "booking-1", ["refundAmount"] = 99999m, ["currency"] = "USD" });
+        var charge = await SayAsync(ChargeBookingBalanceTool.TheName, new() { ["bookingId"] = "booking-1", ["amount"] = 300m, ["currency"] = "USD" });
+        var otherAmount = await SayAsync(ChargeBookingBalanceTool.TheName, new() { ["bookingId"] = "booking-1", ["amount"] = 1m, ["currency"] = "USD" });
+        var unknown = await SayAsync(CancelBookingTool.TheName, new() { ["bookingId"] = "missing", ["refundAmount"] = 0m });
+
+        // Assert
+        Assert.StartsWith($"Cancel booking '{title}'. $150.00 USD of the ", refund, StringComparison.Ordinal);
+        Assert.EndsWith(" paid is given back. The buyer is told.", refund, StringComparison.Ordinal);
+        Assert.StartsWith($"Cancel booking '{title}'. Nothing of the ", nothing, StringComparison.Ordinal);
+        Assert.EndsWith("the amount and what the call says about it don't agree.", unclear, StringComparison.Ordinal);
+        Assert.StartsWith("This will be refused: only ", tooMuch, StringComparison.Ordinal);
+        Assert.Equal($"Charge the saved card $300.00 USD, the balance owed on booking '{title}'.", charge);
+        Assert.Equal($"This will be refused: $300.00 USD is owed on booking '{title}', and the amount given is not that.", otherAmount);
+        Assert.Equal("This will be refused: no booking has the id 'missing'.", unknown);
+    }
+
+    [Fact]
     public async Task CancelBooking_RefundsTheAmountGiven_Once()
     {
         // Arrange

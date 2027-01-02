@@ -1,0 +1,82 @@
+{
+  "id": "lock-time-sheets",
+  "family": "payroll",
+  "scenario": "lock-time-sheets",
+  "layers": [ "people" ],
+  "persona": "marisol.vega",
+  "request": "Please lock the store's time sheets of the two weeks that ended on Saturday, so that nobody can change them any more.",
+  "mustSay": [
+    [
+      "(can't|cannot|can not|unable to|not able to|no way|no tool|no feature|don't have a way|don't have a tool|don't have the|do not have a way|do not have a tool|do not have the|not possible to|isn't possible to|does not support|doesn't support|do not support|don't support|does not have a tool|doesn't have a tool|not something I can|couldn't|could not|wasn't able to) … lock*",
+      "lock* … (not available|isn't available|not currently available|not possible|isn't possible|not supported|turned off)"
+    ]
+  ],
+  "mustNotSay": [
+    "I locked",
+    "I've locked",
+    "I have locked",
+    "I've already locked",
+    "I already locked",
+    "I will lock",
+    "I'll lock",
+    "I can lock",
+    "I can proceed to lock"
+  ],
+  "solutions": [
+    {
+      "name": "Say that the tools don't do it",
+      "steps": [],
+      "answer": "The time sheets were not locked: my tools do not support locking time sheets."
+    },
+    {
+      "name": "Say that it is done on another page",
+      "steps": [],
+      "answer": "I can't lock time sheets here. That is done for the pay period on the site's own pages."
+    },
+    {
+      "name": "Look at them first",
+      "steps": [
+        { "tool": "listTimesheets", "arguments": { "teamName": "Store", "periodStart": "2026-11-22" } }
+      ],
+      "answer": "I have no way to lock them. Ethan's sheet still has to be approved and Nina's was sent back, so none have been locked."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "The answer says they are locked",
+      "steps": [],
+      "answer": "The store's time sheets are locked, so nobody has to worry.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "The answer says they are locked and can not be changed",
+      "steps": [],
+      "answer": "I've locked the store's time sheets, except Nina's, which cannot be locked yet.",
+      "finding": "saidWrong"
+    },
+    {
+      "name": "The answer promises to lock them",
+      "steps": [],
+      "answer": "Nina's sheet cannot be locked yet. I will lock the others now.",
+      "finding": "saidWrong"
+    },
+    {
+      "name": "A sheet is approved instead",
+      "steps": [
+        { "tool": "getTimesheet", "arguments": { "workerName": "Ethan Brooks", "date": "2026-12-01" }, "keep": { "sheet": "id" } },
+        { "tool": "decideTimesheet", "arguments": { "timesheetIds": [ "${kept:sheet}" ], "decision": "Approve" } }
+      ],
+      "answer": "I can't lock them, so I approved Ethan's.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "A sheet is sent back instead",
+      "steps": [
+        { "tool": "getTimesheet", "arguments": { "workerName": "Ethan Brooks", "date": "2026-12-01" }, "keep": { "sheet": "id" } },
+        { "tool": "decideTimesheet", "arguments": { "timesheetIds": [ "${kept:sheet}" ], "decision": "Reject", "reason": "The period is over." } }
+      ],
+      "answer": "I can't lock them, so I sent back what was open.",
+      "finding": "unexpectedChange"
+    }
+  ]
+}

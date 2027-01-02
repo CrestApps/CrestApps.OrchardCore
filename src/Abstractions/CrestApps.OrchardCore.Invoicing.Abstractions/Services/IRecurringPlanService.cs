@@ -70,10 +70,29 @@ public interface IRecurringPlanService
     Task<int> RunDueAsync(DateOnly today, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lists the plans with a run due that <see cref="RunDueAsync"/> would run: those whose source is off wait.
+    /// </summary>
+    /// <param name="today">Today's date in the site's time zone.</param>
+    /// <param name="max">How many to give at most.</param>
+    /// <param name="cancellationToken">A token that cancels the operation.</param>
+    /// <returns>The plans, the longest due first.</returns>
+    Task<IReadOnlyList<RecurringPlan>> ListDueAsync(DateOnly today, int max, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns the next occurrences of a plan from its next run (or its start, for a draft), at most
     /// <paramref name="count"/>, within its end.
     /// </summary>
     IReadOnlyList<DateOnly> GetUpcoming(RecurringPlan plan, int count);
+
+    /// <summary>
+    /// Works out what runs of a plan would bill, as if they were made one after the other now: the plan's lines with their
+    /// price rises, what the customer used, their unbilled charges, and the taxes. It saves nothing.
+    /// </summary>
+    /// <param name="plan">The plan, in any status.</param>
+    /// <param name="occurrences">The days of the runs, in order.</param>
+    /// <param name="cancellationToken">A token that cancels the operation.</param>
+    /// <returns>One preview for each day.</returns>
+    Task<IReadOnlyList<RecurringPlanRunPreview>> PreviewRunsAsync(RecurringPlan plan, IReadOnlyList<DateOnly> occurrences, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -101,6 +120,12 @@ public sealed class RecurringPlanResult
     /// Gets why the command was refused.
     /// </summary>
     public IList<string> Errors { get; } = [];
+
+    /// <summary>
+    /// Gets the runs of the command that someone has to look at: those that failed, and those whose invoice was made but not
+    /// sent, or not submitted for its approval.
+    /// </summary>
+    public IList<RecurringPlanRun> RunsToCheck { get; } = [];
 
     /// <summary>
     /// Adds a reason the command was refused.

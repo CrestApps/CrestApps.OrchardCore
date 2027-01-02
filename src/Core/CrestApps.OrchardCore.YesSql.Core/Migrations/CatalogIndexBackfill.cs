@@ -122,11 +122,55 @@ public static class CatalogIndexBackfill
     /// lock, a failover, keys that can't be read), so the batch stops at that record and the next run tries it again; only a
     /// record that failed on three runs is logged and skipped, so it never holds up the records after it for good.
     /// </remarks>
-    public static async Task<bool> RunBatchAsync<TRecord, TIndex>(
+    public static Task<bool> RunBatchAsync<TRecord, TIndex>(
         ISession session,
         string collection,
         ResumableStepContext context,
         Func<TRecord, bool> visit,
+        ILogger logger,
+        Expression<Func<TIndex, bool>> filter = null,
+        int batchSize = DefaultBatchSize,
+        TimeSpan? maxTime = null,
+        CancellationToken cancellationToken = default)
+        where TRecord : CatalogItem
+        where TIndex : CatalogItemIndex
+    {
+        ArgumentNullException.ThrowIfNull(visit);
+
+        return RunBatchAsync<TRecord, TIndex>(session, collection, context, (record, _) => ValueTask.FromResult(visit(record)), logger, filter, batchSize, maxTime, cancellationToken);
+    }
+
+    /// <summary>
+    /// Visits the next batch of a catalog's records for a resumable step, in the order of their item IDs, and saves the
+    /// ones the visit says to save, which also maps their index rows again. The step's cursor keeps the last record
+    /// visited, so a step that is stopped goes on from there.
+    /// </summary>
+    /// <typeparam name="TRecord">The type of record.</typeparam>
+    /// <typeparam name="TIndex">An index of the record that has a row for every record.</typeparam>
+    /// <param name="session">A session of the store the records are in; each record is read and saved in a new session of it.</param>
+    /// <param name="collection">The collection the records are stored in.</param>
+    /// <param name="context">The step's context, whose cursor is moved.</param>
+    /// <param name="visit">Changes a record, or only reads it, and returns whether to save it. It can be called more than
+    /// once for a record, each time with the record as it is stored then.</param>
+    /// <param name="logger">The logger a record that fails is logged to.</param>
+    /// <param name="filter">The records to visit, by their index row, or <see langword="null"/> for every record.</param>
+    /// <param name="batchSize">The number of records to visit.</param>
+    /// <param name="maxTime">How long to visit records, or <see langword="null"/> for 4 seconds. One is always visited.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="true"/> when no record is left, which is what the step returns.</returns>
+    /// <remarks>
+    /// Each record is read right before it is saved, in a session of its own, so what someone saves meanwhile is kept: where
+    /// the record's store saves with YesSql's version check, a save that lands in between is noticed and the record is
+    /// visited again; where it doesn't, only the moment between that read and that save is left. A record whose stored
+    /// content can't be read is logged and skipped at once. Any other failure may be the moment's and not the record's (a
+    /// lock, a failover, keys that can't be read), so the batch stops at that record and the next run tries it again; only a
+    /// record that failed on three runs is logged and skipped, so it never holds up the records after it for good.
+    /// </remarks>
+    public static async Task<bool> RunBatchAsync<TRecord, TIndex>(
+        ISession session,
+        string collection,
+        ResumableStepContext context,
+        Func<TRecord, CancellationToken, ValueTask<bool>> visit,
         ILogger logger,
         Expression<Func<TIndex, bool>> filter = null,
         int batchSize = DefaultBatchSize,
@@ -204,7 +248,7 @@ public static class CatalogIndexBackfill
         return [.. (await query.OrderBy(index => index.ItemId).Take(count).ListAsync(cancellationToken)).Select(index => index.ItemId)];
     }
 
-    private static async Task VisitOneAsync<TRecord, TIndex>(IStore store, string collection, string itemId, Func<TRecord, bool> visit, CancellationToken cancellationToken)
+    private static async Task VisitOneAsync<TRecord, TIndex>(IStore store, string collection, string itemId, Func<TRecord, CancellationToken, ValueTask<bool>> visit, CancellationToken cancellationToken)
         where TRecord : CatalogItem
         where TIndex : CatalogItemIndex
     {
@@ -216,7 +260,7 @@ public static class CatalogIndexBackfill
 
             try
             {
-                if (await session.Query<TRecord, TIndex>(index => index.ItemId == itemId, collection: collection).FirstOrDefaultAsync(cancellationToken) is { } record && visit(record))
+                if (await session.Query<TRecord, TIndex>(index => index.ItemId == itemId, collection: collection).FirstOrDefaultAsync(cancellationToken) is { } record && await visit(record, cancellationToken))
                 {
                     await session.SaveAsync(record, checkConcurrency: true, collection, cancellationToken);
                     await session.SaveChangesAsync(cancellationToken);

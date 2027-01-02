@@ -64,7 +64,7 @@ public sealed class InventoryReportDataSourceTests : IAsyncLifetime
             var schemaBuilder = new SchemaBuilder(_store.Configuration, transaction);
 
             await new InventoryMigrations(Mock.Of<IContentDefinitionManager>()) { SchemaBuilder = schemaBuilder }.CreateAsync();
-            await new PurchaseOrderMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await new PurchaseOrderMigrations(steps: null) { SchemaBuilder = schemaBuilder }.CreateAsync();
             await new StockAlertMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
 
             await transaction.CommitAsync(cancellationToken);
@@ -684,7 +684,7 @@ public sealed class InventoryReportDataSourceTests : IAsyncLifetime
 
         // Act
         var inventory = await new InventoryMigrations(Mock.Of<IContentDefinitionManager>()) { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
-        var purchaseOrders = await new PurchaseOrderMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
+        var purchaseOrders = await new PurchaseOrderMigrations(steps: null) { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
         var alerts = await new StockAlertMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
 
         await transaction.CommitAsync(TestContext.Current.CancellationToken);

@@ -1,6 +1,6 @@
 # Agents
 
-Part of the [AI tool coverage plan](README.md). Status: pull request #1334 built 59 agents, defined in code by the feature that owns each one, with at most 20 tools each instead of the 25 below, and a permission per agent ([phase-2-plan.md](phase-2-plan.md)). The 41 new agents still planned are in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412). Where this file and the code differ, the code wins. The roster and the tool lists below are generated from the tool tables in the catalog files, with the decisions of section 2 applied; where an agent note in a catalog file differs, this file wins.
+Part of the [AI tool coverage plan](README.md). Status: pull request #1334 built 59 agents, defined in code by the feature that owns each one, with at most 20 tools each instead of the 25 below, and a permission per agent ([phase-2-plan.md](phase-2-plan.md)). The 41 more agents it planned are in the closed [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412). Where this file and the code differ, the code wins. The roster and the tool lists below are generated from the tool tables in the catalog files, with the decisions of section 2 applied; where an agent note in a catalog file differs, this file wins.
 
 ## 1. How agents work here, and what that means for the design
 
@@ -215,7 +215,7 @@ Existing tools are in italics. A tool followed by [A] asks for approval.
 
 **`TenantHierarchyAgent`** (19): `listChildTenants`, `saveChildTenant` [A], `changeChildTenantState` [A], `removeChildTenant` [A], `restoreChildTenant` [A], `retryChildTenantSetup` [A], `discardChildTenant` [A], `listChildTenantFeatures`, `setChildTenantFeatures` [A], `listChildTenantAccessGrants`, `grantChildTenantAccess` [A], `revokeChildTenantAccess` [A], `getTenantHierarchyOverview`, `saveParentTenant` [A], `changeParentTenantState` [A], `unmakeParentTenant` [A], `removeParentTenant` [A], `moveChildTenant` [A], `detachChildTenant` [A]
 
-**`StaffAgent`** (13): *`staffFind`*, *`staffReportingLine`*, `getStaffMember`, `saveStaffMember`, `deleteStaffMember` [A], `setStaffPay`, `setStaffBadgePin` [A], `listStaffCapabilities`, `saveStaffCapability`, `deleteStaffCapability` [A], `listTeams`, `saveTeam`, `deleteTeam` [A]
+**`StaffAgent`** (14): *`staffFind`*, *`staffReportingLine`*, `getStaffMember`, `getStaffPay`, `saveStaffMember`, `deleteStaffMember` [A], `setStaffPay`, `setStaffBadgePin` [A], `listStaffCapabilities`, `saveStaffCapability`, `deleteStaffCapability` [A], `listTeams`, `saveTeam`, `deleteTeam` [A]
 
 **`SkillsAgent`** (14): `listSkills`, `saveSkill`, `deleteSkill` [A], `listCertificationTypes`, `saveCertificationType`, `deleteCertificationType` [A], `getSubjectSkills`, `saveSkillAssignment`, `removeSkillAssignment`, `findSkillHolders`, `listCertificates`, `saveCertificate`, `setCertificateStatus`, `deleteCertificate` [A]
 
@@ -267,7 +267,7 @@ Existing tools are in italics. A tool followed by [A] asks for approval.
 
 ### Operations and workforce
 
-**`CalendarAgent`** (22): *`listCalendars`*, *`findCalendarEvents`*, *`findFreeTime`*, *`createCalendarEvent`*, *`moveCalendarEvent`*, *`cancelCalendarEvent`*, *`listAppointmentTypes`*, *`findAppointmentSlots`*, *`bookAppointment`*, *`changeAppointment`*, `getCalendarEvent`, `updateCalendarEvent`, `deleteCalendarEvent` [A], `respondToCalendarEvent`, `listCalendarCategories`, `getTeamAvailability`, `listAppointments`, `getAppointment`, `setAppointmentStatus`, `listAppointmentWaitlist`, `addToAppointmentWaitlist`, `removeFromAppointmentWaitlist`
+**`CalendarAgent`** (22): *`listCalendars`*, *`findCalendarEvents`*, *`findFreeTime`*, *`createCalendarEvent`*, *`moveCalendarEvent`*, *`cancelCalendarEvent`*, *`listAppointmentTypes`*, *`findAppointmentSlots`*, *`bookAppointment`*, *`changeAppointment`*, `getCalendarEvent`, `updateCalendarEvent`, `deleteCalendarEvent` [A], `respondToCalendarEvent`, `listCalendarCategories`, `getTeamAvailability`, `listAppointments`, `getAppointment`, `setAppointmentStatus`, `listAppointmentWaitlist`, `addToAppointmentWaitlist`, `removeFromAppointmentWaitlist`. Since 2027-01 the appointment tools are on **`AppointmentsAgent`** (10, in Scheduling): the two kinds of work were mixed up in the first live campaign.
 
 **`CalendarAdminAgent`** (21): `getCalendar`, `listCalendarTypes`, `saveCalendar` [A], `shareCalendar` [A], `deleteCalendar` [A], `saveCalendarCategory`, `deleteCalendarCategory` [A], `getCalendarFeedAddress` [A], `resetCalendarFeedAddress` [A], `importCalendarEvents`, `saveCalendarSubscription` [A], `syncCalendar` [A], `getAppointmentType`, `saveAppointmentType`, `deleteAppointmentType` [A], `listSchedulingResources`, `saveSchedulingResource`, `deleteSchedulingResource` [A], *`listCalendars`*, `listCalendarCategories`, *`listAppointmentTypes`*
 

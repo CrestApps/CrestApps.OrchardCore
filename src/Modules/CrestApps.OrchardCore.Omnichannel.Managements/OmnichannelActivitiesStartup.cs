@@ -154,12 +154,7 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
         services.AddScoped<ICatalogEntryHandler<OmnichannelChannelEndpoint>, OmnichannelChannelEndpointHandler>();
         services.AddScoped<ICatalogEntryHandler<SubjectAction>, SubjectActionHandler>();
 
-        services
-            .AddScoped<ISourceCatalog<SubjectAction>, SubjectActionCatalog>()
-            .AddScoped<ICatalog<SubjectAction>>(sp => sp.GetRequiredService<ISourceCatalog<SubjectAction>>())
-            .AddScoped<ISubjectActionExecutor, DefaultSubjectActionExecutor>()
-            .AddScoped<IActivityDispositionService, DefaultActivityDispositionService>()
-            .AddScoped<IAutomatedActivityCompletionService, AutomatedActivityCompletionService>();
+        AddActivityCompletion(services);
 
         services.AddSingleton<OmnichannelContentTypeProvider>();
         services.AddSingleton<IContentDefinitionEventHandler>(sp => sp.GetRequiredService<OmnichannelContentTypeProvider>());
@@ -288,6 +283,15 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
             .AddIndexProvider<OmnichannelActivityIndexProvider>()
             .AddDataMigration<OmnichannelActivityIndexMigrations>();
     }
+
+    private static void AddActivityCompletion(IServiceCollection services)
+        => services
+            .AddScoped<ISourceCatalog<SubjectAction>, SubjectActionCatalog>()
+            .AddScoped<ICatalog<SubjectAction>>(sp => sp.GetRequiredService<ISourceCatalog<SubjectAction>>())
+            .AddScoped<ISubjectActionExecutor, DefaultSubjectActionExecutor>()
+            .AddScoped<IActivityDispositionService, DefaultActivityDispositionService>()
+            .AddScoped<OmnichannelActivityCreationService>()
+            .AddScoped<IAutomatedActivityCompletionService, AutomatedActivityCompletionService>();
 
     /// <inheritdoc/>
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)

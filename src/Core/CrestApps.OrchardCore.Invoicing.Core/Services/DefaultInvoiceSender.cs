@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,8 +22,9 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
 /// <summary>
 /// Sends an invoice as the <see cref="InvoicingConstants.EmailKinds.InvoiceIssued"/> commerce e-mail, with its PDF
-/// attached, its share link and its pay link, and records the delivery on the invoice. A site changes the message with
-/// the e-mail kind's template.
+/// attached, its share link and its pay link, and records the delivery on the invoice. A reminder goes as the
+/// <see cref="InvoicingConstants.EmailKinds.InvoiceReminder"/> e-mail. A site changes each message with the e-mail
+/// kind's template.
 /// </summary>
 public sealed class DefaultInvoiceSender : IInvoiceSender
 {
@@ -99,6 +101,13 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
             return result;
         }
 
+        if (request.IsReminder && (invoice.Status != InvoiceStatus.Open || invoice.AmountDue <= 0m))
+        {
+            result.Errors.Add(S["The invoice owes nothing now, so there is nothing to remind its customer of."]);
+
+            return result;
+        }
+
         if (invoice.Status == InvoiceStatus.Draft)
         {
             var site = await _siteService.GetSiteSettingsAsync();
@@ -143,16 +152,21 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
         var pdf = await _pdf.GetAsync(invoice, cancellationToken);
         var values = await GetValuesAsync(invoice, cancellationToken);
 
+        if (request.IsReminder)
+        {
+            await AskForLatePartsAsync(invoice, values);
+        }
+
         var sent = await _email.SendWithResultAsync(new CommerceEmail
         {
-            Kind = InvoicingConstants.EmailKinds.InvoiceIssued,
+            Kind = request.IsReminder ? InvoicingConstants.EmailKinds.InvoiceReminder : InvoicingConstants.EmailKinds.InvoiceIssued,
             To = to,
             Cc = cc,
             Bcc = bcc,
             Models = new Dictionary<string, object>(StringComparer.Ordinal) { [InvoicingConstants.EmailKinds.DocumentModelName] = invoice },
             Culture = invoice.Culture,
             Reference = invoice.Number,
-        }, _ => Task.FromResult(BuildContent(values, pdf)), cancellationToken);
+        }, _ => Task.FromResult(BuildContent(values, pdf, request.IsReminder)), cancellationToken);
 
         if (!sent.Succeeded)
         {
@@ -163,7 +177,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
             return result;
         }
 
-        result.Invoice = await RecordAsync(invoice.ItemId, to, cc, cancellationToken) ?? invoice;
+        result.Invoice = await RecordAsync(invoice.ItemId, to, cc, request.IsReminder, cancellationToken) ?? invoice;
 
         var sentInvoice = result.Invoice;
 
@@ -197,7 +211,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
     }
 
     // The delivery is recorded on the invoice read again, since issuing it may have committed the session.
-    private async Task<Invoice> RecordAsync(string invoiceId, string to, List<string> cc, CancellationToken cancellationToken)
+    private async Task<Invoice> RecordAsync(string invoiceId, string to, List<string> cc, bool isReminder, CancellationToken cancellationToken)
     {
         var invoice = await _invoices.FindByIdAsync(invoiceId, cancellationToken);
 
@@ -220,7 +234,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
             CreatedUtc = now,
             ActorId = user?.FindFirstValue(ClaimTypes.NameIdentifier),
             ActorName = user?.Identity?.Name,
-            Message = S["Sent to {0}.", recipients].Value,
+            Message = isReminder ? S["Reminder sent to {0}.", recipients].Value : S["Sent to {0}.", recipients].Value,
         });
 
         try
@@ -256,7 +270,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
 
         if (invoice.AmountDue > 0m && !string.IsNullOrEmpty(invoice.TransactionId) &&
             _serviceProvider.GetService<ITransactionPayLinkService>() is { } payLinks &&
-            await _serviceProvider.GetRequiredService<ITransactionManager>().FindByIdAsync(invoice.TransactionId, cancellationToken) is { } transaction)
+            await FindPayableAsync(invoice, cancellationToken) is { } transaction)
         {
             values[InvoicingConstants.EmailKinds.PayUrlValueName] = await payLinks.CreatePayUrlAsync(transaction, cancellationToken);
         }
@@ -264,8 +278,52 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
         return values;
     }
 
+    // What the pay link pays: the invoice's own debt or, of an invoice split into parts, the oldest part still owed. The parts
+    // replaced the invoice's own debt, which can't be paid any more.
+    private async Task<Transaction> FindPayableAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        var transactions = _serviceProvider.GetRequiredService<ITransactionManager>();
+
+        if (string.IsNullOrEmpty(invoice.InstallmentPlanId))
+        {
+            return await transactions.FindByIdAsync(invoice.TransactionId, cancellationToken);
+        }
+
+        foreach (var part in invoice.Schedule.Where(part => !string.IsNullOrEmpty(part.TransactionId)).OrderBy(part => part.DueDate))
+        {
+            if (await transactions.FindByIdAsync(part.TransactionId, cancellationToken) is { Status: TransactionStatus.Outstanding or TransactionStatus.PartiallyPaid, OutstandingAmount: > 0m } payment)
+            {
+                return payment;
+            }
+        }
+
+        return null;
+    }
+
+    // A reminder of an invoice paid in parts asks for the parts that are late, or for the next one when none is, never for
+    // money that isn't due yet.
+    private async Task AskForLatePartsAsync(Invoice invoice, Dictionary<string, string> values)
+    {
+        if (invoice.Schedule?.Any(part => part.IssuedAmount > 0m) != true)
+        {
+            return;
+        }
+
+        var today = DateOnly.FromDateTime((await _serviceProvider.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
+        var owed = InvoiceAging.OwedByDay(invoice, today);
+        var asked = Math.Max(owed[0].Amount, owed.Where(part => part.Due <= today).Sum(part => part.Amount));
+
+        values[InvoicingConstants.EmailKinds.AmountDueValueName] = CurrencyFormat.WithCode(asked, invoice.Currency);
+        values[InvoicingConstants.EmailKinds.DueDateValueName] = owed[0].Due.ToString("d", CultureInfo.CurrentCulture);
+
+        if (invoice.AmountDue > asked)
+        {
+            values[InvoicingConstants.EmailKinds.AmountDueLaterValueName] = CurrencyFormat.WithCode(invoice.AmountDue - asked, invoice.Currency);
+        }
+    }
+
     // The message the e-mail kind sends when the site has not changed its template.
-    private CommerceEmailContent BuildContent(Dictionary<string, string> values, InvoicePdf pdf)
+    private CommerceEmailContent BuildContent(Dictionary<string, string> values, InvoicePdf pdf, bool isReminder)
     {
         values.TryGetValue(InvoicingConstants.EmailKinds.NumberValueName, out var number);
         values.TryGetValue(InvoicingConstants.EmailKinds.StoreNameValueName, out var store);
@@ -280,12 +338,28 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
         {
             string.IsNullOrEmpty(name) ? S["Hello,"].Value : S["Hello {0},", name].Value,
             string.Empty,
-            string.IsNullOrEmpty(dueDate)
-                ? S["Invoice {0} for {1} is attached.", number, total].Value
-                : S["Invoice {0} for {1} is attached. It is due on {2}.", number, total, dueDate].Value,
+            isReminder
+                ? S["This is a reminder that {0} of invoice {1} is still to be paid. The invoice is attached.", due, number].Value
+                : string.IsNullOrEmpty(dueDate)
+                    ? S["Invoice {0} for {1} is attached.", number, total].Value
+                    : S["Invoice {0} for {1} is attached. It is due on {2}.", number, total, dueDate].Value,
         };
 
-        if (!string.IsNullOrEmpty(due) && !string.Equals(due, total, StringComparison.Ordinal))
+        if (isReminder)
+        {
+            if (!string.IsNullOrEmpty(dueDate))
+            {
+                lines.Add(S["Due date: {0}.", dueDate].Value);
+            }
+
+            if (values.TryGetValue(InvoicingConstants.EmailKinds.AmountDueLaterValueName, out var later))
+            {
+                lines.Add(S["The other {0} of the invoice is due later.", later].Value);
+            }
+
+            lines.Add(S["If you have paid it already, thank you: no more is needed."].Value);
+        }
+        else if (!string.IsNullOrEmpty(due) && !string.Equals(due, total, StringComparison.Ordinal))
         {
             lines.Add(S["Still due: {0}.", due].Value);
         }
@@ -318,9 +392,13 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
 
         return new CommerceEmailContent
         {
-            Subject = string.IsNullOrEmpty(store)
-                ? S["Invoice {0}", number].Value
-                : S["Invoice {0} from {1}", number, store].Value,
+            Subject = (isReminder, string.IsNullOrEmpty(store)) switch
+            {
+                (true, true) => S["Reminder: invoice {0}", number].Value,
+                (true, false) => S["Reminder: invoice {0} from {1}", number, store].Value,
+                (false, true) => S["Invoice {0}", number].Value,
+                _ => S["Invoice {0} from {1}", number, store].Value,
+            },
             Text = text.ToString(),
             Html = html.ToString(),
             Values = values,

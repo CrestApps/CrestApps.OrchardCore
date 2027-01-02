@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Access;
@@ -81,7 +80,7 @@ internal sealed class TicketDeskPolicy : AIToolPermissionPolicy
             case SearchTicketsTool.TheName:
                 return await MaySearchAsync(context, cancellationToken)
                     ? AIToolAccessDecision.Allow()
-                    : AIToolAccessDecision.Refuse("The current user may not search these tickets. Give deskId with a desk whose tickets they may all view, or with a desk they work on and assignee 'me' for the tickets assigned to them.");
+                    : AIToolAccessDecision.Refuse("The current user may not search these tickets. Give deskId with a desk whose tickets they may all view, or with a desk they work on and assignee 'me' for the tickets assigned to them, or with a desk they work on and teamId for those of a team they are in.");
 
             default:
                 throw new NotSupportedException($"The policy does not know what the tool '{context.ToolName}' does with a desk.");
@@ -98,7 +97,8 @@ internal sealed class TicketDeskPolicy : AIToolPermissionPolicy
 
         if (!string.Equals(Read(context, "assignee"), TicketAssignees.Me, StringComparison.OrdinalIgnoreCase))
         {
-            return await MayAsync(context, TicketOperation.ViewAll, cancellationToken);
+            return await MayAsync(context, TicketOperation.ViewAll, cancellationToken) ||
+                await MaySearchTeamAsync(context, cancellationToken);
         }
 
         // A ticket can still be assigned to somebody who may not view its desk any more.
@@ -107,6 +107,24 @@ internal sealed class TicketDeskPolicy : AIToolPermissionPolicy
         return Read(context, "deskId") is { } deskId
             ? scopes.ContainsKey(deskId)
             : scopes.Count > 0 && (await _desks.GetAllAsync(cancellationToken)).All(desk => scopes.ContainsKey(desk.ItemId));
+    }
+
+    // The tickets of one of the caller's teams, on the desk named, or on every desk when they may view them on each.
+    private async Task<bool> MaySearchTeamAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        if (Read(context, "teamId") is not { } teamId ||
+            await _access.ApplyScopeAsync(context.User, new TicketQuery(), cancellationToken) is not { } scope ||
+            !scope.TeamIds.Contains(teamId, StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        bool MayViewTeams(string deskId)
+            => scope.AllDeskIds.Contains(deskId, StringComparer.Ordinal) || scope.TeamDeskIds.Contains(deskId, StringComparer.Ordinal);
+
+        return Read(context, "deskId") is { } given
+            ? MayViewTeams(given)
+            : (await _desks.GetAllAsync(cancellationToken)).All(desk => MayViewTeams(desk.ItemId));
     }
 
     private async Task<bool> MayAsync(AIToolAccessContext context, TicketOperation operation, CancellationToken cancellationToken)
@@ -118,8 +136,6 @@ internal sealed class TicketDeskPolicy : AIToolPermissionPolicy
 
     private static string Read(AIToolAccessContext context, string argument)
     {
-        return context.Arguments.TryGetFirstString(argument, out var value) && !string.IsNullOrWhiteSpace(value)
-            ? value.Trim()
-            : null;
+        return TicketToolArguments.Text(context.Arguments, argument);
     }
 }

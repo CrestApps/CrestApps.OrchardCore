@@ -38,6 +38,7 @@ public sealed class WorkforceToolAccessTests
     public static TheoryData<string, string> Permissions => new()
     {
         { ListTimeOffRequestsTool.ToolName, WorkforcePermissions.ApproveTimeOff.Name },
+        { RequestTimeOffForWorkerTool.ToolName, WorkforcePermissions.ApproveTimeOff.Name },
         { DecideTimeOffRequestTool.ToolName, WorkforcePermissions.ApproveTimeOff.Name },
         { AdjustTimeOffBalanceTool.ToolName, WorkforcePermissions.AdjustTimeOffBalances.Name },
         { ListTimesheetsTool.ToolName, WorkforcePermissions.ApproveTimesheets.Name },
@@ -91,6 +92,18 @@ public sealed class WorkforceToolAccessTests
         ExplainViolationsTool.ToolName,
     };
 
+    private static readonly string[] _listsOfOwnTeams =
+    [
+        ListTimeOffRequestsTool.ToolName,
+        ListTimesheetsTool.ToolName,
+        ListAttendanceExceptionsTool.ToolName,
+        ListShiftSchedulesTool.ToolName,
+        ListOpenShiftsTool.ToolName,
+        ListShiftTradesTool.ToolName,
+        ListLaborRuleOverridesTool.ToolName,
+        ListPredictabilityPayTool.ToolName,
+    ];
+
     /// <summary>
     /// The lists that can also be filtered by worker.
     /// </summary>
@@ -109,6 +122,7 @@ public sealed class WorkforceToolAccessTests
     public static TheoryData<string> WorkerTools => new()
     {
         GetWorkerTimeOffTool.ToolName,
+        RequestTimeOffForWorkerTool.ToolName,
         AdjustTimeOffBalanceTool.ToolName,
         GetWorkerTimeClockTool.ToolName,
         GetTimesheetTool.ToolName,
@@ -230,10 +244,10 @@ public sealed class WorkforceToolAccessTests
         var missing = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { ["teamName"] = "Nobody" });
         var unnamed = await AIToolAccessTestServices.DecideAsync(toolName, services);
 
-        // Assert
+        // Assert: a list without a team is narrowed to the caller's.
         Assert.True(own.IsAllowed);
         Assert.False(foreign.IsAllowed);
-        Assert.False(unnamed.IsAllowed);
+        Assert.Equal(_listsOfOwnTeams.Contains(toolName), unnamed.IsAllowed);
         AssertSameRefusal(foreign, missing);
     }
 
@@ -282,12 +296,28 @@ public sealed class WorkforceToolAccessTests
         var missing = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { ["workerName"] = "Nobody", ["teamName"] = "Sales" });
         var foreignTeam = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { ["workerName"] = "Ana", ["teamName"] = "Billing" });
         var withoutTeam = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { ["workerName"] = "Ana" });
+        var foreignWithoutTeam = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { ["workerName"] = "Ben" });
 
         // Assert
         Assert.True(own.IsAllowed);
         Assert.False(foreignTeam.IsAllowed);
-        Assert.False(withoutTeam.IsAllowed);
+        Assert.True(withoutTeam.IsAllowed);
         AssertSameRefusal(foreign, missing);
+        AssertSameRefusal(foreign, foreignWithoutTeam);
+    }
+
+    [Theory]
+    [MemberData(nameof(TeamTools))]
+    public async Task SomeoneWhoManagesNoTeam_SeesNoList(string toolName)
+    {
+        // Arrange
+        using var services = CreateServices(scope: WorkforceScope.None);
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(toolName, services);
+
+        // Assert
+        Assert.False(decision.IsAllowed);
     }
 
     [Theory]
@@ -303,10 +333,10 @@ public sealed class WorkforceToolAccessTests
         var missing = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { ["workerId"] = "nobody" });
         var unnamed = await AIToolAccessTestServices.DecideAsync(toolName, services);
 
-        // Assert
+        // Assert: a list without a team is narrowed to the caller's.
         Assert.True(own.IsAllowed);
         Assert.False(foreign.IsAllowed);
-        Assert.False(unnamed.IsAllowed);
+        Assert.Equal(_listsOfOwnTeams.Contains(toolName), unnamed.IsAllowed);
         AssertSameRefusal(foreign, missing);
     }
 
@@ -323,10 +353,10 @@ public sealed class WorkforceToolAccessTests
         var missing = await AIToolAccessTestServices.DecideAsync(toolName, services, new() { [argumentName] = "missing" });
         var unnamed = await AIToolAccessTestServices.DecideAsync(toolName, services);
 
-        // Assert
+        // Assert: a list without a team is narrowed to the caller's.
         Assert.True(own.IsAllowed);
         Assert.False(foreign.IsAllowed);
-        Assert.False(unnamed.IsAllowed);
+        Assert.Equal(_listsOfOwnTeams.Contains(toolName), unnamed.IsAllowed);
         AssertSameRefusal(foreign, missing);
     }
 

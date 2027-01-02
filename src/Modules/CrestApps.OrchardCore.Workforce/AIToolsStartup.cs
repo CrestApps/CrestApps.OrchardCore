@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Workforce.AI;
 using CrestApps.OrchardCore.Workforce.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
@@ -155,6 +156,14 @@ public sealed class TimeOffAdminAIToolsStartup : StartupBase
             .RequirePolicy<TeamTimeOffPolicy>()
             .Selectable();
 
+        services.AddCoreAITool<RequestTimeOffForWorkerTool>(RequestTimeOffForWorkerTool.ToolName)
+            .WithTitle(S["Request time off for worker"])
+            .WithDescription(S["Asks for time off for a worker of a team the user manages, or only checks what the request would count and do. It follows the same rules and approvals as a request the worker makes."])
+            .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePolicy<TeamTimeOffPolicy>()
+            .Selectable();
+
         services.AddCoreAITool<DecideTimeOffRequestTool>(DecideTimeOffRequestTool.ToolName)
             .WithTitle(S["Decide time-off request"])
             .WithDescription(S["Approves, declines or cancels a time-off request, with a note. Approving books the days, puts them on the team calendar and handles the worker's shifts by the team's rule; the worker is notified."])
@@ -162,6 +171,8 @@ public sealed class TimeOffAdminAIToolsStartup : StartupBase
             .RequirePolicy<TeamTimeOffPolicy>()
             .Selectable()
             .AsExternal();
+
+        services.AddAIToolCallDescriber<WorkforceCallDescriber>(DecideTimeOffRequestTool.ToolName, AdjustTimeOffBalanceTool.ToolName);
 
         services.AddCoreAITool<GetWorkerTimeOffTool>(GetWorkerTimeOffTool.ToolName)
             .WithTitle(S["Get worker time off"])
@@ -270,6 +281,14 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .Selectable()
             .AsWrite()
             .RequireApproval();
+
+        services.AddAIToolCallDescriber<WorkforceCallDescriber>(
+            DecideTimesheetTool.ToolName,
+            SaveTimesheetPunchTool.ToolName,
+            AddTimesheetLineTool.ToolName,
+            RemoveTimesheetLineTool.ToolName,
+            RemoveTimesheetPunchTool.ToolName,
+            DecidePunchCorrectionTool.ToolName);
 
         services.AddCoreAITool<RemoveTimesheetLineTool>(RemoveTimesheetLineTool.ToolName)
             .WithTitle(S["Remove timesheet line"])

@@ -289,3 +289,14 @@ public sealed class MyPayController : Controller
 ```
 
 A display driver that shows private data on a page others can open checks `IsConfirmedAsync(user)` itself and renders a prompt that links to `GetConfirmationUrl(returnUrl)`. A page that must ask every time it is opened, such as a person's own pay, checks `IsJustConfirmedAsync(user)` instead: it is true only on the first page the person opens right after typing their password (a second, one-minute cookie that the check deletes), and every caller in that request gets the same answer. Without the Users feature, `[ConfirmPassword]` refuses the page.
+
+### Ask from a chat or a connected application
+
+A chat or an application that is connected through MCP or the API can't show a password box, and must never be given the password. `IConnectionPasswordConfirmation` (Users.Abstractions) gives it a link instead: `GetConfirmationUrlAsync(user)` returns a short address of the same page, with a random id that is kept in the distributed cache. The person opens it in their browser, types the password there and goes back, and `IsConfirmedAsync(user)` is then true for `Window`.
+
+- A confirmation holds for one person and one connection: the sign-in of the browser for the site's own chat, and the authorization or the token for an application. Confirming it for one application opens nothing for another, and nothing on the site's own pages.
+- The link works only for the person it was made for, signed in to the site, until `Window` is over. The page names the application that asks and warns people who did not ask for it.
+- An application's confirmation belongs to its authorization, so it covers every token of that authorization, such as the one it gets when a token is refreshed. Two devices that the person authorized separately each need their own.
+- A wrong password counts toward lockout, as on the other pages. A link that ran out says so, and asks the person to have the assistant send a new one.
+
+An AI tool that shows private data declares it with its access rule: `.RequirePolicy<ConfirmPasswordPolicy<TPolicy>>()` (Users.Core) checks the tool's own policy first and then the password. It refuses the call with the link and what to tell the person, so the assistant passes it on and calls the tool again when the person says they confirmed. It never shows anything to a caller who isn't a signed-in person.

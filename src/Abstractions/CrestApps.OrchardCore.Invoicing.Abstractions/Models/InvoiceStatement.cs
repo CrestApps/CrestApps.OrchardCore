@@ -162,7 +162,12 @@ public sealed class InvoiceStatementOpenItem
     public Invoice Invoice { get; set; }
 
     /// <summary>
-    /// Gets or sets how many days after its due date it is, or zero when it is not due yet.
+    /// Gets or sets the day it is due on: for an invoice paid in parts, the day of the oldest part that is still owed.
+    /// </summary>
+    public DateOnly? DueDate { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many days after <see cref="DueDate"/> it is, or zero when it is not due yet.
     /// </summary>
     public int DaysOverdue { get; set; }
 }

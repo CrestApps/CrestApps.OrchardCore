@@ -69,6 +69,11 @@ internal sealed class ManagementToolHarness
 
     public Mock<ILeadConversionService> LeadConversion { get; } = new();
 
+    /// <summary>
+    /// Gets or sets what a test adds to the services.
+    /// </summary>
+    public Action<IServiceCollection> Configure { get; set; }
+
     public SubjectActionOptions ActionOptions { get; } = new();
 
     public OmnichannelAddressOptions AddressOptions { get; } = new();
@@ -107,6 +112,9 @@ internal sealed class ManagementToolHarness
             .Returns((string id, CancellationToken _) => ValueTask.FromResult(Dispositions.Items.FirstOrDefault(item => item.ItemId == id)));
         dispositionCatalog.Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult<IReadOnlyCollection<OmnichannelDisposition>>(Dispositions.Items.ToList()));
+        dispositionCatalog.Setup(catalog => catalog.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Returns((IEnumerable<string> ids, CancellationToken _) => ValueTask.FromResult<IReadOnlyCollection<OmnichannelDisposition>>(
+                Dispositions.Items.Where(item => ids.Contains(item.ItemId)).ToList()));
         services.AddSingleton(dispositionCatalog.Object);
 
         var statusCatalog = new Mock<INamedCatalog<LeadStatus>>();
@@ -148,6 +156,8 @@ internal sealed class ManagementToolHarness
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
             .ReturnsAsync((string id, VersionOptions _) => id is not null && ContentItems.TryGetValue(id, out var item) ? item : null);
+        contentManager.Setup(manager => manager.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()))
+            .ReturnsAsync((IEnumerable<string> ids, VersionOptions _) => ids.Where(ContentItems.ContainsKey).Select(id => ContentItems[id]).ToList());
         services.AddSingleton(contentManager.Object);
 
         var activityManager = new Mock<IOmnichannelActivityManager>();
@@ -205,6 +215,8 @@ internal sealed class ManagementToolHarness
                 return Task.CompletedTask;
             });
         services.AddSingleton(consent.Object);
+
+        Configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

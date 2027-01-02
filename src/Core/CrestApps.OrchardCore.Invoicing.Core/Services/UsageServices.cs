@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -170,7 +171,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
     /// <summary>
     /// Refuses a meter without a name or with a code that is not valid or taken, and keeps codes in lower case.
     /// </summary>
-    public sealed partial class UsageMeterHandler : CatalogEntryHandlerBase<UsageMeter>
+    public sealed partial class UsageMeterHandler : PopulatedCatalogEntryHandlerBase<UsageMeter>
     {
         private readonly IUsageMeterStore _store;
 

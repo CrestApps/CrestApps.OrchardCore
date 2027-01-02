@@ -66,8 +66,8 @@ internal sealed class TeamLaborRulesPolicy : ManagedTeamsPolicy
     {
         return context.ToolName switch
         {
-            ListLaborRuleOverridesTool.ToolName => "The current user sees the labor rule overrides of the teams they manage. Name one of those teams (teamName).",
-            ListPredictabilityPayTool.ToolName => "The current user sees the predictability pay of the teams they manage. Name one of those teams (teamName). One worker in it (workerId or workerName) narrows the list.",
+            ListLaborRuleOverridesTool.ToolName => "The current user sees the labor rule overrides of the teams they manage. Leave teamName out for all of those teams, or name one of them.",
+            ListPredictabilityPayTool.ToolName => "The current user sees the predictability pay of the teams they manage. Leave teamName out for all of those teams, or name one of them, and name only workers of those teams (workerId, or a workerName only one person has).",
             _ => "Nothing was decided: the current user does not manage the team of every predictability pay entry with these IDs. Use listPredictabilityPay with a team they manage to find the right ones.",
         };
     }

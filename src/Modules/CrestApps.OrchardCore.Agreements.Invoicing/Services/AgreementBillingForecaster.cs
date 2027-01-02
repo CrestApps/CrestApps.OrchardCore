@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Settings;
@@ -158,6 +159,17 @@ internal sealed class AgreementBillingForecaster : IAgreementBillingForecaster
         }
 
         return forecast;
+    }
+
+    /// <inheritdoc/>
+    public async Task<AgreementBillingPreview> PreviewAsync(string agreementId, DateOnly until, CancellationToken cancellationToken = default)
+    {
+        AgreementBillingPreview preview = null;
+
+        await _services.GetRequiredService<AgreementBillingWork>().RunAsync(async services =>
+            preview = await services.GetRequiredService<AgreementBillingPreviewer>().ReadAsync(services, agreementId, until, cancellationToken));
+
+        return preview;
     }
 
     // The lines of an invoice of these items with their amounts and taxes, or null when it would ask for less than nothing.

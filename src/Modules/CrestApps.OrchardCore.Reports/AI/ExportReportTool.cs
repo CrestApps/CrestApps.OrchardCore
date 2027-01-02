@@ -140,7 +140,7 @@ public sealed class ExportReportTool : ReportsAIToolBase
             query.Add(new($"{FilterFieldPrefix}.Range", ReportDefaultDateRange.CustomKey));
         }
 
-        var url = GetRoutePath(services, "ReportsExport", new { id = report.Name, format = format.Name }, query);
+        var url = await GetRoutePathAsync(services, "ReportsExport", new { id = report.Name, format = format.Name }, query);
 
         if (url is null)
         {
@@ -226,7 +226,7 @@ public sealed class ExportReportTool : ReportsAIToolBase
             }
         }
 
-        var url = GetRoutePath(services, "ReportDesignsExport", new { id = design.ItemId, format = format.Name }, query);
+        var url = await GetRoutePathAsync(services, "ReportDesignsExport", new { id = design.ItemId, format = format.Name }, query);
 
         if (url is null)
         {

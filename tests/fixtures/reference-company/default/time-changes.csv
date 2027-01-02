@@ -1,0 +1,22 @@
+key,staff,date,kind,start,end,note
+tc01,derek-sullivan,2026-09-03,Worked,07:00,18:30,Inbound containers
+tc02,yusuf-demir,2026-09-12,Worked,08:00,12:00,Saturday stock count
+tc03,andre-silva,2026-09-17,Worked,07:30,18:00,Late visit
+tc04,samir-patel,2026-09-25,Absent,,,Unpaid day agreed with the manager
+tc05,carla-mendes,2026-10-03,Worked,08:00,13:00,Saturday stock count
+tc06,derek-sullivan,2026-10-08,Worked,07:00,17:30,Inbound containers
+tc07,kira-johansson,2026-10-15,Worked,07:30,19:00,Two visits in one day
+tc08,leo-fischer,2026-10-22,Absent,,,Swapped the day
+tc09,andre-silva,2026-10-31,Worked,09:00,13:00,Saturday visit
+tc10,chloe-bergeron,2026-11-04,Worked,08:00,18:30,Covered the late desk
+tc11,yusuf-demir,2026-11-14,Worked,07:00,13:00,Saturday stock count
+tc12,derek-sullivan,2026-11-19,Worked,07:00,18:00,Holiday stock
+tc13,andre-silva,2026-11-26,Worked,09:00,13:00,Emergency visit on Thanksgiving
+tc14,yusuf-demir,2026-12-01,Worked,07:00,17:30,Holiday orders
+tc15,yusuf-demir,2026-12-05,Worked,08:00,12:00,Saturday holiday orders
+tc16,derek-sullivan,2026-12-02,Worked,07:00,18:30,Holiday orders
+tc17,tobias-weber,2026-12-03,NoClockOut,07:30,,Forgot to clock out
+tc18,chloe-bergeron,2026-12-04,Absent,,,Asked for vacation that nobody decided
+tc19,nina-kowalski,2026-12-05,Worked,08:30,21:00,Counted the evening twice
+tc20,omar-haddad,2026-11-25,Worked,08:00,13:00,Left early
+tc21,marcus-webb,2026-11-27,Worked,07:00,11:00,Last day

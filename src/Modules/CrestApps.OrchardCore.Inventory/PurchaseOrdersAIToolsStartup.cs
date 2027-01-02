@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Inventory.AI;
 using CrestApps.OrchardCore.Inventory.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,6 +82,8 @@ public sealed class PurchaseOrdersAIToolsStartup : StartupBase
             .AsDestructive()
             .RequirePermission(InventoryPermissions.ManageInventory)
             .Selectable();
+
+        services.AddAIToolCallDescriber<PurchaseOrderCallDescriber>(CancelPurchaseOrderTool.TheName);
 
         services.AddCoreAITool<DeletePurchaseOrderTool>(DeletePurchaseOrderTool.TheName)
             .WithTitle(S["Delete purchase order"])

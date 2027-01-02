@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Transactions.AI;
@@ -46,6 +47,8 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
             .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
 
+        services.AddAIToolCallDescriber<TransactionCallDescriber>(ReverseTransactionEntryTool.TheName, CancelTransactionAutoChargeTool.TheName);
+
         services.AddCoreAITool<ReverseTransactionEntryTool>(ReverseTransactionEntryTool.TheName)
             .WithTitle(S["Reverse transaction entry"])
             .WithDescription(S["Takes back a payment recorded by hand, or an adjustment, so it is owed again; needs the previewToken from previewTransactionAction."])
@@ -59,6 +62,14 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
             .WithDescription(S["Cancels the saved-card charge scheduled on a transaction, so the owner pays the balance themselves."])
             .WithCategory(S["Payments"])
             .AsDestructive()
+            .RequirePermission(TransactionsPermissions.ManageTransactions)
+            .Selectable();
+
+        services.AddCoreAITool<SetTransactionRemindersPausedTool>(SetTransactionRemindersPausedTool.TheName)
+            .WithTitle(S["Pause or resume a transaction's reminders"])
+            .WithDescription(S["Pauses or resumes the scheduled payment reminders of one transaction, such as an invoice in dispute."])
+            .WithCategory(S["Payments"])
+            .AsWrite()
             .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
 
@@ -113,6 +124,8 @@ public sealed class TransactionCreditAIToolsStartup : StartupBase
             .AsExternal()
             .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
+
+        services.AddAIToolCallDescriber<PaymentCallDescriber>(ApplyTransactionCreditTool.TheName);
     }
 }
 

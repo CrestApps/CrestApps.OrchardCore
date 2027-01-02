@@ -155,8 +155,8 @@ Each of these agents looks after one part of the site and carries at most 20 too
 | **AI** | AI Profiles, AI Models, AI Integrations, AI Operations and AI Knowledge |
 | **Commerce** | Catalog, Inventory, Orders, Fulfillment, Payments, Transactions, Invoicing, Subscriptions, Bookings, Marketing and Shop |
 | **CRM and contact center** | CRM, Omnichannel Setup, Customer Service, Contact Center Setup, Contact Center Supervisor, Contact Center Workspace and Visitor Help |
-| **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
-| **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
+| **Operations and workforce** | Calendar, Calendar Setup, Appointments, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
+| **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Payroll, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
 
 The workforce agents are named on screen **Workforce scheduling agent**, **Workforce requests agent**, **Time and attendance agent** and **My work agent**. They show with **Workforce** and **Orchard Core AI Agent** on, and the timesheet and attendance tools of the Time and Attendance Agent only with **Workforce Time Clock**. This video gives an assistant the Time and Attendance Agent and asks it about timesheets:
 
@@ -182,7 +182,7 @@ Each of these videos gives an assistant the agents of one area and asks them for
 
 <YouTube video="ai-agents-customers-accounts-and-billing" title="Video of the Customer, Account, Invoicing, Transactions and Subscriptions agents" />
 
-- **Calendar**, **Calendar Setup** and **Visitor Help**: find a free time, book it, set up calendars and let visitors book.
+- **Calendar**, **Calendar Setup** and **Visitor Help**: find a free time, book it, set up calendars and let visitors book. Customers' appointments now have the **Appointments** agent, so tick it next to **Calendar**.
 
 <YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar, Calendar Setup and Visitor Help agents" />
 

@@ -280,6 +280,10 @@ With **Learner Pages** on, `/learning/catalog` (route `LearningCatalog`, for peo
 
 The **Learning roles** recipe creates Learning Administrator, Course Author, Instructor, Grader, Training Manager and Learner roles. They get no site-wide Surveys permission (which would reach every survey of the site): only the own-survey ones, and the Learning access providers give them the surveys course items own (see [Learning Assessments](learning-assessments.md)).
 
+## AI tools
+
+With the Orchard Core AI Agent feature on, `listEnrollments`, `getLearnerRecord`, `enrollLearners`, `setEnrollmentStatus` and `extendEnrollment` do in a chat what the enrollment pages do, under the same permissions, and the **Learning admin agent** (`learning-admin-agent`) has them together with the required learning tools. See [Enrollment tools](../ai/tools.md#enrollment-tools).
+
 ## Workflows
 
 The video below shows the enrollment notices, the reminders, the workflow events and tasks, and the webhooks.

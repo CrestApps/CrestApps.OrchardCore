@@ -38,6 +38,8 @@ Implement `IPartySource` (`Kind`, `SearchAsync`, `GetNamesAsync`) in the module 
 services.AddPartySource<VendorPartySource>();
 ```
 
+Pass the kind, its name and a permission as well when people may look for its parties in a picker or through the AI tools: `AddPartySource<VendorPartySource>(kind, displayName, searchPermission)`. A kind without a permission is never searched. When the permission opens only some of the parties, implement `SearchAsync(query, count, user)` and `CanFindAsync(id, user)` too. Accounts and contacts do: a user who may list one content type of accounts or contacts (`ListContent_Account`, for example) finds the records of that type and no others.
+
 Implement `FindIdsByEmailAsync(email)` too when a party of the kind is a person with an e-mail address of their own, comparing addresses with `EmailAddresses.Normalize`. A [personal data request](personal-data.md) finds the records kept for a party this way, such as the [follow-ups](follow-ups.md#personal-data) for a customer without an account. The default finds nothing.
 
 ## Billing a party

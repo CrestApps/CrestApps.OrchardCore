@@ -407,6 +407,11 @@
     <Project Path="tests/CrestApps.OrchardCore.Learning.IntegrationTests/CrestApps.OrchardCore.Learning.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.OfficeEvaluation/CrestApps.OrchardCore.OfficeEvaluation.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.OfficeEvaluation.Tests/CrestApps.OrchardCore.OfficeEvaluation.Tests.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.ReferenceCompany/CrestApps.OrchardCore.ReferenceCompany.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.ReferenceCompany.Answers/CrestApps.OrchardCore.ReferenceCompany.Answers.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.ReferenceCompany.Tests/CrestApps.OrchardCore.ReferenceCompany.Tests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />

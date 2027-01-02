@@ -92,4 +92,17 @@ public interface IServiceLevelTracker
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The timers.</returns>
     Task<IReadOnlyList<ServiceLevelTimer>> GetTimersAsync(RecordRef subject, bool activeOnly = false, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the running timers of a kind of record that are due in a span of time, the earliest due first. A paused
+    /// timer is not among them: its due time is frozen while the work waits.
+    /// </summary>
+    /// <param name="subjectKind">The kind of record, such as <c>Ticket</c>.</param>
+    /// <param name="dueFromUtc">The start of the span, or <see langword="null"/> to list what is past due too.</param>
+    /// <param name="dueBeforeUtc">The end of the span; a timer due at that moment is not in it.</param>
+    /// <param name="skip">How many of the earliest to pass over, to read them a part at a time.</param>
+    /// <param name="take">How many to return at most.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The timers.</returns>
+    Task<IReadOnlyList<ServiceLevelTimer>> ListDueAsync(string subjectKind, DateTime? dueFromUtc, DateTime dueBeforeUtc, int skip, int take, CancellationToken cancellationToken = default);
 }

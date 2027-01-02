@@ -78,7 +78,7 @@ internal sealed class TeamTimesheetsPolicy : ManagedTeamsPolicy
     {
         return context.ToolName switch
         {
-            ListTimesheetsTool.ToolName or ListAttendanceExceptionsTool.ToolName => "The current user sees the timesheets and attendance of the teams they manage. Name one of those teams (teamName). One worker in it (workerId or workerName) narrows the list.",
+            ListTimesheetsTool.ToolName or ListAttendanceExceptionsTool.ToolName => "The current user sees the timesheets and attendance of the teams they manage. Leave teamName out for all of those teams, or name one of them, and name only workers of those teams (workerId, or a workerName only one person has).",
             PrepareTimesheetsTool.ToolName => "Nothing was prepared: name a team the current user manages (teamName).",
             DecideAttendanceExceptionTool.ToolName => "Nothing was decided: the current user does not manage the team of every attendance exception with these IDs. Use listAttendanceExceptions with a team they manage to find the right ones.",
             DecidePunchCorrectionTool.ToolName => "Nothing was decided: the current user manages no team with a waiting punch correction that has this ID. Use getTimesheet to find the right one.",

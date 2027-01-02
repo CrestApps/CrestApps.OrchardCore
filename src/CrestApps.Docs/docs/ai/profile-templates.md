@@ -99,17 +99,17 @@ It does the work through the agents the features bring, listed in `AgentNames`, 
 
 | Work | Agents |
 | --- | --- |
-| Billing and payments | `invoicing-agent`, `transactions-agent`, `payments-agent`, `subscriptions-agent` |
-| Orders, products and stock | `orders-agent`, `fulfillment-agent`, `bookings-agent`, `catalog-agent`, `inventory-agent` |
-| Customers | `customer-agent`, `account-agent`, `crm-agent`, `customer-service-agent` (tickets and the messaging inbox) |
-| Appointments and field work | `calendar-agent`, `work-orders-agent`, `dispatch-agent` |
-| People and time | `workforce-scheduling-agent`, `workforce-requests-agent`, `time-and-attendance-agent`, `staff-agent`, `skills-agent` |
-| Reports | `reports-agent`, `report-builder-agent` |
+| Billing and payments | `invoicing-agent`, `billing-agent` (estimates, recurring invoices, deposits and late fees), `transactions-agent`, `payments-agent`, `subscriptions-agent` |
+| Orders, products and stock | `orders-agent`, `fulfillment-agent`, `catalog-agent`, `inventory-agent` |
+| Customers | `customer-agent`, `account-agent`, `sales-agent` (leads, opportunities, contacts and follow-ups), `customer-service-agent` (tickets and the messaging inbox) |
+| Appointments and field work | `appointments-agent` (customers' visits), `calendar-agent` (staff calendars), `work-orders-agent` |
+| People and time | `workforce-scheduling-agent`, `workforce-requests-agent`, `time-and-attendance-agent`, `staff-agent`, `skills-agent`, `learning-admin-agent` (training), `payroll-agent` |
+| Reports | `reports-agent` |
 | Approvals, messages to staff and links to admin pages | `admin-inbox-agent` |
 
 A new profile gets the agents whose features are on. A notice in the editor names the others: turn a feature on and tick its agent on the **Capabilities** tab to add it. The access rule of each agent and tool is checked for the person who chats, so one assistant can serve the whole office. Being allowed to chat with it gives nobody its agents: a role needs `AccessAIAgent_{name}` for each agent it may use (or `AccessAnyAIAgent`), besides the permissions of the work itself. Without one, the model is offered no agent for that person. A person who may not pick one of the agents can't create the profile from this starting point.
 
-Its instructions are general on purpose: look before a change, change only what was asked, delete only what was named exactly, report item by item, and never invent a result. They also give today's date, which no model knows by itself. The agents that set features up, run the site or the contact center, do marketing, or serve visitors or one person's own data are not on it. `OfficeAssistantTemplateTests` lists every agent left out with the reason, so a new agent of a feature has to be added to the template or to that list.
+Its instructions are general on purpose: look before a change, change only what was asked, delete only what was named exactly, report item by item, and never invent a result. When an agent says that a step isn't its work, the assistant gives the step to the agent that has it. They also give today's date, which no model knows by itself; an agent gets the date from the platform (see [AI agents](agent.md)). The agents that set features up, design reports, run the site or the contact center, plan technicians' routes, do marketing, sell bookable products, or serve visitors or one person's own data are not on it. `OfficeAssistantTemplateTests` lists every agent left out with the reason, so a new agent of a feature has to be added to the template or to that list.
 
 ### Agent starting points for running the site
 

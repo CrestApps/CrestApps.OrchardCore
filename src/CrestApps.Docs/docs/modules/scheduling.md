@@ -296,20 +296,20 @@ A time that was taken, or a booking the customer already has, returns `409 Confl
 
 <YouTube video="ai-agents-calendars-and-appointments" title="Video of the Visitor Help Agent letting a visitor book" start={282} end={311} />
 
-The **Calendar agent** works with appointments for staff; the **Visitor help agent** lets a visitor who is not signed in find a time and book. It is open to anyone, so it needs no permission of its own.
+The **Appointments agent** (`appointments-agent`) works with appointments for staff: it finds one by the customer's name, finds open times, books, moves, cancels, confirms, and manages the waitlist. The **Calendar agent** keeps to events on staff calendars, so a profile that should work with appointments needs the Appointments agent. The **Visitor help agent** lets a visitor who is not signed in find a time and book. It is open to anyone, so it needs no permission of its own.
 
 The video shows the Scheduling tools in an AI profile:
 
 <YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling AI tools and an assistant booking in a chat" start={122} end={210} />
 
-With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the **Scheduling** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They are meant for customer-facing assistants. Anyone may call them, visitors included, and a customer gets what the public booking pages allow: only the appointment types that customers may book themselves (**Allow self-service**), the per-customer limit of upcoming appointments, the [bookings an hour](#self-service) of one visitor, a booking only with the customer's email address, and a cancel or move only with the manage code the booking gave, inside the type's cancel and reschedule notice. A caller with **Manage appointments** works as the admin pages do: every enabled type, no self-service limits, and a change with the manage code or the customer's email or phone number on the appointment.
+With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the **Scheduling** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They are meant for customer-facing assistants. Anyone may call them, visitors included, and a customer gets what the public booking pages allow: only the appointment types that customers may book themselves (**Allow self-service**), the per-customer limit of upcoming appointments, the [bookings an hour](#self-service) of one visitor, a booking only with the customer's email address, and a cancel or move only with the manage code the booking gave, inside the type's cancel and reschedule notice. A caller with **Manage appointments** works as the admin pages do: every enabled type, no self-service limits, and a change without any proof.
 
 | Function | Title | Description |
 | --- | --- | --- |
 | `listAppointmentTypes` | List appointment types | Lists the kinds of appointments that can be booked. |
-| `findAppointmentSlots` | Find appointment slots | Finds open times for an appointment. |
+| `findAppointmentSlots` | Find appointment slots | Finds open times for an appointment. `from` and `to` are days or times in the site's time zone; a last day counts to its end. It looks up to fourteen days after `from`. |
 | `bookAppointment` | Book appointment | Books an appointment for the customer at a `startUtc` that `findAppointmentSlots` returned. The result names the staff, rooms and equipment it is `with`. |
-| `changeAppointment` | Change appointment | Cancels or moves a customer's appointment. A customer proves it is theirs with the manage code. Staff with **Manage appointments** may give the email or phone number on the appointment instead (a phone number only when the saved one has digits). |
+| `changeAppointment` | Change appointment | Cancels or moves a customer's appointment. A customer proves it is theirs with the manage code. Staff with **Manage appointments** need no proof, as on the appointment's page. They may give the customer's email or phone number to make sure that the appointment is theirs (a phone number only when the saved one has digits); a wrong one is refused. The answer says the new time. |
 
 For a customer, the tools mark their calls as self-service, so the per-customer limit and the cancel and reschedule notice of the type's [booking policies](#booking-policies) apply, as on the public pages. For staff with **Manage appointments** they do not. The minimum notice, horizon and daily and weekly limits, which shape the open times, apply to everyone.
 

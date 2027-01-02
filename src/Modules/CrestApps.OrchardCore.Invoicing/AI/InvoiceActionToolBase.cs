@@ -101,17 +101,15 @@ internal abstract class InvoiceActionToolBase : InvoiceMoneyAIToolBase
 
         invoice = ledger.Invoice;
 
-        var hasSchedule = invoice.Schedule is { Count: > 0 } || !string.IsNullOrEmpty(invoice.InstallmentPlanId);
-
         switch (action)
         {
             case VoidAction:
-                if (invoice.AmountPaid > 0m || !InvoiceLifecycle.CanVoid(invoice))
+                if (InvoiceActionRules.ForVoid(invoice) == InvoiceActionProblem.Paid || !InvoiceLifecycle.CanVoid(invoice))
                 {
                     return (null, $"{refused}: something was paid on invoice {name}, so it can't be voided. Correct it with a credit note instead.");
                 }
 
-                if (invoice.AmountCredited > 0m)
+                if (InvoiceActionRules.ForVoid(invoice) == InvoiceActionProblem.Credited)
                 {
                     return (null, $"{refused}: a credit note was issued for invoice {name}, so it can't be voided. Issue a credit note for the rest instead.");
                 }
@@ -124,7 +122,7 @@ internal abstract class InvoiceActionToolBase : InvoiceMoneyAIToolBase
                 return (new InvoiceActionRequest(ledger, action, amount.Value, false, null, null, null, Fingerprint("invoice-" + action, invoice.ItemId, amount.Value, invoice.Currency, ledger.Outstanding, invoice.Status, invoice.AmountPaid, invoice.AmountCredited)), null);
 
             case WriteOffAction:
-                if (!string.IsNullOrEmpty(invoice.InstallmentPlanId))
+                if (InvoiceActionRules.ForWriteOff(invoice) == InvoiceActionProblem.HasSchedule)
                 {
                     return (null, $"{refused}: invoice {name} is split into a payment schedule; write off or cancel its payments on the ledger instead.");
                 }
@@ -147,7 +145,7 @@ internal abstract class InvoiceActionToolBase : InvoiceMoneyAIToolBase
                     return (null, $"{refused}: invoice {name} posted nothing to the ledger, so there is nothing to pay.");
                 }
 
-                if (hasSchedule)
+                if (InvoiceActionRules.ForPayment(invoice) == InvoiceActionProblem.HasSchedule)
                 {
                     return (null, $"{refused}: invoice {name} is split into a payment schedule. Record each payment on its own part from the invoice's page, or with recordTransactionPayment on that part's transaction.");
                 }

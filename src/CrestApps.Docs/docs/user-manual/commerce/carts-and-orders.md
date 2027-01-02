@@ -47,7 +47,7 @@ This video walks through finding, managing, refunding and creating orders, and t
 
 <YouTube video="orders" title="Video overview of orders" />
 
-**Commerce** → **Orders** lists the orders placed on your site, newest first. Search by order number or by the customer's whole email address, and filter by status. The status drop-down starts on **Placed**, which lists the paid orders and the ones awaiting payment, and also offers **Paid**, **Awaiting payment**, **Canceled**, **Drafts** and **Any status**:
+**Commerce** → **Orders** lists the orders placed on your site, newest first. Search by words of the order number, the customer's name or email address and the items, in any order, such as *reed drill*, and filter by status. The status drop-down starts on **Placed**, which lists the paid orders and the ones awaiting payment, and also offers **Paid**, **Awaiting payment**, **Canceled**, **Drafts** and **Any status**:
 
 | Status | Meaning |
 | --- | --- |

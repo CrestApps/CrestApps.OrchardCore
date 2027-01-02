@@ -63,7 +63,7 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the certificates people hold, filtered by person, certification type, status or expiring soon, with paging. Give subjectKind and subjectId together to filter by person.";
+    public override string Description => "Lists the certificates people hold, filtered by person, certification type, status or expiring soon, with paging. Without a person it lists everyone's. Give subjectKind and subjectId together only to list one person's.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -99,11 +99,12 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
             query.Status ??= CertificationStatus.Valid;
         }
 
-        SubjectLookup lookup = null;
+        // A kind alone names nobody, so everyone's certificates are listed, and the result says so.
+        var isKindWithoutPerson = ReadString(arguments, "subjectKind") is not null && ReadString(arguments, "subjectId") is null;
 
-        if (ReadString(arguments, "subjectKind") is not null || ReadString(arguments, "subjectId") is not null)
+        if (ReadString(arguments, "subjectId") is not null)
         {
-            lookup = await FindSubjectAsync(arguments, services, cancellationToken);
+            var lookup = await FindSubjectAsync(arguments, services, cancellationToken);
 
             if (lookup.Error is not null)
             {
@@ -132,6 +133,7 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
             pageSize,
             truncated = count > page * pageSize,
             today = SkillsToolResults.Date(today),
+            note = isKindWithoutPerson ? "These are the certificates of everyone, users and staff: subjectKind only works together with subjectId." : null,
         });
     }
 }

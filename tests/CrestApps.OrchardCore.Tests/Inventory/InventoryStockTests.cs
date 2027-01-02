@@ -192,7 +192,7 @@ public sealed class InventoryStockTests : IAsyncLifetime
     {
         var low = await AddItemAsync("mug", threshold: 5, title: "Mug", sku: "MUG-1");
         var plenty = await AddItemAsync("lamp", threshold: 5, title: "Lamp", sku: "LAMP-1");
-        var gone = await AddItemAsync("vase", threshold: 5, title: "Vase", sku: "VASE-1");
+        var gone = await AddItemAsync("vase", threshold: 5, title: "Vase", sku: "VASE BLUE 1");
         var backordered = await AddItemAsync("bowl", threshold: 5, title: "Bowl", sku: "BOWL-1");
 
         await InSessionAsync(service => service.SetCountAsync(low, 3, null, _admin, TestContext.Current.CancellationToken));
@@ -214,6 +214,8 @@ public sealed class InventoryStockTests : IAsyncLifetime
             Assert.Equal([backordered], await Ids(new StockItemQuery { Filter = StockItemFilter.Backordered }));
             Assert.Equal([plenty], await Ids(new StockItemQuery { Search = "lamp" }));
             Assert.Equal([low], await Ids(new StockItemQuery { Search = "mug-" }));
+            Assert.Equal([gone], await Ids(new StockItemQuery { Search = "vase blue" }));
+            Assert.Empty(await Ids(new StockItemQuery { Search = "vase red" }));
         }
     }
 

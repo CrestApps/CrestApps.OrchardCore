@@ -86,6 +86,8 @@ Use this catalog to see which Orchard feature makes each AI function available a
 
 A function marked **Asks for approval** waits for the user to click **Allow** or **Deny** before it runs. Most of them ask because of their [kind](https://core.crestapps.com/docs/core/tools#tool-kinds): they delete something or cannot be undone (Destructive), send something outside the site, call a paid service or move money (External), or change access, sign-in, secrets or what the site runs (Security). A profile's tool approval setting can let those run without asking: only someone with the **Access any AI tool** permission can turn it on, through the API, an AI tool or a restored version. The profile's **Capabilities** tab then names the kinds that run without asking, and **Ask before each call again** turns it off. A few change data that can be changed back but ask anyway, such as `setHomepage` and `saveCoupon`; they always ask. Where nobody can click **Allow** (a workflow, a voice call, an MCP client), a function that asks does not run.
 
+Above the details of the call, the question of an office tool says in one sentence what would happen, such as *Void invoice INV-1042 of Dana Reed: $120.00 USD will no longer be owed*. The tools for invoices, estimates, payments, orders, returns, gift cards, store credit and points, subscriptions and installment plans, purchase orders, tickets, appointments, CRM activities, calendar events, shift schedules, time sheets and time off, work orders and service agreements, shipments, bookings, pay runs and pay statements, training, agreements, approvals, report subscriptions, e-mail, text messages and notifications do. Tools that change the site itself show their name and arguments. The site writes it from its own records, never from what the model says, and it says when the call will be refused. A module does the same for its tools with an `IAIToolCallDescriber` that it registers with `AddAIToolCallDescriber<TDescriber>(toolNames)` beside them. It runs after the tool's access rule; when that rule doesn't look at the record, the describer checks that the user may see it, or returns `null` to show the call without a sentence.
+
 A function marked **Asks a person for approval** writes something visitors can see at once, because it can publish: `createOrUpdateContentItem`, `publishContentItem`, `unpublishContentItem`, `saveNestedContentItem`, `scheduleContentItem`, `saveMenuItem`, `saveTaxonomyTerm`, `saveProductVariants` and `updateProductPricing`. It asks the person in the chat, because text the model reads, such as a comment or a web page, can tell it to call one. Work that [runs as a role](#running-ai-work-as-a-role) has nobody to ask, and runs it as its role allows. A module of yours makes its own tool ask with `services.Configure<AIToolApprovalOptions>(options => options.AskFirst("toolName"))`.
 
 A chat page can stay open for a long time. At each turn and before each tool runs, the site reads the signed-in user's account again: when the account was disabled or deleted, a role was taken away or the password changed since they signed in, the chat stops and asks them to sign in again. A call that waited for an approval is checked too.
@@ -749,7 +751,7 @@ Kinds registered in this repository:
 | `approvalPolicy` | Approval policies: the approval type they serve (or, for a general policy, the types it lists), whether they are enabled, their order, the amount range, currency and scope that choose them, their stages with who may approve each (the approver rule's kind, such as `Permission`, `Role`, `Users`, `Manager` or `Staff`, and its value) and how many must, the built-in rules (whether the requester or the person a request is about may decide, and whether one person may decide several stages) and the hours until a request is due. A policy saved before stages is shown as its one stage. Read-only: its editor posts stages with lists of approver rules, and a new policy takes its type from the page's address, neither of which the editor replay can post. Who may approve is changed on **Approvals › Policies**. | **Manage approval policies** | `CrestApps.OrchardCore.Approvals` |
 | `lateFeePolicy` | Late-fee policies: name, description, whether enabled, flat or percent, the amount (in each invoice's own currency) or percent, grace days, how often a fee repeats and how many, the cap, the minimum balance, whether the fee is taxed and whether its debit note is e-mailed. Written through the **Commerce › Late fees** editor. A save that turns a policy on or makes it charge more, sooner or more often is refused: creating an enabled policy, enabling one, changing its kind, raising the amount, percent or cap, fewer grace days, a lower minimum balance, repeating or more frequent or more repeated fees, taxing it, or e-mailing its debit notes. An enabled policy charges every overdue customer on the next hourly run, and the record tools cannot ask anyone to confirm, so a person makes that change on the page. Turning a policy off, making it gentler, renaming it and creating a disabled policy are allowed. | **Manage invoicing settings** | `CrestApps.OrchardCore.Invoicing.Collections` |
 | `estimate` | Estimates (quotes): number, revision, status, customer, totals, issue and expiry dates, deposit, what accepting invoices, lines with their ids, and the invoices made from it; the name the customer accepted with and why they declined are returned as the customer's text. The text filter matches the number, customer or reference, or a status name alone (`sent`, `accepted`...). Read-only: drafted with `draftEstimate`, sent with `sendEstimate`, invoiced with `convertEstimateToInvoice`. | **View invoices** (read), **Manage estimates** | `CrestApps.OrchardCore.Invoicing.Estimates` |
-| `recurringInvoicePlan` | Recurring invoice plans: name, status, customer, total per run, schedule rule, start and end, mode (draft, issue, issue and send, issue and charge), next run date, run count, lines, usage charges and the last five runs. The text filter matches the name, customer or reference, or a status name alone. Read-only: paused and resumed with `pauseOrResumeRecurringPlan`, changed on their page. | **View invoices** (read), **Manage recurring invoices** | `CrestApps.OrchardCore.Invoicing.Recurring` |
+| `recurringInvoicePlan` | Recurring invoice plans: name, status, customer, total per run, schedule rule, start and end, mode (draft, issue, issue and send, issue and charge), next run date, run count, lines, usage charges and the last five runs. The text filter matches the name, customer or reference, or a status name alone. Read-only: added and changed with `saveRecurringInvoicePlan`, started, run, paused and ended with the [recurring plan tools](#invoicing-credit-note-estimate-and-recurring-plan-tools). | **View invoices** (read), **Manage recurring invoices** | `CrestApps.OrchardCore.Invoicing.Recurring` |
 | `usageMeter` | Usage meters: name, unique lowercase code, unit, how usage adds up (sum, maximum, last) and whether it takes usage. The text filter matches the name or the code. A deleted meter keeps its usage records, and the plans that bill it stop billing it. | **Create invoices and change drafts** | `CrestApps.OrchardCore.Invoicing.Billing` |
 | `billableItem` | Charges kept to bill a customer later: customer, kind, date, description, quantity, unit, cost, markup, price, currency, tax category and the invoice that bills it. The text filter matches the description or the customer, or `unbilled` or `billed` alone. A charge an invoice bills is not changed (its editor refuses) or deleted, as on **Commerce › Unbilled charges**. | **Create invoices and change drafts** | `CrestApps.OrchardCore.Invoicing.Billing` |
 | `ticketDesk` | Ticket desks: audience, default team, business hours, service level policy, ticket types, reopen and auto-close days, protected-information retention, assignment, notifications and the priority matrix, plus the desk's AI and time-tracking settings; the settings other features keep on a desk (the Contact Center queue) are named only. Written through the desk editor, its Contact Center queue card included. From the chat: the desk's AI settings (profile, off, apply priority) are never changed, and protected information is never set to be erased sooner, a new desk included (it can be kept longer or kept); a team, hours schedule, ticket service level policy or ticket type that is given must exist. A desk tickets or ticket types still use is not deleted. | **Manage ticket settings** | `CrestApps.OrchardCore.Tickets` |
@@ -1248,12 +1250,12 @@ Listing the imports needs **List content transfer entries**, and listing your ow
 
 | Function | Description |
 | --- | --- |
-| `listReports` | Lists every report: built-in reports with their category, and, when the Report Builder is on, designed reports with their group and owner. Text search and a category or group filter. |
+| `listReports` | Lists every report: built-in reports with their category, and, when the Report Builder is on, designed reports with their group and owner. Text search and a category or group filter. Only the reports the caller may open are listed. |
 | `getReport` | Describes one report: its filters, default period and export formats. For a designed report, on request, its definition, versions and share links. |
 | `runReport` | Runs a report for a period (and, for a designed report, filter values) and returns its headline numbers and tables, 200 rows per table by default, at most 1,000, and about 60,000 characters. It echoes the filters it applied (`appliedFilters`) and lists in `notApplied` any it could not apply, such as a period on a designed report with no date filter; a built-in report applies only the period. |
 | `exportReport` | Returns the download link of a CSV, Excel or PDF export with its file name. The file is built when the link is opened. |
 
-One set of tools serves every report a module registers and every designed report. To describe or run a built-in report, the caller needs the permission of that report, and to export it also its export permission, where it has one. A designed report is open to its owner, to the users and roles it is shared with, and to anyone with **View all custom reports**. To export it, its export option must be on, or the caller must be allowed to change it. Its definition and versions are only for someone who may change it, and its share links also need **Share custom reports publicly and through share links**. `listReports` lists every report and needs **View all custom reports**; with `kind` set to `builtIn`, the permission of at least one built-in report is enough. A designed report runs with its owner's access, as on its page. A built-in report takes only a period (`from`, `to` as days in the user's time zone, or `allTime` when the report offers it): its other filters, such as an AI profile or a queue, are set on its page, because they bind from the page's form. The download link is the report page's own export address, so whoever opens it is checked by that page and nothing is stored. For a designed report, `exportReport` refuses a period when the report has no date filter its viewers can change, or when its date filter counts days back from today (a relative date): use `runReport` for a period, or export the report as it is. Dates in results are in the user's or the site's time zone.
+One set of tools serves every report a module registers and every designed report. To describe or run a built-in report, the caller needs the permission of that report, and to export it also its export permission, where it has one. A designed report is open to its owner, to the users and roles it is shared with, and to anyone with **View all custom reports**. To export it, its export option must be on, or the caller must be allowed to change it. Its definition and versions are only for someone who may change it, and its share links also need **Share custom reports publicly and through share links**. `listReports` lists the reports the caller may open, and needs the right to open at least one. A designed report runs with its owner's access, as on its page. A built-in report takes only a period (`from`, `to` as days in the user's time zone, or `allTime` when the report offers it): its other filters, such as an AI profile or a queue, are set on its page, because they bind from the page's form. The download link is the report page's own export address, so whoever opens it is checked by that page and nothing is stored. For a designed report, `exportReport` refuses a period when the report has no date filter its viewers can change, or when its date filter counts days back from today (a relative date): use `runReport` for a period, or export the report as it is. Dates in results are in the user's or the site's time zone.
 
 ### Report Builder tools
 
@@ -1383,6 +1385,37 @@ The learner tools need **Access learning** and read only the signed-in person's 
 | `listOverdueLearners` | Lists the learners whose course is past its due date. |
 | `listLearnersExpiringSoon` | Lists the learners whose access to a course ends within the coming days. |
 
+### Enrollment tools
+
+**Available when:** `CrestApps.OrchardCore.Learning` with `CrestApps.OrchardCore.AI.Agent` on
+
+Each call is checked as on the enrollment pages. Someone with **Manage enrollments** works with every course; the instructors and assistants of a course only with theirs, and they name the people instead of a whole team. People are found by user name, email address, or the name in the staff directory, and courses by their title.
+
+| Function | Description |
+| --- | --- |
+| `listEnrollments` | Lists who is enrolled in which course, with status, progress, due date, access end and grade, by course, person, status, number, or what is overdue or due before a day. |
+| `getLearnerRecord` | Shows every course a person took or is taking. Everyone with **Access learning** sees their own; **View learner records** shows everyone's. |
+| `enrollLearners` | Enrolls up to 50 people, or everyone in a team and the teams under it, with a due date and an access end, and tells them. Who is enrolled already or completed the course before stays as they are, and the answer names them. |
+| `setEnrollmentStatus` | Approves, declines, suspends, resumes, withdraws or completes an enrollment. Withdrawing and completing can't be undone. |
+| `extendEnrollment` | Gives a learner a new due date, a later access end, or both. |
+
+The **Learning admin agent** (`learning-admin-agent`) has these tools, the required learning tools below, and `listOverdueLearners` and `listLearnersExpiringSoon`.
+
+### Required learning tools
+
+**Available when:** `CrestApps.OrchardCore.Learning.Programs.RequiredLearning` with `CrestApps.OrchardCore.AI.Agent` on (`getTeamRequiredLearning` needs `CrestApps.OrchardCore.Learning.Programs.TeamLearning`)
+
+They need **Manage required learning**; `getTeamRequiredLearning` needs **View team learning**. The rules themselves are the record kind `learningRequirement`, read and changed with `listRecords`, `getRecord`, `saveRecord` and `deleteRecord`. The site applies a new or changed rule within the hour, and every enabled rule about once a day after that, so a rule that is only prepared is saved turned off.
+
+| Function | Description |
+| --- | --- |
+| `listRequiredLearningPeople` | Lists who the rules cover, with each person's state and due date, and why someone could not be enrolled. Filter by rule, person or state. |
+| `getTeamRequiredLearning` | Shows managers the required learning of the people who report to them, directly or not, and of nobody else. |
+| `previewRequiredLearning` | Shows who a rule would enroll, tell and release if it ran now, with the due dates, and changes nothing. It returns the token the run needs. |
+| `runRequiredLearning` | Applies a rule now. It works once, only while what the preview showed is still so. |
+
+No tool exempts anyone: an exemption needs a reason and may need evidence, and is granted on the rule's **People** page.
+
 ### Survey tools
 
 **Available when:** `CrestApps.OrchardCore.Surveys.AI` on
@@ -1405,26 +1438,35 @@ These tools are meant for customer-facing assistants. Anyone may call them, visi
 | Function | Description |
 | --- | --- |
 | `listAppointmentTypes` | Lists the kinds of appointments that can be booked. |
-| `findAppointmentSlots` | Finds open times for an appointment. |
+| `findAppointmentSlots` | Finds open times for an appointment between two days or times in the site's time zone, up to fourteen days after the first one. The same time as first and last asks whether that time is open. When none is, it gives the next open times. |
 | `bookAppointment` | Books an appointment for the customer at a time `findAppointmentSlots` returned, and says which staff, rooms and equipment it is with. |
-| `changeAppointment` | Cancels or moves a customer's appointment. The customer proves it is theirs with the manage code, or the email or phone number on the appointment. |
+| `changeAppointment` | Cancels or moves a customer's appointment. The customer proves it is theirs with the manage code. |
 
-`changeAppointment` still needs proof (the manage code, the customer's email or phone) from everyone, staff included.
+Staff with **Manage appointments** change an appointment without a proof, as on its page. When they give one, such as the customer's email, it has to be right.
 
 ### Ticket tools
 
 **Available when:** `CrestApps.OrchardCore.Tickets` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools need the ticket permissions, for every desk or for the desk of the ticket. `getTicket` reads a ticket the caller may view: with **View all tickets**, **View the tickets of my teams** or **View the tickets assigned to me**. The tools that change a ticket also need **Reply to tickets** for a reply, **Add internal notes to tickets** for a note, **Edit tickets** for a status, priority or category, and **Assign tickets** for a team or assignee. `createTicket` needs **Reply to tickets** on the desk. `searchTickets` needs **View all tickets**, for every desk or for the desk the call names; anyone else can search the tickets assigned to them, with `assignee` set to `me` and a desk whose tickets they may view. `listTicketOptions` is for whoever may view or reply to tickets. They are in the **Tickets** category and selectable on AI profiles. See [Tickets](../modules/tickets/ai.md#ai-tools).
+These tools need the ticket permissions, for every desk or for the desk of the ticket. `getTicket` reads a ticket the caller may view: with **View all tickets**, **View the tickets of my teams** or **View the tickets assigned to me**. The tools that change a ticket also need **Reply to tickets** for a reply, **Add internal notes to tickets** for a note, **Edit tickets** for a status, priority, category, desk, planning value or link, **Assign tickets** for a team or assignee, and **Merge tickets** on both tickets for a merge. Moving a ticket also needs to view and edit tickets on the new desk, a link is only made to a record the caller may see, and logging time needs **Reply to tickets**. An approval is read and decided by its approvers, who need no access to the desk. `createTicket` needs **Reply to tickets** on the desk. `searchTickets` needs **View all tickets**, for every desk or for the desk the call names; anyone else can search the tickets assigned to them, with `assignee` set to `me` and a desk whose tickets they may view, or those of a team they are in, with `teamId` and a desk whose team tickets they may view. `listTicketOptions` is for whoever may view or reply to tickets. They are in the **Tickets** category and selectable on AI profiles. See [Tickets](../modules/tickets/ai.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
 | `listTicketOptions` | Lists the desks, every status with its category, the priorities and the ticket categories, with the ids the other ticket tools take. |
-| `searchTickets` | Finds tickets by number or subject words, status category, desk and assignee (`take` up to 25). |
+| `searchTickets` | Finds tickets by number or subject words, status category, desk, team, assignee and requester (a name, an e-mail address, or `Kind:Id` from `findParty`; a business finds the tickets of everyone at it). `dueBefore` finds the tickets that miss a service-level target between now and a local time, soonest first, with the targets they miss; `overdue` finds those past one. Sorted by change, creation, due time or priority, in pages of up to 25. A status, sort or time it can't read is refused instead of passed over. |
 | `getTicket` | Reads a ticket by id or number with its latest 20 replies, internal notes and events. |
 | `createTicket` | Opens a ticket on a desk, for a requester named by name and e-mail, with a category from `listTicketOptions`. |
 | `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note (`internal: true`), and can set a status with a reply. Asks for approval. |
-| `updateTicket` | Changes a ticket's status, priority or category, or its team or assignee. |
+| `prepareTicketReplies` | Shows up to 20 public replies on different tickets, each with its own text and, when given, a status to set, and keeps the list for 10 minutes. Returns the `previewToken` that `sendTicketReplies` takes. Changes nothing. |
+| `sendTicketReplies` | Sends the replies of a `previewToken`, asked about once. Every ticket is checked again: one that somebody wrote on or changed since is left out, and the answer says which and why. Asks for approval. |
+| `updateTicket` | Changes a ticket's status, priority, category, desk, team or assignee, or its planning: impact, urgency, billing type, planned start, estimated minutes and agreement. `clear` names the values to empty; an empty text changes nothing. |
+| `mergeTickets` | Closes a ticket and goes on with its conversation on another one, which gets its people. Asks for approval: a merge can't be undone. |
+| `linkTicket` | Links a ticket to another ticket or a record such as an order, says how they relate, or removes the link. |
+| `logTicketTime` | Logs time the signed-in user spent on a ticket. With **Time Tracker** on, on a desk that records time. |
+| `getTicketApproval` | Reads what a ticket asks approval for, its steps and their decisions, and whether it waits for the user. With **Ticket Approvals** on. |
+| `decideTicketApproval` | Approves or refuses the step a ticket waits for, as its approver. Refusing needs a comment, which the requester reads. Asks for approval: a decision can't be undone. |
+
+Times are in the user's or the site's time zone.
 
 ### Service level tools
 
@@ -1557,7 +1599,7 @@ Its caller needs **Manage media**, and to be allowed to edit that user. The file
 
 | Function | Description |
 | --- | --- |
-| `findParty` | Finds people and organizations by name across every party kind (users, customers, business accounts, CRM contacts, staff) in one search, and says which kind each one is. Filter with `kind`. |
+| `findParty` | Finds people and organizations by name across every party kind (users, customers, business accounts, CRM contacts, staff) in one search, and says which kind each one is. Filter with `kind`. It searches the kinds the caller may search; for accounts and contacts, the content types they may list. When nobody of the kind asked for is found, it looks in the other kinds too, since a business is an account and not a customer. |
 
 The tool searches the party directory the owner pickers of other modules use; each kind is there only when its feature is on (Customers, Accounts, Assets for contacts, Staff). The caller needs the permission to search each kind the call asks for: **Search users in user pickers** for users, **View customers** for customers, **View staff** for staff, and **List content** for business accounts and CRM contacts. Without `kind` a call searches every kind; someone who lacks one of these permissions names a kind they may search. Each kind returns at most 25 matches (10 by default).
 
@@ -1777,7 +1819,7 @@ The teams themselves are the `team` kind of the [generic record tools](#generic-
 | `getSubjectSkills` | Returns the skills a person holds (proficiency, effective dates and whether each counts today) and their certificates, for a user or a staff member. |
 | `saveSkillAssignment` | Gives a user or staff member a skill, changes its proficiency (1 to 5) and effective dates, or with `remove` takes the skill away (a skill held through a linked user or staff record is removed there). A skill that requires a certification does not count until the person holds a valid certificate of it; the result says whether it counts today. |
 | `findSkillHolders` | Finds the people who hold a skill at or above a proficiency on a date. |
-| `listCertificates` | Lists the certificates people hold, filtered by person, certification type, status or expiring within a number of days, with paging. |
+| `listCertificates` | Lists the certificates people hold, filtered by person, certification type, status or expiring within a number of days, with paging. Without a person it lists everyone's. |
 | `saveCertificate` | Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates and notes. It can't attach the copy of the certificate, which is a private file attached on the certificate's page. A new certificate is pending. A certificate the site issued can't be changed; withdraw it with `setCertificateStatus`. |
 | `setCertificateStatus` | Verifies a pending certificate, rejects a pending one with a reason its holder is told, or revokes one with a reason. |
 | `deleteCertificate` | Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with `setCertificateStatus`. Asks for approval. |
@@ -1792,7 +1834,8 @@ The tools write through the Skills services, so their rules apply: unique names,
 
 | Function | Description |
 | --- | --- |
-| `getStaffMember` | Returns one staff member's record with their id, found by id, employee number or name: employment details, manager, direct reports, team memberships, capabilities, linked user, employment history, date of birth and pay (pay basis, currency, hourly rates and salaries with the dates they start, annual salary, hourly cost and commission rate). |
+| `getStaffMember` | Returns one staff member's record with their id, found by id, employee number or name: employment details, manager, direct reports, team memberships, capabilities, linked user, employment history and date of birth, and whether pay rates are entered. |
+| `getStaffPay` | Returns one staff member's pay: pay basis, currency, hourly rates and salaries with the dates they start, annual salary, hourly cost and commission rate. It asks the person to confirm their password first. |
 | `saveStaffMember` | Creates a staff member or updates one: job title, employment type, status (Active, OnLeave or Suspended), dates, manager, time zone, locations, contracted hours, capabilities and team memberships; can link a user account once. It refuses the Terminated status and a last working day (that is `terminateStaffMember`); it can cancel a planned last working day with an empty `terminationDate`. |
 | `terminateStaffMember` | Ends a staff member's employment. It needs the staff member's id, or an exact e-mail address or employee number that matches one person; a name only lists who matches, with their ids, and changes nothing. Without a last working day, or with one already past, the person is terminated now and the other modules offboard them as when the staff editor sets the status to Terminated: published shifts after their last day come off the schedule, visits not started go back to the dispatch board, the Contact Center signs them out and their phone extension is freed. A last working day still to come is only recorded; the **Staff upkeep** background task terminates the person once it has passed. Asks for approval. |
 | `deleteStaffMember` | Deletes a staff record. It is refused while people still report to them; to keep their history, end their employment with `terminateStaffMember` instead. Asks for approval. |
@@ -1800,7 +1843,7 @@ The tools write through the Skills services, so their rules apply: unique names,
 | `saveStaffCapability` | Creates a custom capability or changes the display name, description, position and enabled flag of any capability. |
 | `deleteStaffCapability` | Deletes a custom capability, or resets a built-in one to its defaults. Asks for approval. |
 
-`getStaffMember` needs **View staff**; people can also read their own record and those of the staff they manage. It returns the date of birth and the pay the editor and the Pay card show, so a record with a date of birth also needs **View sensitive staff data**, and one with pay **Manage staff pay rates**. The home base address and the badge are never returned. `saveStaffMember` and `terminateStaffMember` need **Manage staff**, or **Manage the staff you manage** for those people. Someone who manages only their own staff adds people only to the teams they manage. Changing a date of birth also needs **View sensitive staff data**. `listStaffCapabilities` needs **View staff**. Deleting a staff record, and saving or deleting a capability, need **Manage staff**.
+`getStaffMember` needs **View staff**; people can also read their own record and those of the staff they manage. A record with a date of birth also needs **View sensitive staff data**. `getStaffPay` needs **Manage staff pay rates** on top of the right to see the record, and a password that the person confirmed in the last ten minutes on a page of the site (see [Users](../modules/users.md#ask-from-a-chat-or-a-connected-application)). The home base address and the badge are never returned. `saveStaffMember` and `terminateStaffMember` need **Manage staff**, or **Manage the staff you manage** for those people. Someone who manages only their own staff adds people only to the teams they manage. Changing a date of birth also needs **View sensitive staff data**. `listStaffCapabilities` needs **View staff**. Deleting a staff record, and saving or deleting a capability, need **Manage staff**.
 
 `saveStaffMember` and `terminateStaffMember` write through the staff manager, so its checks apply (unique employee number and user, known teams and time zone, a manager who exists and is not in a loop, a last working day not before the hire date) and its handlers record the employment history and tell the other modules. "Today" for a last working day is the day in the person's own time zone, as the Staff upkeep task counts it. A person with a user account takes their name and e-mail from it, and the account can't be changed once linked. Pay, the badge, skills and the cards other modules add to the staff editor are not changed. A badge PIN is set or cleared on the staff editor. A capability added or changed in a message can be given to staff from the next reply.
 
@@ -1846,8 +1889,8 @@ The access key is a secret: it is never shown, and the addresses are returned wi
 
 | Function | Description |
 | --- | --- |
-| `listStockItems` | Lists the products and variants the store counts, with units on hand, held and available, the low-stock threshold and backorders, filtered by text and by all, low, out of stock or backordered. |
-| `getStockItem` | Returns one stock item, by id, SKU or product and variant, with its level at each location, the units held for orders, the shoppers waiting for a back-in-stock email, and a page of its history. |
+| `listStockItems` | Lists the products and variants the store counts, with units on hand, held and available, the low-stock threshold and backorders, filtered by text and by all, low, out of stock or backordered. Each comes with the units on order and when they are due. The search takes words of the title, SKU or variant in any order. |
+| `getStockItem` | Returns one stock item, by id, SKU or product and variant, with its level at each location, the units held for orders, the shoppers waiting for a back-in-stock email, and a page of its history. It also gives the open purchase orders it is on, and the fields the store keeps on the product, such as its supplier, case pack or minimum. |
 | `adjustStock` | Receives units, corrects up or down, or sets a count at one location, with a reason. |
 | `transferStock` | Moves available units of a stock item between locations without changing the total. |
 | `importStockCounts` | Sets the units on hand of many items at once from rows of SKU (or product and variant) and count, all or nothing, at most 10,000 rows. |
@@ -1864,9 +1907,9 @@ Every stock change is a movement in the item's history with the caller as its au
 
 | Function | Description |
 | --- | --- |
-| `listPurchaseOrders` | Lists purchase orders with number, supplier, status, location, expected date, units ordered and received, and total; filters by text and status, with paging. |
+| `listPurchaseOrders` | Lists purchase orders with number, supplier, status, location, expected date, units ordered and received, and total; filters by text and status, with paging. The text can name the supplier, the number and the items on it, in any order. |
 | `getPurchaseOrder` | Returns one purchase order, by id or number, with its details and lines (stock item, SKU, ordered, received, outstanding, unit cost). |
-| `savePurchaseOrder` | Creates a draft purchase order (supplier, location, expected date, note, lines, or started from the items that are low on stock) or changes one that is not yet received or canceled. It sends nothing to the supplier. |
+| `savePurchaseOrder` | Creates a draft purchase order (supplier, location, expected date, note, lines, or started from the items that are low on stock) or changes one that is not yet received or canceled. It sends nothing to the supplier. Starting from low stock counts what is already on order, and an order without a currency is in the store's own. |
 | `markPurchaseOrderOrdered` | Marks a draft purchase order with at least one line as ordered, so its items can be received. It records the status only. |
 | `receivePurchaseOrder` | Records items of an ordered purchase order as arrived, by line and quantity or everything still outstanding, adding them to stock at the order's location. |
 | `cancelPurchaseOrder` | Cancels a purchase order that is not fully received; what already arrived stays in stock. Asks for approval. |
@@ -1894,9 +1937,9 @@ A new purchase order gets its number from the same locked sequence as the page (
 
 | Function | Description |
 | --- | --- |
-| `listOrders` | Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed; filters by order number or customer email, status, channel, customer and the days they were placed, and links to the CSV export of the same list. |
+| `listOrders` | Lists orders with number, date, customer, status, channel, fulfilment status, total, refunded amount and whether money is still owed; filters by words of the order number, the customer's name or email and the items, status, channel, customer and the days they were placed, and links to the CSV export of the same list. Each says the city it ships to. |
 | `getOrder` | Returns one order by id or number: customer and addresses, lines, discounts, shipping, tax, totals, how it was paid, its latest 20 notes and events (`notesTruncated` says when older ones exist; `getTimeline` with `recordKind` `Order` reads them), refunds, disputes, payment risk, what can still be refunded and what is still owed, and links to its page, invoice and packing slip. For an order the store put together, the invoice also says when it was last sent, the number of the document it was sent as (`sentAs`, such as an invoice made by Invoicing), and `notEmailed` when it was made but not e-mailed because e-mail isn't set up. The notes' text and authors, the addresses, the invoice note and the refund and dispute reasons are returned as data. |
-| `previewRefund` | Shows what `refundOrder` would do without moving money: what is still refundable, the amount, and where it would go back to, in the refund's own order, with any payment the refund would stop at and what would then not be refunded. Returns the token `refundOrder` requires. |
+| `previewRefund` | Shows what `refundOrder` would do without moving money: what is still refundable, the amount, and where it would go back to, in the refund's own order, with any payment the refund would stop at and what would then not be refunded. Returns the token `refundOrder` requires. A return is named by its id or its number. |
 | `refundOrder` | Gives back a stated amount in the order's currency, or everything still refundable with `refundAll`, through the payment provider, optionally restocking or as store credit. Needs the token of a `previewRefund` of the same refund and a new idempotency key on every call. Asks for approval. |
 | `cancelOrder` | Cancels an order with an optional note, optionally restocking what a paid order sold; what is still owed for it is canceled too. It never refunds. Asks for approval. |
 | `resendOrderConfirmation` | Emails a paid order's confirmation to the customer again and notes it on the order. Asks for approval. |
@@ -1907,14 +1950,17 @@ They act through the order page's own services, so its rules apply. A refund mov
 
 `CrestApps.OrchardCore.AI.Core.AIActionPreviewTokens` is the shared store for the tokens a preview tool issues and the tool that acts requires. The token is kept in the distributed cache for 10 minutes and taken once under a distributed lock. Its key holds a purpose, so one tool family's tokens never work for another, and a scope such as the tenant and the caller. The Orders refund tools use purpose `orders-refund-preview`. The Invoicing money tools use `invoicing-money-preview`, with the action family as the first part of the fingerprint.
 
+`AIActionPreviews` wraps it for a pair of tools, one that shows and one that acts: `Fingerprint` sums up everything that was shown, `IssueAsync` gives the token to the caller, and `TakeAsync` uses it up or says why the action can't go on. What changed in between changes the fingerprint, so the user is shown it again. Recurring plans (`recurring-plan`) and agreement billing (`agreement-billing`) use it.
+
 ### Return tools
 
 **Available when:** `CrestApps.OrchardCore.Orders.Returns` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
-| `listOrderReturns` | Lists buyers' return requests with number, order, customer, status, whether a refund or an exchange is wanted, and quantity. Filters by return or order number and status (open by default, or requested, approved, received, completed, declined, withdrawn, all), with paging. |
+| `listOrderReturns` | Lists buyers' return requests with number, order, customer, status, whether a refund or an exchange is wanted, and quantity. Filters by words of the return or order number, the customer and the items, and by status (open by default, or requested, approved, received, completed, declined, withdrawn, all), with paging. |
 | `getOrderReturn` | Returns one return request by id or number with its lines and reasons, the buyer's comment, its order, what the order can still refund, the suggested refund for the returned items (less what was already refunded for them), the return instructions and the stock locations the items can go back to. |
+| `createOrderReturn` | Makes a return for a customer who brings goods back or calls, also without a receipt: the order, by id or number, and the items with a quantity and one of the store's reasons. It keeps the rules a buyer's own return has (only goods, never more than is left to return); past the return window it is refused, unless the user says to take it anyway. It sends no email and gives no money back. |
 | `updateOrderReturnStatus` | Approves a requested return, declines a requested or approved one that nothing was refunded for yet (a message is required), or closes an approved or received exchange. Each emails the buyer. Asks for approval. |
 | `receiveOrderReturn` | Records that a return's items came back and puts the chosen lines (or all) back into stock, at a named location or where they were sold from. It does not refund. |
 
@@ -1930,7 +1976,7 @@ A return is refunded with `refundOrder` and its `returnId` (see below), not with
 | --- | --- |
 | `listGiftCards` | Lists gift cards with the last characters of the code, balance and initial value, currency, status (active, used up, expired, disabled), expiry and recipient. Searches by the last characters of a code or the recipient's email; filters by status, with paging. |
 | `getGiftCard` | Returns one gift card with its balance, recipient, note, the order that bought it and its activity (up to 50 entries). |
-| `issueGiftCard` | Creates a gift card worth an amount in a currency, with an optional expiry, recipient and note, and optionally emails it. Needs `amount`, `currency` and `idempotencyKey`. Asks for approval. |
+| `issueGiftCard` | Creates a gift card worth an amount in a currency, with an optional expiry (a day alone is the last day it can be used), recipient and note, and optionally emails it. Needs `amount`, `currency` and `idempotencyKey`. Asks for approval. |
 | `updateGiftCard` | Changes a gift card's enabled flag, expiry, recipient name and email, and note; only the fields given change. Not the balance. |
 | `adjustGiftCardBalance` | Adds to a gift card's balance or takes from it (never more than the balance), in the card's currency, with a required reason. Needs `idempotencyKey`. Asks for approval. |
 | `emailGiftCard` | Emails a gift card with its code to its saved recipient again. Asks for approval. |
@@ -2040,6 +2086,7 @@ There is no connect tool: connecting needs the secret key, which is entered only
 | `cancelTransactionAutoCharge` | Cancels the charge of a saved card scheduled on a transaction (a subscription renewal, an installment, a booking balance), so the card is not charged and the owner pays the balance themselves. Asks for approval: no admin page can schedule the charge again. |
 | `sendTransactionNotice` | Sends the owner the invoice with its pay link, or a payment reminder (needs the Transaction Reminders feature). Asks for approval. |
 | `addTransactionNote` | Adds an internal note to a transaction's timeline under the caller's name. |
+| `setTransactionRemindersPaused` | Pauses or resumes the scheduled payment reminders of one transaction, such as the one of a disputed invoice (`transactionId` of `getInvoice`). Reminders sent by hand still go. |
 | `setPartyCollectionSettings` | Sets whether a business account or a customer (`Account:...` or `Customer:...`) gets the scheduled payment reminders and is charged late fees, for every debt it owes or pays, as the collection card on its page does. A setting that is left out keeps its value. Reminders sent by hand still go. |
 
 
@@ -2056,7 +2103,7 @@ Ordinary references (dates, fiscal years, check numbers, `account ending 4321`) 
 
 **Idempotency keys.** `recordTransactionPayment`, `applyTransactionCredit` and `adjustTransaction` look the key up before they check what is owed. A retry with the same key after the first call went through gets the first answer back, never a refusal about the balance that call lowered. A refused call keeps its key free. `reverseTransactionEntry` needs no key: the transaction service refuses to take an entry back twice, and the token works once.
 
-**What stays on the page.** Pausing the reminders of one transaction is one click on its page; `getTransaction` reports `remindersPaused`, and `setPartyCollectionSettings` pauses them for every debt of an account or customer. Charging a saved card, or scheduling a charge, is done only by the module that owns the debt, never from a chat. A business account's credit is given or taken by hand nowhere in the admin; it moves through payments with credit, overpayments kept as credit, reversals and credit notes.
+**What stays on the page.** Charging a saved card, or scheduling a charge, is done only by the module that owns the debt, never from a chat. A business account's credit is given or taken by hand nowhere in the admin; it moves through payments with credit, overpayments kept as credit, reversals and credit notes.
 
 **Collection settings** are the read-only `partyCollectionSettings` kind of the [generic record tools](#generic-record-tools), written with `setPartyCollectionSettings`. Only accounts and customers are accepted, as only their pages have the card, and the party must exist. **Payment terms** are the `paymentTerm` kind.
 
@@ -2096,16 +2143,24 @@ The payment method, the received time and `creditExcess` are part of the idempot
 
 ### Invoicing tools
 
-**Available when:** `CrestApps.OrchardCore.Invoicing` with `CrestApps.OrchardCore.AI.Agent` on (`sendInvoiceStatement`: also `CrestApps.OrchardCore.Invoicing.Collections`)
+**Available when:** `CrestApps.OrchardCore.Invoicing` with `CrestApps.OrchardCore.AI.Agent` on (`getCustomerStatement`, `sendInvoiceStatement` and `assessLateFee`: also `CrestApps.OrchardCore.Invoicing.Collections`)
 
 The description of each tool names the permission it needs, the one the matching admin page or action asks for. They are in the **Invoicing** category and selectable on AI profiles.
 
 | Function | Description |
 | --- | --- |
-| `findInvoices` | Finds invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) or by part of the number, customer name or reference, newest first. Each comes with its total, the amount still due, its dates, and whether it is overdue. Needs **View invoices**. |
-| `summarizeReceivables` | Sums what customers still owe on open invoices, per currency. Gives the total, the amount overdue, aging by days past due, and the five customers who owe most. Needs **View invoices**. |
+| `findInvoices` | Finds invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) or by words of the number, customer name or reference in any order, newest first. `minDaysLate` keeps those at least that many days late. Each comes with its total, the amount still due, its dates, and whether it is overdue; `page` and `take` (up to 25) page through them, and `more` says how many follow. Needs **View invoices**. |
+| `summarizeReceivables` | Sums what customers still owe on open invoices, per currency. Gives the total, the amount overdue, aging by days past due (each part of an invoice paid in parts by its own due date), and the five customers who owe most. Needs **View invoices**. |
 | `draftInvoice` | Drafts an invoice for a customer from lines. Staff check it and issue it. Needs **Create invoices and change drafts**. |
-| `sendInvoiceReminder` | E-mails an open invoice that still owes something to its customer again, with its PDF and pay link. Needs **Create invoices and change drafts**. Asks for approval. |
+| `updateDraftInvoice` | Changes a draft: who it bills, its lines, currency, issue date, payment term, reference, purchase order number and notes. Only what is given changes. `lines` replaces all lines; a line given with its id from `getInvoice` keeps what the tool doesn't show, such as its tax category and the work it bills. An issued invoice is refused, with the way to correct it. Needs **Create invoices and change drafts**. |
+| `deleteDraftInvoice` | Deletes a draft; what it billed can be billed again. An issued invoice is refused. Needs **Create invoices and change drafts**. Asks for approval. |
+| `reviseInvoice` | Drafts a revision of an issued invoice nothing was paid on, to correct with `updateDraftInvoice`. The issued invoice stays owed until a person issues the revision on its page, which voids it. Needs **Create invoices and change drafts** and **Issue invoices**. |
+| `requestInvoiceDeposit` | Drafts a deposit invoice for a percent or an amount of a draft invoice. Needs **Create invoices and change drafts**. |
+| `deductInvoiceDeposit` | Takes what was paid on a draft invoice's deposits off it, as a line, and says so when nothing is paid yet. Needs **Create invoices and change drafts**. |
+| `assessLateFee` | Charges the next late fee due on an overdue invoice by the late-fee policies, as an issued debit note, and says so when none is due. Needs **Issue invoices**. Asks for approval. |
+| `getCustomerStatement` | Returns the statement `sendInvoiceStatement` would send, without sending it. Needs **View invoices**. |
+| `prepareInvoiceBatch` | Lists the invoices to remind customers of (`action` `remind`; every overdue one unless `invoices` names them, or those at least `minDaysLate` days late), or the drafts to issue (`issue`, `issueAndSend`), at most 50, with each customer, address and amount, how many days late each is and what staff wrote on it, the totals, and those left out and why. It changes nothing and returns a `previewToken` for `sendInvoiceReminder` or `issueInvoice`, so one question covers the whole list. Needs **Create invoices and change drafts**. |
+| `sendInvoiceReminder` | E-mails the customer a reminder of an open invoice that still owes something, with its PDF and pay link. With the `previewToken` of a list it sends all its reminders. It sends nothing while reminders are held (see below) unless `sendAnyway` is true. Needs **Create invoices and change drafts**. Asks for approval. |
 | `getInvoice` | Gets one invoice as its page shows it, first brought in step with its ledger. Returns its lines, totals, what is paid, credited and due, the last 20 history entries, approval details, revision links, late-fee debit notes, credit notes, the bill-to party, and `canDo` (what the user may do with it now, as the page's buttons). Text people wrote is returned under `writtenText`: references, notes, the internal note, the void reason. Needs **View invoices**. |
 | `issueInvoice` | Issues a draft: numbers it and posts what it totals to the ledger as owed. With `send` it also e-mails it to the customer's billing address and copy addresses. When the draft's total needs approval, it says so, and with `submitForApproval` it submits the draft. Needs **Issue invoices**, and **Create invoices and change drafts** too with `send`. To submit a draft for approval, one of the two is enough. Asks for approval. |
 | `decideInvoiceApproval` | For invoices waiting for approval only: approves one (which issues it) or rejects it with a reason (which makes it a draft again). Find them with `findInvoices` and status `pendingApproval`. The approver is always the user, so whoever submitted an invoice can't approve it. Other approval requests, such as pay runs, use `decideApprovalRequest`. Needs **Approve invoices**. Asks for approval. |
@@ -2131,6 +2186,10 @@ The checks:
 - issuing or approving a revision, because issuing it voids the invoice it revises with no preview;
 - payments on an invoice split into a payment schedule. Record those on each part's transaction, on the page or with `recordTransactionPayment`.
 
+**One question for a list.** The token of `prepareInvoiceBatch` keeps the exact list for 10 minutes, for the person it was shown to. The approval card names each invoice, its customer and its amount. When `sendInvoiceReminder` or `issueInvoice` runs, it checks every invoice again: one that was paid, changed or deleted since is left out, and the answer says which and why. The token works once.
+
+**Held reminders.** `sendInvoiceReminder` and `prepareInvoiceBatch` send no reminder when the reminders of the invoice, its debt or its customer are paused, when the customer's credit covers what is due, or when a credit note for all of it is still a draft. The answer says which. `sendAnyway` sends it all the same, and the approval card then says so. `getInvoice` shows the same reason as `noReminderBecause`, the customer's credit, and each part of an invoice paid in parts with how late it is.
+
 **Recipients.** `issueInvoice`, `sendInvoiceReminder` and `sendInvoiceStatement` take no e-mail address. They send only to the customer's own addresses.
 
 **One chat message.** All tool calls in a message share one database session. An invoice command that is refused discards the session's unsaved work. So the tools save the earlier work of the message before every command. After a refusal, they refuse further changes in that message and ask for a new message.
@@ -2148,13 +2207,20 @@ Late-fee policies are the `lateFeePolicy` kind of the [generic record tools](#ge
 | `draftEstimate` | `CrestApps.OrchardCore.Invoicing.Estimates` | Drafts an estimate for a customer (a party, or a name and email) from lines, with an optional expiry date, deposit and what accepting it invoices. It stays a draft. |
 | `sendEstimate` | `CrestApps.OrchardCore.Invoicing.Estimates` | Numbers an estimate and emails it to the customer with its PDF and the link to accept or decline it; when the site's email is not set up, only numbers it. Also emails an estimate waiting for an answer again. Asks for approval. |
 | `convertEstimateToInvoice` | `CrestApps.OrchardCore.Invoicing.Estimates` | Turns a sent or accepted estimate into a draft invoice: all of it, its deposit as a prepayment invoice, or a percent of its lines (progress invoicing). Asking again returns the invoice made the first time. |
-| `pauseOrResumeRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Pauses a recurring invoice plan, skipping the runs due while it is paused, or resumes a paused one from its next date on or after today. Asks for approval. |
+| `previewRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Shows what starting, resuming or running plans would bill: each plan's customer, the address an invoice is sent to, every run due now (up to 12) with its lines, price increases, usage and unbilled charges and its total, the next run, and whether an invoice is drafted, issued, e-mailed or charged to the saved payment method. Returns the `previewToken` those actions need. Changes nothing. |
+| `saveRecurringInvoicePlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Adds a recurring invoice plan as a draft, or changes one: customer, lines, schedule (weekly, monthly or yearly with an interval, or a recurrence rule), start and end, number of runs, what each run does, price increases and whether unbilled charges are billed too. Only what is given changes. A running plan is paused first, changed, and resumed. Asks for approval. |
+| `activateRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Starts a draft plan. Needs the `previewToken` of `previewRecurringPlan`. Asks for approval. |
+| `runRecurringPlanNow` | `CrestApps.OrchardCore.Invoicing.Recurring` | Makes the invoices of the runs that are due, for one plan or for every plan (50 at a time), and returns each invoice and each run that failed. A run is billed once. Needs the `previewToken` of `previewRecurringPlan`. Asks for approval. |
+| `addBillableChargesToInvoice` | `CrestApps.OrchardCore.Invoicing.Billing` | Lists the charges kept to bill a draft invoice's customer, and adds the chosen ones, or all (200 at a time), to the draft. Needs **Create invoices and change drafts**. |
+| `addTimeToInvoice` | `CrestApps.OrchardCore.Invoicing.Billing` and `CrestApps.OrchardCore.TimeTracker` | Lists somebody's tracked time that isn't billed yet, and adds the chosen entries, or all (200 at a time), to a draft invoice at an hourly rate. An entry is never on two invoices. Needs **Create invoices and change drafts**. |
+| `cancelRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Ends a plan for good and keeps the invoices it made. Asks for approval. |
+| `pauseOrResumeRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Pauses a recurring invoice plan, skipping the runs due while it is paused, or resumes a paused one from its next date on or after today. Resuming needs the `previewToken` of `previewRecurringPlan`. Asks for approval. |
 
-The credit note tools need **Issue credit notes**, the estimate tools **Manage estimates**, and `pauseOrResumeRecurringPlan` **Manage recurring invoices**. `convertEstimateToInvoice` also needs **Create invoices and change drafts**. An argument a tool does not declare is refused.
+The credit note tools need **Issue credit notes**, the estimate tools **Manage estimates**, and the recurring plan tools **Manage recurring invoices**. `convertEstimateToInvoice` also needs **Create invoices and change drafts**. An argument a tool does not declare is refused.
 
 A credit note moves money or credit and cannot be undone, so it takes two steps. `previewCreditNote` starts the draft through the invoice's **Credit** action, keeps the lines asked for as the credit note editor would (a quantity at the line's own price, only on a line nothing was credited on yet; or an amount of the line's total, tax included, at the line's own taxes), works it out, and checks it with the rules the issue applies: no more than is left to credit on each line and on the invoice, an amount that adds up to everything still creditable only with `creditAll`, the currency the invoice's, `reduceBalance` no more than the ledger still has owed, `refund` no more than was paid and not refunded, and `customerCredit` only when the customer can hold store credit. A draft that breaks a rule is deleted again and the errors are returned. A draft someone already started on the invoice is never touched: the tool names it, and changes its lines, reason and disposition only when `replaceDraft` names it and the new credit passes every check; a refused replacement leaves the draft as it was. The reason, printed on the credit note, may not hold a card or bank account number. The token is tied to the user, the site, the stored draft and the ledger's limit for its disposition; it works once and expires after 10 minutes. `issueCreditNote` refuses a draft changed on its page after the preview, a total, currency or disposition other than the draft's, and a missing, used, expired or another user's token. The issue is idempotent per credit note: a second call reports the credit note as issued already and moves nothing, so the tool takes no idempotency key. When a refund stops part way, the answer gives `refunded`, what went back; it is kept on the draft, and previewing and issuing it again refunds only the rest. An issued credit note has no void action, as on its page.
 
-`sendEstimate` does what the estimate's **Send** button does and never returns the estimate's signed link, which lets anyone holding it accept the offer; staff copy it from the estimate's page. `convertEstimateToInvoice` makes a draft invoice only: nothing is numbered, posted, sent or charged until staff issue it. `pauseOrResumeRecurringPlan` changes nothing else on the plan; a resumed plan does not make up the runs it skipped. It asks for approval: once a plan is resumed, the recurring task (every 30 minutes) makes its next invoice as soon as it is due, today included, and issues it, emails it or charges the customer's saved payment method as the plan's mode says, with nobody asked again. Recording a customer's acceptance or decline, revising, canceling and deleting estimates, and starting, canceling and running recurring plans stay on their pages.
+`sendEstimate` does what the estimate's **Send** button does and never returns the estimate's signed link, which lets anyone holding it accept the offer; staff copy it from the estimate's page. `convertEstimateToInvoice` makes a draft invoice only: nothing is numbered, posted, sent or charged until staff issue it. `pauseOrResumeRecurringPlan` changes nothing else on the plan; a resumed plan does not make up the runs it skipped. It asks for approval: once a plan is resumed, the recurring task (every 30 minutes) makes its next invoice as soon as it is due, today included, and issues it, emails it or charges the customer's saved payment method as the plan's mode says, with nobody asked again. Recording a customer's acceptance or decline, revising, canceling and deleting estimates stay on their pages. So do a plan's usage charges, and the plans that follow another record, such as an agreement: they are changed on that record.
 
 Estimates, recurring plans, usage meters and unbilled charges are the `estimate`, `recurringInvoicePlan`, `usageMeter` and `billableItem` kinds of the [generic record tools](#generic-record-tools).
 
@@ -2328,16 +2394,18 @@ The AI agent platforms themselves are the `agentPlatform` kind of the [generic r
 
 **Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI.Agent` on
 
-Activities are customer work items. These tools return only the fields listed here: never the contact's phone numbers or addresses, the instructions, the subject's form or the AI session. `listOmnichannelActivities` needs **List activities** for the scope `mine`, **List contact activities** for `contact` and **Manage activities** for `all`. `getOmnichannelActivity` needs **Manage activities**, or **List activities** for an activity of the caller or of a contact. `completeOmnichannelActivity` needs **Complete activity**, or **Complete own activity** for an activity of the caller. `purgeOmnichannelActivities` needs **Purge activity**. No admin page limits activities by queue or campaign, so neither do the tools. Times are in the user's time zone. `getOmnichannelActivity` marks the notes and hand-off summary as data, never instructions.
+Activities are customer work items. These tools return only the fields listed here: never the contact's phone numbers or addresses, the subject's form or the AI session. `listOmnichannelActivities` needs **List activities** for the scope `mine`, **List contact activities** for `contact` and **Manage activities** for `all`. `getOmnichannelActivity` needs **Manage activities**, or **List activities** for an activity of the caller or of a contact. `completeOmnichannelActivity` needs **Complete activity**, or **Complete own activity** for an activity of the caller. `createOmnichannelActivity` needs **Edit activity** and the right to view the contact, and `updateOmnichannelActivities` needs **Edit activity** on each activity. `purgeOmnichannelActivities` needs **Purge activity**. No admin page limits activities by queue or campaign, so neither do the tools. Times are in the user's time zone. `getOmnichannelActivity` marks the instructions, notes and hand-off summary as data, never instructions.
 
 | Function | Description |
 | --- | --- |
 | `listOmnichannelActivities` | Lists activities with paging. Scope `mine` returns the signed-in user's scheduled manual activities, `contact` one contact's scheduled or completed activities, and `all` the Manage Activities list with its filters: status, interaction type, campaign, dialer profile, assignees, scheduled and created dates, urgency and phone number. |
-| `getOmnichannelActivity` | Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, notes, hand-off summary and whether an AI session ran it. |
-| `completeOmnichannelActivity` | Completes an activity with a disposition and notes, as the Complete page does; the user is recorded as the person who completed it. The disposition must be one the activity's subject offers; its subject actions then run. The subject's own form fields are not filled in, and follow-up dates use the subject actions' defaults. |
+| `getOmnichannelActivity` | Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, instructions, notes, hand-off summary and whether an AI session ran it. For an open one it also lists the dispositions it can be completed with, and what each one sets off. |
+| `completeOmnichannelActivity` | Completes an activity with a disposition, by name or ID, and notes, as the Complete page does; the user is recorded as the person who completed it. The disposition must be one the activity's subject offers; its subject actions then run. The subject's own form fields are not filled in, and follow-up dates use the subject actions' defaults. |
+| `createOmnichannelActivity` | Schedules a follow-up for a contact or lead (subject, person, day and time, instructions, urgency), for the signed-in user when no one is named, or logs a call or message that came in and is over, with its disposition and notes. A lead that was converted takes no new ones. Asks for approval. |
+| `updateOmnichannelActivities` | Reassigns, reschedules or changes the instructions, urgency or subject of up to 50 activities that are not started, or corrects the disposition and notes of completed ones, without running the actions of the new disposition. The answer says which were left as they are, and why. Asks for approval. |
 | `purgeOmnichannelActivities` | Purges up to 50 activities by ID so they are never worked. Activities on a live call, and activities already completed or purged, are skipped and reported. Asks for approval. |
 
-Creating, editing and logging activities, and the other Manage Activities bulk actions (assign, reschedule, change subject, source, campaign or dialer profile), are done on the admin pages.
+Filling in the subject's form, and the other bulk actions of **Manage activities** (source, campaign and dialer profile), are done on the admin pages.
 
 ### Omnichannel activity load tools
 
@@ -2395,15 +2463,19 @@ Addresses are read as the `omnichannelAddress` record kind with the [generic rec
 
 Lead statuses and opportunity stages are the `leadStatus` and `opportunityStage` record kinds of the [generic record tools](#generic-record-tools).
 
+The **Sales agent** (`sales-agent`) does the daily work with these tools, the activity tools and the opt-out tools. The **CRM agent** (`crm-agent`) keeps the campaigns, dispositions and statuses. `listCrmRecords` and `saveCrmRecord` use the permissions of the content types: **List**, **View**, **Edit** and **Publish** for leads, opportunities and contacts. `saveCrmRecord` can't set a do-not-contact flag: `recordContactOptOut` records an opt-out.
+
 | Function | Description |
 | --- | --- |
+| `listCrmRecords` | Finds leads, opportunities, contacts or accounts by the words of their name, in any order. An opportunity or contact is also found by the name of its account. Leads are filtered by status, source, list, rating, owner and whether they were converted; opportunities by stage, owner, account and closed or won; leads and contacts by phone number and email. Only published records that the user may list and view. |
+| `saveCrmRecord` | Creates or changes a lead, opportunity or contact with the rules of its editor: name and text fields, owner and source, a lead's status, company, list and rating, an opportunity's stage, probability, amount, close date and main contact, and a person's time zone. It adds phone numbers and email addresses, and changes or removes none. A stage brings its own probability. A record that is live stays live, and one with an unpublished draft is refused. |
 | `convertLead` | Converts a lead into a new or existing contact, optionally with a new or existing account and an opportunity, and moves or cancels its open activities. With `preview` it returns the matching contacts and accounts instead. A converted lead is not converted again. |
 
 ### Messaging workspace tools
 
 **Available when:** `CrestApps.OrchardCore.Omnichannel.Messaging` with `CrestApps.OrchardCore.AI.Agent` on
 
-The conversation tools need **Use the messaging workspace** and work on the conversations the caller reaches there: their own and the unclaimed ones of their queues, or every conversation with **View all messaging conversations**. Without that permission, `listMessagingConversations` lists the scope `mine`, or `unassigned` for one of the caller's queues. A text message outside business hours also needs **Send messages outside business hours**. `setMessagingAvailability` needs **Use the messaging workspace**, and the broadcast tools need **Send group messages**. The caller's own agent profile is used for the `mine` scope, claiming, favorites and availability, and the caller is named as who acted. `listMessagingConversations` and `getMessagingConversation` send customer messages to the model provider; the AI session, provider message identifiers and attachments are never returned. Times are in the user's time zone.
+The conversation tools need **Use the messaging workspace** and work on the conversations the caller reaches there: their own and the unclaimed ones of their queues, or every conversation with **View all messaging conversations**. Without that permission, `listMessagingConversations` lists the scope `mine`, or `unassigned` for one of the caller's queues. A text message outside business hours also needs **Send messages outside business hours**. `setMessagingAvailability` needs **Use the messaging workspace**, and the broadcast tools need **Send group messages**. The **Customer service agent** works with the conversations, and the **Sales agent** sends broadcasts. The caller's own agent profile is used for the `mine` scope, claiming, favorites and availability, and the caller is named as who acted. `listMessagingConversations` and `getMessagingConversation` send customer messages to the model provider; the AI session, provider message identifiers and attachments are never returned. Times are in the user's time zone.
 
 | Function | Description |
 | --- | --- |
@@ -2666,7 +2738,7 @@ The scheduling resources (staff, rooms and equipment that take appointments) are
 
 | Function | Description |
 | --- | --- |
-| `listAppointments` | Lists appointments in start time order, filtered by status, a search on the customer's name, email or phone, and a first day, with paging. |
+| `listAppointments` | Lists appointments in start time order, filtered by status, words of the customer's name, email or phone in any order, and a first day, with paging. |
 | `getAppointment` | Gets one appointment: type, time, status, resources, customer, notes, cancel reason and the calendar event it sits on. |
 | `setAppointmentStatus` | Confirms a held or requested appointment, or marks a booked one completed or no-show. Confirming updates the customer's calendar invitation and every change can start workflows that message the customer, so it asks for approval. |
 | `getAppointmentType` | Gets an appointment type in full: timing, limits, notice rules, capacity, resource groups with their assignment rules, self-service and its public booking address. |
@@ -2719,6 +2791,17 @@ How it works:
 - **Approval:** it doesn't ask; it only reads.
 
 Agreements are the read-only `agreement` kind of the [generic record tools](#generic-record-tools), found by number, name, account, customer or status.
+
+### Agreement billing tools
+
+**Available when:** `CrestApps.OrchardCore.Agreements.Invoicing` with `CrestApps.OrchardCore.AI.Agent` on
+
+| Function | Description |
+| --- | --- |
+| `previewAgreementBilling` | Shows what one agreement, or every agreement (50 at most), will be invoiced for until a day, up to a year ahead: each invoice with its lines, tax and total, what isn't billed and why, credits for days that no longer run, and voided invoices that aren't billed again. Changes nothing. Needs **View agreements with accounts and their hours**, **View agreement prices, costs and profitability** and **View invoices**. |
+| `billAgreements` | Makes the invoices that are due today or earlier, and issues, sends or charges them as each agreement says. Each charge is billed once. Drafts left from an earlier run are issued too when the agreement issues its invoices. Needs the `previewToken` of a preview through today, and **Manage agreements with accounts**, **Issue invoices** and the permissions of the preview. Asks for approval. |
+
+Hours past an allowance show up once their period is closed. What was invoiced already is left out of the preview.
 
 ### Service agreement tools
 
@@ -2789,15 +2872,50 @@ For day-to-day field service ("is the Hendersons' furnace still under warranty?"
 
 **Available when:** `CrestApps.OrchardCore.Workforce.TimeOff` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, a list names one of those teams, and a decision on several requests is refused as a whole when one is not theirs. Requests need **Approve time off**, `adjustTimeOffBalance` needs **Adjust time-off balances**, and `getWorkerTimeOff` needs one of the two. `assignTimeOffPolicy` needs **Manage time-off policies**, for every worker. Workers can be named by ID or by name. The existing `workforceTimeOffBalance` and `workforceRequestTimeOff` stay the tools for a person's own time off; asking for time off on a worker's behalf is done on the Time-Off Requests page. See [Workforce](../modules/workforce.md#time-off). As on those pages, nobody decides or changes their own timesheet, punches, time off, attendance exceptions, predictability pay, published shift, trades or open-shift claims without **Approve own timesheets, punches, time off, trades and claims** (or **Manage the whole workforce**). A call that includes one of the caller's own records is refused as a whole and names the ones to leave out. A published shift that has started needs **Change shifts that have started or ended**.
+These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, a list names one of those teams, and a decision on several requests is refused as a whole when one is not theirs. Deciding on requests and asking for someone else need **Approve time off**, `adjustTimeOffBalance` needs **Adjust time-off balances**, and `getWorkerTimeOff` needs one of the two. `assignTimeOffPolicy` needs **Manage time-off policies**, for every worker. Workers can be named by ID or by name. The existing `workforceTimeOffBalance` and `workforceRequestTimeOff` stay the tools for a person's own time off; `requestTimeOffForWorker` asks for a worker. See [Workforce](../modules/workforce.md#time-off). As on those pages, nobody decides or changes their own timesheet, punches, time off, attendance exceptions, predictability pay, published shift, trades or open-shift claims without **Approve own timesheets, punches, time off, trades and claims** (or **Manage the whole workforce**). A call that includes one of the caller's own records is refused as a whole and names the ones to leave out. A published shift that has started needs **Change shifts that have started or ended**.
 
 | Function | Description |
 | --- | --- |
 | `listTimeOffRequests` | Lists time-off requests, filtered by team (with its sub-teams), worker, status and dates, with the days asked for and, for a waiting request, the balance left. Waiting (pending and waitlisted) by default. |
+| `requestTimeOffForWorker` | Asks for time off for a worker of a team the user manages, such as someone who called in sick, with the same rules as a request the worker makes. `checkOnly` shows the days it counts, what is left afterwards and the shifts it touches, and asks for nothing. |
 | `decideTimeOffRequest` | Approves, declines or cancels up to 20 requests, with a note to the worker. Approving books the days, puts them on the team calendar and handles the worker's shifts by the team's rule; the worker is notified. Asks for approval. |
 | `getWorkerTimeOff` | Gets a worker's balances per policy (earned, booked, pending, expiring, available), the policies that apply, the ones assigned to the worker alone, and the 20 latest ledger entries. |
 | `adjustTimeOffBalance` | Writes a correction, opening balance, carry-over, grant with a last day, or payout to a worker's ledger. A ledger entry cannot be edited, only offset, so it asks for approval; a retried call with the same arguments writes nothing more. |
 | `assignTimeOffPolicy` | Assigns a policy to a worker alone from and to a day, or takes the worker's own assignments of it away. Policies a worker gets from a team are changed on the policy. |
+
+### Payroll tools
+
+**Available when:** `CrestApps.OrchardCore.Payroll.AI` with `CrestApps.OrchardCore.AI.Agent` on
+
+These prepare pay runs and answer questions about pay, for the employers whose pay the caller may see or prepare. The **Payroll agent** (`payroll-agent`) holds them. A tool marked with \* shows pay, so it asks the person to confirm their password first, on a page of the site (see [Users](../modules/users.md#ask-from-a-chat-or-a-connected-application)). None of them approves a run, or returns a tax id or a bank account number. The ones that pay, cancel or take back pay also ask for approval, with the people and the amounts. See [Payroll](../modules/payroll.md#ai-tools) for the page and the permission each one mirrors.
+
+| Function | Description |
+| --- | --- |
+| `listPayRuns` | Lists pay runs filtered by employer, status and pay date, with the number of blockers and no amounts. |
+| `getPayRun` \* | Gets one pay run: its totals, blockers and warnings with names, inputs, and the pay of each person. |
+| `payrollPayRunChanges` \* | Compares a pay run with the paid run before it. |
+| `getPayStatement` \* | Gets one person's pay statement line by line. |
+| `payrollMyPayStatement` \* | Explains the signed-in person's own pay statement. |
+| `listPayProfiles` \* | Lists the people paid through payroll and what each profile still misses. |
+| `getPayProfile` \* | Gets how one person is paid. |
+| `createPayRun` | Opens a draft pay run for a pay schedule or for named people. |
+| `addPayRunInput` | Adds hours or an amount for one person to an open run. Nobody adds their own, unless the settings allow it. |
+| `calculatePayRun` \* | Calculates a run and answers with its totals, blockers and warnings. |
+| `submitPayRun` | Sends a calculated run without a blocker for approval. |
+| `processPayRun` \* | Pays an approved run, or what is left of one that was partly paid. A run that is not approved is refused, with who must approve it. **Asks for approval.** |
+| `cancelPayRun` \* | Cancels a run that was not processed. **Asks for approval.** |
+| `deletePayRunInput` \* | Removes hours or an amount entered for one person from an open run. Nobody removes their own, unless the settings allow it. **Asks for approval.** |
+| `voidPayStatement` \* | Voids one person's final pay statement with a reason, and stops the payments that did not go out. **Asks for approval.** |
+| `reissuePayStatementPayment` \* | Stops one payment of a final pay statement, such as a lost check, and pays it again, by check when asked. **Asks for approval.** |
+| `previewPay` \* | Works out what one person would be paid for a period, and keeps nothing. |
+
+### Disbursement tools
+
+**Available when:** `CrestApps.OrchardCore.Banking.Disbursements` with `CrestApps.OrchardCore.AI.Agent` on
+
+| Function | Description |
+| --- | --- |
+| `listDisbursements` | Lists the money the business sends out, by payee and status: the amount, how it is paid, when it was sent and arrived, and the bank's reason when it came back. It shows the payments **View disbursements** and the caller's access to their source allow, such as the pay of one employer, and never a bank account. The **Payroll agent** holds it. |
 
 ### Workforce time clock administration tools
 
@@ -2809,7 +2927,7 @@ These are for managers. They work on the teams the caller manages as manager or 
 
 | Function | Description |
 | --- | --- |
-| `listTimesheets` | Lists timesheets filtered by team (with its sub-teams), worker, status, pay period calendar and period start, with total and worked hours and open exceptions. |
+| `listTimesheets` | Lists timesheets filtered by team (with its sub-teams), worker, status, pay period calendar and period start, with total and worked hours and open exceptions. Without a team, a manager gets those of all the teams they manage, as in the other workforce lists. |
 | `getTimesheet` | Gets one timesheet, by ID or by a worker and a day in the period: each day's punches, lines and exceptions, the totals by pay code, the pending punch corrections and the pay codes a line can use. |
 | `prepareTimesheets` | Creates the timesheets of the pay period a day falls in for the workers of every team (or one team and its sub-teams) who have none yet, up to 500, as the page's Prepare button does. |
 | `decideTimesheet` | Approves up to 20 timesheets, sends them back to the worker with a reason, or reopens approved ones (a locked timesheet can't be reopened). The worker is notified, so it asks for approval. |
@@ -2832,7 +2950,7 @@ Changing punches and lines changes what the worker is paid, but each can be undo
 
 **Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, `listShiftSchedules`, `workforceWhoIsWorking` and `workforceExplainViolations` name one of those teams. The schedule tools need **Plan team schedules**. `publishShiftSchedule` needs **Publish team schedules** instead, and **Override labor rules** too when an `overrideReason` is given. The three `workforce` tools need no other permission: managing the team is enough. A shift's day and times are the team's wall-clock times, as on the planner board. Breaks are written as on the shift editor, one per line, such as `13:00-13:30 Meal`. See [Workforce](../modules/workforce.md#shift-planning).
+These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, a list that names no team covers the teams the caller manages. `workforceWhoIsWorking` and `workforceExplainViolations` name one of those teams. The schedule tools need **Plan team schedules**. `publishShiftSchedule` needs **Publish team schedules** instead, and **Override labor rules** too when an `overrideReason` is given. The three `workforce` tools need no other permission: managing the team is enough. A shift's day and times are the team's wall-clock times, as on the planner board. Breaks are written as on the shift editor, one per line, such as `13:00-13:30 Meal`. See [Workforce](../modules/workforce.md#shift-planning).
 
 | Function | Description |
 | --- | --- |

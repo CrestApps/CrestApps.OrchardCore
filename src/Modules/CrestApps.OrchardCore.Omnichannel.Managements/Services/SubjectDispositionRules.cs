@@ -27,22 +27,33 @@ internal static class SubjectDispositionRules
         ArgumentNullException.ThrowIfNull(dispositionsCatalog);
         ArgumentNullException.ThrowIfNull(activity);
 
-        // Derive valid dispositions from subject actions.
-        var allActions = await actionCatalog.GetAllAsync();
-        var subjectDispositionIds = allActions
-            .Where(a => string.Equals(a.SubjectContentType, activity.SubjectContentType, StringComparison.OrdinalIgnoreCase))
-            .Select(a => a.DispositionId)
+        return (await ListAsync(actionCatalog, dispositionsCatalog, activity)).FirstOrDefault(disposition => disposition.ItemId == dispositionId);
+    }
+
+    /// <summary>
+    /// Lists the dispositions an activity can be completed with: those its subject has actions for, and the one it has.
+    /// </summary>
+    /// <param name="actionCatalog">The subject actions.</param>
+    /// <param name="dispositionsCatalog">The dispositions.</param>
+    /// <param name="activity">The activity.</param>
+    /// <returns>The dispositions, by name.</returns>
+    public static async Task<IReadOnlyList<OmnichannelDisposition>> ListAsync(
+        IReadCatalog<SubjectAction> actionCatalog,
+        IReadCatalog<OmnichannelDisposition> dispositionsCatalog,
+        OmnichannelActivity activity)
+    {
+        ArgumentNullException.ThrowIfNull(actionCatalog);
+        ArgumentNullException.ThrowIfNull(dispositionsCatalog);
+        ArgumentNullException.ThrowIfNull(activity);
+
+        var ids = (await actionCatalog.GetAllAsync())
+            .Where(action => string.Equals(action.SubjectContentType, activity.SubjectContentType, StringComparison.OrdinalIgnoreCase))
+            .Select(action => action.DispositionId)
+            .Append(activity.DispositionId)
             .Where(id => !string.IsNullOrEmpty(id))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (!string.IsNullOrEmpty(activity.DispositionId))
-        {
-            subjectDispositionIds.Add(activity.DispositionId);
-        }
-
-        var dispositions = await dispositionsCatalog.GetAsync(subjectDispositionIds);
-
-        return dispositions.FirstOrDefault(d => d.ItemId == dispositionId);
+        return (await dispositionsCatalog.GetAsync(ids)).OrderBy(disposition => disposition.Name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 }

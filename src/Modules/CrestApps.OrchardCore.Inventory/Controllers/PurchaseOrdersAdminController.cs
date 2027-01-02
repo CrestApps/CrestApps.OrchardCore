@@ -38,7 +38,7 @@ public sealed class PurchaseOrdersAdminController : Controller
     private readonly IStockItemStore _items;
     private readonly IInventoryLocationService _locations;
     private readonly PurchaseOrderReceiver _receiver;
-    private readonly IProductCurrencyProvider _currencyProvider;
+    private readonly PurchaseOrderCurrencies _currencies;
     private readonly INumberSequence _numberSequence;
     private readonly IClock _clock;
     private readonly IAuthorizationService _authorizationService;
@@ -57,7 +57,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         IStockItemStore items,
         IInventoryLocationService locations,
         PurchaseOrderReceiver receiver,
-        IProductCurrencyProvider currencyProvider,
+        PurchaseOrderCurrencies currencies,
         INumberSequence numberSequence,
         IClock clock,
         IAuthorizationService authorizationService,
@@ -74,7 +74,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         _items = items;
         _locations = locations;
         _receiver = receiver;
-        _currencyProvider = currencyProvider;
+        _currencies = currencies;
         _numberSequence = numberSequence;
         _clock = clock;
         _authorizationService = authorizationService;
@@ -212,7 +212,7 @@ public sealed class PurchaseOrdersAdminController : Controller
 
         if (model.StartWithLowStock)
         {
-            order.Lines = await PurchaseOrderRules.LowStockLinesAsync(_items, order.LocationId, HttpContext.RequestAborted);
+            order.Lines = await PurchaseOrderRules.LowStockLinesAsync(_items, _orders, order.LocationId, HttpContext.RequestAborted);
         }
 
         await _orders.CreateAsync(order, HttpContext.RequestAborted);
@@ -479,7 +479,7 @@ public sealed class PurchaseOrdersAdminController : Controller
     private async Task PopulateAsync(PurchaseOrderEditViewModel model, PurchaseOrder order, bool keepPosted = false)
     {
         var locations = await _locations.GetLocationsAsync();
-        var currencies = await _currencyProvider.GetCurrenciesAsync(HttpContext.RequestAborted);
+        var currencies = await _currencies.GetCurrenciesAsync(HttpContext.RequestAborted);
 
         if (order is not null && !keepPosted)
         {
@@ -495,7 +495,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         model.Order = order;
         model.PurchaseOrderId ??= order?.ItemId;
         model.LocationId ??= locations[0].LocationId;
-        model.Currency ??= currencies.Count > 0 ? currencies[0].CurrencyCode : null;
+        model.Currency ??= await _currencies.GetDefaultAsync(currencies, HttpContext.RequestAborted);
         model.Locations = locations.Select(location => new SelectListItem(location.Name, location.LocationId, location.LocationId == model.LocationId)).ToArray();
         model.LocationName = locations.FirstOrDefault(location => location.LocationId == (order?.LocationId ?? model.LocationId))?.Name ?? order?.LocationId;
         model.Currencies = currencies.Select(currency => new SelectListItem($"{currency.CurrencyCode} ({currency.DisplayName})", currency.CurrencyCode, currency.CurrencyCode == model.Currency)).ToArray();

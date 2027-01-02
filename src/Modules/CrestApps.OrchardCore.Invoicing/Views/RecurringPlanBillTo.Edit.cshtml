@@ -25,6 +25,7 @@
             availableItemsLabel = T["Found"].Value,
             smallButton = false,
         })
+        <span asp-validation-for="BillTo" class="text-danger"></span>
         <span class="hint">@T["A user, customer or business account. Leave it empty to bill someone by name and e-mail only."]</span>
     </div>
 </div>

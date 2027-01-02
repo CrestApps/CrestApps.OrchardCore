@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +25,7 @@ internal sealed class ListOrderReturnsTool : OrdersAIToolBase
       "properties": {
         "search": {
           "type": "string",
-          "description": "The start of a return number (such as RMA-2611) or an order number."
+          "description": "Words to find, in any order: the start of a return number (such as RMA-2611) or order number, or words of the customer's name or of an item on the order."
         },
         "status": {
           "type": "string",
@@ -57,7 +58,7 @@ internal sealed class ListOrderReturnsTool : OrdersAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        var query = new OrderReturnQuery { Search = ReadString(arguments, "search") };
+        var query = new OrderReturnQuery();
         var status = ReadString(arguments, "status") ?? "open";
 
         if (string.Equals(status, "all", StringComparison.OrdinalIgnoreCase))
@@ -74,7 +75,13 @@ internal sealed class ListOrderReturnsTool : OrdersAIToolBase
         }
 
         var (page, pageSize) = ReadPaging(arguments);
-        var (count, returns) = await services.GetRequiredService<IOrderReturnStore>().PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
+        var store = services.GetRequiredService<IOrderReturnStore>();
+        var ((count, returns), note) = await ClosestSearch.RunAsync(ReadString(arguments, "search"), words =>
+        {
+            query.Search = words;
+
+            return store.PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
+        }, found => found.Item1);
         var items = new List<object>();
 
         foreach (var entry in returns)
@@ -99,6 +106,7 @@ internal sealed class ListOrderReturnsTool : OrdersAIToolBase
         {
             items,
             total = count,
+            note,
             page,
             pageSize,
             truncated = page * pageSize < count,

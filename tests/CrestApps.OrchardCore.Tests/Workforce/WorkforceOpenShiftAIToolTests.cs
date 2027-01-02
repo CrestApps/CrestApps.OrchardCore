@@ -2,9 +2,11 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.AI;
@@ -255,6 +257,39 @@ public sealed class WorkforceOpenShiftAIToolTests
         Assert.All([assigned, declined, approvedTrade, declinedTrade], result => Assert.Equal(WorkforceAdminTools.OwnRecord, result));
         Assert.Equal(OpenShiftStatus.Open, (await FindAsync(harness, shift.ItemId)).Status);
         Assert.Equal("Canceled", JsonElement.Parse(canceledTrade).GetProperty("trade").GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task TheApprovalCard_NamesTheShiftAndWhoWorksIt()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var open = await PostAsync(harness, setup.Clinic, _monday);
+        var openAt = $"{open.Start:g}–{open.End:t}";
+        var anaShift = await PublishAnaShiftAsync(harness, setup);
+        var anaAt = $"{CalendarTime.ToLocal(anaShift.StartUtc, anaShift.TimeZoneId):g}–{CalendarTime.ToLocal(anaShift.EndUtc, anaShift.TimeZoneId):t}";
+
+        Task<string> SayAsync(string tool, Dictionary<string, object> arguments)
+            => WorkforceTimeOffAdminAIToolTests.InvokeAsync(harness, new ToolCallSentence<ScheduleCallDescriber>(tool), setup.Manager, arguments);
+
+        // Act
+        var post = await SayAsync(PostOpenShiftTool.ToolName, new() { ["teamName"] = "Clinic", ["date"] = "2026-11-10", ["start"] = "08:00", ["end"] = "16:00" });
+        var assign = await SayAsync(DecideOpenShiftClaimTool.ToolName, new() { ["openShiftId"] = open.ItemId, ["decision"] = "Assign", ["workerId"] = setup.Ana.ItemId });
+        var anyone = await SayAsync(CreateShiftTradeTool.ToolName, new() { ["workerId"] = setup.Ana.ItemId, ["shiftId"] = anaShift.ItemId });
+        var notTheirs = await SayAsync(CreateShiftTradeTool.ToolName, new() { ["workerId"] = setup.Ben.ItemId, ["shiftId"] = anaShift.ItemId });
+        var offered = await InvokeAsync(harness, CreateShiftTradeTool.ToolName, setup.Manager, new() { ["workerId"] = setup.Ana.ItemId, ["shiftId"] = anaShift.ItemId, ["targetWorkerId"] = setup.Ben.ItemId });
+        var tradeId = JsonElement.Parse(offered).GetProperty("trade").GetProperty("id").GetString();
+        var approve = await SayAsync(DecideShiftTradeTool.ToolName, new() { ["tradeId"] = tradeId, ["decision"] = "Approve" });
+        var unknown = await SayAsync(DecideShiftTradeTool.ToolName, new() { ["tradeId"] = "missing", ["decision"] = "Approve" });
+
+        // Assert
+        Assert.Equal($"Offer an open shift to Clinic: {new DateOnly(2026, 11, 10):d} from {new TimeOnly(8, 0):t} to {new TimeOnly(16, 0):t}. The workers who can take it are told.", post);
+        Assert.Equal($"Give the open shift on {openAt} to Ana. They are told.", assign);
+        Assert.Equal($"Offer the shift of Ana on {anaAt} to anyone on the team.", anyone);
+        Assert.Equal("This will be refused: Ben has no such shift.", notTheirs);
+        Assert.Equal($"Approve the trade: Ben works the shift of Ana on {anaAt}.", approve);
+        Assert.Equal("This will be refused: the shift trade was not found.", unknown);
     }
 
     [Fact]

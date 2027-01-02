@@ -1,0 +1,20 @@
+key,plan,product,text,quantity,unitPrice,taxPercent
+plan-office-supplies-1,plan-office-supplies,copy-paper-case,,3,48.00,8.25
+plan-office-supplies-2,plan-office-supplies,pen-box,,2,9.60,8.25
+plan-print-room-1,plan-print-room,copy-paper-case,,6,48.00,8.25
+plan-print-room-2,plan-print-room,delivery-local,,1,45.00,
+plan-tool-rental-1,plan-tool-rental,,"Rental of two circular saws and a tool chest, {{ period.month }} {{ period.year }}",1,265.00,
+plan-tool-rental-2,plan-tool-rental,,Blade sharpening,2,18.75,
+plan-first-aid-1,plan-first-aid,first-aid-kit,,5,36.00,8.25
+plan-first-aid-2,plan-first-aid,battery-aa,,2,16.80,8.25
+plan-filter-change-1,plan-filter-change,,"Lamp and filter change, all floors",1,420.00,
+plan-safety-inspection-1,plan-safety-inspection,,Inspection of extinguishers and ladders,1,640.00,
+plan-safety-inspection-2,plan-safety-inspection,fire-extinguisher,,4,54.00,8.25
+plan-harbourfront-care-1,plan-harbourfront-care,,Monthly furniture care,1,310.00,13
+plan-paused-1,plan-paused,work-gloves,,10,13.00,8.25
+plan-ended-1,plan-ended,,Rental of a display wall,1,175.00,
+plan-draft-1,plan-draft,,Monthly shelf check,1,90.00,
+plan-starts-later-1,plan-starts-later,notebook-a5,,40,4.50,8.25
+plan-starts-later-2,plan-starts-later,pen-box,,6,9.60,8.25
+plan-canceled-1,plan-canceled,work-gloves,,6,13.00,8.25
+plan-canceled-2,plan-canceled,safety-glasses,,6,8.00,8.25

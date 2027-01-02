@@ -16,7 +16,7 @@ internal static class TicketQuerySchema
     public static JsonSchemaBuilder Build(string description)
         => Record(
             description,
-            (nameof(TicketQuery.Search), Text("The text to find in the number or subject.")),
+            (nameof(TicketQuery.Search), Text("The text to find: a ticket number, or words that are all in the subject.")),
             (nameof(TicketQuery.DeskIds), TextList("The desks to list.")),
             (nameof(TicketQuery.Categories), ListOf(Choice<TicketStatusCategory>("A status category."), "The status categories to list.")),
             (nameof(TicketQuery.StatusIds), TextList("The statuses to list.")),
@@ -24,7 +24,7 @@ internal static class TicketQuerySchema
             (nameof(TicketQuery.TeamIds), TextList("The teams to list.")),
             (nameof(TicketQuery.Assignee), Text("Whose tickets to list: a user id, Me or Unassigned; empty lists everybody's.")),
             (nameof(TicketQuery.ContentTypes), TextList("The ticket types to list.")),
-            (nameof(TicketQuery.Requester), Text("The requester to list, as Kind:Id.")),
+            (nameof(TicketQuery.Requester), Text("The requester to list, as Kind:Id or as their e-mail address.")),
             (nameof(TicketQuery.AccountId), Text("The account to list.")),
             (nameof(TicketQuery.CategoryId), Text("A category: the tickets filed under it or a category below it.")),
             (nameof(TicketQuery.DueWithin), Text("A span: only tickets with a service-level timer due within it, or overdue, are listed.")),

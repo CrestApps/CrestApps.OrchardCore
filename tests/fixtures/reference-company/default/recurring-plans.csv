@@ -1,0 +1,13 @@
+key,account,name,rule,startsOn,endsOn,mode,status,term,increasePercent,increaseEveryRuns,stoppedAt,createdAt
+plan-office-supplies,northside-dental,Office supplies standing order,FREQ=MONTHLY;BYMONTHDAY=10,2026-09-10,,Issue,Active,net-30,,,,2026-09-07 10:00
+plan-print-room,atlas-print-works,"Print room paper, twice a month","FREQ=MONTHLY;BYMONTHDAY=9,23",2026-09-09,,Issue,Active,net-15,,,,2026-09-06 10:00
+plan-tool-rental,ironwood-builders,Tool rental,FREQ=MONTHLY;BYMONTHDAY=12,2026-05-12,,Issue,Active,net-30,3,6,,2026-05-09 10:00
+plan-first-aid,sunset-senior-living,First aid restock,FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=20,2026-05-20,,Issue,Active,net-30,,,,2026-05-17 10:00
+plan-filter-change,maple-court-hotel,Lamp and filter change,FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=18,2026-07-18,,Issue,Active,net-30,,,,2026-07-15 10:00
+plan-safety-inspection,falcon-security,Yearly safety inspection,FREQ=YEARLY;BYMONTH=11;BYMONTHDAY=16,2026-11-16,,Draft,Active,net-30,,,,2026-11-03 10:00
+plan-harbourfront-care,harbourfront-legal,Furniture care,FREQ=MONTHLY;BYMONTHDAY=14,2026-10-14,,Issue,Active,net-30,,,,2026-10-11 10:00
+plan-paused,juniper-fitness,Cleaning supplies,FREQ=MONTHLY;BYMONTHDAY=11,2026-08-11,,Issue,Paused,net-30,,,2026-10-20 15:00,2026-08-08 10:00
+plan-ended,beacon-travel,Display rental,FREQ=MONTHLY;BYMONTHDAY=25,2026-08-25,2026-10-31,Issue,Completed,net-30,,,,2026-08-22 10:00
+plan-draft,pecan-street-books,Shelf maintenance,FREQ=MONTHLY;BYMONTHDAY=9,2026-11-09,,Issue,Draft,net-30,,,,2026-11-03 10:00
+plan-starts-later,riverside-montessori,Classroom supplies,FREQ=MONTHLY;BYMONTHDAY=15,2026-12-15,,Issue,Active,net-30,,,,2026-11-03 10:00
+plan-canceled,oak-and-anvil,Glove and goggle subscription,FREQ=MONTHLY;BYMONTHDAY=8,2026-08-08,,Issue,Canceled,net-30,,,2026-10-05 10:00,2026-08-05 10:00

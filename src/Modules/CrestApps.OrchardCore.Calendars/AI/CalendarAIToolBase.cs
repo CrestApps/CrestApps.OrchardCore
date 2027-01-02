@@ -98,6 +98,24 @@ public abstract class CalendarAIToolBase : AIFunction
     }
 
     /// <summary>
+    /// Reads a text argument as <see cref="Read"/> does, for what describes a call.
+    /// </summary>
+    /// <param name="arguments">The arguments of the tool call.</param>
+    /// <param name="name">The name of the argument.</param>
+    /// <returns>The trimmed text, or <see langword="null"/> when it is missing or empty.</returns>
+    internal static string ReadText(AIFunctionArguments arguments, string name)
+        => Read(arguments, name);
+
+    /// <summary>
+    /// Reads a list argument as <see cref="ReadList"/> does, for what describes a call.
+    /// </summary>
+    /// <param name="arguments">The arguments of the tool call.</param>
+    /// <param name="name">The name of the argument.</param>
+    /// <returns>The texts given.</returns>
+    internal static IList<string> ReadTexts(AIFunctionArguments arguments, string name)
+        => ReadList(arguments, name);
+
+    /// <summary>
     /// Parses a JSON schema.
     /// </summary>
     /// <param name="schema">The schema text.</param>

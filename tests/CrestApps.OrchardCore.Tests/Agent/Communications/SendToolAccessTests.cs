@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.AI.Agents;
 using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -13,6 +14,7 @@ using OrchardCore;
 using OrchardCore.Email;
 using OrchardCore.Infrastructure;
 using OrchardCore.Sms;
+using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Communications;
 
@@ -109,6 +111,34 @@ public sealed class SendToolAccessTests
         // Assert
         Assert.Equal("The SMS message was sent successfully.", result);
         Assert.Equal("+15550001111", Assert.Single(sms.Texts).To);
+    }
+
+    [Theory]
+    [InlineData(SendSmsTool.TheName, true, "+15550001111", "Text +15550001111. It can't be taken back.")]
+    [InlineData(SendSmsTool.TheName, false, "+15550001111", "This will be refused: this conversation may not text that number.")]
+    [InlineData(SendSmsTool.TheName, false, null, "Text +17025550100. It can't be taken back.")]
+    [InlineData(SendEmailTool.TheName, true, "bo@example.com", "E-mail bo@example.com, with a copy to ann@example.com, with the subject 'Hello'. It can't be taken back.")]
+    public async Task TheApprovalCard_SaysWhoReallyGetsTheMessage(string tool, bool permitted, string to, string expected)
+    {
+        // Arrange
+        var collection = AgentToolTestContext.CreateServices(signedIn: true, (_, _) => permitted);
+        AddSenders(collection, new SentMessages());
+        collection.AddSingleton(new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null).Object);
+        await using var services = collection.BuildServiceProvider();
+        using var conversation = AIConversationScope.Begin(new AIConversationContext { Channel = AIConversationChannels.Sms, CustomerAddress = Customer });
+        var arguments = new Dictionary<string, object> { ["subject"] = "Hello", ["cc"] = "ann@example.com" };
+
+        if (to is not null)
+        {
+            arguments["phone"] = to;
+            arguments["to"] = to;
+        }
+
+        // Act
+        var said = await AgentToolTestContext.InvokeAsync(new ToolCallSentence<CommunicationCallDescriber>(tool), services, arguments);
+
+        // Assert
+        Assert.Equal(expected, said);
     }
 
     [Fact]

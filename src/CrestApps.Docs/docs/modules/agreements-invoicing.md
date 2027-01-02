@@ -164,6 +164,14 @@ With **Workflows** on, they are the events **Agreement Payment Setup Missing**, 
 
 **Agreement Payments Current** has `IsPaid`: `false` when an invoice that was overdue stopped being so without its money. When staff take an amount off and the client then pays the rest, it was paid. When taking the amount off is what settles the invoice, it wasn't. The task **Check Agreement Payments** (`CheckAgreementPaymentsTask`) tells a workflow how an agreement, or all agreements of its account, stand now: overdue, with a payment on its way, suspended or clear, or, for the payment method, missing or clear. It only reads, so it needs no permission. [From a proposal to the payment](../contract-to-cash.md#example-workflows) has workflows that use these events.
 
+`IAgreementBillingForecaster.PreviewAsync` reads a saved agreement instead: the invoices its billing makes next, until a day, without what was billed already. It lists what is skipped with the reason, the credits to come, the voided invoices and what keeps the agreement from being billed. It saves nothing.
+
+`IAgreementBillingService.ListOpenAsync` lists the agreements that are billed.
+
+## AI tools
+
+With `CrestApps.OrchardCore.AI.Agent` on, `previewAgreementBilling` shows that preview for one agreement or for all, and `billAgreements` bills what is due. Billing needs the token of a preview through today, so what is billed is what the user was shown. The **Billing agent** of Invoicing has both. See [Agreement billing tools](../ai/tools.md#agreement-billing-tools).
+
 ## Recipes and deployment
 
 The settings travel in Orchard Core's `Settings` step, exported by the **Agreement billing settings** deployment step. How an agreement is collected travels with the agreement, in the [`Agreements` step](agreements.md#recipe-and-deployment):

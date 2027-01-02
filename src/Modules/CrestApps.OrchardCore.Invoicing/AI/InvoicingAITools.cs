@@ -3,9 +3,12 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Invoicing.AI.Access;
+using CrestApps.OrchardCore.Invoicing.AI.Batches;
+using CrestApps.OrchardCore.Invoicing.AI.Calls;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -42,6 +45,22 @@ public sealed class InvoicingAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddAIToolCallDescriber<InvoiceCallDescriber>(
+            IssueInvoiceTool.TheName,
+            DecideInvoiceApprovalTool.TheName,
+            VoidInvoiceTool.TheName,
+            WriteOffInvoiceTool.TheName,
+            RecordInvoicePaymentTool.TheName,
+            SendInvoiceReminderTool.ToolName);
+
+        services.AddCoreAITool<PrepareInvoiceBatchTool>(PrepareInvoiceBatchTool.TheName)
+            .WithTitle(S["Prepare a list of invoices"])
+            .WithDescription(S["Lists the invoices to send reminders of, or the drafts to issue, so that one question covers them all. It changes nothing."])
+            .WithCategory(S["Invoicing"])
+            .AsRead()
+            .RequirePermission(InvoicingPermissions.ManageInvoices)
+            .Selectable();
+
         services.AddCoreAITool<FindInvoicesTool>(FindInvoicesTool.ToolName).WithTitle(S["Find invoices"]).WithDescription(S["Finds invoices by status, customer or number, with what each still owes."]).WithCategory(S["Invoicing"]).AsRead()
             .RequirePermission(InvoicingPermissions.ViewInvoices)
             .Selectable();
@@ -157,8 +176,8 @@ public abstract class InvoicingToolBase : AIFunction
             ["total"] = invoice.Totals?.Total ?? 0m,
             ["amountDue"] = invoice.AmountDue,
             ["issueDate"] = invoice.IssueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["dueDate"] = invoice.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["overdue"] = invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m && invoice.DueDate is { } due && due < today,
+            ["dueDate"] = InvoiceAging.DueDate(invoice)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["overdue"] = InvoiceLifecycle.IsOverdue(invoice, today),
         };
 
     protected static string AdminLink(IServiceProvider services, string invoiceId)
@@ -183,8 +202,10 @@ public sealed class FindInvoicesTool : InvoicingToolBase
           "type": "object",
           "properties": {
             "status": { "type": "string", "enum": ["draft", "open", "overdue", "paid", "void", "uncollectible", "pendingApproval"], "description": "Only invoices in this state." },
-            "search": { "type": "string", "description": "Part of the invoice number, the customer's name or the reference." },
-            "take": { "type": "integer", "description": "How many to return, 1 to 25; 10 when not given." }
+            "search": { "type": "string", "description": "Words of the customer's name, the invoice number or the reference, in any order." },
+            "minDaysLate": { "type": "integer", "description": "Only what is at least this many days late, such as 7 for a week." },
+            "page": { "type": "integer", "description": "Which page, 1 when not given." },
+            "take": { "type": "integer", "description": "How many to return on a page, 1 to 25; 10 when not given." }
           },
           "additionalProperties": false
         }
@@ -192,16 +213,31 @@ public sealed class FindInvoicesTool : InvoicingToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Finds the store's invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval), by part of the number, customer name or reference, newest first: each with its number, customer, total, amount still due, dates and whether it is overdue.";
+    public override string Description => "Finds the store's invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval), by part of the number, customer name or reference, newest first: each with its number, customer, total, amount still due, dates and whether it is overdue. count is how many there are in all, and more how many follow on the next pages.";
 
     public override JsonElement JsonSchema => _schema;
 
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
+        if (AIModuleTools.FindUnknownArgument(arguments, JsonSchema) is { } unknown)
+        {
+            return $"Nothing was read: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
+        }
+
+        if (!AIModuleTools.TryReadInt(arguments, "page", out var pageNumber) || pageNumber is < 1)
+        {
+            return "Nothing was read: page must be 1 or more.";
+        }
+
+        if (!AIModuleTools.TryReadInt(arguments, "minDaysLate", out var minDaysLate) || minDaysLate is < 1)
+        {
+            return "Nothing was read: minDaysLate must be 1 or more.";
+        }
+
         var services = arguments.Services;
 
         var today = await TodayAsync(services);
-        var query = new InvoiceQuery { Search = Read(arguments, "search") };
+        var query = new InvoiceQuery();
 
         switch (Read(arguments, "status")?.ToLowerInvariant())
         {
@@ -212,15 +248,41 @@ public sealed class FindInvoicesTool : InvoicingToolBase
             case "void": query.Status = InvoiceStatus.Void; break;
             case "uncollectible": query.Status = InvoiceStatus.Uncollectible; break;
             case "pendingapproval": query.Status = InvoiceStatus.PendingApproval; break;
+            case null: break;
+            default: return "Nothing was read: status must be draft, open, overdue, paid, void, uncollectible or pendingApproval.";
+        }
+
+        if (minDaysLate is { } days)
+        {
+            if (query.Status is not (null or InvoiceStatus.Open) || query.Settlement is not null)
+            {
+                return "Nothing was read: only an open invoice is late, so give minDaysLate without another status.";
+            }
+
+            query.Status = InvoiceStatus.Open;
+            query.OverdueOn = today.AddDays(1 - days);
         }
 
         var take = int.TryParse(Read(arguments, "take"), out var count) ? Math.Clamp(count, 1, 25) : 10;
-        var page = await services.GetRequiredService<IInvoiceManager>().PageAsync(1, take, query, cancellationToken);
+        var manager = services.GetRequiredService<IInvoiceManager>();
+        var (page, note) = await ClosestSearch.RunAsync(Read(arguments, "search"), async words =>
+        {
+            query.Search = words;
+
+            return await manager.PageAsync(pageNumber ?? 1, take, query, cancellationToken);
+        }, found => found.Count);
         var result = new JsonObject
         {
             ["count"] = page.Count,
+            ["page"] = pageNumber ?? 1,
+            ["more"] = Math.Max(0, page.Count - ((pageNumber ?? 1) * take)),
             ["invoices"] = new JsonArray([.. page.Entries.Select(invoice => (JsonNode)Describe(invoice, today))]),
         };
+
+        if (note is not null)
+        {
+            result["note"] = note;
+        }
 
         return result.ToJsonString(JsonOptions);
     }
@@ -260,7 +322,7 @@ public sealed class SummarizeReceivablesTool : InvoicingToolBase
 
         foreach (var group in rows.GroupBy(row => row.Currency))
         {
-            var buckets = new decimal[InvoicingReportMath.BucketCount];
+            var buckets = new decimal[InvoiceAging.BucketCount];
 
             foreach (var row in group)
             {
@@ -448,16 +510,17 @@ public sealed class SendInvoiceReminderTool : InvoicingToolBase
         {
           "type": "object",
           "properties": {
-            "invoice": { "type": "string", "description": "The invoice's number, such as INV-1001, or its id." }
+            "invoice": { "type": "string", "description": "The invoice's number, such as INV-1001, or its id." },
+            "previewToken": { "type": "string", "description": "Instead of invoice: the token of a list of reminders from prepareInvoiceBatch. Give nothing else then." },
+            "sendAnyway": { "type": "boolean", "description": "true only when the user was told why no reminder should go out now and wants it all the same." }
           },
-          "required": ["invoice"],
           "additionalProperties": false
         }
         """);
 
     public override string Name => ToolName;
 
-    public override string Description => "Reminds a customer of an open invoice that still owes something by e-mailing it to them again, with its PDF and pay link. Give the invoice's number or id.";
+    public override string Description => "Reminds a customer of an open invoice that still owes something: e-mails them a reminder of what is due, with the invoice's PDF and pay link. Give the invoice's number or id. It is not sent when the reminders are paused or a credit covers the invoice: tell the user why and ask. For more than one invoice, call prepareInvoiceBatch first and give only its previewToken.";
 
     public override JsonElement JsonSchema => _schema;
 
@@ -466,6 +529,14 @@ public sealed class SendInvoiceReminderTool : InvoicingToolBase
         var services = arguments.Services;
 
         var key = Read(arguments, "invoice");
+
+        if (Read(arguments, "previewToken") is { } token)
+        {
+            return key is null
+                ? await InvoiceAIToolBase.WriteEarlierWorkAsync(services, cancellationToken) ?? await InvoiceBatches.RunAsync(services, token, Name, cancellationToken)
+                : "Nothing was sent: give either the invoice or the previewToken of a list, not both.";
+        }
+
         var invoices = services.GetRequiredService<IInvoiceManager>();
         var invoice = key is null ? null : await invoices.FindByNumberAsync(key, cancellationToken) ?? await invoices.FindByIdAsync(key, cancellationToken);
 
@@ -479,10 +550,20 @@ public sealed class SendInvoiceReminderTool : InvoicingToolBase
             return $"Invoice {invoice.Number ?? invoice.ItemId} owes nothing now, so no reminder was sent.";
         }
 
-        var sent = await services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest { InvoiceId = invoice.ItemId }, cancellationToken);
+        if (!AIModuleTools.TryReadBool(arguments, ReminderHolds.SendAnywayArgument, out var sendAnyway))
+        {
+            return "Nothing was sent: sendAnyway must be true or false.";
+        }
+
+        if (sendAnyway != true && await ReminderHolds.FindAsync(services, invoice, cancellationToken) is { } hold)
+        {
+            return $"Nothing was sent for invoice {invoice.Number}: {hold}. Tell the user, and send it with sendAnyway only when they still want it.";
+        }
+
+        var sent = await services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest { InvoiceId = invoice.ItemId, IsReminder = true }, cancellationToken);
 
         return sent.Succeeded
-            ? $"Invoice {invoice.Number} was e-mailed again to {invoice.BillTo?.Contact?.Email ?? "its customer"}: {invoice.AmountDue.ToString("0.00", CultureInfo.InvariantCulture)} {invoice.Currency} is still due."
-            : $"Invoice {invoice.Number} could not be sent: {string.Join(" ", sent.Errors)}";
+            ? $"A reminder of invoice {invoice.Number} was e-mailed to {invoice.BillTo?.Contact?.Email ?? "its customer"}: {invoice.AmountDue.ToString("0.00", CultureInfo.InvariantCulture)} {invoice.Currency} is still due."
+            : $"The reminder of invoice {invoice.Number} could not be sent: {string.Join(" ", sent.Errors)}";
     }
 }

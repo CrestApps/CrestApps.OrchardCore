@@ -297,7 +297,7 @@ public sealed class DefaultCheckoutDiscountService : ICheckoutDiscountService
     private static decimal Room(CheckoutLineItem line, string currency)
         => Math.Max(0m, line.GetLineTotal(currency) - line.DiscountAmount);
 
-    // Scales the recorded lines down proportionally when the bucket could not absorb the whole discount, so
+    // Scales the recorded lines proportionally when the bucket could not absorb the whole discount, or rounded it, so
     // the sum of what is shown equals what was taken off.
     private static void Rewrite(CheckoutInvoice invoice, DiscountTarget target, decimal applied, string currency)
     {
@@ -310,7 +310,8 @@ public sealed class DefaultCheckoutDiscountService : ICheckoutDiscountService
 
         var requested = lines.Sum(line => line.Amount);
 
-        if (requested <= applied)
+        // A percentage can leave parts of a cent, which are rounded here too: what was taken off was rounded.
+        if (requested == applied && lines.All(line => Money.Round(line.Amount, currency) == line.Amount))
         {
             return;
         }

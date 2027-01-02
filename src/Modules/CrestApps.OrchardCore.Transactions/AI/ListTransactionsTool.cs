@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Transactions.ViewModels;
 using Microsoft.Extensions.AI;
@@ -76,14 +77,19 @@ internal sealed class ListTransactionsTool : TransactionAIToolBase
 
         var query = new TransactionQuery
         {
-            Search = ReadString(arguments, "search"),
             Source = ReadString(arguments, "source"),
         };
 
         filter.ApplyTo(query);
 
         var (page, pageSize) = ReadPaging(arguments);
-        var result = await services.GetRequiredService<ITransactionManager>().PageAsync(page, pageSize, query, cancellationToken);
+        var manager = services.GetRequiredService<ITransactionManager>();
+        var (result, note) = await ClosestSearch.RunAsync(ReadString(arguments, "search"), async words =>
+        {
+            query.Search = words;
+
+            return await manager.PageAsync(page, pageSize, query, cancellationToken);
+        }, found => found.Count);
         var items = new List<object>();
 
         foreach (var transaction in result.Entries)
@@ -95,6 +101,7 @@ internal sealed class ListTransactionsTool : TransactionAIToolBase
         {
             items,
             total = result.Count,
+            note,
             page,
             pageSize,
             truncated = page * pageSize < result.Count,

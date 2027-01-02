@@ -1,0 +1,5 @@
+key,name,country,region,category,percent
+texas,Texas sales tax,US,TX,Goods,8.25
+alberta,GST,CA,AB,,5
+british-columbia,GST and PST,CA,BC,,12
+ontario,HST,CA,ON,,13

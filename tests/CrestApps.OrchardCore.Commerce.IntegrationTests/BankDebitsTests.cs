@@ -163,7 +163,7 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
         var before = await ReadAsync();
 
         // A bank corrects an account days after it got the debit.
-        _site.Clock.Ahead += TimeSpan.FromDays(1);
+        _site.Clock.Advance(TimeSpan.FromDays(1));
 
         // Act
         await _site.InTenantAsync(async services =>
@@ -205,7 +205,7 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
         await StartAsync();
 
         // Act
-        _site.Clock.Ahead += TimeSpan.FromDays(20);
+        _site.Clock.Advance(TimeSpan.FromDays(20));
         await StartAsync();
 
         // Assert: two of the four go out.
@@ -223,7 +223,7 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
 
         await _site.AuthorizeAsync(payer, "Monthly Ltd", "method-monthly", "1234", PaymentAuthorizationFrequency.Monthly);
         Assert.True((await ReserveAsync(payer, "monthly-1", 50m)).Succeeded);
-        _site.Clock.Ahead += TimeSpan.FromDays(32);
+        _site.Clock.Advance(TimeSpan.FromDays(32));
         Assert.True((await ReserveAsync(payer, "monthly-2", 50m)).Succeeded);
 
         // Act
@@ -457,7 +457,7 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
 
     private async Task PassAsync(TimeSpan time)
     {
-        _site.Clock.Ahead += time;
+        _site.Clock.Advance(time);
         await _site.RunTaskAsync("BankDebitClearingBackgroundTask");
         await TellAsync();
     }

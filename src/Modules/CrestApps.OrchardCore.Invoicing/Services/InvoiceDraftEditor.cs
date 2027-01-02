@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Parties.Models;
@@ -43,6 +44,23 @@ internal static class InvoiceDraftEditor
 
         model.Lines = BuildLines(invoice.Lines);
         AddBlankRowWhenEmpty(model.Lines);
+    }
+
+    /// <summary>
+    /// Gets whether a draft now bills someone else for what belongs to the customer it billed before: their unbilled time
+    /// and charges, or a deposit they paid.
+    /// </summary>
+    /// <param name="invoice">The draft as it was changed.</param>
+    /// <param name="before">Who it billed before the change.</param>
+    /// <returns><see langword="true"/> when such a line is still on it.</returns>
+    public static bool BillsWorkOfAnother(Invoice invoice, PartyRef before)
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
+
+        return !before.IsEmpty &&
+            invoice.BillTo?.Party != before &&
+            invoice.Lines.Any(line => string.Equals(line.SourceType, InvoicePrepayments.SourceType, StringComparison.Ordinal) ||
+                invoice.BilledItems.Any(item => string.Equals(item.LineId, line.Id, StringComparison.Ordinal)));
     }
 
     /// <summary>
