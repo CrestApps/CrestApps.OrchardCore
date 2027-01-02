@@ -50,7 +50,7 @@ public sealed class ContentTransferToolAccessTests : IAsyncLifetime
         await using (var session = _store.CreateSession())
         {
             var transaction = await session.BeginTransactionAsync(cancellationToken);
-            var migration = new ContentTransferMigrations(NullLogger<ContentTransferMigrations>.Instance)
+            var migration = new ContentTransferMigrations(_store, NullLogger<ContentTransferMigrations>.Instance)
             {
                 SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction),
             };

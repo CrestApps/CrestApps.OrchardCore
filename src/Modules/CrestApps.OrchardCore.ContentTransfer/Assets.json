@@ -1,6 +1,12 @@
 [
   {
     "action": "vite",
+    "name": "chunked-upload.js",
+    "source": "Assets/scripts/chunked-upload.js",
+    "dest": "wwwroot/scripts/chunked-upload.js"
+  },
+  {
+    "action": "vite",
     "name": "content-transfer-import.js",
     "source": "Assets/scripts/content-transfer-import.js",
     "dest": "wwwroot/scripts/content-transfer-import.js"

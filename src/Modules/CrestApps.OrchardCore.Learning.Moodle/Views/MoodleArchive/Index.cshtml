@@ -1,0 +1,34 @@
+@model MoodleArchiveViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleArchive" title="@T["Moodle archive"]" />
+</zone>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<p class="text-body-secondary">@T["What was kept of courses from Moodle and has no place in a course here. Only the people who teach a course can read it."]</p>
+
+<form asp-action="Index" method="get" id="moodle-archive-filter">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="input-group">
+                <input name="search" value="@Model.Search" class="form-control" placeholder="@T["Search titles, texts and file names"]" aria-label="@T["Search titles, texts and file names"]" type="search" autocomplete="off" />
+                <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<admin-list name="LearningMoodleArchive" context="Model.List" show-select-all="false" empty-message="@(Model.Courses.Count > 1 ? T["<strong>Nothing here!</strong> Nothing in the archive matches."] : T["<strong>Nothing here yet.</strong> A move from Moodle fills the archive."])">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Name" position="20" title="@T["Title"]" />
+        <admin-list-column name="Activity" position="30" title="@T["Activity"]" width="auto" />
+        <admin-list-column name="Course" position="40" title="@T["Course"]" width="auto" />
+        <admin-list-column name="Written" position="50" title="@T["Written"]" width="auto" />
+        <admin-list-column name="Replies" position="60" title="@T["Replies"]" width="auto" />
+    </admin-list-grid>
+</admin-list>
+
+<script asp-name="moodle-move" at="Foot"></script>

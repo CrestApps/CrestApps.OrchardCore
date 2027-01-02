@@ -31,6 +31,8 @@ public class CertificationPathViewModel
 
     public bool StartsOnFirstRequirement { get; set; } = true;
 
+    public bool CountImportedCompletions { get; set; }
+
     public bool EnrollOnRenewal { get; set; } = true;
 
     [BindNever]

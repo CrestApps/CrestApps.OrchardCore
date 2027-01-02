@@ -1,0 +1,13 @@
+@model ShapeViewModel<MoodleRecordRow>
+
+@{
+    var color = Model.Value.Entry.Outcome switch
+    {
+        ImportOutcome.Failed => "text-bg-danger",
+        ImportOutcome.Conflict => "text-bg-warning",
+        ImportOutcome.NotCarried => "text-bg-secondary",
+        _ => "text-bg-success",
+    };
+}
+
+<span class="badge fw-normal @color" title="@T["Outcome"]">@Model.Value.OutcomeTitle</span>

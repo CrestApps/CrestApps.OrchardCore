@@ -22,4 +22,17 @@ public sealed class OutreachRunStore : DocumentCatalog<OutreachRun, OutreachRunI
 
     /// <inheritdoc/>
     protected override bool CheckConcurrency => true;
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<OutreachRun>> GetByOwnerAsync(string ownerType, string ownerId, int count, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(ownerType);
+        ArgumentException.ThrowIfNullOrEmpty(ownerId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+
+        return [.. await Session.Query<OutreachRun, OutreachRunIndex>(index => index.OwnerType == ownerType && index.OwnerId == ownerId, collection: CollectionName)
+            .OrderByDescending(index => index.CreatedUtc)
+            .Take(count)
+            .ListAsync(cancellationToken)];
+    }
 }

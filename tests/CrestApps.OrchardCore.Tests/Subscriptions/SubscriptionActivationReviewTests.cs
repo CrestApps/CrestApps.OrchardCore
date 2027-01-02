@@ -11,7 +11,6 @@ using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.Core.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
 using CrestApps.OrchardCore.Transactions.Models;
 
@@ -127,7 +126,7 @@ public sealed class SubscriptionActivationReviewTests
         return new SubscriptionActivationCheckoutHandler(
             attemptStore,
             manager,
-            Mock.Of<IContentManager>(),
+            SubscriptionTestHandlers.Plans(),
             [],
             new TestClock(_now),
             NullLogger<SubscriptionActivationCheckoutHandler>.Instance,

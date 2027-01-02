@@ -1,0 +1,20 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@* The texts, each opened by its name. Their HTML was sanitized when it was saved. *@
+@foreach (var text in (IReadOnlyList<SiteTermsText>)Model.Texts)
+{
+    <details class="border rounded mb-2">
+        <summary class="px-3 py-2">
+            <span class="fw-semibold">@text.Name</span>
+            <span class="text-body-secondary small">
+                @T["Version {0} of {1}", text.Version.Number, await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(text.Version.PublishedUtc, DateTimeKind.Utc), Format: "d"))]
+                @if (text.AcceptedUtc is { } accepted)
+                {
+                    <text>· @T["accepted on {0}", await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(accepted, DateTimeKind.Utc), Format: "d"))]</text>
+                }
+            </span>
+        </summary>
+        <div class="border-top p-3 overflow-auto text-break" style="max-height: 24rem" tabindex="0" role="region" aria-label="@T["The text of {0}", text.Name]">
+            @Html.Raw(text.Version.Body)
+        </div>
+    </details>
+}

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Theming.Core.Services;
 using CrestApps.OrchardCore.Theming.Models;
 using CrestApps.OrchardCore.Theming.Services;
 using CrestApps.OrchardCore.Theming.ViewModels;
@@ -109,7 +110,7 @@ internal sealed class ThemeBrandingSettingsDisplayDriver : SiteDisplayDriver<The
             {
                 context.Updater.ModelState.AddModelError(Prefix, fieldName, S["The logo can be at most {0} KB.", ThemeLogoStore.MaxBytes / 1024]);
             }
-            else if (await _logoStore.SaveAsync(file) is { } saved)
+            else if (await SaveAsync(file) is { } saved)
             {
                 path = saved;
             }
@@ -129,6 +130,13 @@ internal sealed class ThemeBrandingSettingsDisplayDriver : SiteDisplayDriver<The
         }
 
         return path;
+    }
+
+    private async Task<string> SaveAsync(IFormFile file)
+    {
+        await using var content = file.OpenReadStream();
+
+        return await _logoStore.SaveAsync(content, file.FileName, file.ContentType);
     }
 
     // The settings are saved only when every driver of the page finds them valid, so which of the two files is no longer

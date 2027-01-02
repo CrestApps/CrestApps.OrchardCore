@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
@@ -77,13 +78,16 @@ public sealed class MySubscriptionsController : Controller
     /// <param name="pagerOptions">The site's pager options.</param>
     /// <param name="shapeFactory">The shape factory the pager is built with.</param>
     /// <param name="displayText">The labels for stored statuses.</param>
+    /// <param name="cards">Says which subscriptions can change their card.</param>
     [Admin("my-subscriptions", "MySubscriptionsIndex")]
     public async Task<IActionResult> Index(
         SubscriptionStatus? status,
         PagerParameters pagerParameters,
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory,
-        [FromServices] SubscriptionDisplayText displayText)
+        [FromServices] SubscriptionDisplayText displayText,
+        [FromServices] SubscriptionCardService cards,
+        [FromServices] SubscriptionPlanPages plans)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageOwnSubscriptions))
         {
@@ -116,6 +120,13 @@ public sealed class MySubscriptionsController : Controller
         var utcNow = _clock.UtcNow;
         var page = subscriptions.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray();
 
+        var rows = new List<CustomerSubscription>();
+
+        foreach (var subscription in page)
+        {
+            rows.Add(new CustomerSubscription(subscription, subscription.IsCurrent(utcNow), cards.CanChange(subscription), await plans.HasChoiceAsync(subscription, HttpContext.RequestAborted)));
+        }
+
         // The status filter renders at the end of the list's toolbar.
         var filters = await shapeFactory.CreateAsync("MySubscriptionsListFilters", Arguments.From(new
         {
@@ -127,7 +138,7 @@ public sealed class MySubscriptionsController : Controller
             Subscriptions = page,
             List =new AdminListContext<CustomerSubscription>
             {
-                Source = page.Select(subscription => new CustomerSubscription(subscription, subscription.IsCurrent(utcNow))).ToArray(),
+                Source = rows,
                 ToolbarActions = filters,
                 Pager = await shapeFactory.PagerAsync(pager, subscriptions.Length, routeData),
             },

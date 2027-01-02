@@ -45,6 +45,12 @@ internal static class StoreSetupGuide
         foreach (var step in Order(steps))
         {
             var description = await step.DescribeAsync(cancellationToken);
+
+            if (description is null)
+            {
+                continue;
+            }
+
             var done = description.IsDone ?? progress.Completed.Contains(step.Name, StringComparer.Ordinal);
 
             model.Steps.Add(new StoreSetupStepViewModel
@@ -66,15 +72,15 @@ internal static class StoreSetupGuide
     /// Runs a step's quick action and, when it succeeds, records the step as done and no longer skipped.
     /// </summary>
     /// <param name="step">The step.</param>
-    /// <param name="values">The values entered in the step's fields, by field name.</param>
+    /// <param name="context">The values and files entered in the step's fields, and who runs it.</param>
     /// <param name="siteService">The site service.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>How the quick action went, or <see langword="null"/> for a step without one.</returns>
-    public static async Task<StoreSetupActionResult> RunAsync(IStoreSetupStep step, IReadOnlyDictionary<string, string> values, ISiteService siteService, CancellationToken cancellationToken = default)
+    public static async Task<StoreSetupActionResult> RunAsync(IStoreSetupStep step, StoreSetupActionContext context, ISiteService siteService, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(step);
 
-        var result = await step.RunAsync(new StoreSetupActionContext { Values = values ?? new Dictionary<string, string>() }, cancellationToken);
+        var result = await step.RunAsync(context ?? new StoreSetupActionContext(), cancellationToken);
 
         if (result?.Succeeded == true)
         {

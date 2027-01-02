@@ -37,6 +37,7 @@ public sealed class CertificationRecordIndexProvider : IndexProvider<Certificati
                 Source = record.Source,
                 SourceId = record.SourceId,
                 VerificationCode = record.VerificationCode,
+                ExternalCode = CertificationRecordIndex.NormalizeExternalCode(record.ExternalCode),
             });
     }
 }

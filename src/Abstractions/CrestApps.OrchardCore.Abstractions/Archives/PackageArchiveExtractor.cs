@@ -131,6 +131,19 @@ public static class PackageArchiveExtractor
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>What was extracted, or why the archive was refused.</returns>
     public static PackageArchiveResult ExtractTarGz(Stream archive, string targetDirectory, PackageArchiveLimits limits, CancellationToken cancellationToken = default)
+        => ExtractTarGz(archive, targetDirectory, limits, include: null, cancellationToken);
+
+    /// <summary>
+    /// Extracts the wanted files of a tar.gz archive into a folder. The others are read past, and their names are checked all
+    /// the same.
+    /// </summary>
+    /// <param name="archive">The archive.</param>
+    /// <param name="targetDirectory">The folder to extract into.</param>
+    /// <param name="limits">How many files and bytes are accepted.</param>
+    /// <param name="include">Says of a path whether its file is wanted, or <see langword="null"/> for every file.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The files, or why the archive was refused.</returns>
+    public static PackageArchiveResult ExtractTarGz(Stream archive, string targetDirectory, PackageArchiveLimits limits, Func<string, bool> include, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(archive);
         ArgumentException.ThrowIfNullOrEmpty(targetDirectory);
@@ -198,6 +211,19 @@ public static class PackageArchiveExtractor
                 if (!fullPath.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase))
                 {
                     return PackageArchiveResult.Fail(PackageArchiveErrors.UnsafePath, entry.Name);
+                }
+
+                if (include is not null && !include(path))
+                {
+                    // It is still read past, so it counts.
+                    written += entry.Length;
+
+                    if (written > limits.MaxExpandedBytes)
+                    {
+                        return PackageArchiveResult.Fail(PackageArchiveErrors.TooLarge, entry.Name);
+                    }
+
+                    continue;
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(fullPath));

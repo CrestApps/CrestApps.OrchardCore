@@ -29,7 +29,7 @@ This video walks through the commerce modules, their screens, configuration and 
 | Customers | Customers | A record for everyone who buys, a person or a business, with an account or as a guest, linked to their Orchard Core user. | [Customers](customers.md) |
 | Transactions | Transactions, Transaction Reminders, Send Payment Receipts | The ledger of what customers owe and paid, reminders, receipts, invoices and pay links, and the **Payments** and **Refunds** consoles. | [Transactions](transactions.md) |
 | Receipts | Receipts | The reusable printable receipt and its branding settings. | [Receipts](receipts.md) |
-| Subscriptions | Subscriptions, Subscriptions - Sites, Subscriptions - Installment Plans | Recurring plans and their agreements, selling sites, and administrator-made payment plans. | [Subscriptions](subscriptions.md), [Installment Plans](installment-plans.md) |
+| Subscriptions | Subscriptions, Subscriptions - Sites, Subscriptions - Site Terms, Subscriptions - Installment Plans | Recurring plans and their agreements, selling sites, and administrator-made payment plans. | [Subscriptions](subscriptions.md), [Installment Plans](installment-plans.md) |
 | Taxation | Taxation, TaxJar | Tax categories, jurisdictions, rules and calculation, and TaxJar for sales tax. | [Taxation](taxation.md) |
 | Marketing | Marketing | Customers' purchases, segments by them, and email campaigns to the customers who accept marketing, with an unsubscribe link. | [Marketing](marketing.md) |
 | Accounts B2B | Accounts B2B | Accounts that buy as a business, with buyers, locations, payment terms on account, purchase order numbers, price lists, approvals and budgets, and OCI punchout. | [Accounts B2B](accounts-b2b.md) |

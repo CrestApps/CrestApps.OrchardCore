@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.TenantHierarchy;
+using CrestApps.OrchardCore.TenantHierarchy.Models;
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
@@ -24,20 +26,6 @@ public static partial class TenantPurchaseValidator
     /// and a host label is at most 63 characters.
     /// </summary>
     public const int MaxNameLength = 63;
-
-    // The host labels mail, name, sign-in, file transfer and hosting panel services answer on. A site named after one would
-    // take that name under the base domain, where mail clients, single sign-on or a control panel look for the operator.
-    private static readonly HashSet<string> _reservedHostLabels = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "www", "mail", "email", "webmail", "smtp", "imap", "pop", "pop3", "mx", "ns", "ns1", "ns2", "ns3", "ns4", "dns",
-        "autodiscover", "autoconfig", "sso", "auth", "oauth", "identity", "cpanel", "whm", "webdisk", "plesk", "ftp", "sftp",
-        "vpn", "remote", "owa", "ews", "exchange", "lyncdiscover", "sip", "activesync", "rpc", "mapi", "oab", "ecp",
-        "well-known", "_well-known",
-
-        // Browsers and operating systems look these names up on their own: wpad for a proxy configuration, isatap for a
-        // tunnel router. A buyer's site answering on one under the operator's domain would be handed that traffic.
-        "wpad", "isatap", "localhost",
-    };
 
     // The names Windows reserves for devices in every folder. A tenant's name is the name of its folder under App_Data, and a
     // folder with one of these names can't be created or removed there.
@@ -151,27 +139,7 @@ public static partial class TenantPurchaseValidator
     /// <param name="knownProfiles">The keys of the feature profiles that exist.</param>
     /// <returns>The catalog's key, or <see langword="null"/> when no key matches, or more than one does.</returns>
     public static string ResolveFeatureProfile(string featureProfile, IEnumerable<string> knownProfiles)
-    {
-        var name = featureProfile?.Trim();
-
-        if (string.IsNullOrEmpty(name) || name.Contains(',') || knownProfiles is null)
-        {
-            return null;
-        }
-
-        var keys = knownProfiles
-            .Where(key => !string.IsNullOrEmpty(key) && !key.Contains(',') && string.Equals(key, key.Trim(), StringComparison.Ordinal))
-            .ToArray();
-
-        if (keys.FirstOrDefault(key => string.Equals(key, name, StringComparison.Ordinal)) is { } exact)
-        {
-            return exact;
-        }
-
-        var matches = keys.Where(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
-
-        return matches.Length == 1 ? matches[0] : null;
-    }
+        => FeatureProfileNames.Resolve(featureProfile, knownProfiles?.Select(key => new TenantFeatureProfile(key, null)))?.Id;
 
     private static void ValidateName(string name, List<ShellSettings> tenants, List<TenantPurchaseError> errors, bool derivesTablePrefix)
     {
@@ -293,7 +261,7 @@ public static partial class TenantPurchaseValidator
 
         // The labels mail, sign-in and hosting panel services answer on are refused as prefixes too: a client that looks for
         // /autodiscover or /.well-known paths under the store's own host would find a buyer's site there.
-        if (IsReservedPrefix(prefix, rules) || _reservedHostLabels.Contains(prefix))
+        if (IsReservedPrefix(prefix, rules) || TenantAddresses.ReservedHostLabels.Contains(prefix))
         {
             errors.Add(new TenantPurchaseError(field, TenantPurchaseErrorCode.ReservedPrefix, prefix));
 
@@ -389,7 +357,7 @@ public static partial class TenantPurchaseValidator
             var isReserved = reserved.Contains(domain) ||
                 reserved.Any(host => host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase)) ||
                 (derived
-                    ? IsReservedPrefix(request.TenantName, rules) || _reservedHostLabels.Contains(request.TenantName)
+                    ? IsReservedPrefix(request.TenantName, rules) || TenantAddresses.ReservedHostLabels.Contains(request.TenantName)
                     : reserved.Any(host => domain.EndsWith("." + host, StringComparison.OrdinalIgnoreCase)) ||
                         operatorDomains.Contains(PublicSuffixList.GetRegistrableDomain(domain) ?? string.Empty));
 

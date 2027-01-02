@@ -37,6 +37,7 @@ public sealed class EnrollmentIndexProvider : IndexProvider<Enrollment>
                 AccessEndsUtc = enrollment.AccessEndsUtc,
                 DueUtc = enrollment.DueUtc,
                 CompletedUtc = enrollment.CompletedUtc,
+                ImportedUtc = enrollment.ImportedUtc,
                 LastActivityUtc = enrollment.LastActivityUtc,
                 ProgressPercent = enrollment.ProgressPercent,
             });

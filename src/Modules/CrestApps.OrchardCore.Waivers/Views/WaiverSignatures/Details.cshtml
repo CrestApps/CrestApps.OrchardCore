@@ -50,6 +50,10 @@
             {
                 <img src="@signature.DrawnSignature" alt="@T["The signature {0} drew", signature.SignerName]" class="border rounded bg-white mw-100" height="120" />
             }
+            else if (signature.Method == WaiverSignatureMethods.Click)
+            {
+                @T["Ticked a box to agree"]
+            }
             else
             {
                 <span class="fst-italic fs-5">@signature.TypedSignature</span>

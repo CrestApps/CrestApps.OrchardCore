@@ -44,6 +44,12 @@ public sealed class SurveyScoringEngine : ISurveyScoringEngine
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(response);
 
+        if (!string.IsNullOrEmpty(response.ImportedFrom))
+        {
+            // The score was given by another system's rules, and its answers may not all be here.
+            return;
+        }
+
         var settings = definition.Scoring ?? new SurveyScoringSettings();
 
         response.CategoryScores ??= [];
@@ -133,40 +139,7 @@ public sealed class SurveyScoringEngine : ISurveyScoringEngine
 
         if (!string.IsNullOrWhiteSpace(settings.ScoreFormula))
         {
-            // The formula reads this response: the question scores (SCORE), the category scores by id ([score:name]),
-            // and, as its score and percent, the sum of the points and its percent before the formula ([score],
-            // [percent]), unrounded.
-            response.Answers ??= [];
-            response.Score = total;
-            response.Percent = max > 0 ? total / max * 100m : null;
-
-            // A category with nothing counted (its questions hidden or on a skipped page) reads as 0: a missing value
-            // would leave the formula without a result and keep the plain sum. It isn't stored, so the reports still
-            // count only the categories a response has points in.
-            var empty = new List<string>();
-
-            foreach (var category in definition.ScoreCategories ?? [])
-            {
-                if (!string.IsNullOrEmpty(category?.Id) && response.CategoryScores.TryAdd(category.Id, 0))
-                {
-                    empty.Add(category.Id);
-                }
-            }
-
-            try
-            {
-                if (_formulaEvaluator.Evaluate(definition, response) is { } formulaTotal)
-                {
-                    total = formulaTotal;
-                }
-            }
-            finally
-            {
-                foreach (var id in empty)
-                {
-                    response.CategoryScores.Remove(id);
-                }
-            }
+            total = Evaluate(definition, response, total, max);
         }
 
         // A total staff set with Change score stays the total (within the most points) until Score again, Regrade
@@ -186,6 +159,42 @@ public sealed class SurveyScoringEngine : ISurveyScoringEngine
         response.Grading = pending ? GradingStatus.Pending : GradingStatus.Graded;
 
         ApplyResult(definition, response, percent);
+    }
+
+    // The total the score formula gives, or the sum of the points when it gives none.
+    private decimal Evaluate(SurveyDefinition definition, SurveyResponse response, decimal total, decimal max)
+    {
+        // The formula reads this response: the question scores (SCORE), the category scores by id ([score:name]),
+        // and, as its score and percent, the sum of the points and its percent before the formula ([score],
+        // [percent]), unrounded.
+        response.Answers ??= [];
+        response.Score = total;
+        response.Percent = max > 0 ? total / max * 100m : null;
+
+        // A category with nothing counted (its questions hidden or on a skipped page) reads as 0: a missing value
+        // would leave the formula without a result and keep the plain sum. It isn't stored, so the reports still
+        // count only the categories a response has points in.
+        var empty = new List<string>();
+
+        foreach (var category in definition.ScoreCategories ?? [])
+        {
+            if (!string.IsNullOrEmpty(category?.Id) && response.CategoryScores.TryAdd(category.Id, 0))
+            {
+                empty.Add(category.Id);
+            }
+        }
+
+        try
+        {
+            return _formulaEvaluator.Evaluate(definition, response) ?? total;
+        }
+        finally
+        {
+            foreach (var id in empty)
+            {
+                response.CategoryScores.Remove(id);
+            }
+        }
     }
 
     /// <summary>

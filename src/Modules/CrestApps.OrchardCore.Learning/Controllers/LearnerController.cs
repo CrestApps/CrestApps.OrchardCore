@@ -215,6 +215,7 @@ public sealed class LearnerController : Controller
                 EnrollmentErrors.Closed => H["This course does not take enrollments on its page."],
                 EnrollmentErrors.PrerequisitesNotMet => H["Meet the course's prerequisites first: the courses, certifications or skills it requires."],
                 EnrollmentErrors.CourseNotFound => H["The course is not available."],
+                EnrollmentErrors.Refused => H["{0}", result.Refusal.LearnerMessage.Value],
                 _ => H["You could not be enrolled. Try again."],
             });
         }

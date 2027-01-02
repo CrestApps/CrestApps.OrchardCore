@@ -49,7 +49,7 @@
             <div class="alert @(latest.Status == SubmissionStatus.Graded ? "alert-success" : latest.Status == SubmissionStatus.Returned ? "alert-warning" : "alert-info")" role="status">
                 @if (latest.Status == SubmissionStatus.Graded)
                 {
-                    <p class="mb-1"><i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>@T["Your work is graded: {0}%.", latest.Score?.ToString("0.##")]</p>
+                    <p class="mb-1"><i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>@(latest.Score is { } score ? T["Your work is graded: {0}%.", score.ToString("0.##")] : T["Your instructor looked at your work. It has no grade."])</p>
                     @if (latest.LatePenaltyPercent is > 0 && latest.RawScore is { } raw)
                     {
                         <p class="mb-1 small">@T["{0}% before a late penalty of {1}% (days late: {2}).", raw.ToString("0.##"), latest.LatePenaltyPercent.Value.ToString("0.##"), latest.DaysLate ?? 0]</p>
@@ -84,6 +84,17 @@
             {
                 <h2 class="h6">@T["Feedback"]</h2>
                 <p class="text-break" style="white-space: pre-line">@latest.Feedback</p>
+            }
+
+            @if (latest.FeedbackFiles.Count > 0 && latest.Status != SubmissionStatus.Submitted)
+            {
+                <h2 class="h6">@T["Files from your grader"]</h2>
+                <ul class="list-unstyled mb-3">
+                    @foreach (var file in latest.FeedbackFiles)
+                    {
+                        <li><i class="fa-solid fa-file me-1" aria-hidden="true"></i><a href="@Url.RouteUrl("LearningCourseworkFile", new { id = latest.ItemId, fileId = file.FileId })">@file.FileName</a></li>
+                    }
+                </ul>
             }
 
             @if (latest.Status == SubmissionStatus.Graded && Model.Rubric is not null && latest.RubricChoices.Count > 0)

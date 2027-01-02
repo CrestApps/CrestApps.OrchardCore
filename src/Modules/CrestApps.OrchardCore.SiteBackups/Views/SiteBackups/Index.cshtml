@@ -1,0 +1,57 @@
+@model SiteBackupsViewModel
+
+<zone Name="Title">
+    <breadcrumb name="SiteBackups" title="@T["Backups of {0}", Model.SiteName]">
+        <breadcrumb-item id="TenantHierarchyChildren" action="Index" controller="ChildTenants" area="@TenantHierarchyConstants.Features.Area" permission="@TenantHierarchyPermissions.ViewChildTenants.Name">@Model.SitesLabel</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (Model.Problem is not null)
+{
+    <div class="alert alert-warning" role="alert">
+        <p class="mb-1 fw-semibold">@T["No backups can be taken now."]</p>
+        <p class="mb-0">@Model.Problem @T["The person who runs the server can put this right."]</p>
+    </div>
+}
+
+<partial name="_Restore" model="Model.Restore" />
+
+<p class="text-body-secondary mb-3">
+    @Model.Schedule @T["Kept: {0}.", Model.Kept]
+    @(Model.IsFromPlan ? T["Its plan says so."] : null)
+    <a asp-area="OrchardCore.Settings" asp-controller="Admin" asp-action="Index" asp-route-groupId="siteBackups">@T["Change"]</a>
+</p>
+
+@* The form gives the button and the remove links their antiforgery token. *@
+<form asp-action="Create" asp-route-id="@Model.SiteId" method="post" class="no-multisubmit" data-site-backup-status="@(Model.IsOpen || Model.Restore.Open is not null ? Url.Action("Status", new { id = Model.SiteId }) : null)">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2 justify-content-end">
+                @if (Model.HasMoments)
+                {
+                    <div class="col-auto">
+                        <a class="btn btn-secondary" asp-action="Create" asp-controller="SiteRestores" asp-route-id="@Model.SiteId">@T["Restore to a moment"]</a>
+                    </div>
+                }
+                <div class="col-auto">
+                    <button class="btn btn-secondary create" type="submit" disabled="@(Model.IsOpen || Model.Restore.Open is not null || Model.Problem is not null)">@T["Back up now"]</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="SiteBackups" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>No backups yet.</strong> The first one is taken by itself soon, or select 'Back up now'."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Taken" position="20" title="@T["Taken"]" />
+            <admin-list-column name="Status" position="30" title="@T["State"]" width="auto" />
+            <admin-list-column name="Size" position="40" title="@T["Size"]" width="auto" />
+            <admin-list-column name="Reason" position="50" title="@T["Reason"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<script asp-name="site-backups" at="Foot"></script>

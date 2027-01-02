@@ -3,7 +3,7 @@ using System.Globalization;
 namespace CrestApps.OrchardCore.FollowUps;
 
 /// <summary>
-/// Reads and writes a follow-up schedule as people type it: offsets after the anchor separated by commas, each a number
+/// Reads and writes a follow-up schedule as people type it: offsets from the anchor separated by commas, each a number
 /// of days (<c>2</c> or <c>2d</c>), hours (<c>4h</c>) or minutes (<c>30m</c>), such as <c>2, 5, 10</c>.
 /// </summary>
 public static class FollowUpOffsets

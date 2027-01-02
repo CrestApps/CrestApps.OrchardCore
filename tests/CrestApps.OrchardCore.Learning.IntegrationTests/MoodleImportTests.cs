@@ -1,8 +1,5 @@
-using System.Reflection;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.ContentTransfer;
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
-using CrestApps.OrchardCore.ContentTransfer.Indexes;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.Learning.Assessments;
 using CrestApps.OrchardCore.Learning.Assessments.Models;
@@ -409,6 +406,41 @@ public sealed class MoodleImportTests
     }
 
     [Fact]
+    public async Task ABackupWithoutItsCompletionFile_IsReported_AndKeepsTheCompletionOfACourseImportedBefore()
+    {
+        // Arrange: the whole course, and then a backup Moodle wrote without the completion file.
+        var courseId = Random.Shared.Next(100_000, 900_000);
+        var title = "Completion left out " + courseId;
+        var builder = new MoodleBackupBuilder(courseId, title, "CL-" + courseId)
+            .Section(1, 0, null)
+            .Section(2, 1, "Only section")
+            .Enrolment("manual")
+            .ActivityCriterion(3, "page")
+            .GradeCriterion(70)
+            .RoleCriterion(3, "editingteacher")
+            .Page(2, 3, "Read me", "<p>Text.</p>")
+            .Page(2, 4, "More to read", "<p>Text.</p>")
+            .Assign(2, 5, "What gives the grade");
+        var whole = builder.BuildZip();
+        builder.CompletionPath = null;
+        var partial = builder.BuildZip();
+
+        // Act
+        var first = await ImportAsync(whole);
+        var second = await ImportAsync(partial);
+        var course = await FindCourseAsync(title);
+
+        // Assert
+        Assert.DoesNotContain(first.GetOrCreate<ImportFileProcessStatsPart>().ErrorMessages.Values, message => message.Contains("completion.xml", StringComparison.Ordinal));
+        Assert.Contains(second.GetOrCreate<ImportFileProcessStatsPart>().ErrorMessages.Values, message => message.Contains("completion.xml", StringComparison.Ordinal));
+        var part = course.Get<CoursePart>(nameof(CoursePart));
+        Assert.False(part.NeverCompletes);
+        Assert.Single(part.CompletionCriteria, rule => rule.Name == LearningRuleNames.MinimumGrade);
+        Assert.Single(part.CompletionCriteria, rule => rule.Name == LearningRuleNames.StaffApproval);
+        Assert.Equal([true, false, false], course.Get<CourseOutlinePart>(nameof(CourseOutlinePart)).Sections.SelectMany(section => section.Items).Select(item => item.Required));
+    }
+
+    [Fact]
     public async Task AnUnsafeBackup_IsOneFailedRow_AndCreatesNothing()
     {
         // Arrange
@@ -458,60 +490,6 @@ public sealed class MoodleImportTests
             .Query<ContentItem, ContentItemIndex>(index => index.Latest && index.ContentType == LearningConstants.ContentTypes.Course && index.DisplayText == title)
             .FirstOrDefaultAsync());
 
-    private async Task<ContentTransferEntry> ImportAsync(byte[] backup, string ownerName = "admin", bool publish = true)
-    {
-        var entryId = await _fixture.InTenantAsync(async services =>
-        {
-            var users = services.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<global::OrchardCore.Users.IUser>>();
-            var admin = await users.FindByNameAsync(ownerName);
-            var store = services.GetRequiredService<IContentTransferFileStore>();
-            var session = services.GetRequiredService<ISession>();
-            var storedName = await store.CreateFileFromStreamAsync(Guid.NewGuid().ToString("n") + ".mbz", new MemoryStream(backup), false);
-            var entry = new ContentTransferEntry
-            {
-                EntryId = Guid.NewGuid().ToString("n")[..26],
-                ContentType = LearningConstants.ContentTypes.Course,
-                UploadedFileName = "backup-moodle2-course.mbz",
-                Owner = await users.GetUserIdAsync(admin),
-                StoredFileName = storedName,
-                Status = ContentTransferEntryStatus.Pending,
-                Direction = ContentTransferDirection.Import,
-                CreatedUtc = DateTime.UtcNow,
-            };
-
-            entry.Put(new ImportContentOptionsPart
-            {
-                PublishImportedContent = publish,
-                RowContentTypes =
-                [
-                    LearningConstants.ContentTypes.Course,
-                    LearningConstants.ContentTypes.PageLesson,
-                    LearningConstants.ContentTypes.FileLesson,
-                    LearningConstants.ContentTypes.LinkLesson,
-                    PackagesConstants.ContentTypes.Package,
-                    AssessmentsConstants.ContentTypes.Quiz,
-                    LearningConstants.ContentTypes.TextBlock,
-                    CrestApps.OrchardCore.Learning.Coursework.CourseworkConstants.ContentTypes.Coursework,
-                    CrestApps.OrchardCore.Learning.Surveys.LearningSurveysConstants.ContentTypes.FeedbackSurvey,
-                    CrestApps.OrchardCore.Learning.Surveys.LearningSurveysConstants.ContentTypes.Choice,
-                ],
-            });
-
-            await session.SaveAsync(entry, false, collection: null);
-            await session.SaveChangesAsync();
-
-            return entry.EntryId;
-        });
-
-        await _fixture.InTenantAsync(services =>
-        {
-            var method = typeof(ImportFilesBackgroundTask).GetMethod("ProcessEntriesAsync", BindingFlags.NonPublic | BindingFlags.Static, [typeof(IServiceProvider), typeof(string), typeof(CancellationToken)]);
-
-            return (Task)method.Invoke(null, [services, entryId, CancellationToken.None]);
-        });
-
-        return await _fixture.InTenantAsync(services => services.GetRequiredService<ISession>()
-            .Query<ContentTransferEntry, ContentTransferEntryIndex>(index => index.EntryId == entryId)
-            .FirstOrDefaultAsync());
-    }
+    private Task<ContentTransferEntry> ImportAsync(byte[] backup, string ownerName = "admin", bool publish = true)
+        => MoodleImports.ImportAsync(_fixture, backup, ownerName, publish);
 }

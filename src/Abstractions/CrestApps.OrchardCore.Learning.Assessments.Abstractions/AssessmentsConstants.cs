@@ -35,11 +35,6 @@ public static class AssessmentsConstants
         /// Grade scales and the gradebook.
         /// </summary>
         public const string Gradebook = "CrestApps.OrchardCore.Learning.Assessments.Gradebook";
-
-        /// <summary>
-        /// Moodle course backup import.
-        /// </summary>
-        public const string MoodleImport = "CrestApps.OrchardCore.Learning.Assessments.MoodleImport";
     }
 
     /// <summary>

@@ -47,6 +47,11 @@ public static class SkillsConstants
     public const int VerificationCodeLength = 16;
 
     /// <summary>
+    /// The most characters of a code another system gave a certificate.
+    /// </summary>
+    public const int ExternalCodeLength = 64;
+
+    /// <summary>
     /// The content type of a certificate template.
     /// </summary>
     public const string CertificateTemplateContentType = "CertificateTemplate";

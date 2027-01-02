@@ -1,0 +1,20 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SoldSiteLinkViewModel
+
+@* The site that was bought with the subscription. *@
+<div class="card mt-3">
+    <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <div class="text-body-secondary small">@T["Your site"]</div>
+            <div class="fw-semibold text-break">@Model.Title</div>
+            @if (!Model.IsRunning)
+            {
+                <div class="text-body-secondary small">@T["It is suspended at the moment. Nothing on it is deleted."]</div>
+            }
+        </div>
+        @if (Model.IsRunning)
+        {
+            <a class="btn btn-outline-primary" href="@Model.Url">@T["Open your site"]</a>
+        }
+    </div>
+</div>

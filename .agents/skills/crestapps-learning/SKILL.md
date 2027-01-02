@@ -63,6 +63,10 @@ Then call `IEnrollmentService.EnrollAsync(new EnrollmentRequest { UserId, Course
 
 Implement `IEnrollmentObserver` (every method has a default) and register it with `AddEnrollmentObserver<T>()`. Observers run after the change is saved; send messages from a deferred task (`ShellScope.AddDeferredTask`) so a failed commit sends nothing. `ICourseItemHandler` (`AddCourseItemHandler<T>()`) hears about item events.
 
+## Refuse an enrollment
+
+Implement `IEnrollmentGuard` and register it with `AddEnrollmentGuard<T>()`. Return an `EnrollmentRefusal` with a text for the learner and one for staff. People who paid or were accepted before (`EnrollmentRequest.WasAcceptedBefore`) are never refused. To limit how much a site may have of something, use `ISiteLimitService` (Site Limits) instead of a count of your own.
+
 ## Pitfalls
 
 - Do not gate lessons yourself. The Learning content access handler answers `ViewContent` for course items, so the display route, the content API, GraphQL, data sources and Secure Media all follow it.

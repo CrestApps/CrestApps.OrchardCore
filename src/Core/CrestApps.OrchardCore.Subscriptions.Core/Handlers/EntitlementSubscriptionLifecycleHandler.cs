@@ -1,6 +1,8 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
-using Microsoft.Extensions.Logging;
+using CrestApps.OrchardCore.WorkQueues;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Handlers;
@@ -17,94 +19,52 @@ namespace CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 /// when the agreement genuinely stops being current is anything taken away.
 ///
 /// A failing applier is logged and does not roll the transition back. The agreement's state is the fact; a
-/// role that could not be removed is a side effect to retry, not a reason to pretend the subscription is
-/// still active.
+/// role that could not be removed is a side effect to try again (<see cref="SubscriptionEntitlementWork"/>), not
+/// a reason to pretend the subscription is still active.
 /// </remarks>
 public sealed class EntitlementSubscriptionLifecycleHandler : SubscriptionLifecycleHandlerBase
 {
-    private readonly IEnumerable<ISubscriptionEntitlementApplier> _appliers;
+    private static readonly TimeSpan _firstRetry = TimeSpan.FromMinutes(1);
+
+    private readonly SubscriptionEntitlementRunner _runner;
+    private readonly ILeasedWorkQueue<SubscriptionEntitlementWork> _retries;
     private readonly IClock _clock;
-    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EntitlementSubscriptionLifecycleHandler"/> class.
     /// </summary>
-    /// <param name="appliers">The registered entitlement appliers.</param>
-    /// <param name="clock">The clock used to decide whether the agreement is current.</param>
-    /// <param name="logger">The logger.</param>
+    /// <param name="runner">Grants and takes back.</param>
+    /// <param name="retries">What is tried again.</param>
+    /// <param name="clock">The clock.</param>
     public EntitlementSubscriptionLifecycleHandler(
-        IEnumerable<ISubscriptionEntitlementApplier> appliers,
-        IClock clock,
-        ILogger<EntitlementSubscriptionLifecycleHandler> logger)
+        SubscriptionEntitlementRunner runner,
+        ILeasedWorkQueue<SubscriptionEntitlementWork> retries,
+        IClock clock)
     {
-        _appliers = appliers;
+        _runner = runner;
+        _retries = retries;
         _clock = clock;
-        _logger = logger;
     }
 
     /// <inheritdoc/>
     public override async Task ChangedAsync(SubscriptionLifecycleContext context)
     {
-        var subscription = context?.Subscription;
+        var removed = context?.PlanChanged?.RemovedEntitlements ?? [];
 
-        if (subscription is null || subscription.Entitlements.Count == 0)
+        if (context?.Subscription is not { } subscription ||
+            (subscription.Entitlements.Count == 0 && removed.Count == 0) ||
+            await _runner.RunAsync(subscription, removed) is { Count: 0 })
         {
             return;
         }
 
-        var isCurrent = subscription.IsCurrent(_clock.UtcNow);
-
-        foreach (var entitlement in subscription.Entitlements)
+        // A subscriber who paid must not wait for the next change of their agreement, which can be a month away.
+        await _retries.EnqueueAsync(new SubscriptionEntitlementWork
         {
-            var applier = Resolve(entitlement.Kind);
-
-            if (applier is null)
-            {
-                // The feature that understands this kind is not enabled on the tenant. That is a
-                // configuration choice, not an error, so nothing is granted and nothing is logged loudly.
-                continue;
-            }
-
-            var applierContext = new SubscriptionEntitlementContext(subscription, entitlement);
-
-            try
-            {
-                if (isCurrent)
-                {
-                    await applier.ApplyAsync(applierContext);
-                }
-                else
-                {
-                    await applier.RevokeAsync(applierContext);
-                }
-            }
-            catch (Exception exception)
-            {
-                _logger.LogError(
-                    exception,
-                    "Failed to {Action} the '{Kind}' entitlement for subscription '{SubscriptionId}'.",
-                    isCurrent ? "apply" : "revoke",
-                    entitlement.Kind,
-                    subscription.ItemId);
-            }
-        }
-    }
-
-    private ISubscriptionEntitlementApplier Resolve(string kind)
-    {
-        if (string.IsNullOrEmpty(kind))
-        {
-            return null;
-        }
-
-        foreach (var applier in _appliers)
-        {
-            if (string.Equals(applier.Kind, kind, StringComparison.OrdinalIgnoreCase))
-            {
-                return applier;
-            }
-        }
-
-        return null;
+            ItemId = UniqueId.GenerateId(),
+            SubscriptionId = subscription.ItemId,
+            Removed = [.. removed],
+            NextAttemptUtc = _clock.UtcNow + _firstRetry,
+        });
     }
 }

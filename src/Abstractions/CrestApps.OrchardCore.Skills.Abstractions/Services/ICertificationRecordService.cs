@@ -91,4 +91,13 @@ public interface ICertificationRecordService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>How many match, and the page, soonest expiry first.</returns>
     Task<(int Count, IReadOnlyList<CertificationRecord> Items)> PageAsync(CertificationRecordQuery query, int skip, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the certificates that another system gave a code. Two systems may have given the same one, so each says who
+    /// issued it.
+    /// </summary>
+    /// <param name="code">The code.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The certificates, at most ten.</returns>
+    Task<IReadOnlyList<CertificationRecord>> FindByExternalCodeAsync(string code, CancellationToken cancellationToken = default);
 }

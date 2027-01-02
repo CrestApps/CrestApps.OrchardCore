@@ -43,12 +43,14 @@ public static class LearningCoreServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddScoped<CourseLookup>();
+        services.TryAddScoped<CourseStarter>();
         services.TryAddScoped<ILearningNotificationSender, LearningNotificationSender>();
 
         services.TryAddScoped<EnrollmentStore>();
         services.TryAddScoped<IEnrollmentStore>(sp => sp.GetRequiredService<EnrollmentStore>());
         services.TryAddScoped<EnrollmentProgressStore>();
         services.TryAddScoped<IEnrollmentService, DefaultEnrollmentService>();
+        services.TryAddScoped<ILearnerRecordImporter, LearnerRecordImporter>();
         services.TryAddScoped<ISelfEnrollmentService, DefaultSelfEnrollmentService>();
         services.TryAddScoped<ILearnerProgressService, DefaultLearnerProgressService>();
         services.TryAddScoped<ICourseStructureService, DefaultCourseStructureService>();

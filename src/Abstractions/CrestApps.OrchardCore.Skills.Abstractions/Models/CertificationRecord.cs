@@ -68,6 +68,19 @@ public sealed class CertificationRecord : CatalogItem
     public string VerificationCode { get; set; }
 
     /// <summary>
+    /// Gets or sets the code another system gave the certificate, up to
+    /// <see cref="SkillsConstants.ExternalCodeLength"/> characters. The public verification page finds it, so a code that
+    /// is already printed on a certificate keeps working. Set only by <see cref="Services.ICertificateImporter"/>.
+    /// </summary>
+    public string ExternalCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets who issued the certificate, when it was not this site. It is shown in place of the issuer of the
+    /// certification.
+    /// </summary>
+    public string ExternalIssuer { get; set; }
+
+    /// <summary>
     /// Gets or sets the certificate this one renews.
     /// </summary>
     public string PreviousRecordId { get; set; }

@@ -44,6 +44,31 @@ public sealed class SurveyInvitationRequest
     public RecordRef? Context { get; set; }
 
     /// <summary>
+    /// Gets or sets what the invitation is for, such as one completion of one course, or <see langword="null"/>. A
+    /// recipient gets one invitation of a list for each reference, so they can be asked again about something else;
+    /// without one they get a single invitation of the list, which inviting them again sends again.
+    /// </summary>
+    public string Reference { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the person is asked about, such as a course's title, which the default message names, or
+    /// <see langword="null"/>. A message template reads it as <c>Invitation.About</c>.
+    /// </summary>
+    public string About { get; set; }
+
+    /// <summary>
+    /// Gets or sets the values of the survey's hidden variables, which its texts and logic may use. On an anonymous survey
+    /// never give a value that tells who answers.
+    /// </summary>
+    public Dictionary<string, string> Variables { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the properties the response gets, such as the id of the course it is about. On an anonymous survey
+    /// never give a value that tells who answers.
+    /// </summary>
+    public Dictionary<string, string> Properties { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets when the link expires, in UTC, or <see langword="null"/>.
     /// </summary>
     public DateTime? ExpiresUtc { get; set; }

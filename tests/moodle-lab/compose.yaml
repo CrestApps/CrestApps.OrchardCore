@@ -1,0 +1,46 @@
+# One Moodle and its database. lab.sh sets the variables for a version and a database, and starts one project for each,
+# so that several can run at once. Nothing is published: everything runs through "docker compose exec".
+services:
+  mariadb:
+    image: mariadb:${LAB_MARIADB:-10.11}
+    profiles: [mariadb]
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-flush-log-at-trx-commit=0
+    environment:
+      MARIADB_ROOT_PASSWORD: moodle
+      MARIADB_DATABASE: moodle
+      MARIADB_USER: moodle
+      MARIADB_PASSWORD: moodle
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 2s
+      retries: 60
+
+  postgres:
+    image: postgres:${LAB_POSTGRES:-17}
+    profiles: [postgres]
+    command: -c fsync=off -c full_page_writes=off
+    environment:
+      POSTGRES_DB: moodle
+      POSTGRES_USER: moodle
+      POSTGRES_PASSWORD: moodle
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, moodle, -d, moodle]
+      interval: 2s
+      retries: 60
+
+  moodle:
+    image: moodlehq/moodle-php-apache:${LAB_PHP:?run lab.sh}
+    environment:
+      MOODLE_LAB_DBTYPE: ${LAB_DBTYPE:?run lab.sh}
+      MOODLE_LAB_DBHOST: ${LAB_DB:?run lab.sh}
+      MOODLE_LAB_SETUP: ${LAB_SETUP:?run lab.sh}
+      MOODLE_LAB_PREFIX: ${LAB_PREFIX:-mdl_}
+      PHP_INI-max_input_vars: "5000"
+      PHP_INI-memory_limit: 512M
+    volumes:
+      - ${LAB_SOURCE:?run lab.sh}:/var/www/html
+      - ./config/config.php:/var/www/html/config.php:ro
+      - ./seed:/lab/seed:ro
+      - ${LAB_OUTPUT:?run lab.sh}:/lab/output

@@ -129,7 +129,7 @@ public sealed class ContentTransferChunkFileUploadService : IContentTransferChun
         // The upload is complete only when the file assembled is the length declared.
         if (isLastChunk && assembledLength != range.Length.Value)
         {
-            DeleteTemporaryFile(GetTempFilePath(uploadId, formFile));
+            DeleteTemporaryFile(GetTempFilePath(uploadId, formFile.FileName, formFile.Name));
             RecordChunk(ChunkResultRejected);
 
             return await invalidAsync(ContentTransferUploadError.InvalidRequest);
@@ -141,6 +141,17 @@ public sealed class ContentTransferChunkFileUploadService : IContentTransferChun
         return isLastChunk
             ? await CompleteUploadAsync(uploadId, formFile, completedAsync)
             : await chunkAsync(uploadId, formFile, range);
+    }
+
+    /// <inheritdoc/>
+    public long GetReceivedLength(Guid uploadId, string fileName, string fieldName)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(fileName);
+        ArgumentException.ThrowIfNullOrEmpty(fieldName);
+
+        var file = new FileInfo(GetTempFilePath(uploadId, fileName, fieldName));
+
+        return file.Exists ? file.Length : 0;
     }
 
     public void PurgeTempDirectory()
@@ -179,7 +190,7 @@ public sealed class ContentTransferChunkFileUploadService : IContentTransferChun
         }
         finally
         {
-            DeleteTemporaryFile(GetTempFilePath(uploadId, formFile));
+            DeleteTemporaryFile(GetTempFilePath(uploadId, formFile.FileName, formFile.Name));
         }
     }
 
@@ -236,7 +247,7 @@ public sealed class ContentTransferChunkFileUploadService : IContentTransferChun
             Directory.CreateDirectory(tempFolderPath);
         }
 
-        var tempFilePath = GetTempFilePath(uploadId, formFile);
+        var tempFilePath = GetTempFilePath(uploadId, formFile.FileName, formFile.Name);
 
         if (File.Exists(tempFilePath))
         {
@@ -247,7 +258,7 @@ public sealed class ContentTransferChunkFileUploadService : IContentTransferChun
     }
 
     private ChunkedFormFile GetTemporaryFileForRead(Guid uploadId, IFormFile formFile)
-        => new(File.OpenRead(GetTempFilePath(uploadId, formFile)))
+        => new(File.OpenRead(GetTempFilePath(uploadId, formFile.FileName, formFile.Name)))
         {
             ContentType = formFile.ContentType,
             ContentDisposition = formFile.ContentDisposition,
@@ -259,8 +270,8 @@ public sealed class ContentTransferChunkFileUploadService : IContentTransferChun
     private string GetTempFolderPath()
         => Path.Combine(_tempDirectoryProvider.GetRootDirectory(), TempFolderName);
 
-    private string GetTempFilePath(Guid uploadId, IFormFile formFile)
-        => Path.Combine(GetTempFolderPath(), _tempFileNamePrefix + CalculateHash(uploadId.ToString("N"), formFile.FileName, formFile.Name));
+    private string GetTempFilePath(Guid uploadId, string fileName, string fieldName)
+        => Path.Combine(GetTempFolderPath(), _tempFileNamePrefix + CalculateHash(uploadId.ToString("N"), fileName, fieldName));
 
     private static FileStream CreateTemporaryFile(string tempPath)
     {

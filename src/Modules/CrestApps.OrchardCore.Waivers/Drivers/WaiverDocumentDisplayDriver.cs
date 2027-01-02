@@ -71,7 +71,9 @@ internal sealed class WaiverDocumentDisplayDriver : DisplayDriver<WaiverDocument
         document.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
         document.IsActive = model.IsActive;
         document.SignatureMethods = (model.AllowTyped ? WaiverSignatureMethods.Typed : WaiverSignatureMethods.None)
-            | (model.AllowDrawn ? WaiverSignatureMethods.Drawn : WaiverSignatureMethods.None);
+            | (model.AllowDrawn ? WaiverSignatureMethods.Drawn : WaiverSignatureMethods.None)
+            | (model.AllowClick ? WaiverSignatureMethods.Click : WaiverSignatureMethods.None);
+        document.AskOnlyWhereNeeded = model.AskOnlyWhereNeeded;
         document.AllowSigningOnBehalf = model.AllowSigningOnBehalf;
         document.ResignInterval = new WaiverResignInterval
         {
@@ -93,6 +95,8 @@ internal sealed class WaiverDocumentDisplayDriver : DisplayDriver<WaiverDocument
         model.IsActive = document.IsActive;
         model.AllowTyped = document.SignatureMethods.HasFlag(WaiverSignatureMethods.Typed);
         model.AllowDrawn = document.SignatureMethods.HasFlag(WaiverSignatureMethods.Drawn);
+        model.AllowClick = document.SignatureMethods.HasFlag(WaiverSignatureMethods.Click);
+        model.AskOnlyWhereNeeded = document.AskOnlyWhereNeeded;
         model.AllowSigningOnBehalf = document.AllowSigningOnBehalf;
         model.IntervalKind = interval.Kind;
         model.IntervalValue = interval.Value > 0 ? interval.Value : null;

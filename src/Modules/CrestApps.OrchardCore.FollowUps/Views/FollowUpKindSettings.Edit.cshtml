@@ -39,7 +39,14 @@
     <div class="ocat-limited">
         <input asp-for="Schedule" class="form-control" autocomplete="off" />
         <span asp-validation-for="Schedule"></span>
-        <span class="hint">@T["Days after the start, separated by commas, such as 2, 5, 10; add h for hours, such as 4h. The default is {0}. A change applies to follow-ups that start after it.", string.IsNullOrEmpty(Model.DefaultSchedule) ? T["none"].Value : Model.DefaultSchedule]</span>
+        @if (Model.BeforeAnchor)
+        {
+            <span class="hint">@T["Days before the date, separated by commas, such as 1, 7; add h for hours, such as 4h. The default is {0}. A change applies to follow-ups that start after it.", string.IsNullOrEmpty(Model.DefaultSchedule) ? T["none"].Value : Model.DefaultSchedule]</span>
+        }
+        else
+        {
+            <span class="hint">@T["Days after the start, separated by commas, such as 2, 5, 10; add h for hours, such as 4h. The default is {0}. A change applies to follow-ups that start after it.", string.IsNullOrEmpty(Model.DefaultSchedule) ? T["none"].Value : Model.DefaultSchedule]</span>
+        }
     </div>
 </div>
 <div class="ocat-limited-wrapper" asp-validation-class-for="SendFrom">

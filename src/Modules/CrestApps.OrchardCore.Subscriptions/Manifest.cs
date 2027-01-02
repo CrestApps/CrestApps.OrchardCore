@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Users;
+using CrestApps.OrchardCore.Waivers;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -41,15 +42,25 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Name = "Subscriptions - Sites",
     Id = SubscriptionConstants.Features.Tenants,
-    Description = "Sells Orchard Core sites through the public checkout, creating each one from a durable job that survives a restart and retries on failure.",
+    Description = "Sells Orchard Core sites through the public checkout, creating each one from a durable job that survives a restart and retries on failure. Works in the Default tenant, and in a parent tenant, whose sites are its child tenants.",
     Category = "Subscriptions",
-    DefaultTenantOnly = true,
     Dependencies =
     [
         SubscriptionConstants.Features.Area,
+    ]
+)]
 
-        // Tenants brings the setup services that create a site.
-        OrchardCoreFeatureIds.Tenants,
+[assembly: Feature(
+    Name = "Subscriptions - Site Terms",
+    Id = SubscriptionConstants.Features.SiteTerms,
+    Description = "Has the people who buy a site accept your terms, privacy notice and data processing terms at checkout, keeps the evidence, asks them again when a text changes, and refuses live payments until the texts are approved.",
+    Category = "Subscriptions",
+    Dependencies =
+    [
+        SubscriptionConstants.Features.Tenants,
+
+        // The texts are documents with versions, and an acceptance is a signature of one.
+        WaiversConstants.Features.Waivers,
     ]
 )]
 

@@ -8,4 +8,5 @@ namespace CrestApps.OrchardCore.Subscriptions.Models;
 /// their own words and offered only to open it, so their rows are built from a type of their own.
 /// </remarks>
 /// <param name="Job">The provisioning job that builds the site.</param>
-public sealed record CustomerSite(TenantProvisioningJob Job);
+/// <param name="IsSuspended">Whether the site exists and was suspended since.</param>
+public sealed record CustomerSite(TenantProvisioningJob Job, bool IsSuspended = false);

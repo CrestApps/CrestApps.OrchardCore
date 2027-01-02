@@ -1,0 +1,28 @@
+@model EvaluationRuleViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <span class="hint">@T["Leave both empty to ask about every course."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label class="ocat-label" for="@Html.IdFor(m => m.CourseIds)">@T["Courses"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("ItemSelector", new { id = Html.IdFor(m => m.CourseIds).ToString(), inputName = Html.NameFor(m => m.CourseIds).ToString(), endpoint = Url.RouteUrl("LearningCourseSearch"), initialItemsJson = Model.CoursesJson, multiple = true, buttonText = T["Choose courses"].Value, searchPlaceholder = T["Search courses by title"].Value, emptyResultsText = T["No course has this title."].Value, smallButton = false })
+    </div>
+</div>
+
+@if (Model.Categories.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="CategoryIds" class="ocat-label">@T["Course categories"]</label>
+        <div class="ocat-end">
+            <select asp-for="CategoryIds" asp-items="Model.Categories" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" title="@T["No category"]"></select>
+            <span class="hint">@T["A category includes the categories under it."]</span>
+        </div>
+    </div>
+}

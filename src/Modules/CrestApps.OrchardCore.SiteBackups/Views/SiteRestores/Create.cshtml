@@ -1,0 +1,48 @@
+@model SiteRestoreViewModel
+
+<zone Name="Title">
+    <breadcrumb name="SiteRestoresCreate" title="@(Model.Kind == SiteRestoreKind.Previous ? T["Bring back {0} as it was", Model.Site.Name] : T["Restore {0}", Model.Site.Name])">
+        <breadcrumb-item id="TenantHierarchyChildren" action="Index" controller="ChildTenants" area="@TenantHierarchyConstants.Features.Area" permission="@TenantHierarchyPermissions.ViewChildTenants.Name">@Model.SitesLabel</breadcrumb-item>
+        <breadcrumb-item id="SiteBackups" action="Index" controller="SiteBackups" route-id="@Model.Site.SiteId">@T["Backups of {0}", Model.Site.Name]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Create" asp-route-id="@Model.Site.SiteId" method="post" class="no-multisubmit">
+    <input asp-for="BackupId" type="hidden" />
+    <input asp-for="PlaceId" type="hidden" />
+
+    @if (Model.Kind == SiteRestoreKind.Moment)
+    {
+        <div class="ocat-wrapper" asp-validation-class-for="Moment">
+            <label asp-for="Moment" class="ocat-label ocat-label-required">@T["Moment"]</label>
+            <div class="ocat-end">
+                <input asp-for="Moment" type="datetime-local" step="1" class="form-control" required />
+                <span asp-validation-for="Moment"></span>
+                <span class="hint">@T["From"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Range.FromUtc, DateTimeKind.Utc), Format: "G")) @T["to"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Range.ToUtc, DateTimeKind.Utc), Format: "G")). @T["Choose one shortly before things went wrong."]</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-label">@T["Moment"]</div>
+            <div class="ocat-end">
+                <p class="fw-semibold mb-0">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.PointUtc.Value, DateTimeKind.Utc), Format: "f"))</p>
+            </div>
+        </div>
+    }
+
+    <div class="alert alert-warning" role="alert">
+        <p class="fw-semibold mb-2">@T["What happened in the site since then is not in the restored site."]</p>
+        <ul class="mb-0">
+            <li>@T["That means sign-ups, course results, orders, content and settings. The site as it is now is kept, and you can bring it back or remove it later."]</li>
+            <li>@T["People can use the site until its copy is ready. Then it shows its maintenance page for a few seconds."]</li>
+            <li>@T["Afterwards its e-mails, reminders, webhooks and payments wait until you have looked at the site and let it work again."]</li>
+        </ul>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary save" type="submit">@(Model.Kind == SiteRestoreKind.Previous ? T["Bring it back"] : T["Restore"])</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-controller="SiteBackups" asp-route-id="@Model.Site.SiteId">@T["Cancel"]</a>
+    </div>
+</form>

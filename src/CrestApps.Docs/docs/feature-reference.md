@@ -174,6 +174,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.ContentFields.ConditionalFields` | Conditional Fields | [Content Fields](modules/content-fields.md#conditional-fields) |
 | `CrestApps.OrchardCore.ContentAccessControl` | Content Access Control | [Content Access Control](modules/content-access-control.md) |
 | `CrestApps.OrchardCore.ContentTransfer` | Content Transfer | [Content Transfer](modules/content-transfer.md) |
+| `CrestApps.OrchardCore.ContentTransfer.ImportLedger` | Import Ledger | [Content Transfer](modules/content-transfer.md#import-ledger) |
 | `CrestApps.OrchardCore.ContentTransfer.OpenXml` | Content Transfer (OpenXml) | [Content Transfer](modules/content-transfer.md) |
 | `CrestApps.OrchardCore.ContentTransfer.Azure` | Content Transfer - Azure Blob Storage | [Content Transfer](modules/content-transfer.md#store-import-and-export-files-in-azure-blob-storage) |
 | `CrestApps.OrchardCore.ProtectedFiles.Azure` | Protected Files - Azure Blob Storage | [Protected Files](modules/protected-files.md#store-protected-files-in-azure-blob-storage) |
@@ -303,9 +304,13 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Learning.Cohorts` | Enrollment by Cohort | [Learning](modules/learning.md#enrollment-by-cohort) |
 | `CrestApps.OrchardCore.Learning.Assessments` | Learning Assessments | [Learning Assessments](modules/learning-assessments.md) |
 | `CrestApps.OrchardCore.Learning.Assessments.Gradebook` | Learning Gradebook | [Learning Assessments](modules/learning-assessments.md) |
-| `CrestApps.OrchardCore.Learning.Assessments.MoodleImport` | Learning Moodle Import | [Learning Assessments](modules/learning-assessments.md#moodle-import) |
+| `CrestApps.OrchardCore.Learning.Assessments.MoodleImport` | Learning Moodle Import | [Learning Moodle](modules/learning-moodle.md#course-backup-import) |
+| `CrestApps.OrchardCore.Learning.Moodle.Addresses` | Moodle Addresses | [Learning Moodle](modules/learning-moodle.md#old-addresses) |
+| `CrestApps.OrchardCore.Learning.Moodle.Archive` | Moodle Archive | [Learning Moodle](modules/learning-moodle.md#the-archive) |
+| `CrestApps.OrchardCore.Learning.Moodle.Move` | Move from Moodle | [Learning Moodle](modules/learning-moodle.md#move-from-moodle) |
 | `CrestApps.OrchardCore.Learning.AI` | Learning Assistant | [Learning AI](modules/learning-ai.md) |
 | `CrestApps.OrchardCore.Learning.AI.Authoring` | Learning Authoring Assistant | [Learning AI](modules/learning-ai.md#author-prompts) |
+| `CrestApps.OrchardCore.Learning.Business` | Training Business | [Training Business](modules/learning-business.md) |
 | `CrestApps.OrchardCore.Learning.Certifications` | Learning Certifications | [Learning Certifications](modules/learning-certifications.md) |
 | `CrestApps.OrchardCore.Learning.Classes` | Learning Classes | [Learning Classes](modules/learning-classes.md) |
 | `CrestApps.OrchardCore.Learning.Commerce` | Learning Commerce | [Learning Commerce](modules/learning-commerce.md) |
@@ -315,6 +320,8 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Learning.Xapi` | Learning Record Store | [Learning Record Store](modules/learning-xapi.md) |
 | `CrestApps.OrchardCore.Learning.Lti` | External Tools | [Learning External Tools](modules/learning-lti.md) |
 | `CrestApps.OrchardCore.Learning.Credentials` | Digital Credentials | [Learning Digital Credentials](modules/learning-credentials.md) |
+| `CrestApps.OrchardCore.Learning.Surveys` | Learning Surveys | [Learning Surveys](modules/learning-surveys.md) |
+| `CrestApps.OrchardCore.Learning.Surveys.Evaluations` | Training Evaluation | [Learning Surveys](modules/learning-surveys.md#training-evaluation) |
 | `CrestApps.OrchardCore.Learning.Programs` | Learning Paths | [Learning Programs](modules/learning-programs.md) |
 | `CrestApps.OrchardCore.Learning.Programs.RequiredLearning` | Required Learning | [Learning Programs](modules/learning-programs.md#required-learning) |
 | `CrestApps.OrchardCore.Learning.Programs.TeamLearning` | Team Learning | [Learning Programs](modules/learning-programs.md#team-learning) |
@@ -410,6 +417,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | Feature ID | Name | Docs |
 | --- | --- | --- |
 | `CrestApps.OrchardCore.Subscriptions` | Subscriptions | [Subscriptions](modules/subscriptions.md) |
+| `CrestApps.OrchardCore.Subscriptions.SiteTerms` | Subscriptions - Site Terms | [Subscriptions](modules/subscriptions.md#terms-the-buyers-of-a-site-accept) |
 | `CrestApps.OrchardCore.Subscriptions.Tenants` | Subscriptions - Sites | [Subscriptions](modules/subscriptions.md) |
 | `CrestApps.OrchardCore.Subscriptions.Installments` | Subscriptions - Installment Plans | [Installment Plans](modules/installment-plans.md) |
 
@@ -437,11 +445,14 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Users.Avatars` | User Avatar | [Users](modules/users.md) |
 | `CrestApps.OrchardCore.Users.Audiences` | User Audiences | [Users](modules/users.md#user-audiences) |
 | `CrestApps.OrchardCore.Users.Cohorts` | Cohorts | [Users](modules/users.md#cohorts) |
+| `CrestApps.OrchardCore.Users.LegacyPasswords` | Passwords from another system | [Users](modules/users.md#passwords-from-another-system) |
 
 ## Multi-Tenancy
 
 | Feature ID | Name | Docs |
 | --- | --- | --- |
+| `CrestApps.OrchardCore.SiteBackups` | Site Backups | [Site Backups](modules/site-backups.md) |
+| `CrestApps.OrchardCore.SiteLimits` | Site Limits | [Site Limits](modules/site-limits.md) |
 | `CrestApps.OrchardCore.TenantHierarchy.Platform` | Tenant Hierarchy Platform (Default tenant only) | [Tenant Hierarchy](modules/tenant-hierarchy.md) |
 | `CrestApps.OrchardCore.TenantHierarchy.Parent` | Parent Tenant (turned on by the platform) | [Tenant Hierarchy](modules/tenant-hierarchy.md) |
 | `CrestApps.OrchardCore.TenantHierarchy.Child` | Child Tenant (turned on by the platform) | [Tenant Hierarchy](modules/tenant-hierarchy.md) |

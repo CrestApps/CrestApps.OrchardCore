@@ -155,6 +155,8 @@ A design is a content item of the type **Certificate Template** (**Content** →
 
 **Verification page** opens the public page of the certificate. Anyone with the code or the QR code can open it without signing in. It shows **Valid**, the holder, who issued it, the number, the dates and the code, and **View the certificate** opens the printed certificate. Someone who has only the paper opens **Verify a certificate** (`/certificates/verify`), types the code printed under the QR code and clicks **Verify**; a certificate past its last day shows **Expired**.
 
+Certificates that came from the system you used before can be checked there too, by the code printed on them. The page says who issued them. In **Content** → **Certificates** the list shows **issued by** and the issuer's name next to such a certificate.
+
 ### Withdraw a certificate
 
 An issued certificate can't be deleted. To take one back, open its **Actions** menu in **Content** → **Certificates** and choose **Withdraw**: it stops counting at once and its history is kept. The list shows the badge **Withdrawn**; the public verification page of the same certificate shows **Revoked**, with the day, and does not hand out the printed certificate.

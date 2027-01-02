@@ -1,0 +1,105 @@
+@model MoodleDocumentViewModel
+
+@{
+    var run = Model.Run;
+    var signed = Model.SignOff;
+    var signedBy = signed.UserId is null ? null : Model.UserNames.GetValueOrDefault(signed.UserId);
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleSignOffDocument" title="@T["Signed document"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleComparison" action="Details" controller="MoodleComparisons" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Comparison"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<partial name="_MoodlePrintStyle" />
+
+<article class="moodle-print moodle-document" aria-labelledby="moodle-document-title">
+    <h2 class="h4" id="moodle-document-title">@T["Move from '{0}'", run.Title]</h2>
+    <dl class="row mb-3">
+        <dt class="col-sm-3">@T["Moodle site"]</dt>
+        <dd class="col-sm-9 text-break">@signed.WwwRoot@(string.IsNullOrEmpty(signed.Release) ? string.Empty : " (" + signed.Release + ")")</dd>
+        @if (signed.MovedUtc is { } moved)
+        {
+            <dt class="col-sm-3">@T["Last run"]</dt>
+            <dd class="col-sm-9">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(moved, DateTimeKind.Utc), Format: "f"))</dd>
+        }
+        @if (signed.ComparedUtc is { } compared)
+        {
+            <dt class="col-sm-3">@T["Compared"]</dt>
+            <dd class="col-sm-9">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(compared, DateTimeKind.Utc), Format: "f"))</dd>
+        }
+    </dl>
+
+    <h3 class="h6">@T["What was compared"]</h3>
+    <partial name="_CountTable" model="new MoodleComparisonTableViewModel { Counts = signed.Counts, Titles = Model.Titles }" />
+
+    <h3 class="h6">@T["Accepted differences"]</h3>
+    @if (signed.Accepted.Count == 0)
+    {
+        <p>@T["There were none."]</p>
+    }
+    else
+    {
+        <div class="table-responsive position-relative">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Records"]</th>
+                        <th scope="col" class="text-end">@T["Count"]</th>
+                        <th scope="col" class="ps-4">@T["Reason"]</th>
+                        <th scope="col">@T["Accepted by"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var accepted in signed.Accepted)
+                    {
+                        <tr>
+                            <th scope="row" class="fw-normal">@Model.Titles.GetValueOrDefault(accepted.Kind, accepted.Kind)</th>
+                            <td class="text-end">@accepted.Count.ToString("N0")</td>
+                            <td class="text-break ps-4">@accepted.Explanation</td>
+                            <td>@(accepted.UserId is null ? null : Model.UserNames.GetValueOrDefault(accepted.UserId))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <h3 class="h6">@T["Course backups that were read"]</h3>
+    <ul>
+        @foreach (var backup in signed.Backups)
+        {
+            <li>
+                @backup.Course
+                @if (backup.TakenUtc is { } taken)
+                {
+                    <span>(@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(taken, DateTimeKind.Utc), Format: "g")))</span>
+                }
+                <span class="d-block small text-body-secondary text-break">SHA-256 @backup.Hash</span>
+            </li>
+        }
+    </ul>
+
+    <h3 class="h6">@T["Signature"]</h3>
+    @if (!string.IsNullOrEmpty(signed.Note))
+    {
+        <p style="white-space: pre-line;">@signed.Note</p>
+    }
+    <p class="mb-0"><strong>@signed.Name</strong></p>
+    <p class="text-body-secondary">
+        @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(signed.SignedUtc, DateTimeKind.Utc), Format: "f"))
+        @if (!string.IsNullOrEmpty(signedBy))
+        {
+            <span>· @T["Signed in as {0}", signedBy]</span>
+        }
+    </p>
+</article>
+
+<div class="action-bar-bottom">
+    <button type="button" class="btn btn-primary" data-moodle-print>@T["Print"]</button>
+    <a class="btn btn-secondary cancel" role="button" asp-action="Details" asp-route-runId="@run.ItemId">@T["Back"]</a>
+</div>
+
+<script asp-name="moodle-move" at="Foot"></script>

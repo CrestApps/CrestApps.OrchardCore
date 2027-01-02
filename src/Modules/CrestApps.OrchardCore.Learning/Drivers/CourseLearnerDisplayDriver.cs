@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Learning.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Views;
@@ -29,6 +30,7 @@ internal sealed class CourseLearnerDisplayDriver : ContentPartDisplayDriver<Cour
     private readonly CourseItemKindOptions _kindOptions;
     private readonly CourseCategoryService _categories;
     private readonly LearnerPageService _pageService;
+    private readonly IEnumerable<ICourseOfferProvider> _offers;
     private readonly IMediaFileStore _mediaFileStore;
     private readonly IClock _clock;
 
@@ -42,6 +44,7 @@ internal sealed class CourseLearnerDisplayDriver : ContentPartDisplayDriver<Cour
         IOptions<CourseItemKindOptions> kindOptions,
         CourseCategoryService categories,
         LearnerPageService pageService,
+        IEnumerable<ICourseOfferProvider> offers,
         IMediaFileStore mediaFileStore,
         IClock clock)
     {
@@ -54,6 +57,7 @@ internal sealed class CourseLearnerDisplayDriver : ContentPartDisplayDriver<Cour
         _kindOptions = kindOptions.Value;
         _categories = categories;
         _pageService = pageService;
+        _offers = offers;
         _mediaFileStore = mediaFileStore;
         _clock = clock;
     }
@@ -83,6 +87,7 @@ internal sealed class CourseLearnerDisplayDriver : ContentPartDisplayDriver<Cour
         model.CourseId = courseId;
         model.SignedIn = user?.Identity?.IsAuthenticated == true;
         model.CanSelfEnroll = _selfEnrollment.Any() && part.EnrollmentMode != EnrollmentMode.Closed;
+        model.IsOffered = await IsOfferedAsync(part.ContentItem);
         model.KindIcons = _kindOptions.Kinds.ToDictionary(kind => kind.Name, kind => kind.Icon, StringComparer.OrdinalIgnoreCase);
         model.KindNames = _pageService.KindNames();
         model.Outline = await _courseStructure.GetOutlineAsync(part.ContentItem);
@@ -125,5 +130,18 @@ internal sealed class CourseLearnerDisplayDriver : ContentPartDisplayDriver<Cour
                 && model.Progress.Find(entry.Item.ContentItemId)?.State != CourseItemState.Completed
                 && !model.LockedItems.ContainsKey(entry.Item.ContentItemId));
         }
+    }
+
+    private async Task<bool> IsOfferedAsync(ContentItem course)
+    {
+        foreach (var offer in _offers)
+        {
+            if (await offer.IsOfferedAsync(course))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

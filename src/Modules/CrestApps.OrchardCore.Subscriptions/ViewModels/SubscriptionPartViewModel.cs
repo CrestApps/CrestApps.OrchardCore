@@ -45,6 +45,22 @@ public class SubscriptionPartViewModel
     public int? TrialDays { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the group of plans a subscriber can change between.
+    /// </summary>
+    public string PlanGroup { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the plan still has the example price it came with.
+    /// </summary>
+    [BindNever]
+    public bool HasPlaceholderPrice { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the store sells the plan at the example price it came with.
+    /// </summary>
+    public bool KeepsPlaceholderPrice { get; set; }
+
+    /// <summary>
     /// Gets or sets the available billing duration units.
     /// </summary>
     [BindNever]

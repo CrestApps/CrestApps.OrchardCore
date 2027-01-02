@@ -1,0 +1,37 @@
+@model MoodleNewMoveViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleMovesCreate" title="@T["New move"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">@T["Bring the whole Moodle site, or only some of its courses. The whole site is the better choice when you can reach its server, because it has every person and record once."]</p>
+
+<div class="card mb-3">
+    <h2 class="card-header h6">@T["The whole site"]</h2>
+    <div class="card-body">
+        <ol class="mb-3">
+            <li>@T["Run the exporter of CrestApps on the Moodle server. It only reads, and writes a package: one manifest and one or more large files."] <a href="https://orchardcore.crestapps.com/user-manual/learning/move-from-moodle" target="_blank" rel="noopener">@T["How to run the exporter"]</a></li>
+            <li>@T["Upload all files of the package here. You can stop and go on later."]</li>
+        </ol>
+        <partial name="_MoodlePackageUpload" model="Model.Package" />
+    </div>
+</div>
+
+@if (Model.ServerPackages.Packages.Count > 0)
+{
+    <partial name="_MoodleServerPackages" model="Model.ServerPackages" />
+}
+
+<div class="card mb-3">
+    <h2 class="card-header h6">@T["Single courses"]</h2>
+    <div class="card-body">
+        <ol class="mb-3">
+            <li>@T["Open the course in Moodle as an administrator, and choose 'Course reuse', then 'Backup'."]</li>
+            <li>@T["Keep 'Include enrolled users' on, and 'Anonymize user information' off. Otherwise the people and their results stay behind."]</li>
+            <li>@T["Perform the backup and download the .mbz file. Do this for each course."]</li>
+        </ol>
+        <partial name="_MoodleUpload" model="Model.Courses" />
+    </div>
+</div>

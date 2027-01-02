@@ -214,6 +214,9 @@ The kinds the store can write templates of are registered by the feature that se
 | `payment-reminder` | Transactions notifications | `Transaction` |
 | `payment-receipt`, `payment-refund` (`TransactionEmailKinds`) | Transactions receipts | `Transaction` |
 | `installment-plan-notice` | Installment plans | `InstallmentPlan` |
+| `subscription-past-due`, `subscription-grace-ending`, `subscription-trial-ending` (`SubscriptionEmailKinds`) | Subscriptions, with Follow-ups | `Subscription` |
+| `subscription-site-suspended` (`SubscriptionEmailKinds`) | Subscriptions - Sites | `Subscription` |
+| `subscription-plan-changed` (`SubscriptionEmailKinds`) | Subscriptions | `Subscription` |
 | `donation-receipt` | Fundraising | `Donation` |
 | `classified-listing` | Classifieds | none |
 | `pos-receipt` | Point of Sale | `Order` |

@@ -259,9 +259,13 @@ No new records: the taxonomy, its terms and the field move with the `Content` an
 
 With **Learner Pages** on, `/learning/catalog` (route `LearningCatalog`, for people with **View content**) lists the published courses by title, 24 to a page, with a title search (`q`) and, when courses have categories, a category tree to browse (`category`): a category lists its own courses and those of the categories under it (`CourseCategoryTerms.WithDescendants`, `TaxonomyIndex`). Each course shows its cover (the first file of the `Cover` media field, `CourseCovers.GetPath`), code, categories, dates and summary. My learning links to it. Full-text search stays on the **Learning course catalog** recipe's search index.
 
+### Course list
+
+The **Course list** part (`CourseListPart`) shows published courses on any page, such as a home page: a heading, one category or every course, how many (up to 24), and a link to the whole catalog. It reads the courses and draws the cards the catalog does. Attach it to a content type that is made for pages; the [Training business recipe](learning-business.md) attaches it to its home page.
+
 ## Imported courses
 
-`CoursePart.SourceIdentifier` and `CourseItemPart.SourceIdentifier` keep where a course or a course item was imported from, such as `moodle:1a2b3c4d5e6f:course:12` and `...:cm:345`, and `LearningSourceIndex` (migration step 5) finds the latest version by it, so an importer updates what an earlier import made. The [Moodle import](learning-assessments.md#moodle-import) uses them.
+`CoursePart.SourceIdentifier` and `CourseItemPart.SourceIdentifier` keep where a course or a course item was imported from, such as `moodle:1a2b3c4d5e6f:course:12` and `...:cm:345`, and `LearningSourceIndex` (migration step 5) finds the latest version by it, so an importer updates what an earlier import made. The [Moodle import](learning-moodle.md#course-backup-import) uses them.
 
 ## Permissions
 
@@ -305,6 +309,15 @@ Coded reports, under **Reports**, need **View learning reports**; exporting one 
 - **Course completion** (`learning-course-completion`): per course, people who enrolled in the period, in progress, completed, expired or withdrawn, the completion rate and the average grade.
 - **Learner transcript** (`learning-transcript`): completions in the period, for one learner (by user name) or everyone.
 - **Inactive learners** (`learning-inactive-learners`): active enrollments with no activity for longer than the inactive period.
+
+## Records from another learning system
+
+`ILearnerRecordImporter` writes an enrollment that already happened somewhere else, with its progress and its completion, as it was. The `LearningEnrollments` recipe step and the [move from Moodle](learning-moodle.md) use it. What it writes carries `ImportedFrom` (the other system) and `ImportedUtc`:
+
+- No observer hears of it, so no email, webhook, workflow event or certificate follows.
+- The due, overdue, access-ending and inactivity notices whose day had passed when the record was written count as sent. A notice still to come is sent on its day.
+- A carried completion doesn't issue a certificate, credits or a skill (`CompletionEvidence.SupportsIssuing`). A certification path counts it when **Count courses completed in another learning system** is on. A completion made here later, by the same person, counts as usual.
+- A completion that was carried stays a completion, even when the course asks for more today.
 
 ## Recipe and deployment step
 
@@ -386,3 +399,18 @@ Media uploads are sent in chunks of `MaxUploadChunkSize` (100 MB by default), an
 - `AddCourseItemReleaseRule<T>()` and `AddCourseCompletionCriterion<T>()` add rules.
 - `AddEnrollmentObserver<T>()` hears about every enrollment change after it is saved.
 - `AddCourseItemHandler<T>()` hears about item events.
+- `AddEnrollmentGuard<T>()` can refuse an enrollment. See [below](#refuse-an-enrollment).
+- `ICourseOfferProvider` says that a course page offers another way in than enrolling oneself, such as a price (Learning Commerce).
+- `ICourseFileImporter` turns an uploaded file into a course item, so that a course can be started from it in one action (Learning Packages).
+- `RecordRef` kind `LearningEnrollment` is an enrollment in the modules that attach to any record, such as Follow-ups and Timeline. People who may see the enrollment may see them.
+- A display driver for `Enrollment` with the display type `LearningConstants.EnrollmentDetailDisplayType` adds to the enrollment's page in the admin.
+
+### Refuse an enrollment
+
+Implement `IEnrollmentGuard` to refuse new enrollments for a reason of your own, and register it with `AddEnrollmentGuard<T>()`. It gets the user id and returns `null`, or an `EnrollmentRefusal` with two texts: one the learner reads, and one for staff. The result has the error code `EnrollmentErrors.Refused`.
+
+- A guard is asked before a person enrolls themselves, is enrolled by staff, starts a learning path or puts a course in the cart.
+- A person who was accepted before is never refused: a purchase, a seat, a renewal and the next course of a learning path set `EnrollmentRequest.WasAcceptedBefore`. What the guard said is then written into the history of the enrollment.
+- Imports of learner records don't ask the guards, because those enrollments happened already.
+
+Learning has one guard itself, for the `Learners` limit of [Site Limits](site-limits.md), which also applies the `PublishedCourses` limit.

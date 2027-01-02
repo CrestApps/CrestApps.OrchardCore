@@ -1,0 +1,6 @@
+@model ShapeViewModel<MoodleSource>
+
+@if (!string.IsNullOrEmpty(Model.Value.Release))
+{
+    <span class="badge ta-badge fw-normal" title="@T["Moodle release"]"><i class="fa-solid fa-code-branch text-secondary me-1" aria-hidden="true"></i>@T["Moodle {0}", Model.Value.Release.Split(' ')[0]]</span>
+}

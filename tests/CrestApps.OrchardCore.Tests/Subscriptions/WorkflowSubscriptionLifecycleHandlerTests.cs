@@ -105,6 +105,20 @@ public sealed class WorkflowSubscriptionLifecycleHandlerTests
             DurationType = DurationType.Month,
         };
 
+    [Fact]
+    public async Task AChangeOfPlan_RaisesItsOwnEvent_AndNoneForTheStatus()
+    {
+        var raised = new List<string>();
+        var subscription = CreateSubscription(SubscriptionStatus.Active);
+
+        await CreateHandler(raised).ChangedAsync(new SubscriptionLifecycleContext(subscription, SubscriptionStatus.Active)
+        {
+            PlanChanged = new SubscriptionPlanChanged("starter", "Starter", new SubscriptionPlanChange(), []),
+        });
+
+        Assert.Equal([SubscriptionPlanChangedEvent.EventName], raised);
+    }
+
     private static WorkflowSubscriptionLifecycleHandler CreateHandler(List<string> raised)
     {
         var workflowManager = new Mock<IWorkflowManager>();

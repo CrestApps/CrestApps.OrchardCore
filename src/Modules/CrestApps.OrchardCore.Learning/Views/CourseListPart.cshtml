@@ -1,0 +1,29 @@
+@model CourseListPartViewModel
+
+<section class="my-4" data-course-list>
+    @if (!string.IsNullOrEmpty(Model.Heading))
+    {
+        <h2 class="h4 mb-3">@Model.Heading</h2>
+    }
+
+    @if (Model.Catalog.Courses.Count == 0)
+    {
+        <p class="text-body-secondary">@T["No courses are published yet. Please come back soon."]</p>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+            @foreach (var course in Model.Catalog.Courses)
+            {
+                <div class="col">
+                    <partial name="~/Areas/CrestApps.OrchardCore.Learning/Views/Shared/_CourseCard.cshtml" model="course" />
+                </div>
+            }
+        </div>
+
+        @if (Model.Catalog.Total > Model.Catalog.Courses.Count)
+        {
+            <p class="mt-3 mb-0"><a class="btn btn-outline-primary" href="@Url.RouteUrl("LearningCatalog", new { category = Model.CategoryId })">@T["See all {0} courses", Model.Catalog.Total]</a></p>
+        }
+    }
+</section>

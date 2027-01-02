@@ -1,0 +1,6 @@
+@using CrestApps.OrchardCore.Subscriptions.Core
+@using CrestApps.OrchardCore.Subscriptions.Models
+
+@model ShapeViewModel<CustomerSubscription>
+
+<a class="btn btn-secondary btn-sm" href="@Url.RouteUrl(SubscriptionRouteNames.AccountSubscriptionPlan, new { itemId = Model.Value.Subscription.ItemId })">@T["Change plan"]</a>

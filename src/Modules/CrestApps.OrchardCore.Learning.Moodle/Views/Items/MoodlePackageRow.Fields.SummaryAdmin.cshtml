@@ -1,0 +1,7 @@
+@model ShapeViewModel<MoodlePackageRow>
+
+@T["Package of"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Value.Package.SnapshotUtc, DateTimeKind.Utc), Format: "g"))
+@if (Model.Value.IsCurrent)
+{
+    <span class="badge text-bg-primary">@T["Read by runs"]</span>
+}

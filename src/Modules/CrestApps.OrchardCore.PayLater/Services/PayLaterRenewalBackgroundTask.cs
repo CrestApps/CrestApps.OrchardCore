@@ -219,7 +219,7 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
 
         var next = await transactionManager.NewAsync(cancellationToken: cancellationToken);
 
-        next.Title = source.Title;
+        next.Title = string.IsNullOrEmpty(recurrence.NextTitle) ? source.Title : recurrence.NextTitle;
         next.Source = source.Source;
         next.OwnerId = source.OwnerId;
         next.OwnerKind = source.OwnerKind;

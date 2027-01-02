@@ -56,6 +56,11 @@ public class ParentPolicyEditViewModel
     public string BlockedFeatures { get; set; }
 
     /// <summary>
+    /// Gets or sets the feature profiles the parent may give a child tenant.
+    /// </summary>
+    public List<string> FeatureProfiles { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the permissions denied to local child users, one per line.
     /// </summary>
     public string DeniedLocalPermissions { get; set; }
@@ -142,6 +147,12 @@ public class ParentPolicyEditViewModel
     public List<SelectListItem> AvailableRecipes { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the feature profiles of the platform.
+    /// </summary>
+    [BindNever]
+    public List<SelectListItem> AvailableFeatureProfiles { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the database pools configured on the host.
     /// </summary>
     [BindNever]
@@ -166,6 +177,7 @@ public class ParentPolicyEditViewModel
             DatabasePool = string.IsNullOrWhiteSpace(DatabasePool) ? null : DatabasePool.Trim(),
             Recipes = (Recipes ?? []).Where(recipe => !string.IsNullOrWhiteSpace(recipe)).ToArray(),
             BlockedFeatures = SplitLines(BlockedFeatures),
+            FeatureProfiles = (FeatureProfiles ?? []).Where(profile => !string.IsNullOrWhiteSpace(profile)).ToArray(),
             DeniedLocalPermissions = SplitLines(DeniedLocalPermissions),
             RequireMfa = RequireMfa,
             SessionValidationInterval = TimeSpan.FromMinutes(SessionValidationMinutes),
@@ -196,6 +208,7 @@ public class ParentPolicyEditViewModel
         DatabasePool = policy.DatabasePool;
         Recipes = policy.Recipes.ToList();
         BlockedFeatures = string.Join(Environment.NewLine, policy.BlockedFeatures);
+        FeatureProfiles = policy.FeatureProfiles.ToList();
         DeniedLocalPermissions = string.Join(Environment.NewLine, policy.DeniedLocalPermissions);
         RequireMfa = policy.RequireMfa;
         SessionValidationMinutes = Math.Max(1, (int)policy.SessionValidationInterval.TotalMinutes);

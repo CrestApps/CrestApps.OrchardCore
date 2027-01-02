@@ -201,11 +201,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
                 // A stable idempotency key makes retrying BeginAsync return the same PaymentIntent instead
                 // of creating a duplicate charge.
                 IdempotencyKey = attempt.IdempotencyKey,
-                Metadata = new Dictionary<string, string>
-                {
-                    ["checkout_attempt_id"] = attempt.ItemId,
-                    ["checkout_session_id"] = attempt.SessionId,
-                },
+                Metadata = StripeAttemptMetadata.Create(attempt),
             });
 
             return new PaymentBeginResult
@@ -288,11 +284,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
                 PaymentMethodId = cardId,
                 SaveForOnSessionUse = string.IsNullOrEmpty(savedCardId),
                 IdempotencyKey = attempt.IdempotencyKey,
-                Metadata = new Dictionary<string, string>
-                {
-                    ["checkout_attempt_id"] = attempt.ItemId,
-                    ["checkout_session_id"] = attempt.SessionId,
-                },
+                Metadata = StripeAttemptMetadata.Create(attempt),
             });
 
             return new PaymentBeginResult
@@ -633,12 +625,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
                     ReturnUrl = context.ReturnUrl,
                     IdempotencyKey = attempt.IdempotencyKey,
                     ThreeDSecure = authentication is null ? null : ToImport(authentication),
-                    Metadata = new Dictionary<string, string>
-                    {
-                        ["checkout_attempt_id"] = attempt.ItemId,
-                        ["checkout_session_id"] = attempt.SessionId,
-                        ["delegated"] = "true",
-                    },
+                    Metadata = StripeAttemptMetadata.Create(attempt, ("delegated", "true")),
                 });
         }
         catch (Exception ex)
@@ -808,12 +795,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
                 CustomerId = customerId,
                 PaymentMethodId = paymentMethodId,
                 IdempotencyKey = attempt.IdempotencyKey,
-                Metadata = new Dictionary<string, string>
-                {
-                    ["checkout_attempt_id"] = attempt.ItemId,
-                    ["checkout_session_id"] = attempt.SessionId,
-                    [OffSessionMetadataKey] = "true",
-                },
+                Metadata = StripeAttemptMetadata.Create(attempt, (OffSessionMetadataKey, "true")),
             });
         }
         catch (Exception ex)

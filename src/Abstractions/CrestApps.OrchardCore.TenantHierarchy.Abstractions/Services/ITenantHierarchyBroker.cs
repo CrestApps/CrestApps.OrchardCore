@@ -80,7 +80,8 @@ public interface ITenantHierarchyBroker
     /// Disables a child tenant of the current parent tenant.
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
-    Task<TenantHierarchyResult> SuspendChildAsync(string entryId);
+    /// <param name="isMaintenance">Whether its visitors are told that it is down for maintenance and back soon.</param>
+    Task<TenantHierarchyResult> SuspendChildAsync(string entryId, bool isMaintenance = false);
 
     /// <summary>
     /// Enables a suspended child tenant of the current parent tenant, and finishes its setup when that was interrupted. It
@@ -109,6 +110,62 @@ public interface ITenantHierarchyBroker
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
     Task<IReadOnlyList<ChildFeatureInfo>> GetChildFeaturesAsync(string entryId);
+
+    /// <summary>
+    /// Returns what a child tenant counts for its plan. A child tenant without a plan, or that is not running, counts nothing.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="amounts">Amounts of a kind, such as the limits of another plan, to write as people read them.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<IReadOnlyList<ChildTenantUsage>> GetChildUsageAsync(string entryId, IReadOnlyCollection<KeyValuePair<string, long>> amounts = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets where the data of a child tenant is, for the parent's own work on it, such as a backup. Callers check the
+    /// permission of that work, and never show what they get.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The data, or <see langword="null"/> when the child tenant is gone or was never set up.</returns>
+    Task<ChildTenantData> GetChildDataAsync(string entryId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Makes an empty database and folder beside the ones a child tenant uses, for a copy of it. The child tenant isn't
+    /// touched. Remove them with <see cref="RemoveChildPlaceAsync"/> when they aren't used.
+    /// </summary>
+    /// <param name="entryId">The entry identifier.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The place, or why none could be made.</returns>
+    Task<ChildTenantPlaceResult> CreateChildPlaceAsync(string entryId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Moves a child tenant to another of its databases and folders, and keeps the ones it used. It answers with its
+    /// maintenance page for the seconds this takes. Afterwards it does nothing by itself until
+    /// <see cref="ReleaseChildWorkAsync"/>. When the application stops in between, call it again with the same identifier.
+    /// </summary>
+    /// <param name="entryId">The entry identifier.</param>
+    /// <param name="placeId">The identifier of the place.</param>
+    /// <param name="restorePointUtc">The UTC moment the data there shows, or <see langword="null"/> for a place it had before.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests, which are heard before the switch begins.</param>
+    /// <returns>What came of it.</returns>
+    Task<ChildTenantSwitchResult> SwitchChildAsync(string entryId, string placeId, DateTime? restorePointUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes a database and folder a child tenant doesn't use.
+    /// </summary>
+    /// <param name="entryId">The entry identifier.</param>
+    /// <param name="placeId">The identifier of the place.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result. Removing one that is gone succeeds.</returns>
+    Task<TenantHierarchyResult> RemoveChildPlaceAsync(string entryId, string placeId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lets a child tenant that was restored work by itself again, after it caught up with what happened outside it.
+    /// </summary>
+    /// <param name="entryId">The entry identifier.</param>
+    /// <param name="skipCatchUp">Whether it starts although it may not know what happened, which a person decides after catching up failed.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result. When catching up fails, the work stays on hold.</returns>
+    Task<TenantHierarchyResult> ReleaseChildWorkAsync(string entryId, bool skipCatchUp = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Enables or disables features in a child tenant of the current parent tenant. Features the child may not
@@ -150,4 +207,43 @@ public interface ITenantHierarchyBroker
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="reason">Why the session ended.</param>
     Task EndSessionAsync(string sessionId, string reason);
+
+    /// <summary>
+    /// Returns the feature profiles the current parent may give a child tenant: those its policy names and
+    /// that exist on the platform.
+    /// </summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<TenantFeatureProfile>> GetFeatureProfilesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns whether a plan can be given to a child tenant of the current parent, and why not.
+    /// </summary>
+    /// <param name="plan">The plan, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<TenantHierarchyResult> CheckPlanAsync(ChildTenantPlan plan, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets the plan of a child tenant in the registry and in its shell settings, which restarts it. A plan that is refused
+    /// changes nothing. Features the plan doesn't include stay on until someone turns them off.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="plan">The plan, or <see langword="null"/> to take it away.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<TenantHierarchyResult> SetChildPlanAsync(string entryId, ChildTenantPlan plan, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Invites the first local administrator of a running child tenant. Their account is made without a password, and a link lets
+    /// them set one. A repeat replaces the link, and a different address moves the account to it until the person accepted.
+    /// </summary>
+    /// <param name="entryId">The registry entry identifier.</param>
+    /// <param name="email">The e-mail address.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<ChildAdministratorInvitation> InviteChildAdministratorAsync(string entryId, string email, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tells the parent of the current child tenant that its first administrator set a password.
+    /// </summary>
+    /// <param name="userId">The identifier of the account.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task ReportAdministratorAcceptedAsync(string userId, CancellationToken cancellationToken = default);
 }

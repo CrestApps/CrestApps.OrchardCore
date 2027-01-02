@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SubscriptionPlanChangedEvent>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-right-left" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Subscription plan changed"])
+    </h4>
+</header>

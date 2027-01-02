@@ -1,0 +1,18 @@
+@model ShapeViewModel<MoodleDifferenceRow>
+
+@if (Model.Value.Acceptance is { } acceptance)
+{
+    <div class="small mt-1">
+        <i class="fa-solid fa-check text-success me-1" aria-hidden="true"></i>
+        @if (string.IsNullOrEmpty(Model.Value.AcceptedBy))
+        {
+            @T["Accepted:"]
+        }
+        else
+        {
+            @T["Accepted by {0}:", Model.Value.AcceptedBy]
+        }
+        @acceptance.Explanation
+        <span class="text-body-secondary">(@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(acceptance.AcceptedUtc, DateTimeKind.Utc), Format: "g")))</span>
+    </div>
+}

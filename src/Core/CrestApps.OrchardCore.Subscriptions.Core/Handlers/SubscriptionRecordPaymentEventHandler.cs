@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.Logging;
@@ -24,6 +25,7 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
 {
     private readonly ISubscriptionManager _subscriptionManager;
     private readonly ISubscriptionLifecycleService _lifecycleService;
+    private readonly ISubscriptionPlanChangeService _planChanges;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -32,16 +34,19 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
     /// </summary>
     /// <param name="subscriptionManager">The subscription manager used to correlate the event.</param>
     /// <param name="lifecycleService">The service that owns every subscription transition.</param>
+    /// <param name="planChanges">Finishes a change of plan that the gateway reports.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public SubscriptionRecordPaymentEventHandler(
         ISubscriptionManager subscriptionManager,
         ISubscriptionLifecycleService lifecycleService,
+        ISubscriptionPlanChangeService planChanges,
         IClock clock,
         ILogger<SubscriptionRecordPaymentEventHandler> logger)
     {
         _subscriptionManager = subscriptionManager;
         _lifecycleService = lifecycleService;
+        _planChanges = planChanges;
         _clock = clock;
         _logger = logger;
     }
@@ -125,6 +130,14 @@ public sealed class SubscriptionRecordPaymentEventHandler : PaymentEventBase
                 cancellationToken);
 
             return;
+        }
+
+        // The gateway made a change of plan whose answer was never recorded here, because the process stopped in between.
+        if (subscription.PlanChange is not null &&
+            context.Data.TryGetValue(SubscriptionPlanBilling.ChangeMetadataKey, out var mark) &&
+            mark?.ToString() is { Length: > 0 } changeId)
+        {
+            await _planChanges.ContinueAsync(subscription.ItemId, changeId, cancellationToken);
         }
 
         var status = MapStatus(context.Status);

@@ -36,6 +36,21 @@ public static class HierarchyAuditEventNames
     public const string Suspended = "Suspended";
 
     /// <summary>
+    /// The plan of a child tenant was changed.
+    /// </summary>
+    public const string PlanChanged = "PlanChanged";
+
+    /// <summary>
+    /// The first local administrator of a child tenant was invited.
+    /// </summary>
+    public const string AdministratorInvited = "AdministratorInvited";
+
+    /// <summary>
+    /// The first local administrator of a child tenant set a password.
+    /// </summary>
+    public const string AdministratorAccepted = "AdministratorAccepted";
+
+    /// <summary>
     /// A person decided to keep a child tenant suspended that an automation suspended.
     /// </summary>
     public const string SuspensionHeld = "SuspensionHeld";
@@ -59,6 +74,21 @@ public static class HierarchyAuditEventNames
     /// A child tenant that was scheduled for removal was restored.
     /// </summary>
     public const string Restored = "Restored";
+
+    /// <summary>
+    /// Somebody asked for a child tenant to be brought back to what it was at an earlier moment.
+    /// </summary>
+    public const string RestoreRequested = "RestoreRequested";
+
+    /// <summary>
+    /// Somebody let a child tenant that was brought back work by itself again.
+    /// </summary>
+    public const string WorkReleased = "WorkReleased";
+
+    /// <summary>
+    /// The copy of a child tenant from before it was brought back was removed.
+    /// </summary>
+    public const string KeptCopyRemoved = "KeptCopyRemoved";
 
     /// <summary>
     /// A child tenant was removed.

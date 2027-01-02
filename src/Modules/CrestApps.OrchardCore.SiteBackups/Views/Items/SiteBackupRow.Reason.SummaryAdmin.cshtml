@@ -1,0 +1,14 @@
+@model ShapeViewModel<SiteBackupRow>
+
+@{
+    var backup = Model.Value.Backup;
+}
+
+@if (backup.Reason == SiteBackupReason.Scheduled)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Reason"]"><i class="fa-regular fa-calendar text-secondary me-1" aria-hidden="true"></i>@T["Scheduled"]</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" title="@T["Reason"]"><i class="fa-regular fa-user text-secondary me-1" aria-hidden="true"></i>@(string.IsNullOrEmpty(backup.RequestedBy) ? T["Asked for"] : T["Asked for by {0}", backup.RequestedBy])</span>
+}

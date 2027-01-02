@@ -69,4 +69,17 @@ public sealed class CertificationRecordIndex : CatalogItemIndex
     /// Gets or sets the verification code of an issued certificate.
     /// </summary>
     public string VerificationCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code another system gave the certificate, in upper case.
+    /// </summary>
+    public string ExternalCode { get; set; }
+
+    /// <summary>
+    /// Writes a code of another system the way the index keeps it, so the databases compare it alike.
+    /// </summary>
+    /// <param name="code">The code.</param>
+    /// <returns>The code in upper case, or <see langword="null"/>.</returns>
+    public static string NormalizeExternalCode(string code)
+        => string.IsNullOrWhiteSpace(code) ? null : code.Trim().ToUpperInvariant();
 }

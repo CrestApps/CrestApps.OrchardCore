@@ -69,6 +69,11 @@ public static class TenantHierarchyTelemetry
     public const string OperationSetFeatures = "set_features";
 
     /// <summary>
+    /// Setting the plan of a child tenant.
+    /// </summary>
+    public const string OperationSetPlan = "set_plan";
+
+    /// <summary>
     /// The meter of the tenant hierarchy.
     /// </summary>
     public static Meter Meter { get; } = CrestAppsOrchardCoreTelemetry.CreateMeter("TenantHierarchy");

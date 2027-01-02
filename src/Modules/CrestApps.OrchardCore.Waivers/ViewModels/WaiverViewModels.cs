@@ -37,6 +37,16 @@ public class WaiverDocumentViewModel
     public bool AllowDrawn { get; set; }
 
     /// <summary>
+    /// Gets or sets whether people may sign by ticking a box.
+    /// </summary>
+    public bool AllowClick { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether only the features that need the document ask for it.
+    /// </summary>
+    public bool AskOnlyWhereNeeded { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a parent or guardian may sign for someone in their care.
     /// </summary>
     public bool AllowSigningOnBehalf { get; set; }

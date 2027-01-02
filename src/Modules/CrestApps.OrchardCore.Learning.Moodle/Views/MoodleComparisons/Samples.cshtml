@@ -1,0 +1,57 @@
+@model MoodleSamplesViewModel
+
+@{
+    var run = Model.Run;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleSamples" title="@T["Samples"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleComparison" action="Details" controller="MoodleComparisons" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Comparison"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p>@T["These records were picked at random from those that are the same. Open some of them in Moodle and here, and see for yourself."]</p>
+
+<form asp-action="Samples" asp-route-runId="@run.ItemId" method="get" class="mb-3" id="moodle-samples-filter">
+    <div class="row gx-2">
+        <div class="col-md-4">
+            <label class="form-label" for="moodle-samples-kind">@T["Kind"]</label>
+            <select class="form-select" id="moodle-samples-kind" name="kind" asp-items="Model.Kinds" data-moodle-filter></select>
+        </div>
+    </div>
+</form>
+
+@if (Model.Samples.Count == 0)
+{
+    <div class="alert alert-info">@T["<strong>Nothing here!</strong> No record of this kind is the same."]</div>
+}
+
+<div class="row row-cols-1 row-cols-xl-2 g-3">
+    @foreach (var sample in Model.Samples)
+    {
+        <div class="col">
+            <section class="card h-100" data-moodle-sample="@sample.Entry.SourceKind">
+                <div class="card-body">
+                    <h2 class="h6 mb-1 text-break"><partial name="_MoodleRecordTitle" model="sample.Entry" /></h2>
+                    <div class="small text-body-secondary mb-2">@sample.KindTitle@(string.IsNullOrEmpty(sample.CourseTitle) ? string.Empty : " · " + sample.CourseTitle)</div>
+                    @if (sample.Values.Count > 0)
+                    {
+                        <partial name="_MoodleComparedValues" model="sample.Values" />
+                    }
+                    @if (sample.MoodleUrl is not null)
+                    {
+                        <a class="d-inline-block mt-2" href="@sample.MoodleUrl" target="_blank" rel="noopener noreferrer">@T["Open in Moodle"] <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="visually-hidden">@T["(opens in a new tab)"]</span></a>
+                    }
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+<div class="action-bar-bottom">
+    <a class="btn btn-primary" role="button" asp-action="Samples" asp-route-runId="@run.ItemId" asp-route-kind="@Model.Kind">@T["Show others"]</a>
+    <a class="btn btn-secondary cancel" role="button" asp-action="Details" asp-route-runId="@run.ItemId">@T["Back"]</a>
+</div>
+
+<script asp-name="moodle-move" at="Foot"></script>

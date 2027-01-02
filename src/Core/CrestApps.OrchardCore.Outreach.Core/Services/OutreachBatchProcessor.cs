@@ -294,13 +294,7 @@ public sealed class OutreachBatchProcessor
         }
         else
         {
-            await _queue.EnqueueAsync(new OutreachBatch
-            {
-                RunId = run.ItemId,
-                Sequence = batch.Sequence + 1,
-                Cursor = nextCursor,
-                CreatedUtc = run.ModifiedUtc.Value,
-            }, cancellationToken);
+            await _queue.EnqueueAsync(CreateNext(run, batch, nextCursor, now), cancellationToken);
         }
 
         await _runStore.UpdateAsync(run, cancellationToken);
@@ -315,6 +309,16 @@ public sealed class OutreachBatchProcessor
 
         return OutreachBatchOutcome.Completed;
     }
+
+    private static OutreachBatch CreateNext(OutreachRun run, OutreachBatch batch, string cursor, DateTime startedUtc)
+        => new()
+        {
+            RunId = run.ItemId,
+            Sequence = batch.Sequence + 1,
+            Cursor = cursor,
+            NextAttemptUtc = startedUtc + (run.BatchInterval ?? TimeSpan.Zero),
+            CreatedUtc = run.ModifiedUtc.Value,
+        };
 
     private async Task SaveProgressAsync(OutreachBatch claim, CancellationToken cancellationToken)
     {

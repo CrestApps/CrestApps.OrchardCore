@@ -6,3 +6,7 @@
 {
     <div class="admin-list-secondary text-danger">@T["We could not finish setting this site up. Please contact support."]</div>
 }
+else if (Model.Value.IsSuspended)
+{
+    <div class="admin-list-secondary">@T["Nobody can open this site at the moment, but nothing on it is deleted. If a payment is overdue, paying it starts the site again."]</div>
+}

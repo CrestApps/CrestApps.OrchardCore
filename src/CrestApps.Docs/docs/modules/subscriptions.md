@@ -30,6 +30,7 @@ The module ships several composable features:
 | --- | --- | --- |
 | Subscriptions | `CrestApps.OrchardCore.Subscriptions` | Subscription plans, the durable agreement, its lifecycle, entitlements, and the admin and customer screens. Depends on the [Checkout](checkout.md) framework. |
 | Subscriptions - Sites | `CrestApps.OrchardCore.Subscriptions.Tenants` | Sells whole Orchard Core sites, provisioning each from a durable job (default tenant only). |
+| Subscriptions - Site Terms | `CrestApps.OrchardCore.Subscriptions.SiteTerms` | The buyers of a site accept the store's terms at checkout and when a text changes, and live payments stay closed until the texts are approved. See [Terms the buyers of a site accept](#terms-the-buyers-of-a-site-accept). |
 | Subscriptions - Installment Plans | `CrestApps.OrchardCore.Subscriptions.Installments` | Payment plans for a customer: an optional down payment taken by card, then a fixed number of scheduled payments. Set up by an administrator, by another module, or by the customer at checkout. Does not require the Subscriptions feature. See [Installment Plans](installment-plans.md). |
 
 Payment options are contributed by other modules rather than by dedicated Subscriptions sub-features:
@@ -50,6 +51,7 @@ Set a content type's stereotype to **Subscription** and it gets both **`Subscrip
 | `BillingCycleLimit` | Optional cap on how many cycles are billed before payments stop. |
 | `SubscriptionDayDelay` | Optional number of days to delay the start of the subscription. |
 | `TrialDays` | Optional free trial, in days, before the first cycle is billed. Not the same as a delayed start — see [Free trials](#free-trials). |
+| `PlanGroup` | The name shared by the plans a subscriber can change between. Without it only the other prices of the same plan are offered. See [Changing plan](#changing-plan). |
 | `Sort` | A stored order for the plan. A plan whose **Product** part has no **Position** is placed by it in a listing's **Recommended** sort. |
 
 Each content item of that type becomes a purchasable plan, editable and securable like any other Orchard Core content.
@@ -149,10 +151,11 @@ Subscription state is edited from four directions at once: a gateway webhook, a 
 | Resume a paused agreement | One this site bills itself (Pay Later, a bank transfer) whose period ended during the pause starts its next period on the day it is resumed, and is invoiced from then on; the time it was paused is not invoiced. One whose period still runs keeps it. A payment provider keeps the schedule of the agreements it bills. |
 | Pause | Suspends billing without ending the agreement. An `Incomplete` agreement can't be paused: it bills nothing yet, and a paused one is what Resume starts. |
 | Expire | Ends the agreement when the grace window elapses, or when the last of the agreed cycles ends. |
+| A late payment | An agreement a gateway bills that expired because its grace window ended comes back when the gateway reports the payment, or when the customer pays on its card page: it goes back to `Active` with the period the gateway named, and everything that reacts to **Subscription renewed** runs, so its entitlements are applied again and a site bought with it starts again. One that was canceled, or that billed every cycle it was sold for, does not come back. |
 | Resume an expired agreement | Only one this site bills itself (Pay Later, a bank transfer) that nobody canceled. Its invoices start again (`SubscriptionRestoredScheduleHandler`), but the time it was expired is not invoiced and uses up none of a fixed term's cycles: one whose period is over starts its next period on the day it is restored. One whose period still runs, or that was already invoiced for the current period, keeps that period and is next invoiced when it ends. When a trial ended while the agreement was off, its first cycle starts on the day it is resumed, and what is still owed for it, all or a part, falls due as long after that as before. Invoices issued before it expired are still owed. One that billed every cycle it was sold for is refused once its last period is over. |
 | Sync from provider | Adopts the gateway's period, pending cancellation, and status. It will not revive an agreement cancelled locally, because that would start billing a customer who already left. |
 
-The dunning grace period is 7 days by default. It is not a field of **Settings** → **Subscriptions**, which has only **Allow guest sign-up**, **Currency** and the roles a plan may give. A failed renewal is usually an expired card rather than a customer who left, so cutting access off the same night loses subscribers who would have paid, while never cutting it off gives the plan away.
+The dunning grace period is the **Grace days** of **Settings** → **Subscriptions**, 7 by default and 0 to 90. It is read when a payment fails, so a change applies to payments that fail after it. A failed renewal is usually an expired card rather than a customer who left, so cutting access off the same night loses subscribers who would have paid, while never cutting it off gives the plan away.
 
 A background sweep runs every thirty minutes. It expires agreements whose grace window has elapsed, canceled agreements whose paid period has ended, and those that have billed every cycle they were sold for, once the last one ends. It never charges anyone: a gateway-backed agreement is billed by the gateway, and an offline one is invoiced by its own provider's renewal path.
 
@@ -202,8 +205,66 @@ Each recorded subscription carries a `SubscriptionLifecycleStatus` (`Active`, `T
 - Because payments now carry their own dates, revenue, tax, and product reports attribute a renewal to the month it was collected instead of the month the subscription started.
 
 :::note
-Grace-period enforcement, cancellation, pausing, and the revocation of whatever a plan granted are handled by the subscription agreement described above — an agreement that stops being current has its entitlements revoked by the same handler that applied them. What is still missing is a dunning email sequence.
+Grace-period enforcement, cancellation, pausing, and the revocation of whatever a plan granted are handled by the subscription agreement described above — an agreement that stops being current has its entitlements revoked by the same handler that applied them. The subscriber is told about an unpaid renewal by the notices below.
 :::
+
+## Changing plan
+
+A subscriber moves from one plan to another under **Your account** → **Subscriptions** → **Change plan**, and staff do it for them from the agreement's page. Both go through `ISubscriptionPlanChangeService`: `GetOffersAsync` lists the plans, `PreviewAsync` says what a change costs and what it changes, and `ChangeAsync` makes the change that was confirmed.
+
+**What is offered.** The other published plans with the same **Plan group** and the same currency, and the other prices of the plan itself. A plan that sells a site is offered only to a subscription whose site was made with the same recipe. A new plan brings no setup fee and no new free trial.
+
+**When it starts.**
+
+| The new plan | Starts | To pay today |
+| --- | --- | --- |
+| Costs at least what is left of the paid period | Now | The price for the days that are left, less what was paid for them |
+| Costs less | At the end of the paid period | Nothing |
+| Is billed on another cycle and costs at least what is left | Now, with a new period from today | The full price, less what was paid for the days that are left |
+| Is chosen during a free trial | Now | Nothing; the trial keeps its end |
+
+A change that waits for the end of the period is shown on the subscription with its date, and can be taken back until then. Another plan can be chosen only after that.
+
+**What can't change.** A subscription that is not running and paid, one that ends with its period, one sold for a fixed number of payments, and one that bills several items. A provider that can't change a running agreement is refused too.
+
+**Who is asked first.** When a gateway bills the agreement, the gateway is changed first (`ICheckoutRecurringPaymentProvider.UpdateRecurringAsync`) and the agreement only after its answer, so a refused card changes nothing. The change is recorded before the gateway is asked. When the answer is lost, `SubscriptionPlanChangeBackgroundTask` asks again with the same key until it is known what happened. Amounts shown for a gateway's agreement are the gateway's own, when it implements `ICheckoutRecurringChangePreviewProvider`. A confirmed page is valid for 30 minutes, and only while its amounts still hold.
+
+An agreement this site bills itself gets a transaction for the difference and its next invoices at the new price. That transaction is an ordinary one: it is followed up like any other, and it does not make the subscription past due.
+
+**What changes with it.** The entitlements are read from the new plan, what the old plan gave is taken away when the new one starts, and a [sold site](#limits-of-a-sold-site) gets the limits of the new plan in the same step. Nothing in a site is deleted when its use is above a new limit: it only stops growing, and the page says so before the subscriber confirms.
+
+To say what a change means for something your module grants, implement **`ISubscriptionPlanChangeRule`**: `CheckAsync` leaves out plans that don't fit, and `DescribeAsync` adds a line to **What changes**.
+
+The subscriber gets the e-mail `subscription-plan-changed` when the new plan starts. Its values are those of the notices below with `PreviousPlan` and `NextPayment`.
+
+:::note[Cards that ask for a confirmation]
+A change is refused when the bank wants the cardholder to confirm the payment (3-D Secure), because nobody is at the gateway's page at that moment. The subscriber first gives the card again under **Change card** and then changes the plan.
+:::
+
+## Notices to the subscriber
+
+With the **Follow-ups** and **Email** features on, the subscriber is told by e-mail before something happens to their subscription. Each notice is a kind of follow-up (see [Follow-ups](follow-ups.md)), so the site turns it on or off and sets its days and its send window on **Settings** → **Follow-ups**, and its text is a template of **Settings** → **Commerce** → **Emails**. Without Follow-ups nothing is sent, and a subscription's life is the same.
+
+| Notice | Follow-up kind | E-mail kind | Sent by default |
+| --- | --- | --- | --- |
+| Overdue subscription payment | `SubscriptionPastDue` | `subscription-past-due` | When the payment fails, and 3 days later |
+| Last warning before an unpaid subscription ends | `SubscriptionGraceEnding` | `subscription-grace-ending` | 1 day before the grace window ends |
+| Free trial ending | `SubscriptionTrialEnding` | `subscription-trial-ending` | 7 days and 1 day before the trial ends |
+
+Two other e-mails need no Follow-ups: `subscription-site-suspended` (see [Selling sites](#selling-sites)) and `subscription-plan-changed` (see [Changing plan](#changing-plan)).
+
+- The notices of a subscription are scheduled and stopped in the same unit of work as its change (`SubscriptionFollowUpScheduler`), and each one looks at the subscription again before it is sent (`SubscriptionNoticeHandler`), so a customer who paid a minute ago is not asked again.
+- The e-mail is written in the language the customer bought in (`Subscription.Culture`), with dates in the site's time zone.
+- The values of a template are `Subscription`, `SubscriberName`, `Amount`, `PayUrl`, `AccountUrl`, and `GraceEnds` or `TrialEnds`.
+- `PayUrl` is the page where the subscriber puts it right without signing in: the card page below when a gateway bills the subscription, or the pay page of the overdue transaction when this site does. Links in an e-mail sent in the background need the **Base URL** of **Settings** → **General**; without it the e-mail goes without them.
+- A subscription this site bills itself has a transaction, so its customer may also get the payment reminders of [Transactions](transactions.md). Turn off one of the two when you don't want both.
+- The agreement's page shows its notices under **Follow-ups**, to people who may manage subscriptions.
+
+### The card page
+
+A subscriber whose card expired gives the gateway another one on `/subscriptions/card/{token}`, from the e-mail or from **Change card** and **Pay now** on their own subscriptions. The link is signed, works for 30 days and only for that one subscription; the page shows what the subscription is called and what it costs, never the card or the subscriber. The card is typed on the gateway's own page and never reaches the site. An unpaid renewal is charged right after, and a subscription that ended unpaid comes back.
+
+It is offered when the provider of the subscription implements `ICheckoutRecurringPaymentMethodProvider` (see [Checkout](checkout.md#recurring-obligations)), which Stripe does. Opening the page and sending it are in the `subscription-card` [rate-limit group](commerce-rate-limits.md).
 
 ## Member-only access
 
@@ -227,7 +288,12 @@ To ask the question from your own code, inject **`ISubscriptionAccessService`**:
 
 Ask it rather than reading a subscription's status: status and access are not the same thing, and a status check locks out exactly the paying customers you least want to lose.
 
-To grant something other than a role, implement **`ISubscriptionEntitlementApplier`** for your own kind and register it. The subscription decides whether the entitlement is current; your applier decides what that means. An applier that throws is logged and does not roll the transition back — the agreement's state is the fact, and a side effect that failed is something to retry.
+To grant something other than a role, implement two interfaces for your own kind and register them:
+
+- **`ISubscriptionEntitlementSource`** reads what a plan grants from the version that was bought, when the agreement is made and again when its plan changes. A plan edited after the purchase changes nothing for those who have it.
+- **`ISubscriptionEntitlementApplier`** gives or takes it. The subscription decides whether the entitlement is current; your applier decides what that means. It must be safe to run twice.
+
+An applier that throws does not roll the transition back: the agreement's state is the fact. What failed is put in a work queue and tried again by `SubscriptionEntitlementBackgroundTask`, with the state the subscription has by then, until it succeeds. The site a plan sells keeps its own way in, because the entitlement names the site, which is known only once it is made.
 
 ## Reacting to what happens
 
@@ -239,6 +305,7 @@ would be wrong, and a setting for each would never end, so the module raises wor
 | --- | --- |
 | **Subscription started** | A subscriber's first payment settles and the agreement is created. |
 | **Subscription renewed** | A cycle is paid, including a recovery from past due. |
+| **Subscription plan changed** | Another plan starts. It carries the plan before it in `PreviousPlanId` and `PreviousTitle`. |
 | **Subscription past due** | A renewal payment fails and the dunning window starts. |
 | **Subscription canceled** | The customer, an administrator, or the gateway ends the agreement. |
 | **Subscription expired** | The grace window elapses, or the last of the agreed cycles ends. |
@@ -258,6 +325,20 @@ monthly plan that grants the `Member` role, and publishes a **Plans** page at `/
 starting point to edit rather than a production configuration: pick your own currency, price, and roles before
 selling anything.
 
+To sell sites, run [Site seller store](#the-site-seller-store-recipe) instead.
+
+### Example prices
+
+A plan that comes with a recipe can have an example price: `SubscriptionPart.PlaceholderPrice` holds the same amount as the price. While both are equal (`HasPlaceholderPrice()`):
+
+- the plan can be bought in test mode, but `PlaceholderPricePaymentGate` refuses a payment for real money and says that nothing was charged
+- the plan's editor warns, with the box **This is the price I sell it at**, and the list of plans shows **Example price**
+- the **Decide the prices of your plans** step of the [setup guide](store-setup.md) stays open.
+
+Changing the price, adding named prices or ticking the box decides it. Publishing the plan then clears `PlaceholderPrice`, so going back to the same amount later is a decision too.
+
+A payment is for real money when the payment method charges in its live environment (`CheckoutGatewayModes.IsLivePayment`). One without a test mode, such as Pay Later, follows the others.
+
 ## Free trials
 
 A recurring plan can start with a free trial. Set **Free trial days** on the plan and the gateway is told about it, so the gateway holds the schedule and starts billing when the trial ends.
@@ -272,7 +353,7 @@ A delayed start (`SubscriptionDayDelay`) is handled the same way. To the money t
 
 <YouTube video="commerce" title="Narrated video of selling a site: the checkout, payment, the site being created, and Site provisioning" start={231} end={305} />
 
-With **Subscriptions - Sites** enabled on the default tenant, a plan can sell a whole Orchard Core site. The customer names their site and its administrator during checkout, and gets a running site once they have paid.
+With **Subscriptions - Sites** enabled on the Default tenant or on a [parent tenant](tenant-hierarchy.md), a plan can sell a whole Orchard Core site. The customer names their site and its administrator during checkout, and gets a running site once they have paid.
 
 The buying and the building are deliberately separate. Creating a tenant is slow, touches a database, and fails for reasons that have nothing to do with the buyer, so doing it inline in the request that completes the checkout means a slow recipe, a brief outage, or a deployment restart leaves somebody who paid with no site and nothing to retry.
 
@@ -293,6 +374,27 @@ Instead the checkout only records a **provisioning job**, and a sweep builds the
 - A setup that stopped after it had begun to write its database (a crash, or a recipe that failed) can't be finished by a retry: Orchard Core refuses a database that already holds tables. The job is abandoned after its last attempt, and staff create the site by hand.
 
 - A failed setup leaves nothing open. The site is saved as uninitialized, with its prefix or host, a random setup secret and the plan's recipe, **before** Orchard's setup runs, so the tenant Orchard reloads after an error answers only on its own address and its setup screen asks for a token only the host has. The administrator's user name, e-mail address and password are held to the store's identity rules in the step, while the buyer can still change them.
+
+### The Site seller store recipe
+
+`site-seller-store.recipe.json` (`SiteSellerStore`) makes a new [parent tenant](tenant-hierarchy.md) into a store that sells sites. Make the tenant a parent first, then run the recipe under **Tools** → **Recipes**, because child tenants can't be sold anywhere else. It:
+
+- turns on subscriptions with **Sites** and **Site Terms**, the product listing, checkout with its rate limits, receipts, customers, Stripe, the store profile, [Follow-Ups](follow-ups.md) for the late-payment notices, and [Site Backups](site-backups.md)
+- adds the content type **Site plan** and three monthly plans, *Starter*, *Standard* and *Premium*, with [example prices](#example-prices), a limit on staff and the days their backups are kept. The plans start a site from the `Blank` recipe: choose another one on each plan under **Site starts from**
+- makes a **Plans** page at `/plans`, which is also the home page, and sets the [CrestApps Theme](theming.md)
+- gives a late payer 14 days before the site is suspended (**Grace days** in the subscription settings)
+- adds the three texts that [buyers accept](#terms-the-buyers-of-a-site-accept), as drafts that are not approved, so no site is sold for real money yet
+- adds two roles: **Site operator** (creates, suspends, backs up and restores sites, and looks after subscriptions) and **Site support** (sees sites and subscriptions, and enters a site that an access grant covers).
+
+Then enter the Stripe keys and try a purchase in test mode. Before live payments, decide the prices, replace the three texts and approve them, set up outgoing mail, and [set up the backups](site-backups.md).
+
+For training sites, [Training site seller store](learning-business.md#the-training-site-seller-store-recipe) runs this recipe and changes the plans.
+
+### Limits of a sold site
+
+On a parent tenant, the **Tenant onboarding** part of a plan also holds the limits of the sites it sells, such as `Staff` with 5. They become the plan of the site (`ChildTenantPlan.Limits`) with its feature profile, and the [Site Limits](site-limits.md) feature of the site applies them. Site Limits [lists the kinds](site-limits.md#the-kinds-of-limit). A limit for a kind that the site doesn't count has no effect.
+
+The parent can raise one limit of one site for a while on the **Limits** page of the child tenant. It stays when the subscription writes the plan again.
 
 ### Where a sold site answers
 
@@ -337,10 +439,73 @@ The recipe is the plan's: the setup recipe recorded on the checkout when the pla
 
 A site sold this way carries a `Tenant` entitlement naming it, so the site runs for as long as the subscription is current and is **disabled** when it is not. Disabled, never deleted: a disabled tenant stops serving immediately but keeps every byte of the customer's data, so somebody who pays a late invoice gets their site back exactly as it was.
 
+- When that disables a site, the subscriber is told by e-mail (`SoldSiteSuspendedNotice`, e-mail kind `subscription-site-suspended`, with `SiteName` and `SiteUrl` besides the values of the [notices](#notices-to-the-subscriber)), with the link to pay when a payment is overdue. It is sent after the change is saved. **My sites** shows the site as **Suspended** with a way to its subscription.
+- The page where a subscriber pays shows the site and, once it runs, **Open your site** (`SoldSiteLinkDisplayDriver`). Another feature adds to that page with a display driver of `SubscriptionAgreement` for the display type `Customer`.
+- In a parent tenant, the page at the address of a suspended site leads its buyer there after they sign in (`SubscriptionSiteOwnerPageProvider`). See [Unavailable addresses](tenant-hierarchy.md#unavailable-addresses). A store in the Default tenant has no such page: the address of a suspended site is answered as Orchard Core answers any address nobody has.
 - Only a site the subscription itself disabled comes back with it (it is marked `SuspendedBySubscription` in the tenant's settings). A site an operator disabled under **Tenants** stays disabled whatever the subscriber does. When the subscription finds its site running with the mark (an operator switched it back on by hand), the mark is cleared. The mark holds the version the tenant's settings got when billing disabled the site; Orchard Core gives the settings a new version on every change, so billing switches the site back on only while nobody has changed the tenant since. The mark is saved together with the disable, so the site still comes back when saving the rest of the request (the subscription's new status) fails after the site was disabled. A site an operator switched on and later disabled again, or edited while it was disabled, stays disabled until the operator enables it, and the log says so when its subscription is current. Sites disabled before the upgrade to 3.0.0 carry no mark, and nothing tells one billing disabled from one an operator did, so they all stay off, also after the customer pays, until the operator enables them under **Tenants**.
 - The entitlement names the job that created the site and the site's tenant id, so after a site is removed and its name sold again, the old subscription can't reach the new site.
 - A subscription canceled at period end is expired by the lifecycle sweep once the paid period ends, which disables the site. Canceling a suspended (paused) subscription, or one still waiting for its first payment, ends access at once, and canceling a past-due one at period end keeps it only until its grace window ends. The sweep reads the lapsed subscriptions a hundred at a time, up to a thousand per run. One whose paid period ended more than seven days before the sweep found it, such as the backlog from before the sweep looked for canceled subscriptions and finished fixed terms, is expired without the **Subscription Expired** workflow event (its lifecycle source is `lapsed-backlog`), so an "expired" e-mail doesn't reach everyone who ever canceled or finished a fixed term.
 - When the tenant can't be saved, the error is logged and the site is loaded again as it is stored, so the subscription's next change disables or enables it. Before, the store took the site for changed, and nothing tried again.
+
+### Selling child tenants from a parent tenant
+
+In a [parent tenant](tenant-hierarchy.md) the sites that are sold are its child tenants, so the platform's policy decides what a site may have, and the sections above about addresses, databases and passwords don't apply. The feature no longer depends on `OrchardCore.Tenants`, which only the Default tenant can enable. A store in the Default tenant that wants the **Tenants** pages, where staff disable a site or remove a leftover one, now enables that feature itself. A store that had it keeps it.
+
+`SoldChildTenants` is the one place that talks to the hierarchy, through `IChildTenantProvisioner`:
+
+| | In the Default tenant | In a parent tenant |
+| --- | --- | --- |
+| New-site step | `TenantProvisioningStepDisplayDriver`: site name, prefix or domains, and the administrator's user name and password | `ChildTenantStepDisplayDriver`: site name, the address below the parent's domain, and who runs the site. It asks for no password. |
+| Recipe and feature profile of the plan | Every setup recipe; a profile is required | The recipes and profiles of the parent's policy; a profile is optional, because the hierarchy blocks what reaches other sites in every child tenant |
+| Creating the site | `TenantProvisioningService` runs Orchard Core's setup | `EnsureCreatedAsync` with the creation key `Checkout:{checkout session id}`, the owner `Subscription:{subscription id}` and the plan, then `EnsureAdministratorInvitedAsync` |
+| A retry after the process stopped | The tenant names its job | The creation key finds the child tenant, and an invitation that was sent isn't sent again |
+| Following the subscription | The tenant is disabled and enabled | `EnsureSuspendedAsync` and `EnsureResumedAsync` as the automation **Subscriptions**. A site that a person suspended stays suspended. |
+
+- The address is checked with `IChildTenantProvisioner.CheckAsync` in the step, before the payment begins and when the site is created. A parent whose policy has no room for another child tenant refuses the sale with *No more sites can be bought right now*.
+- When the site is created, the job's `TenantName` becomes the name of the child tenant, `RequestedName` keeps the address the buyer chose, and the lists show that one (`SiteName`).
+- When the invitation can't be sent, the job is retried and its error says so. The site is there already: staff can send the invitation from the child tenant's **Site administrator** page, and use **Mark as created** once the job is abandoned.
+- In any other tenant nothing is sold: a job waits for a person with an error that says the site must be made a parent tenant.
+- Sites sold from the Default tenant before stay where they are, and keep being suspended and resumed by their subscription.
+
+In both, the addresses of a purchase are held from the moment its payment begins (`ISoldSiteAddressHoldService`): a second buyer who chose the same one is refused before being charged. A hold ends after 30 minutes, or when the same checkout pays for another address. By then the job of a completed purchase holds the address.
+
+The confirmation page of the checkout says when the site is made and who is invited (`SoldSiteConfirmation` shape).
+
+### Terms the buyers of a site accept
+
+**Subscriptions - Site Terms** has the people who buy a site accept texts such as the terms of service, the privacy notice and the data processing terms. The texts are documents of [Waivers](waivers.md), so they have versions, and an acceptance is a `WaiverSignature` of the buyer's user with its `AssentEvidence`.
+
+`SiteTermsMetadata`, in the `Properties` of a `WaiverDocument`, makes it one of these texts:
+
+| Value | Meaning |
+| --- | --- |
+| `AskBuyers` | People who buy a site accept the document |
+| `ApprovedVersion` | The number of the version approved for live sales; empty when none is. A newer version isn't approved until somebody approves it |
+| `ApprovedUtc`, `ApprovedByUserId` | When, and by whom |
+
+`SoldSiteTerms` is the one service for them:
+
+- **At checkout** (`SiteTermsStepDisplayDriver`), the new-site step shows each text with one box to tick. A buyer who accepted the current texts before isn't asked. The evidence is made at that moment, with the exact text, its SHA-256, the statement next to the box, the browser and the address, and is kept in the saved steps of the checkout. It becomes signatures when the purchase completes, which is when a new customer has an account. A guest has none, so their evidence stays on the checkout.
+- **Before a payment begins**, `SiteTermsPaymentGate` refuses a text that changed since, and refuses a live payment while there are no texts or one isn't approved. A provider says its mode with `ICheckoutGatewayModeProvider`. One without a mode, such as Pay Later, follows the gateways of the site, and counts as live in a store without any.
+- **A plan that sells a site can't be published** under the same condition while a gateway is in live mode (`SiteTermsPublishHandler`). A plan that was published before stays published, and its payments are refused.
+- **Later**, a person who has a site and didn't accept a current text gets the claim `site_terms_due` when their session's claims are made, at sign-in and on Orchard Core's regular refresh. `SiteTermsFilter` then shows `/site-terms` once per browser session before a content page, and always before **My sites**. Paying, canceling and the rest of the site stay open. A new version saved without **Everyone signs the new version again** asks nobody.
+
+Add the texts in a recipe with the `WaiverDocuments` step, `"SignatureMethods": "Click"`, `"AskOnlyWhereNeeded": true` and the metadata:
+
+```json
+{
+  "name": "WaiverDocuments",
+  "Documents": [
+    {
+      "Name": "Terms of service",
+      "SignatureMethods": "Click",
+      "AskOnlyWhereNeeded": true,
+      "Versions": [{ "Number": 1, "Body": "<p>Write your terms here.</p>", "RequiresResign": true }],
+      "Properties": { "SiteTermsMetadata": { "AskBuyers": true } }
+    }
+  ]
+}
+```
 
 ## Installment plans
 
@@ -487,7 +652,7 @@ Subscription plans are content items, so they are defined and imported through O
 
 When the **`CrestApps.OrchardCore.Recipes`** feature is enabled, JSON Schema is contributed for the module's content parts, giving editor validation and IntelliSense while authoring content-definition recipes:
 
-- **`SubscriptionPart`** — its billing payload (`InitialAmount`, `BillingDuration`, `DurationType`, `BillingCycleLimit`, `SubscriptionDayDelay`, `Sort`, and the initial-amount description) and the `SubscriptionPartSettings.ContentTypes` option.
+- **`SubscriptionPart`** — its billing payload (`InitialAmount`, `BillingDuration`, `DurationType`, `BillingCycleLimit`, `SubscriptionDayDelay`, `Sort`, `PlaceholderPrice`, and the initial-amount description) and the `SubscriptionPartSettings.ContentTypes` option.
 - **`SubscriptionSummaryPart`** — the dashboard-widget part. Its **Keep for (minutes)** option (30 by default, 0 for every visit) sets how long the widget keeps its figures before it counts the subscriptions again. For subscriptions by period, use the [report widgets](reports.md#dashboard-widgets).
 - **`TenantOnboardingPart`** — its `RecipeName` and `FeatureProfile` payload, contributed only when the **Subscriptions - Sites** feature is also enabled.
 

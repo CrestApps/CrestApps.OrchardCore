@@ -1,0 +1,92 @@
+@model MoodleRunViewModel
+
+@{
+    var isComparison = Model.Work.IsComparison;
+}
+
+@* The part of the page that is read again while the run is at work. *@
+<div data-moodle-run-state="@Model.Run.Status">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3" role="status">
+        <partial name="_MoodleRunStatus" model="Model.Run.Status" />
+        @if (Model.Run.Status == ImportRunStatus.Waiting)
+        {
+            <span>@(isComparison ? T["The comparison begins in a moment. If the site restarts, it goes on within five minutes."] : T["The run begins in a moment. If the site restarts, it goes on within five minutes."])</span>
+        }
+        else if (Model.Run.Status == ImportRunStatus.Running)
+        {
+            <span>@(isComparison ? T["You can leave this page. The comparison goes on."] : T["You can leave this page. The run goes on."])</span>
+        }
+        else if (Model.Run.Status == ImportRunStatus.Completed && Model.Run.IsDryRun)
+        {
+            <span>@T["Nothing was written. This is what a run would do."]</span>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusReason) && Model.Run.Status == ImportRunStatus.Stopped)
+    {
+        <div class="alert alert-danger">@Model.StatusReason</div>
+    }
+
+    <div class="table-responsive position-relative">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Records"]</th>
+                    <th scope="col" class="w-25">@T["Progress"]</th>
+                    <th scope="col" class="text-end">@(isComparison ? T["Same here"] : Model.Run.IsDryRun ? T["Would be carried"] : T["Carried"])</th>
+                    <th scope="col" class="text-end">@(isComparison ? T["Stays in Moodle"] : T["Left out"])</th>
+                    <th scope="col" class="text-end">@(isComparison ? T["Different"] : T["Need a decision"])</th>
+                    <th scope="col" class="text-end">@(isComparison ? T["Not compared"] : T["Failed"])</th>
+                    @if (Model.CanRepeat)
+                    {
+                        <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @* A kind Moodle has no records of says nothing. *@
+                @foreach (var row in Model.Stages.Where(stage => stage.Stage is not { Status: MoodleRunStageStatus.Completed, Total: 0 }))
+                {
+                    <tr data-moodle-stage="@row.Stage.Kind">
+                        <th scope="row" class="fw-normal">@row.Title</th>
+                        @if (row.Stage.Status == MoodleRunStageStatus.NotInSource)
+                        {
+                            <td colspan="@(Model.CanRepeat ? 6 : 5)" class="text-body-secondary">@T["Course backups don't have these."]</td>
+                        }
+                        else
+                        {
+                            <td>
+                                <div class="progress" role="progressbar" aria-label="@row.Title" aria-valuenow="@row.Percent" aria-valuemin="0" aria-valuemax="100" style="height: .5rem;">
+                                    <div class="progress-bar@(row.Stage.Status == MoodleRunStageStatus.Completed ? " bg-success" : string.Empty)" style="width: @(row.Percent)%"></div>
+                                </div>
+                                <div class="small text-body-secondary mt-1">
+                                    @if (row.Stage.Total is { } total)
+                                    {
+                                        @T["{0:N0} of {1:N0}", row.Stage.Position, total]
+                                    }
+                                    else
+                                    {
+                                        @T["Waiting"]
+                                    }
+                                </div>
+                            </td>
+                            <td class="text-end">@row.Carried.ToString("N0")</td>
+                            <td class="text-end">@row.LeftOut.ToString("N0")</td>
+                            <td class="text-end">@row.Conflicts.ToString("N0")</td>
+                            <td class="text-end@(row.Failed > 0 ? " text-danger fw-bold" : string.Empty)">@row.Failed.ToString("N0")</td>
+                            @if (Model.CanRepeat)
+                            {
+                                <td class="text-end">
+                                    @if (row.Stage.Status == MoodleRunStageStatus.Completed)
+                                    {
+                                        <a class="btn btn-secondary btn-sm" role="button" asp-controller="MoodleRuns" asp-action="Repeat" asp-route-runId="@Model.Run.ItemId" asp-route-kind="@row.Stage.Kind" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Repeat"]" data-message="@T["Look at these records again: '{0}'? What did not change stays as it is.", row.Title]" aria-label="@T["Repeat '{0}'", row.Title]">@T["Repeat"]</a>
+                                    }
+                                </td>
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

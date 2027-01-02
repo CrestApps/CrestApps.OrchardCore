@@ -47,7 +47,7 @@ internal sealed class WaiverComplianceService : IWaiverComplianceService
         }
         else
         {
-            documents = await _documentStore.ListActiveAsync(cancellationToken);
+            documents = (await _documentStore.ListActiveAsync(cancellationToken)).Where(document => !document.AskOnlyWhereNeeded);
         }
 
         var needed = documents.Where(document => document.CanBeSigned()).ToArray();

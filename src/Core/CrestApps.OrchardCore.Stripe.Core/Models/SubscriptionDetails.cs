@@ -13,6 +13,11 @@ public sealed class SubscriptionDetails
     public string Id { get; set; }
 
     /// <summary>
+    /// Gets or sets the identifier of the Stripe customer the subscription bills.
+    /// </summary>
+    public string CustomerId { get; set; }
+
+    /// <summary>
     /// Gets or sets the raw Stripe status, for example <c>active</c>, <c>trialing</c>, or <c>incomplete</c>.
     /// </summary>
     public string Status { get; set; }

@@ -1,0 +1,79 @@
+@model PlanAndUsageViewModel
+
+<zone Name="Title">
+    <breadcrumb name="PlanAndUsage" title="@T["Plan and usage"]" />
+</zone>
+
+@if (Model.HasPlan)
+{
+    <p class="lead">@(string.IsNullOrEmpty(Model.PlanName) ? T["This site runs on a plan with limits."] : T["This site runs on the plan '{0}'.", Model.PlanName])</p>
+}
+else
+{
+    <p class="lead">@T["This site has no plan, so nothing is limited."]</p>
+}
+
+@if (Model.Usages.Count == 0)
+{
+    <div class="alert alert-info" role="status">@T["Nothing is counted on this site yet."]</div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-lg-2 g-3">
+        @foreach (var usage in Model.Usages)
+        {
+            <div class="col" data-usage="@usage.Kind">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <h2 class="h6 mb-1">@usage.Name</h2>
+                            @switch (usage.Level)
+                            {
+                                case SiteUsageLevel.Reached:
+                                    <span class="badge text-bg-danger">@T["Limit reached"]</span>
+                                    break;
+                                case SiteUsageLevel.VeryNear:
+                                case SiteUsageLevel.Near:
+                                    <span class="badge text-bg-warning">@T["Nearly used"]</span>
+                                    break;
+                            }
+                        </div>
+                        <p class="mb-2">
+                            @if (usage.Used is null)
+                            {
+                                @T["Limit: {0}. Nothing on this site counts it.", usage.Limit]
+                            }
+                            else if (usage.Limit is null)
+                            {
+                                @T["{0} used, no limit", usage.Used]
+                            }
+                            else
+                            {
+                                @T["{0} of {1} used", usage.Used, usage.Limit]
+                            }
+                        </p>
+                        @if (usage.Used is not null && usage.Limit is not null)
+                        {
+                            <div class="progress mb-2" role="progressbar" aria-label="@usage.Name" aria-valuenow="@usage.Percent" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar @(usage.Level switch { SiteUsageLevel.Reached => "bg-danger", SiteUsageLevel.Fine => "bg-primary", _ => "bg-warning" })" style="width: @(usage.Percent)%"></div>
+                            </div>
+                        }
+                        @if (usage.RaisedUntil is { } until)
+                        {
+                            <p class="small mb-1"><i class="fa-regular fa-calendar" aria-hidden="true"></i> @T["A higher limit applies until {0}.", until.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]</p>
+                        }
+                        @if (!string.IsNullOrEmpty(usage.Description))
+                        {
+                            <p class="small text-muted mb-0">@usage.Description</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (Model.HasPlan)
+{
+    <p class="text-muted mt-3 mb-0">@T["Who sold you this site can change the plan."]</p>
+}

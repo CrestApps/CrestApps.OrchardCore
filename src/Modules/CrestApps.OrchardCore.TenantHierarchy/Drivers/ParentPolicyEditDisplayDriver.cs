@@ -51,6 +51,7 @@ internal sealed class ParentPolicyEditDisplayDriver : DisplayDriver<ParentPolicy
             m => m.DatabasePool,
             m => m.Recipes,
             m => m.BlockedFeatures,
+            m => m.FeatureProfiles,
             m => m.DeniedLocalPermissions,
             m => m.RemovalGraceDays,
             m => m.RequireMfa,
@@ -82,6 +83,8 @@ internal sealed class ParentPolicyEditDisplayDriver : DisplayDriver<ParentPolicy
         model.DatabasePool = source.DatabasePool;
         model.Recipes = source.Recipes;
         model.BlockedFeatures = source.BlockedFeatures;
+        model.FeatureProfiles = source.FeatureProfiles;
+        model.AvailableFeatureProfiles = source.AvailableFeatureProfiles;
         model.DeniedLocalPermissions = source.DeniedLocalPermissions;
         model.RequireMfa = source.RequireMfa;
         model.SessionValidationMinutes = source.SessionValidationMinutes;

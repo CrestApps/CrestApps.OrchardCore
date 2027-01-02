@@ -109,6 +109,9 @@ public sealed class SurveyTemplateProviderTests : IAsyncLifetime
     [Theory]
     [InlineData("src/Modules/CrestApps.OrchardCore.Surveys/Migrations/survey-templates.recipe.json", new[] { "customer-satisfaction", "nps", "employee-engagement", "event-feedback", "quiz", "poll" })]
     [InlineData("src/Modules/CrestApps.OrchardCore.Learning.Surveys/Migrations/course-feedback-template.recipe.json", new[] { "course-feedback" })]
+    [InlineData("src/Modules/CrestApps.OrchardCore.Learning.Surveys/Migrations/training-needs-assessment-template.recipe.json", new[] { "training-needs-assessment" })]
+    [InlineData("src/Modules/CrestApps.OrchardCore.Learning.Surveys/Migrations/training-follow-up-learner-template.recipe.json", new[] { "training-follow-up-learner" })]
+    [InlineData("src/Modules/CrestApps.OrchardCore.Learning.Surveys/Migrations/training-follow-up-manager-template.recipe.json", new[] { "training-follow-up-manager" })]
     public void SeedRecipes_DefineTemplatesWithQuestionsAndValidIds(string path, string[] names)
     {
         // Arrange

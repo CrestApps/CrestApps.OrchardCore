@@ -14,6 +14,21 @@ public static class SubscriptionConstants
         /// Beginning an installment plan's down payment and polling its status: 60 a minute per user.
         /// </summary>
         public const string InstallmentPayment = "installment-payment";
+
+        /// <summary>
+        /// Opening a subscription's card page and changing the card: 20 a minute per client.
+        /// </summary>
+        public const string SubscriptionCard = "subscription-card";
+
+        /// <summary>
+        /// Accepting the terms of a site: 20 a minute per client.
+        /// </summary>
+        public const string SiteTerms = "site-terms";
+
+        /// <summary>
+        /// Working out and making a change of plan: 20 a minute per client.
+        /// </summary>
+        public const string SubscriptionPlanChange = "subscription-plan-change";
     }
 
     /// <summary>
@@ -32,6 +47,18 @@ public static class SubscriptionConstants
     /// every reference, so it never changes.
     /// </summary>
     public const string RecordKind = "Subscription";
+
+    /// <summary>
+    /// The display type of an agreement's page in the administration, where a feature adds a section with a display driver of
+    /// <c>SubscriptionAgreement</c> in the <c>Content</c> zone.
+    /// </summary>
+    public const string AgreementDetailDisplayType = "DetailAdmin";
+
+    /// <summary>
+    /// The display type of an agreement on a page its subscriber reads, such as the page where they change its card. A
+    /// feature adds what belongs there with a display driver of <c>SubscriptionAgreement</c> in the <c>Content</c> zone.
+    /// </summary>
+    public const string AgreementCustomerDisplayType = "Customer";
 
     /// <summary>
     /// The YesSql collection the durable tenant provisioning jobs are stored in.
@@ -202,6 +229,11 @@ public static class SubscriptionConstants
         /// The feature identifier for payment plans an administrator sets up for a customer.
         /// </summary>
         public const string Installments = "CrestApps.OrchardCore.Subscriptions.Installments";
+
+        /// <summary>
+        /// The identifier of the feature that has the buyers of a site accept the store's terms.
+        /// </summary>
+        public const string SiteTerms = "CrestApps.OrchardCore.Subscriptions.SiteTerms";
     }
 
     /// <summary>
@@ -219,6 +251,12 @@ public static class SubscriptionConstants
         /// The checkout step key used to capture the details of a site bought through the public checkout.
         /// </summary>
         public const string TenantProvisioning = "TenantProvisioning";
+
+        /// <summary>
+        /// Where a checkout keeps the terms its buyer accepted. It is saved with the steps, so it is exported and erased
+        /// with them, and is no step of its own.
+        /// </summary>
+        public const string SiteTerms = "SiteTerms";
 
     }
 

@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Subscriptions.Core
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@using OrchardCore.DisplayManagement
+@model IShape
+
+<zone Name="Title">
+    <breadcrumb name="AccountSubscriptionPlanIndex" title="@T["Change plan"]">
+        <breadcrumb-item id="CommerceAccount" url="@Url.RouteUrl(CrestApps.OrchardCore.Commerce.CommerceConstants.Account.HomeRouteName)">@T["Your account"]</breadcrumb-item>
+        <breadcrumb-item id="AccountSubscriptions" url="@Url.RouteUrl(SubscriptionRouteNames.AccountSubscriptions)">@T["Subscriptions"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@await DisplayAsync(await New.CommerceAccountPage(Title: T["Change plan"], Content: Model))

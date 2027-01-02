@@ -255,6 +255,11 @@ public class ProductCardViewModel
 
     public string ImageAspectRatio { get; set; }
 
+    /// <summary>
+    /// Gets whether the card has an image, or a placeholder for a product that has none.
+    /// </summary>
+    public bool ShowImage => ImageAspectRatio is not null;
+
     public IShape Price { get; set; }
 
     /// <summary>

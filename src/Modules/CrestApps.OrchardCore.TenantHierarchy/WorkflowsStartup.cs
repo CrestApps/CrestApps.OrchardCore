@@ -18,8 +18,6 @@ public sealed class ParentWorkflowsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddScoped<ChildTenantAutomationService>();
-
         services.AddActivity<CreateChildTenantTask, CreateChildTenantTaskDisplayDriver>();
         services.AddActivity<SuspendChildTenantTask, ChildTenantStateTaskDisplayDriver<SuspendChildTenantTask>>();
         services.AddActivity<ResumeChildTenantTask, ChildTenantStateTaskDisplayDriver<ResumeChildTenantTask>>();

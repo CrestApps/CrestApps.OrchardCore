@@ -12,11 +12,19 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
         _manifest = new ResourceManifest();
 
         _manifest
+            .DefineScript("ChunkedUpload")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.ContentTransfer/scripts/chunked-upload.min.js",
+                "~/CrestApps.OrchardCore.ContentTransfer/scripts/chunked-upload.js")
+            .SetVersion("1.0.0");
+
+        _manifest
             .DefineScript("ContentTransferImport")
+            .SetDependencies("ChunkedUpload")
             .SetUrl(
                 "~/CrestApps.OrchardCore.ContentTransfer/scripts/content-transfer-import.min.js",
                 "~/CrestApps.OrchardCore.ContentTransfer/scripts/content-transfer-import.js")
-            .SetVersion("1.0.0");
+            .SetVersion("1.1.0");
     }
 
     /// <summary>

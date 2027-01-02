@@ -1,0 +1,7 @@
+@model ShapeViewModel<SiteBackupRow>
+
+@{
+    var backup = Model.Value.Backup;
+}
+
+<span class="fw-semibold">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(backup.TakenUtc ?? backup.CreatedUtc, DateTimeKind.Utc), Format: "f"))</span>

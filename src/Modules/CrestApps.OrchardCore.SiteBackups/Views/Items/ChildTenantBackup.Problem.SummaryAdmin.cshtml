@@ -1,0 +1,3 @@
+@model ShapeViewModel<ChildTenantBackupViewModel>
+
+<a class="badge ta-badge fw-normal text-decoration-none" asp-area="CrestApps.OrchardCore.SiteBackups" asp-controller="SiteBackups" asp-action="Index" asp-route-id="@Model.Value.SiteId"><i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@(Model.Value.HasFailed ? T["Backup failed"] : Model.Value.NewestUtc is null ? T["No backup"] : T["Backup overdue"])</a>

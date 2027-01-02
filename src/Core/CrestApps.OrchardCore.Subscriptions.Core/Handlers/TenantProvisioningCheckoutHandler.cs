@@ -42,6 +42,7 @@ public sealed class TenantProvisioningCheckoutHandler : CheckoutHandlerBase
     private readonly IClock _clock;
     private readonly ILogger _logger;
     private readonly DocumentJsonSerializerOptions _jsonOptions;
+    private readonly SoldChildTenants _children;
 
     internal readonly IStringLocalizer S;
 
@@ -57,6 +58,7 @@ public sealed class TenantProvisioningCheckoutHandler : CheckoutHandlerBase
     /// <param name="logger">The logger.</param>
     /// <param name="jsonOptions">The serializer options used for persisted step data.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="children">The child tenants a parent tenant sells.</param>
     public TenantProvisioningCheckoutHandler(
         IShellHost shellHost,
         ISetupService setupService,
@@ -67,7 +69,8 @@ public sealed class TenantProvisioningCheckoutHandler : CheckoutHandlerBase
         IClock clock,
         ILogger<TenantProvisioningCheckoutHandler> logger,
         IOptions<DocumentJsonSerializerOptions> jsonOptions,
-        IStringLocalizer<TenantProvisioningCheckoutHandler> stringLocalizer)
+        IStringLocalizer<TenantProvisioningCheckoutHandler> stringLocalizer,
+        SoldChildTenants children = null)
     {
         _shellHost = shellHost;
         _setupService = setupService;
@@ -79,6 +82,7 @@ public sealed class TenantProvisioningCheckoutHandler : CheckoutHandlerBase
         _logger = logger;
         _jsonOptions = jsonOptions.Value;
         S = stringLocalizer;
+        _children = children;
     }
 
     /// <inheritdoc/>
@@ -130,7 +134,8 @@ public sealed class TenantProvisioningCheckoutHandler : CheckoutHandlerBase
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(info.TenantName) || string.IsNullOrEmpty(info.ProtectedAdminPassword))
+        // A child tenant's administrator chooses a password from an e-mail, so there is an address instead.
+        if (string.IsNullOrWhiteSpace(info.TenantName) || (string.IsNullOrEmpty(info.ProtectedAdminPassword) && _children is not { IsAvailable: true }) || string.IsNullOrWhiteSpace(info.AdminEmail))
         {
             throw new InvalidOperationException("The new-site step of this checkout is incomplete, so the site cannot be created.");
         }
@@ -183,7 +188,9 @@ public sealed class TenantProvisioningCheckoutHandler : CheckoutHandlerBase
         job.TenantName = info.TenantName;
         job.TenantTitle = info.TenantTitle;
         job.AdminUsername = info.AdminUsername;
+        job.AdminName = info.AdminName;
         job.AdminEmail = info.AdminEmail;
+        job.InvitesAdministrator = _children is { IsAvailable: true };
         job.ProtectedAdminPassword = info.ProtectedAdminPassword;
         job.Prefix = info.Prefix;
         job.Domains = info.Domains;

@@ -143,13 +143,7 @@ public sealed class PackagesAdminController : Controller
 
         var draft = await _contentManager.GetAsync(item.ContentItemId, VersionOptions.DraftRequired);
 
-        draft.Alter<LearningPackagePart>(part => result.ApplyTo(part, Path.GetFileName(package.FileName), User.FindFirstValue(ClaimTypes.NameIdentifier), _clock.UtcNow));
-
-        // A package with no run-time API reports nothing, so its item completes when the learner opens it.
-        if (PackageImportResult.CompletionModeFor(result.Manifest?.Standard) is { } completionMode)
-        {
-            draft.Alter<CourseItemPart>(part => part.CompletionMode = completionMode);
-        }
+        result.ApplyTo(draft, Path.GetFileName(package.FileName), User.FindFirstValue(ClaimTypes.NameIdentifier), _clock.UtcNow);
         await _contentManager.UpdateAsync(draft);
         await _contentManager.SaveDraftAsync(draft);
 

@@ -47,6 +47,11 @@ public sealed class DefaultCohortService : ICohortService
         S = stringLocalizer;
     }
 
+    // Work that brings the past, such as a move from another system, tells nobody: what follows the members of a cohort
+    // catches up by itself later.
+    private IEnumerable<ICohortMembershipObserver> Observers
+        => QuietWork.IsActive ? [] : _observers;
+
     /// <inheritdoc/>
     public async Task<(int Count, IReadOnlyList<Cohort> Items)> PageAsync(string search, int skip, int take, CancellationToken cancellationToken = default)
     {
@@ -289,7 +294,7 @@ public sealed class DefaultCohortService : ICohortService
 
         await _session.FlushAsync(cancellationToken);
 
-        foreach (var observer in _observers)
+        foreach (var observer in Observers)
         {
             await observer.MembersAddedAsync(cohort, added, actor, cancellationToken);
         }
@@ -328,7 +333,7 @@ public sealed class DefaultCohortService : ICohortService
 
         var distinct = removed.Distinct(StringComparer.Ordinal).ToArray();
 
-        foreach (var observer in _observers)
+        foreach (var observer in Observers)
         {
             await observer.MembersRemovedAsync(cohort, distinct, actor, cancellationToken);
         }

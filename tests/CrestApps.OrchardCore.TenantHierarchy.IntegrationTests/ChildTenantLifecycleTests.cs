@@ -247,16 +247,20 @@ public sealed class ChildTenantLifecycleTests
         Assert.True((await InFirmAAsync(manager => manager.ReloadAsync(entry.EntryId))).Succeeded);
         Assert.True((await InFirmAAsync(manager => manager.SuspendAsync(entry.EntryId))).Succeeded);
         Assert.True(_fixture.Host.GetSettings(tenantName).IsDisabled());
-        await AssertUnavailableAsync(entry.Host);
+        await AssertUnavailableAsync(entry.Host, HttpStatusCode.ServiceUnavailable, "This site is not available right now", $"http://firma.localhost/site-owner/{entry.EntryId}");
 
         Assert.True((await InFirmAAsync(manager => manager.ResumeAsync(entry.EntryId))).Succeeded);
         Assert.True(_fixture.Host.GetSettings(tenantName).IsRunning());
         await AssertAvailableAsync(entry.Host);
 
+        Assert.True((await InFirmAAsync(manager => manager.SuspendAsync(entry.EntryId, "The database moves", isMaintenance: true))).Succeeded);
+        await AssertUnavailableAsync(entry.Host, HttpStatusCode.ServiceUnavailable, "This site is down for maintenance");
+        Assert.True((await InFirmAAsync(manager => manager.ResumeAsync(entry.EntryId))).Succeeded);
         Assert.True((await InFirmAAsync(manager => manager.SuspendAsync(entry.EntryId))).Succeeded);
+        await AssertUnavailableAsync(entry.Host, HttpStatusCode.ServiceUnavailable, "This site is not available right now");
         var removal = await InFirmAAsync(manager => manager.RemoveAsync(entry.EntryId));
         Assert.True(removal.Succeeded, removal.Error);
-        await AssertUnavailableAsync(entry.Host);
+        await AssertUnavailableAsync(entry.Host, HttpStatusCode.NotFound, "This site is not available<");
 
         // The tenant, its registry entry and its grants are gone.
         Assert.Null(_fixture.Host.GetSettings(tenantName));
@@ -401,20 +405,22 @@ public sealed class ChildTenantLifecycleTests
     }
 
     /// <summary>
-    /// Asserts that the address of a tenant that is not running answers "not found" instead of the platform site,
+    /// Asserts that the address of a tenant that is not running answers with a page of the host instead of the platform site,
     /// which the Default tenant would otherwise serve for any host no running tenant claims.
     /// </summary>
-    private async Task AssertUnavailableAsync(string host)
+    private async Task AssertUnavailableAsync(string host, HttpStatusCode status, params string[] texts)
     {
         using var browser = _fixture.Host.CreateBrowser();
         var response = await browser.GetAsync($"http://{host}/");
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Contains("This site is not available", html, StringComparison.Ordinal);
+        Assert.Equal(status, response.StatusCode);
+        Assert.All(texts, text => Assert.Contains(text, html, StringComparison.Ordinal));
+        Assert.DoesNotContain("database moves", html, StringComparison.Ordinal);
+        Assert.Contains("noindex", response.Headers.GetValues("X-Robots-Tag"));
 
         var login = await browser.GetAsync($"http://{host}/Login");
-        Assert.Equal(HttpStatusCode.NotFound, login.StatusCode);
+        Assert.Equal(status, login.StatusCode);
     }
 
     private async Task AssertAvailableAsync(string host)

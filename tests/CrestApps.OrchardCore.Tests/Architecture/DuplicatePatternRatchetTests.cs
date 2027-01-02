@@ -246,7 +246,7 @@ public sealed class DuplicatePatternRatchetTests
         ["RemoteIpAddress?.ToString()"] = new(StringComparer.OrdinalIgnoreCase)
         {
             // Recorded for an audit trail or a signed request's context, never as a limit's key.
-            ["src/Core/CrestApps.OrchardCore.TenantHierarchy.Core/Services/TenantHierarchyBroker.cs"] = 1,
+            ["src/Core/CrestApps.OrchardCore.TenantHierarchy.Core/Services/TenantHierarchyBroker.DelegatedAccess.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Acp/AcpRequestFilter.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Ucp/UcpRequestFilter.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.TenantHierarchy/Services/ChildTenantManager.cs"] = 1,

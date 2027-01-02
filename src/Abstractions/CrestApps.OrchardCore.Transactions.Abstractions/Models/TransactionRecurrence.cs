@@ -56,6 +56,12 @@ public sealed class TransactionRecurrence
     public decimal CycleAmount { get; set; }
 
     /// <summary>
+    /// Gets or sets the title of the next cycle's transaction, when what is billed changes with it. Without one it has the
+    /// title of this transaction.
+    /// </summary>
+    public string NextTitle { get; set; }
+
+    /// <summary>
     /// Gets or sets the tax billed with every cycle after the first.
     /// </summary>
     public decimal CycleTaxAmount { get; set; }

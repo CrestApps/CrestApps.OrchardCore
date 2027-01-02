@@ -10,6 +10,9 @@
     var enrollment = Model.Enrollment;
     var part = Model.Part;
     var progressLabel = T["Course progress"].Value;
+
+    // A course that is only sold is bought with the price box on this page, so there is nothing else to do here.
+    var onlySold = enrollment is null && Model.IsOffered && !Model.CanSelfEnroll && !Model.IsStaff;
 }
 
 <section class="learning-course-hero mb-4" aria-label="@T["About this course"]" data-learning-course-hero>
@@ -47,13 +50,13 @@
             {
                 <partial name="_CourseCompletedPanel" model="(enrollment, Model.CompletionLinks, Model.CourseId, false)" />
             }
-            else
+            else if (!onlySold || Model.Schedule == CourseSchedule.NotStarted)
             {
                 <div class="card learning-course-action" data-learning-course-action>
                     <div class="card-body">
                         @if (Model.Schedule == CourseSchedule.NotStarted && !Model.IsStaff)
                         {
-                            <p class="small mb-2"><i class="fa-solid fa-hourglass-start me-1" aria-hidden="true"></i>@T["The course has not started yet. You can enroll now and open its items once it starts."]</p>
+                            <p class="small mb-2"><i class="fa-solid fa-hourglass-start me-1" aria-hidden="true"></i>@(onlySold ? T["The course has not started yet. You can buy it now and open its items once it starts."] : T["The course has not started yet. You can enroll now and open its items once it starts."])</p>
                         }
 
                         @if (Model.IsStaff)
@@ -61,7 +64,7 @@
                             <p class="mb-2">@T["You teach or author this course."]</p>
                             <a class="btn btn-primary" href="@Url.RouteUrl("LearningPlayer", new { courseId = Model.CourseId })">@T["Open the player"]</a>
                         }
-                        else if (enrollment is null)
+                        else if (enrollment is null && !onlySold)
                         {
                             if (!Model.SignedIn)
                             {
@@ -92,15 +95,15 @@
                                 <p class="mb-0">@T["Enrollment in this course is arranged by your organization."]</p>
                             }
                         }
-                        else if (enrollment.Status == EnrollmentStatus.Pending)
+                        else if (enrollment?.Status == EnrollmentStatus.Pending)
                         {
                             <p class="mb-0"><i class="fa-solid fa-hourglass-half me-1" aria-hidden="true"></i>@T["Your request to enroll waits for approval."]</p>
                         }
-                        else if (enrollment.Status == EnrollmentStatus.Suspended)
+                        else if (enrollment?.Status == EnrollmentStatus.Suspended)
                         {
                             <p class="mb-0">@T["Your enrollment is paused. Contact the course staff."]</p>
                         }
-                        else
+                        else if (enrollment is not null)
                         {
                             <div class="mb-3">
                                 <partial name="_LearnerProgress" model="(enrollment.ProgressPercent, Model.CompletedCount, Model.RequiredCount, progressLabel)" />

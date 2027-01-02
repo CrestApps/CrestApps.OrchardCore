@@ -77,7 +77,7 @@ public sealed partial class ExceptionHandlingRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Proposals/Services/ProposalTermsRenderer.cs"] = 1, // from main's #1666-#1675 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Reports/Designer/Recipes/ReportDesignsRecipeStep.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Stripe/Services/StripeCheckoutPaymentProvider.cs"] = 4,
-        ["src/Modules/CrestApps.OrchardCore.Stripe/Services/StripeRecurringPaymentProvider.cs"] = 4,
+        ["src/Modules/CrestApps.OrchardCore.Stripe/Services/StripeRecurringPaymentProvider.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Stripe/Services/StripeTerminalPaymentProvider.cs"] = 1,
 
         // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;

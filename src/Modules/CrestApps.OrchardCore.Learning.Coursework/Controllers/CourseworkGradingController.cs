@@ -352,7 +352,7 @@ public sealed class CourseworkGradingController : Controller
             model.Choices = new Dictionary<string, string>(submission.RubricChoices ?? [], StringComparer.Ordinal);
         }
 
-        foreach (var file in submission.Files)
+        foreach (var file in submission.Files.Concat(submission.FeedbackFiles))
         {
             model.FileUrls[file.FileId] = Url.RouteUrl("LearningCourseworkFile", new { id = submission.ItemId, fileId = file.FileId });
         }

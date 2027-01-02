@@ -103,7 +103,9 @@ public sealed class CertificationUpkeep
 
         foreach (var path in enabledPaths)
         {
-            var since = (checkedUtc.TryGetValue(path.ItemId, out var last) ? last : path.CreatedUtc) - _overlap;
+            // A path that starts to count carried completions looks at them from its own beginning again.
+            var checkKey = path.CountImportedCompletions ? path.ItemId + ":imported" : path.ItemId;
+            var since = (checkedUtc.TryGetValue(checkKey, out var last) ? last : path.CreatedUtc) - _overlap;
             var users = new HashSet<string>(StringComparer.Ordinal);
 
             // Each requirement lists everyone who met it since the last look, however many: a bulk import of
@@ -143,15 +145,15 @@ public sealed class CertificationUpkeep
                 }
             }
 
-            done[path.ItemId] = now;
+            done[checkKey] = now;
         }
 
         // Every check above commits, and a commit makes the session forget what it read: read the state again.
         var state = await LoadStateAsync(cancellationToken);
 
-        foreach (var (pathId, time) in done)
+        foreach (var (key, time) in done)
         {
-            state.LastCheckedUtc[pathId] = time;
+            state.LastCheckedUtc[key] = time;
         }
 
         await _session.SaveAsync(state, collection: CertificationsConstants.CollectionName, cancellationToken: cancellationToken);

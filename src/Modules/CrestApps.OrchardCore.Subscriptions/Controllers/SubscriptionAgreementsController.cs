@@ -14,6 +14,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -177,7 +178,9 @@ public sealed class SubscriptionAgreementsController : Controller
     public async Task<IActionResult> Detail(
         string itemId,
         [FromServices] ICheckoutPaymentProviderResolver providerResolver,
-        [FromServices] IClock clock)
+        [FromServices] IClock clock,
+        [FromServices] IDisplayManager<SubscriptionAgreement> displayManager,
+        [FromServices] IUpdateModelAccessor updateModelAccessor)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
         {
@@ -196,6 +199,7 @@ public sealed class SubscriptionAgreementsController : Controller
             Subscription = subscription,
             OwnerName = await ResolveOwnerNameAsync(subscription.OwnerId),
             CanResume = SubscriptionTransitionRules.CanResume(subscription, providerResolver, clock.UtcNow),
+            Additions = await displayManager.BuildDisplayAsync(new SubscriptionAgreement(subscription), updateModelAccessor.ModelUpdater, SubscriptionConstants.AgreementDetailDisplayType),
         });
     }
 

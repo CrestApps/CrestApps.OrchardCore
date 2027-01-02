@@ -8,12 +8,12 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Abstractions.Setup;
+using OrchardCore.Data;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
@@ -29,8 +29,8 @@ namespace CrestApps.OrchardCore.Testing;
 /// with the features it needs (<see cref="SetupTenantAsync"/>, <see cref="CreateTenantAsync"/>), runs code inside a tenant
 /// as a background job of that tenant would (<see cref="InTenantAsync{T}(string, Func{IServiceProvider, Task{T}})"/>),
 /// runs recipes given as JSON, creates users, and drives pages with a cookie HTTP client
-/// (<see cref="CreateClientAsync"/>) or a browser. Tenants run on SQLite, or on SQL Server when
-/// <see cref="TestDatabase.SqlServerConnectionVariable"/> is set.
+/// (<see cref="CreateClientAsync"/>) or a browser. Tenants run on SQLite, PostgreSQL or
+/// SQL Server, as <see cref="TestDatabase"/> says.
 /// </summary>
 public sealed partial class OrchardTestHost : IAsyncDisposable
 {
@@ -39,14 +39,17 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     /// </summary>
     public const string BlankRecipe = "Blank";
 
+    private const int MaximumPostgreSqlTenantName = 20;
+
     private readonly WebApplication _application;
     private readonly string _applicationDataPath;
     private readonly string _siteTimeZone;
-    private string _sqlServerDatabase;
-    private string _sqlServerConnectionString;
+    private readonly TestDatabaseKind _databaseKind;
+    private TestServerDatabase _serverDatabase;
 
-    private OrchardTestHost(WebApplication application, string applicationDataPath, string siteTimeZone)
+    private OrchardTestHost(WebApplication application, string applicationDataPath, string siteTimeZone, TestDatabaseKind databaseKind)
     {
+        _databaseKind = databaseKind;
         _application = application;
         _siteTimeZone = siteTimeZone;
         _applicationDataPath = applicationDataPath;
@@ -61,6 +64,11 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     /// Gets the host's shell host.
     /// </summary>
     public IShellHost ShellHost => _application.Services.GetRequiredService<IShellHost>();
+
+    /// <summary>
+    /// Gets the database the host's tenants run on.
+    /// </summary>
+    public TestDatabaseKind Database => _databaseKind;
 
     /// <summary>
     /// Gets the host's address, which is the Default tenant's address.
@@ -81,6 +89,7 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     {
         options ??= new OrchardTestHostOptions();
 
+        var databaseKind = TestDatabase.Choose(options.Database);
         var applicationDataPath = Path.Combine(Path.GetTempPath(), $"crestapps-{options.Name}-{Guid.NewGuid():N}");
         var webRootPath = Path.Combine(applicationDataPath, "wwwroot");
         Directory.CreateDirectory(webRootPath);
@@ -103,13 +112,13 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
             throw;
         }
 
-        var host = new OrchardTestHost(application, applicationDataPath, options.SiteTimeZone);
+        var host = new OrchardTestHost(application, applicationDataPath, options.SiteTimeZone, databaseKind);
 
         try
         {
-            if (TestDatabase.IsSqlServer)
+            if (databaseKind != TestDatabaseKind.Sqlite)
             {
-                await host.CreateSqlServerDatabaseAsync();
+                host._serverDatabase = await TestServerDatabase.CreateAsync(databaseKind);
             }
 
             await application.StartAsync();
@@ -200,13 +209,14 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     public async Task<ShellSettings> AddTenantAsync(string name, string requestUrlPrefix, string requestUrlHost = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
+        ThrowIfNameTooLong(name);
 
         using (var settings = _application.Services.GetRequiredService<IShellSettingsManager>().CreateDefaultSettings().AsUninitialized().AsDisposable())
         {
             settings.Name = name;
             settings.RequestUrlPrefix = requestUrlPrefix;
             settings.RequestUrlHost = requestUrlHost;
-            settings["DatabaseProvider"] = TestDatabase.Provider;
+            settings["DatabaseProvider"] = DatabaseProvider;
             settings["Secret"] = Guid.NewGuid().ToString();
 
             await ShellHost.UpdateShellSettingsAsync(settings);
@@ -291,7 +301,7 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
                             [SetupConstants.AdminUsername] = administrator.UserName,
                             [SetupConstants.AdminEmail] = administrator.Email,
                             [SetupConstants.AdminPassword] = administrator.Password,
-                            [SetupConstants.DatabaseProvider] = TestDatabase.Provider,
+                            [SetupConstants.DatabaseProvider] = DatabaseProvider,
                         },
                     };
 
@@ -300,10 +310,10 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
                         context.Properties[SetupConstants.SiteTimeZone] = _siteTimeZone;
                     }
 
-                    if (TestDatabase.IsSqlServer)
+                    if (_serverDatabase is not null)
                     {
                         // One database for the run; each tenant keeps its tables apart with its own prefix.
-                        context.Properties[SetupConstants.DatabaseConnectionString] = _sqlServerConnectionString;
+                        context.Properties[SetupConstants.DatabaseConnectionString] = _serverDatabase.ConnectionString;
                         context.Properties[SetupConstants.DatabaseTablePrefix] = name;
                     }
                     else
@@ -417,6 +427,12 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         var accessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
         accessor.HttpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
 
+        // Orchard Core gives a background task the tenant's path, so a link made there opens on this tenant.
+        if (settings.RequestUrlPrefix?.Trim('/') is { Length: > 0 } prefix)
+        {
+            accessor.HttpContext.Request.PathBase = "/" + prefix;
+        }
+
         try
         {
             await scope.UsingAsync(async shellScope =>
@@ -489,6 +505,11 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
             };
 
             await services.GetRequiredService<IRecipeExecutor>().ExecuteAsync(Guid.NewGuid().ToString("n"), descriptor, new Dictionary<string, object>(), CancellationToken.None);
+        }
+        catch (RecipeExecutionException ex) when (ex.StepResult?.Errors is { Length: > 0 } errors)
+        {
+            // The exception itself doesn't say what is wrong with the recipe.
+            throw new InvalidOperationException($"The step '{ex.StepResult.StepName}' failed: {string.Join(' ', errors)}", ex);
         }
         finally
         {
@@ -614,18 +635,9 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
             ?.GetMethod("ClearAllPools", BindingFlags.Public | BindingFlags.Static)
             ?.Invoke(null, null);
 
-        if (_sqlServerDatabase is not null)
+        if (_serverDatabase is not null)
         {
-            SqlConnection.ClearAllPools();
-
-            try
-            {
-                await ExecuteOnServerAsync($"ALTER DATABASE [{_sqlServerDatabase}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_sqlServerDatabase}];");
-            }
-            catch (SqlException)
-            {
-                // Disposing runs after a failure too; it must not hide that failure. The database is left behind.
-            }
+            await _serverDatabase.DisposeAsync();
         }
 
         await DeleteFolderAsync(_applicationDataPath);
@@ -689,35 +701,20 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         }
     }
 
-    private async Task CreateSqlServerDatabaseAsync()
+    private string DatabaseProvider => _databaseKind switch
     {
-        var database = $"crestapps_tests_{Guid.NewGuid():N}";
-        await ExecuteOnServerAsync($"CREATE DATABASE [{database}];");
+        TestDatabaseKind.PostgreSql => DatabaseProviderValue.Postgres,
+        TestDatabaseKind.SqlServer => DatabaseProviderValue.SqlConnection,
+        _ => DatabaseProviderValue.Sqlite,
+    };
 
-        // Only a database that exists is dropped when the host is disposed.
-        _sqlServerDatabase = database;
-        _sqlServerConnectionString = new SqlConnectionStringBuilder(TestDatabase.SqlServerConnectionString)
-        {
-            InitialCatalog = database,
-        }.ConnectionString;
-    }
-
-    private static async Task ExecuteOnServerAsync(string sql)
+    private void ThrowIfNameTooLong(string name)
     {
-        var builder = new SqlConnectionStringBuilder(TestDatabase.SqlServerConnectionString)
+        // PostgreSQL cuts a name at 63 bytes without an error, and the tenant's name starts the name of each of its tables.
+        if (_databaseKind == TestDatabaseKind.PostgreSql && Encoding.UTF8.GetByteCount(name) > MaximumPostgreSqlTenantName)
         {
-            InitialCatalog = "master",
-        };
-
-        await using var connection = new SqlConnection(builder.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-
-        // The database name is made here from a GUID, never from input.
-#pragma warning disable CA2100
-        command.CommandText = sql;
-#pragma warning restore CA2100
-        await command.ExecuteNonQueryAsync();
+            throw new ArgumentException($"On PostgreSQL a test tenant's name has at most {MaximumPostgreSqlTenantName} bytes, or the names of two of its tables could meet.", nameof(name));
+        }
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"(?<token>[^\"]+)\"")]

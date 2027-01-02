@@ -1,0 +1,54 @@
+@model MoodleQuestionsViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleQuestionsEdit" title="@T["Questions"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" route-id="@Model.Source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@Model.Source.Title</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (Model.QuestionCount == 0)
+{
+    <div class="alert alert-info">@T["These backups raise no questions. You can start a run."]</div>
+}
+else if (Model.UnansweredCount > 0)
+{
+    <div class="alert alert-warning">@T.Plural(Model.UnansweredCount, "One question still needs an answer before a run.", "{0} questions still need an answer before a run.")</div>
+}
+
+<form asp-action="Edit" asp-route-id="@Model.Source.ItemId" method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        @if (Model.Version > 0)
+        {
+            <a class="btn btn-secondary action-bar-secondary" role="button" asp-action="Export" asp-route-id="@Model.Source.ItemId">@T["Download the answers"]</a>
+        }
+        <button class="btn btn-secondary action-bar-secondary" type="button" data-bs-toggle="modal" data-bs-target="#moodle-answers-import">@T["Take answers from a file"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-controller="MoodleMoves" asp-action="Details" asp-route-id="@Model.Source.ItemId">@T["Cancel"]</a>
+    </div>
+</form>
+
+<div class="modal fade" id="moodle-answers-import" tabindex="-1" aria-labelledby="moodle-answers-import-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" asp-action="Import" asp-route-id="@Model.Source.ItemId" method="post" enctype="multipart/form-data">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="moodle-answers-import-title">@T["Take answers from a file"]</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="moodle-answers-file">@T["Answers"]</label>
+                <input type="file" id="moodle-answers-file" name="file" class="form-control" accept=".json" required aria-describedby="moodle-answers-hint" />
+                <span class="hint" id="moodle-answers-hint">@T["A file downloaded from this page, here or on another site. Its answers take the place of the saved ones."]</span>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>
+                <button type="submit" class="btn btn-primary">@T["Save the answers"]</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script asp-name="moodle-move" at="Foot"></script>

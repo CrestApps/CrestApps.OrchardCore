@@ -1,0 +1,14 @@
+@using CrestApps.OrchardCore.Outreach.Models
+@model ShapeViewModel<MoodleInvitationRow>
+
+@{
+    var wave = Model.Value.Wave;
+}
+
+<div class="admin-list-secondary">
+    @T["{0:N0} sent, {1:N0} without an email address, {2:N0} failed", wave.Sent, wave.Skipped, wave.Failed]
+    @if (wave.Status == OutreachRunStatus.Failed)
+    {
+        <span class="text-danger d-block">@T["Sending stopped. Check the email settings and the 'Base url' of the site, then invite who is left."]</span>
+    }
+</div>

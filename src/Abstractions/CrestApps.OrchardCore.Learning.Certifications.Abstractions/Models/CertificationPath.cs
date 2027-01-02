@@ -69,6 +69,13 @@ public sealed class CertificationPath : CatalogItem
     public bool StartsOnFirstRequirement { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets whether a completion carried from another learning system meets a requirement. It is off by default:
+    /// that system already issued its certificate, which is carried as a certificate of its own. When it is on, the site
+    /// issues a certificate for the past completions it was given.
+    /// </summary>
+    public bool CountImportedCompletions { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether renewal enrolls the holder in the renewal courses again.
     /// </summary>
     public bool EnrollOnRenewal { get; set; } = true;

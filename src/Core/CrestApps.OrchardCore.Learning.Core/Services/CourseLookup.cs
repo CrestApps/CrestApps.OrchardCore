@@ -54,6 +54,19 @@ public sealed class CourseLookup
     }
 
     /// <summary>
+    /// Counts the published courses.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    public async Task<int> CountPublishedAsync(CancellationToken cancellationToken = default)
+    {
+        var types = (await ListCourseTypesAsync()).ToArray();
+
+        return types.Length == 0
+            ? 0
+            : await _session.QueryIndex<ContentItemIndex>(index => index.ContentType.IsIn(types) && index.Published).CountAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// Finds courses whose title contains a text, by name, at most some of them: what a course picker searches, so a
     /// site with hundreds of courses never renders them all.
     /// </summary>

@@ -94,6 +94,12 @@ public sealed class DefaultLearningPathService : ILearningPathService
 
             if (progress is null)
             {
+                // Asked once: whoever starts a path is let into all its courses.
+                if (!request.WasAcceptedBefore && await _services.GetServices<IEnrollmentGuard>().FindRefusalAsync(request.UserId, cancellationToken) is { } refusal)
+                {
+                    return new LearningPathStartResult(null, false, refusal.StaffMessage) { LearnerError = refusal.LearnerMessage };
+                }
+
                 var completed = await CompletedCoursesAsync(request.UserId, cancellationToken);
                 var open = LearningPathRules.OpenStage(path, completed, available);
                 var stages = LearningPathRules.Stages(path).Count;
@@ -271,10 +277,18 @@ public sealed class DefaultLearningPathService : ILearningPathService
             return false;
         }
 
-        var evidence = (await _enrollmentStore.ListByUserAsync(progress.UserId, cancellationToken))
-            .Where(CompletionEvidence.SupportsIssuing)
-            .Select(enrollment => enrollment.CourseId)
-            .ToHashSet(StringComparer.Ordinal);
+        var completions = (await _enrollmentStore.ListByUserAsync(progress.UserId, cancellationToken))
+            .Where(CompletionEvidence.CountsTowardIssuing)
+            .ToArray();
+        var evidence = completions.Select(enrollment => enrollment.CourseId).ToHashSet(StringComparer.Ordinal);
+
+        // Courses completed in another system count, but a path completed there as a whole was rewarded there.
+        var courses = LearningPathRules.CourseIds(path);
+
+        if (!completions.Any(enrollment => courses.Contains(enrollment.CourseId) && !CompletionEvidence.WasImported(enrollment)))
+        {
+            return false;
+        }
 
         return LearningPathRules.OpenStage(path, evidence) >= LearningPathRules.Stages(path).Count;
     }
@@ -322,6 +336,7 @@ public sealed class DefaultLearningPathService : ILearningPathService
                 SourceId = progress.ItemId,
                 DueUtc = progress.DueUtc,
                 Actor = actor,
+                WasAcceptedBefore = true,
             }, cancellationToken);
 
             if (!string.IsNullOrEmpty(result.ErrorCode))

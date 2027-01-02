@@ -35,6 +35,11 @@ public sealed class ChildTenantSuspension
     public DateTime SuspendedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether it is down for maintenance, which its visitors are told.
+    /// </summary>
+    public bool IsMaintenance { get; set; }
+
+    /// <summary>
     /// Gets or sets the version of the tenant's settings the suspension was made with. The suspension counts only while the
     /// tenant has that version. <see cref="ChildTenantInfo.Suspension"/> compares them.
     /// </summary>

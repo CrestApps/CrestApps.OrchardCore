@@ -1,5 +1,4 @@
-using CrestApps.OrchardCore.Learning.Assessments.Core.Moodle;
-using CrestApps.OrchardCore.Learning.Core.Moodle;
+using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Surveys.Core.Qti;
 
 namespace CrestApps.OrchardCore.Tests.Learning.Moodle;
@@ -119,7 +118,7 @@ public sealed class MoodleQuestionMapperTests
     }
 
     [Fact]
-    public void AMatching_KeepsItsPairs_AndIsRefusedWithDistractors()
+    public void AMatching_KeepsItsPairs_AndTheAnswersNoQuestionTakes()
     {
         // Arrange
         var pairs = Question("match", "<p>Match them.</p>");
@@ -131,12 +130,14 @@ public sealed class MoodleQuestionMapperTests
 
         // Act
         var mapped = MoodleQuestionMapper.Map(pairs, "id", "file");
-        var refused = MoodleQuestionMapper.Map(distractors, "id", "file");
+        var extra = MoodleQuestionMapper.Map(distractors, "id", "file");
 
         // Assert
         Assert.Equal(QtiQuestionTypes.Matching, mapped.Item.Question.QuestionType);
         Assert.Equal([("Fire", "Extinguisher"), ("Smoke", "Alarm")], mapped.Item.Question.Pairs);
-        Assert.Equal(MoodleQuestionRefusals.Distractors, refused.Refusal);
+        Assert.Null(extra.Refusal);
+        Assert.Equal([("Fire", "Extinguisher")], extra.Item.Question.Pairs);
+        Assert.Equal(["Umbrella"], extra.Item.Question.Distractors);
     }
 
     [Theory]

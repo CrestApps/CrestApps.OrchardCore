@@ -56,7 +56,7 @@ A step that was already on its way when you paused or canceled still goes out, o
 | Field | What it does |
 | --- | --- |
 | **Send these follow-ups** | Turns the kind on. When it is off, no new follow-up starts and the steps of open ones are skipped |
-| **Schedule** | When each step is sent, as days after the start separated by commas, such as `2, 5, 10`. Add **h** for hours, such as `4h`. At most 20 steps, each up to a year. Open follow-ups keep the schedule they started with |
+| **Schedule** | When each step is sent, as days after the start separated by commas, such as `2, 5, 10`. Add **h** for hours, such as `4h`. At most 20 steps, each up to a year. Open follow-ups keep the schedule they started with. Some kinds count back from a date instead, such as the end of a free trial: their card says **days before the date**, and `1, 7` sends one step 7 days before it and one the day before |
 | **Send from** and **Send until** | The time of day steps may be sent, in the site's time zone. A step that comes due outside it waits for the next time it opens |
 | **Business hours** | Only sends while a business hours schedule is open, so weekends and holidays are left out. They are read in the schedule's own time zone. Shown when the Business Hours feature is on. See [Business hours schedules](./business-hours-schedules.md) |
 

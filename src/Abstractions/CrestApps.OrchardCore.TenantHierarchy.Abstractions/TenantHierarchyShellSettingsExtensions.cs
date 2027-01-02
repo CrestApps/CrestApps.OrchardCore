@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using Microsoft.Extensions.Configuration;
 using OrchardCore.Environment.Shell;
@@ -62,6 +63,19 @@ public static class TenantHierarchyShellSettingsExtensions
         ArgumentNullException.ThrowIfNull(settings);
 
         return settings[TenantHierarchyConstants.SettingsKeys.ParentTenantId];
+    }
+
+    /// <summary>
+    /// Returns the UTC moment the tenant was restored to, or <see langword="null"/> when it wasn't or works by itself again.
+    /// </summary>
+    /// <param name="settings">The shell settings.</param>
+    public static DateTime? GetRestorePointUtc(this ShellSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        return DateTime.TryParseExact(settings[TenantHierarchyConstants.SettingsKeys.RestorePoint], "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var restorePointUtc)
+            ? restorePointUtc
+            : null;
     }
 
     /// <summary>
@@ -133,6 +147,17 @@ public static class TenantHierarchyShellSettingsExtensions
     }
 
     /// <summary>
+    /// Returns whether a tenant was taken offline for maintenance.
+    /// </summary>
+    /// <param name="settings">The shell settings of the tenant.</param>
+    public static bool IsInMaintenance(this ShellSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        return bool.TryParse(settings[TenantHierarchyConstants.SettingsKeys.Maintenance], out var isMaintenance) && isMaintenance;
+    }
+
+    /// <summary>
     /// Reads the policy of a parent tenant. Missing values keep their defaults.
     /// </summary>
     /// <param name="settings">The shell settings of the parent tenant.</param>
@@ -145,6 +170,7 @@ public static class TenantHierarchyShellSettingsExtensions
         policy.Labels ??= new TenantHierarchyLabels();
         policy.Recipes = Clean(policy.Recipes);
         policy.BlockedFeatures = Clean(policy.BlockedFeatures);
+        policy.FeatureProfiles = Clean(policy.FeatureProfiles);
         policy.DeniedLocalPermissions = Clean(policy.DeniedLocalPermissions);
 
         if (policy.MaxChildren < 0)
@@ -178,5 +204,58 @@ public static class TenantHierarchyShellSettingsExtensions
             .Select(section => section.Value)
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .ToArray();
+    }
+
+    /// <summary>
+    /// Returns the plan of a child tenant, or <see langword="null"/> when it has none. The tenant itself can read it and can't
+    /// change it.
+    /// </summary>
+    /// <param name="settings">The shell settings of the child tenant.</param>
+    public static ChildTenantPlan GetChildTenantPlan(this ShellSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        if (!settings.IsChildTenant())
+        {
+            return null;
+        }
+
+        var section = settings.ShellConfiguration.GetSection(TenantHierarchyConstants.SettingsKeys.Plan);
+        var plan = new ChildTenantPlan
+        {
+            PlanId = section[nameof(ChildTenantPlan.PlanId)],
+            PlanVersionId = section[nameof(ChildTenantPlan.PlanVersionId)],
+            Name = section[nameof(ChildTenantPlan.Name)],
+            ManagedBy = section[nameof(ChildTenantPlan.ManagedBy)],
+            FeatureProfile = settings[TenantHierarchyConstants.SettingsKeys.FeatureProfile],
+        };
+
+        // A key that was taken away stays in memory without a value. Binding would read it as a limit of zero.
+        foreach (var limit in section.GetSection(nameof(ChildTenantPlan.Limits)).GetChildren())
+        {
+            if (long.TryParse(limit.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
+            {
+                plan.Limits[limit.Key] = value;
+            }
+        }
+
+        foreach (var exception in section.GetSection(nameof(ChildTenantPlan.Exceptions)).GetChildren())
+        {
+            if (!string.IsNullOrEmpty(exception[nameof(ChildTenantLimitException.Kind)]) &&
+                long.TryParse(exception[nameof(ChildTenantLimitException.Limit)], NumberStyles.None, CultureInfo.InvariantCulture, out var value) &&
+                DateOnly.TryParseExact(exception[nameof(ChildTenantLimitException.EndsOn)], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var endsOn))
+            {
+                plan.Exceptions.Add(new ChildTenantLimitException
+                {
+                    Kind = exception[nameof(ChildTenantLimitException.Kind)],
+                    Limit = value,
+                    EndsOn = endsOn,
+                    Reason = exception[nameof(ChildTenantLimitException.Reason)],
+                    GrantedBy = exception[nameof(ChildTenantLimitException.GrantedBy)],
+                });
+            }
+        }
+
+        return plan.IsEmpty ? null : plan;
     }
 }

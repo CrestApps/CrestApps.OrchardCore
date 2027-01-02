@@ -51,6 +51,33 @@ public sealed class CourseworkFilesPolicyTests
         Assert.False(canRead);
     }
 
+    [Theory]
+    [InlineData("ana", SubmissionStatus.Submitted, false)]
+    [InlineData("ana", SubmissionStatus.Graded, true)]
+    [InlineData("ana", SubmissionStatus.Returned, true)]
+    [InlineData("ben", SubmissionStatus.Graded, false)]
+    public async Task AFileOfTheFeedback_OpensToTheLearner_OnceTheySeeTheFeedback(string userId, SubmissionStatus status, bool granted)
+    {
+        // Arrange
+        await using var h = await CreateAsync();
+        await h.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<SubmissionStore>();
+            var submission = await store.FindByIdAsync("s1");
+            submission.Status = status;
+            submission.FeedbackFiles = [new SubmissionFile { FileId = "marked", FileName = "marked.pdf", Size = 10 }];
+            await store.UpdateAsync(submission);
+
+            return true;
+        });
+
+        // Act
+        var canRead = await CanReadAsync(h, CalendarTestHarness.User(userId), "s1", "marked");
+
+        // Assert
+        Assert.Equal(granted, canRead);
+    }
+
     [Fact]
     public async Task NobodySignedIn_IsRefused()
     {

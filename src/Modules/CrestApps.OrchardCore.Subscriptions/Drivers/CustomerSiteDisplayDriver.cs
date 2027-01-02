@@ -22,7 +22,7 @@ public sealed class CustomerSiteDisplayDriver : DisplayDriver<CustomerSite>
             && context.Shape is Shape rowShape)
         {
             rowShape.Classes.Add("item");
-            rowShape.Attributes["data-filter-value"] = (string.IsNullOrEmpty(job.TenantTitle) ? job.TenantName : job.TenantTitle)?.ToLowerInvariant() ?? string.Empty;
+            rowShape.Attributes["data-filter-value"] = job.SiteTitle?.ToLowerInvariant() ?? string.Empty;
         }
 
         var results = new List<IDisplayResult>
@@ -44,7 +44,11 @@ public sealed class CustomerSiteDisplayDriver : DisplayDriver<CustomerSite>
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Bought:5"),
         };
 
-        if (job.Status == TenantProvisioningStatus.Succeeded && TenantProvisioningJobActions.IsSiteAddress(job.SiteUrl))
+        if (site.IsSuspended)
+        {
+            results.Add(View("CustomerSite_Subscription_SummaryAdmin", site).Location("Actions:5"));
+        }
+        else if (job.Status == TenantProvisioningStatus.Succeeded && TenantProvisioningJobActions.IsSiteAddress(job.SiteUrl))
         {
             results.Add(View("CustomerSite_Open_SummaryAdmin", site).Location("Actions:5"));
         }

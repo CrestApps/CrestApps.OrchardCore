@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Users.Core;
@@ -21,6 +22,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.ContentFields.Drivers;
 using OrchardCore.ContentFields.Fields;
 using OrchardCore.ContentFields.Services;
@@ -58,6 +60,8 @@ public sealed class Startup : StartupBase
         services.TryAddBasicDisplayNameProvider();
         services.AddUserSearchService();
         services.AddPasswordConfirmation();
+        services.AddSignedLinks();
+        services.TryAddScoped<ISignInLinks, SignInLinks>();
         services.AddPartySource<UserPartySource>(PartyKinds.User, LocalizationSource.Create<Startup>("User"), UserSearchPermissions.SearchUsers);
 
         // A user is billed under their display name at their e-mail address, and acts for themselves.
@@ -221,6 +225,7 @@ public sealed class AvatarStartup : StartupBase
         services.AddContentPart<UserAvatarPart>();
         services.AddScoped<IDisplayDriver<User>, UserAvatarPartDisplayDriver>();
         services.AddScoped<IUserAvatarProvider, UserAvatarProvider>();
+        services.AddScoped<IUserAvatarWriter, UserAvatarWriter>();
         services.AddResourceConfiguration<AvatarResourceManagementOptionsConfiguration>();
         services.Configure<MvcOptions>(options =>
         {

@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Learning.Programs;
-using CrestApps.OrchardCore.Products.Core.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Descriptors;
@@ -21,17 +20,13 @@ internal sealed class CourseProductPlacementProvider : IShapePlacementProvider
             display.DisplayType != "Detail" ||
             !(display.Shape?.Properties.TryGetValue("ContentItem", out var value) == true && value is ContentItem item) ||
             item.ContentType is not (LearningConstants.ContentTypes.Course or ProgramsConstants.LearningPathContentType) ||
-            IsForSale(item))
+            CourseSaleOfferProvider.IsForSale(item))
         {
             return Task.FromResult<IPlacementInfoResolver>(null);
         }
 
         return Task.FromResult<IPlacementInfoResolver>(new Resolver());
     }
-
-    // A course is for sale with a price; an item without one is simply not for sale (the part's price is optional).
-    private static bool IsForSale(ContentItem item)
-        => item.TryGet<ProductPart>(out var product) && (product.Price is not null || product.PriceTiers.Count > 0);
 
     private sealed class Resolver : IPlacementInfoResolver
     {

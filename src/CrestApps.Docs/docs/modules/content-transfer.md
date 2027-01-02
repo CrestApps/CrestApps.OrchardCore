@@ -12,6 +12,7 @@ user_manual:
 | **Feature Name** | Content Transfer |
 | **Feature ID** | `CrestApps.OrchardCore.ContentTransfer` |
 | **Optional format feature** | `CrestApps.OrchardCore.ContentTransfer.OpenXml` |
+| **Feature for importers** | `CrestApps.OrchardCore.ContentTransfer.ImportLedger` (enabled by the importers that need it) |
 | **Optional storage feature** | `CrestApps.OrchardCore.ContentTransfer.Azure` |
 
 Bulk import and export Orchard Core content by using the enabled transfer file formats.
@@ -318,6 +319,11 @@ chunks. Each request body stays bounded to a single chunk (plus a small overhead
 has to accept a single oversized request. The assembled file is validated against `MaxUploadFileSize`
 before processing, and abandoned temporary upload files are purged automatically based on
 `TemporaryFileLifetime`.
+
+When a chunk does not arrive, the page sends it again, up to ten times with a longer pause each time. A page that
+wants to go on with a file after it was closed gives `window.chunkedUpload.send` its own `uploadId` and a `received`
+function that asks the server how much it has. The server answers with
+`IContentTransferChunkFileUploadService.GetReceivedLength`. **Move from Moodle** works this way.
 
 ### Overriding the upload limits
 
@@ -966,6 +972,100 @@ public sealed class ContentTransferStartup : StartupBase
         => services.AddContentTransferImportTarget<ProjectImportTarget>();
 }
 ```
+
+## Import ledger
+
+An importer that moves records from another system has to answer for every one of them: what it became here, or why
+it was left out. The **Import Ledger** feature (`CrestApps.OrchardCore.ContentTransfer.ImportLedger`) keeps that
+answer. It has no screen of its own; the importer that depends on it shows it.
+
+- An **`ImportRun`** is one run of an importer over one system: its title, where it stands, whether it is a dry run
+  and, once it ended, its totals.
+- An **`ImportLedgerEntry`** is one record of the other system: the system, the kind and the id there
+  (`ExternalRecordKey`), the record here (`RecordRef`), the outcome, the reason and the run that looked at it last.
+
+There is one entry for each outside record, which every run brings up to date, so a batch that is done again after a
+crash counts once. The key is a hash with a unique index, so two workers can't write one record down twice either. A
+dry run has entries of its own: it sees what the real runs wrote, and never changes it.
+
+An entry may have other names of the record in the other system (`Aliases`), such as the number in the address of its
+files. `FindByAliasAsync` finds it by one. A later run that gives no names keeps them.
+
+`ReadMissingAsync` compares the ledger with all ids the other system has now, and gives the records earlier runs brought
+that are gone there. What happens with them is up to the importer.
+
+```csharp
+public sealed class CourseCarrier(IImportLedger ledger)
+{
+    public async Task CarryAsync(ImportRun run, IReadOnlyList<SourceCourse> batch, CancellationToken cancellationToken)
+    {
+        var known = await ledger.FindAsync([.. batch.Select(KeyOf)], run, cancellationToken);
+        var results = new List<ImportLedgerResult>();
+
+        foreach (var course in batch)
+        {
+            if (known.TryGetValue(KeyOf(course), out var entry) && entry.SourceHash == course.Hash)
+            {
+                results.Add(new() { Key = KeyOf(course), Outcome = ImportOutcome.Unchanged });
+
+                continue;
+            }
+
+            // Create or update the record here, then say what it became.
+            results.Add(new() { Key = KeyOf(course), Outcome = ImportOutcome.Created, Target = new("ContentItem", "4x1..."), SourceHash = course.Hash });
+        }
+
+        await ledger.RecordAsync(run, results, cancellationToken);
+    }
+}
+```
+
+| Outcome | Meaning |
+| --- | --- |
+| `Created` | A record was created here. |
+| `Matched` | The record was here before the import and is used as it is. |
+| `Updated` | A record an earlier run created was brought up to date. |
+| `Unchanged` | Nothing changed since an earlier run. |
+| `NotCarried` | It was left out on purpose; the reason says why. |
+| `Conflict` | It changed in the other system and here. The record here was kept, and a person has to look. |
+| `Failed` | It could not be carried because of an error. |
+
+- **Reasons are codes with values** (`ImportReason`), so the totals can be grouped by them and the sentence is made in
+  the reader's language. The importer registers an `IImportLedgerText` with `services.AddImportLedgerText<T>()` that
+  names its kinds and writes its reasons.
+- **Personal data needs an owner.** Give each record that is about somebody their id in the other system
+  (`PersonId`). A label or a reason's value may name a person only then: `FindByPersonAsync` finds everything the ledger
+  says about them, and `ForgetPersonAsync` empties the labels and values and keeps the ids, outcomes and totals. The
+  importer calls both from its `IPersonalDataContributor`.
+- **Totals** (`GetTotalsAsync`) are counted by the database. `IImportRunStore.EndAsync` keeps them on the run, so they
+  stay as they were when a later run brings the same records up to date.
+- **Downloads**: `IImportLedgerExporter` writes the rows of a run with the formats of this module, CSV and, with its
+  feature, Excel. It reads them a few hundred at a time and shows times in the site's time zone.
+- **Retention**: the rows of a dry run are deleted after 30 days (`DryRunRetentionDays`, `0` keeps them). The run, its
+  totals and the rows of real runs stay. The ledger belongs to one site and is not part of a deployment plan or a
+  recipe.
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "ContentTransfer": {
+        "ImportLedger": {
+          "DryRunRetentionDays": 30
+        }
+      }
+    }
+  }
+}
+```
+
+### Which record here is this outside record
+
+The ledger also answers that question for other modules, through a lookup any source can take part in. Ask
+`IExternalRecordLookup` (`CrestApps.OrchardCore.Records`) with `ExternalRecordKey`s and it returns the `RecordRef`s
+found. A module that knows such pairs from elsewhere, such as mappings a person confirmed, implements
+`IExternalRecordSource` and registers it with `services.AddExternalRecordSource<T>()`; the source with the lowest
+`Order` wins, so a person's decision can come before what an import wrote.
 
 ## Export completion notifications
 

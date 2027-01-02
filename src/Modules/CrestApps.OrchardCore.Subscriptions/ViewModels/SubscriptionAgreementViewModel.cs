@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Subscriptions.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Subscriptions.ViewModels;
 
@@ -21,4 +23,10 @@ public class SubscriptionAgreementViewModel
     /// Gets or sets whether the agreement can be resumed now, by the rule the lifecycle service applies.
     /// </summary>
     public bool CanResume { get; set; }
+
+    /// <summary>
+    /// Gets or sets the sections other features add to the page.
+    /// </summary>
+    [BindNever]
+    public IShape Additions { get; set; }
 }

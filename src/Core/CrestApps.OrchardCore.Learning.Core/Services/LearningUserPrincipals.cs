@@ -21,14 +21,23 @@ public static class LearningUserPrincipals
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        if (string.IsNullOrEmpty(userId) ||
-            services.GetService<UserManager<IUser>>() is not { } users ||
-            services.GetService<IUserClaimsPrincipalFactory<IUser>>() is not { } principals ||
-            await users.FindByIdAsync(userId) is not { } user)
-        {
-            return null;
-        }
+        return services.GetService<UserManager<IUser>>() is { } users && services.GetService<IUserClaimsPrincipalFactory<IUser>>() is { } principals
+            ? await CreateAsync(users, principals, userId)
+            : null;
+    }
 
-        return await principals.CreateAsync(user);
+    /// <summary>
+    /// Builds the principal of a user, where the users feature is always on.
+    /// </summary>
+    /// <param name="users">The users.</param>
+    /// <param name="principals">Makes principals.</param>
+    /// <param name="userId">The user id.</param>
+    /// <returns>The principal, or <see langword="null"/> when there is no such user.</returns>
+    public static async Task<ClaimsPrincipal> CreateAsync(UserManager<IUser> users, IUserClaimsPrincipalFactory<IUser> principals, string userId)
+    {
+        ArgumentNullException.ThrowIfNull(users);
+        ArgumentNullException.ThrowIfNull(principals);
+
+        return !string.IsNullOrEmpty(userId) && await users.FindByIdAsync(userId) is { } user ? await principals.CreateAsync(user) : null;
     }
 }

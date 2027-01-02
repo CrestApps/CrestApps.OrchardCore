@@ -78,6 +78,7 @@ public sealed class SubscriptionSettingsDisplayDriver : SiteDisplayDriver<Subscr
         {
             model.AllowGuestSignup = settings.AllowGuestSignup;
             model.Currency = settings.Currency;
+            model.DunningGraceDays = settings.DunningGraceDays;
             model.Currencies = await BuildCurrencyOptionsAsync(model.Currency);
         }).Location(l => l.Zone("Content", "5").Card(_subscriptionsSource, "10"))
         .OnGroup(SettingsGroupId);
@@ -116,6 +117,15 @@ public sealed class SubscriptionSettingsDisplayDriver : SiteDisplayDriver<Subscr
         {
             // Update the currency only if a valid value is provided, as other components may depend on the existing values.
             settings.Currency = normalizedCurrency;
+        }
+
+        if (model.DunningGraceDays is not (>= 0 and <= SubscriptionSettings.MaxDunningGraceDays))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DunningGraceDays), S["Enter how many days a subscriber keeps access without paying, from 0 to {0}.", SubscriptionSettings.MaxDunningGraceDays]);
+        }
+        else
+        {
+            settings.DunningGraceDays = model.DunningGraceDays.Value;
         }
 
         settings.AllowGuestSignup = model.AllowGuestSignup;

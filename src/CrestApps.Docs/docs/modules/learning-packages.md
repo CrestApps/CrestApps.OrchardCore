@@ -293,6 +293,8 @@ Conformance suite / certification: not run. The suite is ADL's cmi5 test suite (
 
 The **LearningPackageRuntimeStates** recipe and deployment steps move the runtime states of both versions (a SCORM 2004 state with its `Standard`, `Attempts` and `Cmi2004`), naming learners by user name. The deployment step is opt-in, needs **Export learner records** and is recorded. The package content item exports with its part, but **the package file itself does not travel** with a recipe or a deployment, as for coursework files: import the package again on the target site.
 
+`IPackageStateImporter` writes the attempts somebody made in another learning system: the score of each attempt, the dates and the resume data. The recipe step and the [move from Moodle](learning-moodle.md) use it. The state carries `ImportedFrom` (the other system) and `ImportedUtc`, the progress of the learner is not changed, and the learner goes on from it at the next launch. Data the run-time model refuses is not written, and the result names the value.
+
 A learner's personal data export lists their runtime state on each package. Erasure deletes every runtime state whose enrollment is not completed. A runtime state of a completed enrollment keeps its status, score, time and dates, and loses the learner's name and id, the suspend data, the location, the comments (the learner's comments in SCORM 2004), the language preference and the interactions. A SCORM 2004 state is exported with its version, attempts and evaluated statuses.
 
 ## Conformance testing

@@ -85,6 +85,11 @@ internal sealed class WaiverSigningLinkService : IWaiverSigningLinkService
             methods |= AssentMethod.Drawn;
         }
 
+        if (document.SignatureMethods.HasFlag(WaiverSignatureMethods.Click))
+        {
+            methods |= AssentMethod.Click;
+        }
+
         var metadata = new WaiverSigningLinkMetadata
         {
             DocumentId = document.ItemId,

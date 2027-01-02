@@ -208,7 +208,7 @@ internal sealed class ImportRunHarness : IAsyncDisposable
         {
             var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
 
-            await new ContentTransferMigrations(NullLogger<ContentTransferMigrations>.Instance) { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
+            await new ContentTransferMigrations(_store, NullLogger<ContentTransferMigrations>.Instance) { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
             await transaction.CommitAsync(TestContext.Current.CancellationToken);
         }
 

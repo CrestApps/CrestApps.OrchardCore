@@ -51,6 +51,12 @@ public class FollowUpKindSettingsViewModel
     public string DefaultSchedule { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the schedule counts back from a date, such as the end of a trial.
+    /// </summary>
+    [BindNever]
+    public bool BeforeAnchor { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the saved send window is never open, so that no step can go out.
     /// </summary>
     [BindNever]

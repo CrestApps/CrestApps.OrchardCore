@@ -30,6 +30,8 @@ Not this block: reminders of a calendar event (`ICalendarReminderOffsetProvider`
    });
    ```
 
+   A kind that warns before a date (a trial's end, an expiry) sets `kind.BeforeAnchor = true`: `AnchorUtc` is the date, and the positive offsets count back from it. Steps already due when it is scheduled are left out. Never use negative offsets.
+
    Always set `DisplayName` and `Description`: they title the settings card and name the notification type. The name is stored and never changes. Leave the handler type out for a kind whose steps are sent by a workflow; its steps wait while the Workflows feature is off.
 4. Make sure your record has an `ITimelineAccessProvider` (`services.AddTimelineAccessProvider<T>()`, `CrestApps.OrchardCore.Timeline.Abstractions`). It says who may see the record, and so its follow-ups. Without one nobody sees them, not even an administrator.
 5. Schedule it where the record starts to wait, and cancel it where it stops waiting, in the same unit of work as that change: `ScheduleAsync(new FollowUpRequest { Kind, Subject, AnchorUtc, Recipient, Data })` and `CancelAsync(kind, subject, reason)`. The caller's session saves both. `ScheduleAsync` returns `null` when the site turned the kind off; that is not an error. `CreatedBy` and `actor` take a user **id**, never a name. Always set `Recipient` when the follow-up is about writing to a person: personal data requests find it only by that.

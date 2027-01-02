@@ -16,6 +16,11 @@ public class CourseLearnerViewModel
 
     public bool CanSelfEnroll { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the page offers another way in, such as a price and a button to buy the course.
+    /// </summary>
+    public bool IsOffered { get; set; }
+
     public bool IsStaff { get; set; }
 
     public Enrollment Enrollment { get; set; }

@@ -75,9 +75,7 @@ public sealed class PasswordResetPage
     public async Task<string> GetUrlAsync(HttpContext httpContext)
     {
         if (httpContext is null ||
-            !(await _siteService.GetSettingsAsync<ResetPasswordSettings>()).AllowResetPassword ||
-            (await _siteService.GetSettingsAsync<LoginSettings>()).DisableLocalLogin ||
-            await GoesToTheOnlyProviderAsync())
+            !await LetsPeopleInAsync(_siteService, _signInManager, _externalLoginOptions.CurrentValue))
         {
             return null;
         }
@@ -85,8 +83,18 @@ public sealed class PasswordResetPage
         return _linkGenerator.GetPathByRouteValues(httpContext, RouteName, new { area = OrchardCoreFeatureIds.Users });
     }
 
-    // The condition Orchard Core's login page has for its automatic redirect.
-    private async Task<bool> GoesToTheOnlyProviderAsync()
-        => _externalLoginOptions.CurrentValue.UseExternalProviderIfOnlyOneDefined &&
-            (await _signInManager.GetExternalAuthenticationSchemesAsync()).Count() == 1;
+    /// <summary>
+    /// Whether the site's settings let users reset their password, and a normal visit to the login page shows the password
+    /// form, so that the new password lets them in.
+    /// </summary>
+    /// <param name="siteService">The site's settings.</param>
+    /// <param name="signInManager">The sign-in manager, which knows the site's external providers.</param>
+    /// <param name="externalLogins">Whether the login page goes to the only external provider by itself.</param>
+    /// <returns><see langword="true"/> when they do.</returns>
+    public static async Task<bool> LetsPeopleInAsync(ISiteService siteService, SignInManager<IUser> signInManager, ExternalLoginOptions externalLogins)
+        => (await siteService.GetSettingsAsync<ResetPasswordSettings>()).AllowResetPassword &&
+            !(await siteService.GetSettingsAsync<LoginSettings>()).DisableLocalLogin &&
+
+            // The condition Orchard Core's login page has for its automatic redirect.
+            !(externalLogins.UseExternalProviderIfOnlyOneDefined && (await signInManager.GetExternalAuthenticationSchemesAsync()).Count() == 1);
 }

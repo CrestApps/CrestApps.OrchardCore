@@ -1,0 +1,7 @@
+@model ShapeViewModel<MoodleFileRow>
+
+@{
+    var size = Model.Value.File.Size / 1048576d;
+}
+
+<div class="admin-list-secondary">@Model.Value.File.Course.ShortName · @Model.Value.File.Name · @(size < 0.1 ? T["less than 0.1 MB"] : T["{0:0.0} MB", size])</div>

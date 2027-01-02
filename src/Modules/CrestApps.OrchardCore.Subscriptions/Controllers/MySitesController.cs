@@ -74,7 +74,9 @@ public sealed class MySitesController : Controller
     public async Task<IActionResult> Index(
         PagerParameters pagerParameters,
         [FromServices] IOptions<PagerOptions> pagerOptions,
-        [FromServices] IShapeFactory shapeFactory)
+        [FromServices] IShapeFactory shapeFactory,
+        [FromServices] SoldSiteStates states,
+        [FromServices] IEnumerable<SoldSiteTerms> terms)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageOwnSubscriptions))
         {
@@ -92,12 +94,20 @@ public sealed class MySitesController : Controller
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var page = jobs.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray();
 
+        var sites = new List<CustomerSite>(page.Length);
+
+        foreach (var job in page)
+        {
+            sites.Add(new CustomerSite(job, await states.IsSuspendedAsync(job, HttpContext.RequestAborted)));
+        }
+
         return View(new TenantProvisioningListViewModel
         {
             Jobs = page,
+            HasTerms = terms.Any() && jobs.Length > 0,
             List = new AdminListContext<CustomerSite>
             {
-                Source = page.Select(job => new CustomerSite(job)).ToArray(),
+                Source = sites,
                 Pager = await shapeFactory.PagerAsync(pager, jobs.Length, new RouteData()),
             },
         });
@@ -162,6 +172,7 @@ public sealed class TenantProvisioningAdminController : Controller
     /// <param name="shapeFactory">The shape factory the pager is built with.</param>
     /// <param name="displayText">The labels for stored statuses.</param>
     /// <param name="siteService">The site service, which holds the onboarding settings.</param>
+    /// <param name="children">Says whether this tenant can sell sites, and whether they are its child tenants.</param>
     [Admin("provisioning", "TenantProvisioningIndex")]
     public async Task<IActionResult> Index(
         string status,
@@ -169,16 +180,22 @@ public sealed class TenantProvisioningAdminController : Controller
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory,
         [FromServices] SubscriptionDisplayText displayText,
-        [FromServices] ISiteService siteService)
+        [FromServices] ISiteService siteService,
+        [FromServices] SoldChildTenants children)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
         {
             return Forbid();
         }
 
+        if (!children.CanSell)
+        {
+            await _notifier.WarningAsync(H["This site can't sell sites: only the Default tenant and a parent tenant can. Your platform administrator can make it a parent tenant."]);
+        }
+
         // An upgraded store that never sold a site on a prefix of its own address keeps that off, and so may have nowhere
         // for a sold site to answer; the operator is told here, where they watch sales.
-        if (!(await siteService.GetSettingsAsync<SubscriptionOnboardingSettings>()).GivesSoldSitesAnAddress())
+        if (children.CanSell && !children.IsAvailable && !(await siteService.GetSettingsAsync<SubscriptionOnboardingSettings>()).GivesSoldSitesAnAddress())
         {
             await _notifier.WarningAsync(H["A sold site has nowhere to answer unless its buyer enters a domain of their own, so other purchases are refused. Set a base domain, or turn on selling sites on a prefix of this site's own address, under Settings, Subscriptions, Tenant onboarding."]);
         }
@@ -444,7 +461,7 @@ public sealed class TenantProvisioningAdminController : Controller
                 break;
 
             case SiteAbandonResult.SiteExists:
-                await _notifier.WarningAsync(H["The site was not abandoned, because it exists. If it is this customer's site, use 'Mark as created'. If it isn't, remove it under 'Tenants' first."]);
+                await _notifier.WarningAsync(H["The site was not abandoned, because it exists. If it is this customer's site, use 'Mark as created'. If it isn't, remove that site first."]);
                 break;
 
             case SiteAbandonResult.IssueNotRecorded:
@@ -537,7 +554,7 @@ public sealed class TenantProvisioningAdminController : Controller
 
         if (link == HandMadeSiteLink.SiteNotFound)
         {
-            await _notifier.WarningAsync(H["No site of this purchase was found at that address, so it isn't linked to the subscription. It won't be suspended if the customer stops paying: disable it under Tenants when that happens."]);
+            await _notifier.WarningAsync(H["No site of this purchase was found at that address, so it isn't linked to the subscription. It won't be suspended if the customer stops paying: suspend it yourself when that happens."]);
         }
 
         if (link == HandMadeSiteLink.StateNotChanged)

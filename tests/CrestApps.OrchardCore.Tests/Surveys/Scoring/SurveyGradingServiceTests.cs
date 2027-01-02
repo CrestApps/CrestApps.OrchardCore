@@ -311,6 +311,40 @@ public sealed class SurveyGradingServiceTests : IAsyncLifetime
         Assert.Equal(["ScoreChanged"], _dispatcher.Events);
     }
 
+    [Fact]
+    public async Task AResponseFromAnotherSystem_KeepsItsScore_UnlessStaffSetItsTotal()
+    {
+        // Arrange: it came with 5 of 6 points, which this survey's key would not give.
+        await using (var session = _store.Store.CreateSession())
+        {
+            var carried = await new SurveyResponseStore(session).FindByIdAsync("response1", TestContext.Current.CancellationToken);
+            carried.ImportedFrom = "Moodle";
+            carried.Grading = GradingStatus.Graded;
+            carried.Score = 5m;
+            carried.Percent = 83.33m;
+            await new SurveyResponseStore(session).UpdateAsync(carried, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        _versions.Versions["version2"] = new SurveyVersion { ItemId = "version2", SurveyId = "survey1", Number = 2, Definition = ScoringDefinitions.Quiz(("q1", 10m), ("essay", 4m)) };
+
+        // Act
+        var graded = await RunAsync(service => service.GradeAsync("response1", new Dictionary<string, decimal> { ["essay"] = 1 }, null, null, "grader1"));
+        var regraded = await RunAsync(service => service.RegradeAsync("response1", "lead", "Key fix"));
+        var versions = await RunAsync(service => service.RegradeVersionsAsync("survey1", ["version1"], "version2", "lead", "Key fix"));
+        var untouched = await LoadAsync();
+        var changed = await RunAsync(service => service.ChangeScoreAsync("response1", 6, "lead", "Appeal upheld"));
+
+        // Assert
+        Assert.Equal(SurveyErrorCode.Imported, graded.Error);
+        Assert.Equal(SurveyErrorCode.Imported, regraded.Error);
+        Assert.Equal((0, 1), (versions.Count, versions.ImportedCount));
+        Assert.Equal((5m, 83.33m), (untouched.Score, untouched.Percent));
+        Assert.Empty(untouched.ScoreHistory);
+        Assert.True(changed.Succeeded);
+        Assert.Equal(6m, (await LoadAsync()).Score);
+    }
+
     private async Task<T> RunAsync<T>(Func<SurveyGradingService, Task<T>> operation, ISurveyResponseCommitter committer = null)
     {
         await using var session = _store.Store.CreateSession();

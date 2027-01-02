@@ -1,0 +1,6 @@
+@model ShapeViewModel<MoodleDifferenceRow>
+
+@if (!string.IsNullOrEmpty(Model.Value.CourseTitle))
+{
+    <span class="badge ta-badge fw-normal" title="@T["Course"]"><i class="fa-solid fa-graduation-cap text-secondary me-1" aria-hidden="true"></i>@Model.Value.CourseTitle</span>
+}

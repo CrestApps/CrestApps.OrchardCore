@@ -1,0 +1,8 @@
+[
+  {
+    "action": "vite",
+    "name": "moodle-move.js",
+    "source": "Assets/js/moodle-move.js",
+    "dest": "wwwroot/scripts/moodle-move.js"
+  }
+]

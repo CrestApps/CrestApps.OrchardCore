@@ -23,6 +23,7 @@ using CrestApps.OrchardCore.Learning.Webhooks;
 using CrestApps.OrchardCore.Learning.Workflows;
 using CrestApps.OrchardCore.PageSections;
 using CrestApps.OrchardCore.PersonalData.Core;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Reports;
@@ -30,6 +31,7 @@ using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Skills;
 using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.YesSql.Core.Numbering;
 using Microsoft.AspNetCore.Builder;
@@ -117,6 +119,8 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<VideoLessonPartDisplayDriver>();
 
         services.AddDisplayDriver<Enrollment, EnrollmentRowDisplayDriver>();
+        services.AddRecordSource<EnrollmentRecordSource>();
+        services.AddTimelineAccessProvider<EnrollmentTimelineAccess>();
         services.AddDisplayDriver<EnrollViewModel, EnrollDisplayDriver>();
         services.AddPermissionProvider<LearningPermissionsProvider>();
         services.AddNavigationProvider<LearningAdminMenu>();
@@ -137,6 +141,9 @@ public sealed class LearnerPagesStartup : StartupBase
         services.AddScoped<CourseItemConditionText>();
         services.AddScoped<LearningTimeText>();
         services.AddScoped<CourseCatalogService>();
+        services.AddDataMigration<CourseListMigrations>();
+        services.AddContentPart<CourseListPart>()
+            .UseDisplayDriver<CourseListPartDisplayDriver>();
         services.AddContentPart<CoursePart>()
             .UseDisplayDriver<CourseLearnerDisplayDriver>();
         services.AddContentPart<VideoLessonPart>()
@@ -268,6 +275,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IContentSchemaDefinition, CourseItemPartSchemaDefinition>();
         services.AddScoped<IContentSchemaDefinition, AcknowledgementPartSchemaDefinition>();
         services.AddScoped<IContentSchemaDefinition, VideoLessonPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, CourseListPartSchemaDefinition>();
     }
 }
 

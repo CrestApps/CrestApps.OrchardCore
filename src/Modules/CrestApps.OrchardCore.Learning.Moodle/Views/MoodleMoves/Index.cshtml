@@ -1,0 +1,33 @@
+@model MoodleMovesViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleMoves" title="@T["Move from Moodle"]" />
+</zone>
+
+<p class="text-body-secondary">@T["Bring a Moodle site with its courses, people, enrolments, completions and grades. You need the package that the exporter writes of the whole site, or a backup of each course."]</p>
+
+@* The form gives the delete buttons their antiforgery token. *@
+<form method="post" class="no-multisubmit">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2 justify-content-end">
+                <div class="col-auto">
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["New move"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="LearningMoodleMoves" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here yet.</strong> Begin a move with the package of a Moodle site, or with course backups."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Moodle site"]" />
+            <admin-list-column name="Courses" position="30" title="@T["Courses"]" width="auto" />
+            <admin-list-column name="Release" position="40" title="@T["Release"]" width="auto" />
+            <admin-list-column name="Modified" position="50" title="@T["Changed"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>

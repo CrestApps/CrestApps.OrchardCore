@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -13,6 +14,11 @@ public class ChildTenantSuspendViewModel
     /// Gets or sets why the child tenant is suspended.
     /// </summary>
     public string Reason { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the child tenant is down for maintenance, which its visitors are told.
+    /// </summary>
+    public bool IsMaintenance { get; set; }
 
     /// <summary>
     /// Gets or sets the child tenant.

@@ -1,0 +1,6 @@
+@model ShapeViewModel<MoodleRecordRow>
+
+@if (!string.IsNullOrEmpty(Model.Value.Reason))
+{
+    <div class="admin-list-secondary">@Model.Value.Reason</div>
+}

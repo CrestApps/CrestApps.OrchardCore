@@ -28,6 +28,12 @@ public sealed class ChildTenantInfo
     public string SettingsVersionId { get; set; }
 
     /// <summary>
+    /// Gets or sets the UTC moment the child tenant was restored to while it does nothing by itself, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public DateTime? RestorePointUtc { get; set; }
+
+    /// <summary>
     /// Gets a value indicating whether the site of the child tenant exists: its setup created it, whatever the registry
     /// entry says, so it can hold content.
     /// </summary>

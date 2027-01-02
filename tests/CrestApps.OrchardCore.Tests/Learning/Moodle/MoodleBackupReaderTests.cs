@@ -1,7 +1,7 @@
 using System.Formats.Tar;
 using System.IO.Compression;
 using System.Text;
-using CrestApps.OrchardCore.Learning.Core.Moodle;
+using CrestApps.OrchardCore.Learning.Moodle.Core;
 
 namespace CrestApps.OrchardCore.Tests.Learning.Moodle;
 
@@ -231,29 +231,5 @@ public sealed class MoodleBackupReaderTests
         Assert.Equal(MoodleBackupErrors.NotAnArchive, text.Error);
         Assert.Equal(MoodleBackupErrors.NoBackupFile, missing.Error);
         Assert.Equal(MoodleBackupErrors.NotACourse, notACourse.Error);
-    }
-}
-
-/// <summary>
-/// A folder for one test, deleted after it.
-/// </summary>
-internal sealed class TempFolder : IDisposable
-{
-    public TempFolder()
-    {
-        Path = Directory.CreateTempSubdirectory("crestapps-moodle-test-").FullName;
-    }
-
-    public string Path { get; }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(Path, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
     }
 }

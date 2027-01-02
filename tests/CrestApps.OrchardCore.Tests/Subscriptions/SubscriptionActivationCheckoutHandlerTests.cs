@@ -12,7 +12,6 @@ using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
 using Xunit;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -60,6 +59,7 @@ public sealed class SubscriptionActivationCheckoutHandlerTests
         Assert.Equal(_now.AddMonths(1), subscription.CurrentPeriodEndUtc);
         Assert.Equal(_now.AddMonths(1), subscription.NextBillingUtc);
         Assert.Equal("membership", Assert.Single(subscription.Lines).ItemId);
+        Assert.Equal(("monthly", 2), (subscription.PriceId, subscription.PlanQuantity));
     }
 
     /// <summary>
@@ -184,6 +184,7 @@ public sealed class SubscriptionActivationCheckoutHandlerTests
             Status = CheckoutSessionStatus.Pending,
         };
 
+        session.Put(new CheckoutPriceSelection { PriceId = "monthly", Quantity = 2 });
         session.Put(new CheckoutInvoice
         {
             Currency = "USD",
@@ -218,7 +219,7 @@ public sealed class SubscriptionActivationCheckoutHandlerTests
         return new SubscriptionActivationCheckoutHandler(
             attemptStore,
             manager,
-            Mock.Of<IContentManager>(),
+            SubscriptionTestHandlers.Plans(),
             [],
             new TestClock(_now),
             NullLogger<SubscriptionActivationCheckoutHandler>.Instance,

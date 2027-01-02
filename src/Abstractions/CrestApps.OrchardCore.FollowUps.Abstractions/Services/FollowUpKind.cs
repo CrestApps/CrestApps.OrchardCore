@@ -43,7 +43,15 @@ public sealed class FollowUpKind
     public bool EnabledByDefault { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets the default step offsets, such as 2, 5 and 10 days after the anchor.
+    /// Gets or sets whether the steps come before the anchor instead of after it, such as the reminders 7 days and 1 day
+    /// before a trial ends. Its offsets are still written as positive times, and a step that was already due when the
+    /// follow-up is scheduled is left out.
+    /// </summary>
+    public bool BeforeAnchor { get; set; }
+
+    /// <summary>
+    /// Gets or sets the default step offsets, such as 2, 5 and 10 days after the anchor, or before it when
+    /// <see cref="BeforeAnchor"/> is set.
     /// </summary>
     public IList<TimeSpan> DefaultOffsets { get; set; } = [];
 

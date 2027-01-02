@@ -1,10 +1,9 @@
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Core.Services;
-using CrestApps.OrchardCore.Learning.Coursework.Core.Services;
 using CrestApps.OrchardCore.Learning.Coursework.Models;
+using CrestApps.OrchardCore.Learning.Coursework.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using Json.Schema;
 using Microsoft.Extensions.Localization;
@@ -26,15 +25,15 @@ internal sealed class LearningSubmissionsRecipeStep : NamedRecipeStepHandler
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    private readonly SubmissionStore _store;
+    private readonly ISubmissionImporter _importer;
     private readonly LearnerUserLookup _userLookup;
 
     internal readonly IStringLocalizer S;
 
-    public LearningSubmissionsRecipeStep(SubmissionStore store, LearnerUserLookup userLookup, IStringLocalizer<LearningSubmissionsRecipeStep> stringLocalizer)
+    public LearningSubmissionsRecipeStep(ISubmissionImporter importer, LearnerUserLookup userLookup, IStringLocalizer<LearningSubmissionsRecipeStep> stringLocalizer)
         : base(CourseworkConstants.SubmissionsRecipeStep)
     {
-        _store = store;
+        _importer = importer;
         _userLookup = userLookup;
         S = stringLocalizer;
     }
@@ -94,25 +93,7 @@ internal sealed class LearningSubmissionsRecipeStep : NamedRecipeStepHandler
                 }
             }
 
-            var existing = string.IsNullOrEmpty(incoming.ItemId) ? null : await _store.FindByIdAsync(incoming.ItemId);
-
-            if (existing is null)
-            {
-                await _store.CreateAsync(incoming);
-            }
-            else
-            {
-                // Copied onto the instance the session tracks; saving the deserialized copy would store a second document.
-                foreach (var property in typeof(Submission).GetProperties(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    if (property.CanRead && property.CanWrite && property.GetIndexParameters().Length == 0)
-                    {
-                        property.SetValue(existing, property.GetValue(incoming));
-                    }
-                }
-
-                await _store.UpdateAsync(existing);
-            }
+            await _importer.ImportAsync(new SubmissionImport { Submission = incoming });
         }
     }
 }
@@ -145,6 +126,7 @@ internal sealed class LearningSubmissionsRecipeStepSchema : IRecipeStep
                         ("Current", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is the learner's latest submission.")),
                         ("Text", Text("The text the learner typed.")),
                         ("Files", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The files: FileId, FileName and Size. The files themselves stay in the protected store of the site they were handed in on.")),
+                        ("FeedbackFiles", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The files that came with the feedback in another learning system: FileId, FileName and Size. They stay in the protected store as well.")),
                         ("SubmittedUtc", Text("When the work was handed in, in UTC.")),
                         ("DueUtc", Text("The due date of the coursework when the work was handed in, in UTC; the late flag and penalty are worked out from it.")),
                         ("Late", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it came after the due date.")),
@@ -159,6 +141,7 @@ internal sealed class LearningSubmissionsRecipeStepSchema : IRecipeStep
                         ("GradedUtc", Text("When it was graded, in UTC.")),
                         ("ReturnedByUserName", Text("The user name of the person who returned it.")),
                         ("ReturnedUtc", Text("When it was returned, in UTC.")),
+                        ("ImportedFrom", Text("The learning system the submission came from, such as Moodle. Left out for work handed in on the site.")),
                         ("History", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The earlier grades: Score, Points, MaxPoints, RubricChoices, Feedback, GraderUserName, GradedUtc, ReplacedByUserName, ReplacedUtc, Reason.")))
                     .Required("UserName", "CourseworkId", "EnrollmentId")).Description("The submissions to create, or update by id.")))
             .Required("name")

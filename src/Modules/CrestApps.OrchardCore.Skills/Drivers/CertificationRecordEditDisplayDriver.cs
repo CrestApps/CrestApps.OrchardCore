@@ -51,6 +51,8 @@ internal sealed class CertificationRecordEditDisplayDriver : DisplayDriver<Certi
         model.DocumentFileName = source.DocumentFileName;
         model.DocumentUrl = source.DocumentUrl;
         model.LegacyDocumentPath = source.LegacyDocumentPath;
+        model.ExternalIssuer = source.ExternalIssuer;
+        model.ExternalCode = source.ExternalCode;
         model.Status = source.Status;
         model.Notes = source.Notes;
         model.HeldByWorker = source.HeldByWorker;

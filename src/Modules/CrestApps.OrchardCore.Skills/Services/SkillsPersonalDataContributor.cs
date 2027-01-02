@@ -58,6 +58,8 @@ internal sealed class SkillsPersonalDataContributor : IPersonalDataContributor
                 record.Fields["Status"] = certificate.Status.ToString();
                 record.Fields["Evidence"] = certificate.Evidence;
                 record.Fields["VerificationCode"] = certificate.VerificationCode;
+                record.Fields["ExternalCode"] = certificate.ExternalCode;
+                record.Fields["ExternalIssuer"] = certificate.ExternalIssuer;
                 record.Fields["Notes"] = certificate.Notes;
             }
         }

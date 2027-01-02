@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Learning.Business</RootNamespace>
+    <Title>CrestApps OrchardCore Learning Business Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      The names shared by the training business solution: its feature, its recipes and the content it sets up.
+    </Description>
+    <PackageTags>$(PackageTags) OrchardCoreCMS Learning LMS Abstractions</PackageTags>
+  </PropertyGroup>
+
+</Project>

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.TenantHierarchy.Models;
 using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
@@ -40,6 +41,13 @@ public interface ITenantPurchaseRulesProvider
     /// <param name="checkoutSessionId">The checkout session identifier.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<string> GetFeatureProfileNamedSinceAsync(string checkoutSessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the plan a site bought with a checkout runs on: what the plan is called and the feature profile it names.
+    /// </summary>
+    /// <param name="checkoutSessionId">The checkout session.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<ChildTenantPlan> GetSoldPlanAsync(string checkoutSessionId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns every reason the purchase is refused: <see cref="TenantPurchaseValidator.Validate"/>, and a prefix whose

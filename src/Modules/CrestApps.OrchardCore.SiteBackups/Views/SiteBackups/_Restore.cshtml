@@ -1,0 +1,83 @@
+@model SiteRestoreStateViewModel
+
+@if (Model.Open is { } open)
+{
+    <div class="alert alert-info" role="status">
+        <p class="fw-semibold mb-1"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>@T["The site is being restored"]</p>
+        <p class="mb-0">
+            <span data-site-restore-progress>@Model.Progress</span>.
+            @if (open.RestorePointUtc is { } point)
+            {
+                <span>@T["It goes back to"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(point, DateTimeKind.Utc), Format: "f")).</span>
+            }
+            @T["People can use it until its copy is ready."]
+        </p>
+    </div>
+}
+else if (Model.Failed is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p class="fw-semibold mb-1">@(Model.Failed.Error == SiteBackupErrors.ResumeFailed ? T["The restored site doesn't run"] : T["The last restore failed, and the site goes on as before"])</p>
+        <p class="mb-0">@Model.Problem</p>
+    </div>
+}
+
+@if (Model.Open is null && Model.Target?.HeldSinceUtc is { } since)
+{
+    <section class="card border-warning mb-3" aria-labelledby="site-restore-held">
+        <div class="card-body">
+            <h2 class="h5 card-title" id="site-restore-held"><i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Look at the restored site, then let it work"]</h2>
+            <p>
+                @T["It was restored to"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(since, DateTimeKind.Utc), Format: "f")).
+                @T["Until you let it work, it sends no reminders or queued e-mails, calls no webhooks and charges nobody. Otherwise it would do again what it did after that moment."]
+            </p>
+            <p>@T["When you let it work, it first asks its payment provider what was paid since then, so nobody is charged twice."]</p>
+            @if (Model.IsLongAgo)
+            {
+                <p class="text-danger-emphasis">@T["The moment is more than 30 days ago. Payment providers don't list what happened before that, so compare the older payments yourself first."]</p>
+            }
+            @if (!Model.Target.IsRunning)
+            {
+                <p class="mb-0">@T["The site is suspended. Resume it from the list first."]</p>
+            }
+            else
+            {
+                <form asp-action="Release" asp-controller="SiteRestores" asp-route-id="@Model.SiteId" method="post" class="no-multisubmit d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary" type="submit">@(Model.HasCatchUpFailed ? T["Try again"] : T["Let it work"])</button>
+                    @if (!string.IsNullOrEmpty(Model.Target.Address))
+                    {
+                        <a class="btn btn-secondary" href="@Model.Target.Address" target="_blank" rel="noopener">@T["Open the site"]</a>
+                    }
+                    @if (Model.HasCatchUpFailed)
+                    {
+                        <button class="btn btn-outline-danger" type="submit" name="skipCatchUp" value="true">@T["Let it work without asking the provider"]</button>
+                    }
+                </form>
+            }
+        </div>
+    </section>
+}
+
+@if (Model.Open is null && Model.Target?.Kept.Count > 0)
+{
+    <section class="card mb-3" aria-labelledby="site-restore-kept">
+        <div class="card-body">
+            <h2 class="h5 card-title" id="site-restore-kept">@T["Kept from before a restore"]</h2>
+            <p class="text-body-secondary">@T["These copies take as much room as the site did. Remove them once you are sure that you don't need them."]</p>
+            <form method="post">
+                <ul class="list-unstyled mb-0">
+                    @foreach (var kept in Model.Target.Kept)
+                    {
+                        <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
+                            <span>@T["The site until"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(kept.SinceUtc, DateTimeKind.Utc), Format: "f"))</span>
+                            <span class="d-flex gap-2">
+                                <a class="btn btn-sm btn-secondary" asp-action="Create" asp-controller="SiteRestores" asp-route-id="@Model.SiteId" asp-route-placeId="@kept.PlaceId">@T["Bring it back"]</a>
+                                <a class="btn btn-sm btn-danger" asp-action="RemoveKept" asp-controller="SiteRestores" asp-route-id="@Model.SiteId" asp-route-placeId="@kept.PlaceId" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Remove the copy"]" data-message="@T["Remove this copy for good? The site itself stays as it is."]">@T["Remove"]</a>
+                            </span>
+                        </li>
+                    }
+                </ul>
+            </form>
+        </div>
+    </section>
+}

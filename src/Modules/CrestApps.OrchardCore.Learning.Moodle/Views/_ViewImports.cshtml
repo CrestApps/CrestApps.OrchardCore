@@ -1,0 +1,26 @@
+@inherits OrchardCore.DisplayManagement.Razor.RazorPage<TModel>
+
+@using CrestApps.OrchardCore
+@using CrestApps.OrchardCore.ContentTransfer.Ledger
+@using CrestApps.OrchardCore.Core.FileStorage
+@using CrestApps.OrchardCore.Learning
+@using CrestApps.OrchardCore.Learning.Moodle
+@using CrestApps.OrchardCore.Learning.Moodle.Core.Archives
+@using CrestApps.OrchardCore.Learning.Moodle.Core.Moves
+@using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Comparisons
+@using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Plans
+@using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Reports
+@using CrestApps.OrchardCore.Learning.Moodle.Core.Records
+@using CrestApps.OrchardCore.Learning.Moodle.Moves
+@using CrestApps.OrchardCore.Learning.Moodle.ViewModels
+@using CrestApps.OrchardCore.Records
+@using Microsoft.AspNetCore.Mvc.Localization
+@using OrchardCore.Admin
+@using OrchardCore.DisplayManagement
+@using OrchardCore.DisplayManagement.Views
+
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper *, OrchardCore.Admin.Abstractions
+@addTagHelper *, OrchardCore.DisplayManagement
+@addTagHelper *, OrchardCore.Navigation.Core
+@addTagHelper *, OrchardCore.ResourceManagement

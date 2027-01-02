@@ -55,12 +55,17 @@ The **Subscription** part has these fields:
 | **Billing cycle limit** | Optionally stop the subscription after this many billing cycles. Leave it empty to bill until the subscription is cancelled. |
 | **Free trial days** | Give the subscriber this many days free before the first cycle is billed. The payment method is still collected up front, so the trial converts without asking them to buy again. Leave it empty for no trial. |
 | **Subscription day delay** | Delay the first recurring payment by this many days after sign-up. Leave it empty or set it to 0 to start billing immediately. |
+| **Plan group** | The name shared by the plans a subscriber can change between, such as *Membership*. Type the same name on each of them. See [Change a subscriber's plan](#change-a-subscribers-plan). |
 
 The **Product** part has the **Price**, its **Currency** (empty uses the default currency), an optional **SKU**, and **Featured** and **Position**. **Position** is where the plan appears among your plans when a listing sorts them by **Recommended**: lower numbers come first, and plans without a position come after them. See [Products and currencies](products-and-currencies.md).
 
 :::tip[Free trial or delayed start?]
 Both collect the subscriber's payment method today and start billing later. A plan in a free trial shows the status **Trial**, and the subscriber has full access during it. A trial does not use up a cycle: a plan limited to three cycles still bills three.
 :::
+
+### Decide an example price
+
+Plans that come with a ready-made store have an example price, and the list of plans marks them **Example price**. They can be bought in test mode only. Open the plan, then change the price or check **This is the price I sell it at**, and publish it.
 
 ### Offer more than one price
 
@@ -104,6 +109,7 @@ The site-wide settings are under **Settings** → **Subscriptions**, with the **
 | --- | --- |
 | **Allow guest sign-up** | By default, people must sign in or register to subscribe. Tick this to let them subscribe without an account. |
 | **Currency** | The default currency of your plans. |
+| **Grace days** | How many days a subscriber keeps access after a renewal was not paid: 7 unless you change it, up to 90. With 0 the subscription ends right away. |
 | **Default roles to assign for new subscribers** | Roles every new subscriber gets, whatever plan they buy. |
 
 This video shows a visitor signing up to a plan, then the Agreements screen:
@@ -150,6 +156,18 @@ Click a title or **Manage** to open a subscription.
 | **What is billed** | Each line of the subscription with its quantity and price. |
 | **History** | Everything that happened to the subscription, newest first, such as **Started**, **Renewed**, **Payment failed**, **Billing paused**, **Billing resumed** and **Canceled**. |
 
+### Change a subscriber's plan
+
+1. Open the subscription and click **Change plan** under **Actions**.
+2. Choose a plan. Only plans with the same **Plan group** and currency are listed, and the other prices of the plan itself.
+3. Check **Starts**, **To pay today** and **What the subscriber is told**, and click **Confirm the change**, or **Confirm and pay** when the saved card is charged.
+
+A plan that costs more starts at once, and the subscriber pays the difference for the days that are left. A plan that costs less starts when the paid period ends. Until then **Next plan** shows it, and **Keep the current plan** under **Change plan** takes it back.
+
+Subscribers can do the same themselves. They get an e-mail when the new plan starts; write its text under **Settings** → **Commerce** → **Emails**, kind **Subscription plan changed**.
+
+A subscription can't be changed while it is unpaid, paused or about to end, or when it was bought for a fixed number of payments.
+
 ### Cancel a subscription
 
 1. Open the subscription.
@@ -176,6 +194,18 @@ What the subscriber keeps:
 
 Each action is written to the subscription's **History**.
 
+### Tell subscribers about an unpaid renewal
+
+<AskYourAdmin />
+
+With the **Follow-ups** and **Email** features on, your site writes to a subscriber when a renewal is not paid, on the day before an unpaid subscription ends, and before a free trial ends. The e-mail has a link to a page where they give another card and pay, without signing in.
+
+1. Open **Settings** → **Follow-ups** and find **Overdue subscription payment**, **Last warning before an unpaid subscription ends** and **Free trial ending**.
+2. Set the days and the hours each one is sent, or turn it off, and choose **Save**. See [Follow-ups](../administration/follow-ups.md).
+3. To write the text yourself, open **Settings** → **Commerce** → **Emails**.
+
+The links need your site's address in **Settings** → **General** → **Base URL**. A subscription's page lists what was sent and what comes next under **Follow-ups**.
+
 ## Subscription statuses
 
 <YouTube video="subscriptions-lifecycle" title="The subscription statuses" start={51} end={88} />
@@ -187,7 +217,7 @@ Each action is written to the subscription's **History**.
 | **Past due** | A renewal payment failed. The subscriber keeps access until **Grace ends** while the payment is retried. |
 | **Paused** | Billing was suspended by an administrator. |
 | **Canceled** | Cancelled by the subscriber, an administrator or the payment provider. When cancelled at the end of the period, access lasts until the paid period ends. |
-| **Expired** | Ended because the grace period ran out after a failed payment, or because the plan billed all of its cycles and the last one is over. |
+| **Expired** | Ended because the grace period ran out after a failed payment, which a late payment by card undoes, or because the plan billed all of its cycles and the last one is over. |
 | **Incomplete** | The subscription was created, but its first payment never went through, so nothing is owed to the subscriber yet. |
 
 ## My Plans (for subscribers)
@@ -217,6 +247,22 @@ Each row shows the plan, its status, and these badges:
 
 Use the status filter in the list header to show one status, or **Any status** for all.
 
+### Change your card
+
+1. Sign in, open your account and choose **Subscriptions**.
+2. Choose **Change card** on the subscription, or **Pay now** when a payment is overdue. The buttons are shown for subscriptions that are charged to a card.
+3. Choose **Change your card**, or **Enter a card and pay**, and enter the card on the payment provider's page. Your site never sees it.
+
+An overdue payment is charged to the new card right away. The link in an e-mail about an overdue payment opens the same page, without signing in, for 30 days.
+
+### Change your plan
+
+1. Sign in, open your account and choose **Subscriptions**, then **Change plan** on the subscription.
+2. Choose a plan. The next page says when it starts, what you pay today, what you pay next and what changes. Nothing changes until you confirm it.
+3. Choose **Confirm the change**, or **Confirm and pay**.
+
+A plan that costs more starts right away. One that costs less starts when the period you paid for ends; until then you can choose **Keep the current plan**. If your card is refused, nothing changes: choose **Change card** first and try again.
+
 ### Cancel your plan
 
 1. Click **Cancel** on the plan. It is offered on plans that are **Active**, in a **Trial**, or **Past due**.
@@ -228,7 +274,7 @@ At the bottom of the page, the note *Cancelling stops the next payment. You keep
 
 ## Tips and troubleshooting
 
-- **A subscriber lost access after a failed payment.** Access lasts through the grace period after a failed renewal. Once it runs out, the subscription is **Expired** and the plan's roles are removed. The subscriber can subscribe again.
+- **A subscriber lost access after a failed payment.** Access lasts through the grace period after a failed renewal. Once it runs out, the subscription is **Expired** and the plan's roles are removed. When they pay by card after all, from the e-mail or their account, the subscription and the roles come back; otherwise they can subscribe again.
 - **A subscriber still has access after cancelling.** That is expected when the subscription was cancelled at the end of the period: access lasts until **Paid through**.
 - **Visitors can't find the plans.** Plans are shown only on a product listing that lists their type; see [Show your plans on your site](#show-your-plans-on-your-site).
 - **The plan has no Sign up button.** Make sure the plan is published and has a price on its **Product** or **Product prices** part.

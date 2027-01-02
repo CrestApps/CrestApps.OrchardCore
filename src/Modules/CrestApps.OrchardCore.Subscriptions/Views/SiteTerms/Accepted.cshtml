@@ -1,0 +1,8 @@
+@using OrchardCore.DisplayManagement
+@model IShape
+
+<zone Name="Title">
+    <breadcrumb name="SiteTerms" title="@T["Terms you accepted"]" />
+</zone>
+
+@await DisplayAsync(Model)

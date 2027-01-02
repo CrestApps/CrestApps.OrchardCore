@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.TenantHierarchy.Core;
+using CrestApps.OrchardCore.TenantHierarchy.Core.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
@@ -363,6 +364,7 @@ public sealed partial class ChildTenantsController : Controller
             return Forbid();
         }
 
+        await PopulatePlanAsync(model);
         model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
 
         var request = new CreateChildTenantRequest
@@ -371,6 +373,7 @@ public sealed partial class ChildTenantsController : Controller
             Slug = model.Slug,
             Description = model.Description,
             RecipeName = model.RecipeName,
+            Plan = model.ToPlan(),
         };
 
         foreach (var error in await _manager.ValidateCreateAsync(request))
@@ -423,6 +426,8 @@ public sealed partial class ChildTenantsController : Controller
             DisplayName = info.Entry.DisplayName,
             Slug = info.Entry.Slug,
             Description = info.Entry.Description,
+            PlanName = info.Entry.Plan?.Name,
+            FeatureProfile = info.Entry.Plan?.FeatureProfile,
             Info = info,
         };
 
@@ -456,6 +461,7 @@ public sealed partial class ChildTenantsController : Controller
 
         model.EntryId = id;
         model.Info = info;
+        await PopulatePlanAsync(model);
         model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
 
         // The owner is checked before anything is saved, so a refused owner does not leave half of the changes behind.
@@ -469,11 +475,32 @@ public sealed partial class ChildTenantsController : Controller
             return View(model);
         }
 
+        // So is the plan.
+        var plan = model.ToPlan();
+
+        if (!model.IsPlanManaged && await _broker.CheckPlanAsync(plan, HttpContext.RequestAborted) is { Succeeded: false } planRefusal)
+        {
+            ModelState.AddModelError(nameof(model.FeatureProfile), planRefusal.Error);
+            await PopulateEditorAsync(model, isNew: false);
+
+            return View(model);
+        }
+
         var (result, errors) = await _manager.UpdateAsync(id, model.DisplayName, model.Slug, model.Description);
 
         if (result.Succeeded)
         {
             result = await _manager.SetOwnerAsync(id, owner);
+        }
+
+        if (result.Succeeded && !model.IsPlanManaged)
+        {
+            (result, _, _, var outside) = await _manager.SetPlanAsync(id, plan);
+
+            if (result.Succeeded && outside?.Count > 0)
+            {
+                await _notifier.WarningAsync(H["{0} feature(s) stay on although the plan of {1} does not include them. Turn them off on its features page.", outside.Count, model.DisplayName]);
+            }
         }
 
         if (result.Succeeded)
@@ -531,16 +558,11 @@ public sealed partial class ChildTenantsController : Controller
             RecipeName = await GetFirstRecipeNameAsync(),
         });
 
-        var pattern = _manager.GetHostPattern();
-        var address = TenantHierarchyNaming.ValidateSlug(slug, _options.ReservedSlugs) == SlugValidationResult.Valid && pattern is not null
-            ? $"{GetScheme()}://{TenantHierarchyNaming.BuildHost(pattern, slug)}"
-            : null;
-
         return Json(new
         {
             available = !errors.ContainsKey(nameof(CreateChildTenantRequest.Slug)),
             message = errors.TryGetValue(nameof(CreateChildTenantRequest.Slug), out var message) ? message : null,
-            address,
+            address = _manager.GetAddress(slug),
         });
     }
 
@@ -572,63 +594,6 @@ public sealed partial class ChildTenantsController : Controller
             error = info.Entry.Error,
         });
     }
-
-    /// <summary>
-    /// Shows the screen that suspends a child tenant, or that keeps one suspended that a workflow suspended.
-    /// </summary>
-    /// <param name="id">The registry entry identifier.</param>
-    [HttpGet]
-    [Admin("children/{id}/suspend", "TenantHierarchyChildrenSuspend")]
-    public async Task<IActionResult> Suspend(string id)
-    {
-        if (!IsParent() || !await AuthorizeAsync(TenantHierarchyPermissions.ManageChildTenants))
-        {
-            return Forbid();
-        }
-
-        var info = await _broker.GetChildAsync(id);
-
-        if (info is null || info.State == ChildTenantRuntimeState.ChangedByPlatform)
-        {
-            return NotFound();
-        }
-
-        return View(new ChildTenantSuspendViewModel
-        {
-            Info = info,
-            Labels = _labelsProvider.GetLabels(),
-        });
-    }
-
-    /// <summary>
-    /// Suspends a child tenant.
-    /// </summary>
-    /// <param name="id">The registry entry identifier.</param>
-    /// <param name="reason">Why it is suspended. It may be empty.</param>
-    [HttpPost]
-    [ActionName(nameof(Suspend))]
-    [Admin("children/{id}/suspend", "TenantHierarchyChildrenSuspend")]
-    public Task<IActionResult> SuspendPost(string id, string reason)
-        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, entryId => _manager.SuspendAsync(entryId, reason), name => H["{0} was suspended.", name]);
-
-    /// <summary>
-    /// Keeps a child tenant suspended that a workflow suspended, so only a person resumes it.
-    /// </summary>
-    /// <param name="id">The registry entry identifier.</param>
-    /// <param name="reason">Why it is kept suspended. It may be empty.</param>
-    [HttpPost]
-    [Admin("children/{id}/keep-suspended", "TenantHierarchyChildrenKeepSuspended")]
-    public Task<IActionResult> KeepSuspended(string id, string reason)
-        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, entryId => _manager.HoldSuspensionAsync(entryId, reason), name => H["{0} stays suspended until a person resumes it.", name]);
-
-    /// <summary>
-    /// Resumes a suspended child tenant.
-    /// </summary>
-    /// <param name="id">The registry entry identifier.</param>
-    [HttpPost]
-    [Admin("children/{id}/resume", "TenantHierarchyChildrenResume")]
-    public Task<IActionResult> Resume(string id)
-        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, _manager.ResumeAsync, name => H["{0} was resumed.", name]);
 
     /// <summary>
     /// Reloads a child tenant.
@@ -774,78 +739,6 @@ public sealed partial class ChildTenantsController : Controller
     }
 
     /// <summary>
-    /// Shows the features of a child tenant.
-    /// </summary>
-    /// <param name="id">The registry entry identifier.</param>
-    [Admin("children/{id}/features", "TenantHierarchyChildrenFeatures")]
-    public async Task<IActionResult> Features(string id)
-    {
-        if (!IsParent() || !await AuthorizeAsync(TenantHierarchyPermissions.ManageChildFeatures))
-        {
-            return Forbid();
-        }
-
-        var info = await _broker.GetChildAsync(id);
-
-        if (info is null || info.State == ChildTenantRuntimeState.ChangedByPlatform)
-        {
-            return NotFound();
-        }
-
-        var features = info.State == ChildTenantRuntimeState.Running
-            ? await _broker.GetChildFeaturesAsync(id)
-            : [];
-
-        // One row per feature, category by category, searched as you type by the list-management script.
-        return View(new ChildTenantFeaturesViewModel
-        {
-            Info = info,
-            List = new AdminListContext<ChildFeatureListItem>
-            {
-                Source = features.GroupBy(feature => feature.Category)
-                    .SelectMany(category => category)
-                    .Select(feature => new ChildFeatureListItem { Feature = feature, EntryId = id })
-                    .ToList(),
-                ShowSelectAll = false,
-            },
-            EnabledCount = features.Count(feature => feature.IsEnabled),
-            Labels = _labelsProvider.GetLabels(),
-        });
-    }
-
-    /// <summary>
-    /// Enables or disables features of a child tenant.
-    /// </summary>
-    /// <param name="id">The registry entry identifier.</param>
-    /// <param name="featureIds">The feature identifiers.</param>
-    /// <param name="enable"><see langword="true"/> to enable the features, <see langword="false"/> to disable them.</param>
-    [HttpPost]
-    [ActionName(nameof(Features))]
-    [Admin("children/{id}/features", "TenantHierarchyChildrenFeatures")]
-    public async Task<IActionResult> FeaturesPost(string id, string[] featureIds, bool enable)
-    {
-        if (!IsParent() || !await AuthorizeAsync(TenantHierarchyPermissions.ManageChildFeatures))
-        {
-            return Forbid();
-        }
-
-        var result = await _manager.SetFeaturesAsync(id, featureIds ?? [], enable);
-
-        if (result.Succeeded)
-        {
-            await _notifier.SuccessAsync(enable
-                ? H["The features were enabled."]
-                : H["The features were disabled."]);
-        }
-        else
-        {
-            await _notifier.ErrorAsync(H["{0}", result.Error]);
-        }
-
-        return RedirectToAction(nameof(Features), new { id });
-    }
-
-    /// <summary>
     /// Shows the hosted tenant picker: the child tenants the user may enter, with search, favorites and recent ones.
     /// </summary>
     [Admin("children/switch", "TenantHierarchyChildrenSwitch")]
@@ -909,6 +802,7 @@ public sealed partial class ChildTenantsController : Controller
         model.Scheme = GetScheme();
         model.MaxChildren = _manager.GetPolicy().MaxChildren;
         model.TotalCount = (await _broker.ListChildrenAsync()).Count;
+        await PopulatePlanAsync(model);
 
         if (!isNew)
         {

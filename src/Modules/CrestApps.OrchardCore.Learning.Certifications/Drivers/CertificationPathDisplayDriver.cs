@@ -89,6 +89,7 @@ internal sealed class CertificationPathDisplayDriver : DisplayDriver<Certificati
             model.RenewalWindowDays = path.RenewalWindowDays;
             model.GracePeriodDays = path.GracePeriodDays;
             model.StartsOnFirstRequirement = path.StartsOnFirstRequirement;
+            model.CountImportedCompletions = path.CountImportedCompletions;
             model.EnrollOnRenewal = path.EnrollOnRenewal;
         }
 
@@ -115,6 +116,7 @@ internal sealed class CertificationPathDisplayDriver : DisplayDriver<Certificati
         model.RenewalWindowDays = source.RenewalWindowDays;
         model.GracePeriodDays = source.GracePeriodDays;
         model.StartsOnFirstRequirement = source.StartsOnFirstRequirement;
+        model.CountImportedCompletions = source.CountImportedCompletions;
         model.EnrollOnRenewal = source.EnrollOnRenewal;
         model.KindOptions = source.KindOptions;
         model.TargetOptions = source.TargetOptions;
@@ -154,6 +156,7 @@ internal sealed class CertificationPathDisplayDriver : DisplayDriver<Certificati
         path.RenewalWindowDays = model.RenewalWindowDays;
         path.GracePeriodDays = model.GracePeriodDays;
         path.StartsOnFirstRequirement = model.StartsOnFirstRequirement;
+        path.CountImportedCompletions = model.CountImportedCompletions;
         path.EnrollOnRenewal = model.EnrollOnRenewal;
 
         if (path.Enabled && path.InitialRequirements.Count == 0)

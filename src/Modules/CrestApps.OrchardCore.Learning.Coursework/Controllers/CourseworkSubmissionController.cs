@@ -114,7 +114,7 @@ public sealed class CourseworkSubmissionController : Controller
     {
         var submission = await _submissions.FindByIdAsync(id, HttpContext.RequestAborted);
 
-        if (submission is null || string.IsNullOrEmpty(fileId) || !submission.Files.Any(file => file.FileId == fileId))
+        if (submission is null || string.IsNullOrEmpty(fileId) || !submission.Files.Concat(submission.FeedbackFiles).Any(file => file.FileId == fileId))
         {
             return NotFound();
         }

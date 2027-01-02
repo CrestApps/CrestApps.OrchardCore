@@ -14,6 +14,14 @@
 {
     <a class="dropdown-item" asp-action="Edit" asp-route-id="@entryId"><i class="fa-solid fa-pen fa-fw me-2" aria-hidden="true"></i>@T["Edit"]</a>
 }
+@if (item.CanManage && entry.Status == ChildTenantStatus.Ready && item.Info.State == ChildTenantRuntimeState.Running)
+{
+    <a class="dropdown-item" asp-controller="ChildAdministrators" asp-action="Index" asp-route-id="@entryId"><i class="fa-solid fa-user-plus fa-fw me-2" aria-hidden="true"></i>@T["Site administrator"]</a>
+}
+@if (item.CanManage && entry.Status == ChildTenantStatus.Ready)
+{
+    <a class="dropdown-item" asp-controller="ChildLimits" asp-action="Index" asp-route-id="@entryId"><i class="fa-solid fa-gauge-high fa-fw me-2" aria-hidden="true"></i>@T["Limits"]</a>
+}
 @if (item.CanManageFeatures && !isUnfinished && item.Info.State == ChildTenantRuntimeState.Running)
 {
     <a class="dropdown-item" asp-action="Features" asp-route-id="@entryId"><i class="fa-solid fa-puzzle-piece fa-fw me-2" aria-hidden="true"></i>@T["Features"]</a>

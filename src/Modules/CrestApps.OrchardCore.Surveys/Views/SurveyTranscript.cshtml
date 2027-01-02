@@ -1,0 +1,52 @@
+@model CrestApps.OrchardCore.Surveys.ViewModels.SurveyTranscriptViewModel
+
+@{
+    var showsAnswers = (Model.Shows & ReviewShows.Responses) != 0;
+    var showsRightAnswers = (Model.Shows & ReviewShows.RightAnswers) != 0;
+    var showsPoints = (Model.Shows & ReviewShows.Score) != 0;
+    var showsComments = (Model.Shows & ReviewShows.Feedback) != 0;
+}
+
+<div class="survey-transcript" data-survey-transcript>
+    <p class="text-body-secondary">@T["These answers came from {0} and are shown as they were kept there.", Model.Response.ImportedFrom]</p>
+    <ol class="ps-3 mb-0">
+        @foreach (var entry in Model.Response.Transcript)
+        {
+            <li class="survey-question mb-4">
+                <div class="survey-question-title fw-semibold mb-1 text-break" style="white-space: pre-line">@(string.IsNullOrWhiteSpace(entry.Question) ? T["Question"].Value : entry.Question)</div>
+                @if (showsAnswers)
+                {
+                    @if (string.IsNullOrWhiteSpace(entry.Answer))
+                    {
+                        <div class="survey-answer text-body-secondary">@T["No answer"]</div>
+                    }
+                    else
+                    {
+                        <div class="survey-answer text-break" style="white-space: pre-line">@entry.Answer</div>
+                    }
+                }
+                @if (showsRightAnswers && !string.IsNullOrWhiteSpace(entry.RightAnswer))
+                {
+                    <div class="small text-break mt-1">@T["Right answer: {0}", entry.RightAnswer]</div>
+                }
+                @if (showsPoints && entry.MaxPoints is { } most)
+                {
+                    <div class="small mt-1">
+                        @if (entry.Points is { } points)
+                        {
+                            @T["{0} of {1} points", points.ToString("0.##"), most.ToString("0.##")]
+                        }
+                        else
+                        {
+                            @T["Not graded, {0} points possible", most.ToString("0.##")]
+                        }
+                    </div>
+                }
+                @if (showsComments && !string.IsNullOrWhiteSpace(entry.Comment))
+                {
+                    <div class="small text-break mt-1" style="white-space: pre-line">@T["Comment: {0}", entry.Comment]</div>
+                }
+            </li>
+        }
+    </ol>
+</div>

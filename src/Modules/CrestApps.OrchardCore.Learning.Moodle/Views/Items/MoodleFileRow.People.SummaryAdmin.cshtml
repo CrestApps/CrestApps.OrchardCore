@@ -1,0 +1,10 @@
+@model ShapeViewModel<MoodleFileRow>
+
+@if (Model.Value.File.Course.People == MoodleCoursePeople.Included)
+{
+    <span class="badge ta-badge fw-normal" title="@T["People"]"><i class="fa-solid fa-user-check text-success me-1" aria-hidden="true"></i>@T["With people"]</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" title="@T["The backup was made without enrolled users, so only the content of the course can be carried."]"><i class="fa-solid fa-user-slash text-warning me-1" aria-hidden="true"></i>@T["Without people"]</span>
+}

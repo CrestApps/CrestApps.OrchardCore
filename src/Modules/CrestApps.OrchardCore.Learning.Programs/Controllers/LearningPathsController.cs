@@ -167,7 +167,7 @@ public sealed class LearningPathsController : Controller
 
         if (result.Progress is null)
         {
-            await _notifier.ErrorAsync(H["{0}", result.Error ?? string.Empty]);
+            await _notifier.ErrorAsync(H["{0}", result.LearnerError ?? result.Error ?? string.Empty]);
         }
         else
         {

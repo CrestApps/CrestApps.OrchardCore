@@ -85,6 +85,7 @@ internal sealed class LearningCertificationPathsRecipeStep : NamedRecipeStepHand
                 existing.RenewalWindowDays = incoming.RenewalWindowDays;
                 existing.GracePeriodDays = incoming.GracePeriodDays;
                 existing.StartsOnFirstRequirement = incoming.StartsOnFirstRequirement;
+                existing.CountImportedCompletions = incoming.CountImportedCompletions;
                 existing.EnrollOnRenewal = incoming.EnrollOnRenewal;
             }
 

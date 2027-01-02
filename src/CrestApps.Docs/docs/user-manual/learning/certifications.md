@@ -28,6 +28,7 @@ Watch the short video of certification paths, then follow the steps below.
 1. Open the certification in **Content** → **Certification types**, or add one. Set **Valid for (months)** and the **Reminders (days before expiry)**.
 2. In **Issued certificates**, choose whether the site numbers the certificates (and the prefix), and the **Certificate template** to print them with. **Preview a certificate** shows a sample.
 3. In **Earned through learning**, turn on **People earn this certification by completing courses and passing assessments**. Tick **Issue certificates now** to issue the certificates of people who already meet the requirements, and **Meeting a requirement starts the path** to start people on the path by themselves; **People on this path** opens their list.
+   If courses were moved here from another learning system with their past completions, those completions don't count toward the certificate, because the old system gave its own. Tick **Count courses completed in another learning system** to count them: people who completed the courses there then get a certificate from this site.
 4. In **Requirements**, add the requirements of the first certificate: a course completed, or a quiz passed, each with an optional minimum grade. Choose whether all of them are needed or any one.
 5. Add the renewal requirements, or leave them empty to renew with the same ones.
 6. In **Expiry and renewal**, choose how expiry is counted (from the day the requirements are met, from the previous expiry to keep the anniversary, or a fixed day of the year), when renewal opens (days before expiry) and the grace period after expiry.
@@ -84,9 +85,11 @@ To use the template, open the certification in **Content** → **Certification t
 
 <YouTube video="learning-certificates-renewal-and-verification" title="Video of verifying a certificate" start={130} end={161} />
 
-Anyone can check a certificate on the site's **Verify a certificate** page, with no account. They enter the **Verification code** printed on the certificate, under its QR code, or scan the QR code to go straight to the result.
+Anyone can check a certificate on the site's **Verify a certificate** page, with no account. They enter the **Verification code** printed on the certificate, often under a QR code, or scan the QR code to go straight to the result.
 
 The page shows whether the certificate is **Valid**, **Expired**, **Revoked** or **Not valid yet**, with the holder, the certification, who issued it, its number, the date it was issued, the date it is valid until and, for a revoked one, the date it was revoked. It says when a certificate was renewed with a newer one. **View the certificate** opens the PDF. A code that matches nothing says so. The page shows nothing more about the holder, and search engines do not list it.
+
+A certificate that came from the system you used before is found by the code it has always had. The page says who issued it. If two systems used the same code, the page shows both certificates.
 
 ## Education credits
 

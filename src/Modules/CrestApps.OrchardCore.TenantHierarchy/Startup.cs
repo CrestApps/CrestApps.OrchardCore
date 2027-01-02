@@ -1,9 +1,11 @@
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Indexes;
+using CrestApps.OrchardCore.TenantHierarchy.Core.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Deployments;
 using CrestApps.OrchardCore.TenantHierarchy.Drivers;
@@ -26,6 +28,7 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -66,6 +69,7 @@ public sealed class ParentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSetup();
+        services.TryAddScoped<SiteCalendar>();
 
         AddCommonServices(services);
 
@@ -79,7 +83,10 @@ public sealed class ParentStartup : StartupBase
             .AddScoped<TenantSwitcherPreferenceStore>()
             .AddScoped<HierarchyLabelsProvider>()
             .AddScoped<ChildTenantOwnerService>()
+            .AddScoped<ChildTenantActivityRecorder>()
             .AddScoped<ChildTenantManager>()
+            .AddScoped<ChildTenantAdministratorService>()
+            .AddScoped<IChildTenantProvisioner, ChildTenantAutomationService>()
             .AddScoped<AccessGrantManager>()
             .AddScoped<DelegatedAccessIssuer>();
 
@@ -94,6 +101,13 @@ public sealed class ParentStartup : StartupBase
         services.AddScoped<IUserClaimsProvider, ParentSessionClaimsProvider>();
         services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, ParentCookieEventsSetup>();
         services.AddSingleton<IBackgroundTask, ChildTenantMaintenanceBackgroundTask>();
+
+        services.AddTemplatedEmails();
+        services.AddTemplatedEmailKind(
+            TenantHierarchyEmails.Group,
+            TenantHierarchyEmails.AdministratorInvitation,
+            LocalizationSource.Create<ParentStartup>("Invitation of a site's administrator"),
+            LocalizationSource.Create<ParentStartup>("{{ Values.InvitationUrl }} (the link), {{ Values.SiteName }}, {{ Values.SiteAddress }}, {{ Values.Name }} and {{ Values.ExpiresOn }}"));
 
         services.AddPermissionProvider<ParentPermissionProvider>();
         services.AddNavigationProvider<ParentAdminMenu>();
@@ -114,6 +128,10 @@ public sealed class ParentStartup : StartupBase
         services.AddScoped<IRecipeStep, ChildOwnersRecipeStepSchema>();
         services.AddDeployment<ChildOwnersDeploymentSource, ChildOwnersDeploymentStep, SummaryDeploymentStepDisplayDriver<ChildOwnersDeploymentStep>>();
         services.AddDeploymentStepSchema<ChildOwnersDeploymentStepSchema>();
+        services.AddRecipeExecutionStep<ChildPlansStep>();
+        services.AddScoped<IRecipeStep, ChildPlansRecipeStepSchema>();
+        services.AddDeployment<ChildPlansDeploymentSource, ChildPlansDeploymentStep, SummaryDeploymentStepDisplayDriver<ChildPlansDeploymentStep>>();
+        services.AddDeploymentStepSchema<ChildPlansDeploymentStepSchema>();
     }
 
     internal static void AddCommonServices(IServiceCollection services)
@@ -139,6 +157,7 @@ public sealed class ChildStartup : StartupBase
         services
             .AddScoped<UserLinkStore>()
             .AddScoped<LinkedUserService>()
+            .AddScoped<SiteAdministratorInvitations>()
             .AddScoped<DelegatedSessionPrincipalValidator>();
 
         services

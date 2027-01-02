@@ -1,0 +1,36 @@
+@using System.Text.Json
+
+@model MoodleUploadViewModel
+
+@{
+    var largest = Model.MaxFileSize <= 0 ? null : Model.MaxFileSize >= 1073741824 ? T.GetString("{0:0.#} GB", Model.MaxFileSize / 1073741824d).Value : T.GetString("{0:0.#} MB", Model.MaxFileSize / 1048576d).Value;
+    var config = new
+    {
+        maxChunkSize = Model.MaxChunkSize,
+        maxFileSize = Model.MaxFileSize,
+        messages = new
+        {
+            waiting = T["Waiting"].Value,
+            uploading = T["Uploading, {0}%"].Value,
+            reading = T["Reading the backup"].Value,
+            added = T["Added"].Value,
+            tooLarge = T.GetString("The file is larger than this site takes: {0}.", largest).Value,
+            interrupted = T["The upload was interrupted. Check your connection and try again."].Value,
+            failed = T["The backup could not be added."].Value,
+        },
+    };
+}
+
+<form asp-controller="MoodleMoves" asp-action="Upload" method="post" enctype="multipart/form-data" data-moodle-upload data-config="@JsonSerializer.Serialize(config, JOptions.CamelCase)">
+    <input type="hidden" name="sourceId" value="@Model.SourceId" />
+    <div class="mb-3">
+        <label class="form-label" for="moodle-files">@T["Course backups"]</label>
+        <input type="file" id="moodle-files" name="file" class="form-control" accept=".mbz,.zip,.gz,.tgz" multiple required aria-describedby="moodle-files-hint" />
+        <span class="hint" id="moodle-files-hint">@T["Choose one or more .mbz files of the same Moodle site."] @if (largest is not null) { @T["Each can be up to {0}.", largest] }</span>
+    </div>
+    <ul class="list-unstyled mb-3" data-moodle-upload-files aria-live="polite"></ul>
+    <button type="submit" class="btn btn-primary">@T["Upload"]</button>
+    <a class="btn btn-secondary d-none" data-moodle-upload-continue href="#">@T["Continue"]</a>
+</form>
+
+<script asp-name="moodle-move" at="Foot"></script>

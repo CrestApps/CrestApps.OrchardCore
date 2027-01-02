@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Surveys.Core.Upgrades;
 using CrestApps.OrchardCore.Learning.Surveys.Models;
+using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Settings;
@@ -14,8 +15,8 @@ using OrchardCore.Title.Models;
 namespace CrestApps.OrchardCore.Learning.Surveys.Migrations;
 
 /// <summary>
-/// Defines the course survey part and the feedback survey and choice course item types, and seeds the course
-/// feedback survey template. On a site from the first Learning release (whose migration was <c>SurveysMigrations</c>,
+/// Defines the course survey part and the feedback survey and choice course item types, and seeds the survey templates
+/// of training: course feedback, needs assessment and the follow-ups for the learner and the manager. On a site from the first Learning release (whose migration was <c>SurveysMigrations</c>,
 /// with the questions in a <c>SurveyPart</c> of each item), it also upgrades the types and items: see
 /// <see cref="CreateAsync"/>.
 /// </summary>
@@ -28,10 +29,19 @@ internal sealed class LearningSurveysMigrations : DataMigration
         LearningSurveysConstants.ContentTypes.Choice,
     ];
 
+    private static readonly string[] _seededTemplates =
+    [
+        LearningSurveysConstants.CourseFeedbackTemplate,
+        LearningSurveysConstants.NeedsAssessmentTemplate,
+        LearningSurveysConstants.LearnerFollowUpTemplate,
+        LearningSurveysConstants.ManagerFollowUpTemplate,
+    ];
+
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly CourseListSynchronizer _courseListSynchronizer;
     private readonly IRecipeMigrator _recipeMigrator;
     private readonly ResumableSteps _resumableSteps;
+    private readonly SurveyTemplateStore _templates;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LearningSurveysMigrations"/> class.
@@ -40,16 +50,19 @@ internal sealed class LearningSurveysMigrations : DataMigration
     /// <param name="courseListSynchronizer">The course list synchronizer.</param>
     /// <param name="recipeMigrator">The recipe migrator.</param>
     /// <param name="resumableSteps">The resumable steps, which upgrade the items in the background.</param>
+    /// <param name="templates">The survey templates.</param>
     public LearningSurveysMigrations(
         IContentDefinitionManager contentDefinitionManager,
         CourseListSynchronizer courseListSynchronizer,
         IRecipeMigrator recipeMigrator,
-        ResumableSteps resumableSteps)
+        ResumableSteps resumableSteps,
+        SurveyTemplateStore templates)
     {
         _contentDefinitionManager = contentDefinitionManager;
         _courseListSynchronizer = courseListSynchronizer;
         _recipeMigrator = recipeMigrator;
         _resumableSteps = resumableSteps;
+        _templates = templates;
     }
 
     /// <summary>
@@ -82,9 +95,12 @@ internal sealed class LearningSurveysMigrations : DataMigration
 
         await _courseListSynchronizer.SynchronizeAsync();
 
-        // The course feedback template belongs to Learning: feedback survey items start from it, and administrators
-        // may change it on the Survey templates page.
-        await _recipeMigrator.ExecuteAsync($"course-feedback-template{RecipesConstants.RecipeExtension}", this);
+        // The templates belong to Learning: feedback survey items start from the first, and administrators may change
+        // them on the Survey templates page.
+        foreach (var template in _seededTemplates)
+        {
+            await SeedTemplateAsync(template);
+        }
 
         if (upgrading)
         {
@@ -96,7 +112,49 @@ internal sealed class LearningSurveysMigrations : DataMigration
             await _resumableSteps.RequestAsync(LegacyCourseSurveyUpgradeStep.StepName);
         }
 
-        return 1;
+        return 2;
+    }
+
+    /// <summary>
+    /// Adds the needs assessment and follow-up templates, and the venue and recommendation questions of the course
+    /// feedback template, unless an administrator edited or deleted it.
+    /// </summary>
+    /// <returns>The migration version.</returns>
+    public async Task<int> UpdateFrom1Async()
+    {
+        foreach (var template in _seededTemplates)
+        {
+            if (template != LearningSurveysConstants.CourseFeedbackTemplate || await _templates.FindByNameAsync(template) is not null)
+            {
+                await SeedTemplateAsync(template);
+            }
+        }
+
+        return 2;
+    }
+
+    // Runs the recipe of a template, which would write over one that is there: an edited one is left as it is.
+    private async Task SeedTemplateAsync(string name)
+    {
+        if (await _templates.FindByNameAsync(name) is { ModifiedUtc: not null })
+        {
+            return;
+        }
+
+        await (name switch
+        {
+            LearningSurveysConstants.NeedsAssessmentTemplate => _recipeMigrator.ExecuteAsync("training-needs-assessment-template.recipe.json", this),
+            LearningSurveysConstants.LearnerFollowUpTemplate => _recipeMigrator.ExecuteAsync("training-follow-up-learner-template.recipe.json", this),
+            LearningSurveysConstants.ManagerFollowUpTemplate => _recipeMigrator.ExecuteAsync("training-follow-up-manager-template.recipe.json", this),
+            _ => _recipeMigrator.ExecuteAsync("course-feedback-template.recipe.json", this),
+        });
+
+        // The recipe step stamps a template it updates. Nobody edited this one, so a later version may still update it.
+        if (await _templates.FindByNameAsync(name) is { ModifiedUtc: not null } template)
+        {
+            template.ModifiedUtc = null;
+            await _templates.UpdateAsync(template);
+        }
     }
 
     private async Task<bool> HasLegacyPartAsync()

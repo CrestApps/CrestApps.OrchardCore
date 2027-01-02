@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Skills;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -366,23 +367,5 @@ public sealed class CertificateDocumentTests
 
             return Task.FromResult(linked);
         }
-    }
-
-    private sealed class InMemoryAttachmentFileStore : IAttachmentFileStore
-    {
-        public Dictionary<string, byte[]> Files { get; } = new(StringComparer.Ordinal);
-
-        public Task WriteAsync(string attachmentId, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default)
-        {
-            Files[attachmentId] = content.ToArray();
-
-            return Task.CompletedTask;
-        }
-
-        public Task<byte[]> ReadAsync(string attachmentId, CancellationToken cancellationToken = default)
-            => Task.FromResult(Files.GetValueOrDefault(attachmentId));
-
-        public Task<bool> DeleteAsync(string attachmentId, CancellationToken cancellationToken = default)
-            => Task.FromResult(Files.Remove(attachmentId));
     }
 }

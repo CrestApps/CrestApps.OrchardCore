@@ -1,0 +1,29 @@
+@model MoodleComparisonViewModel
+
+@if (Model.SignOff is { } signed)
+{
+    <div class="alert alert-success" role="status">
+        @T["{0} signed this comparison off on", signed.Name] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(signed.SignedUtc, DateTimeKind.Utc), Format: "f"))
+    </div>
+}
+else if (Model.OpenCount + Model.FailedCount > 0)
+{
+    <div class="alert alert-warning" role="status">
+        @if (Model.OpenCount > 0)
+        {
+            @T.Plural((int)Math.Min(Model.OpenCount, int.MaxValue), "Of {1} records, one differs from Moodle and is still open.", "Of {1} records, {2} differ from Moodle and are still open.", Model.ComparedCount.ToString("N0"), Model.OpenCount.ToString("N0"))
+        }
+        @if (Model.FailedCount > 0)
+        {
+            @T["{0} could not be compared because of an error.", Model.FailedCount.ToString("N0")]
+        }
+    </div>
+}
+else if (Model.AcceptedCount > 0)
+{
+    <div class="alert alert-success" role="status">@T.Plural((int)Math.Min(Model.AcceptedCount, int.MaxValue), "No difference is open. {1} records are the same as in Moodle, and one difference was accepted.", "No difference is open. {1} records are the same as in Moodle, and {2} differences were accepted.", (Model.ComparedCount - Model.AcceptedCount).ToString("N0"), Model.AcceptedCount.ToString("N0"))</div>
+}
+else
+{
+    <div class="alert alert-success" role="status">@T["All {0} records are the same as in Moodle.", Model.ComparedCount.ToString("N0")]</div>
+}

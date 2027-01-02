@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Models;
 
@@ -55,14 +56,44 @@ public sealed class TenantProvisioningJob : CatalogItem, ITimestampedModel
     public string TenantTitle { get; set; }
 
     /// <summary>
+    /// Gets or sets the address the buyer chose, once a site sold by a parent tenant exists: the tenant has a name of its own then.
+    /// </summary>
+    public string RequestedName { get; set; }
+
+    /// <summary>
+    /// Gets the name people know the site by: the address the buyer chose, or else the name of its tenant.
+    /// </summary>
+    [JsonIgnore]
+    public string SiteName
+        => string.IsNullOrEmpty(RequestedName) ? TenantName : RequestedName;
+
+    /// <summary>
+    /// Gets what the site is called where its buyer reads about it: its title, or else <see cref="SiteName"/>.
+    /// </summary>
+    [JsonIgnore]
+    public string SiteTitle
+        => string.IsNullOrEmpty(TenantTitle) ? SiteName : TenantTitle;
+
+    /// <summary>
     /// Gets or sets the administrator user name created during setup.
     /// </summary>
     public string AdminUsername { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the person who is invited to administer the site, when a parent tenant sells it.
+    /// </summary>
+    public string AdminName { get; set; }
+
+    /// <summary>
     /// Gets or sets the administrator email address created during setup.
     /// </summary>
     public string AdminEmail { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the administrator is invited by e-mail, as in a site sold by a parent tenant, rather
+    /// than created with a password of the checkout.
+    /// </summary>
+    public bool InvitesAdministrator { get; set; }
 
     /// <summary>
     /// Gets or sets the <em>data-protected</em> administrator password.

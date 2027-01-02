@@ -2,6 +2,21 @@
 
 @model SubscriptionPartViewModel
 
+@if (Model.HasPlaceholderPrice)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="alert alert-warning mb-2" role="status">
+                @T["The price of this plan is an example that came with the site. You can try it in test mode, but nobody can buy it with real money until you change the price, or tick the box below."]
+            </div>
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" asp-for="KeepsPlaceholderPrice" />
+                <label class="form-check-label" asp-for="KeepsPlaceholderPrice">@T["This is the price I sell it at"]</label>
+            </div>
+        </div>
+    </div>
+}
+
 <div class="ocat-wrapper" asp-validation-class-for="BillingDuration">
     <label asp-for="BillingDuration" class="ocat-label ocat-label-required">@T["Billing duration"]</label>
     <div class="ocat-end">
@@ -54,5 +69,14 @@
         <input type="number" min="0" step="1" asp-for="SubscriptionDayDelay" class="form-control" />
         <span class="hint">@T["Delay the first recurring subscription payment by this many days after signup. Leave it empty or set it to 0 to start billing immediately."]</span>
         <span asp-validation-for="SubscriptionDayDelay"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="PlanGroup">
+    <label asp-for="PlanGroup" class="ocat-label">@T["Plan group"]</label>
+    <div class="ocat-end">
+        <input type="text" asp-for="PlanGroup" class="form-control" />
+        <span class="hint">@T["Subscribers can change between the plans that have the same plan group, for example 'Training site'. Without one, they can only change to another price of this plan, such as from monthly to yearly."]</span>
+        <span asp-validation-for="PlanGroup"></span>
     </div>
 </div>

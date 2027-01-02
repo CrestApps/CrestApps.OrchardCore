@@ -227,6 +227,7 @@ internal sealed class LearningPurchaseProcessor
                     SourceId = SourceId(purchase),
                     AccessEndsUtc = grant.AccessDays is > 0 ? _clock.UtcNow.AddDays(grant.AccessDays.Value) : null,
                     IgnorePrerequisites = true,
+                    WasAcceptedBefore = true,
                     Actor = Actor,
                 }, cancellationToken);
 
@@ -259,6 +260,7 @@ internal sealed class LearningPurchaseProcessor
                     Source = LearningCommerceConstants.PurchaseSource,
                     SourceId = SourceId(purchase),
                     Actor = Actor,
+                    WasAcceptedBefore = true,
                 }, cancellationToken);
 
                 return started.Progress is not null

@@ -1,0 +1,186 @@
+@model MoodleReportViewModel
+
+@{
+    var run = Model.Run;
+    var report = Model.Report;
+    var counts = report.Counts;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleReport" title="@T["Report"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        @if (Model.Source is not null)
+        {
+            <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" route-id="@Model.Source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@Model.Source.Title</breadcrumb-item>
+        }
+        <breadcrumb-item id="LearningMoodleRunsDetails" action="Details" controller="MoodleRuns" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@Model.Run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@(Model.Run.IsDryRun ? T["Dry run"] : T["Run"])</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (run.IsDryRun)
+{
+    <div class="alert alert-info">@T["This was a dry run. Nothing was written: the numbers say what a run would do."]</div>
+}
+@if (!run.Status.IsEnded())
+{
+    <div class="alert alert-warning">@T["The run has not ended, so the numbers still change."]</div>
+}
+@if (!Model.HasRecords)
+{
+    <div class="alert alert-info">@(run.IsDryRun ? T["The single records of this dry run were deleted after a while. The numbers stay."] : T["A later run looked at some of these records again, so they are listed with that run. The numbers stay."])</div>
+}
+
+<section class="mb-4" aria-labelledby="moodle-report-result">
+    <h2 class="h5" id="moodle-report-result">@T["Result"]</h2>
+    <partial name="_Tiles" model="counts" />
+</section>
+
+@if (Model.PlanRooms.Count > 0)
+{
+    <section class="mb-4" aria-labelledby="moodle-report-plan">
+        <h2 class="h5" id="moodle-report-plan">@T["Plan of this site"]</h2>
+        <p>
+            @if (Model.PlanRooms.All(room => room.Fits))
+            {
+                @T["The plan has enough room for the move."]
+            }
+            else
+            {
+                @T["The move needs more than the plan allows. Ask for a larger plan before the run, or go on and accept what the table says."]
+            }
+            @T["Learners are the people with a course who were in Moodle during its last 30 days."]
+        </p>
+        <partial name="_MoodlePlanRooms" model="Model.PlanRooms" />
+    </section>
+}
+
+<section class="mb-4" aria-labelledby="moodle-report-todos">
+    <h2 class="h5" id="moodle-report-todos">@T["To finish by hand"]</h2>
+    @if (Model.TodoCount == 0)
+    {
+        <p class="text-body-secondary">@T["There is nothing to finish."]</p>
+    }
+    else
+    {
+        <p>
+            @if (run.IsDryRun)
+            {
+                @T["A run with today's answers would leave this to people. Much of it goes away when you correct it before the run."]
+            }
+            else
+            {
+                @T["Check each one off when it is done. The marks stay when the run is repeated, and go away when a later run finds more."]
+                <strong data-moodle-todo-progress data-template="@T.GetString("{0} of {1} done").Value">@T["{0} of {1} done", Model.DoneCount, Model.TodoCount]</strong>
+            }
+        </p>
+        <form method="post" asp-action="Mark" asp-route-runId="@run.ItemId" class="no-multisubmit" data-moodle-todos data-failed="@T["The mark could not be saved. Try again."]">
+            <ul class="list-group">
+                @foreach (var group in report.Todos)
+                {
+                    <partial name="_Todo" model="group" view-data="@(new ViewDataDictionary<MoodleTodoGroup>(ViewData, group) { ["Page"] = Model })" />
+                }
+            </ul>
+            <div class="alert alert-danger mt-2 d-none" role="alert" data-moodle-todo-error></div>
+        </form>
+    }
+</section>
+
+<section class="mb-4" aria-labelledby="moodle-report-kinds">
+    <h2 class="h5" id="moodle-report-kinds">@T["By kind"]</h2>
+    <partial name="_Kinds" model="Model" />
+</section>
+
+<section class="mb-4" aria-labelledby="moodle-report-reasons">
+    <h2 class="h5" id="moodle-report-reasons">@T["Why records were left out or changed"]</h2>
+    @if (report.Reasons.Count == 0)
+    {
+        <p class="text-body-secondary">@T["Every record came over as it was."]</p>
+    }
+    else
+    {
+        <div class="table-responsive position-relative">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Reason"]</th>
+                        <th scope="col">@T["Kind"]</th>
+                        <th scope="col" class="text-end">@T["Records"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reason in report.Reasons)
+                    {
+                        <tr>
+                            <td>@reason.Text</td>
+                            <td>@reason.KindTitle</td>
+                            <td class="text-end">
+                                @if (Model.HasRecords)
+                                {
+                                    <a asp-action="Records" asp-route-runId="@run.ItemId" asp-route-kind="@reason.Kind" asp-route-reason="@reason.Code" aria-label="@T["{0} records: {1}", reason.Count.ToString("N0"), reason.Text]">@reason.Count.ToString("N0")</a>
+                                }
+                                else
+                                {
+                                    @reason.Count.ToString("N0")
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (report.Courses.Count > 0)
+{
+    <section class="mb-4" aria-labelledby="moodle-report-courses">
+        <h2 class="h5" id="moodle-report-courses">@T["By course"]</h2>
+        <div class="table-responsive position-relative">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Course"]</th>
+                        <partial name="_CountHeadings" />
+                        @if (Model.HasRecords)
+                        {
+                            <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var course in report.Courses)
+                    {
+                        <tr>
+                            <th scope="row" class="fw-normal">
+                                @if (Model.CourseItems.TryGetValue(course.CourseId, out var item))
+                                {
+                                    <a asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Edit" asp-route-contentItemId="@item">@course.Title</a>
+                                }
+                                else
+                                {
+                                    @course.Title
+                                }
+                            </th>
+                            <partial name="_Counts" model="course.Counts" />
+                            @if (Model.HasRecords)
+                            {
+                                <td class="text-end"><a class="btn btn-secondary btn-sm" asp-action="Records" asp-route-runId="@run.ItemId" asp-route-course="@course.CourseId" aria-label="@T["Records of '{0}'", course.Title]">@T["Records"]</a></td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<div class="action-bar-bottom">
+    <a class="btn btn-primary" role="button" asp-action="Summary" asp-route-runId="@run.ItemId">@T["Show summary for the owner"]</a>
+    @if (Model.HasRecords)
+    {
+        <a class="btn btn-secondary" role="button" asp-action="Records" asp-route-runId="@run.ItemId">@T["List every record"]</a>
+    }
+    <a class="btn btn-secondary cancel" role="button" asp-controller="MoodleRuns" asp-action="Details" asp-route-runId="@run.ItemId">@T["Back"]</a>
+</div>
+
+<script asp-name="moodle-move" at="Foot"></script>

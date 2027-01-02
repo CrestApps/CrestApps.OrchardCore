@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Subscriptions.Core.Telemetry;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.TenantHierarchy.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
@@ -296,7 +297,7 @@ internal sealed class TenantProvisioningRecorder
 
             if (failure is null)
             {
-                Complete(job, _clock.UtcNow);
+                Complete(job, await followUp.FindChildAsync(job, CancellationToken.None), _clock.UtcNow);
             }
             else
             {
@@ -355,14 +356,25 @@ internal sealed class TenantProvisioningRecorder
                 scope.ServiceProvider.GetRequiredService<TenantProvisioningFollowUp>(),
                 scope.ServiceProvider.GetRequiredService<ISession>()));
 
-    private void Complete(TenantProvisioningJob job, DateTime now)
+    private void Complete(TenantProvisioningJob job, ChildTenantInfo child, DateTime now)
     {
         job.Status = TenantProvisioningStatus.Succeeded;
         job.CompletedUtc = now;
         job.NextAttemptUtc = null;
         job.LastError = null;
         job.EndWait();
-        job.SiteUrl = BuildSiteUrl(job, _shellHost.TryGetSettings(job.TenantName, out var tenant) ? tenant : null);
+
+        if (child is null)
+        {
+            job.SiteUrl = BuildSiteUrl(job, _shellHost.TryGetSettings(job.TenantName, out var tenant) ? tenant : null);
+        }
+        else
+        {
+            // The buyer chose an address. The hierarchy gave the tenant its name.
+            job.RequestedName = job.SiteName;
+            job.TenantName = child.Entry.TenantName;
+            job.SiteUrl = child.Address;
+        }
 
         // The password was only needed to create the administrator. Keeping it afterwards means holding
         // a customer's secret for the life of the record for no reason.
@@ -389,7 +401,7 @@ internal sealed class TenantProvisioningRecorder
         job.LastError = failure;
 
         if (result.Next is ProvisioningNext.WaitForPerson or ProvisioningNext.KeepWaiting ||
-            (result.Next == ProvisioningNext.Retry && (IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))))
+            (result.Next == ProvisioningNext.Retry && (IsBlockedByLeftover(job) || LacksFeatureProfile(job))))
         {
             // A tenant of the same name that this job didn't create is a person's to remove, and nothing a retry can
             // fix. The check isn't counted as an attempt, so the job is never abandoned for it and keeps the password,
@@ -436,6 +448,10 @@ internal sealed class TenantProvisioningRecorder
             job.Status = TenantProvisioningStatus.Failed;
         }
     }
+
+    // A child tenant needs no feature profile: what could reach other sites is blocked in every one.
+    private bool LacksFeatureProfile(TenantProvisioningJob job)
+        => string.IsNullOrWhiteSpace(job.FeatureProfile) && _followUp.Children is not { IsAvailable: true };
 
     // Whether the job's site name is held by an uninitialized tenant this job didn't create: the leftover of another
     // purchase, or of one made before jobs were recorded on the tenant.

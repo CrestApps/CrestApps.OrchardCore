@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SubscriptionPlanChangedEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-right-left" aria-hidden="true"></i>
+    @T["Subscription plan changed"]
+</h4>
+<p class="text-muted">@T["Triggered when a subscription is put on another plan or another price."]</p>

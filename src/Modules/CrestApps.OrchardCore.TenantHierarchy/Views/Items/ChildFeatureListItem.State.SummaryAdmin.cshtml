@@ -8,6 +8,10 @@
 {
     <span class="badge ta-badge fw-normal" title="@T["This feature is always on."]"><i class="fa-solid fa-lock text-muted" aria-hidden="true"></i> @T["Always on"]</span>
 }
+else if (feature.IsOutsidePlan)
+{
+    <span class="badge ta-badge fw-normal" title="@T["The plan does not include this feature. Once it is off, it can't be turned on again."]"><i class="fa-solid fa-triangle-exclamation text-warning" aria-hidden="true"></i> @T["Not in the plan"]</span>
+}
 else if (feature.IsEnabled)
 {
     <span class="badge ta-badge fw-normal"><i class="fa-solid fa-check text-success" aria-hidden="true"></i> @T["Enabled"]</span>

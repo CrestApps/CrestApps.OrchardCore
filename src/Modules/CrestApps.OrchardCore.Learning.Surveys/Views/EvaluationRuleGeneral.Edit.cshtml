@@ -1,0 +1,30 @@
+@model EvaluationRuleViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="DisplayText">
+    <label asp-for="DisplayText" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="DisplayText" class="form-control" maxlength="255" />
+        <span asp-validation-for="DisplayText" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="SurveyId">
+    <label asp-for="SurveyId" class="ocat-label ocat-label-required">@T["Survey"]</label>
+    <div class="ocat-end">
+        <select asp-for="SurveyId" asp-items="Model.Surveys" class="form-select">
+            <option value="">@T["Choose a survey"]</option>
+        </select>
+        <span asp-validation-for="SurveyId" class="text-danger"></span>
+        <span class="hint">@T["Nobody is asked while the survey is not open. New surveys can start from the templates 'Follow-up for the learner' and 'Follow-up for the manager'."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="Enabled" />
+            <label class="form-check-label" asp-for="Enabled">@T["Enabled"]</label>
+            <span class="hint dashed">@T["A disabled rule asks nobody, also about courses that were completed while it was on."]</span>
+        </div>
+    </div>
+</div>

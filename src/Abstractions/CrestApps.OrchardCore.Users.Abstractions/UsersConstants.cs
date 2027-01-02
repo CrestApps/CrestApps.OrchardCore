@@ -33,6 +33,11 @@ public static class UsersConstants
         public const string Cohorts = "CrestApps.OrchardCore.Users.Cohorts";
 
         /// <summary>
+        /// Sign-in with the password of another system, for people who came from it.
+        /// </summary>
+        public const string LegacyPasswords = "CrestApps.OrchardCore.Users.LegacyPasswords";
+
+        /// <summary>
         /// The "my account" area on the site: <c>/account</c>, its menu and the frame of its pages, which modules add
         /// their pages to (orders, tickets, subscriptions...).
         /// </summary>

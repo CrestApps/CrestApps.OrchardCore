@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Commerce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,7 +45,7 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Runs one setup step's quick action with the given field values (for example add the Product type, choose the store currency, save the store details, add a flat shipping rate, add the staff roles) and marks the step done. Only steps that report a quick action can be run; some of them create a content type or roles. A sensitive field, such as bank details, is never given here: the person enters it on the step's page.";
+    public override string Description => "Runs one setup step's quick action with the given field values (for example add the Product type, choose the store currency, save the store details, add a flat shipping rate, add the staff roles) and marks the step done. Only steps that report a quick action can be run; some of them create a content type or roles. A sensitive field, such as bank details, is never given here: the person enters it on the step's page. Nor is a file: a step that needs one is run on the setup page.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -62,6 +63,11 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
 
         var description = await step.DescribeAsync(cancellationToken);
 
+        if (description is null)
+        {
+            return $"Nothing was done: this site has nothing for the step '{step.Name}'.";
+        }
+
         if (description.ActionText is null)
         {
             return description.Url is null
@@ -76,7 +82,7 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
             return error;
         }
 
-        var result = await StoreSetupGuide.RunAsync(step, values, services.GetRequiredService<ISiteService>(), cancellationToken);
+        var result = await StoreSetupGuide.RunAsync(step, new StoreSetupActionContext { Values = values, User = AIToolCallerPrincipal.Get(services) }, services.GetRequiredService<ISiteService>(), cancellationToken);
 
         if (result is null)
         {
@@ -99,6 +105,9 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
             page = description.Url,
         });
     }
+
+    private static bool IsFile(StoreSetupField field)
+        => string.Equals(field.Type, "file", StringComparison.Ordinal);
 
     private static string EnterOnThePage(StoreSetupStepDescription description)
         => string.IsNullOrEmpty(description.Url)
@@ -139,6 +148,11 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
                     return (null, $"Nothing was done: '{field.Name}' holds sensitive details, such as a bank account number, which are never sent through the assistant. {EnterOnThePage(description)}");
                 }
 
+                if (IsFile(field) && !string.IsNullOrWhiteSpace(value))
+                {
+                    return (null, $"Nothing was done: '{field.Name}' takes a file, which the person chooses on the store setup page.");
+                }
+
                 if (!string.IsNullOrWhiteSpace(value) && field.Options.Count > 0 && !field.Options.Any(option => string.Equals(option.Key, value.Trim(), StringComparison.Ordinal)))
                 {
                     return (null, $"Nothing was done: '{value}' is not a choice of the field '{field.Name}'. Its choices are: {string.Join(", ", field.Options.Select(option => option.Key))}.");
@@ -151,6 +165,11 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
         if (fields.FirstOrDefault(field => field.IsSensitive && field.Required && string.IsNullOrWhiteSpace(field.Value)) is { } sensitive)
         {
             return (null, $"Nothing was done: the step needs '{sensitive.Name}', which holds sensitive details, such as a bank account number. {EnterOnThePage(description)}");
+        }
+
+        if (fields.FirstOrDefault(field => IsFile(field) && field.Required) is { } file)
+        {
+            return (null, $"Nothing was done: the step needs a file for '{file.Name}', which the person chooses on the store setup page.");
         }
 
         var missing = fields

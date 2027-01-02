@@ -16,17 +16,20 @@ namespace CrestApps.OrchardCore.Skills.IssuedCertificates.Controllers;
 public sealed class CertificateVerificationController : Controller
 {
     private readonly ICertificateIssuer _issuer;
+    private readonly ICertificationRecordService _records;
     private readonly ICertificationManager _certificationManager;
     private readonly CertificateDocumentBuilder _documentBuilder;
     private readonly ILocalClock _localClock;
 
     public CertificateVerificationController(
         ICertificateIssuer issuer,
+        ICertificationRecordService records,
         ICertificationManager certificationManager,
         CertificateDocumentBuilder documentBuilder,
         ILocalClock localClock)
     {
         _issuer = issuer;
+        _records = records;
         _certificationManager = certificationManager;
         _documentBuilder = documentBuilder;
         _localClock = localClock;
@@ -50,7 +53,12 @@ public sealed class CertificateVerificationController : Controller
             return RedirectToAction(nameof(Show), new { code = CertificateVerificationCodes.Format(normalized) });
         }
 
-        return View(new CertificateVerificationViewModel { Code = code, NotFound = true });
+        // A code that came with a certificate from another system. It has no page of its own.
+        var external = await _records.FindByExternalCodeAsync(code, HttpContext.RequestAborted);
+
+        return View(external.Count == 0
+            ? new CertificateVerificationViewModel { Code = code, NotFound = true }
+            : new CertificateVerificationViewModel { Code = code.Trim(), Results = await DescribeAsync(external) });
     }
 
     [HttpGet("certificates/verify/{code}")]
@@ -66,22 +74,10 @@ public sealed class CertificateVerificationController : Controller
             return View(nameof(Index), new CertificateVerificationViewModel { Code = code, NotFound = true });
         }
 
-        var certification = await _certificationManager.FindByIdAsync(record.CertificationId);
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-
         return View(nameof(Index), new CertificateVerificationViewModel
         {
             Code = CertificateVerificationCodes.Format(record.VerificationCode),
-            Found = true,
-            HolderName = record.SubjectName,
-            CertificationName = certification?.Name,
-            Issuer = certification?.Issuer,
-            Number = record.Number,
-            IssuedOn = record.IssuedOn,
-            ExpiresOn = record.ExpiresOn,
-            State = CertificateVerificationViewModel.GetState(record, today),
-            RevokedOn = record.RevokedUtc is { } revokedUtc ? DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(revokedUtc)).DateTime) : null,
-            Renewed = !string.IsNullOrEmpty(record.RenewedByRecordId),
+            Results = await DescribeAsync([record]),
         });
     }
 
@@ -110,5 +106,22 @@ public sealed class CertificateVerificationController : Controller
         Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
 
         return File(bytes, "application/pdf");
+    }
+
+    private async Task<IReadOnlyList<CertificateVerificationResult>> DescribeAsync(IReadOnlyList<CertificationRecord> records)
+    {
+        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+        var results = new List<CertificateVerificationResult>();
+
+        foreach (var record in records)
+        {
+            results.Add(CertificateVerificationResult.Create(
+                record,
+                await _certificationManager.FindByIdAsync(record.CertificationId),
+                today,
+                record.RevokedUtc is { } revokedUtc ? DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(revokedUtc)).DateTime) : null));
+        }
+
+        return results;
     }
 }

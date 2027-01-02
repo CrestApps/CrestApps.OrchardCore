@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.TenantHierarchy.Core.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Localization;

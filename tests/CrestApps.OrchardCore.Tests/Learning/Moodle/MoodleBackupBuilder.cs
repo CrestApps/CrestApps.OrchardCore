@@ -60,6 +60,12 @@ public sealed class MoodleBackupBuilder
     public int CourseGradeMax { get; set; } = 100;
 
     /// <summary>
+    /// Where the course completion is written: at the root of the backup, as Moodle does, or nowhere when
+    /// <see langword="null"/>, as Moodle does when an activity was left out of the backup.
+    /// </summary>
+    public string CompletionPath { get; set; } = "completion.xml";
+
+    /// <summary>
     /// Gets or sets the text of <c>moodle_backup.xml</c> to write instead of the one the builder makes.
     /// </summary>
     public string BackupXmlOverride { get; set; }
@@ -68,6 +74,11 @@ public sealed class MoodleBackupBuilder
     /// Gets or sets the backup type <c>moodle_backup.xml</c> names: <c>course</c>, <c>section</c> or <c>activity</c>.
     /// </summary>
     public string BackupType { get; set; } = "course";
+
+    /// <summary>
+    /// Gets or sets whether the backup says that it has what people did.
+    /// </summary>
+    public bool IncludesPeople { get; set; }
 
     /// <summary>
     /// Gets a minimal SCORM 1.2 package: a manifest and its launch page.
@@ -527,7 +538,12 @@ public sealed class MoodleBackupBuilder
         yield return ("moodle_backup.xml", Utf8(BackupXmlOverride ?? MoodleBackupXml()));
         yield return ("course/course.xml", Utf8(CourseXml()));
         yield return ("course/enrolments.xml", Utf8(EnrolmentsXml()));
-        yield return ("course/completion.xml", Utf8(CompletionXml()));
+
+        if (CompletionPath is not null)
+        {
+            yield return (CompletionPath, Utf8(CompletionXml()));
+        }
+
         yield return ("course/inforef.xml", Utf8("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<inforef></inforef>"));
         yield return ("gradebook.xml", Utf8(GradebookXml()));
         yield return ("questions.xml", Utf8(QuestionsXml()));
@@ -601,7 +617,7 @@ public sealed class MoodleBackupBuilder
         }
 
         builder.Append($"      </sections>\n      <course><courseid>{CourseId}</courseid><title>{X(ShortName)}</title><directory>course</directory></course>\n    </contents>\n");
-        builder.Append("    <settings></settings>\n  </information>\n</moodle_backup>\n");
+        builder.Append($"    <settings>{(IncludesPeople ? "<setting><level>root</level><name>users</name><value>1</value></setting>" : null)}</settings>\n  </information>\n</moodle_backup>\n");
 
         return builder.ToString();
     }

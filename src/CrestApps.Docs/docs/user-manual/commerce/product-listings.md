@@ -105,7 +105,7 @@ Leave **Offer the standard sorts and every sortable field** ticked to offer **Re
 | Setting | What it does |
 | --- | --- |
 | **Layout** | Whether products open as a grid of cards or a list of rows, and **Let visitors switch between grid and list**. |
-| **Image shape** | The shape of the product images on the cards: landscape, square, portrait or wide. Images are cropped to fit. |
+| **Image shape** | The shape of the product images on the cards: landscape, square, portrait or wide. Images are cropped to fit. Choose *No images* for products that have none, such as plans and services. |
 | **Page sizes** | The numbers of products per page visitors can pick from, such as *12, 24, 48*. |
 | **Default page size** | The page size visitors see first. |
 | **Paging** | How visitors move through the products: **Numbered pages**, **A load more button** that adds the next products below, or **Infinite scroll**, which adds them as the visitor scrolls down. Numbered page links stay underneath for search engines and for visitors without JavaScript. |

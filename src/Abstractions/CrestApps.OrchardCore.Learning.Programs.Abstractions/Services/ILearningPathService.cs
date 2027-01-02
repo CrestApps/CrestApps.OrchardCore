@@ -97,6 +97,11 @@ public sealed class LearningPathStartRequest
     /// Gets or sets who starts it.
     /// </summary>
     public string Actor { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the person paid for the path, so no enrollment guard is asked.
+    /// </summary>
+    public bool WasAcceptedBefore { get; set; }
 }
 
 /// <summary>
@@ -105,7 +110,13 @@ public sealed class LearningPathStartRequest
 /// <param name="Progress">The progress, or <see langword="null"/> when it was refused.</param>
 /// <param name="Created">Whether the person was started now.</param>
 /// <param name="Error">Why it was refused.</param>
-public sealed record LearningPathStartResult(LearningPathProgress Progress, bool Created, string Error = null);
+public sealed record LearningPathStartResult(LearningPathProgress Progress, bool Created, string Error = null)
+{
+    /// <summary>
+    /// Gets what the person reads when nobody new can enroll, where <see cref="Error"/> is for staff; otherwise <see langword="null"/>.
+    /// </summary>
+    public string LearnerError { get; init; }
+}
 
 /// <summary>
 /// Hears that people complete learning paths. Register one with <c>services.AddLearningPathObserver&lt;T&gt;()</c>.

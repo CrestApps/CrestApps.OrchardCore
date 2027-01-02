@@ -6,7 +6,6 @@
 	// src/Modules/CrestApps.OrchardCore.ContentTransfer/Assets/scripts/content-transfer-import.js
 	window.contentTransferImport = (function() {
 		"use strict";
-		var UPLOAD_ID_FIELD_NAME = "__chunkedFileUploadId";
 		var initializedAttribute = "data-content-transfer-initialized";
 		var defaultMessages = {
 			selectFile: "Please select a file to upload.",
@@ -76,65 +75,24 @@
 				}
 				uploadActions.style.display = "none";
 				progressContainer.style.display = "";
-				if (maxChunkSize > 0 && file.size > maxChunkSize) uploadChunked(file, fileInput.name, url, maxChunkSize);
-				else uploadWhole(url);
+				window.chunkedUpload.send({
+					form,
+					file,
+					fieldName: fileInput.name,
+					url,
+					maxChunkSize,
+					onProgress: setProgress,
+					onSuccess: function(response) {
+						if (response.success && redirectUrl) window.location.href = redirectUrl;
+					},
+					onError: showError
+				});
 			});
-			function uploadWhole(url) {
-				var formData = new FormData(form);
-				var xhr = new XMLHttpRequest();
-				xhr.upload.addEventListener("progress", function(e) {
-					if (e.lengthComputable) setProgress(Math.round(e.loaded / e.total * 100));
-				});
-				xhr.addEventListener("load", function() {
-					if (xhr.status >= 200 && xhr.status < 300) {
-						if (JSON.parse(xhr.responseText).success) {
-							if (redirectUrl) window.location.href = redirectUrl;
-						}
-					} else showError(xhr);
-				});
-				xhr.addEventListener("error", function() {
-					showError(xhr);
-				});
-				xhr.open("POST", url);
-				xhr.send(formData);
-			}
-			function uploadChunked(file, fileFieldName, url, chunkSize) {
-				var uploadId = crypto.randomUUID();
-				var fileSize = file.size;
-				var start = 0;
-				function uploadNextChunk() {
-					var end = Math.min(start + chunkSize, fileSize);
-					var chunk = file.slice(start, end);
-					var formData = new FormData(form);
-					formData.set(fileFieldName, new File([chunk], file.name, { type: file.type }));
-					formData.set(UPLOAD_ID_FIELD_NAME, uploadId);
-					var xhr = new XMLHttpRequest();
-					xhr.addEventListener("load", function() {
-						if (xhr.status >= 200 && xhr.status < 300) {
-							start = end;
-							var percent = Math.round(start / fileSize * 100);
-							setProgress(percent);
-							if (start < fileSize) {
-								uploadStatus.textContent = messages.uploading + " (" + percent + "%)";
-								uploadNextChunk();
-							} else if (JSON.parse(xhr.responseText).success) {
-								if (redirectUrl) window.location.href = redirectUrl;
-							}
-						} else showError(xhr);
-					});
-					xhr.addEventListener("error", function() {
-						showError(xhr);
-					});
-					xhr.open("POST", url);
-					xhr.setRequestHeader("Content-Range", "bytes " + start + "-" + (end - 1) + "/" + fileSize);
-					xhr.send(formData);
-				}
-				uploadNextChunk();
-			}
 			function setProgress(percent) {
 				progressBar.style.width = percent + "%";
 				progressBar.textContent = percent + "%";
 				progressBar.setAttribute("aria-valuenow", percent);
+				uploadStatus.textContent = messages.uploading + " (" + percent + "%)";
 			}
 			function showError(xhr) {
 				progressContainer.style.display = "none";

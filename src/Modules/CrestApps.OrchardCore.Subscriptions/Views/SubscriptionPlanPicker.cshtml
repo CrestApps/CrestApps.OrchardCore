@@ -1,0 +1,68 @@
+@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Subscriptions.Models
+@using CrestApps.OrchardCore.Subscriptions.Services
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SubscriptionPlanPickerViewModel
+@inject SubscriptionDisplayText DisplayText
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@functions {
+    // Stored times are UTC; people read them in the site's time zone.
+    private async Task<DateTime> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
+
+@{
+    var subscription = Model.Subscription;
+    var waiting = subscription.PlanChange;
+}
+
+@* The plans a subscription can be changed to, its own plan marked, or the change that waits. *@
+
+@if (waiting is { State: SubscriptionPlanChangeState.Scheduled })
+{
+    <div class="alert alert-info" role="status">
+        <p class="fw-semibold mb-1">@T["The plan changes to '{0}' on {1:D}.", waiting.Title, await LocalAsync(waiting.EffectiveUtc)]</p>
+        <p>@T["Until then everything stays as it is. From that day it costs {0} {1}.", CurrencyFormat.WithCode(waiting.Amount, subscription.Currency), DisplayText.BillingInterval(waiting.BillingDuration, waiting.DurationType)]</p>
+        <form action="@Model.KeepUrl" method="post" data-once>
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary">@T["Keep the current plan"]</button>
+        </form>
+    </div>
+}
+else if (Model.Problem != SubscriptionPlanChangeProblem.None)
+{
+    <div class="alert alert-info" role="status">@DisplayText.PlanChangeProblem(Model.Problem)</div>
+}
+else if (Model.Choices.All(choice => choice.Offer.IsCurrent))
+{
+    <div class="alert alert-info" role="status">@T["There is no other plan to change '{0}' to at the moment.", subscription.Title]</div>
+}
+else
+{
+    <p>@T["Choose a plan to see what it costs and what changes. Nothing changes until you confirm it."]</p>
+    <ul class="list-group mb-3">
+        @foreach (var choice in Model.Choices)
+        {
+            var offer = choice.Offer;
+
+            <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
+                <div>
+                    <div class="fw-semibold">@offer.Title</div>
+                    <div class="small text-body-secondary">@CurrencyFormat.WithCode(offer.Amount, offer.Currency) &middot; @DisplayText.BillingInterval(offer.BillingDuration, offer.DurationType)</div>
+                </div>
+                @if (offer.IsCurrent)
+                {
+                    <span class="badge text-bg-success">@T["Current plan"]</span>
+                }
+                else
+                {
+                    <a class="btn btn-sm btn-outline-primary" href="@choice.ReviewUrl" aria-label="@T["Choose {0}", offer.Title]">@T["Choose"]</a>
+                }
+            </li>
+        }
+    </ul>
+}
+
+<a class="btn btn-secondary" href="@Model.BackUrl">@(Model.IsStaff ? T["Back to the agreement"] : T["Back to your subscriptions"])</a>
+<script asp-name="crestapps-browser" at="Foot"></script>

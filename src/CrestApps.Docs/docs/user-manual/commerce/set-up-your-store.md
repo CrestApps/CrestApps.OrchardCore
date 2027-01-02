@@ -29,6 +29,8 @@ When you set up a new site, choose the **Online store** recipe. Your site starts
 - Your catalog as the home page, with a search and filters.
 - The **CrestApps Theme**, with color schemes and your logo.
 
+To sell courses, choose the **Training business** recipe instead: see [Start a training business](/docs/user-manual/learning/start-a-training-business).
+
 On a site you already have, the guide shows the steps for the features you've turned on.
 
 ## Follow the guide

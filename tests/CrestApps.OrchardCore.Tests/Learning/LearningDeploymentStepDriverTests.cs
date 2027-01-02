@@ -1,4 +1,5 @@
 using System.Reflection;
+using CrestApps.OrchardCore.Tests.Architecture;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 
@@ -26,7 +27,12 @@ public sealed class LearningDeploymentStepDriverTests
             .Where(baseType => baseType is { IsGenericType: true } && baseType.GetGenericTypeDefinition() == typeof(DisplayDriver<,>) && baseType.GetGenericArguments()[0] == typeof(DeploymentStep))
             .Select(baseType => baseType.GetGenericArguments()[1])
             .ToHashSet();
-        var missing = steps.Where(step => !shown.Contains(step)).Select(step => step.Name).Order(StringComparer.Ordinal).ToList();
+
+        // A step without settings is registered with the shared driver, which is made of the step and its two templates.
+        var summaries = string.Concat(Directory.EnumerateFiles(Path.Combine(ProjectReferenceRulesTests.FindRepositoryRoot(), "src", "Modules"), "*Startup.cs", SearchOption.AllDirectories)
+            .Where(path => path.Contains("CrestApps.OrchardCore.Learning", StringComparison.Ordinal))
+            .Select(File.ReadAllText));
+        var missing = steps.Where(step => !shown.Contains(step) && !summaries.Contains($"SummaryDeploymentStepDisplayDriver<{step.Name}>", StringComparison.Ordinal)).Select(step => step.Name).Order(StringComparer.Ordinal).ToList();
 
         // Assert
         Assert.NotEmpty(steps);

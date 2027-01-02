@@ -34,6 +34,11 @@ public sealed class TenantProvisioningStep
     public string AdminUsername { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the person who is invited to administer the site, when a parent tenant sells it.
+    /// </summary>
+    public string AdminName { get; set; }
+
+    /// <summary>
     /// Gets or sets the administrator email address created during setup.
     /// </summary>
     public string AdminEmail { get; set; }

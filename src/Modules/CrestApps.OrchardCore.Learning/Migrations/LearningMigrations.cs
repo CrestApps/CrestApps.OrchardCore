@@ -68,7 +68,7 @@ internal sealed class LearningMigrations : DataMigration
         await LearningIndexSchema.CreateSecretIndexAsync(SchemaBuilder);
         await LearningSourceIndexProvider.CreateTableAsync(SchemaBuilder);
 
-        return 6;
+        return 7;
     }
 
     /// <summary>
@@ -148,6 +148,17 @@ internal sealed class LearningMigrations : DataMigration
         await _courseListSynchronizer.SynchronizeAsync();
 
         return 6;
+    }
+
+    /// <summary>
+    /// Adds when an enrollment was carried from another system to the enrollment index.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom6Async()
+    {
+        await LearningIndexSchema.AddEnrollmentImportedColumnAsync(SchemaBuilder);
+
+        return 7;
     }
 
     private async Task DefinePartsAsync()

@@ -110,13 +110,8 @@ public sealed class LeasedWorkRunner<T>
 
         try
         {
-            await InScopeAsync(async services =>
-            {
-                outcome = await services.GetRequiredService<ILeasedWorkHandler<T>>().HandleAsync(work, CancellationToken.None);
-
-                // Saved here rather than when the scope ends, so work whose writes fail counts as failed.
-                await services.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
-            });
+            await UnitOfWork.RunAsync(_scopeFactory, async services =>
+                outcome = await services.GetRequiredService<ILeasedWorkHandler<T>>().HandleAsync(work, CancellationToken.None));
         }
         catch (Exception exception)
         {
@@ -148,19 +143,6 @@ public sealed class LeasedWorkRunner<T>
 
                 return true;
         }
-    }
-
-    private async Task InScopeAsync(Func<IServiceProvider, Task> operation)
-    {
-        if (ShellScope.Current is not null)
-        {
-            await ShellScope.UsingChildScopeAsync(scope => operation(scope.ServiceProvider));
-
-            return;
-        }
-
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        await operation(scope.ServiceProvider);
     }
 
     private static string Fit(string error)

@@ -53,7 +53,7 @@ public sealed class ThemeBrandingTests
     [Fact]
     public async Task Logo_IsKeptUnderANewNameWithTheExtensionOfItsBytes()
     {
-        var path = await new ThemeLogoStore(_media.Object).SaveAsync(File([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13], "..\\logo.html.png"));
+        var path = await new ThemeLogoStore(_media.Object).SaveAsync(new MemoryStream([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13]), "..\\logo.html.png", "image/png");
 
         Assert.Matches("^site-theme/logo-[0-9a-f]{32}\\.png$", path);
     }
@@ -63,7 +63,7 @@ public sealed class ThemeBrandingTests
     [InlineData("<html><script>alert(1)</script></html>", "logo.png")]
     public async Task Logo_ThatIsNotAPicture_IsRefused(string content, string fileName)
     {
-        Assert.Null(await new ThemeLogoStore(_media.Object).SaveAsync(File(System.Text.Encoding.UTF8.GetBytes(content), fileName)));
+        Assert.Null(await new ThemeLogoStore(_media.Object).SaveAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content)), fileName, "image/png"));
 
         _media.Verify(store => store.CreateFileFromStreamAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<bool>()), Times.Never);
     }
@@ -78,7 +78,4 @@ public sealed class ThemeBrandingTests
 
         _media.Verify(store => store.TryDeleteFileAsync(It.IsAny<string>()), isDeleted ? Times.Once : Times.Never);
     }
-
-    private static FormFile File(byte[] content, string name)
-        => new(new MemoryStream(content), 0, content.Length, "logo", name) { Headers = new HeaderDictionary(), ContentType = "image/png" };
 }

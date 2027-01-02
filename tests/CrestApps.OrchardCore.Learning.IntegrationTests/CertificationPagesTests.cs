@@ -50,6 +50,44 @@ public sealed class CertificationPagesTests
     }
 
     [Fact]
+    public async Task VerificationPage_FindsACertificateOfAnotherSystem_ByTheCodeItCameWith()
+    {
+        // Arrange
+        var code = "Old" + Guid.NewGuid().ToString("n")[..8];
+        var issued = await IssueAsync("First aid " + Guid.NewGuid().ToString("n")[..6], "Somebody Else");
+        var result = await _fixture.InTenantAsync(services => services.GetRequiredService<ICertificateImporter>().ImportAsync(new CertificateImport
+        {
+            Record = new CertificationRecord
+            {
+                CertificationId = issued.CertificationId,
+                SubjectKind = SkillSubjectKind.User,
+                SubjectId = "moved",
+                SubjectName = "Fran Moved",
+                Status = CertificationStatus.Valid,
+                IssuedOn = new DateOnly(2020, 5, 4),
+                Source = "old-system",
+                SourceId = code,
+                ExternalCode = code,
+                ExternalIssuer = "Old academy",
+            },
+        }));
+        var anonymous = await _fixture.CreateClientAsync();
+
+        // Act
+        var page = await anonymous.GetAsync($"certificates/verify?code={code}", TestContext.Current.CancellationToken);
+        var html = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("Fran Moved", html);
+        Assert.Contains("Old academy issued this certificate", html);
+        Assert.Contains("noindex", page.Headers.GetValues("X-Robots-Tag").Single());
+        Assert.DoesNotContain("certificate.pdf", html);
+        Assert.DoesNotContain("Somebody Else", html);
+    }
+
+    [Fact]
     public async Task Revocation_ShowsOnTheVerificationPageAtOnce_AndThePdfIsNoLongerHandedOut()
     {
         // Arrange

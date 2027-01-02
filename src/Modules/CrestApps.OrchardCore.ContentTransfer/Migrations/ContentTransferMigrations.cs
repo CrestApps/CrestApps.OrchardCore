@@ -1,16 +1,21 @@
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Data.Migration;
+using YesSql;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.ContentTransfer.Migrations;
 
 public sealed class ContentTransferMigrations : DataMigration
 {
+    private readonly IStore _store;
     private readonly ILogger _logger;
 
-    public ContentTransferMigrations(ILogger<ContentTransferMigrations> logger)
+    public ContentTransferMigrations(
+        IStore store,
+        ILogger<ContentTransferMigrations> logger)
     {
+        _store = store;
         _logger = logger;
     }
 
@@ -18,7 +23,7 @@ public sealed class ContentTransferMigrations : DataMigration
     {
         await SchemaBuilder.CreateMapIndexTableAsync<ContentTransferEntryIndex>(table => table
             .Column<string>("EntryId", column => column.WithLength(26))
-            .Column<string>("Status", column => column.NotNull().WithLength(25))
+            .Column<ContentTransferEntryStatus>("Status", column => column.NotNull())
             .Column<ContentTransferDirection>("Direction")
             .Column<DateTime>("CreatedUtc", column => column.NotNull())
             .Column<string>("ContentType", column => column.WithLength(255))
@@ -52,7 +57,7 @@ public sealed class ContentTransferMigrations : DataMigration
                 "DocumentId")
         );
 
-        return 2;
+        return 3;
     }
 
     public async Task<int> UpdateFrom1Async()
@@ -76,5 +81,25 @@ public sealed class ContentTransferMigrations : DataMigration
         }
 
         return 2;
+    }
+
+    public async Task<int> UpdateFrom2Async()
+    {
+        // The status was declared as text, while its number is what is written and asked for. PostgreSQL doesn't compare
+        // the two, so no import ever ran there. Other databases convert by themselves, and keep the column they have.
+        if (SchemaBuilder.Dialect.Name == "PostgreSql")
+        {
+            var tableName = SchemaBuilder.Dialect.QuoteForTableName(
+                SchemaBuilder.TablePrefix + SchemaBuilder.TableNameConvention.GetIndexTable(typeof(ContentTransferEntryIndex), collection: null),
+                _store.Configuration.Schema);
+            var columnName = SchemaBuilder.Dialect.QuoteForColumnName(nameof(ContentTransferEntryIndex.Status));
+
+            await using var command = SchemaBuilder.Connection.CreateCommand();
+            command.Transaction = SchemaBuilder.Transaction;
+            command.CommandText = $"ALTER TABLE {tableName} ALTER COLUMN {columnName} TYPE integer USING {columnName}::integer";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        return 3;
     }
 }

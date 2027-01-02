@@ -1,0 +1,7 @@
+@model ShapeViewModel<MoodleInvitationRow>
+
+@{
+    var wave = Model.Value.Wave;
+}
+
+<span class="badge ta-badge fw-normal" title="@T["Start"]"><i class="fa-regular fa-calendar text-secondary me-1" aria-hidden="true"></i>@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(wave.NotBeforeUtc ?? wave.CreatedUtc, DateTimeKind.Utc), Format: "g"))</span>

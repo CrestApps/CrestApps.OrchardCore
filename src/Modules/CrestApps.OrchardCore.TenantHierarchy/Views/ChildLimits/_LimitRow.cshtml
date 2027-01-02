@@ -1,0 +1,50 @@
+@using System.Globalization
+@model ChildLimitRowViewModel
+
+@* One limit: a kind the site counts or has, or one a person adds. Saved rows and the repeater's template share it. *@
+@{
+    var name = $"Rows[{Model.Key}].";
+    var isManaged = ViewData["IsPlanManaged"] is true;
+}
+
+<li class="list-group-item" data-repeater-row data-limit="@(Model.IsNew ? "new" : Model.Kind)">
+    <input type="hidden" name="Rows.Index" value="@Model.Key" />
+    <div class="row g-2 align-items-center">
+        <div class="col-12 col-md-8">
+            @if (Model.IsNew)
+            {
+                <input name="@(name)Kind" value="@Model.Kind" class="form-control" maxlength="64" autocomplete="off" list="limit-kinds" placeholder="@T["Kind, such as Staff"]" aria-label="@T["Kind of limit"]" />
+                <span class="hint">@T["As a module of the site names it: Staff for the accounts that can open the admin."]</span>
+            }
+            else
+            {
+                <input type="hidden" name="@(name)Kind" value="@Model.Kind" />
+                <span class="fw-semibold">@Model.Name</span>
+                if (Model.Used is not null)
+                {
+                    <span class="text-muted">@T["{0} used", Model.Used]</span>
+                }
+                if (!string.IsNullOrEmpty(Model.Description))
+                {
+                    <div class="small text-muted">@Model.Description</div>
+                }
+            }
+        </div>
+        <div class="col-12 col-md-4">
+            @if (isManaged)
+            {
+                <span>@(Model.Limit is { } limit ? T["Limit: {0}", limit.ToString("N0", CultureInfo.CurrentCulture)] : T["No limit"])</span>
+            }
+            else
+            {
+                <div class="d-flex gap-2 align-items-center">
+                    <input name="@(name)Limit" value="@Model.Limit?.ToString(CultureInfo.InvariantCulture)" type="number" min="0" step="1" class="form-control" placeholder="@T["No limit"]" aria-label="@(Model.IsNew ? T["Limit"] : T["Limit: {0}", Model.Name])" />
+                    @if (Model.IsNew)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</li>

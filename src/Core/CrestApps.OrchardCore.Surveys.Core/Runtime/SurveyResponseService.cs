@@ -1130,12 +1130,9 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
     public Task<SurveyResponseResult> ReopenAsync(string responseId, SurveyRespondentIdentity identity, CancellationToken cancellationToken = default)
         => WriteOwnAsync<SurveyResponseResult>(responseId, identity, () => new SurveyResponseResult { Error = SurveyErrorCode.Busy }, async (survey, version, response, notifications) =>
         {
-            if (response.Status != SurveyResponseStatus.Completed
-                || version.Definition.Navigation?.AllowEditAfterSubmit != true
-                || !SurveyResponseTransitions.Table.CanMove(response.Status, SurveyResponseStatus.InProgress)
-                || survey.Status != SurveyStatus.Open && !response.IsTest)
+            if (SurveyReopening.Refuse(survey, version, response) is { } refused)
             {
-                return new SurveyResponseResult { Error = SurveyErrorCode.InvalidState, Response = response };
+                return new SurveyResponseResult { Error = refused, Response = response };
             }
 
             // Once the survey closes (its closing date included, the moment the review after close may show the right

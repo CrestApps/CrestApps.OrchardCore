@@ -58,6 +58,9 @@
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.SigningKeys.Core/CrestApps.OrchardCore.SigningKeys.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Programs.Core/CrestApps.OrchardCore.Learning.Programs.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Commerce.Core/CrestApps.OrchardCore.Learning.Commerce.Core.csproj" />
+    <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Moodle.Core/CrestApps.OrchardCore.Learning.Moodle.Core.csproj" />
+    <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Moodle.SitePackages.Core/CrestApps.OrchardCore.Learning.Moodle.SitePackages.Core.csproj" />
+    <ProjectReference Include="../../utilities/CrestApps.OrchardCore.MoodleExporter/CrestApps.OrchardCore.MoodleExporter.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Pdf.Core/CrestApps.OrchardCore.Pdf.Core.csproj" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Learning.Abstractions/CrestApps.OrchardCore.Learning.Abstractions.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Learning.Assessments.Core/CrestApps.OrchardCore.Learning.Assessments.Core.csproj" />
@@ -74,6 +77,7 @@
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.Lti/CrestApps.OrchardCore.Learning.Lti.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.Programs/CrestApps.OrchardCore.Learning.Programs.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.Commerce/CrestApps.OrchardCore.Learning.Commerce.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.Moodle/CrestApps.OrchardCore.Learning.Moodle.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Learning.AI/CrestApps.OrchardCore.Learning.AI.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Abstractions/CrestApps.OrchardCore.Abstractions.csproj" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Wizard.Abstractions/CrestApps.OrchardCore.Wizard.Abstractions.csproj" />
@@ -191,8 +195,12 @@
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Receipts/CrestApps.OrchardCore.Receipts.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.BusinessDocuments.Abstractions/CrestApps.OrchardCore.BusinessDocuments.Abstractions.csproj" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.FollowUps.Abstractions/CrestApps.OrchardCore.FollowUps.Abstractions.csproj" />
+    <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.SiteBackups.Abstractions/CrestApps.OrchardCore.SiteBackups.Abstractions.csproj" />
+    <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.SiteLimits.Abstractions/CrestApps.OrchardCore.SiteLimits.Abstractions.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.BusinessDocuments.Core/CrestApps.OrchardCore.BusinessDocuments.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.FollowUps.Core/CrestApps.OrchardCore.FollowUps.Core.csproj" />
+    <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.SiteBackups.Core/CrestApps.OrchardCore.SiteBackups.Core.csproj" />
+    <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.SiteLimits.Core/CrestApps.OrchardCore.SiteLimits.Core.csproj" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.BusinessDocuments/CrestApps.OrchardCore.BusinessDocuments.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions/CrestApps.OrchardCore.Invoicing.Abstractions.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Invoicing.Core/CrestApps.OrchardCore.Invoicing.Core.csproj" />
@@ -209,6 +217,8 @@
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.ContentAccessControl/CrestApps.OrchardCore.ContentAccessControl.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.ContactCenter/CrestApps.OrchardCore.ContactCenter.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.FollowUps/CrestApps.OrchardCore.FollowUps.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.SiteBackups/CrestApps.OrchardCore.SiteBackups.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.SiteLimits/CrestApps.OrchardCore.SiteLimits.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.TenantHierarchy.Core/CrestApps.OrchardCore.TenantHierarchy.Core.csproj" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.TenantHierarchy/CrestApps.OrchardCore.TenantHierarchy.csproj" PrivateAssets="none" />
@@ -343,5 +353,14 @@
       <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'Microsoft.AspNetCore.OpenApi'" />
     </ItemGroup>
   </Target>
+
+  <ItemGroup>
+    <!-- Course backups made by the real Moodle sites of the test lab. -->
+    <None Include="../moodle-lab/backups/**/*.mbz" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Packages the exporter made of the same sites. -->
+    <None Include="../moodle-lab/site-packages/**/*.moodle.*" LinkBase="moodle-lab/site-packages" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/engineering/learning/moodle-site-package.schema.json" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../moodle-lab/expected.json" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>

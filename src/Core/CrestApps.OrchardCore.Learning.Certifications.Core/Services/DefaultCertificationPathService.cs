@@ -531,7 +531,7 @@ public sealed class DefaultCertificationPathService : ICertificationPathService
             var kind = _requirements.FirstOrDefault(candidate => candidate.Kind == requirement.Kind);
             var found = kind is null
                 ? null
-                : await kind.FindEvidenceAsync(new CertificationRequirementContext { UserId = progress.UserId, Requirement = requirement, SinceUtc = since }, cancellationToken);
+                : await kind.FindEvidenceAsync(new CertificationRequirementContext { UserId = progress.UserId, Requirement = requirement, SinceUtc = since, CountImported = path.CountImportedCompletions }, cancellationToken);
 
             if (found is not null)
             {
@@ -625,7 +625,7 @@ public sealed class DefaultCertificationPathService : ICertificationPathService
         {
             var kind = _requirements.FirstOrDefault(candidate => candidate.Kind == requirement.Kind);
 
-            if (kind is not null && await kind.FindEvidenceAsync(new CertificationRequirementContext { UserId = userId, Requirement = requirement }, cancellationToken) is not null)
+            if (kind is not null && await kind.FindEvidenceAsync(new CertificationRequirementContext { UserId = userId, Requirement = requirement, CountImported = path.CountImportedCompletions }, cancellationToken) is not null)
             {
                 return true;
             }
@@ -653,6 +653,7 @@ public sealed class DefaultCertificationPathService : ICertificationPathService
             SourceId = $"{progress.ItemId}:{cycle}",
             PreviousEnrollmentId = previous?.ItemId,
             IgnorePrerequisites = true,
+            WasAcceptedBefore = true,
             Actor = CertificationsConstants.Source,
         }, cancellationToken);
 

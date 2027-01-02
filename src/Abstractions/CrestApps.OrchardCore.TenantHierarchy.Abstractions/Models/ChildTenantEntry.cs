@@ -56,6 +56,17 @@ public sealed class ChildTenantEntry
     public string CreationKey { get; set; }
 
     /// <summary>
+    /// Gets or sets what the child tenant may use, or <see langword="null"/>. Change it through the broker, which also writes it
+    /// to the settings of the child tenant.
+    /// </summary>
+    public ChildTenantPlan Plan { get; set; }
+
+    /// <summary>
+    /// Gets or sets the first local administrator, or <see langword="null"/> when nobody was invited.
+    /// </summary>
+    public ChildTenantAdministrator Administrator { get; set; }
+
+    /// <summary>
     /// Gets or sets the host of the child tenant.
     /// </summary>
     public string Host { get; set; }
@@ -139,4 +150,10 @@ public sealed class ChildTenantEntry
     /// the site was turned on again, so it is recorded once.
     /// </summary>
     public bool IsRemovalBlocked { get; set; }
+
+    /// <summary>
+    /// Gets or sets the other databases and folders of the tenant: one it is being restored to, and the ones it had before.
+    /// They go with it when it is removed.
+    /// </summary>
+    public List<ChildTenantReplacement> Replacements { get; set; } = [];
 }

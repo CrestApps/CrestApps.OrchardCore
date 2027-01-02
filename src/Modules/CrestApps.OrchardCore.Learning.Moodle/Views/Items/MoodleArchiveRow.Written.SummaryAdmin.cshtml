@@ -1,0 +1,10 @@
+@model ShapeViewModel<MoodleArchiveRow>
+
+@if (!string.IsNullOrEmpty(Model.Value.Author))
+{
+    <span class="badge ta-badge fw-normal text-wrap text-start" title="@T["Written by"]"><i class="fa-solid fa-user text-secondary me-1" aria-hidden="true"></i>@Model.Value.Author</span>
+}
+@if (Model.Value.Item.WrittenUtc is { } written)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Written on"]"><i class="fa-regular fa-calendar text-secondary me-1" aria-hidden="true"></i>@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(written, DateTimeKind.Utc), Format: "d"))</span>
+}

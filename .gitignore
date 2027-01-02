@@ -482,3 +482,6 @@ src/docs/.cache-loader/
 # Local Stripe/checkout browser-test scratch (not part of the shipped product).
 .playwright-cli/
 .octest/
+
+# The results of the Moodle test lab.
+/tests/moodle-lab/output/

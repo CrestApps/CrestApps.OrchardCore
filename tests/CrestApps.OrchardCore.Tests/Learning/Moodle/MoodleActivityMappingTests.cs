@@ -1,6 +1,5 @@
-using CrestApps.OrchardCore.Learning.Assessments.Core.Moodle;
-using CrestApps.OrchardCore.Learning.Core.Moodle;
 using CrestApps.OrchardCore.Learning.Models;
+using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Surveys.Models;
 
 namespace CrestApps.OrchardCore.Tests.Learning.Moodle;
@@ -218,7 +217,7 @@ public sealed class MoodleActivityMappingTests
         Assert.Equal(["Monday", "Friday"], question.Options);
         Assert.True(question.Required);
         Assert.True(survey.AllowChangeAnswer);
-        Assert.True(survey.Anonymous);
+        Assert.False(survey.Anonymous);
         Assert.Equal(MoodleSurveyResults.AfterClose, survey.Results);
         Assert.Null(survey.CloseUtc);
     }

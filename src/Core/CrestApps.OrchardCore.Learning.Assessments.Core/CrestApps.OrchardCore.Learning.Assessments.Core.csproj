@@ -7,8 +7,7 @@
       $(CrestAppsDescription)
 
       Core services of Learning assessments on Surveys: the quiz part handler that creates the owned survey, the quiz result
-      provider and grade calculator over survey responses, the grading list with the quiz responses source, grade scales
-      and the Moodle quiz and question mapping.
+      provider and grade calculator over survey responses, the grading list with the quiz responses source and grade scales.
     </Description>
     <PackageTags>$(PackageTags) Learning LMS Assessments Quiz Exam Core</PackageTags>
   </PropertyGroup>

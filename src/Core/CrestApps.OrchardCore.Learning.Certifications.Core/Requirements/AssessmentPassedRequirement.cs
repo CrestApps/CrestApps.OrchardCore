@@ -78,7 +78,14 @@ public sealed class AssessmentPassedRequirement : ICertificationRequirement
         {
             var enrollmentId = LearningSurveyContexts.EnrollmentIdOf(response);
 
-            if (string.IsNullOrEmpty(enrollmentId) || !CompletionEvidence.CountsAsEvidence(await _enrollments.FindByIdAsync(enrollmentId, cancellationToken)))
+            if (string.IsNullOrEmpty(enrollmentId))
+            {
+                continue;
+            }
+
+            var enrollment = await _enrollments.FindByIdAsync(enrollmentId, cancellationToken);
+
+            if (!CompletionEvidence.CountsAsEvidence(enrollment) || (!context.CountImported && CompletionEvidence.WasImported(enrollment)))
             {
                 continue;
             }

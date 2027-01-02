@@ -42,6 +42,18 @@ public static class HierarchyAuditText
             return T.GetString("Can be restored until {0}", until.ToString("d", CultureInfo.CurrentCulture)).Value;
         }
 
+        // A restore stores the moment in the same way.
+        if (data.Name == HierarchyAuditEventNames.RestoreRequested &&
+            DateTime.TryParse(data.Details, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var moment))
+        {
+            if (localClock is not null)
+            {
+                moment = (await localClock.ConvertToLocalAsync(DateTime.SpecifyKind(moment, DateTimeKind.Utc))).DateTime;
+            }
+
+            return T.GetString("To {0}", moment.ToString("f", CultureInfo.CurrentCulture)).Value;
+        }
+
         if (data.Name != HierarchyAuditEventNames.SessionEnded)
         {
             return data.Details;

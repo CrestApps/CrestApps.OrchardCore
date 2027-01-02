@@ -1,0 +1,168 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps Learning Moodle configuration",
+  "description": "The settings of the Learning Moodle module read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "Learning": {
+              "type": "object",
+              "properties": {
+                "MoodleImport": {
+                  "type": "object",
+                  "description": "The limits a Moodle course backup is read within. A backup over one of them is refused.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "MaxEntries": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 100000,
+                      "description": "The most files a backup may hold. A backup keeps the extracted files of its SCORM packages, so it can hold many."
+                    },
+                    "MaxExpandedBytes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 5368709120,
+                      "description": "The most bytes a backup may take once it is extracted."
+                    },
+                    "MaxXmlCharacters": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 100000000,
+                      "description": "The most characters one XML file of a backup may keep in memory. People's records, such as attempts, are not kept and don't count."
+                    }
+                  }
+                },
+                "MoodleMove": {
+                  "type": "object",
+                  "description": "How the move of a whole Moodle site works.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "BatchSize": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 200,
+                      "description": "How many records are carried and saved together."
+                    },
+                    "TimeSlice": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "00:02:00",
+                      "description": "How long a run works before it lets the other background work have its turn."
+                    },
+                    "RunsPerServer": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 2,
+                      "description": "How many sites of one server may move at the same time. The others wait for their turn, so the sites that don't move keep their speed."
+                    },
+                    "Lease": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "00:10:00",
+                      "description": "How long a server may take for one batch before another server takes the run over."
+                    },
+                    "MinimumFailures": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 20,
+                      "description": "How many records have to fail before a run may stop itself."
+                    },
+                    "MaximumFailureRate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "default": 0.1,
+                      "description": "The share of failed records a run stops itself at. 0.1 is one in ten."
+                    },
+                    "MaximumFiles": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 500,
+                      "description": "The most course backups one move may have."
+                    },
+                    "WorkspaceLifetime": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "02:00:00",
+                      "description": "How long extracted backups stay on the disk of a server after they were last read."
+                    },
+                    "FileLifetime": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "30.00:00:00",
+                      "description": "How long uploaded backups and packages are kept after the last run read them, or after they were added."
+                    },
+                    "PreparationWait": {
+                      "type": "string",
+                      "pattern": "^(\\d+\\.)?\\d{1,2}:\\d{2}:\\d{2}$",
+                      "default": "00:00:20",
+                      "description": "How long a page waits for a package that is still being read before it says so."
+                    },
+                    "MaximumPackages": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 20,
+                      "description": "The most packages one move may have."
+                    },
+                    "PackageLimits": {
+                      "type": "object",
+                      "description": "How much a package may hold once it is extracted. A package over one of them is refused.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "MaxEntries": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "default": 5000000,
+                          "description": "The most files."
+                        },
+                        "MaxExpandedBytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "default": 536870912000,
+                          "description": "The most bytes."
+                        }
+                      }
+                    },
+                    "PackageFolder": {
+                      "type": "string",
+                      "description": "A folder of the server with a folder for each site, named as the site. Packages in it can be moved without uploading them. They are only read, and never deleted by the site."
+                    },
+                    "AzureBlob": {
+                      "type": "object",
+                      "description": "Keeps the uploaded backups and packages in an Azure Blob Storage container instead of the tenant's application data. They are encrypted in both.",
+                      "properties": {
+                        "ConnectionString": {
+                          "type": "string",
+                          "description": "The storage account's connection string."
+                        },
+                        "ContainerName": {
+                          "type": "string",
+                          "description": "The container; Liquid such as {{ ShellSettings.Name }} is allowed."
+                        },
+                        "BasePath": {
+                          "type": "string",
+                          "description": "The folder inside the container; Liquid is allowed."
+                        },
+                        "CreateContainer": {
+                          "type": "boolean",
+                          "default": true,
+                          "description": "Whether the container is created when the tenant starts."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

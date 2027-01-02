@@ -39,6 +39,58 @@ public sealed class OutreachEngineTests
     }
 
     [Fact]
+    public async Task APlannedRun_WaitsForItsTime_AndKeepsItsPace()
+    {
+        // Arrange
+        var source = new ListAudienceSource([.. Enumerable.Range(1, 5).Select(index => ListAudienceSource.Recipient($"+1555000000{index}"))]);
+        var sender = new RecordingSender();
+        await using var harness = await CreateAsync(source, sender);
+        var run = NewRun(pageSize: 2);
+
+        run.NotBeforeUtc = harness.Clock.UtcNow.AddHours(3);
+        run.BatchInterval = TimeSpan.FromMinutes(5);
+        await harness.StartAsync(run);
+
+        // Act
+        var sent = new List<int>();
+
+        foreach (var minutes in (int[])[0, 179, 1, 4, 1, 5])
+        {
+            harness.Clock.UtcNow = harness.Clock.UtcNow.AddMinutes(minutes);
+            await harness.ProcessDueAsync();
+            sent.Add(sender.Sent.Count);
+        }
+
+        // Assert
+        Assert.Equal([0, 0, 2, 2, 4, 5], sent);
+        Assert.Equal(OutreachRunStatus.Completed, (await harness.GetRunAsync(run.ItemId)).Status);
+    }
+
+    [Fact]
+    public async Task TheRunsOfARecord_AreListedNewestFirst()
+    {
+        // Arrange
+        await using var harness = await CreateAsync(new ListAudienceSource(), new RecordingSender());
+
+        foreach (var (owner, name) in new[] { ("one", "first"), ("two", "other"), ("one", "second"), ("one", "third") })
+        {
+            var run = NewRun();
+
+            (run.OwnerType, run.OwnerId, run.Name) = ("Move", owner, name);
+            harness.Clock.UtcNow = harness.Clock.UtcNow.AddMinutes(1);
+            await harness.StartAsync(run);
+        }
+
+        await using var scope = harness.Services.CreateAsyncScope();
+
+        // Act
+        var runs = await scope.ServiceProvider.GetRequiredService<IOutreachEngine>().GetRunsAsync("Move", "one", 2, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["third", "second"], runs.Select(run => run.Name));
+    }
+
+    [Fact]
     public async Task ARecipientAPolicyRulesOut_OrTheSourceSkips_IsCountedAsSkipped()
     {
         // Arrange

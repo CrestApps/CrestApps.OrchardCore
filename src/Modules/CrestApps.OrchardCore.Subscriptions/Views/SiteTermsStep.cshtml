@@ -1,0 +1,17 @@
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SiteTermsViewModel
+
+<hr />
+
+<h2 class="h5">@T["Terms"]</h2>
+<p class="text-muted small">@T["Select a name to read the text."]</p>
+
+@await DisplayAsync(await New.SiteTermsTexts(Texts: Model.Texts))
+
+<input type="hidden" asp-for="Shown" />
+
+<div class="form-check my-3">
+    <input asp-for="Accept" class="form-check-input" required />
+    <label asp-for="Accept" class="form-check-label">@Model.ConsentText</label>
+    <span asp-validation-for="Accept" class="text-danger d-block"></span>
+</div>

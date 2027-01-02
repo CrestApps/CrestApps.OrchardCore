@@ -140,6 +140,7 @@ public sealed class SurveyInvitationLinkController : Controller
             identity.CaptchaPassed = await captcha.ValidateCaptchaAsync((_, _) => { });
         }
 
+        var details = SurveyInvitationDetails.Of(invitation);
         var result = await _responses.StartAsync(new StartResponseRequest
         {
             SurveyId = survey.ItemId,
@@ -147,6 +148,8 @@ public sealed class SurveyInvitationLinkController : Controller
             InvitationToken = token,
             Identity = identity,
             Context = SurveyInvitationService.ContextOf(invitation),
+            Variables = details.Variables,
+            Properties = details.ToResponseProperties(),
             StatementAccepted = acceptStatement,
             // The invitation collector's language, when set, as on a public link; otherwise the visitor's.
             Culture = !string.IsNullOrWhiteSpace(collector.Culture) ? collector.Culture : System.Globalization.CultureInfo.CurrentUICulture.Name,

@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps Tenant Hierarchy configuration",
+  "description": "The settings of the Tenant Hierarchy module read from the OrchardCore section of a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "TenantHierarchy": {
+          "type": "object",
+          "properties": {
+            "Plan": {
+              "type": "object",
+              "description": "The plan of a child tenant. Its parent writes it into the shell settings of the child, and the child can't change it. Set a plan on the parent's screens, with the 'TenantHierarchyChildPlans' recipe step or through IChildTenantProvisioner, not by hand.",
+              "additionalProperties": false,
+              "properties": {
+                "PlanId": {
+                  "type": "string",
+                  "default": "",
+                  "description": "The identifier of the plan in the module that decides it."
+                },
+                "PlanVersionId": {
+                  "type": "string",
+                  "default": "",
+                  "description": "The version of that plan."
+                },
+                "Name": {
+                  "type": "string",
+                  "default": "",
+                  "description": "The name the people of the child tenant see."
+                },
+                "ManagedBy": {
+                  "type": "string",
+                  "default": "",
+                  "description": "The module that keeps the plan up to date. Empty when people of the parent do."
+                },
+                "Limits": {
+                  "type": "object",
+                  "default": {},
+                  "description": "The highest use allowed, by kind. A kind that is left out has no limit.",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "Exceptions": {
+                  "type": "array",
+                  "default": [],
+                  "description": "Higher limits for a time.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "Kind": {
+                        "type": "string",
+                        "description": "The kind of limit."
+                      },
+                      "Limit": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "The limit while the exception lasts."
+                      },
+                      "EndsOn": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "The last day, in the time zone of the child tenant."
+                      },
+                      "Reason": {
+                        "type": "string",
+                        "description": "Why it was given."
+                      },
+                      "GrantedBy": {
+                        "type": "string",
+                        "description": "Who gave it."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

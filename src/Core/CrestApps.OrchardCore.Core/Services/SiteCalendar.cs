@@ -1,5 +1,7 @@
+using NodaTime;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
+using IClock = OrchardCore.Modules.IClock;
 
 namespace CrestApps.OrchardCore.Core.Services;
 
@@ -50,5 +52,17 @@ public sealed class SiteCalendar
         var now = new DateTimeOffset(DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc));
 
         return DateOnly.FromDateTime(_clock.ConvertToTimeZone(now, timeZone).DateTime);
+    }
+
+    /// <summary>
+    /// Gets the moment a day starts in the site's time zone. Where the clock changes at midnight, it is the first moment of the day.
+    /// </summary>
+    /// <param name="day">The day.</param>
+    /// <returns>The moment, in UTC.</returns>
+    public async Task<DateTime> GetStartOfDayUtcAsync(DateOnly day)
+    {
+        var timeZone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(await GetTimeZoneIdAsync()) ?? DateTimeZone.Utc;
+
+        return timeZone.AtStartOfDay(LocalDate.FromDateOnly(day)).ToDateTimeUtc();
     }
 }

@@ -120,7 +120,7 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Core/CrestApps.OrchardCore.Learning.Certifications.Core/Services/DefaultCertificationPathService.cs: DefaultCertificationPathService"] = 16,
         ["src/Core/CrestApps.OrchardCore.Scheduling.Core/Services/DefaultSchedulingSessionService.cs: DefaultSchedulingSessionService"] = 13,
         ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/DefaultShiftService.cs: DefaultShiftService"] = 13,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/ContentTransfer/Moodle/MoodleImportHandler.cs: MoodleImportHandler"] = 18, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Learning.Moodle/ContentTransfer/MoodleImportHandler.cs: MoodleImportHandler"] = 17, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Learning.Commerce/Services/LearningPurchaseProcessor.cs: LearningPurchaseProcessor"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Learning.Credentials/Controllers/CredentialAwardsAdminController.cs: CredentialAwardsAdminController"] = 16, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Learning/Controllers/EnrollmentsController.cs: EnrollmentsController"] = 15, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down

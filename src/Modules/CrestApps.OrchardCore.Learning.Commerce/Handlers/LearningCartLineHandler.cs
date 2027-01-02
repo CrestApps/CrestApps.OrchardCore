@@ -26,6 +26,7 @@ internal sealed class LearningCartLineHandler : ICartLineHandler
     private readonly IAccountMemberService _members;
     private readonly ICourseStructureService _courses;
     private readonly IEnumerable<ICoursePrerequisiteEvaluator> _prerequisiteEvaluators;
+    private readonly IEnumerable<IEnrollmentGuard> _guards;
 
     internal readonly IStringLocalizer S;
 
@@ -34,12 +35,14 @@ internal sealed class LearningCartLineHandler : ICartLineHandler
         IAccountMemberService members,
         ICourseStructureService courses,
         IEnumerable<ICoursePrerequisiteEvaluator> prerequisiteEvaluators,
+        IEnumerable<IEnrollmentGuard> guards,
         IStringLocalizer<LearningCartLineHandler> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _members = members;
         _courses = courses;
         _prerequisiteEvaluators = prerequisiteEvaluators;
+        _guards = guards;
         S = stringLocalizer;
     }
 
@@ -123,6 +126,7 @@ internal sealed class LearningCartLineHandler : ICartLineHandler
             }
         }
 
-        return null;
+        // Before the payment, because who paid is let in. Seats are for people nobody knows yet.
+        return (await _guards.FindRefusalAsync(HasSeats(part) ? null : userId, cancellationToken))?.LearnerMessage;
     }
 }

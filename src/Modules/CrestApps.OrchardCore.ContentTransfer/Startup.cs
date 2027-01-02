@@ -78,6 +78,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IContentImportManager, ContentImportManager>();
         services.AddScoped<IContentTransferImportTargetResolver, DefaultContentTransferImportTargetResolver>();
         services.AddScoped<IContentTransferEntryManager, ContentTransferEntryManager>();
+        services.AddScoped<IContentTransferImporter, ContentTransferImporter>();
         services.AddScoped<IContentTypeDefinitionDisplayDriver, ContentTypeTransferSettingsDisplayDriver>();
         services.AddScoped<IContentImportHandler, CommonContentImportHandler>();
         services.AddScoped<INavigationProvider, AdminMenu>();

@@ -25,7 +25,7 @@
             <div class="ocat-wrapper">
                 <label asp-for="Name" class="ocat-label">@T["Technical name"]</label>
                 <div class="ocat-end">
-                    <input asp-for="Name" class="form-control" pattern="[a-z0-9-]*" />
+                    <input asp-for="Name" class="form-control" pattern="[a-z0-9\-]*" />
                     <span asp-validation-for="Name" class="text-danger"></span>
                     <span class="hint">@T["Lowercase letters, digits and dashes. Leave it empty to make one from the title."]</span>
                 </div>

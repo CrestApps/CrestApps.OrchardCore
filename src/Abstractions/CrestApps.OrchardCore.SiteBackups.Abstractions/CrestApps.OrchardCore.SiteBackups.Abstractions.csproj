@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.SiteBackups</RootNamespace>
+    <Title>CrestApps OrchardCore Site Backups Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for backing up one site of many: what copies each kind of database, where backups are kept, and the
+      service that takes, lists and removes them.
+    </Description>
+    <PackageTags>$(PackageTags) Backup Restore Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

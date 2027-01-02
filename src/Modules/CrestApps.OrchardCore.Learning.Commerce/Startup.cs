@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Carts.Core.Services;
+using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Learning.Commerce.Core;
 using CrestApps.OrchardCore.Learning.Commerce.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Commerce.Drivers;
@@ -8,7 +9,9 @@ using CrestApps.OrchardCore.Learning.Programs;
 using CrestApps.OrchardCore.Learning.Commerce.Models;
 using CrestApps.OrchardCore.Learning.Commerce.Reports;
 using CrestApps.OrchardCore.Learning.Commerce.Services;
+using CrestApps.OrchardCore.Learning.Commerce.StoreSetup;
 using CrestApps.OrchardCore.Learning.Commerce.Workflows;
+using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
@@ -53,12 +56,15 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<LearningProductPartDisplayDriver>();
         services.AddScoped<ICartLineHandler, LearningCartLineHandler>();
         services.AddScoped<IShapePlacementProvider, CourseProductPlacementProvider>();
+        services.AddScoped<ICourseOfferProvider, CourseSaleOfferProvider>();
         services.AddScoped<IOrderEventHandler, LearningOrderEventHandler>();
         services.AddScoped<LearningPurchaseFulfillment>();
         services.AddScoped<LearningPurchaseProcessor>();
         services.AddSingleton<IBackgroundTask, LearningFulfillmentBackgroundTask>();
         services.AddNavigationProvider<LearningSeatsAccountMenu>();
         services.AddPersonalDataContributor<LearningCommercePersonalDataContributor>();
+        services.AddScoped<IStoreSetupStep, CoursePriceSetupStep>();
+        services.AddScoped<IStoreSetupStep, TeamSeatsSetupStep>();
     }
 }
 

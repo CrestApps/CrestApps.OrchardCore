@@ -99,10 +99,11 @@ Open **Child tenants** → **All child tenants**, click **Manage** next to the c
 | --- | --- |
 | **Edit** | Change the name, the address, the description or the record it [belongs to](#link-a-child-tenant-to-a-customer). If you change the address, the old address stops working at once, so tell the people who use it. |
 | **Features** | Turn features of the child tenant on or off. Changing a feature restarts the child tenant, which takes a few seconds. Features that could reach other sites are hidden, and some features are always on. |
+| **Site administrator** | Invites the person who runs the site. See [Invite the site's administrator](#invite-the-sites-administrator). |
 | **Access** | Rules for this child tenant only. See [Decide who may open child tenants](#decide-who-may-open-child-tenants). |
 | **Activity** | Everything that happened to this child tenant, in the Audit Trail. |
 | **Reload** | Restarts the child tenant, for example after a change that has not shown up yet. |
-| **Suspend** | Closes the child tenant to everybody until you **Resume** it. Its address then shows that the site is not available. You can type a reason, which your team sees in the list. |
+| **Suspend** | Closes the child tenant to everybody until you **Resume** it. Its address then shows that the site is not available right now, and links the person who runs it to your site. Tick **It is down for maintenance** to say that it is back soon instead. You can type a reason, which only your team sees, in the list. |
 | **Keep suspended** | Only for a child tenant that a workflow suspended. It stays suspended until a person resumes it, also when the workflow would resume it, for example after a payment. |
 | **Remove** | Only for a suspended child tenant. See below. |
 
@@ -119,6 +120,41 @@ You can note which record on your site a child tenant was made for, such as a cu
 3. Click **Save**.
 
 The page of that customer in the admin then shows the child tenant with its state and address, and workflows can find the child tenant by its customer. Choose **No owner** to take the link away. One customer can have several child tenants.
+
+### Give a child tenant a plan
+
+A plan says which features a child tenant may turn on and how much it may use. Click **Manage** → **Edit** and fill in the **Plan** card:
+
+- **Plan name** is what you call the plan, for example *Starter*.
+- **Feature profile** is a list of features your platform administrator made. The child tenant can turn on only the features in it. Leave it at **Every feature that isn't blocked** when the plan doesn't limit features.
+
+A smaller plan turns nothing off by itself. Open **Manage** → **Features** to see which features are on but **Not in the plan**, and turn them off when the people of the site are ready.
+
+When a purchase decides the plan, the card shows it and you can't change it here.
+
+### Limit what a child tenant uses
+
+Click **Manage** → **Limits** next to the child tenant. You see what it uses now, and can set how much it may use, for example 5 staff accounts.
+
+1. Type the limits. Leave one empty for no limit.
+2. To limit something that isn't in the list, click **Add another limit** and type its name, such as *Learners* or *PublishedCourses*.
+3. Click **Save**.
+
+At a limit nothing is deleted or hidden. The people of the site only can't add more.
+
+To give a site more for a while, click **Raise a limit**, choose the limit, type the higher number, the last day and a reason, and click **Raise the limit**. After that day the earlier limit applies again. **End now** ends it sooner. You can do this for a site that was sold with its plan too.
+
+### Invite the site's administrator
+
+Your team opens a child tenant without a password. The people who run the site need an account of their own there.
+
+1. Click **Manage** → **Site administrator** next to a running child tenant.
+2. Type their **Name**, if you like, and their **E-mail**.
+3. Click **Send invitation**.
+
+They get an e-mail with a link, choose their own password and are signed in to their site. Nobody on your team sees the password or the link. The link works once, for 7 days.
+
+The page shows whether the invitation was sent and whether it was accepted. Until then you can click **Send again**, also with another address, and the earlier link stops working. Once they accept, the people of the site manage its accounts themselves.
 
 ### Let workflows look after child tenants
 
@@ -199,5 +235,5 @@ Your platform may host many organizations, each with its own child tenants. They
 | **You cannot open this** | You have no access rule for the child tenant, it is suspended, or it is not one of yours. Ask the person who manages access in your organization. |
 | **Two-factor sign-in required** | Your organization requires it before you open a child tenant. Sign out of your own site, and sign in again with two-factor authentication. |
 | You are signed out of a child tenant | Your session ended: you were idle too long, it reached its maximum length, you signed out of your own site, or your access rule changed. Open the child tenant again from your site. |
-| A child tenant's address shows **This site is not available** | The child tenant is suspended or removed. Resume or restore it, or check the address. |
+| A child tenant's address shows **This site is not available right now** or **This site is not available** | The child tenant is suspended, or was removed. Resume or restore it, or check the address. |
 | **Changed by platform** | Your platform administrator moved the child tenant to another organization, or made it an ordinary tenant. Click **Remove from list** to clear it. |

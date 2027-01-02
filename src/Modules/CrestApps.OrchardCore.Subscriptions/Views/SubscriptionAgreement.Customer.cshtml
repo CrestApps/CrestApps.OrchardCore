@@ -1,0 +1,7 @@
+@model dynamic
+
+@* What other features add for the subscriber, such as the way to the site they bought. *@
+@if (Model.Content != null)
+{
+    @await DisplayAsync(Model.Content)
+}

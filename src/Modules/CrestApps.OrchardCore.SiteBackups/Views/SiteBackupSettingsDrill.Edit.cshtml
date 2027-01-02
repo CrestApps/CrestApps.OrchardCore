@@ -1,0 +1,28 @@
+@model SiteDrillSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="TryWeekly" type="checkbox" class="form-check-input" />
+            <label asp-for="TryWeekly" class="form-check-label">@T["Restore one site to a scratch place each week"]</label>
+            <span class="hint dashed">@T["A backup that was never restored is a guess. The site is chosen at random, its newest backup is restored beside it and compared with what was backed up, and the copy is removed. The site itself isn't touched, and everybody who manages backups is told when it fails."]</span>
+        </div>
+    </div>
+</div>
+
+@if (Model.Newest is { EndedUtc: { } ended } newest)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-label">@T["Newest try"]</div>
+        <div class="ocat-end">
+            @if (newest.Error is null)
+            {
+                <p class="mb-0"><i class="fa-solid fa-check text-success me-1" aria-hidden="true"></i>@T["{0} could be restored.", newest.SiteName] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(ended, DateTimeKind.Utc), Format: "f"))</p>
+            }
+            else
+            {
+                <div class="alert alert-danger mb-0" role="alert">@T["{0} could not be restored.", newest.SiteName] @Model.Problem @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(ended, DateTimeKind.Utc), Format: "f"))</div>
+            }
+        </div>
+    </div>
+}

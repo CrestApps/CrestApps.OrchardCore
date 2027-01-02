@@ -91,6 +91,18 @@ public sealed class OutreachRun : CatalogItem, IModifiedUtcAwareModel
     public string SendingHoursScheduleId { get; set; }
 
     /// <summary>
+    /// Gets or sets when the first batch is sent, in UTC, or <see langword="null"/> to begin at once.
+    /// </summary>
+    public DateTime? NotBeforeUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets how long the engine waits from the start of one batch to the next, for a channel that has no sending
+    /// limits of its own: with <see cref="PageSize"/> it is the most messages in a time. <see langword="null"/> sends
+    /// the batches one after the other.
+    /// </summary>
+    public TimeSpan? BatchInterval { get; set; }
+
+    /// <summary>
     /// Gets or sets how many recipients a batch handles.
     /// </summary>
     public int PageSize { get; set; } = OutreachConstants.DefaultPageSize;

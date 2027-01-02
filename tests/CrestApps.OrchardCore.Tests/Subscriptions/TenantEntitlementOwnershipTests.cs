@@ -234,7 +234,7 @@ public sealed class TenantEntitlementOwnershipTests
             CurrentPeriodEndUtc = _now.AddDays(-8),
             Entitlements = [Context("sub-1", "job-1", tenantId: null).Entitlement],
         };
-        var billing = new EntitlementSubscriptionLifecycleHandler([host.Applier], Mock.Of<IClock>(clock => clock.UtcNow == _now), NullLogger<EntitlementSubscriptionLifecycleHandler>.Instance);
+        var billing = SubscriptionTestHandlers.Entitlements([host.Applier], Mock.Of<IClock>(clock => clock.UtcNow == _now));
 
         await billing.ChangedAsync(new SubscriptionLifecycleContext(subscription, subscription.Status));
         AssertSite(TenantState.Running, isMarked: false);

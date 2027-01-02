@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Entities;
 using Xunit;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Models;
 
 namespace CrestApps.OrchardCore.Tests.Stripe;
@@ -444,6 +445,7 @@ public sealed class StripeRecurringPaymentProviderTests
         return new StripeRecurringPaymentProvider(
             subscriptionService,
             new StripeCheckoutCustomerResolver(customerService.Object),
-            NullLogger<StripeRecurringPaymentProvider>.Instance);
+            NullLogger<StripeRecurringPaymentProvider>.Instance,
+            new PassThroughStringLocalizer<StripeRecurringPaymentProvider>());
     }
 }

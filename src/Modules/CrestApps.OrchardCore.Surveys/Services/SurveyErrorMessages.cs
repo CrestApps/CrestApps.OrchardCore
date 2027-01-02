@@ -54,6 +54,7 @@ public sealed class SurveyErrorMessages
             SurveyErrorCode.PasswordLockedOut => S["Too many wrong passwords. Wait 15 minutes, then try again."],
             SurveyErrorCode.PasswordBusy => S["Many people are entering the password at this moment. Try again in a moment."],
             SurveyErrorCode.CaptchaUnavailable => S["This survey asks for a CAPTCHA, which this site can't show right now. Sign in to respond, or ask the site administrator to turn on reCAPTCHA."],
+            SurveyErrorCode.Imported => S["This response came from another system and keeps its score."],
             _ => S["Something went wrong."],
         };
 }

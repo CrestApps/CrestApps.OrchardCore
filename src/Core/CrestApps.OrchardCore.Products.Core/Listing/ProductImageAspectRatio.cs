@@ -24,4 +24,9 @@ public enum ProductImageAspectRatio
     /// Sixteen wide by nine high.
     /// </summary>
     Wide = 3,
+
+    /// <summary>
+    /// The cards have no images, which suits plans and services.
+    /// </summary>
+    None = 4,
 }

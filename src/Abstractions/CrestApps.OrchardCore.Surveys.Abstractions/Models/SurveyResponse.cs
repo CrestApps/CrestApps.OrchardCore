@@ -271,4 +271,21 @@ public sealed class SurveyResponse : CatalogItem
     /// on the response. Upkeep stops trying a response that failed too often, so it can't block the rest.
     /// </summary>
     public int UpkeepFailures { get; set; }
+
+    /// <summary>
+    /// Gets or sets the system the response came from, such as <c>Moodle</c>, or <see langword="null"/> for one given here.
+    /// A response that came from another system keeps its score: it is never scored again or reopened.
+    /// </summary>
+    public string ImportedFrom { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the response was brought from the other system, in UTC.
+    /// </summary>
+    public DateTime? ImportedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the questions and answers as readable text, for a response whose answers can't be written as answers
+    /// to the questions of this survey. It is shown in their place.
+    /// </summary>
+    public List<SurveyTranscriptEntry> Transcript { get; set; } = [];
 }

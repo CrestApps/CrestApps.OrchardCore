@@ -39,6 +39,11 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
     public int Port => _host.BaseAddress.Port;
 
     /// <summary>
+    /// Gets the folder that holds the files of every tenant.
+    /// </summary>
+    public string ContentRootPath => _host.ContentRootPath;
+
+    /// <summary>
     /// Starts the host.
     /// </summary>
     /// <param name="configuration">More application configuration entries.</param>

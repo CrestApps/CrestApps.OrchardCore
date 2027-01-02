@@ -15,7 +15,7 @@ Creating a site happens after the purchase, in the background, so a slow or fail
 | --- | --- |
 | **Menu** | **Subscriptions** → **Site Provisioning (administrators)**, **Subscriptions** → **My Sites (customers)** |
 | **Permission** | Manage subscriptions (Site provisioning), Manage own subscriptions (My Sites) |
-| **Feature** | Subscriptions - Sites, available on the main (default) site only |
+| **Feature** | Subscriptions - Sites, on the main (default) site or on a parent site |
 
 <AskYourAdmin />
 
@@ -61,6 +61,59 @@ New sites are created on the database chosen on the **Tenant onboarding** tab of
 | **Connection string** | Required for every provider except Sqlite. It is stored encrypted and never shown again: leave it blank to keep the one already saved, unless you change the database. Each site gets its own table prefix, derived from its name. |
 | **Schema** | Optional. Leave blank to use the provider's default. |
 
+### Sell sites from a parent site
+
+When your platform administrator made your site a [parent site](../administration/tenant-hierarchy.md), the sites you sell are its child sites. Selling them is simpler:
+
+- On the plan, **Tenant onboarding** asks what the **Site starts from** and, if you want to limit what its people can turn on, for a **Feature profile**. You choose from what the platform administrator allows.
+- **Limits** on the same card say how much a site may use, such as 5 staff accounts. The people of the site see them under [Plan and Usage](../administration/plan-and-usage.md).
+- There is no database and no domain to set up under **Settings**. Each site gets an address below your own.
+- The **Your new site** step asks for these fields:
+
+| Field | What it does |
+| --- | --- |
+| **Site name** | What visitors see. It can be changed at any time. |
+| **Address** | The first part of the site's address. It is suggested from the name, and must be free. |
+| **Name**, **E-mail** | Under **Site administrator**: who runs the site. There is no password: once the site is ready, this person gets an e-mail to choose one. |
+
+Your site must be able to send e-mail, or nobody can be invited. If an invitation fails, **Site provisioning** says so and tries again. You can also send it yourself from the site's **Site administrator** page.
+
+Two buyers can't pay for the same address at the same time. The second one is told to choose another address, and isn't charged.
+
+### Start from a ready store
+
+A new parent site can be made into a store that sells sites in one step.
+
+1. Go to **Tools** → **Recipes**.
+2. Select **Run** next to **Site seller store**. If you sell training sites, choose **Training site seller store** instead.
+3. Open **Commerce** → **Set up your store** and follow its steps. Enter the keys of your payment provider first.
+4. Buy a site in test mode, as a customer would.
+
+Run it on a new site only: it replaces the home page and the theme.
+
+You get three monthly plans with a **Plans** page, late-payment notices, backups, and the roles **Site operator** and **Site support** for your people. Two things are only examples, and no site is sold for real money until you have decided them:
+
+- **The prices.** Plans with an example price are marked **Example price** in the list of plans. Open each one and change the price, or check **This is the price I sell it at**. Then publish it.
+- **The texts that buyers accept.** See [Ask buyers to accept your terms](#ask-buyers-to-accept-your-terms).
+
+## Ask buyers to accept your terms
+
+Enable **Subscriptions - Site Terms** to have everybody who buys a site accept your terms of service, privacy notice and data processing terms.
+
+1. Go to **Content** → **Waivers** and select **Add waiver**. Add one for each text.
+2. Under **Signing**, check **Tick a box to agree**. Under **General**, check **Ask for it only where it is needed**.
+3. Enter the text, such as the one your lawyer gave you.
+4. Under **Site sales**, check **People who buy a site accept this text**.
+5. Once the text is final, check **The text above is approved for live sales**, and select **Save**.
+
+Until every such text is approved, the list shows **Not approved for site sales**. You can try everything with test payments. With live payments on, no site can be bought and no plan that sells one can be published.
+
+Buyers find the texts on the **Your new site** step, and can't continue without accepting them. To see who accepted what, and the exact text, open **Signatures** on the text's row.
+
+**When you change a text**, everybody who has a site is asked to accept the new version the next time they sign in, and before they can open **My sites**. They can choose **Not now** and still pay or cancel. For a small change, such as a typo, clear **Everyone signs the new version again**, and nobody is asked. In both cases, the new text needs the approval check again: clear it while the text waits for approval.
+
+Customers read what they accepted with **Terms you accepted** on **My sites**.
+
 ## My Sites (for customers)
 
 <YouTube video="selling-sites" title="Video of My Sites" start={183} end={201} />
@@ -73,6 +126,7 @@ New sites are created on the database chosen on the **Tenant onboarding** tab of
 | **Being created** | The site is paid for and is being set up. |
 | **Retrying** | The last attempt failed and another one is scheduled. Nothing for the customer to do. |
 | **Ready** | The site exists. Click **Open** to go to it and sign in with the administrator account entered at checkout. |
+| **Suspended** | The site is not running, because its subscription isn't paid or has ended, or because you suspended it. **See subscription** opens the customer's subscriptions, where an overdue payment can be paid. |
 | **Needs help** | The site could not be set up. The page says *We could not finish setting this site up. Please contact support.* |
 
 Each row also shows the **Site name** and when it was **Bought**. While a site is still being created, the page notes that a new site usually takes a minute or two to appear; reload the page to see its progress.
@@ -191,11 +245,23 @@ The site then stays on until its agreement changes again. Nothing is billed for 
 
 Nothing is deleted when a site is suspended.
 
+## When a customer changes plan
+
+Give the plans a customer may change between the same **Plan group** and the same **Recipe**. The three plans of the ready store have it already. Customers then find **Change plan** under **Your account** → **Subscriptions**, and you find it on their agreement; see [Change a subscriber's plan](subscriptions.md#change-a-subscribers-plan).
+
+- The site gets the limits of the new plan when that plan starts: right away for a plan that costs more, at the end of the paid period for one that costs less.
+- Nothing in the site is deleted. When it uses more than the new plan allows, for example 60 learners on a plan for 50, everyone keeps their place and the site only takes nobody new. The page says so before the customer confirms.
+- The address, the content and the people of the site stay as they are.
+
 ## When the subscription ends
 
 <YouTube video="selling-sites" title="Video of the statuses and what happens when the subscription ends" start={241} end={301} />
 
 A sold site runs for as long as its subscription is current, including the period the customer already paid for after cancelling and the grace period after a failed payment. When the subscription is no longer current, the site is **disabled**: it stops serving visitors, but nothing is deleted. If the subscription becomes current again, for example when the customer pays a late renewal, the site is enabled again exactly as it was.
+
+The customer gets an e-mail that says their site is suspended and, when a payment is overdue, a link to pay it. Write its text under **Settings** → **Commerce** → **Emails**, kind **Site suspended**.
+
+When your store sells sites from a [parent site](#sell-sites-from-a-parent-site), the address of a suspended site shows visitors **This site is not available right now**, without a reason. Its customer follows **Sign in to see what you can do** on that page, pays what is overdue and gets an **Open your site** button. When you suspended the site yourself, they are asked to contact you.
 
 A site you disabled yourself under **Tenants** stays off whatever the customer pays, until you enable it. The same goes for every site that was disabled before the upgrade to 3.0.0, including those disabled for a lapsed subscription: when such a customer pays, enable their site under **Tenants**.
 

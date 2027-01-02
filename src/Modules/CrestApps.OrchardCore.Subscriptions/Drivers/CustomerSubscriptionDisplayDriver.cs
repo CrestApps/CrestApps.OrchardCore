@@ -41,6 +41,16 @@ public sealed class CustomerSubscriptionDisplayDriver : DisplayDriver<CustomerSu
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "AccessUntil:5"),
         };
 
+        if (entry.CanChangeCard && !entry.Subscription.CancelAtPeriodEnd)
+        {
+            results.Add(View("CustomerSubscription_Card_SummaryAdmin", entry).Location("Actions:1"));
+        }
+
+        if (entry.CanChangePlan)
+        {
+            results.Add(View("CustomerSubscription_Plan_SummaryAdmin", entry).Location("Actions:3"));
+        }
+
         // Cancelling is self-service, for as long as the agreement can still take a payment.
         if (entry.Subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.Trialing or SubscriptionStatus.PastDue)
         {

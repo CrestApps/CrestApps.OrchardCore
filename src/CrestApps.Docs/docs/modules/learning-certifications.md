@@ -29,6 +29,7 @@ A **certification path** (`CertificationPath`, one per Skills certification) is 
 | Renewal opens | How many days before expiry renewal opens. |
 | Grace period | How many days after expiry the renewal requirements still renew the certificate. After it, the person starts over with the first-certificate requirements. |
 | Meeting a requirement starts the path | Otherwise a manager starts people by hand (or a workflow does). Completions before the path existed never start it on their own. |
+| Count courses completed in another learning system | Off by default. Completions carried from another system (`Enrollment.ImportedFrom`) then never meet a requirement, because the other system already gave their certificates. Turned on, they count, and the next hourly check looks at everybody who has one. |
 | Enroll on renewal | When renewal opens, enroll the holder again in the renewal courses (a new enrollment linked to the earlier one). |
 
 The path is saved with its certification: a certification that fails to save never leaves a path behind.

@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.Learning.Core.Moodle;
+using CrestApps.OrchardCore.Learning.Moodle.Core;
 
 namespace CrestApps.OrchardCore.Tests.Learning.Moodle;
 

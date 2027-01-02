@@ -51,36 +51,7 @@
                     @foreach (var course in Model.Courses)
                     {
                         <div class="col">
-                            <article class="card h-100" data-course-id="@course.ContentItemId">
-                                <partial name="_CourseCover" model='(course.ContentItemId, course.Title, course.CoverUrl, "8rem")' />
-                                <div class="card-body">
-                                    <h2 class="h6 card-title">
-                                        @if (course.DisplayRouteValues is not null)
-                                        {
-                                            <a href="@Url.RouteUrl(course.DisplayRouteValues)" class="stretched-link text-reset">@course.Title</a>
-                                        }
-                                        else
-                                        {
-                                            @course.Title
-                                        }
-                                    </h2>
-                                    <div class="d-flex flex-wrap gap-1 mb-2">
-                                        @if (!string.IsNullOrEmpty(course.Code))
-                                        {
-                                            <span class="badge bg-light text-dark border">@course.Code</span>
-                                        }
-                                        @foreach (var path in course.Categories)
-                                        {
-                                            <span class="badge bg-light text-dark border" data-course-category><i class="fa-regular fa-folder me-1" aria-hidden="true"></i>@path</span>
-                                        }
-                                        <partial name="_CourseDates" model="(course.StartsUtc, course.EndsUtc, course.Schedule)" />
-                                    </div>
-                                    @if (!string.IsNullOrEmpty(course.Summary))
-                                    {
-                                        <p class="card-text small mb-0">@course.Summary</p>
-                                    }
-                                </div>
-                            </article>
+                            <partial name="_CourseCard" model="course" />
                         </div>
                     }
                 </div>

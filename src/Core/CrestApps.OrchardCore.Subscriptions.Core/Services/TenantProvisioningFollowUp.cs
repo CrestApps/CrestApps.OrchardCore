@@ -2,6 +2,8 @@ using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.TenantHierarchy;
+using CrestApps.OrchardCore.TenantHierarchy.Models;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
@@ -46,6 +48,7 @@ public sealed class TenantProvisioningFollowUp
     /// <param name="release">The service that gives up a site, and leaves staff the refund.</param>
     /// <param name="siteService">The site settings, whose base URL names a host the store answers on.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="children">The child tenants a parent tenant sells.</param>
     public TenantProvisioningFollowUp(
         ISubscriptionManager subscriptionManager,
         ITenantProvisioningJobStore jobStore,
@@ -56,7 +59,8 @@ public sealed class TenantProvisioningFollowUp
         IEnumerable<IWorkflowManager> workflowManagers,
         TenantProvisioningPaymentRelease release,
         ISiteService siteService,
-        ILogger<TenantProvisioningFollowUp> logger)
+        ILogger<TenantProvisioningFollowUp> logger,
+        SoldChildTenants children = null)
     {
         _subscriptionManager = subscriptionManager;
         _jobStore = jobStore;
@@ -68,7 +72,21 @@ public sealed class TenantProvisioningFollowUp
         _release = release;
         _siteService = siteService;
         _logger = logger;
+        Children = children;
     }
+
+    /// <summary>
+    /// Gets the child tenants a parent tenant sells, or <see langword="null"/> in the Default tenant's own tests.
+    /// </summary>
+    internal SoldChildTenants Children { get; }
+
+    /// <summary>
+    /// Returns the child tenant of a job, or <see langword="null"/> when there is none or this is not a parent tenant.
+    /// </summary>
+    /// <param name="job">The job.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    internal async Task<ChildTenantInfo> FindChildAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+        => Children is { IsAvailable: true } children ? await children.FindAsync(job, cancellationToken) : null;
 
     /// <summary>
     /// Returns the subscription the site belongs to, or every subscription of the checkout it was bought with when the job
@@ -138,7 +156,9 @@ public sealed class TenantProvisioningFollowUp
         }
 
         // The tenant's own id, so the entitlement can never reach a later site sold under the same name.
-        var tenantId = _shellHost.TryGetSettings(job.TenantName, out var created) ? created.TenantId : null;
+        var child = await FindChildAsync(job, cancellationToken);
+        var created = child is null && _shellHost.TryGetSettings(job.TenantName, out var settings) ? settings : null;
+        var tenantId = child?.Entry.TenantId ?? created?.TenantId;
         var entitlement = subscription.Entitlements.FirstOrDefault(candidate => NamesSite(candidate, job));
 
         if (entitlement is null)
@@ -178,7 +198,8 @@ public sealed class TenantProvisioningFollowUp
         // One still waiting for its first payment is being started by that payment, which released this job. A site suspended
         // while it was being recorded is switched on again when the subscription is current by now.
         if (IsToBeSuspended(subscription) ||
-            (created is not null && IsSuspendedByBilling(created, job)))
+            (created is not null && IsSuspendedByBilling(created, job)) ||
+            SoldChildTenants.IsSuspendedByBilling(child))
         {
             // Saved first: the site's entitlement acts only on a tenant its job records as created.
             await _jobStore.UpdateAsync(job, cancellationToken);
@@ -216,6 +237,13 @@ public sealed class TenantProvisioningFollowUp
             return SiteAnnouncement.Now;
         }
 
+        if (await FindChildAsync(job, cancellationToken) is { } child)
+        {
+            return TenantProvisioningPaymentRelease.HaveEnded(await FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow)
+                ? SiteAnnouncement.Never
+                : child.CanEnter && await IsSiteToRunAsync(job, cancellationToken) ? SiteAnnouncement.Now : SiteAnnouncement.Later;
+        }
+
         if (!_shellHost.TryGetSettings(job.TenantName, out var tenant) ||
             !string.Equals(tenant[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal) ||
             TenantProvisioningPaymentRelease.HaveEnded(await FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow))
@@ -240,6 +268,11 @@ public sealed class TenantProvisioningFollowUp
     /// </param>
     internal async Task<bool> IsSiteStoredAsync(TenantProvisioningJob job, TenantState state, bool byBilling)
     {
+        if (await FindChildAsync(job, CancellationToken.None) is { } child)
+        {
+            return child.State == (state == TenantState.Running ? ChildTenantRuntimeState.Running : ChildTenantRuntimeState.Suspended);
+        }
+
         var stored = await _shellSettingsManager.LoadSettingsAsync(job.TenantName);
 
         if (stored is null)
@@ -280,6 +313,11 @@ public sealed class TenantProvisioningFollowUp
     /// <param name="cancellationToken">The cancellation token.</param>
     internal async Task<SoldSiteState> InspectSiteAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
+        if (Children is { IsAvailable: true })
+        {
+            return SoldChildTenants.Inspect(await FindChildAsync(job, cancellationToken));
+        }
+
         // A tenant that is still initializing belongs to a setup that is running.
         if (string.IsNullOrEmpty(job.TenantName) ||
             !_shellHost.TryGetSettings(job.TenantName, out var tenant) ||
@@ -304,7 +342,9 @@ public sealed class TenantProvisioningFollowUp
     /// </summary>
     /// <param name="job">The provisioning job, whose site was found created by it.</param>
     internal string DescribeProof(TenantProvisioningJob job)
-        => _shellHost.TryGetSettings(job.TenantName, out var tenant) &&
+        => Children is { IsAvailable: true }
+            ? "the child tenant was created with the checkout of the job"
+            : _shellHost.TryGetSettings(job.TenantName, out var tenant) &&
             string.Equals(tenant[SubscriptionConstants.SetUpByJobSetting], job.ItemId, StringComparison.Ordinal)
                 ? "the tenant names the job whose setup finished it"
                 : "its subscription names the job and the tenant's id";
@@ -372,6 +412,11 @@ public sealed class TenantProvisioningFollowUp
     {
         ArgumentNullException.ThrowIfNull(job);
 
+        if (await FindChildAsync(job, cancellationToken) is { } child)
+        {
+            return await GrantChildEntitlementAsync(job, child, cancellationToken);
+        }
+
         var found = FindHandMadeTenant(job, job.SiteUrl, await GetHostsOfStoreAsync(requestHost));
 
         // Without an address it is the site the job saved itself. The customer opens it at the address it has now.
@@ -404,6 +449,28 @@ public sealed class TenantProvisioningFollowUp
 
         return await IsSiteStoredAsync(job, TenantState.Disabled, byBilling: false) && asked == TenantState.Disabled
             ? HandMadeSiteLink.SiteDisabled
+            : HandMadeSiteLink.StateNotChanged;
+    }
+
+    // Closes a job whose child tenant exists: staff invited its administrator, or finished what an attempt could not.
+    private async Task<HandMadeSiteLink> GrantChildEntitlementAsync(TenantProvisioningJob job, ChildTenantInfo child, CancellationToken cancellationToken)
+    {
+        job.RequestedName = job.SiteName;
+        job.TenantName = child.Entry.TenantName;
+        job.SiteUrl = child.Address;
+        job.IsSiteUnlinked = false;
+
+        var isSuspended = child.State == ChildTenantRuntimeState.Suspended;
+
+        if ((await FindSubscriptionsAsync(job, cancellationToken)).Count == 0)
+        {
+            return isSuspended ? HandMadeSiteLink.SiteDisabled : HandMadeSiteLink.NoSubscription;
+        }
+
+        var asked = await GrantEntitlementAsync(job, cancellationToken);
+
+        return asked is null || await IsSiteStoredAsync(job, asked.Value, byBilling: true)
+            ? isSuspended && asked is null ? HandMadeSiteLink.SiteDisabled : HandMadeSiteLink.Linked
             : HandMadeSiteLink.StateNotChanged;
     }
 
@@ -551,7 +618,7 @@ public sealed class TenantProvisioningFollowUp
     private ShellSettings FindHandMadeTenant(TenantProvisioningJob job, string siteUrl, string[] hostsOfStore)
     {
         var tenants = _shellHost.GetAllSettings()
-            .Where(settings => !settings.IsDefaultShell() && !settings.IsUninitialized())
+            .Where(settings => !settings.IsDefaultShell() && !settings.IsUninitialized() && (Children is not { IsAvailable: true } || settings.IsChildTenant()))
             .ToArray();
 
         if (string.IsNullOrWhiteSpace(siteUrl))

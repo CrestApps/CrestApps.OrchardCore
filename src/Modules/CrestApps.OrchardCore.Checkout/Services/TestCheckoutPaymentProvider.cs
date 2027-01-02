@@ -381,7 +381,14 @@ public sealed class TestCheckoutPaymentProvider :
 
     /// <inheritdoc/>
     public Task<RecurringUpdateResult> UpdateRecurringAsync(UpdateRecurringPaymentContext context, CancellationToken cancellationToken = default)
-        => Task.FromResult(RecurringUpdateResult.Success());
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // An amount that ends in .02 is declined here too, when the change has to be paid at once.
+        return Task.FromResult(context.RequiresPayment && Math.Abs(Money.ToMinorUnits(context.Amount, context.Currency)) % 100 == DeclinedCents
+            ? new RecurringUpdateResult { IsPaymentRefused = true, ErrorMessage = S["The test payment was declined, because the amount ends in .02."] }
+            : RecurringUpdateResult.Success());
+    }
 
     // Begins one obligation. A resumed attempt keeps the reference it was given the first time, so retrying a begin
     // never turns one payment into two.

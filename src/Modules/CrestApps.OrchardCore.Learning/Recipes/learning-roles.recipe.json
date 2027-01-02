@@ -67,7 +67,8 @@
             "ManageOwnSurveyOverrides",
             "GradeAssessments",
             "OverrideGrades",
-            "ManageGradeScales"
+            "ManageGradeScales",
+            "ManageTrainingEvaluations"
           ]
         },
         {

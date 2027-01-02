@@ -16,6 +16,7 @@ using OrchardCore.Admin;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Json;
 using Xunit;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Subscriptions;
 
@@ -53,6 +54,22 @@ public sealed class TenantProvisioningPaymentGateTests
         await CreateGate().BeginningAsync(context, TestContext.Current.CancellationToken);
 
         Assert.True(context.IsRefused);
+    }
+
+    /// <summary>
+    /// Two buyers chose the same address before either of them paid. The second one is told before being charged.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(null, true)]
+    public async Task BeginningAsync_AnAddressSomebodyElseIsPayingFor_IsRefused(bool? isHeld, bool isRefused)
+    {
+        var context = CreateContext(new TenantProvisioningStep { TenantName = "Shop1", Prefix = "shop1", RecipeName = "Blog" }, planFeatureProfile: "sold");
+
+        await CreateGate(isHeld: isHeld).BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        Assert.Equal(isRefused, context.IsRefused);
     }
 
     /// <summary>
@@ -176,9 +193,12 @@ public sealed class TenantProvisioningPaymentGateTests
         bool featureProfilesOn = true,
         bool allowPrefixOnStoreHost = true,
         string[] storeRoutes = null,
-        InMemoryTenantProvisioningJobStore jobs = null)
+        InMemoryTenantProvisioningJobStore jobs = null,
+        bool? isHeld = true)
     {
         var shellHost = CreateShellHost();
+        var holds = new Mock<ISoldSiteAddressHoldService>();
+        holds.Setup(service => service.TryHoldAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TenantPurchaseRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(isHeld);
 
         // The real rules provider, so the gate is tested with the rules it is given in a running site.
         var rules = CreateRules(jobs, allowCustomPrefix, knownProfiles, featureProfilesOn, allowPrefixOnStoreHost, storeRoutes, shellHost: shellHost);
@@ -186,7 +206,7 @@ public sealed class TenantProvisioningPaymentGateTests
         var localizer = new Mock<IStringLocalizer<TenantProvisioningPaymentGate>>();
         localizer.Setup(l => l[It.IsAny<string>()]).Returns((string name) => new LocalizedString(name, name));
 
-        return new TenantProvisioningPaymentGate(rules, shellHost.Object, Options.Create(new DocumentJsonSerializerOptions()), localizer.Object);
+        return new TenantProvisioningPaymentGate(rules, shellHost.Object, holds.Object, Mock.Of<ISession>(), Options.Create(new DocumentJsonSerializerOptions()), localizer.Object);
     }
 
     private static TenantPurchaseRulesProvider CreateRules(

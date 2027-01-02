@@ -11,6 +11,11 @@ public sealed class SurveyRegradeResult
     public int Count { get; set; }
 
     /// <summary>
+    /// Gets or sets how many responses kept their scores because they came from another system.
+    /// </summary>
+    public int ImportedCount { get; set; }
+
+    /// <summary>
     /// Gets the questions that kept their scores because the key names choices or rows the response's version does not
     /// have, such as a bank imported again before choices kept their ids.
     /// </summary>

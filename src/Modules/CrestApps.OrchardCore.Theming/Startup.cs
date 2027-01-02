@@ -40,7 +40,6 @@ public sealed class Startup : StartupBase
         services.AddThemingCore();
         services.AddCatalogManagers();
         services.AddScoped<ICatalogEntryHandler<ThemeScheme>, ThemeSchemeHandler>();
-        services.AddScoped<ThemeLogoStore>();
 
         services.AddDisplayDriver<ThemeScheme, ThemeSchemeDisplayDriver>();
         services.AddDisplayDriver<ThemeEntry, ThemeEntryThemingDisplayDriver>();

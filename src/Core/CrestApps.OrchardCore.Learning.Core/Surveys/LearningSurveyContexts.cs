@@ -20,6 +20,11 @@ public static class LearningSurveyContexts
     public const string CourseKind = "LearningCourse";
 
     /// <summary>
+    /// The context kind of a response about a completed course, given later by the learner or the learner's manager.
+    /// </summary>
+    public const string EvaluationKind = "LearningEvaluation";
+
+    /// <summary>
     /// The response property that holds the id of the course.
     /// </summary>
     public const string CourseIdProperty = "CourseId";
@@ -59,6 +64,14 @@ public static class LearningSurveyContexts
         => new(CourseKind, courseId);
 
     /// <summary>
+    /// Gets the context of a response about a completed enrollment, given later by the learner or the learner's manager.
+    /// </summary>
+    /// <param name="enrollmentId">The enrollment.</param>
+    /// <returns>The context.</returns>
+    public static RecordRef Evaluation(string enrollmentId)
+        => new(EvaluationKind, enrollmentId);
+
+    /// <summary>
     /// Gets whether a survey owner is a content item, so it may be a course item.
     /// </summary>
     /// <param name="owner">The owner, or <see langword="null"/>.</param>
@@ -73,4 +86,12 @@ public static class LearningSurveyContexts
     /// <returns>The id of the enrollment, or <see langword="null"/> when the response does not belong to one.</returns>
     public static string EnrollmentIdOf(SurveyResponse response)
         => response?.Context is { } context && string.Equals(context.Kind, EnrollmentKind, StringComparison.Ordinal) ? context.Id : null;
+
+    /// <summary>
+    /// Gets the completed enrollment a response evaluates.
+    /// </summary>
+    /// <param name="response">The response, or <see langword="null"/>.</param>
+    /// <returns>The id of the enrollment, or <see langword="null"/> when the response evaluates none.</returns>
+    public static string EvaluatedEnrollmentIdOf(SurveyResponse response)
+        => response?.Context is { } context && string.Equals(context.Kind, EvaluationKind, StringComparison.Ordinal) ? context.Id : null;
 }

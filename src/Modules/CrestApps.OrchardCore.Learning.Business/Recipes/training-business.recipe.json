@@ -1,0 +1,505 @@
+{
+  "name": "TrainingBusiness",
+  "displayName": "Training business",
+  "description": "A new site for a training business: courses with lessons, packages, quizzes and classes, a catalog, a cart and checkout, payments, taxes and invoices, team seats, certificates and course surveys, with the CrestApps Theme and a home page that lists your courses. After setup, open Commerce > Set up your store in the admin and follow its steps to your first sale.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": true,
+  "categories": [
+    "default",
+    "learning"
+  ],
+  "tags": [
+    "learning",
+    "training",
+    "courses",
+    "commerce"
+  ],
+  "variables": {
+    "now": "[js: new Date().toISOString()]",
+    "homeId": "[js:uuid()]",
+    "homeVersionId": "[js:uuid()]",
+    "menuId": "[js:uuid()]",
+    "menuVersionId": "[js:uuid()]",
+    "coursesId": "[js:uuid()]",
+    "learningId": "[js:uuid()]",
+    "templateId": "[js:uuid()]",
+    "templateVersionId": "[js:uuid()]",
+    "privacyId": "[js:uuid()]",
+    "privacyVersionId": "[js:uuid()]",
+    "termsId": "[js:uuid()]",
+    "termsVersionId": "[js:uuid()]"
+  },
+  "steps": [
+    {
+      "name": "feature",
+      "enable": [
+        "OrchardCore.Admin",
+        "OrchardCore.Alias",
+        "OrchardCore.Autoroute",
+        "OrchardCore.ContentFields",
+        "OrchardCore.ContentTypes",
+        "OrchardCore.Contents",
+        "OrchardCore.Email",
+        "OrchardCore.Features",
+        "OrchardCore.HomeRoute",
+        "OrchardCore.Html",
+        "OrchardCore.Liquid",
+        "OrchardCore.Media",
+        "OrchardCore.Media.Security",
+        "OrchardCore.Menu",
+        "OrchardCore.Navigation",
+        "OrchardCore.Notifications",
+        "OrchardCore.Notifications.Email",
+        "OrchardCore.Recipes",
+        "OrchardCore.Resources",
+        "OrchardCore.Roles",
+        "OrchardCore.Seo",
+        "OrchardCore.Settings",
+        "OrchardCore.Themes",
+        "OrchardCore.Title",
+        "OrchardCore.Users",
+        "OrchardCore.Users.Registration",
+        "OrchardCore.Users.ResetPassword",
+        "TheAdmin",
+        "CrestApps.OrchardCore.CrestAppsTheme",
+        "CrestApps.OrchardCore.Learning",
+        "CrestApps.OrchardCore.Learning.LearnerPages",
+        "CrestApps.OrchardCore.Learning.SelfEnrollment",
+        "CrestApps.OrchardCore.Learning.CourseCategories",
+        "CrestApps.OrchardCore.Learning.Assessments",
+        "CrestApps.OrchardCore.Learning.Assessments.Gradebook",
+        "CrestApps.OrchardCore.Learning.Packages.Scorm",
+        "CrestApps.OrchardCore.Learning.Coursework",
+        "CrestApps.OrchardCore.Learning.Classes",
+        "CrestApps.OrchardCore.Learning.Programs",
+        "CrestApps.OrchardCore.Learning.Programs.RequiredLearning",
+        "CrestApps.OrchardCore.Learning.Certifications",
+        "CrestApps.OrchardCore.Learning.Surveys",
+        "CrestApps.OrchardCore.Learning.Surveys.Evaluations",
+        "CrestApps.OrchardCore.Learning.Commerce",
+        "CrestApps.OrchardCore.Learning.Business",
+        "CrestApps.OrchardCore.Surveys.Invitations",
+        "CrestApps.OrchardCore.FollowUps",
+        "CrestApps.OrchardCore.Products",
+        "CrestApps.OrchardCore.Products.Listing",
+        "CrestApps.OrchardCore.Carts",
+        "CrestApps.OrchardCore.Checkout",
+        "CrestApps.OrchardCore.Checkout.RateLimits",
+        "CrestApps.OrchardCore.Orders",
+        "CrestApps.OrchardCore.Customers",
+        "CrestApps.OrchardCore.Transactions",
+        "CrestApps.OrchardCore.Receipts",
+        "CrestApps.OrchardCore.Commerce.StoreProfile",
+        "CrestApps.OrchardCore.Taxation",
+        "CrestApps.OrchardCore.Stripe",
+        "CrestApps.OrchardCore.PayLater",
+        "CrestApps.OrchardCore.Invoicing",
+        "CrestApps.OrchardCore.Accounts",
+        "CrestApps.OrchardCore.Accounts.Members",
+        "CrestApps.OrchardCore.Reports"
+      ]
+    },
+    {
+      "name": "themes",
+      "admin": "TheAdmin",
+      "site": "CrestApps.OrchardCore.CrestAppsTheme"
+    },
+    {
+      "name": "settings",
+      "LoginSettings": {
+        "UseSiteTheme": true,
+        "AllowRememberMe": true,
+        "AllowChangingPhoneNumber": true
+      },
+      "RegistrationSettings": {
+        "UseSiteTheme": true
+      },
+      "ResetPasswordSettings": {
+        "AllowResetPassword": true,
+        "UseSiteTheme": true
+      }
+    },
+    {
+      "name": "ContentDefinition",
+      "ContentTypes": [
+        {
+          "Name": "Page",
+          "DisplayName": "Page",
+          "Settings": {
+            "ContentTypeSettings": {
+              "Creatable": true,
+              "Listable": true,
+              "Draftable": true,
+              "Versionable": true,
+              "Securable": false
+            }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "0"
+                }
+              }
+            },
+            {
+              "PartName": "AutoroutePart",
+              "Name": "AutoroutePart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "1"
+                },
+                "AutoroutePartSettings": {
+                  "AllowCustomPath": true,
+                  "Pattern": "{{ ContentItem | display_text | slugify }}",
+                  "ShowHomepageOption": true
+                }
+              }
+            },
+            {
+              "PartName": "HtmlBodyPart",
+              "Name": "HtmlBodyPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "2"
+                },
+                "HtmlBodyPartSettings": {
+                  "SanitizeHtml": true
+                }
+              }
+            },
+            {
+              "PartName": "SeoMetaPart",
+              "Name": "SeoMetaPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "3"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Name": "HomePage",
+          "DisplayName": "Home page",
+          "Settings": {
+            "ContentTypeSettings": {
+              "Creatable": false,
+              "Listable": true,
+              "Draftable": true,
+              "Versionable": true,
+              "Securable": false
+            }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "0"
+                }
+              }
+            },
+            {
+              "PartName": "AutoroutePart",
+              "Name": "AutoroutePart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "1"
+                },
+                "AutoroutePartSettings": {
+                  "AllowCustomPath": true,
+                  "Pattern": "{{ ContentItem | display_text | slugify }}",
+                  "ShowHomepageOption": true
+                }
+              }
+            },
+            {
+              "PartName": "HtmlBodyPart",
+              "Name": "HtmlBodyPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "2",
+                  "DisplayName": "Introduction"
+                },
+                "HtmlBodyPartSettings": {
+                  "SanitizeHtml": true
+                }
+              }
+            },
+            {
+              "PartName": "CourseListPart",
+              "Name": "CourseListPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "3"
+                }
+              }
+            },
+            {
+              "PartName": "SeoMetaPart",
+              "Name": "SeoMetaPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "4"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "ContentParts": []
+    },
+    {
+      "name": "content",
+      "data": [
+        {
+          "ContentItemId": "[js: variables('homeId')]",
+          "ContentItemVersionId": "[js: variables('homeVersionId')]",
+          "ContentType": "HomePage",
+          "DisplayText": "Learn with us",
+          "Latest": true,
+          "Published": true,
+          "ModifiedUtc": "[js: variables('now')]",
+          "PublishedUtc": "[js: variables('now')]",
+          "CreatedUtc": "[js: variables('now')]",
+          "Owner": null,
+          "Author": "admin",
+          "TitlePart": {
+            "Title": "Learn with us"
+          },
+          "AutoroutePart": {
+            "Path": "home",
+            "SetHomepage": true,
+            "Disabled": false,
+            "RouteContainedItems": false,
+            "Absolute": false
+          },
+          "HtmlBodyPart": {
+            "Html": "<p class=\"lead\">Courses you take at your own pace, with a certificate when you finish.</p>"
+          },
+          "CourseListPart": {
+            "Heading": "Our courses",
+            "CategoryId": null,
+            "Count": 6
+          }
+        },
+        {
+          "ContentItemId": "[js: variables('menuId')]",
+          "ContentItemVersionId": "[js: variables('menuVersionId')]",
+          "ContentType": "Menu",
+          "DisplayText": "Main Menu",
+          "Latest": true,
+          "Published": true,
+          "ModifiedUtc": "[js: variables('now')]",
+          "PublishedUtc": "[js: variables('now')]",
+          "CreatedUtc": "[js: variables('now')]",
+          "Owner": null,
+          "Author": "admin",
+          "TitlePart": {
+            "Title": "Main Menu"
+          },
+          "AliasPart": {
+            "Alias": "main-menu"
+          },
+          "MenuPart": {},
+          "MenuItemsListPart": {
+            "MenuItems": [
+              {
+                "ContentItemId": "[js: variables('coursesId')]",
+                "ContentType": "LinkMenuItem",
+                "DisplayText": "Courses",
+                "LinkMenuItemPart": {
+                  "Url": "~/learning/catalog",
+                  "Target": ""
+                }
+              },
+              {
+                "ContentItemId": "[js: variables('learningId')]",
+                "ContentType": "LinkMenuItem",
+                "DisplayText": "My learning",
+                "LinkMenuItemPart": {
+                  "Url": "~/learning",
+                  "Target": ""
+                },
+                "MenuItemPermissionPart": {
+                  "PermissionNames": [
+                    "AccessLearning"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "ContentItemId": "[js: variables('templateId')]",
+          "ContentItemVersionId": "[js: variables('templateVersionId')]",
+          "ContentType": "CertificateTemplate",
+          "DisplayText": "Course certificate",
+          "Latest": true,
+          "Published": true,
+          "ModifiedUtc": "[js: variables('now')]",
+          "PublishedUtc": "[js: variables('now')]",
+          "CreatedUtc": "[js: variables('now')]",
+          "Owner": null,
+          "Author": "admin",
+          "TitlePart": {
+            "Title": "Course certificate"
+          },
+          "CertificateTemplatePart": {
+            "PageSize": "Letter",
+            "Landscape": true,
+            "AccentColor": "#1E3A8A",
+            "TextColor": "#111827",
+            "ShowBorder": true,
+            "ShowQrCode": true,
+            "QrX": 640,
+            "QrTop": 440,
+            "QrSize": 96,
+            "Blocks": [
+              {
+                "Alignment": 1,
+                "Text": "Certificate of completion",
+                "X": 72,
+                "Top": 96,
+                "FontSize": 34,
+                "Bold": true,
+                "Accent": true
+              },
+              {
+                "Alignment": 1,
+                "Text": "This certifies that",
+                "X": 72,
+                "Top": 170,
+                "FontSize": 14
+              },
+              {
+                "Alignment": 1,
+                "Text": "{{ Certificate.HolderName }}",
+                "X": 72,
+                "Top": 200,
+                "FontSize": 30,
+                "Bold": true
+              },
+              {
+                "Alignment": 1,
+                "Text": "has earned {{ Certification.Name }}",
+                "X": 72,
+                "Top": 262,
+                "FontSize": 16
+              },
+              {
+                "Alignment": 1,
+                "Text": "{{ Certificate.Evidence }}",
+                "X": 132,
+                "Top": 298,
+                "FontSize": 11,
+                "MaxLines": 3
+              },
+              {
+                "Alignment": 1,
+                "Text": "Issued {{ Certificate.IssuedOn }}{% if Certificate.ExpiresOn %}  ·  Valid until {{ Certificate.ExpiresOn }}{% endif %}",
+                "X": 72,
+                "Top": 372,
+                "FontSize": 12
+              },
+              {
+                "Alignment": 0,
+                "Text": "{{ Certification.Issuer }}",
+                "X": 72,
+                "Top": 456,
+                "Width": 420,
+                "FontSize": 13,
+                "Bold": true,
+                "Accent": true
+              },
+              {
+                "Alignment": 0,
+                "Text": "{% if Certificate.Number %}Certificate No. {{ Certificate.Number }}{% endif %}",
+                "X": 72,
+                "Top": 478,
+                "Width": 420,
+                "FontSize": 10
+              },
+              {
+                "Alignment": 0,
+                "Text": "Verify this certificate at {{ Certificate.VerificationUrl }}",
+                "X": 72,
+                "Top": 520,
+                "Width": 540,
+                "FontSize": 8,
+                "MaxLines": 2
+              }
+            ]
+          }
+        },
+        {
+          "ContentItemId": "[js: variables('privacyId')]",
+          "ContentItemVersionId": "[js: variables('privacyVersionId')]",
+          "ContentType": "Page",
+          "DisplayText": "Privacy notice",
+          "Latest": true,
+          "Published": false,
+          "ModifiedUtc": "[js: variables('now')]",
+          "CreatedUtc": "[js: variables('now')]",
+          "Owner": null,
+          "Author": "admin",
+          "TitlePart": {
+            "Title": "Privacy notice"
+          },
+          "AutoroutePart": {
+            "Path": "privacy",
+            "SetHomepage": false
+          },
+          "HtmlBodyPart": {
+            "Html": "<p><strong>Draft. Not approved.</strong> This page is not on your site yet. Replace this text with your privacy notice, have someone who knows the law of your country and of your customers' countries approve it, then publish it.</p><ul><li>Who you are and how people reach you about their data.</li><li>What you keep about learners: their account, enrollments, answers, results, certificates and orders.</li><li>Why you keep it, for how long, and who else sees it, such as your payment provider and a client who pays for their people.</li><li>How people ask for a copy of their data or for its removal.</li></ul>"
+          }
+        },
+        {
+          "ContentItemId": "[js: variables('termsId')]",
+          "ContentItemVersionId": "[js: variables('termsVersionId')]",
+          "ContentType": "Page",
+          "DisplayText": "Terms of sale",
+          "Latest": true,
+          "Published": false,
+          "ModifiedUtc": "[js: variables('now')]",
+          "CreatedUtc": "[js: variables('now')]",
+          "Owner": null,
+          "Author": "admin",
+          "TitlePart": {
+            "Title": "Terms of sale"
+          },
+          "AutoroutePart": {
+            "Path": "terms",
+            "SetHomepage": false
+          },
+          "HtmlBodyPart": {
+            "Html": "<p><strong>Draft. Not approved.</strong> This page is not on your site yet. Replace this text with your terms of sale, have someone who knows the law of your country and of your customers' countries approve it, then publish it.</p><ul><li>Who the seller is.</li><li>What a buyer gets, and for how long they can open a course.</li><li>Prices, taxes and how people pay.</li><li>Cancellations, refunds and the right to withdraw.</li><li>What a certificate says, and what it does not.</li></ul>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recipes",
+      "Values": [
+        {
+          "ExecutionId": "CrestApps.OrchardCore.Learning",
+          "Name": "LearningRoles"
+        },
+        {
+          "ExecutionId": "CrestApps.OrchardCore.Learning",
+          "Name": "LearningCatalog"
+        },
+        {
+          "ExecutionId": "CrestApps.OrchardCore.Learning",
+          "Name": "LearningPublicMedia"
+        }
+      ]
+    }
+  ]
+}

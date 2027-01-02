@@ -197,7 +197,7 @@ public sealed class ParentToolTests
         await harness.AddChildAsync("north");
         var services = harness.Build();
         var actor = new HierarchyActor(null, "Workflow: Overdue");
-        await services.GetRequiredService<ChildTenantAutomationService>().SuspendAsync(new ChildTenantTarget("north", default), actor, "Overdue");
+        await services.GetRequiredService<IChildTenantProvisioner>().EnsureSuspendedAsync(new ChildTenantTarget("north", default), actor, "Overdue", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         var json = AgentToolTestContext.ReadJson(await InvokeAsync(new ChangeChildTenantStateTool(), services, new()

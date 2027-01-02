@@ -1,0 +1,7 @@
+@model ShapeViewModel<SiteBackupRow>
+
+@if (Model.Value.Backup.IsComplete)
+{
+    <a class="dropdown-item" asp-controller="SiteRestores" asp-action="Create" asp-route-id="@Model.Value.Backup.SiteId" asp-route-backupId="@Model.Value.Backup.ItemId"><i class="fa-solid fa-clock-rotate-left fa-fw me-2" aria-hidden="true"></i>@T["Restore"]</a>
+}
+<a class="dropdown-item text-danger" asp-controller="SiteBackups" asp-action="Remove" asp-route-id="@Model.Value.Backup.SiteId" asp-route-backupId="@Model.Value.Backup.ItemId" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Remove the backup"]" data-message="@T["Remove this backup for good? The site can't be brought back to this moment afterwards."]"><i class="fa-solid fa-trash fa-fw me-2" aria-hidden="true"></i>@T["Remove"]</a>

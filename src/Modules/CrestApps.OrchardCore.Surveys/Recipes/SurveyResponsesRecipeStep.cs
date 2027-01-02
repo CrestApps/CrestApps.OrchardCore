@@ -1,16 +1,9 @@
-using System.Globalization;
-using CrestApps.Core;
-using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Parties.Models;
-using CrestApps.OrchardCore.Surveys.Core.Indexes;
-using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
-using OrchardCore;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
-using YesSql;
 
 namespace CrestApps.OrchardCore.Surveys.Recipes;
 
@@ -26,11 +19,8 @@ internal sealed class SurveyResponsesRecipeStep : NamedRecipeStepHandler
     private readonly SurveyResponseStore _responseStore;
     private readonly SurveyStore _surveyStore;
     private readonly SurveyVersionStore _versionStore;
-    private readonly SurveyCollectorStore _collectorStore;
-    private readonly SurveyInvitationStore _invitationStore;
-    private readonly INumberSequence _numberSequence;
+    private readonly ISurveyResponseImporter _importer;
     private readonly ISurveyUserLookup _userLookup;
-    private readonly global::YesSql.ISession _session;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SurveyResponsesRecipeStep"/> class.
@@ -38,30 +28,20 @@ internal sealed class SurveyResponsesRecipeStep : NamedRecipeStepHandler
     /// <param name="responseStore">The response store.</param>
     /// <param name="surveyStore">The survey store.</param>
     /// <param name="versionStore">The version store.</param>
-    /// <param name="collectorStore">The collector store.</param>
-    /// <param name="invitationStore">The invitation store.</param>
-    /// <param name="numberSequences">The number sequence, to number an identified response the file gives no number or
-    /// a number the site already uses, and to move past the numbers kept.</param>
+    /// <param name="importer">Writes the responses.</param>
     /// <param name="userLookup">The user lookup, which turns user ids into user names and back.</param>
-    /// <param name="session">The YesSql session, to find the numbers the site's responses already use.</param>
     public SurveyResponsesRecipeStep(
         SurveyResponseStore responseStore,
         SurveyStore surveyStore,
         SurveyVersionStore versionStore,
-        SurveyCollectorStore collectorStore,
-        SurveyInvitationStore invitationStore,
-        IEnumerable<INumberSequence> numberSequences,
-        ISurveyUserLookup userLookup,
-        global::YesSql.ISession session)
+        ISurveyResponseImporter importer,
+        ISurveyUserLookup userLookup)
         : base(SurveysRecipeSteps.Responses)
     {
-        _session = session;
         _responseStore = responseStore;
         _surveyStore = surveyStore;
         _versionStore = versionStore;
-        _collectorStore = collectorStore;
-        _invitationStore = invitationStore;
-        _numberSequence = numberSequences.FirstOrDefault();
+        _importer = importer;
         _userLookup = userLookup;
     }
 
@@ -148,96 +128,17 @@ internal sealed class SurveyResponsesRecipeStep : NamedRecipeStepHandler
             }
 
             response.GradedBy = await _userLookup.FindUserIdAsync(SurveysRecipeJson.String(token, "GradedByUserName"));
-            response.SurveyId = survey.ItemId;
             response.SurveyVersionId = version.ItemId;
-            response.CollectorId = await ResolveCollectorAsync(survey, response.CollectorId, SurveysRecipeJson.String(token, SurveysRecipeJson.CollectorName));
 
-            if (!string.IsNullOrEmpty(response.InvitationId)
-                && (await _invitationStore.FindByIdAsync(response.InvitationId) is not { } invitation || invitation.SurveyId != survey.ItemId))
-            {
-                response.InvitationId = null;
-                response.InvitationSeal = null;
-            }
+            // An id that isn't one of this site's kind is replaced.
+            response.ItemId = id;
 
-            // An anonymous response never carries who gave it, whatever the file says.
-            if (survey.Access?.Anonymity == AnonymityMode.Anonymous)
+            await _importer.ImportAsync(new SurveyResponseImport
             {
-                response.UserId = null;
-                response.Respondent = null;
-                response.IpAddress = null;
-                response.InvitationId = null;
-            }
-
-            // An anonymous response has no number: the site's sequence runs in the order responses start, so a number next
-            // to the numbers of identified responses could name its respondent. One in the file is never kept.
-            if (survey.Access?.Anonymity == AnonymityMode.Anonymous)
-            {
-                response.Number = null;
-            }
-            else if (existing is null)
-            {
-                response.Number = await ImportedNumberAsync(response.Number);
-            }
-
-            if (existing is null)
-            {
-                response.ItemId = !string.IsNullOrEmpty(id) && UniqueId.IsValid(id) ? id : IdGenerator.GenerateId();
-                response.ResumeTokenHash = null;
-                await _responseStore.CreateAsync(response);
-            }
-            else
-            {
-                await _responseStore.UpdateAsync(response);
-            }
+                Survey = survey,
+                Response = response,
+                CollectorName = SurveysRecipeJson.String(token, SurveysRecipeJson.CollectorName),
+            });
         }
-    }
-
-    // The number of a new identified response. The file's number is kept unless a response of this site already has it,
-    // and the site's sequence moves past a kept number of its own series, so the next response started never repeats it.
-    // A response with no number, or with one the site uses, gets the site's next number.
-    private async Task<string> ImportedNumberAsync(string number)
-    {
-        if (string.IsNullOrEmpty(number)
-            || await _session.QueryIndex<SurveyResponseIndex>(index => index.Number == number, collection: SurveysConstants.ResponsesCollectionName).CountAsync() > 0)
-        {
-            return await NextNumberAsync();
-        }
-
-        if (_numberSequence is not null
-            && number.Length > 1
-            && number[0] == 'R'
-            && long.TryParse(number.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
-            && value < long.MaxValue
-            && value > (await _numberSequence.GetLastAsync(SurveyResponseService.NumberSeries) ?? 0))
-        {
-            await _numberSequence.SetNextAsync(SurveyResponseService.NumberSeries, value + 1);
-        }
-
-        return number;
-    }
-
-    // The same numbers the response service gives (R and seven digits), or an opaque one when no sequence is registered.
-    private async Task<string> NextNumberAsync()
-        => _numberSequence is null
-            ? "R" + IdGenerator.GenerateId()[..10].ToUpperInvariant()
-            : "R" + (await _numberSequence.NextAsync(SurveyResponseService.NumberSeries)).ToString("D7", CultureInfo.InvariantCulture);
-
-    // A response's collector on this site: the survey's collector of that name, then the one with that id, then the
-    // survey's default collector. A response with no collector (a preview) keeps none.
-    private async Task<string> ResolveCollectorAsync(Survey survey, string collectorId, string collectorName)
-    {
-        if (string.IsNullOrEmpty(collectorId) && string.IsNullOrEmpty(collectorName))
-        {
-            return null;
-        }
-
-        var collectors = await _collectorStore.ListBySurveyAsync(survey.ItemId);
-
-        var match = (string.IsNullOrEmpty(collectorName) ? null : collectors.FirstOrDefault(collector => string.Equals(collector.Name, collectorName, StringComparison.OrdinalIgnoreCase)))
-            ?? (string.IsNullOrEmpty(collectorId) ? null : collectors.FirstOrDefault(collector => collector.ItemId == collectorId))
-            ?? await _collectorStore.FindDefaultAsync(survey.ItemId)
-            ?? (collectors.Count > 0 ? collectors[0] : null);
-
-        return match?.ItemId;
     }
 }

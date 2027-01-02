@@ -6,6 +6,11 @@ namespace CrestApps.OrchardCore.Theming;
 public static class ThemingConstants
 {
     /// <summary>
+    /// The name of the color scheme a new site's default is.
+    /// </summary>
+    public const string ShippedDefaultScheme = "Gray";
+
+    /// <summary>
     /// The id of the CrestApps front-end theme, the default theme of the front-end views in this solution.
     /// </summary>
     public const string CrestAppsThemeId = "CrestApps.OrchardCore.CrestAppsTheme";

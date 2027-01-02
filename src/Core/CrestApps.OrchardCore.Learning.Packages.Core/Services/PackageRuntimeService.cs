@@ -376,8 +376,13 @@ public sealed class PackageRuntimeService
 
             var now = _clock.UtcNow;
 
+            // The commit that completed the course ends the enrollment while the package is still open, and the package then
+            // ends its session. What it sends is kept with its state, so its time and place are right, but a completed
+            // enrollment is a record: nothing more reaches Learning. A launch after completion is a review, answered above.
+            var afterCompletion = enrollment.Status == EnrollmentStatus.Completed;
+
             // A learner's write: the enrollment must still give access, as for any other item.
-            if (!EnrollmentAccess.HasAccess(enrollment, now))
+            if (!afterCompletion && !EnrollmentAccess.HasAccess(enrollment, now))
             {
                 return enrollment.Status == EnrollmentStatus.Active ? PackageRuntimeErrors.AccessEnded : PackageRuntimeErrors.NotActive;
             }
@@ -389,32 +394,15 @@ public sealed class PackageRuntimeService
                 state.LastSequence = applied;
             }
 
-            if (request.Finish)
-            {
-                // Terminate (LMSFinish): the session time joins the total time. SCORM 2004 evaluates its statuses on
-                // every read, so it has nothing like the SCORM 1.2 mastery score to apply.
-                if (scorm2004)
-                {
-                    Scorm2004Rules.FinishSession(cmi2004);
-                }
-                else
-                {
-                    Scorm12Rules.FinishSession(cmi);
-                }
-
-                state.LastFinishedUtc = now;
-
-                // A finished session takes no more values; the next launch starts a new one.
-                state.CurrentLaunchId = null;
-            }
-            else if (request.Commit && !scorm2004)
-            {
-                Scorm12Rules.ApplyMasteryScore(cmi);
-            }
+            EndCall(request, state, now);
 
             CourseItemResult itemResult = null;
 
-            if (request.Commit || request.Finish)
+            if ((request.Commit || request.Finish) && afterCompletion)
+            {
+                state.LastCommitUtc = now;
+            }
+            else if (request.Commit || request.Finish)
             {
                 state.LastCommitUtc = now;
 
@@ -465,6 +453,35 @@ public sealed class PackageRuntimeService
         }, () => PackageRuntimeErrors.Busy, cancellationToken);
 
         return error is not null ? PackageRuntimeResult.Fail(error) : result;
+    }
+
+    // Ends the session of a finish, and applies the mastery score of a SCORM 1.2 commit.
+    private static void EndCall(PackageRuntimeRequest request, PackageRuntimeState state, DateTime now)
+    {
+        var scorm2004 = PackagesConstants.Standards.IsScorm2004(state.Standard);
+
+        if (request.Finish)
+        {
+            // Terminate (LMSFinish): the session time joins the total time. SCORM 2004 evaluates its statuses on
+            // every read, so it has nothing like the SCORM 1.2 mastery score to apply.
+            if (scorm2004)
+            {
+                Scorm2004Rules.FinishSession(state.Cmi2004);
+            }
+            else
+            {
+                Scorm12Rules.FinishSession(state.Cmi);
+            }
+
+            state.LastFinishedUtc = now;
+
+            // A finished session takes no more values; the next launch starts a new one.
+            state.CurrentLaunchId = null;
+        }
+        else if (request.Commit && !scorm2004)
+        {
+            Scorm12Rules.ApplyMasteryScore(state.Cmi);
+        }
     }
 
     /// <summary>

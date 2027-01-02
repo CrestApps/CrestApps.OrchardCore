@@ -1,0 +1,39 @@
+@model MoodleAcceptanceViewModel
+
+@{
+    var form = Model.Form;
+    var run = form.Run;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleDifferencesAccept" title="@T["Accept differences"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleComparison" action="Details" controller="MoodleComparisons" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Comparison"]</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleDifferences" action="Differences" controller="MoodleComparisons" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Differences"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-info">@T.Plural(form.Count, "You accept one difference. It stays as it is here and no longer stands in the way of the signature.", "You accept {0} differences. They stay as they are here and no longer stand in the way of the signature.")</div>
+
+<form asp-action="AcceptSave" asp-route-runId="@run.ItemId" method="post" class="no-multisubmit">
+    <input type="hidden" name="kind" value="@form.Kind" />
+    <input type="hidden" name="course" value="@form.Course" />
+    @if (form.Keys is not { Count: > 0 })
+    {
+        <input type="hidden" name="all" value="true" />
+    }
+    else
+    {
+        @foreach (var key in form.Keys)
+        {
+            <input type="hidden" name="itemIds" value="@key" />
+        }
+    }
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Accept"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Differences" asp-route-runId="@run.ItemId" asp-route-kind="@form.Kind" asp-route-course="@form.Course">@T["Cancel"]</a>
+    </div>
+</form>

@@ -1,5 +1,7 @@
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Agent;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.TenantHierarchy;
 using CrestApps.OrchardCore.TenantHierarchy.Core;
@@ -9,6 +11,7 @@ using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Migrations;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -28,6 +31,7 @@ using OrchardCore.Recipes.Models;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
+using OrchardCore.Settings;
 using OrchardCore.Setup.Services;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
@@ -96,6 +100,11 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     public List<ChildFeatureInfo> Features { get; } = [];
 
     /// <summary>
+    /// Gets the feature profiles the parent may use.
+    /// </summary>
+    public List<TenantFeatureProfile> FeatureProfiles { get; } = [];
+
+    /// <summary>
     /// Gets the kinds of record child tenants can belong to.
     /// </summary>
     public List<IRecordSource> RecordSources { get; } = [];
@@ -119,6 +128,16 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     /// Gets the entries whose tenant was written, although the entry does not name it.
     /// </summary>
     public HashSet<string> WrittenTenants { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the sender of e-mails, which can't send any until a test sets it up.
+    /// </summary>
+    public Mock<ITemplatedEmailSender> Emails { get; } = new();
+
+    /// <summary>
+    /// Gets or sets what the broker answers when it is asked to invite an administrator.
+    /// </summary>
+    public Func<string, string, ChildAdministratorInvitation> Invite { get; set; }
 
     /// <summary>
     /// Gets or sets why the next settings of a new child tenant are not written, or <see langword="null"/>.
@@ -190,6 +209,11 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         return new ParentToolHarness(databasePath, store, store.CreateSession(), settings);
     }
 
+    /// <summary>
+    /// Gets the observers of child tenants to register.
+    /// </summary>
+    public List<IChildTenantObserver> Observers { get; } = [];
+
     public async Task<ChildTenantEntry> AddChildAsync(string slug, ChildTenantStatus status = ChildTenantStatus.Ready, ChildTenantRuntimeState state = ChildTenantRuntimeState.Running)
     {
         var entry = new ChildTenantEntry
@@ -231,7 +255,19 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         services.AddSingleton<IRecordDirectory>(new RecordDirectory(RecordSources));
         services.AddSingleton<ChildTenantOwnerService>();
         services.AddSingleton<ChildTenantManager>();
-        services.AddSingleton<ChildTenantAutomationService>();
+        services.AddSingleton<ChildTenantAdministratorService>();
+        services.AddSingleton(Emails.Object);
+        services.AddSingleton(Mock.Of<ISiteService>(site => site.GetSiteSettingsAsync() == Task.FromResult(Mock.Of<ISite>(settings => settings.SiteName == "Firm"))));
+        services.AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => new DateTime(2026, 11, 18, 12, 0, 0, DateTimeKind.Utc), TimeSpan.Zero));
+        services.AddSingleton<ChildTenantActivityRecorder>();
+        services.AddSingleton(Mock.Of<IWebHostEnvironment>(environment => environment.EnvironmentName == "Production"));
+
+        foreach (var observer in Observers)
+        {
+            services.AddSingleton(observer);
+        }
+
+        services.AddSingleton<IChildTenantProvisioner, ChildTenantAutomationService>();
         services.AddSingleton(CreateAuditTrailManager());
         services.AddSingleton<AccessGrantManager>();
         services.AddSingleton<ChildDatabaseProvisioning>();
@@ -322,6 +358,9 @@ internal sealed class ParentToolHarness : IAsyncDisposable
     {
         var broker = new Mock<ITenantHierarchyBroker>();
 
+        broker.Setup(value => value.InviteChildAdministratorAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string entryId, string email, CancellationToken _) => Invite(entryId, email));
+
         broker.Setup(value => value.ListChildrenAsync())
             .Returns(async () => (IReadOnlyList<ChildTenantInfo>)(await EntryStore.ListAsync()).Select(ToInfo).ToList());
         broker.Setup(value => value.GetChildAsync(It.IsAny<string>()))
@@ -394,8 +433,8 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             });
         broker.Setup(value => value.UpdateChildSettingsAsync(It.IsAny<string>()))
             .ReturnsAsync((string id) => Record($"update:{id}"));
-        broker.Setup(value => value.SuspendChildAsync(It.IsAny<string>()))
-            .ReturnsAsync((string id) => ThrowingSuspensions.Contains(id)
+        broker.Setup(value => value.SuspendChildAsync(It.IsAny<string>(), It.IsAny<bool>()))
+            .ReturnsAsync((string id, bool _) => ThrowingSuspensions.Contains(id)
                 ? throw new InvalidOperationException("The settings could not be saved.")
                 : ChangeState(id, "suspend", ChildTenantRuntimeState.Running, ChildTenantRuntimeState.Suspended));
         broker.Setup(value => value.ResumeChildAsync(It.IsAny<string>()))
@@ -415,8 +454,32 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         broker.Setup(value => value.GetChildRolesAsync(It.IsAny<string>()))
             .ReturnsAsync(["Administrator", "Author", "Editor"]);
 
+        broker.Setup(value => value.GetFeatureProfilesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => FeatureProfiles);
+        broker.Setup(value => value.CheckPlanAsync(It.IsAny<ChildTenantPlan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ChildTenantPlan plan, CancellationToken _) => CheckPlan(plan));
+        broker.Setup(value => value.SetChildPlanAsync(It.IsAny<string>(), It.IsAny<ChildTenantPlan>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string id, ChildTenantPlan plan, CancellationToken _) =>
+            {
+                if (CheckPlan(plan) is { Succeeded: false } refusal)
+                {
+                    return refusal;
+                }
+
+                var entry = await EntryStore.FindByEntryIdAsync(id);
+                entry.Plan = plan;
+                await EntryStore.SaveAsync(entry);
+
+                return Record($"plan:{id}");
+            });
+
         return broker.Object;
     }
+
+    private TenantHierarchyResult CheckPlan(ChildTenantPlan plan)
+        => string.IsNullOrEmpty(plan?.FeatureProfile) || FeatureProfileNames.Resolve(plan.FeatureProfile, FeatureProfiles) is not null
+            ? TenantHierarchyResult.Success
+            : TenantHierarchyResult.Failure($"The feature profile '{plan.FeatureProfile}' is not allowed.");
 
     private async Task<ChildTenantInfo> GetChildAsync(string id)
         => ToInfo(await EntryStore.FindByEntryIdAsync(id));

@@ -90,6 +90,18 @@ internal sealed class SurveysPersonalDataContributor : IPersonalDataContributor
             record.Fields["Percent"] = response.Percent?.ToString(CultureInfo.InvariantCulture);
             record.Fields["Feedback"] = response.Feedback;
             record.Fields["IpAddress"] = response.IpAddress;
+            record.Fields["ImportedFrom"] = response.ImportedFrom;
+
+            for (var index = 0; index < response.Transcript.Count; index++)
+            {
+                var entry = response.Transcript[index];
+                var line = context.Add(AnswerKind, response.ItemId + ":" + index.ToString(CultureInfo.InvariantCulture), entry.Question, response.CompletedUtc);
+
+                line.Fields["Question"] = entry.Question;
+                line.Fields["Answer"] = entry.Answer;
+                line.Fields["Score"] = entry.Points?.ToString(CultureInfo.InvariantCulture);
+                line.Fields["GraderComment"] = entry.Comment;
+            }
 
             if (definition is null)
             {

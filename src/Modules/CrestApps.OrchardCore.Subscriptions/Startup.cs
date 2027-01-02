@@ -1,10 +1,13 @@
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Core.Throttling;
 using OrchardCore.RateLimits;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Commerce.Core;
+using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Products.Core.Listing;
@@ -26,17 +29,22 @@ using CrestApps.OrchardCore.Subscriptions.Reports;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.Tasks;
 using CrestApps.OrchardCore.Subscriptions.Workflows.Drivers;
+using CrestApps.OrchardCore.TenantHierarchy;
+using CrestApps.OrchardCore.TenantHierarchy.Services;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core;
+using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.ContentTypes.Events;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Localization;
 using OrchardCore.Navigation;
 using OrchardCore.BackgroundTasks;
@@ -50,6 +58,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Setup;
 using OrchardCore.Workflows.Helpers;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 
@@ -73,7 +82,9 @@ public sealed class Startup : StartupBase
 
         services.AddDataMigration<SubscriptionPartMigrations>()
             .AddContentPart<SubscriptionPart>()
-            .UseDisplayDriver<SubscriptionPartDisplayDriver>();
+            .UseDisplayDriver<SubscriptionPartDisplayDriver>()
+            .AddHandler<PlaceholderPriceHandler>();
+        services.AddScoped<IStoreSetupStep, PlanPricesSetupStep>();
 
         // Automatically inject the SubscriptionPart and the ProductPart into any content type that uses the
         // Subscription stereotype, so administrators only need to set the stereotype.
@@ -122,11 +133,33 @@ public sealed class Startup : StartupBase
         services.AddScoped<ISubscriptionLifecycleService, DefaultSubscriptionLifecycleService>();
         services.AddScoped<ISubscriptionAccessService, DefaultSubscriptionAccessService>();
         services.AddScoped<ISubscriptionLifecycleHandler, EntitlementSubscriptionLifecycleHandler>();
+        services.AddScoped<SubscriptionEntitlementRunner>();
+        services.AddScoped<SubscriptionPlanReader>();
+
+        // What could not be granted or taken back is tried again.
+        services.AddLeasedWorkQueue<SubscriptionEntitlementWork>(options =>
+        {
+            options.CollectionName = SubscriptionConstants.SubscriptionCollectionName;
+            options.MaxAttempts = 50;
+            options.RemoveCompletedItems = true;
+        });
+        services.AddLeasedWorkRunner<SubscriptionEntitlementWork, SubscriptionEntitlementWorkHandler>(options =>
+        {
+            options.MaxPerRun = 50;
+            options.Lease = TimeSpan.FromMinutes(5);
+            options.Backoff = LeasedWorkBackoff.Exponential(TimeSpan.FromMinutes(2), TimeSpan.FromHours(6));
+        });
+        services.AddSingleton<IBackgroundTask, SubscriptionEntitlementBackgroundTask>();
 
         // A cancellation that never reaches the gateway keeps billing the customer, so this is registered
         // wherever agreements are, not only where a gateway happens to be configured.
         services.AddScoped<ISubscriptionLifecycleHandler, GatewayBillingSubscriptionLifecycleHandler>();
         services.AddSingleton<IBackgroundTask, SubscriptionLifecycleBackgroundTask>();
+
+        // The signed page where a subscriber changes their card and pays a renewal that is owed.
+        services.AddSignedLinks();
+        services.AddScoped<SubscriptionCardService>();
+        services.AddScoped<SubscriptionPaymentPages>();
 
         // The gateway is authoritative for a recurring agreement, so its notifications are what keep the
         // local record honest about renewals, failures, and cancellations made outside this application.
@@ -152,6 +185,8 @@ public sealed class RolesStartup : StartupBase
         // long as a subscription is current is what makes member-only access enforceable without any of
         // those gates knowing subscriptions exist.
         services.AddScoped<ISubscriptionEntitlementApplier, RoleSubscriptionEntitlementApplier>();
+        services.AddScoped<ISubscriptionEntitlementSource, RoleSubscriptionEntitlementSource>();
+        services.AddScoped<ISubscriptionPlanChangeRule, RoleSubscriptionPlanChangeRule>();
         services.AddRoleGrants();
         services.AddScoped<IRoleGrantSource, SubscriptionRoleGrantSource>();
 
@@ -180,6 +215,7 @@ public sealed class CheckoutStartup : StartupBase
         // Signing up asks which roles a purchase may give, also on a site without the Roles feature.
         services.AddRoleGrants();
         services.AddScoped<ICheckoutHandler, SubscriptionPlanCheckoutHandler>();
+        services.AddScoped<ICheckoutPaymentGate, PlaceholderPricePaymentGate>();
 
         // A subscription checkout's reference reads as the plan it bought.
         services.AddScoped<ICheckoutReferenceDescriber, SubscriptionCheckoutReferenceDescriber>();
@@ -239,6 +275,7 @@ public sealed class SubscriptionWorkflowsStartup : StartupBase
         services.AddActivity<SubscriptionPastDueEvent, SubscriptionPastDueEventDisplayDriver>();
         services.AddActivity<SubscriptionCanceledEvent, SubscriptionCanceledEventDisplayDriver>();
         services.AddActivity<SubscriptionExpiredEvent, SubscriptionExpiredEventDisplayDriver>();
+        services.AddActivity<SubscriptionPlanChangedEvent, SubscriptionPlanChangedEventDisplayDriver>();
 
         services.AddScoped<ISubscriptionLifecycleHandler, WorkflowSubscriptionLifecycleHandler>();
     }
@@ -254,15 +291,46 @@ public sealed class SubscriptionWorkflowsStartup : StartupBase
 [Feature(SubscriptionConstants.Features.Tenants)]
 public sealed class TenantProvisioningStartup : StartupBase
 {
+    private readonly bool _isParent;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TenantProvisioningStartup"/> class.
+    /// </summary>
+    /// <param name="shellSettings">The settings of this tenant.</param>
+    public TenantProvisioningStartup(ShellSettings shellSettings)
+    {
+        _isParent = shellSettings.IsParentTenant();
+    }
+
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddContentPart<TenantOnboardingPart>()
-            .UseDisplayDriver<TenantOnboardingPartDisplayDriver>();
+        // The services that read setup recipes and create a site.
+        services.AddSetup();
+        services.AddScoped<SoldChildTenants>();
+        services.AddScoped<SoldSiteStates>();
+        services.AddDisplayDriver<SubscriptionAgreement, SoldSiteLinkDisplayDriver>();
+
+        if (_isParent)
+        {
+            services.AddContentPart<TenantOnboardingPart>()
+                .UseDisplayDriver<ChildTenantOnboardingPartDisplayDriver>();
+            services.AddScoped<ITenantFeatureProfileCatalog, ChildTenantFeatureProfileCatalog>();
+            services.AddDisplayDriver<CheckoutFlow, ChildTenantStepDisplayDriver>();
+            services.AddScoped<IChildTenantOwnerPageProvider, SubscriptionSiteOwnerPageProvider>();
+        }
+        else
+        {
+            // Where sites are made, and on which addresses, is the platform's policy in a parent tenant.
+            services.AddContentPart<TenantOnboardingPart>()
+                .UseDisplayDriver<TenantOnboardingPartDisplayDriver>();
+            services.AddSiteDisplayDriver<SubscriptionOnboardingSettingsDisplayDriver>();
+            services.AddDisplayDriver<CheckoutFlow, TenantProvisioningStepDisplayDriver>();
+        }
 
         services.AddDataMigration<TenantOnboardingMigrations>();
         services.AddResumableStep<OnboardingSettingsStep>();
-        services.AddSiteDisplayDriver<SubscriptionOnboardingSettingsDisplayDriver>();
+        services.AddDisplayDriver<CheckoutFlow, SoldSiteConfirmationDisplayDriver>();
 
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(SubscriptionConstants.TenantProvisioningCollectionName));
 
@@ -280,6 +348,7 @@ public sealed class TenantProvisioningStartup : StartupBase
         services.AddScoped<ICheckoutHandler, TenantProvisioningCheckoutHandler>();
 
         // A purchase saved before a rule existed, or edited around the step, is checked again before it is paid for.
+        services.AddScoped<ISoldSiteAddressHoldService, SoldSiteAddressHoldService>();
         services.AddScoped<ICheckoutPaymentGate, TenantProvisioningPaymentGate>();
 
         // A site bought with a promise to pay is created once its transaction is paid.
@@ -289,11 +358,20 @@ public sealed class TenantProvisioningStartup : StartupBase
 
         // One whose subscription ended first is given up, which frees the name, prefix and hosts held for it.
         services.AddScoped<ISubscriptionLifecycleHandler, TenantProvisioningSubscriptionEndedHandler>();
-        services.AddDisplayDriver<CheckoutFlow, TenantProvisioningStepDisplayDriver>();
 
         // A site that keeps serving after the customer stops paying costs the owner money indefinitely, so
         // the site's state follows the subscription's.
         services.AddScoped<ISubscriptionEntitlementApplier, TenantSubscriptionEntitlementApplier>();
+
+        // A site keeps its recipe and its data when its plan changes, and gets the new plan's limits.
+        services.AddScoped<ISubscriptionPlanChangeRule, SoldSitePlanChangeRule>();
+
+        // The subscriber is told by e-mail when that suspends their site.
+        services.AddCustomersCore();
+        services.TryAddScoped<SubscriptionNoticeSender>();
+        services.AddScoped<SoldSiteSuspendedNotice>();
+        services.AddCommerceEmailSender()
+            .AddCommerceEmailKind(SubscriptionEmailKinds.SiteSuspended, LocalizationSource.Create<TenantProvisioningStartup>("Site suspended"), LocalizationSource.Create<TenantProvisioningStartup>("{{ Subscription }}: the subscription, such as {{ Subscription.Title }}; {{ SubscriberName }}, {{ SiteName }}, {{ SiteUrl }}, {{ Amount }}, {{ PayUrl }} and {{ AccountUrl }}."));
 
         services.AddSingleton<IBackgroundTask, TenantProvisioningBackgroundTask>();
         services.AddNavigationProvider<TenantProvisioningAdminMenu>();

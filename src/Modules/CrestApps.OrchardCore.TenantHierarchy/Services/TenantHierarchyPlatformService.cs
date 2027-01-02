@@ -99,6 +99,19 @@ public sealed class TenantHierarchyPlatformService
     }
 
     /// <summary>
+    /// Returns the feature profiles of the platform. There are none while the feature that keeps them is off.
+    /// </summary>
+    public async Task<IReadOnlyList<TenantFeatureProfile>> ListFeatureProfilesAsync()
+        => _serviceProvider.GetService<IFeatureProfilesService>() is { } profiles
+            ?
+            [
+                .. (await profiles.GetFeatureProfilesAsync())
+                    .Select(profile => new TenantFeatureProfile(profile.Key, string.IsNullOrWhiteSpace(profile.Value?.Name) ? profile.Key : profile.Value.Name))
+                    .OrderBy(profile => profile.Name, StringComparer.CurrentCultureIgnoreCase),
+            ]
+            : [];
+
+    /// <summary>
     /// Returns whether a strategy and pool can be used on this host.
     /// </summary>
     /// <param name="strategy">The strategy.</param>
@@ -253,7 +266,7 @@ public sealed class TenantHierarchyPlatformService
             errors["DisplayName"] = S["The display name is required."];
         }
 
-        foreach (var error in ParentPolicyValidator.Validate(policy, CanProvision))
+        foreach (var error in await ValidatePolicyAsync(policy))
         {
             errors[error.Key] = error.Value;
         }
@@ -295,6 +308,32 @@ public sealed class TenantHierarchyPlatformService
         return (TenantHierarchyResult.Success, errors);
     }
 
+    // Writes the identifiers of the feature profiles in the policy, because Orchard Core allows every feature for one it
+    // can't find.
+    private async Task<Dictionary<string, string>> ValidatePolicyAsync(ParentTenantPolicy policy)
+    {
+        var errors = ParentPolicyValidator.Validate(policy, CanProvision).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+        if (policy.FeatureProfiles is not { Length: > 0 })
+        {
+            return errors;
+        }
+
+        var known = await ListFeatureProfilesAsync();
+        var names = policy.FeatureProfiles.Select(name => (Name: name, Exact: FeatureProfileNames.Resolve(name, known))).ToArray();
+
+        if (names.FirstOrDefault(name => name.Exact is null).Name is { } missing)
+        {
+            errors[nameof(ParentTenantPolicy.FeatureProfiles)] = S["The feature profile '{0}' does not exist. Clear it or create it again.", missing];
+        }
+        else
+        {
+            policy.FeatureProfiles = [.. names.Select(name => name.Exact.Id).Distinct(StringComparer.Ordinal)];
+        }
+
+        return errors;
+    }
+
     /// <summary>
     /// Writes a new display name and policy for a parent and copies the parts a child enforces into each of its children.
     /// </summary>
@@ -317,7 +356,7 @@ public sealed class TenantHierarchyPlatformService
             return (NotFound(), new Dictionary<string, string>());
         }
 
-        var errors = ParentPolicyValidator.Validate(policy, CanProvision).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        var errors = await ValidatePolicyAsync(policy);
 
         if (string.IsNullOrWhiteSpace(displayName))
         {
@@ -556,6 +595,8 @@ public sealed class TenantHierarchyPlatformService
             Description = movedEntry?.Description,
             Host = host,
             RecipeName = movedEntry?.RecipeName ?? child["RecipeName"],
+            Plan = movedEntry?.Plan ?? child.GetChildTenantPlan(),
+            Administrator = movedEntry?.Administrator,
             Status = child.IsUninitialized() ? ChildTenantStatus.Failed : ChildTenantStatus.Ready,
             DatabaseStrategy = Enum.TryParse<ChildDatabaseStrategy>(child[TenantHierarchyConstants.SettingsKeys.DatabaseStrategy], out var strategy) ? strategy : ChildDatabaseStrategy.SqlitePerChild,
             DatabasePool = child[TenantHierarchyConstants.SettingsKeys.DatabasePool],

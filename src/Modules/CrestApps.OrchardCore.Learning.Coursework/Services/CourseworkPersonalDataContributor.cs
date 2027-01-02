@@ -45,6 +45,7 @@ internal sealed class CourseworkPersonalDataContributor : IPersonalDataContribut
                 record.Fields["Files"] = string.Join(", ", submission.Files.Select(file => file.FileName));
                 record.Fields["Score"] = submission.Score?.ToString(CultureInfo.InvariantCulture);
                 record.Fields["Feedback"] = submission.Feedback;
+                record.Fields["FeedbackFiles"] = string.Join(", ", submission.FeedbackFiles.Select(file => file.FileName));
                 record.Fields["GradedUtc"] = submission.GradedUtc?.ToString("O", CultureInfo.InvariantCulture);
             }
         }
@@ -58,7 +59,7 @@ internal sealed class CourseworkPersonalDataContributor : IPersonalDataContribut
 
             foreach (var submission in await _store.ListByUserAsync(userId, cancellationToken))
             {
-                foreach (var file in submission.Files)
+                foreach (var file in submission.Files.Concat(submission.FeedbackFiles))
                 {
                     await _files.DeleteAsync(file.FileId, cancellationToken);
                 }
@@ -77,6 +78,7 @@ internal sealed class CourseworkPersonalDataContributor : IPersonalDataContribut
                 }
 
                 submission.Files = [];
+                submission.FeedbackFiles = [];
                 submission.Text = null;
                 submission.Feedback = null;
 

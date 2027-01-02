@@ -1,0 +1,3 @@
+@model ShapeViewModel<MoodleRunRow>
+
+<a asp-controller="MoodleRuns" asp-action="Details" asp-route-runId="@Model.Value.Run.ItemId">@(Model.Value.Run.IsDryRun ? T["Dry run"] : T["Run"])</a>

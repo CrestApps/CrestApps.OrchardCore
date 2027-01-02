@@ -1,5 +1,8 @@
 using CrestApps.OrchardCore.TenantHierarchy.Core.Guards;
+using CrestApps.OrchardCore.TenantHierarchy;
+using Microsoft.AspNetCore.Http;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Models;
 
 namespace CrestApps.OrchardCore.Tests.TenantHierarchy;
 
@@ -17,6 +20,63 @@ public sealed class UnavailableAddressRulesTests
     ];
 
     [Theory]
+    [InlineData(TenantState.Running, null)]
+    [InlineData(TenantState.Disabled, UnavailableSiteState.Suspended)]
+    [InlineData(TenantState.Uninitialized, UnavailableSiteState.BeingCreated)]
+    [InlineData(TenantState.Initializing, UnavailableSiteState.BeingCreated)]
+    [InlineData(TenantState.Invalid, UnavailableSiteState.NotFound)]
+    public void AChild_IsDescribedByItsState(TenantState state, UnavailableSiteState? expected)
+    {
+        // Arrange
+        var child = TestShellSettings.Child("state", _parent);
+        child.State = state;
+
+        // Act
+        var site = UnavailableAddressRules.Find("state.firm.platform.com", [_parent, child], "https");
+
+        // Assert
+        Assert.Equal(expected, site?.State);
+    }
+
+    [Fact]
+    public void OnlyASuspendedChildOfARunningParent_LeadsItsOwnerToTheParent()
+    {
+        // Arrange
+        var child = TestShellSettings.Child("owned", _parent);
+        child[TenantHierarchyConstants.SettingsKeys.EntryId] = "entry 1";
+        child.State = TenantState.Disabled;
+        var offline = TestShellSettings.Parent("firm");
+        offline.State = TenantState.Disabled;
+
+        // Act
+        var suspended = UnavailableAddressRules.Find("owned.firm.platform.com", [_parent, child], "https");
+        var withoutParent = UnavailableAddressRules.Find("owned.firm.platform.com", [offline, child], "https");
+        child[TenantHierarchyConstants.SettingsKeys.Maintenance] = bool.TrueString;
+        var maintained = UnavailableAddressRules.Find("owned.firm.platform.com", [_parent, child], "https");
+
+        // Assert
+        Assert.Equal("https://firm.platform.com/site-owner/entry%201", suspended.OwnerUrl);
+        Assert.Equal(new UnavailableSite(UnavailableSiteState.Suspended), withoutParent);
+        Assert.Equal(new UnavailableSite(UnavailableSiteState.Maintenance), maintained);
+    }
+
+    [Theory]
+    [InlineData("fr-CA,fr;q=0.8,en;q=0.5", "fr")]
+    [InlineData("de;q=0.2,en-US;q=0.9", "en-US")]
+    [InlineData("es", "es-MX")]
+    [InlineData("ja", null)]
+    [InlineData("", null)]
+    public void ThePage_IsInALanguageTheReaderPrefers(string accepted, string expected)
+    {
+        // Arrange
+        var request = new DefaultHttpContext().Request;
+        request.Headers.AcceptLanguage = accepted;
+
+        // Act + Assert
+        Assert.Equal(expected, UnavailableAddressMiddleware.ChooseCulture(request, ["en-US", "fr", "es-MX", "de"]));
+    }
+
+    [Theory]
     [InlineData("acme.firm.platform.com")]
     [InlineData("ACME.Firm.Platform.com")]
     [InlineData("firm.platform.com")]
@@ -24,7 +84,7 @@ public sealed class UnavailableAddressRulesTests
     public void HostOfAHierarchyTenant_IsAHierarchyAddress(string host)
     {
         // Act
-        var result = UnavailableAddressRules.IsHierarchyAddress(host, _tenants);
+        var result = IsHierarchyAddress(host, _tenants);
 
         // Assert
         Assert.True(result);
@@ -34,7 +94,7 @@ public sealed class UnavailableAddressRulesTests
     public void AddressUnderAParent_WithNoTenant_IsAHierarchyAddress()
     {
         // Act: a removed child leaves its address under the parent host.
-        var result = UnavailableAddressRules.IsHierarchyAddress("removed-client.firm.platform.com", _tenants);
+        var result = IsHierarchyAddress("removed-client.firm.platform.com", _tenants);
 
         // Assert
         Assert.True(result);
@@ -51,7 +111,7 @@ public sealed class UnavailableAddressRulesTests
     public void OtherHosts_AreNotHierarchyAddresses(string host)
     {
         // Act
-        var result = UnavailableAddressRules.IsHierarchyAddress(host, _tenants);
+        var result = IsHierarchyAddress(host, _tenants);
 
         // Assert
         Assert.False(result);
@@ -61,7 +121,7 @@ public sealed class UnavailableAddressRulesTests
     public void AddressUnderAChild_IsNotAHierarchyAddress()
     {
         // Act: only a parent owns the addresses under its host.
-        var result = UnavailableAddressRules.IsHierarchyAddress("deeper.acme.firm.platform.com", [_child]);
+        var result = IsHierarchyAddress("deeper.acme.firm.platform.com", [_child]);
 
         // Assert
         Assert.False(result);
@@ -74,10 +134,10 @@ public sealed class UnavailableAddressRulesTests
         var parent = WithHost(TestShellSettings.Parent("ported"), "ported.localhost:5000");
 
         // Act + Assert
-        Assert.True(UnavailableAddressRules.IsHierarchyAddress("ported.localhost:5000", [parent]));
-        Assert.True(UnavailableAddressRules.IsHierarchyAddress("client.ported.localhost:5000", [parent]));
-        Assert.False(UnavailableAddressRules.IsHierarchyAddress("ported.localhost:5001", [parent]));
-        Assert.False(UnavailableAddressRules.IsHierarchyAddress("client.ported.localhost", [parent]));
+        Assert.True(IsHierarchyAddress("ported.localhost:5000", [parent]));
+        Assert.True(IsHierarchyAddress("client.ported.localhost:5000", [parent]));
+        Assert.False(IsHierarchyAddress("ported.localhost:5001", [parent]));
+        Assert.False(IsHierarchyAddress("client.ported.localhost", [parent]));
     }
 
     [Fact]
@@ -87,11 +147,18 @@ public sealed class UnavailableAddressRulesTests
         var platform = WithHost(TestShellSettings.Default(), "platform.com");
 
         // Act
-        var result = UnavailableAddressRules.IsHierarchyAddress("platform.com", [platform]);
+        var result = IsHierarchyAddress("platform.com", [platform]);
 
         // Assert
         Assert.False(result);
     }
+
+    // Whether the host, and no tenant, answers for an address while every tenant is offline.
+    private static bool IsHierarchyAddress(string host, IEnumerable<ShellSettings> tenants)
+        => UnavailableAddressRules.Find(
+            host,
+            tenants.Select(tenant => new ShellSettings(tenant) { State = TenantState.Disabled }),
+            "https") is not null;
 
     private static ShellSettings WithHost(ShellSettings settings, string host)
     {

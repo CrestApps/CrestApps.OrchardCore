@@ -231,6 +231,13 @@ public sealed class StripeSubscriptionService : IStripeSubscriptionService
             new SubscriptionUpdateOptions
             {
                 ProrationBehavior = model.ProrationBehavior,
+                ProrationDate = model.ProrationUtc,
+                PaymentBehavior = model.RequiresPayment ? "error_if_incomplete" : null,
+                Metadata = model.Metadata,
+
+                // The new price of another interval would start a new period today. What is paid for runs on instead, and
+                // the first invoice of the new price is made when it ends.
+                TrialEnd = model.FirstBillingUtc is { } firstBilling ? firstBilling : null,
                 Items =
                 [
                     new SubscriptionItemOptions
@@ -244,6 +251,63 @@ public sealed class StripeSubscriptionService : IStripeSubscriptionService
             model.ToRequestOptions());
 
         return ToDetails(updated);
+    }
+
+    /// <inheritdoc/>
+    public async Task<SubscriptionChangePreview> PreviewUpdateAsync(UpdateSubscriptionRequest model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentException.ThrowIfNullOrEmpty(model.SubscriptionId);
+        ArgumentNullException.ThrowIfNull(model.Price);
+
+        var subscription = await new SubscriptionService(_stripeClient).GetAsync(model.SubscriptionId, cancellationToken: cancellationToken);
+
+        var existingItem = subscription.Items?.Data?.FirstOrDefault()
+            ?? throw new InvalidOperationException($"The Stripe subscription '{model.SubscriptionId}' has no items to change.");
+
+        var price = await BuildPriceDataAsync(model.Price);
+        var invoice = await new InvoiceService(_stripeClient).CreatePreviewAsync(
+            new InvoiceCreatePreviewOptions
+            {
+                Subscription = model.SubscriptionId,
+                SubscriptionDetails = new InvoiceSubscriptionDetailsOptions
+                {
+                    ProrationBehavior = model.ProrationBehavior,
+                    ProrationDate = model.ProrationUtc,
+                    Items =
+                    [
+                        new InvoiceSubscriptionDetailsItemOptions
+                        {
+                            Id = existingItem.Id,
+                            Quantity = model.Quantity,
+                            PriceData = new InvoiceSubscriptionDetailsItemPriceDataOptions
+                            {
+                                Currency = price.Currency,
+                                UnitAmount = price.UnitAmount,
+                                Product = price.Product,
+                                Recurring = new InvoiceSubscriptionDetailsItemPriceDataRecurringOptions
+                                {
+                                    Interval = price.Recurring.Interval,
+                                    IntervalCount = price.Recurring.IntervalCount,
+                                },
+                            },
+                        },
+                    ],
+                },
+            },
+            cancellationToken: cancellationToken);
+
+        // A discount of the time already paid for is part of the line that gives it back.
+        var lines = invoice.Lines?.Data ?? [];
+        var currency = invoice.Currency ?? model.Price.Currency;
+        var net = lines.Select(line => line.Amount - (line.DiscountAmounts ?? []).Sum(discount => discount.Amount)).ToArray();
+
+        return new SubscriptionChangePreview
+        {
+            Charge = StripeCurrency.FromMinorUnits(net.Where(amount => amount > 0).Sum(), currency),
+            Credit = StripeCurrency.FromMinorUnits(-net.Where(amount => amount < 0).Sum(), currency),
+            DueNow = StripeCurrency.FromMinorUnits(invoice.AmountDue, currency),
+        };
     }
 
     /// <inheritdoc/>
@@ -272,6 +336,60 @@ public sealed class StripeSubscriptionService : IStripeSubscriptionService
         var updated = await subscriptionService.UpdateAsync(model.SubscriptionId, options, model.ToRequestOptions());
 
         return ToDetails(updated);
+    }
+
+    /// <inheritdoc/>
+    public async Task<SubscriptionPaymentMethodChange> ChangePaymentMethodAsync(ChangeSubscriptionPaymentMethodRequest model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentException.ThrowIfNullOrEmpty(model.SubscriptionId);
+        ArgumentException.ThrowIfNullOrEmpty(model.PaymentMethodId);
+
+        var subscription = await new SubscriptionService(_stripeClient).UpdateAsync(
+            model.SubscriptionId,
+            new SubscriptionUpdateOptions
+            {
+                DefaultPaymentMethod = model.PaymentMethodId,
+                Expand = ["latest_invoice"],
+            },
+            model.ToRequestOptions(),
+            cancellationToken);
+
+        // Only the latest invoice: an older one that was never paid is for a period the customer may not have had.
+        if (subscription.LatestInvoice is not { Status: "open" } unpaid)
+        {
+            return new SubscriptionPaymentMethodChange();
+        }
+
+        try
+        {
+            // The customer is here, so a bank may ask them to approve it. Stripe then answers with an error, and its invoice
+            // page lets them approve it.
+            var paid = await new InvoiceService(_stripeClient).PayAsync(
+                unpaid.Id,
+                new InvoicePayOptions { PaymentMethod = model.PaymentMethodId, OffSession = false },
+                cancellationToken: cancellationToken);
+
+            if (string.Equals(paid.Status, "paid", StringComparison.OrdinalIgnoreCase))
+            {
+                // As the webhook reads it, so the two name the same period.
+                var period = paid.Lines?.Data?.FirstOrDefault(line => line.Period is not null)?.Period;
+
+                return new SubscriptionPaymentMethodChange
+                {
+                    PaidInvoiceId = paid.Id,
+                    AmountPaid = StripeCurrency.FromMinorUnits(paid.AmountPaid, paid.Currency),
+                    PeriodStartUtc = period?.Start ?? paid.PeriodStart,
+                    PeriodEndUtc = period?.End ?? paid.PeriodEnd,
+                };
+            }
+        }
+        catch (StripeException exception) when (exception.StripeError is not null)
+        {
+            // Declined, or the bank wants the customer's approval. Either way the new payment method stays.
+        }
+
+        return new SubscriptionPaymentMethodChange { PaymentFailed = true, InvoiceUrl = unpaid.HostedInvoiceUrl };
     }
 
     // The moment the last of a fixed number of cycles ends, counted from when billing starts.
@@ -463,6 +581,7 @@ public sealed class StripeSubscriptionService : IStripeSubscriptionService
         return new SubscriptionDetails
         {
             Id = subscription.Id,
+            CustomerId = subscription.CustomerId,
             Status = subscription.Status,
             Currency = currency,
             LiveMode = subscription.Livemode,

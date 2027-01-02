@@ -1,4 +1,3 @@
-using System.Text.Json;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -111,22 +110,8 @@ public sealed class CourseEditorOptions
     /// </summary>
     /// <param name="courseIds">The chosen courses.</param>
     /// <returns>The JSON.</returns>
-    public async Task<string> GetChosenCoursesJsonAsync(IEnumerable<string> courseIds)
-    {
-        var ids = (courseIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToArray();
-
-        if (ids.Length == 0)
-        {
-            return "[]";
-        }
-
-        var titles = (await _contentManager.GetAsync(ids, VersionOptions.Latest))
-            .ToDictionary(course => course.ContentItemId, course => course.DisplayText, StringComparer.Ordinal);
-
-        return JsonSerializer.Serialize(ids
-            .Where(titles.ContainsKey)
-            .Select(id => new { value = id, text = titles[id] }));
-    }
+    public Task<string> GetChosenCoursesJsonAsync(IEnumerable<string> courseIds)
+        => CoursePickerItems.GetChosenJsonAsync(_contentManager, courseIds);
 
     /// <summary>
     /// Builds the options of a course picker: the latest versions of every course, by title.

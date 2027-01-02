@@ -2731,10 +2731,9 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             .AddSingleton<ITenantProvisioningJobStore>(CreateJobStore(ShellScope.Current is null ? _callersSession : CurrentSession))
             .BuildServiceProvider();
 
-        return new EntitlementSubscriptionLifecycleHandler(
+        return SubscriptionTestHandlers.Entitlements(
             [ActivatorUtilities.CreateInstance<TenantSubscriptionEntitlementApplier>(services)],
-            CreateClock(),
-            NullLogger<EntitlementSubscriptionLifecycleHandler>.Instance).ChangedAsync(context);
+            CreateClock()).ChangedAsync(context);
     }
 
     // The customer pays: the subscription is current again, and billing is told.

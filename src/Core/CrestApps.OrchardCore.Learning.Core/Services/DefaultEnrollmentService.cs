@@ -29,6 +29,7 @@ public sealed class DefaultEnrollmentService : IEnrollmentService
     private readonly ICourseStructureService _courseStructure;
     private readonly IEnumerable<ICoursePrerequisiteEvaluator> _prerequisiteEvaluators;
     private readonly IEnumerable<IEnrollmentObserver> _observers;
+    private readonly IEnumerable<IEnrollmentGuard> _guards;
     private readonly INumberSequence _numberSequence;
     private readonly IDistributedLock _distributedLock;
     private readonly EnrollmentWriteGate _writeGate;
@@ -43,6 +44,7 @@ public sealed class DefaultEnrollmentService : IEnrollmentService
     /// <param name="courseStructure">The course structure reader.</param>
     /// <param name="prerequisiteEvaluators">The prerequisite evaluators.</param>
     /// <param name="observers">The enrollment observers.</param>
+    /// <param name="guards">What can keep more people out.</param>
     /// <param name="numberSequence">The number sequence for enrollment numbers.</param>
     /// <param name="distributedLock">The distributed lock.</param>
     /// <param name="writeGate">The per-enrollment write lock.</param>
@@ -54,6 +56,7 @@ public sealed class DefaultEnrollmentService : IEnrollmentService
         ICourseStructureService courseStructure,
         IEnumerable<ICoursePrerequisiteEvaluator> prerequisiteEvaluators,
         IEnumerable<IEnrollmentObserver> observers,
+        IEnumerable<IEnrollmentGuard> guards,
         INumberSequence numberSequence,
         IDistributedLock distributedLock,
         EnrollmentWriteGate writeGate,
@@ -65,6 +68,7 @@ public sealed class DefaultEnrollmentService : IEnrollmentService
         _courseStructure = courseStructure;
         _prerequisiteEvaluators = prerequisiteEvaluators;
         _observers = observers;
+        _guards = guards;
         _numberSequence = numberSequence;
         _distributedLock = distributedLock;
         _writeGate = writeGate;
@@ -116,6 +120,13 @@ public sealed class DefaultEnrollmentService : IEnrollmentService
                 return EnrollmentResult.Fail(EnrollmentErrors.PrerequisitesNotMet);
             }
 
+            var refusal = await _guards.FindRefusalAsync(request.UserId, cancellationToken);
+
+            if (refusal is not null && !request.WasAcceptedBefore)
+            {
+                return new EnrollmentResult { ErrorCode = EnrollmentErrors.Refused, Refusal = refusal };
+            }
+
             var now = _clock.UtcNow;
             var previous = await FindPreviousAsync(request, cancellationToken);
             var number = await _numberSequence.NextAsync(LearningConstants.EnrollmentNumberSeries, cancellationToken: cancellationToken);
@@ -145,6 +156,11 @@ public sealed class DefaultEnrollmentService : IEnrollmentService
             };
 
             enrollment.AccessEndsUtc = EnrollmentAccess.ComputeAccessEnds(enrollment.Grants);
+
+            if (refusal is not null)
+            {
+                Move(enrollment, enrollment.Status, SystemActor, refusal.StaffMessage);
+            }
 
             await _enrollmentStore.CreateAsync(enrollment, cancellationToken);
 

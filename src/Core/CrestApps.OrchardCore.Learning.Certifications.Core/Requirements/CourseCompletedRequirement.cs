@@ -42,6 +42,7 @@ public sealed class CourseCompletedRequirement : ICertificationRequirement
             .Where(enrollment => enrollment.Status == EnrollmentStatus.Completed && enrollment.CompletedUtc is not null)
             .Where(CompletionEvidence.CountsAsEvidence)
             .Where(enrollment => !CompletionEvidence.RestsOnABrowserResult(enrollment))
+            .Where(enrollment => context.CountImported || !CompletionEvidence.WasImported(enrollment))
             .Where(enrollment => context.SinceUtc is null || enrollment.CompletedUtc >= context.SinceUtc)
             .Where(enrollment => MeetsMinimumGrade(enrollment, context.Requirement.MinimumGrade))
             .OrderByDescending(enrollment => enrollment.CompletedUtc)

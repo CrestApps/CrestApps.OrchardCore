@@ -1,0 +1,10 @@
+@model MoodleExplanationViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Explanation">
+    <label asp-for="Explanation" class="ocat-label ocat-label-required">@T["Why is this fine?"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Explanation" class="form-control" rows="3" maxlength="500" required></textarea>
+        <span asp-validation-for="Explanation" class="text-danger"></span>
+        <span class="hint">@T["Your name and this reason are kept with each of them, and both are in the document that is signed."]</span>
+    </div>
+</div>

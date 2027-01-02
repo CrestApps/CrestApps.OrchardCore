@@ -31,6 +31,7 @@
     <ProjectReference Include="../../src/Targets/CrestApps.OrchardCore.Cms.Core.Targets/CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
     <ProjectReference Include="../CrestApps.OrchardCore.Testing.Playwright/CrestApps.OrchardCore.Testing.Playwright.csproj" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.SiteBackups/CrestApps.OrchardCore.SiteBackups.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.TenantHierarchy/CrestApps.OrchardCore.TenantHierarchy.csproj" PrivateAssets="none" />
   </ItemGroup>
 
@@ -38,9 +39,18 @@
     <!-- The bank files with returns, built once for every suite. -->
     <Compile Include="../CrestApps.OrchardCore.Tests/AchOrigination/AchReturnFiles.cs" Link="Banking/AchReturnFiles.cs" />
     <!-- The store that sells sites, as the site tests set it up. -->
+    <Compile Include="../CrestApps.OrchardCore.Commerce.IntegrationTests/CheckoutBrowser.cs" Link="Subscriptions/CheckoutBrowser.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Commerce.IntegrationTests/ParentStoreFixture.cs" Link="Subscriptions/ParentStoreFixture.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Commerce.IntegrationTests/SellerRecipeFixture.cs" Link="Subscriptions/SellerRecipeFixture.cs" />
     <Compile Include="../CrestApps.OrchardCore.Commerce.IntegrationTests/SoldSiteStore.cs" Link="Subscriptions/SoldSiteStore.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Courses of the Moodle test lab, which the journeys of a move upload as a person does. -->
+    <None Include="../moodle-lab/backups/5.3/*.mbz" LinkBase="moodle-lab/5.3" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../moodle-lab/site-packages/5.3/*.moodle.*" LinkBase="moodle-lab/site-packages/5.3" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../moodle-lab/site-packages/5.3-week/*.moodle.*" LinkBase="moodle-lab/site-packages/5.3-week" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

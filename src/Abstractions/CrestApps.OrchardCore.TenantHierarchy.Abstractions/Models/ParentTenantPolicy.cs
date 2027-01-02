@@ -44,6 +44,12 @@ public sealed class ParentTenantPolicy
     public string[] BlockedFeatures { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the identifiers of the Orchard Core feature profiles the parent may give a child tenant. Empty means none: a child
+    /// tenant then may use every feature that isn't blocked.
+    /// </summary>
+    public string[] FeatureProfiles { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the permissions denied to local users of a child tenant, for example <c>ManageRecipes</c>.
     /// </summary>
     public string[] DeniedLocalPermissions { get; set; } = [];

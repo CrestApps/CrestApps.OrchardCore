@@ -24,7 +24,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var result = await Automation(services).CreateAsync(Request(), _actor);
+        var result = await Automation(services).EnsureCreatedAsync(Request(), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert: the signed-in user of the request is not who created it.
         var id = result.Entry.EntryId;
@@ -54,10 +54,10 @@ public sealed class ChildTenantAutomationTests
         await using var harness = await ParentToolHarness.CreateAsync();
         await using var services = harness.Build();
         var owner = hasOwner ? _owner : default;
-        var first = await Automation(services).CreateAsync(Request(firstKey, owner), _actor);
+        var first = await Automation(services).EnsureCreatedAsync(Request(firstKey, owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
-        var second = await Automation(services).CreateAsync(Request(secondKey, owner), _actor);
+        var second = await Automation(services).EnsureCreatedAsync(Request(secondKey, owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(second.Result.Succeeded, second.Result.Error);
@@ -74,11 +74,11 @@ public sealed class ChildTenantAutomationTests
         // Arrange
         await using var harness = await ParentToolHarness.CreateAsync();
         await using var services = harness.Build();
-        await Automation(services).CreateAsync(Request("key-1"), _actor);
+        await Automation(services).EnsureCreatedAsync(Request("key-1"), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
-        var other = await Automation(services).CreateAsync(Request("key-2", new RecordRef("Contract", "c2")), _actor);
-        var nobody = await Automation(services).CreateAsync(Request("key-3", default(RecordRef)), _actor);
+        var other = await Automation(services).EnsureCreatedAsync(Request("key-2", new RecordRef("Contract", "c2")), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var nobody = await Automation(services).EnsureCreatedAsync(Request("key-3", default(RecordRef)), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal("This address is already in use.", other.Result.Error);
@@ -96,11 +96,11 @@ public sealed class ChildTenantAutomationTests
         harness.SetupError = "The recipe failed.";
 
         // Act
-        var failed = await Automation(services).CreateAsync(Request(), _actor);
+        var failed = await Automation(services).EnsureCreatedAsync(Request(), _actor, cancellationToken: TestContext.Current.CancellationToken);
         var left = Assert.Single(await harness.EntryStore.ListAsync());
         var (leftStatus, leftError) = (left.Status, left.Error);
         harness.SetupError = null;
-        var repeated = await Automation(services).CreateAsync(Request(), _actor);
+        var repeated = await Automation(services).EnsureCreatedAsync(Request(), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal("The recipe failed.", failed.Result.Error);
@@ -125,7 +125,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var result = await Automation(services).CreateAsync(Request(), _actor);
+        var result = await Automation(services).EnsureCreatedAsync(Request(), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Result.Succeeded, result.Result.Error);
@@ -144,8 +144,8 @@ public sealed class ChildTenantAutomationTests
         blocked.RecipeName = "Blog";
 
         // Act
-        var overLimit = await Automation(services).CreateAsync(Request(), _actor);
-        var recipe = await Automation(services).CreateAsync(blocked, _actor);
+        var overLimit = await Automation(services).EnsureCreatedAsync(Request(), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var recipe = await Automation(services).EnsureCreatedAsync(blocked, _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("limit of 1", overLimit.Result.Error, StringComparison.Ordinal);
@@ -162,7 +162,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var result = await Automation(services).CreateAsync(Request("key-1", new RecordRef("Contract", "gone")), _actor);
+        var result = await Automation(services).EnsureCreatedAsync(Request("key-1", new RecordRef("Contract", "gone")), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("Contract:gone", result.Result.Error, StringComparison.Ordinal);
@@ -180,10 +180,10 @@ public sealed class ChildTenantAutomationTests
         var target = new ChildTenantTarget(null, _owner);
 
         // Act
-        var suspended = await Automation(services).SuspendAsync(target, _actor);
-        var again = await Automation(services).SuspendAsync(target, _actor);
-        var resumed = await Automation(services).ResumeAsync(target, _actor);
-        var running = await Automation(services).ResumeAsync(target, _actor);
+        var suspended = await Automation(services).EnsureSuspendedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var again = await Automation(services).EnsureSuspendedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var resumed = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var running = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.All([suspended, again, resumed, running], changes => Assert.True(changes.Succeeded, changes.GetError()));
@@ -204,9 +204,9 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var refused = await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
+        var refused = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget(null, _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
         var callsAfterRefusal = harness.BrokerCalls.Count;
-        var all = await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner, AllOfOwner: true), _actor);
+        var all = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget(null, _owner, AllOfOwner: true), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(refused.Succeeded);
@@ -230,7 +230,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var changes = await Automation(services).SuspendAsync(new ChildTenantTarget(name, default), _actor);
+        var changes = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget(name, default), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(changes.Succeeded, changes.GetError());
@@ -246,10 +246,10 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var notOwned = await Automation(services).SuspendAsync(new ChildTenantTarget("north", _owner), _actor);
-        var displayName = await Automation(services).SuspendAsync(new ChildTenantTarget("North tenant", default), _actor);
-        var noChildren = await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
-        var nothing = await Automation(services).SuspendAsync(new ChildTenantTarget(null, default), _actor);
+        var notOwned = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget("north", _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var displayName = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget("North tenant", default), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var noChildren = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget(null, _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var nothing = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget(null, default), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.All([notOwned, displayName, noChildren, nothing], changes => Assert.False(changes.Succeeded));
@@ -271,8 +271,8 @@ public sealed class ChildTenantAutomationTests
         var target = new ChildTenantTarget("north", default);
 
         // Act
-        var suspend = await Automation(services).SuspendAsync(target, _actor);
-        var resume = await Automation(services).ResumeAsync(target, _actor);
+        var suspend = await Automation(services).EnsureSuspendedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var resume = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(isSuspended, suspend.Succeeded);
@@ -291,9 +291,9 @@ public sealed class ChildTenantAutomationTests
         var target = new ChildTenantTarget(null, _owner);
 
         // Act
-        var kept = await Automation(services).ResumeAsync(target, _actor);
-        var named = await Automation(services).ResumeAsync(new ChildTenantTarget("north", default), _actor);
-        var asked = await Automation(services).ResumeAsync(target, _actor, includeSuspendedByPerson: true);
+        var kept = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var named = await Automation(services).EnsureResumedAsync(new ChildTenantTarget("north", default), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var asked = await Automation(services).EnsureResumedAsync(target, _actor, includeSuspendedByPerson: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(kept.Succeeded);
@@ -317,11 +317,11 @@ public sealed class ChildTenantAutomationTests
         var manager = services.GetRequiredService<ChildTenantManager>();
         var target = new ChildTenantTarget(null, _owner);
         var runningHold = await manager.HoldSuspensionAsync("entry-north", "Too early");
-        var suspended = await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        var suspended = await Automation(services).EnsureSuspendedAsync(target, _actor, "Invoice 12 is overdue", cancellationToken: TestContext.Current.CancellationToken);
         var hold = await manager.HoldSuspensionAsync("entry-north", "Under investigation");
 
         // Act
-        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var paid = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
         var byPerson = await manager.ResumeAsync("entry-north");
 
         // Assert
@@ -344,7 +344,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var changes = await Automation(services).ResumeAsync(new ChildTenantTarget(null, _owner), _actor);
+        var changes = await Automation(services).EnsureResumedAsync(new ChildTenantTarget(null, _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(changes.Succeeded);
@@ -366,8 +366,8 @@ public sealed class ChildTenantAutomationTests
         var target = new ChildTenantTarget(null, _owner);
 
         // Act
-        var suspended = await Automation(services).SuspendAsync(target, _actor);
-        var resumed = await Automation(services).ResumeAsync(target, _actor);
+        var suspended = await Automation(services).EnsureSuspendedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var resumed = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.All([suspended, resumed], changes =>
@@ -392,7 +392,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var byAutomation = await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
+        var byAutomation = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget(null, _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
         var automationWait = harness.LockWaits["TenantHierarchy:Child:entry-north"];
         var byPerson = await services.GetRequiredService<ChildTenantManager>().SuspendAsync("entry-north");
         var personWait = harness.LockWaits["TenantHierarchy:Child:entry-north"];
@@ -415,8 +415,8 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var byOwner = await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
-        var byName = await Automation(services).SuspendAsync(new ChildTenantTarget("north", default), _actor);
+        var byOwner = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget(null, _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var byName = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget("north", default), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(byOwner.IsBusy);
@@ -539,7 +539,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var result = await Automation(services).CreateAsync(Request(), _actor);
+        var result = await Automation(services).EnsureCreatedAsync(Request(), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var left = Assert.Single(await harness.EntryStore.ListAsync());
@@ -647,10 +647,10 @@ public sealed class ChildTenantAutomationTests
         var lower = new RecordRef("contract", "c1");
 
         // Act
-        var created = await Automation(services).CreateAsync(Request("key-1", lower), _actor);
-        var repeated = await Automation(services).CreateAsync(Request("key-2", _owner), _actor);
-        var suspended = await Automation(services).SuspendAsync(new ChildTenantTarget("north", new RecordRef("CONTRACT", "c1")), _actor);
-        var otherId = await Automation(services).ResumeAsync(new ChildTenantTarget(null, new RecordRef("Contract", "C1")), _actor);
+        var created = await Automation(services).EnsureCreatedAsync(Request("key-1", lower), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var repeated = await Automation(services).EnsureCreatedAsync(Request("key-2", _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var suspended = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget("north", new RecordRef("CONTRACT", "c1")), _actor, cancellationToken: TestContext.Current.CancellationToken);
+        var otherId = await Automation(services).EnsureResumedAsync(new ChildTenantTarget(null, new RecordRef("Contract", "C1")), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(created.Result.Succeeded, created.Result.Error);
@@ -717,7 +717,7 @@ public sealed class ChildTenantAutomationTests
         // Act
         var (retried, _) = await manager.RetryAsync("entry-north");
         var discarded = await manager.DiscardAsync("entry-north");
-        var requested = await Automation(services).CreateAsync(Request(), _actor);
+        var requested = await Automation(services).EnsureCreatedAsync(Request(), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var isInterrupted = status == ChildTenantStatus.Provisioning;
@@ -741,7 +741,7 @@ public sealed class ChildTenantAutomationTests
         await AddOwnedAsync(harness, "north");
         await using var services = harness.Build();
         var target = new ChildTenantTarget(null, _owner);
-        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        await Automation(services).EnsureSuspendedAsync(target, _actor, "Invoice 12 is overdue", cancellationToken: TestContext.Current.CancellationToken);
         var entry = await harness.EntryStore.FindByEntryIdAsync("entry-north");
         entry.Status = ChildTenantStatus.Provisioning;
         await harness.EntryStore.SaveAsync(entry);
@@ -751,7 +751,7 @@ public sealed class ChildTenantAutomationTests
         await services.GetRequiredService<ChildTenantManager>().ContinueInterruptedAsync();
         entry = await harness.EntryStore.FindByEntryIdAsync("entry-north");
         var (status, reason) = (entry.Status, entry.Suspension?.Reason);
-        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var paid = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(ChildTenantStatus.Ready, status);
@@ -769,7 +769,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var byWorkflow = await Automation(services).SuspendAsync(new ChildTenantTarget("north", default), _actor);
+        var byWorkflow = await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget("north", default), _actor, cancellationToken: TestContext.Current.CancellationToken);
         var byPerson = await services.GetRequiredService<ChildTenantManager>().SuspendAsync("entry-south");
 
         // Assert
@@ -793,7 +793,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var resumed = await Automation(services).ResumeAsync(new ChildTenantTarget(null, _owner), _actor);
+        var resumed = await Automation(services).EnsureResumedAsync(new ChildTenantTarget(null, _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
         var reloaded = await services.GetRequiredService<ChildTenantManager>().ReloadAsync("entry-north");
 
         // Assert
@@ -812,10 +812,10 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var slow = await Automation(services).CreateAsync(Request(), _actor);
+        var slow = await Automation(services).EnsureCreatedAsync(Request(), _actor, cancellationToken: TestContext.Current.CancellationToken);
         var eventsOfSlow = harness.AuditEvents.Select(item => item.Name).ToList();
         harness.IsSetupSlow = false;
-        var repeated = await Automation(services).CreateAsync(Request(), _actor);
+        var repeated = await Automation(services).EnsureCreatedAsync(Request(), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(slow.Result.IsBusy, slow.Result.Error);
@@ -833,12 +833,12 @@ public sealed class ChildTenantAutomationTests
         await AddOwnedAsync(harness, "north");
         await using var services = harness.Build();
         var target = new ChildTenantTarget(null, _owner);
-        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        await Automation(services).EnsureSuspendedAsync(target, _actor, "Invoice 12 is overdue", cancellationToken: TestContext.Current.CancellationToken);
         harness.SetState("entry-north", ChildTenantRuntimeState.Running);
         harness.SetState("entry-north", ChildTenantRuntimeState.Suspended);
 
         // Act
-        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var paid = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(paid.Succeeded);
@@ -858,10 +858,10 @@ public sealed class ChildTenantAutomationTests
         var target = new ChildTenantTarget(null, _owner);
 
         // Act
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Automation(services).SuspendAsync(target, _actor));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Automation(services).EnsureSuspendedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken));
         var suspension = (await harness.EntryStore.FindByEntryIdAsync("entry-north")).Suspension;
         harness.SetState("entry-north", ChildTenantRuntimeState.Suspended);
-        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var paid = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Null(suspension);
@@ -875,7 +875,7 @@ public sealed class ChildTenantAutomationTests
         await using var harness = await ParentToolHarness.CreateAsync();
         await AddOwnedAsync(harness, "north");
         await using var services = harness.Build();
-        await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
+        await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget(null, _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
         harness.SetState("entry-north", ChildTenantRuntimeState.Running);
 
         // Act
@@ -897,7 +897,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        var changes = await Automation(services).SuspendAsync(byName ? new ChildTenantTarget("north", default) : new ChildTenantTarget(null, _owner), _actor);
+        var changes = await Automation(services).EnsureSuspendedAsync(byName ? new ChildTenantTarget("north", default) : new ChildTenantTarget(null, _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert: the one that is in use is suspended, and the task does not say that everything is offline.
         string[] expectedCalls = byName ? [] : ["suspend:entry-south"];
@@ -943,7 +943,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
         var manager = services.GetRequiredService<ChildTenantManager>();
         var target = new ChildTenantTarget(null, _owner);
-        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        await Automation(services).EnsureSuspendedAsync(target, _actor, "Invoice 12 is overdue", cancellationToken: TestContext.Current.CancellationToken);
 
         if (isScheduledByPerson)
         {
@@ -960,7 +960,7 @@ public sealed class ChildTenantAutomationTests
 
         // Act
         var restored = await manager.RestoreAsync("entry-north");
-        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var paid = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
         var byPerson = await manager.ResumeAsync("entry-north");
 
         // Assert
@@ -980,11 +980,11 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
         var manager = services.GetRequiredService<ChildTenantManager>();
         var target = new ChildTenantTarget(null, _owner);
-        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        await Automation(services).EnsureSuspendedAsync(target, _actor, "Invoice 12 is overdue", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         var removed = await manager.RemoveAsync("entry-north");
-        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var paid = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
         var stateAfterPayment = harness.States["entry-north"];
         var byPerson = await manager.ResumeAsync("entry-north");
 
@@ -1047,7 +1047,7 @@ public sealed class ChildTenantAutomationTests
         await AddOwnedAsync(harness, "north");
         await using var services = harness.Build();
         var manager = services.GetRequiredService<ChildTenantManager>();
-        await Automation(services).SuspendAsync(new ChildTenantTarget(null, _owner), _actor);
+        await Automation(services).EnsureSuspendedAsync(new ChildTenantTarget(null, _owner), _actor, cancellationToken: TestContext.Current.CancellationToken);
         var entry = await harness.EntryStore.FindByEntryIdAsync("entry-north");
         var versions = new Dictionary<string, (string Previous, string Current)>(StringComparer.Ordinal)
         {
@@ -1081,7 +1081,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
         var manager = services.GetRequiredService<ChildTenantManager>();
         var target = new ChildTenantTarget(null, _owner);
-        await Automation(services).SuspendAsync(target, _actor, "Invoice 12 is overdue");
+        await Automation(services).EnsureSuspendedAsync(target, _actor, "Invoice 12 is overdue", cancellationToken: TestContext.Current.CancellationToken);
         var tenantId = (await harness.EntryStore.FindByEntryIdAsync("entry-north")).TenantId;
         var previous = harness.Versions["entry-north"];
         harness.Versions["entry-north"] = "after-policy";
@@ -1098,7 +1098,7 @@ public sealed class ChildTenantAutomationTests
             await harness.ChangeInAnotherRequestAsync("entry-north", entry => entry.Status = ChildTenantStatus.Ready);
         }
 
-        var paid = await Automation(services).ResumeAsync(target, _actor);
+        var paid = await Automation(services).EnsureResumedAsync(target, _actor, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(acted.Succeeded, acted.Error);
@@ -1154,8 +1154,8 @@ public sealed class ChildTenantAutomationTests
         Assert.Equal("entry-north", Assert.Single(await harness.EntryStore.ListAsync()).EntryId);
     }
 
-    private static ChildTenantAutomationService Automation(IServiceProvider services)
-        => services.GetRequiredService<ChildTenantAutomationService>();
+    private static IChildTenantProvisioner Automation(IServiceProvider services)
+        => services.GetRequiredService<IChildTenantProvisioner>();
 
     private static CreateChildTenantRequest Request(string key = "key-1", RecordRef? owner = null)
         => new()

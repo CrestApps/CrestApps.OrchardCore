@@ -1,0 +1,23 @@
+@{
+    var model = (MoodleArchiveViewModel)Model.ListModel;
+}
+
+@* The selects are outside the filter form, which they name, and submit it when they change. *@
+<div class="d-flex flex-wrap justify-content-end gap-1">
+    <div class="btn-group filter">
+        <select name="kind" form="moodle-archive-filter" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Activity"]" data-dropdown-align-right="auto" aria-label="@T["Activity"]" data-moodle-filter>
+            @foreach (var option in model.Kinds)
+            {
+                <option value="@option.Value" selected="@option.Selected">@option.Text</option>
+            }
+        </select>
+    </div>
+    <div class="btn-group filter">
+        <select name="course" form="moodle-archive-filter" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Course"]" data-dropdown-align-right="auto" aria-label="@T["Course"]" data-moodle-filter>
+            @foreach (var option in model.Courses)
+            {
+                <option value="@option.Value" selected="@option.Selected">@option.Text</option>
+            }
+        </select>
+    </div>
+</div>

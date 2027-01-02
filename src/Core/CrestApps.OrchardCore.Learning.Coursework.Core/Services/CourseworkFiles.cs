@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.FileStorage;
 using CrestApps.OrchardCore.Learning.Assessments.Core.Services;
+using CrestApps.OrchardCore.Learning.Coursework.Models;
 
 namespace CrestApps.OrchardCore.Learning.Coursework.Core.Services;
 
@@ -36,12 +37,20 @@ internal sealed class CourseworkFilesPolicy : IProtectedFileAccessPolicy<Coursew
 
         var submission = await _store.FindByIdAsync(access.ResourceId, cancellationToken);
 
-        if (submission is null || !submission.Files.Any(file => string.Equals(file.FileId, access.FileId, StringComparison.Ordinal)))
+        if (submission is null)
         {
             return false;
         }
 
-        if (string.Equals(submission.UserId, access.User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal))
+        var isHandedIn = submission.Files.Exists(file => string.Equals(file.FileId, access.FileId, StringComparison.Ordinal));
+
+        if (!isHandedIn && !submission.FeedbackFiles.Exists(file => string.Equals(file.FileId, access.FileId, StringComparison.Ordinal)))
+        {
+            return false;
+        }
+
+        // The learner sees the files of the feedback when they see the feedback.
+        if ((isHandedIn || submission.Status != SubmissionStatus.Submitted) && string.Equals(submission.UserId, access.User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal))
         {
             return true;
         }

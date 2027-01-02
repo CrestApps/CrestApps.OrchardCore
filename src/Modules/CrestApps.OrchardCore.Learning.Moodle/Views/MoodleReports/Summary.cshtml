@@ -1,0 +1,120 @@
+@model MoodleReportViewModel
+
+@{
+    var run = Model.Run;
+    var report = Model.Report;
+    var counts = report.Counts;
+    string[] shown = [MoodleTables.Users, MoodleTables.Courses, MoodleTables.Enrolments, MoodleTables.CourseModuleCompletions, MoodleTables.CourseCompletions, MoodleTables.Grades];
+    var left = report.Reasons.Where(reason => !MoodleLedgerKinds.IsOurs(reason.Kind) && reason.Effect is MoodleReportEffect.LeftOut or MoodleReportEffect.Undecided or MoodleReportEffect.Failed).ToList();
+    const int MaximumReasons = 8;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleReportSummary" title="@T["Summary"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        @if (Model.Source is not null)
+        {
+            <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" route-id="@Model.Source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@Model.Source.Title</breadcrumb-item>
+        }
+        <breadcrumb-item id="LearningMoodleRunsDetails" action="Details" controller="MoodleRuns" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@Model.Run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@(Model.Run.IsDryRun ? T["Dry run"] : T["Run"])</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleReport" action="Index" controller="MoodleReports" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@Model.Run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Report"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<partial name="_MoodlePrintStyle" />
+
+<article class="moodle-print moodle-summary" aria-labelledby="moodle-summary-title">
+    <h2 class="h4" id="moodle-summary-title">@(run.IsDryRun ? T["What a move from '{0}' would bring", run.Title] : T["What came over from '{0}'", run.Title])</h2>
+    <p class="text-body-secondary">
+        @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(run.EndedUtc ?? run.CreatedUtc, DateTimeKind.Utc), Format: "D"))
+        · @T.Plural(run.Groups.Count, "1 course", "{0} courses")
+    </p>
+    <p>
+        @if (run.IsDryRun)
+        {
+            @T["Moodle has {0} records in these courses. {1} would be carried, {2} are part of another record, and {3} would stay in Moodle.", counts.Total.ToString("N0"), counts.Carried.ToString("N0"), counts.Covered.ToString("N0"), (counts.LeftOut + counts.Undecided + counts.Failed).ToString("N0")]
+        }
+        else
+        {
+            @T["Moodle has {0} records in these courses. {1} were carried, {2} are part of another record, and {3} stay in Moodle.", counts.Total.ToString("N0"), counts.Carried.ToString("N0"), counts.Covered.ToString("N0"), (counts.LeftOut + counts.Undecided + counts.Failed).ToString("N0")]
+        }
+        @T["Every one of them is in the report with what became of it."]
+    </p>
+
+    <h3 class="h6">@T["What matters most"]</h3>
+    <div class="table-responsive position-relative">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Records"]</th>
+                    <partial name="_CountHeadings" />
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var kind in report.Kinds.Where(kind => shown.Contains(kind.Kind)))
+                {
+                    <tr>
+                        <th scope="row" class="fw-normal">@kind.Title</th>
+                        <partial name="_Counts" model="kind.Counts" />
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h3 class="h6">@T["What stays in Moodle, and why"]</h3>
+    @if (left.Count == 0)
+    {
+        <p>@T["Nothing stays in Moodle."]</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var reason in left.Take(MaximumReasons))
+            {
+                <li>@reason.KindTitle (@reason.Count.ToString("N0")): @reason.Text</li>
+            }
+            @if (left.Count > MaximumReasons)
+            {
+                <li>@T.Plural(left.Count - MaximumReasons, "One more reason is in the report.", "{0} more reasons are in the report.")</li>
+            }
+        </ul>
+    }
+
+    @if (Model.PlanRooms.Any(room => !room.Fits))
+    {
+        <h3 class="h6">@T["What the plan of this site has no room for"]</h3>
+        <partial name="_MoodlePlanRooms" model="Model.PlanRooms.Where(room => !room.Fits).ToList()" />
+    }
+
+    <h3 class="h6">@T["What is left to do"]</h3>
+    <p>
+        @if (Model.TodoCount == 0)
+        {
+            @T["Nothing is left to do by hand."]
+        }
+        else if (run.IsDryRun)
+        {
+            @T.Plural(Model.TodoCount, "One thing would be left to finish by hand. It is in the report.", "{0} things would be left to finish by hand. They are in the report.")
+        }
+        else if (Model.DoneCount == Model.TodoCount)
+        {
+            @T.Plural(Model.TodoCount, "The one thing that was left to finish by hand is done.", "All {0} things that were left to finish by hand are done.")
+        }
+        else
+        {
+            @T["{0} of {1} things to finish by hand are done. The list is in the report.", Model.DoneCount, Model.TodoCount]
+        }
+    </p>
+    @if (!run.IsDryRun)
+    {
+        <p>@T["Keep Moodle, or a copy of its database and files, for as long as you may need what stays in it."]</p>
+    }
+</article>
+
+<div class="action-bar-bottom">
+    <button type="button" class="btn btn-primary" data-moodle-print>@T["Print"]</button>
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-runId="@run.ItemId">@T["Back"]</a>
+</div>
+
+<script asp-name="moodle-move" at="Foot"></script>

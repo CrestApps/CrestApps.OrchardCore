@@ -1,0 +1,85 @@
+@model ChildAdministratorViewModel
+
+@{
+    var entry = Model.Info.Entry;
+    var administrator = entry.Administrator;
+    var isAccepted = Model.AcceptedLocal.HasValue;
+    var isRunning = Model.Info.State == ChildTenantRuntimeState.Running && entry.Status == ChildTenantStatus.Ready;
+    var canInvite = isRunning && Model.CanSend && !isAccepted;
+}
+
+<zone Name="Title">
+    <breadcrumb name="TenantHierarchyChildrenAdministrator" title="@T["Administrator of {0}", entry.DisplayName]">
+        <breadcrumb-item id="TenantHierarchyChildren" action="Index" controller="ChildTenants" area="@TenantHierarchyConstants.Features.Area" permission="@TenantHierarchyPermissions.ViewChildTenants.Name">@Model.Labels.Children</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Index" asp-route-id="@entry.EntryId" method="post" class="no-multisubmit">
+    @if (isAccepted)
+    {
+        <div class="alert alert-success">
+            <i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>
+            @T["{0} chose a password on {1} and administers the site. The people of the site manage its accounts from now on.", administrator.Email, Model.AcceptedLocal.Value.ToString("f")]
+        </div>
+    }
+    else
+    {
+        if (!isRunning)
+        {
+            <div class="alert alert-info">@T["{0} is not running. Invite its administrator once it is.", entry.DisplayName]</div>
+        }
+        else if (!Model.CanSend)
+        {
+            <div class="alert alert-warning">@T["This site can't send e-mail, so nobody can be invited. Turn on and set up e-mail first."]</div>
+        }
+
+        if (administrator is null)
+        {
+            <p>@T["Invite the person who runs {0}. They choose their own password, so nobody else ever knows it, and they administer that site only.", entry.DisplayName]</p>
+        }
+        else if (!administrator.IsSent)
+        {
+            <div class="alert alert-danger">@T["The e-mail to {0} could not be sent. Check the e-mail settings and send it again.", administrator.Email]</div>
+        }
+        else if (Model.IsExpired)
+        {
+            <div class="alert alert-warning">@T["The invitation to {0} ended on {1}. Send a new one.", administrator.Email, Model.ExpiresLocal.ToString("f")]</div>
+        }
+        else
+        {
+            <div class="alert alert-info">@T["{0} was invited on {1} and hasn't chosen a password yet. The link works until {2}.", administrator.Email, Model.InvitedLocal.ToString("f"), Model.ExpiresLocal.ToString("f")]</div>
+        }
+
+        <div class="ocat-wrapper">
+            <label asp-for="Name" class="ocat-label">@T["Name"]</label>
+            <div class="ocat-end">
+                <input asp-for="Name" class="form-control" maxlength="200" autocomplete="off" disabled="@(!canInvite)" />
+                <span class="hint">@T["Optional. The e-mail greets them by it."]</span>
+            </div>
+        </div>
+
+        <div class="ocat-wrapper">
+            <label asp-for="Email" class="ocat-label ocat-label-required">@T["E-mail"]</label>
+            <div class="ocat-end">
+                <input asp-for="Email" type="email" class="form-control" maxlength="254" autocomplete="off" required disabled="@(!canInvite)" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+                @if (administrator is null)
+                {
+                    <span class="hint">@T["The link in the e-mail works once, for 7 days."]</span>
+                }
+                else
+                {
+                    <span class="hint">@T["A new e-mail replaces the earlier one, whose link stops working. You can change the address until the invitation is accepted."]</span>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="action-bar-bottom">
+        @if (canInvite)
+        {
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1" aria-hidden="true"></i>@(administrator is null ? T["Send invitation"] : T["Send again"])</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-controller="ChildTenants" asp-action="Index">@(canInvite ? T["Cancel"] : T["Back"])</a>
+    </div>
+</form>

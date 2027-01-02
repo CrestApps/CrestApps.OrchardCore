@@ -65,6 +65,11 @@ public sealed class MySubscriptionsViewModel
 public sealed class TenantProvisioningListViewModel
 {
     /// <summary>
+    /// Gets or sets whether the customer accepted terms they can read again.
+    /// </summary>
+    public bool HasTerms { get; set; }
+
+    /// <summary>
     /// Gets or sets the jobs on this page, most recent first.
     /// </summary>
     public IList<TenantProvisioningJob> Jobs { get; set; } = [];

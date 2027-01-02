@@ -110,6 +110,7 @@ public sealed class ProductListingPartDisplayDriver : ContentPartDisplayDriver<P
                 new SelectListItem(S["Square (1:1)"], nameof(ProductImageAspectRatio.Square)),
                 new SelectListItem(S["Portrait (3:4)"], nameof(ProductImageAspectRatio.Portrait)),
                 new SelectListItem(S["Wide (16:9)"], nameof(ProductImageAspectRatio.Wide)),
+                new SelectListItem(S["No images"], nameof(ProductImageAspectRatio.None)),
             ];
             model.PageSizes = string.Join(", ", part.PageSizes ?? []);
             model.DefaultPageSize = part.DefaultPageSize;

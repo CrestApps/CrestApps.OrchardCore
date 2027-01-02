@@ -35,7 +35,8 @@ public static class LearningIndexSchema
             .Column<DateTime>("DueUtc", column => column.Nullable())
             .Column<DateTime>("CompletedUtc", column => column.Nullable())
             .Column<DateTime>("LastActivityUtc", column => column.Nullable())
-            .Column<int>("ProgressPercent"),
+            .Column<int>("ProgressPercent")
+            .Column<DateTime>("ImportedUtc", column => column.Nullable()),
             collection: collection);
 
         await schemaBuilder.AlterIndexTableAsync<EnrollmentIndex>(table =>
@@ -106,6 +107,20 @@ public static class LearningIndexSchema
 
         await schemaBuilder.AlterIndexTableAsync<EnrollmentIndex>(table => table
             .AddColumn<bool>("NeedsReview", column => column.WithDefault(false)), collection: LearningConstants.CollectionName);
+    }
+
+    /// <summary>
+    /// Adds the column that says when an enrollment was carried from another system to the enrollment index of a site
+    /// created before enrollments could be.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static async Task AddEnrollmentImportedColumnAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        await schemaBuilder.AlterIndexTableAsync<EnrollmentIndex>(table => table
+            .AddColumn<DateTime>("ImportedUtc", column => column.Nullable()), collection: LearningConstants.CollectionName);
     }
 
     /// <summary>

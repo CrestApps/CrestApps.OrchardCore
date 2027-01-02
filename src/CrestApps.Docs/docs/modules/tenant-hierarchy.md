@@ -27,7 +27,7 @@ How people use the screens is described in the User Manual: [Child tenants](../u
 
 <YouTube video="tenant-hierarchy" title="Video of setting up the tenant hierarchy: AddTenantHierarchy in Program.cs, the TenantHierarchy section of appsettings.json, and a provisioner for another database server" start={477} end={520} />
 
-The module needs host-level services that run in every tenant: the scope guard, the feature guard, the egress guard, the cookie hardening, the parent removal guard, the Fetch Metadata guard and the unavailable-address guard. Register them in `Program.cs`:
+The module needs host-level services that run in every tenant: the scope guard, the feature guard, the egress guard, the cookie hardening, the parent removal guard, the Fetch Metadata guard and the pages for addresses that are not available. Register them in `Program.cs`:
 
 ```csharp
 builder.Services
@@ -166,6 +166,46 @@ A child can belong to one record of the parent tenant, such as a customer, an ac
 - The edit screen changes the owner, and lets a user pick only records they may see. The change is recorded in the audit trail as an edit.
 - Moving a child to another parent drops its owner, because the record belongs to the old parent.
 
+### The plan of a child
+
+A child can have a plan, a `ChildTenantPlan`: its name, the feature profile that says which features it may turn on, its limits by kind, and dated exceptions to those limits. A child without a plan has no limits of its own. Nothing here knows what a limit counts; the module that owns a kind reads it.
+
+- The plan is written into the child's shell settings by the parent, under `TenantHierarchy:Plan`, with the profile in `FeatureProfile`. The child can read it with `ShellSettings.GetChildTenantPlan()`, and has no screen, recipe step or API that changes it.
+- The feature profiles are those of Orchard Core (`OrchardCore.Tenants.FeatureProfiles`) in the Default tenant. A parent may use only the ones its policy lists, and a profile that doesn't exist is refused, because Orchard Core allows every feature for a profile it doesn't know.
+- A smaller plan never turns a feature off. The child's **Features** page marks the ones that are on and no longer in the plan, and the parent can turn them off.
+- `ManagedBy` names the module that decides the plan, such as the one that sold the site. The edit screen then shows the plan and doesn't change it.
+
+### The limits of a child
+
+**Manage** → **Limits** in the list of children opens the limits of one child: what the child uses now, its limits, and the limits that are higher for a while.
+
+- A limit is a whole number of a kind, such as `Staff`. The module that counts the kind names it. See [the kinds of limit](site-limits.md#the-kinds-of-limit).
+- What is used is read from the running child through the broker (`ITenantHierarchyBroker.GetChildUsageAsync`). A child that is suspended or doesn't answer shows its limits without what is used.
+- **Raise a limit** adds a dated exception with a reason. It must be higher than the plan's limit, and applies through its last day in the child's time zone. **End now** takes it away.
+- The limits of a plan that another module decides (`ManagedBy`) can't be changed here. They can be raised for a while, and the exceptions stay when that module writes the plan again.
+- A child with a plan always has the [Site Limits](site-limits.md) feature on, so its administrators can't turn the limits off.
+- Every change is in the audit trail of the parent.
+
+### A second place for a child
+
+A child can be moved to another database and folder, which is how [Site Backups](site-backups.md) restores one. The broker does it in steps, and a caller fills the new place in between:
+
+- `CreateChildPlaceAsync` makes an empty database and a folder (`App_Data/SitePlaces/{tenant}/{place}`) beside those the child uses. The registry entry keeps it in `Replacements`.
+- `SwitchChildAsync` stops the child, lets running requests end, exchanges the folders, points the settings at the new database and starts the child. When it fails, everything is put back. When the application stops in between, calling it again finishes it. What the child had before is kept as a place of its own.
+- `RemoveChildPlaceAsync` removes a place the child doesn't use. Removing the child removes its places too.
+
+A child that was switched with a **restore point** runs no background tasks, because it would repeat what it did after that moment. `ReleaseChildWorkAsync` runs every `IRestoredSiteHandler` of the child and then turns them on again. A module reads the restore point with `ShellSettings.GetRestorePointUtc()`.
+
+### The administrator of a child
+
+The people of a site need an administrator of their own. The parent invites one by e-mail from **Manage** → **Site administrator**, and never learns a password:
+
+1. The broker makes a local user with the Administrator role in the child, without a password, and keeps only the hash of a random secret, for 7 days.
+2. The parent sends the link through `ITemplatedEmailSender`, with the kind `child-tenant-administrator-invitation`, which a site can write a template for. The link is in that e-mail only. It is never saved, logged, shown to the parent or written to the audit trail.
+3. The person opens `/site-administrator/{token}` in the child, chooses a password and is signed in. Opening the page uses nothing up, because mail programs open links too. The link then no longer works.
+
+A new invitation ends the earlier one, and may go to another address until the person accepts. After that, the people of the site manage its accounts. With **Rate Limits** on in the child, the page takes 30 requests a minute from one network.
+
 ### Feature guard
 
 | Feature | Rule |
@@ -192,7 +232,24 @@ The Parent feature depends on `OrchardCore.AuditTrail` and records every life-cy
 
 ### Unavailable addresses
 
-When the Default tenant has no host name, Orchard Core sends it every request that no running tenant claims. Without a guard, the address of a suspended or removed child, or any address under a parent's host, would show the platform site and its sign-in page. In the Default tenant, a middleware answers such a request with `404` and a short "This site is not available" page instead. It matches the hosts of every parent and child tenant, with or without a port, and every host under a parent's host. A host of an ordinary tenant is left alone.
+A tenant that is suspended or not set up yet serves no pages. Orchard Core answers its address with nothing, or, when the Default tenant has no host name, with the platform site and its sign-in page. So the host answers the addresses of a hierarchy itself (`UnavailableAddressMiddleware`), ahead of every tenant:
+
+| The tenant of the address | What its visitors read | Status |
+| --- | --- | --- |
+| Suspended | **This site is not available right now** | `503` |
+| Suspended with **It is down for maintenance** | **This site is down for maintenance** | `503` |
+| Not set up yet | **This site is being set up**; the page loads again by itself | `503` |
+| Removed, or never there under a parent's host | **This site is not available** | `404` |
+
+It matches the hosts of every parent and child tenant, with or without a port, and every host under a parent's host. A host of an ordinary tenant, and one nobody has, are left alone. The pages follow the reader's light or dark setting, are in the language they prefer of the ones the Default tenant supports, and are never cached or indexed. They never say why a site is suspended.
+
+The page of a suspended child asks **Do you run this site?** and links to `/site-owner/{entryId}` in its parent. After signing in, the person the child belongs to is sent to what brings it back, such as the payment that is overdue, or is told to contact the parent when a person suspended it. Everybody else reads only that the site doesn't belong to their account. A module that gives its records child tenants says who that person is, and which page they need, with an `IChildTenantOwnerPageProvider`:
+
+```csharp
+services.AddScoped<IChildTenantOwnerPageProvider, SubscriptionSiteOwnerPageProvider>();
+```
+
+`FindAsync(owner, user)` returns `null` for a record of another module or of another user. [Subscriptions](subscriptions.md#selling-child-tenants-from-a-parent-tenant) registers one for the sites it sells.
 
 ## Isolation between parents
 
@@ -270,6 +327,7 @@ The platform writes the policy into the parent's shell settings from the **Polic
 | `SessionIdleTimeout` / `SessionLifetime` | `00:30:00` / `08:00:00` | When a session ends |
 | `SwitcherMode` | `Hosted` | `Hosted` or `Embedded` |
 | `Labels:Parent`, `Labels:Child`, `Labels:Children` | Parent tenant, Child tenant, Child tenants | The words the screens show |
+| `FeatureProfiles` | Empty | The feature profiles of the platform, by id or name, that plans of the children may use |
 | `RemovalGraceDays` | `0` | Days a removed child stays suspended and restorable |
 
 ## Databases and provisioners
@@ -278,7 +336,7 @@ The platform writes the policy into the parent's shell settings from the **Polic
 | --- | --- | --- |
 | `SqlitePerChild` | Built in | A SQLite file in the child's own folder |
 | `DatabasePerChild` | SQL Server, PostgreSQL | A database and a login that owns it. On PostgreSQL, `CONNECT` on the database is revoked from `PUBLIC`. |
-| `SchemaPerChild` | SQL Server, PostgreSQL | A schema in the pool's database and a login that owns it |
+| `SchemaPerChild` | SQL Server, PostgreSQL | A schema in the pool's database and a login that owns it. On PostgreSQL the login may also connect to the database and create schemas in it, which YesSql asks for at every start. |
 | `TablePrefixPerChild` | Any provider | A random table prefix in the pool's database |
 
 Names are derived from the opaque tenant name (`th_u_...`) and checked to hold only letters, digits and underscores; passwords hold letters and digits only. Removing a child drops its schema, or renames or drops its database, and drops its login.
@@ -334,6 +392,57 @@ On a parent, the `TenantHierarchyChildOwners` recipe step (`ChildOwnersStep`) se
   ]
 }
 ```
+
+## Child tenant plans in recipes and deployment plans
+
+On a parent, the `TenantHierarchyChildPlans` recipe step (`ChildPlansStep`) sets the plan of children that exist. A child is named as in the step above. A `Plan` of `null` takes the plan away. The feature profile is checked against the parent's policy, by id or by name. The **Child tenant plans** deployment step (`ChildPlansDeploymentStep`, *Tenants*) writes the plan of every child that has one, except plans with a `ManagedBy`, which another module keeps up to date.
+
+```json
+{
+  "name": "TenantHierarchyChildPlans",
+  "Plans": [
+    {
+      "ChildSlug": "north",
+      "Plan": {
+        "Name": "Starter",
+        "FeatureProfile": "starter",
+        "Limits": { "Storage": 10737418240 },
+        "Exceptions": [ { "Kind": "Storage", "Limit": 21474836480, "EndsOn": "2027-06-30", "Reason": "Importing old courses" } ]
+      }
+    }
+  ]
+}
+```
+
+## Create and change child tenants from a module
+
+Another module, such as one that sells sites, uses `IChildTenantProvisioner` from `CrestApps.OrchardCore.TenantHierarchy.Abstractions`. The workflow tasks below use the same contract, so both follow the same rules: the parent's policy and limits apply, and the audit trail names the `HierarchyActor` the caller gives.
+
+Every call makes sure of a state instead of making a change, so a caller that crashed or retries repeats it safely.
+
+| Method | What it does |
+| --- | --- |
+| `GetRecipeNamesAsync` | Returns the setup recipes the policy allows. |
+| `CheckAsync` | Checks a request and returns its errors and the full address, without reserving anything. A policy with no room for another child is an error under `MaxChildren`. |
+| `EnsureCreatedAsync` | Creates and sets up the child, or finds the one an earlier call made by its `CreationKey`, or by its address and owner. Two calls at once create one child. |
+| `EnsureSuspendedAsync` | Suspends the children of the target. One that is suspended already keeps who suspended it. |
+| `EnsureResumedAsync` | Resumes the children of the target, except those a person suspended. |
+| `EnsureRemovedAsync` | Suspends and removes the children of the target, or schedules the removal when the policy has a restore period. A child that is gone already counts as done. |
+| `GetFeatureProfilesAsync` | Returns the feature profiles the policy allows. |
+| `EnsurePlanAsync` | Gives the children of the target a plan, and returns which features are on that it doesn't include. |
+| `EnsureAdministratorInvitedAsync` | Invites the first administrator of a child by e-mail. Somebody who was sent an invitation that still works, or who accepted one, gets no second e-mail. |
+| `FindByOwnerAsync` | Returns the children of a record with their live state. |
+| `FindByCreationKeyAsync`, `FindByTenantNameAsync` | Return the child made with a `CreationKey`, or with a tenant name, with its live state. |
+
+The contract is registered only in a parent tenant. A module that also runs in other tenants injects `IEnumerable<IChildTenantProvisioner>` and uses the first one, if any.
+
+To hear what happens to children, whoever caused it, register an `IChildTenantObserver`:
+
+```csharp
+services.AddScoped<IChildTenantObserver, SoldSiteObserver>();
+```
+
+It has `CreatedAsync`, `FailedAsync`, `SuspendedAsync`, `ResumedAsync` and `RemovedAsync`, and you implement only the ones you need. An observer runs while the child is locked and in the same unit of work, so keep it short and never change the child from it. An observer that throws is logged and does not undo the change.
 
 ## Workflow tasks
 
@@ -400,7 +509,7 @@ An invoice that is due today counts as overdue in this query. The site then stay
 
 - Give every tenant its own host name, never a path prefix: `{firm}.platform.com` for parents and `{business}.{firm}.platform.com` for children. This needs wildcard DNS, a certificate for `*.platform.com` and one for `*.{firm}.platform.com` per parent.
 - Serve every tenant over HTTPS, so the `__Host-` cookies work.
-- Give the Default tenant its own host name too, such as `platform.com`. Then no unknown host reaches it at all; the unavailable-address guard covers the case where it has none.
+- Give the Default tenant its own host name too, such as `platform.com`. Then no unknown host reaches it at all; the [pages for unavailable addresses](#unavailable-addresses) cover the case where it has none.
 - Register the platform domain in the private section of the Public Suffix List, so one parent's children cannot set cookies for another parent or make same-site requests to it.
 - With several nodes, use `OrchardCore.Tenants.Distributed`, a shared shell settings store (the shells database or Azure Blob) and a shared data protection key ring.
 - Background tasks run only for tenants that have served a request since the process started.
@@ -408,7 +517,7 @@ An invoice that is due today counts as overdue in this query. The site then stay
 ## Not included
 
 - A federated OpenID Connect mode for children that run in another application.
-- Custom domains for children, and inviting the business owner as a local user when a child is created. The child's own Users admin adds local users.
+- Custom domains for children.
 - An idle-release service for inactive children, and metrics.
 
 ## Troubleshooting
@@ -424,4 +533,4 @@ An invoice that is due today counts as overdue in this query. The site then stay
 | A child's setup fails | The application log has the error. A database strategy needs a pool whose login can create databases, schemas and logins. Fix it, then click **Retry**. |
 | A child shows **Setup failed**, but **Retry** and **Discard** are missing | Its site exists, so neither may remove it. Choose **Manage** → **Suspend**, then **Resume** to finish the setup, or **Remove** to delete the site. |
 | Users are signed out when a request reaches another node | The nodes do not share a data protection key ring or the shell settings. See [Deployment](#deployment). |
-| The address of a suspended child shows the platform's sign-in page | The application runs without `AddTenantHierarchy()`, so the unavailable-address guard is not installed. |
+| The address of a suspended child shows the platform's sign-in page | The application runs without `AddTenantHierarchy()`, so the host doesn't answer for it. |

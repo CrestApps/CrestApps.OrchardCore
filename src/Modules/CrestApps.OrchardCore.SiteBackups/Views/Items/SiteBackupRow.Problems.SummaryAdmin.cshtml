@@ -1,0 +1,18 @@
+@model ShapeViewModel<SiteBackupRow>
+
+@{
+    var backup = Model.Value.Backup;
+}
+
+@if (Model.Value.Error is not null)
+{
+    <div class="small text-danger">@Model.Value.Error</div>
+}
+@if (backup.MissingFileCount > 0)
+{
+    <div class="small text-body-secondary">@T.Plural(backup.MissingFileCount, "1 file disappeared or couldn't be read while the backup was taken.", "{0} files disappeared or couldn't be read while the backup was taken.")</div>
+}
+@if (backup.IsComplete && !backup.HasDataProtectionKeys)
+{
+    <div class="small text-body-secondary">@T["This backup has no keys for the site's secrets. That is normal for a site that nobody has opened yet. Otherwise its keys are kept somewhere else: keep them there, or the passwords for other services have to be entered again after the site is restored."]</div>
+}

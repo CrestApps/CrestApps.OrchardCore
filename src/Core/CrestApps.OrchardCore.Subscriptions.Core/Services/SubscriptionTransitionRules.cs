@@ -40,6 +40,23 @@ public static class SubscriptionTransitionRules
     }
 
     /// <summary>
+    /// Whether an agreement is over only because a renewal was not paid in time. The subscriber didn't leave, so a payment
+    /// brings it back.
+    /// </summary>
+    /// <param name="subscription">The subscription.</param>
+    /// <returns><see langword="true"/> when a payment brings it back.</returns>
+    public static bool EndedUnpaid(Subscription subscription)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+
+        return subscription.Status == SubscriptionStatus.Expired &&
+            subscription.PastDueSinceUtc is not null &&
+            subscription.CanceledUtc is null &&
+            !subscription.CancelAtPeriodEnd &&
+            !ReachedCycleLimit(subscription);
+    }
+
+    /// <summary>
     /// Whether every cycle the agreement was sold for was billed.
     /// </summary>
     /// <param name="subscription">The agreement.</param>

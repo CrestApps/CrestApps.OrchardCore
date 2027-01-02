@@ -20,6 +20,11 @@ public class SubscriptionSettingsViewModel
     public string Currency { get; set; }
 
     /// <summary>
+    /// Gets or sets how many days a subscriber keeps access after a renewal fails.
+    /// </summary>
+    public int? DunningGraceDays { get; set; }
+
+    /// <summary>
     /// Gets or sets the currencies available for subscription checkout.
     /// </summary>
     [BindNever]

@@ -1,0 +1,5 @@
+@using CrestApps.OrchardCore.Learning.Core.Surveys
+@using CrestApps.OrchardCore.Learning.Models
+@model ShapeViewModel<Enrollment>
+
+@await Component.InvokeAsync("FollowUpTimeline", new { subject = LearningSurveyContexts.Enrollment(Model.Value.ItemId).ToString() })

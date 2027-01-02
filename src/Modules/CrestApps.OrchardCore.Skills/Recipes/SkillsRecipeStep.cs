@@ -27,6 +27,7 @@ internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
     private readonly SkillStore _skillStore;
     private readonly ISkillAssignmentService _assignmentService;
     private readonly ICertificationRecordService _recordService;
+    private readonly ICertificateImporter _importer;
     private readonly IRequiredCertificationManager _requirementManager;
 
     public SkillsRecipeStep(
@@ -34,6 +35,7 @@ internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
         SkillStore skillStore,
         ISkillAssignmentService assignmentService,
         ICertificationRecordService recordService,
+        ICertificateImporter importer,
         IRequiredCertificationManager requirementManager)
         : base(SkillsConstants.RecipeStepName)
     {
@@ -41,6 +43,7 @@ internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
         _skillStore = skillStore;
         _assignmentService = assignmentService;
         _recordService = recordService;
+        _importer = importer;
         _requirementManager = requirementManager;
     }
 
@@ -134,9 +137,11 @@ internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
                 record.CertificationId = (await _certificationStore.FindByNameAsync(certificationName))?.ItemId;
             }
 
-            var result = await _recordService.SaveAsync(record, "Recipe");
+            IEnumerable<string> errors = string.IsNullOrEmpty(record.ExternalIssuer)
+                ? (await _recordService.SaveAsync(record, "Recipe")).Errors
+                : (await _importer.ImportAsync(new CertificateImport { Record = record })).Errors;
 
-            foreach (var error in result.Errors)
+            foreach (var error in errors)
             {
                 context.Errors.Add($"A certificate in the Skills step was refused: {error}");
             }

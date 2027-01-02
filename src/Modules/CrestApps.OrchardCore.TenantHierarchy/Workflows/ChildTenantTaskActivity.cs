@@ -44,7 +44,7 @@ public abstract class ChildTenantTaskActivity<TActivity> : TaskActivity<TActivit
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     protected ChildTenantTaskActivity(
-        ChildTenantAutomationService childTenants,
+        IChildTenantProvisioner childTenants,
         ChildTenantOwnerService ownerService,
         ITenantHierarchyBroker broker,
         IWorkflowExpressionEvaluator expressionEvaluator,
@@ -62,7 +62,7 @@ public abstract class ChildTenantTaskActivity<TActivity> : TaskActivity<TActivit
     /// <summary>
     /// Gets the service that changes child tenants for automations.
     /// </summary>
-    protected ChildTenantAutomationService ChildTenants { get; }
+    protected IChildTenantProvisioner ChildTenants { get; }
 
     /// <summary>
     /// Gets the string localizer.

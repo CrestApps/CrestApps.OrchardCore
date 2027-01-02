@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Hosting;
 using CrestApps.OrchardCore.Core.Throttling;
 using OrchardCore.RateLimits;
 using CrestApps.OrchardCore.Commerce;
@@ -91,6 +92,7 @@ public sealed class Startup : StartupBase
             .AddHttpClient(StripeConstants.HttpClientName)
             .AddHttpMessageHandler<StripeApiFailureHandler>();
 
+        services.AddScoped<IRestoredSiteHandler, StripeRestoredSiteHandler>();
         services.AddDataMigration<StripeWebhookMigrations>();
         services.AddIndexProvider<ProcessedStripeWebhookEventIndexProvider>();
         services.AddDataMigration<StripePartyCustomerMigrations>();
@@ -198,6 +200,8 @@ public sealed class CheckoutStartup : StartupBase
         services.AddScoped<ICheckoutPaymentRefundProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutSavedPaymentMethodProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutRecurringPaymentProvider, StripeRecurringPaymentProvider>();
+        services.AddScoped<ICheckoutRecurringChangePreviewProvider, StripeRecurringPaymentProvider>();
+        services.AddScoped<ICheckoutRecurringPaymentMethodProvider, StripeRecurringPaymentMethodProvider>();
 
         // Adds a card without a payment from a payment methods page, on Stripe's own page.
         services.AddScoped<IStripePartyCustomerStore, StripePartyCustomerStore>();

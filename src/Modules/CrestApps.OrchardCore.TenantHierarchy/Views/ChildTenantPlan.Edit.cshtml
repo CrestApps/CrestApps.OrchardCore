@@ -1,0 +1,53 @@
+@model ChildTenantEditViewModel
+
+@if (Model.IsPlanManaged)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Plan"]</span>
+        <div class="ocat-end">
+            <p class="mb-1 fw-semibold text-break">@(Model.Plan.Name ?? Model.Plan.PlanId ?? T["No name"].Value)</p>
+            @if (!string.IsNullOrEmpty(Model.Plan.FeatureProfile))
+            {
+                <p class="mb-1">@T["Feature profile: {0}", Model.FeatureProfiles.FirstOrDefault(profile => profile.Value == Model.Plan.FeatureProfile)?.Text ?? Model.Plan.FeatureProfile]</p>
+            }
+            <span class="hint">@T["{0} keeps this plan up to date. Change it there.", Model.Plan.ManagedBy]</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="ocat-wrapper">
+        <label asp-for="PlanName" class="ocat-label">@T["Plan name"]</label>
+        <div class="ocat-end">
+            <input asp-for="PlanName" class="form-control" maxlength="100" />
+            <span class="hint">@T["Shown to the people of the {0}, for example Starter.", Model.Labels?.ChildLower]</span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="FeatureProfile" class="ocat-label">@T["Feature profile"]</label>
+        <div class="ocat-end">
+            <select asp-for="FeatureProfile" asp-items="Model.FeatureProfiles" class="form-select">
+                <option value="">@T["Every feature that isn't blocked"]</option>
+            </select>
+            <span asp-validation-for="FeatureProfile" class="text-danger"></span>
+            <span class="hint">@T["Only the features of the profile can be turned on. Features that are on already stay on until you turn them off."]</span>
+        </div>
+    </div>
+}
+
+@if (Model.FeaturesOutsidePlan.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["On, but not in the plan"]</span>
+        <div class="ocat-end">
+            <ul class="mb-1">
+                @foreach (var feature in Model.FeaturesOutsidePlan)
+                {
+                    <li class="text-break">@feature.Name</li>
+                }
+            </ul>
+            <a asp-action="Features" asp-controller="ChildTenants" asp-area="@TenantHierarchyConstants.Features.Area" asp-route-id="@Model.EntryId">@T["Turn them off on the features page"]</a>
+        </div>
+    </div>
+}

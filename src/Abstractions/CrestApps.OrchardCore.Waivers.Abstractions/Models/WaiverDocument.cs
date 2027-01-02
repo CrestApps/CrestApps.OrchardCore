@@ -28,6 +28,12 @@ public sealed class WaiverDocument : CatalogItem, INameAwareModel, IModifiedUtcA
     public bool IsActive { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets whether only the features that need it ask for it, such as the terms a buyer accepts at checkout.
+    /// Nobody is asked to sign it on the page of their waivers, and a check that names no document leaves it out.
+    /// </summary>
+    public bool AskOnlyWhereNeeded { get; set; }
+
+    /// <summary>
     /// Gets or sets the ways a person may sign it. At least one is set.
     /// </summary>
     public WaiverSignatureMethods SignatureMethods { get; set; } = WaiverSignatureMethods.Typed | WaiverSignatureMethods.Drawn;

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.SiteLimits</RootNamespace>
+    <Title>CrestApps OrchardCore Site Limits Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for the limits of a site's plan: the meters modules register for what they count, and the service
+      that says whether there is room for more.
+    </Description>
+    <PackageTags>$(PackageTags) Limits Usage Quota Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

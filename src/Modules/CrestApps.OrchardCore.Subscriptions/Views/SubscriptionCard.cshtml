@@ -1,0 +1,105 @@
+@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Subscriptions.Core
+@using CrestApps.OrchardCore.Subscriptions.Models
+@using CrestApps.OrchardCore.Subscriptions.Services
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
+@model SubscriptionCardViewModel
+@inject SubscriptionDisplayText DisplayText
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@functions {
+    // Stored times are UTC; people read them in the site's time zone.
+    private async Task<DateTime> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
+
+@{
+    var subscription = Model.Subscription;
+    var result = Model.Result;
+    var amount = CurrencyFormat.WithCode(subscription.TotalAmount, subscription.Currency);
+}
+
+@* What one subscription costs, whether a payment is missing, and the button that changes its card. *@
+
+@if (result is { Succeeded: false })
+{
+    <div class="alert alert-danger" role="alert">@(result.ErrorMessage ?? T["Your card was not changed. Try again in a moment."].Value)</div>
+}
+else if (result?.Payment is not null)
+{
+    <div class="alert alert-success" role="alert">@T["Thank you. Your payment was received and your new card is saved."]</div>
+}
+else if (!string.IsNullOrEmpty(result?.PaymentError))
+{
+    <div class="alert alert-warning" role="alert">
+        <p class="mb-0">@T["Your new card is saved, but the payment didn't go through: {0}", result.PaymentError]</p>
+        @if (!string.IsNullOrEmpty(result.PaymentUrl))
+        {
+            <a class="btn btn-primary mt-3" href="@result.PaymentUrl" rel="noopener">@T["Finish the payment"]</a>
+        }
+    </div>
+}
+else if (result is not null)
+{
+    <div class="alert alert-success" role="alert">@T["Your new card is saved. It is used from the next payment on."]</div>
+}
+
+@if (result?.Payment is not null)
+{
+    @* After paying, the way back to what was bought comes first. *@
+    <div class="mb-3">@await DisplayAsync(Model.Additions)</div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="text-body-secondary small">@(Model.IsPaymentDue ? T["Amount due"] : T["Price"])</div>
+        <div class="h4 mb-1">@amount</div>
+        <div class="text-body-secondary small mb-3">@DisplayText.BillingInterval(subscription.BillingDuration, subscription.DurationType)</div>
+
+        @if (subscription.Status == SubscriptionStatus.PastDue)
+        {
+            <p>@T["We have not received this payment yet."]
+                @if (subscription.GraceEndsUtc is { } graceEnds)
+                {
+                    @T["Everything keeps working until {0:D}.", await LocalAsync(graceEnds)]
+                }
+            </p>
+        }
+        else if (Model.IsPaymentDue)
+        {
+            <p>@T["This subscription stopped because the payment was missing. Paying starts it again."]</p>
+        }
+        else if (subscription.CancelAtPeriodEnd || subscription.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired)
+        {
+            <p class="mb-0">@T["This subscription doesn't renew, so there is nothing to pay."]</p>
+        }
+        else if (subscription.Status == SubscriptionStatus.Trialing && subscription.TrialEndsUtc is { } trialEnds)
+        {
+            <p>@T["Your free trial ends on {0:D}. Your card is charged after that.", await LocalAsync(trialEnds)]</p>
+        }
+        else if (subscription.NextBillingUtc is { } next)
+        {
+            <p>@T["Your next payment is on {0:D}.", await LocalAsync(next)]</p>
+        }
+
+        @if (Model.CanChange && !subscription.CancelAtPeriodEnd)
+        {
+            <form action="@Url.RouteUrl(SubscriptionRouteNames.Card, new { token = Model.Token })" method="post" data-once>
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary">@(Model.IsPaymentDue ? T["Enter a card and pay {0}", amount] : T["Change your card"])</button>
+            </form>
+            <p class="text-body-secondary small mb-0 mt-3">@T["You enter the card on our payment provider's page. This site doesn't store its number."]</p>
+        }
+        else if (Model.IsPaymentDue)
+        {
+            <p class="mb-0">@T["Online payment is not available for this subscription. Contact us to pay."]</p>
+        }
+    </div>
+</div>
+
+@if (result?.Payment is null)
+{
+    @await DisplayAsync(Model.Additions)
+}
+
+<script asp-name="crestapps-browser" at="Foot"></script>

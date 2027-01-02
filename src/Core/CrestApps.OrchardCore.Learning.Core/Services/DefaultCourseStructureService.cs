@@ -88,47 +88,7 @@ public sealed class DefaultCourseStructureService : ICourseStructureService
             return cached;
         }
 
-        var outline = new CourseOutline { Course = course };
-        var sections = course.Get<CourseOutlinePart>(nameof(CourseOutlinePart))?.Sections ?? [];
-        var ids = sections
-            .SelectMany(section => section.Items ?? [])
-            .Select(entry => entry?.ContentItemId)
-            .Where(id => !string.IsNullOrEmpty(id))
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-
-        if (ids.Length > 0)
-        {
-            var items = (await _contentManager.GetAsync(ids, VersionOptions.Published))
-                .Where(item => item is not null && item.Has<CourseItemPart>() && GetCourseId(item) == course.ContentItemId)
-                .ToDictionary(item => item.ContentItemId, StringComparer.Ordinal);
-            var added = new HashSet<string>(StringComparer.Ordinal);
-
-            foreach (var section in sections)
-            {
-                foreach (var entry in section.Items ?? [])
-                {
-                    if (entry?.ContentItemId is null || !added.Add(entry.ContentItemId) || !items.TryGetValue(entry.ContentItemId, out var item))
-                    {
-                        continue;
-                    }
-
-                    var part = item.Get<CourseItemPart>(nameof(CourseItemPart));
-
-                    // An item shown in place, such as text, is never required, whatever the outline says.
-                    var inline = _kinds.Find(part?.Kind)?.Inline == true;
-
-                    outline.Entries.Add(new CourseOutlineEntry
-                    {
-                        Section = section,
-                        Item = item,
-                        Part = part,
-                        Required = entry.Required && !inline,
-                        Inline = inline,
-                    });
-                }
-            }
-        }
+        var outline = await BuildOutlineAsync(course, VersionOptions.Published);
 
         if (key is not null)
         {
@@ -136,6 +96,14 @@ public sealed class DefaultCourseStructureService : ICourseStructureService
         }
 
         return outline;
+    }
+
+    /// <inheritdoc />
+    public Task<CourseOutline> GetLatestOutlineAsync(ContentItem course, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(course);
+
+        return BuildOutlineAsync(course, VersionOptions.Latest);
     }
 
     /// <inheritdoc />
@@ -192,5 +160,52 @@ public sealed class DefaultCourseStructureService : ICourseStructureService
         }
 
         return await query.CountAsync() > 0;
+    }
+
+    private async Task<CourseOutline> BuildOutlineAsync(ContentItem course, VersionOptions version)
+    {
+        var outline = new CourseOutline { Course = course };
+        var sections = course.Get<CourseOutlinePart>(nameof(CourseOutlinePart))?.Sections ?? [];
+        var ids = sections
+            .SelectMany(section => section.Items ?? [])
+            .Select(entry => entry?.ContentItemId)
+            .Where(id => !string.IsNullOrEmpty(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        if (ids.Length > 0)
+        {
+            var items = (await _contentManager.GetAsync(ids, version))
+                .Where(item => item is not null && item.Has<CourseItemPart>() && GetCourseId(item) == course.ContentItemId)
+                .ToDictionary(item => item.ContentItemId, StringComparer.Ordinal);
+            var added = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var section in sections)
+            {
+                foreach (var entry in section.Items ?? [])
+                {
+                    if (entry?.ContentItemId is null || !added.Add(entry.ContentItemId) || !items.TryGetValue(entry.ContentItemId, out var item))
+                    {
+                        continue;
+                    }
+
+                    var part = item.Get<CourseItemPart>(nameof(CourseItemPart));
+
+                    // An item shown in place, such as text, is never required, whatever the outline says.
+                    var inline = _kinds.Find(part?.Kind)?.Inline == true;
+
+                    outline.Entries.Add(new CourseOutlineEntry
+                    {
+                        Section = section,
+                        Item = item,
+                        Part = part,
+                        Required = entry.Required && !inline,
+                        Inline = inline,
+                    });
+                }
+            }
+        }
+
+        return outline;
     }
 }

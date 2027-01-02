@@ -29,6 +29,15 @@ public interface ICourseStructureService
     Task<CourseOutline> GetOutlineAsync(ContentItem course);
 
     /// <summary>
+    /// Gets the outline with the latest version of each item, published or not, for code that writes records of a course
+    /// before learners see it.
+    /// </summary>
+    /// <param name="course">The course content item.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The outline.</returns>
+    Task<CourseOutline> GetLatestOutlineAsync(ContentItem course, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the latest versions of the course items several courses contain, published or not, whether or not the
     /// courses are published. Unlike <see cref="GetOutlineAsync"/>, which shows what learners see, this is for course
     /// staff's views of work already done, such as the grading list.

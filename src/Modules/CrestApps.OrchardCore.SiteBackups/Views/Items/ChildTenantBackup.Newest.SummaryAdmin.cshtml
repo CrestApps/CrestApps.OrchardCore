@@ -1,0 +1,3 @@
+@model ShapeViewModel<ChildTenantBackupViewModel>
+
+<span class="badge ta-badge fw-normal" title="@T["Newest backup"]"><i class="fa-solid fa-box-archive text-secondary me-1" aria-hidden="true"></i><span class="visually-hidden">@T["Newest backup"]</span> @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Value.NewestUtc.Value, DateTimeKind.Utc), Format: "g"))</span>
