@@ -81,6 +81,17 @@ public sealed class PackageRuntimeState : CatalogItem
 
     /// <summary>Gets or sets the result of each attempt, for a package with attempt settings, oldest first.</summary>
     public IList<PackageAttemptScore> AttemptScores { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the learning system the state came from, such as <c>Moodle</c>, or <see langword="null"/> for one that
+    /// began here.
+    /// </summary>
+    public string ImportedFrom { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the state was brought from the other system, in UTC.
+    /// </summary>
+    public DateTime? ImportedUtc { get; set; }
 }
 
 /// <summary>

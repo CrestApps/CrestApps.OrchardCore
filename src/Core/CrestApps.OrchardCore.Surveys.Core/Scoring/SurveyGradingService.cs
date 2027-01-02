@@ -73,6 +73,11 @@ public sealed class SurveyGradingService : ISurveyGradingService
             return Fail(SurveyErrorCode.InvalidState, response);
         }
 
+        if (!string.IsNullOrEmpty(response.ImportedFrom))
+        {
+            return Fail(SurveyErrorCode.Imported, response);
+        }
+
         var questions = definition.Pages.SelectMany(page => page.Questions).Where(question => !string.IsNullOrEmpty(question?.Id)).ToDictionary(question => question.Id, StringComparer.Ordinal);
         var now = _clock.UtcNow;
         var changes = new List<ScoreChange>();
@@ -186,6 +191,11 @@ public sealed class SurveyGradingService : ISurveyGradingService
             return Fail(SurveyErrorCode.InvalidState, response);
         }
 
+        if (!string.IsNullOrEmpty(response.ImportedFrom))
+        {
+            return Fail(SurveyErrorCode.Imported, response);
+        }
+
         var before = response.Score;
         var wasGrading = response.Grading;
         var reverted = DropScoreOverride(response);
@@ -285,6 +295,14 @@ public sealed class SurveyGradingService : ISurveyGradingService
                 foreach (var item in page)
                 {
                     var response = await _responses.FindByIdAsync(item.ItemId, cancellationToken) ?? item;
+
+                    if (!string.IsNullOrEmpty(response.ImportedFrom))
+                    {
+                        result.ImportedCount++;
+
+                        continue;
+                    }
+
                     var before = response.Score;
                     var wasGrading = response.Grading;
                     var reverted = DropScoreOverride(response);
@@ -316,7 +334,7 @@ public sealed class SurveyGradingService : ISurveyGradingService
 
                 if (!await _committer.CommitAsync(cancellationToken))
                 {
-                    result.Count = count - page.Count;
+                    result.Count = count - notifications.Count;
 
                     return result;
                 }

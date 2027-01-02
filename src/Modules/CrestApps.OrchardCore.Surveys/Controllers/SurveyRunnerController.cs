@@ -498,6 +498,7 @@ public sealed class SurveyRunnerController : Controller
             Ending = ending,
             CanReview = response.Status == SurveyResponseStatus.Completed && (shows & ReviewShows.Responses) != 0,
             CanReopen = response.Status == SurveyResponseStatus.Completed && definition.Navigation?.AllowEditAfterSubmit == true && survey.Status == SurveyStatus.Open && !closed
+                && string.IsNullOrEmpty(response.ImportedFrom)
                 && !Core.Access.SurveyAvailability.DeadlinePassed(response, _clock.UtcNow),
             ShowScore = definition.Scoring?.Enabled == true && definition.Scoring.ShowScoreToRespondent && (shows & ReviewShows.Score) != 0 && response.Grading == GradingStatus.Graded,
             ResultsUrl = ResultsLink(definition, collector, response),

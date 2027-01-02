@@ -1138,6 +1138,11 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                 return new SurveyResponseResult { Error = SurveyErrorCode.InvalidState, Response = response };
             }
 
+            if (!string.IsNullOrEmpty(response.ImportedFrom))
+            {
+                return new SurveyResponseResult { Error = SurveyErrorCode.Imported, Response = response };
+            }
+
             // Once the survey closes (its closing date included, the moment the review after close may show the right
             // answers), no response is reopened to change. The survey's own closing date counts even for a respondent
             // whose accommodation closes later: the review after close follows the survey's date.

@@ -28,6 +28,11 @@
             <dd class="col-sm-9"><partial name="_SurveyResponseStatus" model="response.Status" /> @(response.IsTest ? T["(test)"].Value : string.Empty)</dd>
             <dt class="col-sm-3">@T["Respondent"]</dt>
             <dd class="col-sm-9">@await RespondentNames.GetAsync(response, Model.Survey)</dd>
+            @if (!string.IsNullOrEmpty(response.ImportedFrom))
+            {
+                <dt class="col-sm-3">@T["Came from"]</dt>
+                <dd class="col-sm-9">@response.ImportedFrom<span class="hint d-block">@T["It keeps the score it came with and is never scored again."]</span></dd>
+            }
             <dt class="col-sm-3">@T["Started"]</dt>
             <dd class="col-sm-9">@if (anonymous) { @await AnonymousDays.TextAsync(response.StartedUtc) } else { @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(response.StartedUtc, DateTimeKind.Utc), Format: "g")) }</dd>
             @if (response.CompletedUtc is { } completed)
@@ -87,38 +92,41 @@
     </div>
 }
 
-<div class="card mb-3">
-    <div class="card-header">@T["Page visits"]</div>
-    <ul class="list-group list-group-flush">
-        @foreach (var visit in response.PageVisits)
-        {
-            var pageId = CrestApps.OrchardCore.Surveys.Core.Runtime.SurveyPlanNavigator.PageOf(response.Plan, visit.PageId);
-            <li class="list-group-item d-flex flex-wrap justify-content-between">
-                <span>@(Model.PageNames.TryGetValue(pageId ?? string.Empty, out var pageName) ? pageName : visit.PageId)</span>
-                <span class="text-muted small">
-                    @if (!anonymous)
-                    {
-                        @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(visit.EnteredUtc, DateTimeKind.Utc), Format: "T"))
-                    }
-                    @if (visit.LeftUtc is { } left)
-                    {
-                        // In whole minutes on an anonymous survey (SurveyAnonymity.ShownDuration), so the seconds spent on a
-                        // page can't line it up with a time recorded elsewhere.
-                        var spent = CrestApps.OrchardCore.Surveys.Core.Access.SurveyAnonymity.ShownDuration(left - visit.EnteredUtc, anonymous);
-                        if (anonymous)
+@if (response.PageVisits.Count > 0)
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["Page visits"]</div>
+        <ul class="list-group list-group-flush">
+            @foreach (var visit in response.PageVisits)
+            {
+                var pageId = CrestApps.OrchardCore.Surveys.Core.Runtime.SurveyPlanNavigator.PageOf(response.Plan, visit.PageId);
+                <li class="list-group-item d-flex flex-wrap justify-content-between">
+                    <span>@(Model.PageNames.TryGetValue(pageId ?? string.Empty, out var pageName) ? pageName : visit.PageId)</span>
+                    <span class="text-muted small">
+                        @if (!anonymous)
                         {
-                            <text>&ndash; @T["{0} min", (long)spent.TotalMinutes]</text>
+                            @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(visit.EnteredUtc, DateTimeKind.Utc), Format: "T"))
                         }
-                        else
+                        @if (visit.LeftUtc is { } left)
                         {
-                            <text>&ndash; @CrestApps.OrchardCore.Surveys.Core.Results.SurveyDurations.Minutes(spent)</text>
+                            // In whole minutes on an anonymous survey (SurveyAnonymity.ShownDuration), so the seconds spent on a
+                            // page can't line it up with a time recorded elsewhere.
+                            var spent = CrestApps.OrchardCore.Surveys.Core.Access.SurveyAnonymity.ShownDuration(left - visit.EnteredUtc, anonymous);
+                            if (anonymous)
+                            {
+                                <text>&ndash; @T["{0} min", (long)spent.TotalMinutes]</text>
+                            }
+                            else
+                            {
+                                <text>&ndash; @CrestApps.OrchardCore.Surveys.Core.Results.SurveyDurations.Minutes(spent)</text>
+                            }
                         }
-                    }
-                </span>
-            </li>
-        }
-    </ul>
-</div>
+                    </span>
+                </li>
+            }
+        </ul>
+    </div>
+}
 
 @if (response.ScoreHistory.Count > 0)
 {

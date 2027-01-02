@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Surveys.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Surveys.ViewModels;
 
@@ -42,6 +44,12 @@ public class GradeResponseViewModel
     /// Gets or sets the scored questions.
     /// </summary>
     public List<GradeQuestionViewModel> Questions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the shape with the answers of a response whose answers are only here as text, or <see langword="null"/>.
+    /// </summary>
+    [BindNever]
+    public IShape Transcript { get; set; }
 
     /// <summary>
     /// Gets or sets the overall feedback.

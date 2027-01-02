@@ -4,6 +4,10 @@
 @model GradeResponseViewModel
 @inject CrestApps.OrchardCore.Surveys.Core.Access.SurveyAnonymousDays AnonymousDays
 
+@{
+    var isImported = !string.IsNullOrEmpty(Model.Response.ImportedFrom);
+}
+
 <zone Name="Title">
     <breadcrumb name="SurveyGradingGrade" title="@T["Grade {0}", Model.Label]">
         <breadcrumb-item id="SurveyGrading" action="Index" controller="SurveyGrading" area="CrestApps.OrchardCore.Surveys" permission="@SurveysPermissions.GradeOwnSurveyResponses.Name">@T["Grading"]</breadcrumb-item>
@@ -39,6 +43,24 @@
         </div>
     </div>
 
+    @if (isImported)
+    {
+        <div class="alert alert-info">
+            @T["This response came from {0} and keeps the points it was given there.", Model.Response.ImportedFrom]
+            @if (Model.CanChangeScores)
+            {
+                @T["You can change its total score below."]
+            }
+        </div>
+        @if (Model.Transcript is not null)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@T["Answers"]</div>
+                <div class="card-body">@await DisplayAsync(Model.Transcript)</div>
+            </div>
+        }
+    }
+
     @foreach (var question in Model.Questions)
     {
         <div class="card mb-3">
@@ -65,7 +87,7 @@
                     <label class="ocat-label" for="points-@question.QuestionId">@T["Points"]</label>
                     <div class="ocat-end">
                         <div class="input-group">
-                            @if (!Model.CanChangeScores && !question.NeedsGrading)
+                            @if (isImported || (!Model.CanChangeScores && !question.NeedsGrading))
                             {
                                 @* A read-only score is not posted, so saving never turns it into a grader's score. *@
                                 <input id="points-@question.QuestionId" type="number" class="form-control" value="@question.Points?.ToString(CultureInfo.InvariantCulture)" readonly />
@@ -81,18 +103,21 @@
                 <div class="ocat-wrapper">
                     <label class="ocat-label" for="comment-@question.QuestionId">@T["Comment"]</label>
                     <div class="ocat-end">
-                        <textarea id="comment-@question.QuestionId" name="Comments[@question.QuestionId]" rows="2" class="form-control">@question.Comment</textarea>
+                        <textarea id="comment-@question.QuestionId" name="Comments[@question.QuestionId]" rows="2" class="form-control" readonly="@isImported">@question.Comment</textarea>
                     </div>
                 </div>
                 <div class="ocat-wrapper">
                     <div class="ocat-end-offset">
                         <div class="form-check">
-                            <input type="checkbox" class="form-check-input" id="ai-@question.QuestionId" name="AIAssisted" value="@question.QuestionId" checked="@question.AIAssisted" />
+                            <input type="checkbox" class="form-check-input" id="ai-@question.QuestionId" name="AIAssisted" value="@question.QuestionId" checked="@question.AIAssisted" disabled="@isImported" />
                             <label class="form-check-label" for="ai-@question.QuestionId">@T["I used AI help to grade this answer"]</label>
                         </div>
                     </div>
                 </div>
-                @await DisplayAsync(await New.SurveyGradingQuestionTools(ResponseId: Model.Response.ItemId, QuestionId: question.QuestionId, NeedsGrading: question.NeedsGrading))
+                @if (!isImported)
+                {
+                    @await DisplayAsync(await New.SurveyGradingQuestionTools(ResponseId: Model.Response.ItemId, QuestionId: question.QuestionId, NeedsGrading: question.NeedsGrading))
+                }
             </div>
         </div>
     }
@@ -103,7 +128,7 @@
             <div class="ocat-wrapper">
                 <label asp-for="Feedback" class="ocat-label">@T["Overall feedback"]</label>
                 <div class="ocat-end">
-                    <textarea asp-for="Feedback" rows="3" class="form-control"></textarea>
+                    <textarea asp-for="Feedback" rows="3" class="form-control" readonly="@isImported"></textarea>
                 </div>
             </div>
         </div>
@@ -115,7 +140,7 @@
     }
 
     <div class="action-bar-bottom">
-        @if (Model.Response.Grading != GradingStatus.Graded || Model.CanChangeScores)
+        @if (!isImported && (Model.Response.Grading != GradingStatus.Graded || Model.CanChangeScores))
         {
             <button type="submit" class="btn btn-primary">@T["Save grades"]</button>
         }
@@ -149,21 +174,24 @@
                     </div>
                 </div>
             </form>
-            <hr />
-            <form asp-action="Regrade" asp-route-responseId="@Model.Response.ItemId" method="post">
-                <div class="ocat-wrapper">
-                    <label for="regrade-reason" class="ocat-label">@T["Reason"]</label>
-                    <div class="ocat-end">
-                        <input id="regrade-reason" name="Reason" class="form-control" />
-                        <span class="hint">@T["Scores the response again with the key of its version. Grader scores are kept."]</span>
+            @if (!isImported)
+            {
+                <hr />
+                <form asp-action="Regrade" asp-route-responseId="@Model.Response.ItemId" method="post">
+                    <div class="ocat-wrapper">
+                        <label for="regrade-reason" class="ocat-label">@T["Reason"]</label>
+                        <div class="ocat-end">
+                            <input id="regrade-reason" name="Reason" class="form-control" />
+                            <span class="hint">@T["Scores the response again with the key of its version. Grader scores are kept."]</span>
+                        </div>
                     </div>
-                </div>
-                <div class="ocat-wrapper">
-                    <div class="ocat-end-offset">
-                        <button type="submit" class="btn btn-secondary">@T["Score again"]</button>
+                    <div class="ocat-wrapper">
+                        <div class="ocat-end-offset">
+                            <button type="submit" class="btn btn-secondary">@T["Score again"]</button>
+                        </div>
                     </div>
-                </div>
-            </form>
+                </form>
+            }
         </div>
     </div>
 }

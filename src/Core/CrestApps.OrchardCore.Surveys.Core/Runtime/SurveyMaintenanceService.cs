@@ -220,7 +220,8 @@ public sealed class SurveyMaintenanceService
         var changed = response.UserId is not null || response.Respondent is not null || response.IpAddress is not null
             || response.InvitationId is not null || response.InvitationSeal is not null || response.ResumeTokenHash is not null
             || response.RespondentKey is not null || response.Accommodation is not null || response.Number is not null
-            || response.Context is not null || response.Variables.Count > 0 || response.Properties.Count > 0;
+            || response.Context is not null || response.Variables.Count > 0 || response.Properties.Count > 0
+            || response.Transcript.Count > 0;
 
         // The number comes from one sequence for the whole site, in the order responses start: next to a named
         // response's number it would still tell who gave this one.
@@ -242,6 +243,9 @@ public sealed class SurveyMaintenanceService
         response.Context = null;
         response.Variables.Clear();
         response.Properties.Clear();
+
+        // What was typed in another system is plain text here, so no question type can tell what names the person.
+        response.Transcript.Clear();
 
         foreach (var answer in response.Answers.Values)
         {

@@ -28,6 +28,7 @@ public static class LearningCourseworkCoreServiceCollectionExtensions
         services.TryAddScoped<SubmissionStore>();
         services.TryAddScoped<ICourseworkContentSource, DefaultCourseworkContentSource>();
         services.TryAddScoped<ISubmissionService, DefaultSubmissionService>();
+        services.TryAddScoped<ISubmissionImporter, SubmissionImporter>();
         services.AddProtectedFileArea<CourseworkFiles>(CourseworkConstants.FilesFolder);
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IProtectedFileAccessPolicy<CourseworkFiles>, CourseworkFilesPolicy>());
         services.AddGradingQueueSource<SubmissionGradingQueueSource>();

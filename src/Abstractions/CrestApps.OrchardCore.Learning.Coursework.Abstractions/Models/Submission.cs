@@ -164,6 +164,17 @@ public sealed class Submission : CatalogItem
     /// Gets or sets the earlier grades, oldest first, each kept when the work was graded again.
     /// </summary>
     public List<SubmissionGrade> History { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the learning system the submission came from, such as <c>Moodle</c>, or <see langword="null"/> for work
+    /// handed in here.
+    /// </summary>
+    public string ImportedFrom { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the submission was brought from the other system, in UTC.
+    /// </summary>
+    public DateTime? ImportedUtc { get; set; }
 }
 
 /// <summary>

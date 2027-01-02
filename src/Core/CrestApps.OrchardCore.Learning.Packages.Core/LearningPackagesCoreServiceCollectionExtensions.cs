@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Packages;
 using CrestApps.OrchardCore.Learning.Packages.Core.Services;
 using CrestApps.OrchardCore.Learning.Packages.Models;
+using CrestApps.OrchardCore.Learning.Packages.Services;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Localization;
 
@@ -28,6 +29,7 @@ public static class LearningPackagesCoreServiceCollectionExtensions
         services.TryAddScoped<LearningPackageImporter>();
         services.TryAddScoped<PackageImportErrorText>();
         services.TryAddScoped<PackageRuntimeStore>();
+        services.TryAddScoped<IPackageStateImporter, PackageStateImporter>();
         services.TryAddScoped<IPackageContentSource, DefaultPackageContentSource>();
         services.TryAddScoped<PackageLaunchTokens>();
         services.TryAddSingleton<PackageArchiveCache>();

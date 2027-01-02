@@ -44,6 +44,12 @@ public sealed class SurveyScoringEngine : ISurveyScoringEngine
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(response);
 
+        if (!string.IsNullOrEmpty(response.ImportedFrom))
+        {
+            // The score was given by another system's rules, and its answers may not all be here.
+            return;
+        }
+
         var settings = definition.Scoring ?? new SurveyScoringSettings();
 
         response.CategoryScores ??= [];

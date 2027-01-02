@@ -184,6 +184,16 @@ public sealed class SurveyRunnerShapes
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(response);
 
+        if (response.Transcript.Count > 0)
+        {
+            // Its answers are only here as text, so the questions of the survey would show as not answered.
+            return [await _shapeFactory.CreateAsync<SurveyTranscriptViewModel>("SurveyTranscript", model =>
+            {
+                model.Response = response;
+                model.Shows = shows;
+            })];
+        }
+
         var definition = version.Definition;
 
         // A score piped into a question text shows only when the review shows the score, and to the respondent only once

@@ -1,12 +1,15 @@
+using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Surveys;
 using CrestApps.OrchardCore.Surveys.Core;
 using CrestApps.OrchardCore.Surveys.Core.Indexes;
+using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Deployments;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Recipes;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
@@ -39,6 +42,10 @@ internal sealed class IntegrationsTestHarness : IAsyncDisposable
                 services.AddSingleton<ISurveyUserLookup, IntegrationsUsers>();
                 services.AddScoped<ISurveyAuditTrail, NullSurveyAuditTrail>();
                 services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+                services.AddSingleton<INumberSequence, InMemoryNumberSequence>();
+                services.AddSingleton<ISurveyWeekStartProvider, SiteCultureWeekStartProvider>();
+                services.AddScoped<SurveyParticipationService>();
+                services.AddScoped<ISurveyResponseImporter, SurveyResponseImporter>();
                 services.AddScoped<SurveysRecipeExporter>();
                 services.AddScoped<SurveysExportAuthorizer>();
                 services.AddScoped<SurveysRecipeStep>();

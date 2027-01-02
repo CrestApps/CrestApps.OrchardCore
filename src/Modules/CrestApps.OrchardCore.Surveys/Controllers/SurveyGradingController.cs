@@ -402,6 +402,11 @@ public sealed class SurveyGradingController : Controller
 
         await _notifier.SuccessAsync(H["{0} responses have been scored again.", result.Count]);
 
+        if (result.ImportedCount > 0)
+        {
+            await _notifier.InformationAsync(H.Plural(result.ImportedCount, "1 response came from another system and kept its score.", "{0} responses came from another system and kept their scores."));
+        }
+
         if (result.SkippedQuestions.Count > 0)
         {
             var skipped = string.Join(", ", result.SkippedQuestions.Select(question => H.GetString("{0} (version {1})", question.Title, question.VersionNumber).Value));
@@ -437,6 +442,15 @@ public sealed class SurveyGradingController : Controller
             IsAnonymous = survey is null || SurveyAnonymity.IsAnonymous(survey),
             Feedback = response.Feedback,
         };
+
+        if (response.Transcript.Count > 0)
+        {
+            model.Transcript = await HttpContext.RequestServices.GetRequiredService<IShapeFactory>().CreateAsync<SurveyTranscriptViewModel>("SurveyTranscript", transcript =>
+            {
+                transcript.Response = response;
+                transcript.Shows = ReviewShows.All;
+            });
+        }
 
         foreach (var question in definition?.Pages.SelectMany(page => page.Questions) ?? [])
         {
@@ -585,6 +599,7 @@ public sealed class SurveyGradingController : Controller
         {
             SurveyErrorCode.NotFound => _notifier.ErrorAsync(H["The response could not be found."]),
             SurveyErrorCode.InvalidState => _notifier.ErrorAsync(H["Only a completed response of a scored survey can be graded."]),
+            SurveyErrorCode.Imported => _notifier.ErrorAsync(H["This response came from another system and keeps its score. You can change its total."]),
             SurveyErrorCode.Busy => _notifier.ErrorAsync(H["Someone changed the response meanwhile. Reload the page and try again."]),
             _ => _notifier.ErrorAsync(H["Check the points: each must be between 0 and the most points of its question, and a score change needs a reason."]),
         };

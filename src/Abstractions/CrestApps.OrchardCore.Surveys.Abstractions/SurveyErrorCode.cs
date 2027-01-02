@@ -147,4 +147,9 @@ public enum SurveyErrorCode
     /// together); the respondent tries again in a moment. Nothing was counted.
     /// </summary>
     PasswordBusy,
+
+    /// <summary>
+    /// The response came from another system and keeps the score it came with.
+    /// </summary>
+    Imported,
 }

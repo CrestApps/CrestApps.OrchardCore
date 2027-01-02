@@ -1,12 +1,9 @@
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Core.Services;
-using CrestApps.OrchardCore.Learning.Packages.Core.Scorm;
-using CrestApps.OrchardCore.Learning.Packages.Core.Services;
-using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Learning.Packages.Models;
+using CrestApps.OrchardCore.Learning.Packages.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using Json.Schema;
 using Microsoft.Extensions.Localization;
@@ -29,18 +26,16 @@ internal sealed class LearningPackageRuntimeStatesRecipeStep : NamedRecipeStepHa
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    private readonly PackageRuntimeStore _store;
+    private readonly IPackageStateImporter _importer;
     private readonly LearnerUserLookup _userLookup;
-    private readonly IEnrollmentStore _enrollments;
 
     internal readonly IStringLocalizer S;
 
-    public LearningPackageRuntimeStatesRecipeStep(PackageRuntimeStore store, LearnerUserLookup userLookup, IEnrollmentStore enrollments, IStringLocalizer<LearningPackageRuntimeStatesRecipeStep> stringLocalizer)
+    public LearningPackageRuntimeStatesRecipeStep(IPackageStateImporter importer, LearnerUserLookup userLookup, IStringLocalizer<LearningPackageRuntimeStatesRecipeStep> stringLocalizer)
         : base(PackagesConstants.RuntimeStatesRecipeStep)
     {
-        _store = store;
+        _importer = importer;
         _userLookup = userLookup;
-        _enrollments = enrollments;
         S = stringLocalizer;
     }
 
@@ -77,70 +72,24 @@ internal sealed class LearningPackageRuntimeStatesRecipeStep : NamedRecipeStepHa
                 continue;
             }
 
-            if (string.IsNullOrWhiteSpace(incoming.EnrollmentId) || string.IsNullOrWhiteSpace(incoming.PackageItemId))
-            {
-                context.Errors.Add(S["Runtime state {0} has no enrollment or no package; it was skipped.", label]);
-
-                continue;
-            }
-
-            // The enrollment must be the named person's, in the named course, and the values must be the standard's: a
-            // recipe row is data like any other (review round 9).
-            var enrollment = await _enrollments.FindByIdAsync(incoming.EnrollmentId);
-
-            if (enrollment is null || !string.Equals(enrollment.UserId, userId, StringComparison.Ordinal) ||
-                (!string.IsNullOrEmpty(incoming.CourseId) && !string.Equals(enrollment.CourseId, incoming.CourseId, StringComparison.Ordinal)))
-            {
-                context.Errors.Add(S["Runtime state {0} names an enrollment that is not of '{1}' in its course; it was skipped.", label, userName]);
-
-                continue;
-            }
-
-            if (PackageStateValues.Problem(incoming) is { } problem)
-            {
-                context.Errors.Add(S["Runtime state {0} has a value outside its standard ({1}); it was skipped.", label, problem]);
-
-                continue;
-            }
-
-            incoming.CourseId = enrollment.CourseId;
             incoming.UserId = userId;
-            if (PackagesConstants.Standards.IsScorm2004(incoming.Standard))
+
+            var result = await _importer.ImportAsync(incoming);
+
+            switch (result.Error)
             {
-                incoming.Cmi2004 ??= new Scorm2004Cmi();
+                case PackageStateImportError.Incomplete:
+                    context.Errors.Add(S["Runtime state {0} has no enrollment or no package; it was skipped.", label]);
+                    break;
+
+                case PackageStateImportError.WrongEnrollment:
+                    context.Errors.Add(S["Runtime state {0} names an enrollment that is not of '{1}' in its course; it was skipped.", label, userName]);
+                    break;
+
+                case PackageStateImportError.InvalidValue:
+                    context.Errors.Add(S["Runtime state {0} has a value outside its standard ({1}); it was skipped.", label, result.InvalidValue]);
+                    break;
             }
-            else
-            {
-                incoming.Cmi ??= new Scorm12Cmi();
-            }
-
-            // An imported state never carries a launch: the next launch on this site starts a session.
-            incoming.CurrentLaunchId = null;
-
-            var existing = (string.IsNullOrEmpty(incoming.ItemId) ? null : await _store.FindByIdAsync(incoming.ItemId))
-                ?? await _store.FindAsync(incoming.EnrollmentId, incoming.PackageItemId);
-
-            if (existing is null)
-            {
-                incoming.ItemId = string.IsNullOrEmpty(incoming.ItemId) ? global::OrchardCore.IdGenerator.GenerateId() : incoming.ItemId;
-                await _store.CreateAsync(incoming);
-
-                continue;
-            }
-
-            // Copied onto the instance the session tracks; saving the deserialized copy would store a second document.
-            var itemId = existing.ItemId;
-
-            foreach (var property in typeof(PackageRuntimeState).GetProperties(BindingFlags.Public | BindingFlags.Instance))
-            {
-                if (property.CanRead && property.CanWrite && property.GetIndexParameters().Length == 0)
-                {
-                    property.SetValue(existing, property.GetValue(incoming));
-                }
-            }
-
-            existing.ItemId = itemId;
-            await _store.UpdateAsync(existing);
         }
     }
 }
@@ -175,6 +124,7 @@ internal sealed class LearningPackageRuntimeStatesRecipeStepSchema : IRecipeStep
                         ("Cmi2004", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("The SCORM 2004 data: Edition, CompletionStatus, SuccessStatus, ProgressMeasure, ScoreScaled, ScoreRaw, ScoreMin, ScoreMax, TotalTime, Location, SuspendData, Exit, Entry, NavRequest, the learner preferences, Objectives, Interactions and CommentsFromLearner.")),
                         ("Attempts", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("How many SCORM 2004 attempts the learner started.")),
                         ("Sessions", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("How many times the learner launched the package.")),
+                        ("ImportedFrom", Text("The learning system the state came from, such as Moodle. Left out for one that began on the site.")),
                         ("FirstLaunchedUtc", Text("When the package was first launched, in UTC.")),
                         ("LastLaunchedUtc", Text("When the package was last launched, in UTC.")),
                         ("LastCommitUtc", Text("When the content last committed its data, in UTC.")),
