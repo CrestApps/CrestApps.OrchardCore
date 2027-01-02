@@ -1,8 +1,10 @@
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
@@ -467,5 +469,37 @@ public sealed partial class DefaultCheckoutEngine
                 await TrySupersedeAsync(session, attempt, cancellationToken);
             }
         }
+    }
+
+    // An off-session payment is marked on its attempt, so a decline reported later by a webhook or the sweep is not counted
+    // against the payer.
+    private static PaymentAttempt CreateAttempt(CheckoutSession session, CheckoutInvoice invoice, ICheckoutPaymentProvider provider, string obligationId, bool offSession)
+    {
+        var (amount, taxAmount) = GetObligationAmounts(invoice, obligationId);
+
+        var attempt = new PaymentAttempt
+        {
+            ItemId = IdGenerator.GenerateId(),
+            SessionId = session.SessionId,
+            ReferenceType = session.ReferenceType,
+            ReferenceId = session.ReferenceId,
+            ProviderKey = provider.Key,
+            ObligationId = obligationId,
+            ExpectedAmount = amount,
+            ExpectedTaxAmount = taxAmount,
+            Currency = invoice.Currency,
+            State = PaymentAttemptState.Created,
+            TaxSnapshot = invoice.TaxSnapshot,
+            IsOffSession = offSession,
+
+            // Kept from the start, so a payment that is never verified still says which environment it was made in.
+            GatewayMode = provider.Capabilities?.GatewayMode ?? GatewayMode.Live,
+        };
+
+        // The key is derived from everything that defines the charge, so retrying the same charge collapses at
+        // the provider while a genuinely different charge (a changed amount or currency) gets a new key.
+        attempt.IdempotencyKey = $"checkout_{session.SessionId}_{obligationId}_{Money.ToMinorUnits(amount + taxAmount, invoice.Currency)}_{invoice.Currency}";
+
+        return attempt;
     }
 }

@@ -159,6 +159,33 @@ When a signed-in buyer pays something that keeps the card for later charges, suc
 
 A charge that doesn't go through, because the card was declined or the bank asked the cardholder to approve it, shows on the transaction's timeline as **Payment failed**. Nothing was taken, and the buyer pays it another way, such as from the invoice's pay link.
 
+## Test the checkout of a live store
+
+| | |
+| --- | --- |
+| **Menu** | None. The method appears on the **Payment** step of the checkout. |
+| **Permission** | Use test payment providers |
+| **Feature** | Stripe |
+
+Your store can take real cards from customers while your staff go through the same checkout with Stripe test cards.
+
+1. In **Settings** → **Payments** → **Stripe**, clear **Enable production**, then save and connect the **test** keys. Do this before the store opens: until you turn production on, nobody's payment is real.
+2. Tick **Enable production**, then save and connect the **production** keys. The test keys stay saved.
+3. Under **Access control** → **Roles**, give **Use test payment providers** to the roles that test the checkout. Administrators already have it.
+
+Those people now see **Test card (Stripe test mode)**, marked **Test**, beside the real card payment. The real one stays selected, so nobody pays with the wrong one by accident. Customers see only the real one, and a payment with the test one is refused for anyone without the permission, also through the API. Pay with one of [Stripe's test cards](https://docs.stripe.com/testing), such as 4242 4242 4242 4242.
+
+If your store already has both sets of keys saved, administrators see the test method straight after the update. To take it away, clear **Enable production** so the test fields show, empty **Test publishable key**, tick **Enable production** again, and only then save.
+
+Each payment remembers that it was made in test mode, so a refund or a cancellation goes to your Stripe test account, even if you change the environment later.
+
+- The test method doesn't keep cards for later, so it isn't offered where a card must be kept, such as for an installment plan or a booking deposit.
+- While **Enable production** is cleared, the whole store is in test mode as before, for everyone.
+
+:::warning[A test order is a real order]
+No money is taken, but your store handles the order like any other: it takes stock, sends emails, counts in reports and can be shipped or paid out to a vendor. Cancel or refund it when you are done, and give the permission only to people you trust: whoever has it can order without paying.
+:::
+
 ## Try the checkout with test payments
 
 | | |

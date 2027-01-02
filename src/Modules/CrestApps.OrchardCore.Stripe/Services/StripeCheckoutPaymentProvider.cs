@@ -1074,7 +1074,7 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
         {
             ItemId = IdGenerator.GenerateId(),
             SessionId = attempt.SessionId,
-            ProviderKey = Key,
+            ProviderKey = attempt.ProviderKey ?? Key,
             OriginalAttemptId = attempt.ItemId,
             OriginalTransactionId = string.IsNullOrEmpty(attempt.TransactionId) ? intent.Id : attempt.TransactionId,
             ObligationId = attempt.ObligationId,

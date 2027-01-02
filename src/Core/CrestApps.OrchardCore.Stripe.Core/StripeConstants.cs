@@ -11,6 +11,12 @@ public static class StripeConstants
     public const string ProcessorKey = "Stripe";
 
     /// <summary>
+    /// The payment processor key of Stripe's test mode beside the live one: on a store that takes real cards, people who may
+    /// use test payment providers pay with it, and it always uses the test keys.
+    /// </summary>
+    public const string TestProcessorKey = "StripeTest";
+
+    /// <summary>
     /// The payment method for a card presented on a Stripe Terminal reader at a register.
     /// </summary>
     public const string TerminalProviderKey = "stripe-terminal";

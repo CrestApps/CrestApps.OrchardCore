@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.Stripe.Services;
 /// shadow them silently; the page shows those values as configured from the application settings instead.
 /// </para>
 /// </remarks>
-internal sealed class StripeOptionsConfiguration : IConfigureOptions<StripeOptions>
+public sealed class StripeOptionsConfiguration : IConfigureOptions<StripeOptions>
 {
     private readonly ISiteService _siteService;
     private readonly IServiceProvider _serviceProvider;
@@ -43,10 +43,16 @@ internal sealed class StripeOptionsConfiguration : IConfigureOptions<StripeOptio
     }
 
     public void Configure(StripeOptions options)
+        => Configure(options, _configurationOptions.IsLive ?? _siteService.GetSettings<StripeSettings>().IsLive);
+
+    /// <summary>
+    /// Fills the options with the keys of one mode, whichever mode the site charges in.
+    /// </summary>
+    /// <param name="options">The options to fill.</param>
+    /// <param name="isLive"><see langword="true"/> for the live keys; otherwise the test keys.</param>
+    public void Configure(StripeOptions options, bool isLive)
     {
         var settings = _siteService.GetSettings<StripeSettings>();
-
-        var isLive = _configurationOptions.IsLive ?? settings.IsLive;
         var configured = _configurationOptions.GetKeys(isLive);
 
         var storedPublishableKey = isLive ? settings.LivePublishableKey : settings.TestPublishableKey;

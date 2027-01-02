@@ -1296,6 +1296,10 @@ namespace CrestApps.OrchardCore.Checkout.Services
             "yKinds.User, userId).")]
         System.Threading.Tasks.Task<bool> SetDefaultAsync(string ownerId, string id, System.Threading.CancellationToken cancellationToken = default);
     }
+    public interface ITestPaymentAccess
+    {
+        System.Threading.Tasks.Task<bool> IsAllowedAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
     public sealed class PauseRecurringPaymentContext
     {
         public PauseRecurringPaymentContext() { }
@@ -1389,7 +1393,9 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public bool AcceptsExternalAuthentication { get; set; }
         public bool CollectsTaxDynamically { get; set; }
         public bool DefersPayment { get; set; }
+        public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; set; }
         public bool IsCardNotPresent { get; set; }
+        public bool RequiresTestPaymentAccess { get; set; }
         public bool SupportsCombinedOneTimeAndRecurring { get; set; }
         public bool SupportsEmbeddedElements { get; set; }
         public bool SupportsHostedCheckout { get; set; }

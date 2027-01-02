@@ -124,7 +124,11 @@ public sealed class Startup : StartupBase
         services.AddScoped<ICheckoutHandler, DiscountLinkCheckoutHandler>();
         services.AddScoped<ICouponRedemptionService, CouponRedemptionService>();
         services.AddScoped<ICouponIssuer, DefaultCouponIssuer>();
-        // The card-testing protection runs first: a refused payment holds no coupon use or balance.
+        // A test provider beside the live ones is only for people who may use it.
+        services.AddScoped<ITestPaymentAccess, TestPaymentAccess>();
+        services.AddScoped<ICheckoutPaymentGate, TestPaymentAccessGate>();
+
+        // The card-testing protection runs before any hold: a refused payment holds no coupon use or balance.
         services.AddScoped<IPaymentDeclineRecorder, PaymentDeclineRecorder>();
         services.AddScoped<ICheckoutPaymentGate, PaymentVelocityGate>();
         services.AddSiteDisplayDriver<PaymentProtectionSettingsDisplayDriver>();

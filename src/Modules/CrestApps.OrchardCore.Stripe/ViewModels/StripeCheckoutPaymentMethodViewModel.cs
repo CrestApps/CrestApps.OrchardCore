@@ -6,6 +6,12 @@ namespace CrestApps.OrchardCore.Stripe.ViewModels;
 public class StripeCheckoutPaymentMethodViewModel
 {
     /// <summary>
+    /// Gets or sets the key of the payment provider the panel pays with. The live and the test panel can be on one page, so it
+    /// also makes the ids of the panel's elements unique.
+    /// </summary>
+    public string ProviderKey { get; set; }
+
+    /// <summary>
     /// Gets or sets the checkout session the payment belongs to.
     /// </summary>
     public string SessionId { get; set; }

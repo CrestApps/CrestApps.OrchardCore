@@ -39,6 +39,7 @@
         </div>
         <span asp-validation-for="IsLive"></span>
         <span class="hint">@T["When enabled, the production (live) environment is used. Otherwise the test environment is used."]</span>
+        <span class="hint d-block">@T["While production is used, people with the 'Use test payment providers' permission can also pay with the test keys, once those are saved."]</span>
         @if (Model.IsLiveFromConfiguration)
         {
             <span class="hint d-block">@T["Configured from the application settings."]</span>

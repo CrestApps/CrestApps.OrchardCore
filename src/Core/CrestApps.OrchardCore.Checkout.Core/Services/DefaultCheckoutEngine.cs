@@ -1092,35 +1092,6 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
         return null;
     }
 
-    // An off-session payment is marked on its attempt, so a decline reported later by a webhook or the sweep is not counted
-    // against the payer.
-    private static PaymentAttempt CreateAttempt(CheckoutSession session, CheckoutInvoice invoice, string providerKey, string obligationId, bool offSession)
-    {
-        var (amount, taxAmount) = GetObligationAmounts(invoice, obligationId);
-
-        var attempt = new PaymentAttempt
-        {
-            ItemId = IdGenerator.GenerateId(),
-            SessionId = session.SessionId,
-            ReferenceType = session.ReferenceType,
-            ReferenceId = session.ReferenceId,
-            ProviderKey = providerKey,
-            ObligationId = obligationId,
-            ExpectedAmount = amount,
-            ExpectedTaxAmount = taxAmount,
-            Currency = invoice.Currency,
-            State = PaymentAttemptState.Created,
-            TaxSnapshot = invoice.TaxSnapshot,
-            IsOffSession = offSession,
-        };
-
-        // The key is derived from everything that defines the charge, so retrying the same charge collapses at
-        // the provider while a genuinely different charge (a changed amount or currency) gets a new key.
-        attempt.IdempotencyKey = $"checkout_{session.SessionId}_{obligationId}_{Money.ToMinorUnits(amount + taxAmount, invoice.Currency)}_{invoice.Currency}";
-
-        return attempt;
-    }
-
     // Splits the invoice into the money each obligation is responsible for. Tax is only ever attached to the
     // up-front charge, matching how the tax service folds exclusive tax into the initial payment.
     private static (decimal Amount, decimal TaxAmount) GetObligationAmounts(CheckoutInvoice invoice, string obligationId)

@@ -101,6 +101,7 @@ public static partial class CreateWebhookEndpoint
         ILogger<T> logger,
         IEnumerable<IPaymentEvent> paymentEvents,
         IOptionsMonitor<StripeOptions> stripeOptions,
+        StripeTestGateway testGateway,
         global::YesSql.ISession session,
         IDistributedLock distributedLock,
         IClock clock,
@@ -122,28 +123,11 @@ public static partial class CreateWebhookEndpoint
             return Respond(TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge), eventType: null, StripeTelemetry.WebhookInvalidSignature);
         }
 
-        var webhookSecret = stripeOptions.CurrentValue.WebhookSecret;
+        var (stripeEvent, outcome) = VerifyEvent(json, signature, stripeOptions.CurrentValue, () => testGateway.Options, logger);
 
-        if (string.IsNullOrEmpty(webhookSecret))
+        if (outcome == StripeTelemetry.WebhookNotConfigured)
         {
-            return Respond(TypedResults.Problem("Stripe is not configured.", instance: null, statusCode: 500), eventType: null, StripeTelemetry.WebhookNotConfigured);
-        }
-
-        Event stripeEvent;
-
-        try
-        {
-            stripeEvent = EventUtility.ConstructEvent(
-                json: json,
-                stripeSignatureHeader: signature,
-                webhookSecret,
-                throwOnApiVersionMismatch: false);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Unable to verify or deserialize the Stripe webhook payload.");
-
-            return Respond(TypedResults.BadRequest(), eventType: null, StripeTelemetry.WebhookInvalidSignature);
+            return Respond(TypedResults.Problem("Stripe is not configured.", instance: null, statusCode: 500), eventType: null, outcome);
         }
 
         if (stripeEvent == null || string.IsNullOrEmpty(stripeEvent.Id))
@@ -202,7 +186,7 @@ public static partial class CreateWebhookEndpoint
 
             try
             {
-                await DispatchAsync(stripeEvent, paymentEvents, cancellationToken);
+                await DispatchAsync(stripeEvent, paymentEvents, GetProcessorKey(stripeEvent, stripeOptions.CurrentValue), cancellationToken);
 
                 await session.SaveAsync(new ProcessedStripeWebhookEvent
                 {
@@ -265,13 +249,13 @@ public static partial class CreateWebhookEndpoint
 
     // Calls every payment handler directly, not through the swallow-and-log InvokeAsync helper, so a handler failure
     // makes Stripe retry. The inline webhook and the inbox both come through here, so the handlers' time is measured here.
-    internal static async Task DispatchAsync(Event stripeEvent, IEnumerable<IPaymentEvent> paymentEvents, CancellationToken cancellationToken = default)
+    internal static async Task DispatchAsync(Event stripeEvent, IEnumerable<IPaymentEvent> paymentEvents, string processorKey, CancellationToken cancellationToken)
     {
         using var telemetry = StripeTelemetry.StartWebhookDispatch(GetEventTypeTag(stripeEvent.Type), stripeEvent.Id);
 
         try
         {
-            await DispatchCoreAsync(stripeEvent, paymentEvents, cancellationToken);
+            await DispatchCoreAsync(stripeEvent, paymentEvents, processorKey, cancellationToken);
 
             telemetry.Succeed();
         }
@@ -283,7 +267,7 @@ public static partial class CreateWebhookEndpoint
         }
     }
 
-    private static async Task DispatchCoreAsync(Event stripeEvent, IEnumerable<IPaymentEvent> paymentEvents, CancellationToken cancellationToken)
+    private static async Task DispatchCoreAsync(Event stripeEvent, IEnumerable<IPaymentEvent> paymentEvents, string processorKey, CancellationToken cancellationToken)
     {
         switch (stripeEvent.Type)
         {
@@ -299,7 +283,7 @@ public static partial class CreateWebhookEndpoint
                     Currency = invoice.Currency,
                     TransactionId = invoice.Id,
                     GatewayMode = invoice.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    GatewayId = StripeConstants.ProcessorKey,
+                    GatewayId = processorKey,
                 };
 
                 successContext.Data["billing_reason"] = invoice.BillingReason;
@@ -369,7 +353,7 @@ public static partial class CreateWebhookEndpoint
                     Amount = StripeCurrency.FromMinorUnits(failedInvoice.AmountDue, failedInvoice.Currency),
                     Currency = failedInvoice.Currency,
                     GatewayMode = failedInvoice.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    GatewayId = StripeConstants.ProcessorKey,
+                    GatewayId = processorKey,
                     EventId = stripeEvent.Id,
                     AttemptCount = (int?)failedInvoice.AttemptCount,
                     NextAttemptUtc = failedInvoice.NextPaymentAttempt?.ToUniversalTime(),
@@ -413,7 +397,7 @@ public static partial class CreateWebhookEndpoint
                     CanceledUtc = changedSubscription.CanceledAt?.ToUniversalTime(),
                     CancelAtPeriodEnd = changedSubscription.CancelAtPeriodEnd,
                     GatewayMode = changedSubscription.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    GatewayId = StripeConstants.ProcessorKey,
+                    GatewayId = processorKey,
                 };
 
                 foreach (var data in changedSubscription.Metadata ?? [])
@@ -445,7 +429,7 @@ public static partial class CreateWebhookEndpoint
                 {
                     createdContext.SubscriptionId = subscription.Id;
                     createdContext.GatewayMode = subscription.Livemode ? GatewayMode.Live : GatewayMode.Testing;
-                    createdContext.GatewayId = StripeConstants.ProcessorKey;
+                    createdContext.GatewayId = processorKey;
                     createdContext.PlanId = subscription.Items.Data[0].Plan.Id;
                     var plan = subscription.Items.Data[0].Plan;
                     if (plan.Amount.HasValue)
@@ -473,7 +457,7 @@ public static partial class CreateWebhookEndpoint
                 {
                     TransactionId = paymentIntent.Id,
                     GatewayMode = paymentIntent.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    GatewayId = StripeConstants.ProcessorKey,
+                    GatewayId = processorKey,
                     Currency = paymentIntent.Currency,
                     Amount = StripeCurrency.FromMinorUnits(paymentIntent.Amount, paymentIntent.Currency),
                 };
@@ -500,7 +484,7 @@ public static partial class CreateWebhookEndpoint
                 {
                     TransactionId = failedIntent.Id,
                     GatewayMode = failedIntent.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    GatewayId = StripeConstants.ProcessorKey,
+                    GatewayId = processorKey,
                     EventId = stripeEvent.Id,
                     Currency = failedIntent.Currency,
                     Amount = StripeCurrency.FromMinorUnits(failedIntent.Amount, failedIntent.Currency),
@@ -530,7 +514,7 @@ public static partial class CreateWebhookEndpoint
                 {
                     TransactionId = canceledIntent.Id,
                     GatewayMode = canceledIntent.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    GatewayId = StripeConstants.ProcessorKey,
+                    GatewayId = processorKey,
                     Currency = canceledIntent.Currency,
                     Reason = canceledIntent.CancellationReason,
                 };
@@ -553,7 +537,7 @@ public static partial class CreateWebhookEndpoint
                     break;
                 }
 
-                foreach (var refundContext in BuildRefundContexts(charge))
+                foreach (var refundContext in BuildRefundContexts(charge, processorKey))
                 {
                     foreach (var handler in paymentEvents)
                     {
@@ -580,10 +564,7 @@ public static partial class CreateWebhookEndpoint
                     ? stripeEvent.Request?.IdempotencyKey
                     : null;
 
-                var updatedRefundContext = BuildRefundContext(
-                    updatedRefund,
-                    stripeEvent.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    refundIdempotencyKey);
+                var updatedRefundContext = BuildRefundContext(updatedRefund, stripeEvent.Livemode ? GatewayMode.Live : GatewayMode.Testing, refundIdempotencyKey, processorKey);
 
                 foreach (var handler in paymentEvents)
                 {
@@ -603,7 +584,7 @@ public static partial class CreateWebhookEndpoint
                     OriginalTransactionId = dispute.PaymentIntentId ?? dispute.ChargeId,
                     DisputeReference = dispute.Id,
                     GatewayMode = dispute.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    GatewayId = StripeConstants.ProcessorKey,
+                    GatewayId = processorKey,
                     Currency = dispute.Currency,
                     Amount = StripeCurrency.FromMinorUnits(dispute.Amount, dispute.Currency),
                     Reason = dispute.Reason,
@@ -629,7 +610,7 @@ public static partial class CreateWebhookEndpoint
                     OriginalTransactionId = changedDispute.PaymentIntentId ?? changedDispute.ChargeId,
                     DisputeReference = changedDispute.Id,
                     GatewayMode = changedDispute.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    GatewayId = StripeConstants.ProcessorKey,
+                    GatewayId = processorKey,
                     Currency = changedDispute.Currency,
                     Amount = StripeCurrency.FromMinorUnits(changedDispute.Amount, changedDispute.Currency),
                     Reason = changedDispute.Reason,
@@ -698,7 +679,7 @@ public static partial class CreateWebhookEndpoint
     // aggregate is correlated by a deterministic provider/mode/transaction/currency key, so the charge
     // event's request idempotency key (which belongs to a single API call, not to the charge's whole refund
     // history) is never forwarded here.
-    private static IEnumerable<PaymentRefundedContext> BuildRefundContexts(Charge charge)
+    private static IEnumerable<PaymentRefundedContext> BuildRefundContexts(Charge charge, string processorKey)
     {
         var refunds = charge.Refunds?.Data;
 
@@ -711,7 +692,7 @@ public static partial class CreateWebhookEndpoint
                     OriginalTransactionId = refund.PaymentIntentId ?? charge.PaymentIntentId ?? charge.Id,
                     ProviderRefundReference = refund.Id,
                     GatewayMode = charge.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-                    GatewayId = StripeConstants.ProcessorKey,
+                    GatewayId = processorKey,
                     Currency = refund.Currency ?? charge.Currency,
                     RefundedAmount = StripeCurrency.FromMinorUnits(refund.Amount, refund.Currency ?? charge.Currency),
                     RefundStatus = refund.Status,
@@ -730,7 +711,7 @@ public static partial class CreateWebhookEndpoint
         {
             OriginalTransactionId = charge.PaymentIntentId ?? charge.Id,
             GatewayMode = charge.Livemode ? GatewayMode.Live : GatewayMode.Testing,
-            GatewayId = StripeConstants.ProcessorKey,
+            GatewayId = processorKey,
             Currency = charge.Currency,
             RefundedAmount = StripeCurrency.FromMinorUnits(charge.AmountRefunded, charge.Currency),
         };
@@ -745,14 +726,14 @@ public static partial class CreateWebhookEndpoint
     // settles or fails after the initial charge.refunded event is reconciled to the durable ledger. The
     // refund object does not carry its own live/test flag, so the owning event's mode is passed in, along
     // with the event's idempotency key when the refund was created by this application.
-    private static PaymentRefundedContext BuildRefundContext(Refund refund, GatewayMode gatewayMode, string idempotencyKey)
+    private static PaymentRefundedContext BuildRefundContext(Refund refund, GatewayMode gatewayMode, string idempotencyKey, string processorKey)
     {
         var context = new PaymentRefundedContext()
         {
             OriginalTransactionId = refund.PaymentIntentId ?? refund.ChargeId,
             ProviderRefundReference = refund.Id,
             GatewayMode = gatewayMode,
-            GatewayId = StripeConstants.ProcessorKey,
+            GatewayId = processorKey,
             Currency = refund.Currency,
             RefundedAmount = StripeCurrency.FromMinorUnits(refund.Amount, refund.Currency),
             RefundStatus = refund.Status,

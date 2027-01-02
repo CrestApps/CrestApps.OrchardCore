@@ -3,6 +3,11 @@
 
 @model StripeCheckoutPaymentMethodViewModel
 
+@{
+    // The live and the test panel can be on one page, so every id names the provider it belongs to.
+    var prefix = Model.ProviderKey == StripeConstants.ProcessorKey ? "stripe" : Model.ProviderKey.ToLowerInvariant();
+}
+
 @if (string.IsNullOrEmpty(Model.PublishableKey))
 {
     @* Without a publishable key Stripe.js cannot mount, so the customer would see an empty box and a button
@@ -17,7 +22,14 @@
 @if (!Model.IsLive)
 {
     <div class="alert alert-warning py-2" role="alert">
-        @T["Stripe is in test mode. No real payment will be taken."]
+        @if (Model.ProviderKey == StripeConstants.TestProcessorKey)
+        {
+            <text>@T["This is a test payment. Use a Stripe test card, such as 4242 4242 4242 4242. No real payment will be taken, but the order is a real one: cancel it when you are done."]</text>
+        }
+        else
+        {
+            <text>@T["Stripe is in test mode. No real payment will be taken."]</text>
+        }
     </div>
 }
 
@@ -25,8 +37,8 @@
 {
     @* Stays hidden until Stripe reports a wallet this device can pay with, so a desktop with no wallet shows the
        card form alone instead of an empty box. *@
-    <div id="stripe-checkout-wallets" class="d-none">
-        <div id="stripe-checkout-wallet-buttons" class="mb-3"></div>
+    <div id="@(prefix)-checkout-wallets" class="d-none">
+        <div id="@(prefix)-checkout-wallet-buttons" class="mb-3"></div>
         <div class="d-flex align-items-center text-muted small mb-3">
             <hr class="flex-grow-1 my-0" />
             <span class="px-2">@T["or pay by card"]</span>
@@ -38,43 +50,43 @@
 @if (Model.SavedCards.Count > 0)
 {
     @* A saved card is the quickest way to pay; a new card is a choice like the others. *@
-    <fieldset class="mb-3" data-stripe-saved-cards>
+    <fieldset class="mb-3" data-stripe-saved-cards="@prefix">
         <legend class="form-label fs-6 mb-2">@T["Pay with"]</legend>
         @foreach (var card in Model.SavedCards)
         {
             <div class="form-check">
-                <input class="form-check-input" type="radio" name="stripe-saved-card" id="stripe-saved-card-@card.Id" value="@card.Id" checked="@(card == Model.SavedCards[0])" />
-                <label class="form-check-label" for="stripe-saved-card-@card.Id">
+                <input class="form-check-input" type="radio" name="@(prefix)-saved-card" id="@(prefix)-saved-card-@card.Id" value="@card.Id" checked="@(card == Model.SavedCards[0])" />
+                <label class="form-check-label" for="@(prefix)-saved-card-@card.Id">
                     @T["{0} ending in {1}", card.Brand?.ToUpperInvariant(), card.Last4]
                     <span class="text-body-secondary small">@T["expires {0:00}/{1}", card.ExpMonth, card.ExpYear]</span>
                 </label>
             </div>
         }
         <div class="form-check">
-            <input class="form-check-input" type="radio" name="stripe-saved-card" id="stripe-saved-card-new" value="" />
-            <label class="form-check-label" for="stripe-saved-card-new">@T["A new card"]</label>
+            <input class="form-check-input" type="radio" name="@(prefix)-saved-card" id="@(prefix)-saved-card-new" value="" />
+            <label class="form-check-label" for="@(prefix)-saved-card-new">@T["A new card"]</label>
         </div>
     </fieldset>
 }
 
-<div data-stripe-new-card>
+<div data-stripe-new-card="@prefix">
 <div class="mb-3">
-    <label for="stripe-checkout-name" class="form-label">@T["Name on card"]</label>
-    <input id="stripe-checkout-name" type="text" class="form-control" autocomplete="cc-name" placeholder="@T["Name as it appears on the card"]" />
+    <label for="@(prefix)-checkout-name" class="form-label">@T["Name on card"]</label>
+    <input id="@(prefix)-checkout-name" type="text" class="form-control" autocomplete="cc-name" placeholder="@T["Name as it appears on the card"]" />
 </div>
 
 <div class="mb-2">
-    <label for="stripe-checkout-card" class="form-label">@T["Card details"]</label>
-    <div id="stripe-checkout-card" class="form-control" style="min-height: 2.75rem; padding-top: 0.75rem;"></div>
+    <label for="@(prefix)-checkout-card" class="form-label">@T["Card details"]</label>
+    <div id="@(prefix)-checkout-card" class="form-control" style="min-height: 2.75rem; padding-top: 0.75rem;"></div>
 </div>
 
-<div id="stripe-checkout-card-errors" class="text-danger small d-none" role="alert"></div>
+<div id="@(prefix)-checkout-card-errors" class="text-danger small d-none" role="alert"></div>
 
 @if (Model.CanUseSavedCards)
 {
     <div class="form-check mt-3">
-        <input class="form-check-input" type="checkbox" id="stripe-remember-card" />
-        <label class="form-check-label" for="stripe-remember-card">@T["Save this card for next time"]</label>
+        <input class="form-check-input" type="checkbox" id="@(prefix)-remember-card" />
+        <label class="form-check-label" for="@(prefix)-remember-card">@T["Save this card for next time"]</label>
         <span class="hint dashed">@T["Kept securely by Stripe, not on this site. You can remove it under 'Payment methods' in your account."]</span>
     </div>
 }
@@ -83,19 +95,19 @@
 <script asp-name="stripe-checkout-payment" at="Foot" depends-on="checkout-payment"></script>
 <script at="Foot" depends-on="stripe-checkout-payment">
     stripeCheckoutPayment.initialize({
-        processorKey: '@StripeConstants.ProcessorKey',
+        processorKey: '@Model.ProviderKey',
         publishableKey: '@Model.PublishableKey',
-        cardElementSelector: '#stripe-checkout-card',
-        errorSelector: '#stripe-checkout-card-errors',
-        nameElement: '#stripe-checkout-name',
+        cardElementSelector: '#@(prefix)-checkout-card',
+        errorSelector: '#@(prefix)-checkout-card-errors',
+        nameElement: '#@(prefix)-checkout-name',
         hasRecurringItems: @Model.HasRecurringItems.ToString().ToLowerInvariant(),
         savePaymentMethod: @Model.SavePaymentMethod.ToString().ToLowerInvariant(),
         walletAmount: @Model.WalletAmount,
         walletCurrency: '@Model.WalletCurrency',
-        walletSelector: '#stripe-checkout-wallets',
-        walletButtonsSelector: '#stripe-checkout-wallet-buttons',
-        savedCardsSelector: '[data-stripe-saved-cards]',
-        newCardSelector: '[data-stripe-new-card]',
-        rememberCardSelector: '#stripe-remember-card'
+        walletSelector: '#@(prefix)-checkout-wallets',
+        walletButtonsSelector: '#@(prefix)-checkout-wallet-buttons',
+        savedCardsSelector: '[data-stripe-saved-cards="@(prefix)"]',
+        newCardSelector: '[data-stripe-new-card="@(prefix)"]',
+        rememberCardSelector: '#@(prefix)-remember-card'
     });
 </script>

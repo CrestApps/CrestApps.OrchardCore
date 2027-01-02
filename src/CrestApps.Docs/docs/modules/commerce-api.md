@@ -446,7 +446,8 @@ GET checkout/9f3c2a7d/payment-methods
       "mode": "test",
       "amount": "2970",
       "currency": "usd"
-    }
+    },
+    "isTest": true
   },
   {
     "key": "bank-transfer",
@@ -454,7 +455,8 @@ GET checkout/9f3c2a7d/payment-methods
     "description": "...",
     "isDefault": false,
     "kind": "offline",
-    "client": null
+    "client": null,
+    "isTest": false
   }
 ]
 ```

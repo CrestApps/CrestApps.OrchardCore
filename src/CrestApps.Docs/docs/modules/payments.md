@@ -88,6 +88,15 @@ If the site is not publicly reachable (for example on `localhost`), Stripe canno
 
 Secrets are stored as protected site settings. The active key set is projected into `StripeOptions` based on `IsLive`. Services read them through `IOptionsMonitor<StripeOptions>.CurrentValue`, and the `StripeClient` is built per request from the current options; saving the settings, connecting, disconnecting or importing them refreshes the options (`IOptionsUpdateNotifier.RequestUpdate<StripeOptions>()`) without restarting the tenant. Clicking **Connect** verifies the secret key, stores it, records the resolved account id, and (when the site is publicly reachable) provisions the webhook and captures its signing secret. You can also fill the fields in and **Save** to store them without provisioning a webhook.
 
+### Test payments beside live ones
+
+With `IsLive` on and the test publishable and secret keys set too, Stripe registers a second checkout provider, `StripeTest` (`StripeConstants.TestProcessorKey`), beside `Stripe`. Only people with the **Use test payment providers** permission are offered it or can pay with it; see [Test and live providers together](checkout.md#test-and-live-providers-together).
+
+- **Keys.** It always uses the test keys, through services of its own (`StripeTestGateway`), and never reads the live ones. An attempt keeps the `StripeTest` key, so it is verified, canceled and refunded in the test account, also after the site's mode changes. The `Stripe` provider keeps following `IsLive`, as before.
+- **Webhooks.** Both modes call `/stripe/webhook`. An event is checked with the secret of the site's mode and then, on a live site, with the test one. An event that says it is live but is signed with the test secret is refused. Payment events of test payments carry `StripeTest` as their `GatewayId` and `GatewayMode.Testing`. Connect each environment once to create its webhook; without the test one, test payments are still verified with Stripe's API at the checkout.
+- **Workflows.** The Stripe workflow events are raised only for `Stripe`, so test payments on a live site start no workflow.
+- **What it leaves out.** It keeps no cards and accepts no payments brought by AI agents, and its declines don't count towards the card-testing protection.
+
 ### Configuration from the application settings
 
 Stripe can also be configured outside the database, from the tenant's configuration (`IShellConfiguration`): `appsettings.json`, environment variables, user secrets, or a secret store such as Azure Key Vault. This suits CI, staging and demo tenants that are created and thrown away by a script, tenants provisioned automatically, and sites that keep their secrets in a vault. The section is optional and is named `CrestApps_Stripe`:
