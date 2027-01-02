@@ -1,0 +1,6 @@
+@model ShapeViewModel<MoodleArchiveRow>
+
+@if (Model.Value.Replies > 0)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-regular fa-comments text-secondary me-1" aria-hidden="true"></i>@T.Plural(Model.Value.Replies, "{0} reply", "{0} replies")</span>
+}

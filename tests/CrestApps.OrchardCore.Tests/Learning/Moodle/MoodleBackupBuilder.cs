@@ -76,6 +76,11 @@ public sealed class MoodleBackupBuilder
     public string BackupType { get; set; } = "course";
 
     /// <summary>
+    /// Gets or sets whether the backup says that it has what people did.
+    /// </summary>
+    public bool IncludesPeople { get; set; }
+
+    /// <summary>
     /// Gets a minimal SCORM 1.2 package: a manifest and its launch page.
     /// </summary>
     public static byte[] ScormPackage(string title = "Synthetic package")
@@ -612,7 +617,7 @@ public sealed class MoodleBackupBuilder
         }
 
         builder.Append($"      </sections>\n      <course><courseid>{CourseId}</courseid><title>{X(ShortName)}</title><directory>course</directory></course>\n    </contents>\n");
-        builder.Append("    <settings></settings>\n  </information>\n</moodle_backup>\n");
+        builder.Append($"    <settings>{(IncludesPeople ? "<setting><level>root</level><name>users</name><value>1</value></setting>" : null)}</settings>\n  </information>\n</moodle_backup>\n");
 
         return builder.ToString();
     }

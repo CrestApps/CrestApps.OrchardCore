@@ -22,6 +22,16 @@ public static class MoodleConstants
     public const string MoveFeature = "CrestApps.OrchardCore.Learning.Moodle.Move";
 
     /// <summary>
+    /// What is kept of Moodle courses to be read, which stays when the move is turned off.
+    /// </summary>
+    public const string ArchiveFeature = "CrestApps.OrchardCore.Learning.Moodle.Archive";
+
+    /// <summary>
+    /// The collection the archive is kept in.
+    /// </summary>
+    public const string ArchiveCollectionName = "MoodleArchive";
+
+    /// <summary>
     /// The collection the moves are kept in.
     /// </summary>
     public const string MoveCollectionName = "MoodleMove";

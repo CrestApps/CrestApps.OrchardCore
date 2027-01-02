@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Archive;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Localization;
@@ -97,10 +98,12 @@ internal sealed class MoodleCourseSection : IMoodleMappingSection
                 Detail = MoodleCourseRows.ItemKinds.ContainsKey(module)
                     ? S["The feature '{0}' is turned off. Turn it on to bring these activities, or choose what happens to their courses without them.", MoodleCourseRows.FeatureName(module, S)]
                     : isForum
-                        ? S["The site has no such activity, so it does not come along. Moodle puts a forum for announcements in every course."]
+                        ? S["The site has no such activity, so it does not come along. What people wrote can go to the archive. Moodle puts a forum for announcements in every course."]
                         : isCertificate
                             ? S["People keep the certificates they received. To give new ones, add the certification to a certification path after the run."]
-                            : S["The site has no such activity, so it does not come along. Learners miss it in the course."],
+                            : MoodleActivityArchiveReader.Keeps(module)
+                                ? S["The site has no such activity, so learners miss it in the course. Its content can go to the archive, where the staff of the course read it."]
+                                : S["The site has no such activity, so it does not come along. Learners miss it in the course."],
                 Count = count,
                 Options =
                 [

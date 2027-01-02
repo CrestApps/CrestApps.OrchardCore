@@ -74,6 +74,10 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleTables.ForumDiscussions => S["Forum topics"],
             MoodleTables.ForumPosts => S["Forum posts"],
             MoodleTables.GlossaryEntries => S["Glossary entries"],
+            MoodleTables.WikiPages => S["Wiki pages"],
+            MoodleTables.DatabaseRecords => S["Database entries"],
+            MoodleTables.Comments => S["Comments on entries and pages"],
+            MoodleLedgerKinds.ArchivedActivities => S["Texts and files of activities that are not imported"],
             MoodleTables.Files => S["Files"],
             _ => null,
         };
@@ -169,6 +173,8 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleReasons.PlanOfOnePerson => S["The learning plan was made for this person alone. A path here is for everyone, so it stays in Moodle."],
             MoodleReasons.PlanNotStarted => S["The learning plan is a draft or waits for a review in Moodle, so the person has not started it."],
             MoodleReasons.PathStartedHere => S["The person already started the path here. Their progress here stays."],
+            MoodleReasons.InArchive => S["It is kept in the Moodle archive, where the people who teach the course can read it."],
+            MoodleReasons.InArchiveWithoutFiles => S["It is kept in the Moodle archive without {0} of its files, which are not in the backup or were refused here.", Value(reason, 0)],
             MoodleReasons.KindNotMoved => DescribeUnmoved(Value(reason, 0)),
             MoodleReasons.NotImported or MoodleReasons.NeedsAttention => new LocalizedString(reason.Code, Value(reason, 0) ?? string.Empty),
             _ => null,
@@ -228,8 +234,6 @@ public sealed class MoodleLedgerText : IImportLedgerText
         => kind switch
         {
             MoodleTables.Groupings => S["A cohort here stands alone, so there are no groups of groups."],
-            MoodleTables.ForumDiscussions or MoodleTables.ForumPosts => S["What people wrote in forums stays in Moodle."],
-            MoodleTables.GlossaryEntries => S["Glossaries stay in Moodle."],
             _ => S["Records of this kind stay in Moodle."],
         };
 

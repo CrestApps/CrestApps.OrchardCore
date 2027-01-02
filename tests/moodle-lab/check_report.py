@@ -47,7 +47,13 @@ RECORDS = {
     ("forum.xml", "discussion"): "forum_discussions",
     ("forum.xml", "post"): "forum_posts",
     ("glossary.xml", "entry"): "glossary_entries",
+    ("wiki.xml", "page"): "wiki_pages",
+    ("data.xml", "record"): "data_records",
+    ("comments.xml", "comment"): "comments",
 }
+
+# The activities the archive keeps as they are, each once, when there is something in them to read.
+ARCHIVED = {"forum", "glossary", "wiki", "data", "book", "lesson", "folder", "workshop", "lti", "chat", "survey", "h5pactivity", "bigbluebuttonbn"}
 
 # What a record above is made of, or what makes the course itself: the course import reports those activity by activity.
 PARTS = {
@@ -63,7 +69,6 @@ PARTS = {
     "blocks.xml": None,
     "block.xml": None,
     "filters.xml": None,
-    "comments.xml": None,
     "competencies.xml": None,
     "contentbank.xml": None,
     "moodle_backup.xml": None,
@@ -90,6 +95,9 @@ ACTIVITY_PARTS = {
     "customcert.xml": {"page", "element", "template"},
     "forum.xml": {"rating", "subscription", "digest", "readpost", "trackedprefs", "discussion_sub", "grade"},
     "glossary.xml": {"category", "alias", "rating", "categoryentries"},
+    "wiki.xml": {"subwiki", "synonym", "link", "version", "tag"},
+    "data.xml": {"field", "content", "rating", "tag"},
+    "book.xml": {"chapter", "tag"},
 }
 
 
@@ -120,6 +128,9 @@ def read_backup(path):
             settings = root[0]
             elements = [element for element in settings.iter() if element is not settings]
             parts = ACTIVITY_PARTS.get(file)
+
+            if settings.tag in ARCHIVED and (settings.findtext("intro", "").strip() or settings.find(".//chapter") is not None or settings.find("pages/page") is not None):
+                records.append(("archive_activities", root.attrib["moduleid"]))
         else:
             elements = list(root.iter())
             parts = PARTS.get(file, set())

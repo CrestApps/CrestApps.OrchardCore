@@ -56,12 +56,17 @@ public static class MoodleLedgerKinds
     public const string BadgeCredentials = "badge_credentials";
 
     /// <summary>
+    /// What is written in an activity that is not imported, by the id of the activity.
+    /// </summary>
+    public const string ArchivedActivities = "archive_activities";
+
+    /// <summary>
     /// Gets a value indicating whether a kind is no table of Moodle, but work a run does here with what it brought.
     /// </summary>
     /// <param name="kind">The kind.</param>
     /// <returns><see langword="true"/> when Moodle has no such rows.</returns>
     public static bool IsOurs(string kind)
-        => IsNote(kind) || kind is PublishedCourses or CategoryStaff or StaffSiteRoles or Gradebooks or TeamWork or BadgeCredentials;
+        => IsNote(kind) || kind is PublishedCourses or CategoryStaff or StaffSiteRoles or Gradebooks or TeamWork or BadgeCredentials or ArchivedActivities;
 
     /// <summary>
     /// Gets a value indicating whether a kind is a list of things a person should know, and no record at all.

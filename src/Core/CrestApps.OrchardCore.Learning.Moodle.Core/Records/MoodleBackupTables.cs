@@ -9,6 +9,11 @@ internal static class MoodleBackupTables
     private const string Module = "{module}";
 
     /// <summary>
+    /// The value of a column that holds the context of the activity, by which the rows of files name it.
+    /// </summary>
+    public const string Context = "{context}";
+
+    /// <summary>
     /// Gets the parts, in the order of the tables.
     /// </summary>
     public static IReadOnlyList<MoodleBackupTablePart> Parts { get; } =
@@ -81,6 +86,30 @@ internal static class MoodleBackupTables
         Activity(MoodleTables.Glossaries, "glossary"),
         Of("glossary", MoodleTables.GlossaryEntries, "entries/entry") with { IsAboutPeople = true, Ids = Map(("glossary", "glossaryid")) },
 
+        Activity(MoodleTables.Wikis, "wiki"),
+        Of("wiki", MoodleTables.WikiPages, "subwikis/subwiki/pages/page") with { IsAboutPeople = true, Ids = Map(("subwiki", "subwikiid")) },
+
+        Activity(MoodleTables.Databases, "data"),
+        Of("data", MoodleTables.DatabaseFields, "fields/field") with { Ids = Map(("data", "dataid")) },
+        Of("data", MoodleTables.DatabaseRecords, "records/record") with { IsAboutPeople = true, Ids = Map(("data", "dataid")) },
+        Of("data", MoodleTables.DatabaseContents, "records/record/contents/content") with { IsAboutPeople = true, Ids = Map(("record", "recordid")) },
+
+        Activity(MoodleTables.Books, "book"),
+        Of("book", MoodleTables.BookChapters, "chapters/chapter") with { Ids = Map(("book", "bookid")) },
+
+        Activity(MoodleTables.Lessons, "lesson") with { Never = Set("password") },
+        Of("lesson", MoodleTables.LessonPages, "pages/page") with { Ids = Map(("lesson", "lessonid")) },
+
+        Activity(MoodleTables.Folders, "folder"),
+        Activity(MoodleTables.Workshops, "workshop"),
+        Activity(MoodleTables.ExternalTools, "lti") with { Never = Set("password", "resourcekey", "servicesalt") },
+        Activity(MoodleTables.Chats, "chat"),
+        Activity(MoodleTables.PresetSurveys, "survey"),
+        Activity(MoodleTables.InteractiveActivities, "h5pactivity"),
+        Activity(MoodleTables.Meetings, "bigbluebuttonbn") with { Never = Set("moderatorpass", "viewerpass") },
+
+        new(MoodleTables.Comments, "comments.xml", "comments/comment") { Module = MoodleBackupTablePart.AnyModule, IsAboutPeople = true, Constants = Map(("coursemoduleid", Module), ("courseid", Course)) },
+
         new(MoodleTables.Badges, "badges.xml", "badges/badge") { IsShared = true },
         new(MoodleTables.CourseCompetencies, "course/competencies.xml", "course_competencies/competencies/competency") { Constants = Map(("courseid", Course)), Renamed = Map(("id", "competencyid")), Key = ["courseid", "competencyid"] },
         new(MoodleTables.CourseUserCompetencies, "course/competencies.xml", "course_competencies/user_competencies/user_competency") { IsAboutPeople = true, Constants = Map(("courseid", Course)), Key = ["courseid", "userid", "competencyid"] },
@@ -89,7 +118,7 @@ internal static class MoodleBackupTables
 
     // The settings of an activity: the row of the table with the name of its kind.
     private static MoodleBackupTablePart Activity(string table, string module)
-        => new(table, module + ".xml", "activity/" + module) { Module = module, Constants = Map(("course", Course), ("coursemoduleid", Module)) };
+        => new(table, module + ".xml", "activity/" + module) { Module = module, Constants = Map(("course", Course), ("coursemoduleid", Module), ("contextid", Context)) };
 
     // The rows inside an activity.
     private static MoodleBackupTablePart Of(string module, string table, string path)

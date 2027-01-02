@@ -1,7 +1,7 @@
 ---
 sidebar_label: Moving a whole site from Moodle
 title: Moving people, courses and records from Moodle
-description: "Bring people, roles, courses, enrolments, completions and grades from Moodle, check every record, and sign the move off."
+description: "Bring people, courses, enrolments, grades, certificates and more from Moodle, check every record, and sign the move off."
 technical_manual:
   - modules/learning-moodle
 ---
@@ -51,6 +51,9 @@ Select **Answer the questions**. The page asks only what your backups raise, and
 | **Cohorts and groups** | Whether groups of courses become cohorts, and what happens to cohorts of the same name. |
 | **Courses** | Where the categories go, which courses are published at the end, and what happens to courses with activities the site has no place for. |
 | **Grades** | What happens to grades teachers added without an activity. |
+| **Certificates and badges** | Which certification each kind of certificate or badge becomes. |
+| **Competencies and learning plans** | Whether competencies become skills and at which level, which skills a course gives, and whether templates of learning plans become learning paths. |
+| **Archive** | Whether forum topics, glossaries, wikis and the like are kept to be read. |
 
 **Save** keeps the answers as a new version. **Download the answers** and **Take answers from a file** carry them to another site, such as from a trial site to the live one.
 
@@ -78,11 +81,25 @@ A run can be repeated, with the same or newer backups. It recognizes what it bro
 | Answers to feedback and choices | Answers to the survey. Anonymous answers stay anonymous: nobody can see here whose they are, or that one person gave two. |
 | Attempts on packages | Each attempt with its score. Who had not finished goes on where they stopped, when the package is the same. |
 | Submitted work | The text and files of each attempt with its grade, the feedback and the files of the grader. The work of a team is there for each member. |
+| Certificates | The certificates people received, with their dates. The old code still works on the page that checks certificates. |
+| Competencies | Skills of the people who are proficient, when you chose so. |
+| Learning plans | Learning paths, and how far each person is on them. |
+| Forums, glossaries, wikis, databases, books, lessons and folders | The **Moodle archive**, which the staff of a course can read and search. |
 | Groups | Cohorts, when you chose so. |
+
+Course backups leave two things out. They don't say who received a badge, and they name competencies by a number only. The report lists what could not come over because of it.
 
 ### What stays in Moodle
 
-Drafts that were never handed in, grades the teachers had not released, forum posts, glossary entries, badges, certificates and competencies are not carried. Each of them is in the report with that reason. Keep Moodle, or a copy of its database and files, for as long as you may need them.
+Drafts that were never handed in, grades the teachers had not released, learning plans made for one person, and comments on submitted work are not carried. Each of them is in the report with that reason. Private messages, blogs, chats, answers in lessons and the work of workshops are in no report: course backups don't have them or nothing here reads them. Keep Moodle, or a copy of its database and files, for as long as you may need them.
+
+### The Moodle archive
+
+**Learning** → **Moodle archive** has what was kept to be read. Search for a word of a title, a text or a file name, or choose an activity or a course above the list. Select a title to read it: a forum topic with every answer, its writers, its dates and its files.
+
+People who may see the records of all learners read the whole archive. Teachers read the archive of their own courses. Learners don't see it, so copy what they should still read into a page of the course.
+
+Somebody who did not come along from Moodle is not named. When a person asks to be forgotten, their texts and files are removed from the archive too.
 
 ## 5. Read the report
 

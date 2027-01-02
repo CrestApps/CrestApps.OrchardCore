@@ -30,6 +30,8 @@ A learning path is a content item of the **Learning Path** type (`LearningPath`,
 
 `ILearningPathService` starts a person on a path (`StartAsync`, idempotent per path and person), works out their progress from their completed enrollments (`EvaluateAsync`, `EvaluateCourseAsync`) and pages the people on a path. Starting a person enrolls them in the courses of the open stage with the enrollment source `Learning.LearningPath`; each completed stage enrolls the next. The rules live in `LearningPathRules` (`Stages`, `IsSetComplete`, `IsStageComplete`, `OpenStage`). A person's progress is a `LearningPathProgress` record in the `LearningPrograms` collection, saved under a lock per path and person before any enrollment, because enrolling commits the session. `ILearningPathObserver.CompletedAsync` hears a completed path; register one with `services.AddLearningPathObserver<T>()`.
 
+`ILearningPathImporter` writes the progress of a person as it was in another system, with its own dates. It enrolls nobody and tells nobody; [Move from Moodle](learning-moodle.md#competencies-and-learning-plans) uses it for learning plans.
+
 The path editor's **People** page (`/Admin/learning/paths/{id}/people`) lists the people on a path with their stage and starts a person by user name.
 
 

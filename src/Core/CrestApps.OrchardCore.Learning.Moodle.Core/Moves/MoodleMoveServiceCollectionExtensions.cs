@@ -69,10 +69,7 @@ public static class MoodleMoveServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         return services
-            .AddUnmoved(MoodleTables.Groupings, MoodleStageOrder.CohortMembers)
-            .AddUnmoved(MoodleTables.ForumDiscussions, MoodleStageOrder.Archive)
-            .AddUnmoved(MoodleTables.ForumPosts, MoodleStageOrder.Archive)
-            .AddUnmoved(MoodleTables.GlossaryEntries, MoodleStageOrder.Archive);
+            .AddUnmoved(MoodleTables.Groupings, MoodleStageOrder.CohortMembers);
     }
 
     /// <summary>

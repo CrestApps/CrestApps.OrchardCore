@@ -1,0 +1,3 @@
+@model ShapeViewModel<MoodleArchiveRow>
+
+<a asp-action="Details" asp-controller="MoodleArchive" asp-route-id="@Model.Value.Item.ItemId">@Model.Value.Title</a>

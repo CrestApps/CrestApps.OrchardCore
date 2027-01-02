@@ -333,7 +333,7 @@ public static partial class MoodleQuestionMapper
     [GeneratedRegex(@"<\s*(img|video|audio|iframe|object|embed)\b[^>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex MediaElementPattern();
 
-    [GeneratedRegex(@"<\s*/?\s*(p|div|br|li|tr|h[1-6])\b[^>]*>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"<\s*/?\s*(p|div|br|li|tr|td|th|dt|dd|h[1-6])\b[^>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex BlockPattern();
 
     [GeneratedRegex(@"<[^>]*>")]

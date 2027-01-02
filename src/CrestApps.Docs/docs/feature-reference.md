@@ -305,6 +305,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Learning.Assessments` | Learning Assessments | [Learning Assessments](modules/learning-assessments.md) |
 | `CrestApps.OrchardCore.Learning.Assessments.Gradebook` | Learning Gradebook | [Learning Assessments](modules/learning-assessments.md) |
 | `CrestApps.OrchardCore.Learning.Assessments.MoodleImport` | Learning Moodle Import | [Learning Moodle](modules/learning-moodle.md#course-backup-import) |
+| `CrestApps.OrchardCore.Learning.Moodle.Archive` | Moodle Archive | [Learning Moodle](modules/learning-moodle.md#the-archive) |
 | `CrestApps.OrchardCore.Learning.Moodle.Move` | Move from Moodle | [Learning Moodle](modules/learning-moodle.md#move-from-moodle) |
 | `CrestApps.OrchardCore.Learning.AI` | Learning Assistant | [Learning AI](modules/learning-ai.md) |
 | `CrestApps.OrchardCore.Learning.AI.Authoring` | Learning Authoring Assistant | [Learning AI](modules/learning-ai.md#author-prompts) |

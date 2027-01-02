@@ -82,6 +82,12 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
     public Task<HttpClient> CreateAdminClientAsync()
         => _host.CreateClientAsync(userName: "admin", cancellationToken: TestContext.Current.CancellationToken);
 
+    /// <summary>
+    /// Creates an HTTP client of a visitor.
+    /// </summary>
+    public Task<HttpClient> CreateClientAsync()
+        => _host.CreateClientAsync(cancellationToken: TestContext.Current.CancellationToken);
+
     public ValueTask DisposeAsync()
         => _host.DisposeAsync();
 

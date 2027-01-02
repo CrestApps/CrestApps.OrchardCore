@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using CrestApps.OrchardCore.FileStorage;
 using CrestApps.OrchardCore.Learning.Coursework.Core.Services;
 using CrestApps.OrchardCore.Learning.Coursework.Models;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Archives;
 using CrestApps.OrchardCore.Learning.Packages.Core.Services;
 using CrestApps.OrchardCore.Learning.Packages.Models;
 using OrchardCore.ContentManagement;
@@ -18,15 +19,18 @@ internal sealed class MoodleStoredFiles
     private readonly IMediaFileStore _media;
     private readonly IProtectedFileStore<LearningPackageFiles> _packages;
     private readonly IProtectedFileStore<CourseworkFiles> _submitted;
+    private readonly IProtectedFileStore<MoodleArchiveFiles> _archive;
 
     public MoodleStoredFiles(
         IMediaFileStore media,
         IProtectedFileStore<LearningPackageFiles> packages,
-        IProtectedFileStore<CourseworkFiles> submitted)
+        IProtectedFileStore<CourseworkFiles> submitted,
+        IProtectedFileStore<MoodleArchiveFiles> archive)
     {
         _media = media;
         _packages = packages;
         _submitted = submitted;
+        _archive = archive;
     }
 
     /// <summary>
@@ -99,13 +103,25 @@ internal sealed class MoodleStoredFiles
     /// <param name="submission">The submission.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The hash of each file that is there.</returns>
-    public async Task<IReadOnlyList<string>> HashSubmissionAsync(Submission submission, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<string>> HashSubmissionAsync(Submission submission, CancellationToken cancellationToken)
+        => HashAsync(_submitted, submission.Files.Concat(submission.FeedbackFiles).Select(file => file.FileId), cancellationToken);
+
+    /// <summary>
+    /// Hashes the files of an item of the archive.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The hash of each file that is there.</returns>
+    public Task<IReadOnlyList<string>> HashArchiveItemAsync(MoodleArchiveItem item, CancellationToken cancellationToken)
+        => HashAsync(_archive, item.Posts.SelectMany(post => post.Files).Select(file => file.FileId), cancellationToken);
+
+    private static async Task<IReadOnlyList<string>> HashAsync<TArea>(IProtectedFileStore<TArea> files, IEnumerable<string> fileIds, CancellationToken cancellationToken)
     {
         var hashes = new List<string>();
 
-        foreach (var file in submission.Files.Concat(submission.FeedbackFiles))
+        foreach (var fileId in fileIds)
         {
-            if (await _submitted.OpenAsync(file.FileId, cancellationToken) is not { } content)
+            if (await files.OpenAsync(fileId, cancellationToken) is not { } content)
             {
                 continue;
             }

@@ -321,6 +321,96 @@ public static class MoodleTables
     public const string GlossaryEntries = "glossary_entries";
 
     /// <summary>
+    /// The wikis.
+    /// </summary>
+    public const string Wikis = "wiki";
+
+    /// <summary>
+    /// The pages of wikis, as they were last saved.
+    /// </summary>
+    public const string WikiPages = "wiki_pages";
+
+    /// <summary>
+    /// The databases.
+    /// </summary>
+    public const string Databases = "data";
+
+    /// <summary>
+    /// The fields of databases.
+    /// </summary>
+    public const string DatabaseFields = "data_fields";
+
+    /// <summary>
+    /// The entries of databases.
+    /// </summary>
+    public const string DatabaseRecords = "data_records";
+
+    /// <summary>
+    /// What the fields of an entry hold.
+    /// </summary>
+    public const string DatabaseContents = "data_content";
+
+    /// <summary>
+    /// The books.
+    /// </summary>
+    public const string Books = "book";
+
+    /// <summary>
+    /// The chapters of books.
+    /// </summary>
+    public const string BookChapters = "book_chapters";
+
+    /// <summary>
+    /// The lessons.
+    /// </summary>
+    public const string Lessons = "lesson";
+
+    /// <summary>
+    /// The pages of lessons.
+    /// </summary>
+    public const string LessonPages = "lesson_pages";
+
+    /// <summary>
+    /// The folders of files.
+    /// </summary>
+    public const string Folders = "folder";
+
+    /// <summary>
+    /// The workshops.
+    /// </summary>
+    public const string Workshops = "workshop";
+
+    /// <summary>
+    /// The external tools.
+    /// </summary>
+    public const string ExternalTools = "lti";
+
+    /// <summary>
+    /// The chats.
+    /// </summary>
+    public const string Chats = "chat";
+
+    /// <summary>
+    /// The surveys whose questions Moodle brings.
+    /// </summary>
+    public const string PresetSurveys = "survey";
+
+    /// <summary>
+    /// The H5P activities.
+    /// </summary>
+    public const string InteractiveActivities = "h5pactivity";
+
+    /// <summary>
+    /// The BigBlueButton meetings.
+    /// </summary>
+    public const string Meetings = "bigbluebuttonbn";
+
+    /// <summary>
+    /// The comments on entries and pages.
+    /// </summary>
+    public const string Comments = "comments";
+
+    /// <summary>
     /// The files, by content hash and the place they belong to.
     /// </summary>
     public const string Files = "files";

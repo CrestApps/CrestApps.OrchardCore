@@ -75,7 +75,10 @@ internal sealed class StubRecordSource : IMoodleRecordSource
 
     public string AddFile(byte[] content)
     {
-        var hash = Convert.ToHexStringLower(SHA256.HashData(content));
+        // Moodle names its files by this hash.
+#pragma warning disable CA5350 // Do Not Use Weak Cryptographic Algorithms
+        var hash = Convert.ToHexStringLower(SHA1.HashData(content));
+#pragma warning restore CA5350 // Do Not Use Weak Cryptographic Algorithms
 
         _files[hash] = content;
 

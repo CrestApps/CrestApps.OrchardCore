@@ -44,6 +44,7 @@ public sealed partial class IndexDeclarationArchitectureTests
         "EnrollmentGrantIndex",
         "LeadImportIndex",
         "MembershipPersonIndex",
+        "MoodleArchiveAuthorIndex",
         "OmnichannelContactEmailAddressIndex",
         "OmnichannelContactPhoneNumberIndex",
         "PayrollPayStatementLineIndex",

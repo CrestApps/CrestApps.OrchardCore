@@ -74,4 +74,9 @@ internal static class MoodleTargetKinds
     /// How far a person is on a learning path.
     /// </summary>
     public const string PathProgress = "LearningPathProgress";
+
+    /// <summary>
+    /// An item of the archive.
+    /// </summary>
+    public const string ArchiveItem = "MoodleArchiveItem";
 }

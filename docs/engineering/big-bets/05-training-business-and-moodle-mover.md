@@ -616,12 +616,15 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 - **05-P6-11 Certificates and badges** (size M; needs 05-P5-9, 05-P6-1)
   - Build: readers for the custom certificate plug-in and for core badges, a reader interface for other plug-ins, mapping of a certificate activity to a certification, expiry dates, original PDF.
   - Checks: A12's certificate number; an expired one shows expired; the old verification code works at the new page; no notice goes to holders.
+  - Findings (2027-01-02): built. The custom certificate plug-in keeps no PDF and no last day, so the last day comes from the certification. A course backup never says who received a badge. The plug-in's own backup layout comes from its source code and was not checked against a real backup, because the lab has no plug-ins.
 - **05-P6-12 Competencies and learning plans** (size M; needs 05-P6-5)
   - Build: frameworks, ratings, templates, plans and cohort links as 5.11; the current framework file import is reused.
   - Checks: a completed plan is a completed path with its date; a plan with no courses is reported with its people; ratings below proficiency do not grant a skill.
+  - Findings (2027-01-02): built, with tests on synthetic tables. Course backups name competencies only by their number, so a move from them alone brings no names: the package of 05-P5-2 has to. Cohorts' plans are listed to make a required learning of, because that tells people.
 - **05-P6-13 The archive** (size M; needs 05-P6-3)
   - Build: forums, glossaries, wikis, databases and other content as static HTML with files per course in a protected file area, a **Moodle archive** page for course staff, search by text.
   - Checks: scripts removed; counts in the ledger; a removed person's posts can be anonymized through the Personal Data block.
+  - Findings (2027-01-02): built as the feature Moodle Archive, which stays on without the mover. Items are records shown by a page and not static HTML files, because a search and the erasure of one person's posts need them apart. Their outcome in the ledger is "carried" with the reason "kept in the archive" and not "not carried", so a comparison covers them and a run can be repeated. Comments on submitted work are reported as left in Moodle. Messages and blogs are in no course backup. Wikis, databases, books and lessons with content are checked on files made after Moodle's backup code, because the lab has such activities only with a description. Journey: `MoodleArchiveJourneyTests`.
 
 ### P7. Proof and cut-over
 

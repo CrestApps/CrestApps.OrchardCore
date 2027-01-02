@@ -14,7 +14,8 @@ user_manual:
 | Feature | Id | Adds |
 | --- | --- | --- |
 | Learning Moodle Import | `CrestApps.OrchardCore.Learning.Assessments.MoodleImport` | Imports Moodle course backups as courses through Content Transfer. |
-| Move from Moodle | `CrestApps.OrchardCore.Learning.Moodle.Move` | Moves people, roles, courses, enrolments, completions and grades from backups made with people, with a report and a comparison. Depends on Learning Moodle Import and Import Ledger. |
+| Move from Moodle | `CrestApps.OrchardCore.Learning.Moodle.Move` | Moves people, roles, courses, enrolments, completions and grades from backups made with people, with a report and a comparison. Depends on Learning Moodle Import, Moodle Archive and Import Ledger. |
+| Moodle Archive | `CrestApps.OrchardCore.Learning.Moodle.Archive` | Shows the staff of a course what was kept of its Moodle course: forum topics, glossaries, wikis, databases, books, lessons and folders. It can stay on when the move is done and its feature is turned off. |
 
 ## Supported versions
 
@@ -69,7 +70,7 @@ A question bank (`qbank`, Moodle 5) is a place for questions and not reported. E
 
 ### Not built
 
-The web-services path (`core_course_get_contents`); pictures in questions; section summary pictures (section summaries are plain text); users, enrolments and grades, which [Move from Moodle](#move-from-moodle) brings together with attempts, answers and submitted work; competencies; restrictions on other profile fields, groups, grades and completion; question categories no quiz uses.
+The web-services path (`core_course_get_contents`); pictures in questions; section summary pictures (section summaries are plain text); users, enrolments and grades, which [Move from Moodle](#move-from-moodle) brings together with attempts, answers, submitted work, certificates and competencies; restrictions on other profile fields, groups, grades and completion; question categories no quiz uses.
 
 ## Move from Moodle
 
@@ -116,6 +117,44 @@ Past work is written through the importer of the feature that owns it, which kee
 - An empty draft is nothing handed in. A draft with something in it stays in Moodle, and the report lists it.
 - A longer time to hand in counts for the lateness of work that was handed in. For people who still have time the report says so, as the due date here is the same for everyone.
 - Graders here see whose work it is, also when Moodle hid it. The report says for which work that is new.
+
+### Certificates and badges
+
+Each kind of certificate or badge is a question: make a certification of it, use one that is here, or leave it out. What people received is written through `ICertificateImporter` of [Skills](skills.md#certificates-another-system-issued) with its dates and its old code, so the verification page (feature **Issued Certificates**) still answers for a certificate printed years ago. A certificate without a last day expires by the validity of its certification. The issuer is the one of the badge, and otherwise the host name of the Moodle site.
+
+- The custom certificate plug-in (`customcert`) keeps no PDF, so there is none to bring, and the old one is not made again. Its table layout is read from the source of the plug-in; a backup of a real site with it was not available to test.
+- A course backup holds the badges of the course and not who received them. Each badge can still become a certification and, with **Digital Credentials** on, a credential to issue from now on. Badges are not signed again, and their pictures don't come along.
+- Another certificate plug-in is read by an `IMoodleCertificateReader`: it says which tables hold its certificates, and the rest of the move is the same.
+
+### Competencies and learning plans
+
+| In Moodle | What it becomes |
+| --- | --- |
+| A competency | A skill, with its framework as the category. Skills are in one list, so a competency that is part of another one stands on its own. A skill of the same name is used; when two frameworks have the same name, the second becomes "Name (Framework)". |
+| A person who is proficient | The skill, at the level the answers give, from the day it was rated. People who are not proficient get nothing, and a skill a person has here already stays as it is. |
+| A competency linked to a course | The skills the course gives (feature **Learning Competencies**), when completing the course completes the competency in Moodle. |
+| A learning plan template | A [learning path](learning-programs.md) with a set for each competency, met by any course of it. It is a draft when Moodle hid the template or none of its courses is published. |
+| A learning plan of a person | Their progress on the path, without enrolling them or telling them. A completed plan is a completed path with its date. |
+
+- Competencies without a course that came along are left out of the path, and the report counts them. A template with no course at all can't be a path: the report lists it with its people.
+- A plan made for one person, and a plan that was not started, stay in Moodle.
+- Plans a cohort was given are in the report, to make a **required learning** of by hand, because that tells people.
+- A course backup names competencies only by their number, without their names, so most of this needs the package of a whole site.
+
+`ILearningPathImporter` (Learning Programs) writes the progress of a person on a path as it was in another system.
+
+### The archive
+
+What has no place in a course here is kept to be read, when the answers say so. Each item is a `MoodleArchiveItem` in the collection `MoodleArchive`: a forum topic with its posts, a glossary entry, a wiki page, an entry of a database, or an activity with its description (books with their chapters, lessons with their pages, folders with their files). Comments go with what they are about.
+
+- **Texts** are sanitized when they are stored. Links to other pages of Moodle lose their address, and addresses of files are filled in when the page is shown.
+- **Files** are in a protected area (`MoodleArchiveFiles`) and are served only through the page of their item. Pictures are recognized by their content and shown; everything else is a download.
+- **Who reads it**: people with **View learner records**, and the staff of a course for that course (`MoodleArchiveAccess`). Learners don't see it.
+- **Search** looks in titles, texts and file names (`MoodleArchiveItemIndex.SearchText`).
+- **Names**: only people who came along are named. Posts of others say that somebody wrote them.
+- **Erasure**: a request removes the texts and files of the person, and leaves a mark where they were, so the rest of a topic can still be followed. Of a wiki page, which many people write, only the name goes. A later run does not bring them back.
+
+Not kept: earlier versions of wiki pages, what people answered in lessons, submissions and assessments of workshops, chat messages, private messages and blogs. A course backup has no private messages and no blogs at all.
 
 ### Doing it again
 

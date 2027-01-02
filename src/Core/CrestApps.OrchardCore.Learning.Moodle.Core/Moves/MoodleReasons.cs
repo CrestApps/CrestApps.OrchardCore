@@ -436,6 +436,16 @@ public static class MoodleReasons
     public const string PathStartedHere = "PathStartedHere";
 
     /// <summary>
+    /// It is kept in the archive.
+    /// </summary>
+    public const string InArchive = "InArchive";
+
+    /// <summary>
+    /// It is kept in the archive, and some of its files are not.
+    /// </summary>
+    public const string InArchiveWithoutFiles = "InArchiveWithoutFiles";
+
+    /// <summary>
     /// Nothing here takes this kind of record. The value is the kind.
     /// </summary>
     public const string KindNotMoved = "KindNotMoved";

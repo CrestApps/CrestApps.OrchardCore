@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Learning.Moodle.Drivers;
 using CrestApps.OrchardCore.Learning.Moodle.Migrations;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Certificates;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Attempts;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Archive;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Comparisons;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Competencies;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Courses;
@@ -60,7 +61,6 @@ public sealed class MoveStartup : StartupBase
         services.AddScoped<MoodleComparisonPages>();
         services.AddPersonalDataContributor<MoodlePersonalDataContributor>();
         services.AddNavigationProvider<MoodleAdminMenu>();
-        services.AddResourceConfiguration<MoodleResourceConfiguration>();
         services.AddDisplayDriver<MoodleSource, MoodleSourceDisplayDriver>();
         services.AddDisplayDriver<MoodleFileRow, MoodleFileRowDisplayDriver>();
         services.AddDisplayDriver<MoodleRunRow, MoodleRunRowDisplayDriver>();
@@ -80,6 +80,7 @@ public sealed class MoveStartup : StartupBase
         services.AddMoodleCertificates();
         services.AddMoodleRecordCarrier<MoodleBadgeCredentialCarrier>();
         services.AddMoodleCompetencies();
+        services.AddMoodleArchiveMove();
         services.AddMoodleUnmovedRecords();
         services.AddMoodleComparisons();
     }

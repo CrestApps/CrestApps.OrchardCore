@@ -33,12 +33,25 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = MoodleConstants.MoveFeature,
     Name = "Move from Moodle",
-    Description = "Moves a Moodle site here from course backups made with people: the people, their roles, the course categories and courses, the enrolments, completions and grades, and the quiz attempts, answers, package attempts and submitted work, each with its dates. A dry run tells first what would happen, every record gets an outcome in a report, and nobody is told of anything while it runs.",
+    Description = "Moves a Moodle site here from course backups made with people: the people, their roles, the course categories and courses, the enrolments, completions and grades, and the quiz attempts, answers, package attempts, submitted work, certificates, badges, competencies and learning plans, each with its dates. What has no place here goes to the Moodle archive. A dry run tells first what would happen, every record gets an outcome in a report, and nobody is told of anything while it runs.",
     Category = "Learning",
     Dependencies =
     [
         MoodleConstants.ImportFeature,
+        MoodleConstants.ArchiveFeature,
         CourseworkConstants.Feature,
         ImportLedgerConstants.Feature,
+    ]
+)]
+
+[assembly: Feature(
+    Id = MoodleConstants.ArchiveFeature,
+    Name = "Moodle Archive",
+    Description = "Shows the people who teach a course what was kept of it from Moodle and has no place in a course here: forum topics with their posts, glossaries, wikis, databases, books, lessons and folders, each with who wrote it, when, and its files. They can search it. Move from Moodle fills it, and it stays when that feature is turned off.",
+    Category = "Learning",
+    Dependencies =
+    [
+        LearningConstants.Features.Learning,
+        OrchardCoreFeatureIds.Resources,
     ]
 )]

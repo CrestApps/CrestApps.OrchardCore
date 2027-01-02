@@ -1,0 +1,68 @@
+@model MoodleArchiveItemViewModel
+
+@{
+    var row = Model.Row;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleArchiveItem" title="@T["{0}", row.Title]">
+        <breadcrumb-item id="LearningMoodleArchive" action="Index" controller="MoodleArchive" area="CrestApps.OrchardCore.Learning.Moodle">@T["Moodle archive"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="d-flex flex-wrap gap-1 mb-3">
+    <span class="badge ta-badge fw-normal text-wrap text-start" title="@T["Activity"]"><i class="fa-solid fa-layer-group text-secondary me-1" aria-hidden="true"></i>@row.KindTitle@(string.IsNullOrEmpty(row.Item.ActivityTitle) || row.Item.ActivityTitle == row.Item.Title ? null : ": " + row.Item.ActivityTitle)</span>
+    <span class="badge ta-badge fw-normal text-wrap text-start" title="@T["Course"]"><i class="fa-solid fa-graduation-cap text-secondary me-1" aria-hidden="true"></i>@row.CourseTitle</span>
+</div>
+
+@foreach (var post in Model.Posts)
+{
+    <article class="card text-bg-theme mb-3" id="post-@post.Post.Id">
+        @if (post.Author is not null || post.Post.WrittenUtc is not null || !string.IsNullOrEmpty(post.Post.Title))
+        {
+            <div class="card-header">
+                @if (!string.IsNullOrEmpty(post.Post.Title))
+                {
+                    <h2 class="h6 mb-1">@post.Post.Title</h2>
+                }
+                <div class="small d-flex flex-wrap column-gap-3">
+                    @if (post.Author is not null)
+                    {
+                        <span class="fw-semibold">@post.Author</span>
+                    }
+                    @if (post.Post.WrittenUtc is { } written)
+                    {
+                        <span>@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(written, DateTimeKind.Utc), Format: "g"))</span>
+                    }
+                    @if (post.ParentAuthor is not null)
+                    {
+                        <a href="#post-@post.Post.ParentId">@T["Answers {0}", post.ParentAuthor]</a>
+                    }
+                </div>
+            </div>
+        }
+        <div class="card-body overflow-x-auto">
+            @if (post.Post.IsRemoved)
+            {
+                <p class="text-body-secondary mb-0">@T["The text was removed at the request of the person who wrote it."]</p>
+            }
+            else if (!string.IsNullOrWhiteSpace(post.Html))
+            {
+                <div class="moodle-archive-text">@Html.Raw(post.Html)</div>
+            }
+            @if (post.Files.Count > 0)
+            {
+                <ul class="list-unstyled mb-0" aria-label="@T["Files"]">
+                    @foreach (var file in post.Files)
+                    {
+                        <li><a asp-action="Download" asp-route-id="@row.Item.ItemId" asp-route-fileId="@file.FileId"><i class="fa-solid fa-paperclip me-1" aria-hidden="true"></i>@file.FileName</a></li>
+                    }
+                </ul>
+            }
+        </div>
+    </article>
+}
+
+<div class="action-bar-bottom">
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back"]</a>
+</div>

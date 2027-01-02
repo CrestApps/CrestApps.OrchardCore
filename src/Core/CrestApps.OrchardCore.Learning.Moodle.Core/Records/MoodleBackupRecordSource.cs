@@ -206,11 +206,18 @@ public sealed class MoodleBackupRecordSource : IMoodleRecordSource
                 .SelectMany(file =>
                 {
                     var constants = Constants(part, file.Activity.Id);
+                    var (instance, context) = part.Table == MoodleTables.CourseModules || part.Constants.Values.Contains(MoodleBackupTables.Context)
+                        ? ReadRoot(file.Activity.Directory, file.Activity.Module)
+                        : default;
 
                     if (part.Table == MoodleTables.CourseModules)
                     {
                         constants["name"] = file.Activity.Name;
-                        constants["instance"] = Instance(file.Activity.Directory, file.Activity.Module);
+                        constants["instance"] = instance;
+                    }
+                    else if (context is not null)
+                    {
+                        constants["contextid"] = context;
                     }
 
                     return MoodleRecordXml.Read(file.Path, part, constants, maxCharacters);
@@ -224,6 +231,7 @@ public sealed class MoodleBackupRecordSource : IMoodleRecordSource
                 {
                     "{course}" => Course.Id,
                     "{module}" => moduleId,
+                    MoodleBackupTables.Context => null,
                     var value => value,
                 },
                 StringComparer.Ordinal);
@@ -233,12 +241,13 @@ public sealed class MoodleBackupRecordSource : IMoodleRecordSource
                 ? Path.Combine(Folder, path)
                 : null;
 
-        // The id of the activity in the table of its kind is on the root of the file of that kind.
-        private string Instance(string directory, string module)
+        // The id of the activity in the table of its kind is on the root of the file of that kind, and so is its context,
+        // by which the rows of files name it.
+        private (string Instance, string Context) ReadRoot(string directory, string module)
         {
             if (Find(directory, module + ".xml") is not { } path)
             {
-                return null;
+                return default;
             }
 
             try
@@ -246,11 +255,11 @@ public sealed class MoodleBackupRecordSource : IMoodleRecordSource
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
                 using var reader = XmlReader.Create(stream, MoodleXml.Settings());
 
-                return reader.MoveToContent() == XmlNodeType.Element ? reader.GetAttribute("id") : null;
+                return reader.MoveToContent() == XmlNodeType.Element ? (reader.GetAttribute("id"), reader.GetAttribute("contextid")) : default;
             }
             catch (XmlException)
             {
-                return null;
+                return default;
             }
         }
     }
