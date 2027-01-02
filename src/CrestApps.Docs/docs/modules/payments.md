@@ -223,7 +223,7 @@ To exercise the webhook pipeline on your machine, forward Stripe events to your 
 4. Forward webhook events to your local endpoint, replacing `your-port` with the port your site runs on (for example `5000`):
 
    ```sh
-   stripe listen --forward-to https://localhost:your-port/stripe/webhook --skip-verify
+   stripe listen --all-snapshot --forward-to https://localhost:your-port/stripe/webhook --skip-verify
    ```
 
    `--skip-verify` is required when forwarding to an HTTPS address that uses the ASP.NET Core development certificate; alternatively, forward to the plain HTTP endpoint (`http://localhost:your-port/stripe/webhook`) and omit the flag.

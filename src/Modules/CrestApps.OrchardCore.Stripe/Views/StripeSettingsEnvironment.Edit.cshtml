@@ -53,7 +53,7 @@
     </p>
     <p class="mb-0">
         @T["<strong>Local development.</strong> When this site is not publicly reachable, Stripe cannot create the webhook. Forward events with the <a href=\"https://docs.stripe.com/stripe-cli\" target=\"_blank\" rel=\"noopener\">Stripe CLI</a> and paste the printed signing secret into the optional <em>Webhook signing secret</em> field below:"]
-        <span class="d-block"><code>stripe listen --forward-to @webhookUrl</code></span>
+        <span class="d-block"><code>stripe listen --all-snapshot --forward-to @webhookUrl</code></span>
     </p>
 </div>
 
