@@ -82,6 +82,18 @@ public class CertificationRecordEditViewModel
     public string LegacyDocumentPath { get; set; }
 
     /// <summary>
+    /// Gets or sets who issued it, when it was another system.
+    /// </summary>
+    [BindNever]
+    public string ExternalIssuer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code that system gave it.
+    /// </summary>
+    [BindNever]
+    public string ExternalCode { get; set; }
+
+    /// <summary>
     /// Gets or sets the state.
     /// </summary>
     public string Status { get; set; }

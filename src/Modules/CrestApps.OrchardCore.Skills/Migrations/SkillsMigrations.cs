@@ -16,7 +16,7 @@ internal sealed class SkillsMigrations : DataMigration
     {
         await SkillsIndexSchema.CreateAsync(SchemaBuilder);
 
-        return 6;
+        return 7;
     }
 
     /// <summary>
@@ -136,5 +136,16 @@ internal sealed class SkillsMigrations : DataMigration
         await SkillsIndexSchema.AddRequiredCertificationTablesAsync(SchemaBuilder);
 
         return 6;
+    }
+
+    /// <summary>
+    /// Adds the column for the code another system gave a certificate. No certificate had one before.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom6Async()
+    {
+        await SkillsIndexSchema.AddExternalCodeColumnAsync(SchemaBuilder);
+
+        return 7;
     }
 }

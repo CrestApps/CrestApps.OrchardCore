@@ -38,6 +38,7 @@ public static class SkillsCoreServiceCollectionExtensions
         services.TryAddScoped<ISkillAssignmentService, DefaultSkillAssignmentService>();
         services.TryAddScoped<ICertificationRecordService, DefaultCertificationRecordService>();
         services.TryAddScoped<ICertificateIssuer, DefaultCertificateIssuer>();
+        services.TryAddScoped<ICertificateImporter, CertificateImporter>();
         services.TryAddScoped<CertificateHolderUsers>();
         services.TryAddScoped<DefaultCertificationComplianceService>();
         services.TryAddScoped<ICertificationComplianceService>(provider => provider.GetRequiredService<DefaultCertificationComplianceService>());

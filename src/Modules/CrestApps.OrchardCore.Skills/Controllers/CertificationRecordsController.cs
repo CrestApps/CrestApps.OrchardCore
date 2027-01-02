@@ -534,6 +534,8 @@ public sealed class CertificationRecordsController : Controller
             ? null
             : await _attachmentService.FindAsync(record.DocumentId, HttpContext.RequestAborted);
 
+        model.ExternalIssuer = record.ExternalIssuer;
+        model.ExternalCode = record.ExternalCode;
         model.DocumentId = document?.ItemId;
         model.DocumentFileName = document?.FileName;
         model.DocumentUrl = document is null ? null : Url.Content($"~/attachments/{Uri.EscapeDataString(document.ItemId)}");

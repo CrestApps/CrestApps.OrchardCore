@@ -137,6 +137,38 @@ internal sealed class CertificationRecordStore : DocumentCatalog<CertificationRe
     }
 
     /// <summary>
+    /// Finds the certificate a source brought, also when it was withdrawn since.
+    /// </summary>
+    /// <param name="certificationId">The certification.</param>
+    /// <param name="source">The source.</param>
+    /// <param name="sourceId">Its id in the source.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The certificate, or <see langword="null"/>.</returns>
+    public Task<CertificationRecord> FindFromSourceAsync(string certificationId, string source, string sourceId, CancellationToken cancellationToken = default)
+    {
+        return Session.Query<CertificationRecord, CertificationRecordIndex>(
+            index => index.CertificationId == certificationId && index.Source == source && index.SourceId == sourceId,
+            collection: CollectionName)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Finds the certificates another system gave a code. Two systems may have given the same one.
+    /// </summary>
+    /// <param name="code">The code.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Up to ten certificates.</returns>
+    public async Task<IReadOnlyList<CertificationRecord>> ListByExternalCodeAsync(string code, CancellationToken cancellationToken = default)
+    {
+        var records = await Session.Query<CertificationRecord, CertificationRecordIndex>(index => index.ExternalCode == code, collection: CollectionName)
+            .OrderBy(index => index.Id)
+            .Take(10)
+            .ListAsync(cancellationToken);
+
+        return records.ToArray();
+    }
+
+    /// <summary>
     /// Lists the numbers of the certificates whose number starts with a prefix, to seed a number series.
     /// </summary>
     /// <param name="prefix">The prefix.</param>

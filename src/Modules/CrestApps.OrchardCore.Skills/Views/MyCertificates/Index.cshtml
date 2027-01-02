@@ -95,6 +95,10 @@
                                 <span>@T["Issued {0}", record.IssuedOn.Value.ToString("D")] ·</span>
                             }
                             <span>@(record.ExpiresOn is null ? T["Never expires"] : T["Valid until {0}", record.ExpiresOn.Value.ToString("D")])</span>
+                            @if (!string.IsNullOrEmpty(record.ExternalIssuer))
+                            {
+                                <span>· @T["Issued by {0}", record.ExternalIssuer]@(string.IsNullOrEmpty(record.ExternalCode) ? null : T[", code {0}", record.ExternalCode])</span>
+                            }
                             @if (!string.IsNullOrEmpty(entry.DocumentUrl))
                             {
                                 <span>· <a href="@entry.DocumentUrl" target="_blank" rel="noopener"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> @T["Your copy"]</a></span>

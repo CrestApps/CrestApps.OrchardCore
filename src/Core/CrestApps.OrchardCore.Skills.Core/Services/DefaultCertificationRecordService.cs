@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Attachments.Services;
+using CrestApps.OrchardCore.Skills.Core.Indexes;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.Localization;
@@ -87,6 +88,7 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
             && record.Status == CertificationStatus.Valid
             && certification.RequiresDocument
             && string.IsNullOrEmpty(record.VerificationCode)
+            && string.IsNullOrEmpty(record.ExternalIssuer)
             && !await HasDocumentAsync(record, cancellationToken))
         {
             result.Fail(S["Add a copy of the certificate before marking it valid."]);
@@ -306,9 +308,23 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
         return _store.PageAsync(query, skip, take, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<CertificationRecord>> FindByExternalCodeAsync(string code, CancellationToken cancellationToken = default)
+    {
+        if (CertificationRecordIndex.NormalizeExternalCode(code) is not { Length: <= SkillsConstants.ExternalCodeLength } normalized)
+        {
+            return [];
+        }
+
+        var found = await _store.ListByExternalCodeAsync(normalized, cancellationToken);
+        var exact = found.Where(record => string.Equals(record.ExternalCode, code.Trim(), StringComparison.Ordinal)).ToArray();
+
+        // People may type a code in another case than it was printed in. Two codes that differ only in case are two codes.
+        return exact.Length > 0 ? exact : found;
+    }
+
     // The copy of the certificate (DocumentId) is not copied: it is a private file attached to this certificate through
     // its editor, which a record built elsewhere (an API body, a recipe) can neither name nor replace.
-    private static void CopyTo(CertificationRecord source, CertificationRecord target)
+    internal static void CopyTo(CertificationRecord source, CertificationRecord target)
     {
         target.SubjectKind = source.SubjectKind;
         target.SubjectId = source.SubjectId;
@@ -325,6 +341,8 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
         target.SourceId = source.SourceId;
         target.Evidence = source.Evidence;
         target.VerificationCode = source.VerificationCode;
+        target.ExternalCode = source.ExternalCode;
+        target.ExternalIssuer = source.ExternalIssuer;
         target.PreviousRecordId = source.PreviousRecordId;
         target.RenewedByRecordId = source.RenewedByRecordId;
         target.RevokedReason = source.RevokedReason;

@@ -85,9 +85,11 @@ To use the template, open the certification in **Content** → **Certification t
 
 <YouTube video="learning-certificates-renewal-and-verification" title="Video of verifying a certificate" start={130} end={161} />
 
-Anyone can check a certificate on the site's **Verify a certificate** page, with no account. They enter the **Verification code** printed on the certificate, under its QR code, or scan the QR code to go straight to the result.
+Anyone can check a certificate on the site's **Verify a certificate** page, with no account. They enter the **Verification code** printed on the certificate, often under a QR code, or scan the QR code to go straight to the result.
 
 The page shows whether the certificate is **Valid**, **Expired**, **Revoked** or **Not valid yet**, with the holder, the certification, who issued it, its number, the date it was issued, the date it is valid until and, for a revoked one, the date it was revoked. It says when a certificate was renewed with a newer one. **View the certificate** opens the PDF. A code that matches nothing says so. The page shows nothing more about the holder, and search engines do not list it.
+
+A certificate that came from the system you used before is found by the code it has always had. The page says who issued it. If two systems used the same code, the page shows both certificates.
 
 ## Education credits
 

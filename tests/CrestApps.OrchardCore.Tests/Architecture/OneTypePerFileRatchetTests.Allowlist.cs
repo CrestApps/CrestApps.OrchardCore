@@ -1457,7 +1457,6 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Learning/ViewModels/LearnerRecordSectionViewModel.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Learning/ViewModels/LearningUserMenuViewModel.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Skills/IssuedCertificates/Services/CertificateLiquidValues.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Skills/IssuedCertificates/ViewModels/CertificateVerificationViewModel.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Skills/Startup.cs"] = 8, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Users/Audiences/AudiencesStartup.cs"] = 5,
         ["src/Modules/CrestApps.OrchardCore.Users/Audiences/UserAudienceCondition.cs"] = 2,

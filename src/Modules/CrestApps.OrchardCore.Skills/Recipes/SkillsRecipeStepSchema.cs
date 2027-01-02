@@ -145,6 +145,8 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
                 ("sourceId", Text("The id, within the source, of what earned it.")),
                 ("evidence", Text("A summary of the evidence.")),
                 ("verificationCode", Text("The code that proves an issued certificate on the public verification page.")),
+                ("externalCode", Text("The code another system gave the certificate, up to 64 characters. The public verification page finds it.")),
+                ("externalIssuer", Text("Who issued the certificate, when it was another system. It needs source and sourceId, and nobody is told of it.")),
                 ("previousRecordId", Text("The certificate this one renews.")),
                 ("renewedByRecordId", Text("The certificate that renews this one.")),
                 ("revokedReason", Text("Why the certificate was revoked.")),

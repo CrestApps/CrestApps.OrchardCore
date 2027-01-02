@@ -12,6 +12,12 @@
     }
 </div></div>
 <div class="ocat-wrapper"><label asp-for="CertificationId" class="ocat-label ocat-label-required">@T["Certification type"]</label><div class="ocat-end"><select asp-for="CertificationId" asp-items="Model.CertificationOptions" class="form-select"><option value="">@T["Choose a certification"]</option></select></div></div>
+@if (!string.IsNullOrEmpty(Model.ExternalIssuer))
+{
+    <div class="ocat-limited-wrapper"><label asp-for="ExternalIssuer" class="ocat-label">@T["Issued by"]</label><div class="ocat-limited"><input asp-for="ExternalIssuer" class="form-control" disabled />
+        <span class="hint">@(string.IsNullOrEmpty(Model.ExternalCode) ? T["The certificate came from there and keeps its dates."] : T["The certificate came from there. Its code {0} can be checked on the page 'Verify a certificate'.", Model.ExternalCode])</span>
+    </div></div>
+}
 <div class="ocat-limited-wrapper"><label asp-for="Number" class="ocat-label">@T["Certificate number"]</label><div class="ocat-limited"><input asp-for="Number" class="form-control" /></div></div>
 <div class="ocat-limited-wrapper"><label asp-for="IssuedOn" class="ocat-label">@T["Issued on"]</label><div class="ocat-limited"><input asp-for="IssuedOn" type="date" class="form-control" /></div></div>
 <div class="ocat-limited-wrapper"><label asp-for="ExpiresOn" class="ocat-label">@T["Valid until"]</label><div class="ocat-limited"><input asp-for="ExpiresOn" type="date" class="form-control" /><span class="hint">@T["The last day it is valid. Leave empty to work it out from the issue date and the certification's validity."]</span></div></div>

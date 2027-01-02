@@ -87,6 +87,7 @@ public static class SkillsIndexSchema
         await AddSubjectKindNameColumnsAsync(schemaBuilder);
         await AddIssuedCertificateColumnsAsync(schemaBuilder);
         await AddRequiredCertificationTablesAsync(schemaBuilder);
+        await AddExternalCodeColumnAsync(schemaBuilder);
     }
 
     /// <summary>
@@ -182,6 +183,26 @@ public static class SkillsIndexSchema
 
         await schemaBuilder.AlterIndexTableAsync<CertificationRecordIndex>(table =>
             table.CreateIndex("IDX_CertificationRecordIndex_SubjectName", "SubjectKindName", "SubjectId"),
+            collection: collection);
+    }
+
+    /// <summary>
+    /// Adds the code another system gave a certificate.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static async Task AddExternalCodeColumnAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        const string collection = SkillsConstants.CollectionName;
+
+        await schemaBuilder.AlterIndexTableAsync<CertificationRecordIndex>(table =>
+            table.AddColumn<string>("ExternalCode", column => column.Nullable().WithLength(SkillsConstants.ExternalCodeLength)),
+            collection: collection);
+
+        await schemaBuilder.AlterIndexTableAsync<CertificationRecordIndex>(table =>
+            table.CreateIndex("IDX_CertificationRecordIndex_ExternalCode", "ExternalCode"),
             collection: collection);
     }
 }
