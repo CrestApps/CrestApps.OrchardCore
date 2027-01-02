@@ -204,7 +204,15 @@ Then, for each form:
 3. Choose **File electronically**. The page shows the form as submitted. The answer usually comes later: the site asks for it every 15 minutes.
 4. An accepted form is marked as filed with its confirmation number. A rejected one shows why: correct the draft and file it again.
 
-**Forms 1099-NEC** need no PIN. Each contractor's pay profile needs a complete address and a tax id typed with its dashes. If the agency rejects some of the forms, the page names the contractors: correct their profiles and file again, and only those forms are sent. Your state may ask for its own copy, which isn't sent.
+**Forms 1099-NEC** need no PIN. Each contractor's pay profile needs a complete address and a tax id typed with its dashes. If the agency rejects some of the forms, the page names the contractors: correct their profiles and file again, and only those forms are sent.
+
+To send a state its copies of Forms 1099-NEC:
+
+1. Open the year's **1099-NEC** filing. The **States' copies of Forms 1099-NEC** card lists the state of each contractor's work site, or of their home when they have none.
+2. Check whether the state wants a copy. Some ask for one only when state tax was withheld, and nothing is withheld for a state from contractors here.
+3. Choose **Open** next to the state, check the people and the amounts, and file them on the **Electronic filing** card.
+
+If a filing you prepared earlier shows no states, prepare it again.
 
 **Forms W-2** work the same way, with Form W-3 made from them. Each employee's pay profile needs a complete address and a social security number, and the company needs its account ID in each state the forms report. On the **TaxBandits** card of the employer, choose the **Kind of employer on Form W-3** and the **Kind of payer on Form W-3**.
 
@@ -253,7 +261,7 @@ If you change a form the agency already accepted, filing again doesn't send the 
 
 If only state amounts changed, send the states their corrections and mark the amendment as filed yourself. A changed social security number, or someone who had no Form W-2 before, has to be filed on the Social Security Administration's site. So does a correction for a year TaxBandits doesn't take yet: the page says so.
 
-For Forms 1099-NEC, file the corrected form on the TaxBandits site.
+**To correct filed Forms 1099-NEC**, choose **Amend**, correct the amendment and file it like any other form. Only the contractors with a change are sent, and the **States' corrections of Forms 1099-NEC** card does the same for each state. This works for forms TaxBandits filed and the agency accepted. If you filed them another way, correct them on the agency's site. To add a contractor who was left out while others also change, file these forms on the agency's site too.
 
 :::warning
 Filing a form doesn't pay it. Make the deposit or payment yourself.
@@ -427,7 +435,7 @@ A printed Form W-2 has room for two states and two localities. A person with mor
 
 ## Contractors and Form 1099-NEC
 
-Pay contractors with a pay run of type **Contractors** and an amount for each invoice; their profile's worker type is **Contractor**. Nothing is withheld, unless the contractor has no tax id on file or you checked **Withhold on a contractor's payments** on their profile because the IRS told you to: then backup withholding (24%) is taken. At year end, prepare **Forms 1099-NEC and 1096** like the wage statements: each contractor paid at least the form's reporting threshold in the year, or withheld on, has a 1099-NEC with a PDF. The threshold is the yearly value *ReportingThreshold* of the form (see [Yearly values](tax-forms.md#yearly-values)): 600 before 2026 and 2,000 from 2026. A reported contractor with no tax id on file gets the note `{name}: no tax id on file.` on the filing. Backup withholding is reported on **Form 945** for the year, never on Form 941: prepare it like the other returns.
+Pay contractors with a pay run of type **Contractors** and an amount for each invoice; their profile's worker type is **Contractor**. Nothing is withheld, unless the contractor has no tax id on file or you checked **Withhold on a contractor's payments** on their profile because the IRS told you to: then backup withholding (24%) is taken. At year end, prepare **Forms 1099-NEC and 1096** like the wage statements: each contractor paid at least the form's reporting threshold in the year, or withheld on, has a 1099-NEC with a PDF. It lists what was paid for each state (box 7): the state of the contractor's work site, or of their home when they have none. The threshold is the yearly value *ReportingThreshold* of the form (see [Yearly values](tax-forms.md#yearly-values)): 600 before 2026 and 2,000 from 2026. A reported contractor with no tax id on file gets the note `{name}: no tax id on file.` on the filing. Backup withholding is reported on **Form 945** for the year, never on Form 941: prepare it like the other returns.
 
 Here is how contractors are paid and reported:
 

@@ -1466,7 +1466,7 @@
         {
           "Name": "US-1099NEC",
           "DisplayName": "Forms 1099-NEC and 1096 (nonemployee compensation)",
-          "Description": "Form 1099-NEC of each contractor paid at least the year's reporting threshold or withheld on, and the Form 1096 count and totals: box 1a the contractor's payments, boxes 1b to 1d the tips with their occupation codes and the overtime in them (from 2026), box 4 the backup withholding. A contractor with no tax id on file is noted.",
+          "Description": "Form 1099-NEC of each contractor paid at least the year's reporting threshold or withheld on, and the Form 1096 count and totals: box 1a the contractor's payments, boxes 1b to 1d the tips with their occupation codes and the overtime in them (from 2026), box 4 the backup withholding, boxes 5 to 7 what was paid for each state (that of the contractor's work site, else of their home). A contractor with no tax id on file is noted.",
           "Source": "Payroll",
           "Jurisdiction": "US",
           "Period": "Year",
@@ -1595,7 +1595,7 @@
             "PayrollTaxFormSettings": {
               "Workers": "Contractors",
               "PeopleJurisdiction": null,
-              "ListJurisdictionAmounts": false,
+              "ListJurisdictionAmounts": true,
               "PayCodeFieldPrefix": null
             }
           }

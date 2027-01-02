@@ -231,7 +231,11 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
                     Boxes = new Dictionary<string, decimal>(reportedRecipient.Fields.OrderBy(field => order.GetValueOrDefault(field.Key, int.MaxValue)), StringComparer.Ordinal),
                     Codes = new Dictionary<string, string>(reportedRecipient.Texts, StringComparer.Ordinal),
                     ToCheck = [.. reportedRecipient.FailedChecks.Select(check => check.Field).Where(field => !string.IsNullOrEmpty(field)).Distinct(StringComparer.Ordinal)],
-                    JurisdictionAmounts = settings.ListJurisdictionAmounts ? [.. PayrollFilingSums.JurisdictionAmounts(recipient.Statements, context.Employer)] : [],
+                    JurisdictionAmounts = !settings.ListJurisdictionAmounts
+                        ? []
+                        : settings.Workers == PayrollTaxFormWorkers.Contractors
+                            ? [.. ContractorJurisdictionAmounts.List(form.Jurisdiction, recipient.Statements, recipient.Profile, context)]
+                            : [.. PayrollFilingSums.JurisdictionAmounts(recipient.Statements, context.Employer)],
                 });
             }
         }

@@ -59,7 +59,15 @@ public sealed class PayrollTaxFormDocuments
 
         texts.TaxIdLabel ??= S["Tax ID"];
         texts.EmployerTaxIdLabel ??= S["Employer's number"];
-        texts.StateColumns =
+        texts.StateColumns = form?.GetPayrollSettings().Workers == PayrollTaxFormWorkers.Contractors
+            ?
+        [
+            S["6 State"],
+            S["Payer's state number"],
+            S["7 State income"],
+            S["5 State tax withheld"],
+        ]
+            :
         [
             S["15 State"],
             S["Employer's state ID number"],

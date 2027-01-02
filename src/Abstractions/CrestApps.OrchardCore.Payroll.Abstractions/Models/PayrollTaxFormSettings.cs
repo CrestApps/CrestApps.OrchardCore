@@ -21,6 +21,7 @@ public sealed class PayrollTaxFormSettings
     /// <summary>
     /// Gets or sets whether each person's statement lists the wages and income tax of every jurisdiction below the
     /// country they paid income tax in, with the employer's account there, such as a W-2's state and local boxes 15 to 20.
+    /// A contractor pays none, so their statement lists what was paid for the state of their work site, else of their home.
     /// </summary>
     public bool ListJurisdictionAmounts { get; set; }
 

@@ -14,8 +14,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
 /// <summary>
-/// Makes one state's copies of the year's Forms W-2 a document of its own for e-filing, with its own submissions and
-/// answers. The filing they come from is marked as filed by the Social Security Administration's answer only.
+/// Makes one state's copies of the year's Forms W-2 or 1099-NEC a document of its own for e-filing, with its own submissions and
+/// answers. The filing they come from is marked as filed by the federal agency's answer only.
 /// </summary>
 internal sealed class TaxBanditsStateCopiesTargetProvider : IEFileTargetProvider
 {
@@ -79,9 +79,13 @@ internal sealed class TaxBanditsStateCopiesTargetProvider : IEFileTargetProvider
         {
             Type = TargetType,
             Id = filing.ItemId,
-            DisplayText = string.IsNullOrEmpty(filing.AmendsId)
-                ? S["Copies of Forms W-2 for {0} {1} ({2})", _state, filing.Period, employer?.Name]
-                : S["Corrections of Forms W-2 for {0} {1} ({2})", _state, filing.Period, employer?.Name],
+            DisplayText = (TaxBanditsForms.IsContractors(filing), string.IsNullOrEmpty(filing.AmendsId)) switch
+            {
+                (true, true) => S["Copies of Forms 1099-NEC for {0} {1} ({2})", _state, filing.Period, employer?.Name],
+                (true, false) => S["Corrections of Forms 1099-NEC for {0} {1} ({2})", _state, filing.Period, employer?.Name],
+                (false, true) => S["Copies of Forms W-2 for {0} {1} ({2})", _state, filing.Period, employer?.Name],
+                _ => S["Corrections of Forms W-2 for {0} {1} ({2})", _state, filing.Period, employer?.Name],
+            },
             JurisdictionId = $"US-{_state}",
             Form = filing.Form,
             NotFileableReason = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime) <= last

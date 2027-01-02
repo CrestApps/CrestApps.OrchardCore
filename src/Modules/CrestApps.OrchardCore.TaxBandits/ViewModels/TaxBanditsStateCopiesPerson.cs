@@ -1,7 +1,7 @@
 namespace CrestApps.OrchardCore.TaxBandits.ViewModels;
 
 /// <summary>
-/// A person on a state's copies of Forms W-2, or on its corrections.
+/// A person on a state's copies of Forms W-2 or 1099-NEC, or on its corrections.
 /// </summary>
 /// <param name="Name">The person's name.</param>
 /// <param name="Wages">The state's wages.</param>

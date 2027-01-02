@@ -1,10 +1,21 @@
 @model TaxBanditsStateCopiesPageViewModel
 @using System.Globalization
 
+@{
+    var title = (Model.IsContractors, Model.IsCorrection) switch
+    {
+        (true, true) => T["Form 1099-NEC corrections for {0}", Model.State],
+        (true, false) => T["Form 1099-NEC copies for {0}", Model.State],
+        (false, true) => T["Form W-2c for {0}", Model.State],
+        _ => T["Form W-2 copies for {0}", Model.State],
+    };
+    var agency = Model.IsContractors ? T["Internal Revenue Service"] : T["Social Security Administration"];
+}
+
 <zone Name="Title">
-    <breadcrumb name="TaxBanditsStateCopiesDetails" title="@(Model.IsCorrection ? T["Form W-2c for {0}", Model.State] : T["Form W-2 copies for {0}", Model.State])">
+    <breadcrumb name="TaxBanditsStateCopiesDetails" title="@title">
         <breadcrumb-item id="PayrollFilings" action="Index" controller="PayrollFilings" area="CrestApps.OrchardCore.Payroll">@T["Filings"]</breadcrumb-item>
-        <breadcrumb-item id="PayrollFiling" action="Details" controller="PayrollFilings" area="CrestApps.OrchardCore.Payroll" route-id="@Model.Filing.ItemId">@T["Forms W-2 {0}", Model.Filing.Period]</breadcrumb-item>
+        <breadcrumb-item id="PayrollFiling" action="Details" controller="PayrollFilings" area="CrestApps.OrchardCore.Payroll" route-id="@Model.Filing.ItemId">@(Model.IsContractors ? T["Forms 1099-NEC {0}", Model.Filing.Period] : T["Forms W-2 {0}", Model.Filing.Period])</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -12,8 +23,8 @@
     <div class="card-header">@Model.EmployerName · @Model.Filing.Period</div>
     <div class="card-body">
         <p>@(Model.IsCorrection
-            ? T["The state gets these corrections apart from the Social Security Administration. Sending them doesn't mark the filing as filed."]
-            : T["The state gets these copies apart from the Social Security Administration. Sending them doesn't mark the filing as filed."])</p>
+            ? T["The state gets these corrections apart from the {0}. Sending them doesn't mark the filing as filed.", agency]
+            : T["The state gets these copies apart from the {0}. Sending them doesn't mark the filing as filed.", agency])</p>
         <div class="table-responsive">
             <table class="table table-sm mb-0">
                 <thead>
@@ -21,14 +32,17 @@
                         <th>@T["Person"]</th>
                         @if (Model.IsCorrection)
                         {
-                            <th class="text-end">@T["State wages filed"]</th>
+                            <th class="text-end">@(Model.IsContractors ? T["State income filed"] : T["State wages filed"])</th>
                         }
-                        <th class="text-end">@T["State wages"]</th>
-                        @if (Model.IsCorrection)
+                        <th class="text-end">@(Model.IsContractors ? T["State income"] : T["State wages"])</th>
+                        @if (Model.IsCorrection && !Model.IsContractors)
                         {
                             <th class="text-end">@T["State income tax filed"]</th>
                         }
-                        <th class="text-end">@T["State income tax"]</th>
+                        @if (!Model.IsContractors)
+                        {
+                            <th class="text-end">@T["State income tax"]</th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
@@ -41,11 +55,14 @@
                                 <td class="text-end">@person.WagesBefore.ToString("N2", CultureInfo.CurrentCulture)</td>
                             }
                             <td class="text-end">@person.Wages.ToString("N2", CultureInfo.CurrentCulture)</td>
-                            @if (Model.IsCorrection)
+                            @if (Model.IsCorrection && !Model.IsContractors)
                             {
                                 <td class="text-end">@person.TaxBefore.ToString("N2", CultureInfo.CurrentCulture)</td>
                             }
-                            <td class="text-end">@person.Tax.ToString("N2", CultureInfo.CurrentCulture)</td>
+                            @if (!Model.IsContractors)
+                            {
+                                <td class="text-end">@person.Tax.ToString("N2", CultureInfo.CurrentCulture)</td>
+                            }
                         </tr>
                     }
                 </tbody>

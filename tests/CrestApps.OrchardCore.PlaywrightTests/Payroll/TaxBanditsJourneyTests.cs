@@ -218,6 +218,26 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(page.Page.GetByRole(AriaRole.Cell, new() { Name = "500.00" })).ToBeVisibleAsync();
         await page.CheckAsync("taxbandits-state-correction");
 
+        // Forms 1099-NEC list the states the contractors were paid for, and their amendment the states with a change.
+        var contractorsId = await _payroll.InTenantAsync(services => AddContractorsAsync(services, null, 5000));
+
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + contractorsId);
+        await Assertions.Expect(states.GetByText("States' copies of Forms 1099-NEC")).ToBeVisibleAsync();
+        await Assertions.Expect(states.GetByText("TaxBandits sends this state no copies")).ToHaveCountAsync(1);
+        await states.ScrollIntoViewIfNeededAsync();
+        await page.CheckAsync("taxbandits-contractor-states");
+        await states.GetByRole(AriaRole.Link, new() { Name = "Open the copies for NC" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByRole(AriaRole.Columnheader, new() { Name = "State income", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.GetByRole(AriaRole.Cell, new() { Name = "5,000.00" })).ToBeVisibleAsync();
+        await page.CheckAsync("taxbandits-contractor-copies");
+
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + await _payroll.InTenantAsync(services => AddContractorsAsync(services, contractorsId, 5100)));
+        await states.GetByRole(AriaRole.Link, new() { Name = "Open the corrections for NC" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByRole(AriaRole.Cell, new() { Name = "5,100.00" })).ToBeVisibleAsync();
+        await card.GetByRole(AriaRole.Button, new() { Name = "File electronically" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("these ones were filed another way").First).ToBeVisibleAsync();
+        await page.CheckAsync("taxbandits-contractor-correction");
+
         // A state's withholding return asks what its adjustment corrects, and says what the employer lacks.
         var stateId = await _payroll.InTenantAsync(async services =>
         {
@@ -338,6 +358,34 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         await page.Page.WaitForLoadStateAsync();
         await page.GotoPrivateAsync("Admin/payroll/company");
         await Assertions.Expect(license).ToHaveValueAsync("ANS1983");
+
+        async Task<string> AddContractorsAsync(IServiceProvider services, string amendsId, decimal paid)
+        {
+            var filings = services.GetRequiredService<IPayrollFilingManager>();
+
+            if (amendsId is not null && await filings.FindByIdAsync(amendsId) is { } original)
+            {
+                original.Status = PayrollFilingStatus.Filed;
+                await filings.UpdateAsync(original);
+            }
+
+            var filing = await filings.NewAsync();
+
+            filing.EmployerId = _payroll.EmployerId;
+            filing.Form = UnitedStatesTaxForms.Form1099Nec;
+            filing.Year = year;
+            filing.AmendsId = amendsId;
+            filing.People = [new PayrollFilingPerson
+            {
+                ProfileId = (await services.GetRequiredService<IPayProfileManager>().GetAllAsync()).First().ItemId,
+                Name = name,
+                Boxes = new() { ["1"] = paid + 3000 },
+                JurisdictionAmounts = [new() { Jurisdiction = "US-NC", Wages = paid }, new() { Jurisdiction = "US-TX", Wages = 3000 }],
+            }];
+            await filings.CreateAsync(filing);
+
+            return filing.ItemId;
+        }
 
         Task<string> AmendAsync(string id)
             => _payroll.InTenantAsync(async services =>

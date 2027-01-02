@@ -10,7 +10,7 @@ using OrchardCore.Admin;
 namespace CrestApps.OrchardCore.TaxBandits.Controllers;
 
 /// <summary>
-/// The page that sends one state its copies of the year's Forms W-2. For <c>ManagePayrollFilings</c> per employer, like
+/// The page that sends one state its copies of the year's Forms W-2 or 1099-NEC. For <c>ManagePayrollFilings</c> per employer, like
 /// the filing they come from.
 /// </summary>
 [Admin]
@@ -32,7 +32,7 @@ public sealed class TaxBanditsStateCopiesController : Controller
     /// <summary>
     /// Shows the people with an amount of the state and what was sent.
     /// </summary>
-    /// <param name="id">The filing with the Forms W-2.</param>
+    /// <param name="id">The filing with the forms.</param>
     /// <param name="state">The state's two letters.</param>
     [Admin("payroll/filings/{id}/state-copies/{state}", "TaxBanditsStateCopies")]
     public async Task<IActionResult> Details(string id, string state)

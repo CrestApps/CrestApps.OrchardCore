@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.TaxBandits.Services;
 
 namespace CrestApps.OrchardCore.TaxBandits.ViewModels;
 
@@ -8,7 +9,7 @@ namespace CrestApps.OrchardCore.TaxBandits.ViewModels;
 public class TaxBanditsStateCopiesPageViewModel
 {
     /// <summary>
-    /// Gets or sets the filing with the Forms W-2.
+    /// Gets or sets the filing with the forms.
     /// </summary>
     public PayrollFiling Filing { get; set; }
 
@@ -32,6 +33,12 @@ public class TaxBanditsStateCopiesPageViewModel
     /// </summary>
     public bool IsCorrection
         => !string.IsNullOrEmpty(Filing?.AmendsId);
+
+    /// <summary>
+    /// Gets a value indicating whether the forms are Forms 1099-NEC, not W-2.
+    /// </summary>
+    public bool IsContractors
+        => TaxBanditsForms.IsContractors(Filing);
 
     /// <summary>
     /// Gets or sets the people on the copies.

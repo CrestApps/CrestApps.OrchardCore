@@ -186,7 +186,7 @@ public sealed class TaxBanditsReturnWriterTests
     [InlineData("US-945", null, 2026, true)]
     [InlineData("US-W2", null, 2026, true)]
     [InlineData("US-W2", "another-filing", 2026, true)]
-    [InlineData("US-1099NEC", "another-filing", 2026, false)]
+    [InlineData("US-1099NEC", "another-filing", 2026, true)]
     [InlineData("US-SD-21", null, 2026, false)]
     [InlineData("US-941", "original", 2026, true)]
     [InlineData("US-941", "original", 2023, false)]

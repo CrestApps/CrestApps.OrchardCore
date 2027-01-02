@@ -33,7 +33,7 @@ public sealed class PayrollTaxStatementTexts
 
     /// <summary>
     /// Gets or sets the column labels of the state and local rows, boxes 15 to 20 in order: the state, the employer's
-    /// state id, the state wages, the state income tax, the local wages, the local income tax and the locality name.
+    /// state id, the state wages, the state income tax, the local wages, the local income tax and the locality name. A form without local boxes has the first four.
     /// </summary>
     public IList<string> StateColumns { get; set; } =
     [
@@ -299,7 +299,7 @@ public static class PayrollTaxStatementDocument
         // statement holds two rows, so more go on a second one, which repeats who it is from and for and nothing else.
         var rows = StateRows(person.JurisdictionAmounts ?? []);
 
-        for (var first = 0; first < rows.Count && texts.StateColumns is { Count: 7 } columns; first += StateRowsPerStatement)
+        for (var first = 0; first < rows.Count && texts.StateColumns is { Count: 4 or 7 } columns; first += StateRowsPerStatement)
         {
             if (first > 0)
             {

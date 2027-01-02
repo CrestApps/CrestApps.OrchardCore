@@ -12,7 +12,7 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
 /// <summary>
-/// Writes Forms 940, 941, 941-X, 943, 944, 945, 1099-NEC and W-2, and a state's copies of Forms W-2, as TaxBandits takes them. The file kept with a submission has no PIN
+/// Writes Forms 940, 941, 941-X, 943, 944, 945, 1099-NEC and W-2, and a state's copies of the last two, as TaxBandits takes them. The file kept with a submission has no PIN
 /// and no full tax id of a person.
 /// </summary>
 public sealed class TaxBanditsEFileFormat : IEFileFormat
@@ -133,12 +133,23 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
             return payload;
         }
 
+        if (TaxBanditsForms.NameOf(filing) == TaxBanditsForms.Form1099NecCorrection)
+        {
+            await WriteContractorCorrectionsAsync(payload, filing, copies?.State, submission.IsTest, employer, cancellationToken);
+
+            return payload;
+        }
+
         if (TaxBanditsForms.IsStatements(TaxBanditsForms.NameOf(filing)))
         {
             var wages = filing;
             TaxBanditsStatementWriter writer;
 
-            if (copies is not null)
+            if (TaxBanditsForms.IsContractors(filing))
+            {
+                writer = new TaxBanditsContractorWriter(filing, filing.People, copies?.State, payload.Problems, S);
+            }
+            else if (copies is not null)
             {
                 writer = new TaxBanditsStateCopyWriter(wages, copies.State, reconciliation: null, employer, payload.Problems, S);
             }
@@ -160,13 +171,9 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
 
                 writer = new TaxBanditsStateCopyWriter(wages, state, reconciliation, employer, payload.Problems, S);
             }
-            else if (TaxBanditsForms.NameOf(filing.Form) == TaxBanditsForms.FormW2)
-            {
-                writer = new TaxBanditsWageWriter(filing, employer.GetTaxBanditsSettings(), payload.Problems, S);
-            }
             else
             {
-                writer = new TaxBanditsContractorWriter(filing, payload.Problems, S);
+                writer = new TaxBanditsWageWriter(filing, employer.GetTaxBanditsSettings(), payload.Problems, S);
             }
 
             payload.Content = await WriteStatementsAsync(writer, wages.People, employer, cancellationToken);
@@ -213,6 +220,49 @@ public sealed class TaxBanditsEFileFormat : IEFileFormat
         payload.Content = JsonSerializer.SerializeToUtf8Bytes(content, _options);
 
         return payload;
+    }
+
+    private async Task WriteContractorCorrectionsAsync(EFilePayload payload, PayrollFiling filing, string state, bool isTest, Employer employer, CancellationToken cancellationToken)
+    {
+        var corrections = await _corrections.ReadContractorsAsync(filing, state, cancellationToken);
+
+        if (corrections is null)
+        {
+            payload.Problems.Add(S["The forms these ones correct are not on record, so the corrections can't be worked out."]);
+
+            return;
+        }
+
+        if (corrections.Subjects.Count == 0)
+        {
+            payload.Problems.Add(corrections.ListStates().Count > 0
+                ? S["Only state amounts differ from the filed forms, which the Internal Revenue Service doesn't ask for: send each state its corrections."]
+                : S["Nothing differs from the filed forms, so there is no Form 1099-NEC to correct."]);
+
+            return;
+        }
+
+        if (corrections.IsOriginals)
+        {
+            payload.Content = await WriteStatementsAsync(new TaxBanditsContractorWriter(filing, corrections.Subjects, state, payload.Problems, S), corrections.Subjects, employer, cancellationToken);
+
+            return;
+        }
+
+        foreach (var person in corrections.New)
+        {
+            payload.Problems.Add(S["{0} was not on the filed forms and needs an original Form 1099-NEC, which can't go with corrections: file these forms on the agency's own site.", person.Subject.Name]);
+        }
+
+        if ((await _corrections.ListFiledAsync(filing, state, isTest, cancellationToken)).Count == 0)
+        {
+            payload.Problems.Add(isTest
+                ? S["TaxBandits corrects only forms it filed, and its sandbox has no answer about these ones: test the filed forms first."]
+                : S["TaxBandits corrects only forms it filed, and these ones were filed another way: correct them on the agency's own site."]);
+        }
+
+        payload.FileName = payload.FileName.Replace(filing.Form, filing.Form + "C", StringComparison.Ordinal);
+        payload.Content = await WriteStatementsAsync(new TaxBanditsContractorCorrectionWriter(filing, corrections, payload.Problems, S), corrections.Subjects, employer, cancellationToken);
     }
 
     private async Task<byte[]> WriteStatementsAsync(TaxBanditsStatementWriter writer, IEnumerable<PayrollFilingPerson> people, Employer employer, CancellationToken cancellationToken)

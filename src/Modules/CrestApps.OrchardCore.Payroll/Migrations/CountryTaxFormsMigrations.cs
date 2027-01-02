@@ -49,6 +49,20 @@ internal sealed class UnitedStatesTaxFormsMigrations : DataMigration
             Checks = true,
             FilingInstructions = true,
             Description = "Form 1099-NEC of each contractor paid at least the year's reporting threshold (2,000 from 2026, 600 before) or withheld on, and the Form 1096 count and totals: box 1 the contractor's payments, box 4 the backup withholding. A contractor with no tax id on file is noted.",
+            Configure = form =>
+            {
+                var settings = form.GetPayrollSettings();
+
+                if (settings.ListJurisdictionAmounts)
+                {
+                    return false;
+                }
+
+                settings.ListJurisdictionAmounts = true;
+                form.Put(settings);
+
+                return true;
+            },
         },
 
         // Farm workers have their own form, and an employer told to files Form 944 in place of Form 941.

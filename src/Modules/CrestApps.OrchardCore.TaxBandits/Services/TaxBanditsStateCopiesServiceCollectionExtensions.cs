@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
 /// <summary>
-/// Registers the states' copies of Forms W-2 with e-filing.
+/// Registers the states' copies of Forms W-2 and 1099-NEC with e-filing.
 /// </summary>
 internal static class TaxBanditsStateCopiesServiceCollectionExtensions
 {
@@ -17,7 +17,7 @@ internal static class TaxBanditsStateCopiesServiceCollectionExtensions
     {
         services.AddScoped<TaxBanditsStateCopiesReader>();
 
-        foreach (var state in TaxBanditsForms.CopyStates)
+        foreach (var state in TaxBanditsForms.ContractorStates)
         {
             services.AddScoped<IEFileTargetProvider>(provider => ActivatorUtilities.CreateInstance<TaxBanditsStateCopiesTargetProvider>(provider, state));
         }

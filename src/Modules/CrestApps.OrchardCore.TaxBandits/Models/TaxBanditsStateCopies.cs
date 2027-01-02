@@ -3,9 +3,10 @@ using CrestApps.OrchardCore.Payroll.Models;
 namespace CrestApps.OrchardCore.TaxBandits.Models;
 
 /// <summary>
-/// A state's copies of the year's Forms W-2, filed on their own because the state has no yearly form that goes with them.
+/// A state's copies of the year's Forms W-2 or 1099-NEC, filed on their own because the state has no yearly form that goes
+/// with them.
 /// </summary>
-/// <param name="Filing">The filing with the Forms W-2.</param>
+/// <param name="Filing">The filing with the forms.</param>
 /// <param name="State">The state's two letters.</param>
 public sealed record TaxBanditsStateCopies(PayrollFiling Filing, string State)
 {
@@ -18,6 +19,15 @@ public sealed record TaxBanditsStateCopies(PayrollFiling Filing, string State)
     /// <returns>The kind of document.</returns>
     public static string TargetTypeOf(string state)
         => TargetTypePrefix + state;
+
+    /// <summary>
+    /// Gets a person's amounts of a state as a whole, without those of its places.
+    /// </summary>
+    /// <param name="person">The person's form, or <see langword="null"/>.</param>
+    /// <param name="state">The state's two letters.</param>
+    /// <returns>The amounts.</returns>
+    public static IEnumerable<PayrollFilingJurisdictionAmount> AmountsOf(PayrollFilingPerson person, string state)
+        => (person?.JurisdictionAmounts ?? []).Where(amount => !amount.IsLocal && string.Equals(amount.Region, $"US-{state}", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Gets the state a kind of document is for.

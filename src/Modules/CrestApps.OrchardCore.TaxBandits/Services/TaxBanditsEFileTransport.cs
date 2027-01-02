@@ -121,7 +121,19 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         {
             try
             {
-                return await _statements.SendAsync(keys, formName, filing, state, JsonNode.Parse(payload.Content).AsObject(), await ListHeldAsync(submission, cancellationToken), cancellationToken);
+                var statements = JsonNode.Parse(payload.Content).AsObject();
+
+                if (formName == TaxBanditsForms.Form1099NecCorrection)
+                {
+                    var filed = await _corrections.ListFiledAsync(await _filings.FindByIdAsync(submission.TargetId, cancellationToken), state, submission.IsTest, cancellationToken);
+
+                    if (await _statements.AddFiledAsync(keys, filed, filing, state, statements, cancellationToken) is { } failure)
+                    {
+                        return failure;
+                    }
+                }
+
+                return await _statements.SendAsync(keys, formName, filing, state, statements, await ListHeldAsync(submission, cancellationToken), cancellationToken);
             }
             catch (TaxBanditsSignInException exception)
             {
@@ -418,6 +430,16 @@ public sealed class TaxBanditsEFileTransport : IEFileTransport
         }
 
         var state = TaxBanditsStateCopies.StateOf(submission.TargetType) ?? TaxBanditsForms.StateOf(filing.Form);
+
+        // Someone who had no form gets an original one.
+        if (TaxBanditsForms.NameOf(filing) == TaxBanditsForms.Form1099NecCorrection && await _corrections.ReadContractorsAsync(filing, state, cancellationToken) is { } contractors)
+        {
+            return (
+                contractors.IsOriginals ? TaxBanditsForms.Form1099Nec : TaxBanditsForms.Form1099NecCorrection,
+                new PayrollFiling { ItemId = filing.ItemId, Form = filing.Form, Year = filing.Year, People = [.. contractors.Subjects] },
+                state,
+                await _employers.FindByIdAsync(filing.EmployerId, cancellationToken));
+        }
 
         return (TaxBanditsForms.NameOf(filing), await FormsOfAsync(filing, state, cancellationToken), state, await _employers.FindByIdAsync(filing.EmployerId, cancellationToken));
     }

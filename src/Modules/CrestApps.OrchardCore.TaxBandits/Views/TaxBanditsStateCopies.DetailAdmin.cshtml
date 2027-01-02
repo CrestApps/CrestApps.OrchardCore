@@ -2,11 +2,21 @@
 @using CrestApps.OrchardCore.Taxation.Models
 
 <div class="card mb-3" data-state-copies>
-    <div class="card-header">@(Model.IsCorrection ? T["States' corrections of Forms W-2"] : T["States' copies of Forms W-2"])</div>
+    <div class="card-header">@((Model.IsContractors, Model.IsCorrection) switch
+    {
+        (true, true) => T["States' corrections of Forms 1099-NEC"],
+        (true, false) => T["States' copies of Forms 1099-NEC"],
+        (false, true) => T["States' corrections of Forms W-2"],
+        _ => T["States' copies of Forms W-2"],
+    })</div>
     <div class="card-body">
         <p class="hint">@(Model.IsCorrection
             ? T["Each state with an amount that changed, and whether TaxBandits sent it its corrections."]
             : T["Each state with an amount on the forms, and whether TaxBandits sent it its copies."])</p>
+        @if (Model.IsContractors)
+        {
+            <p class="hint">@T["Payroll withholds no state tax from contractors, and some states ask for a copy only when it was withheld: check the state's rules before you send one."]</p>
+        }
         <div class="table-responsive">
             <table class="table table-sm mb-0">
                 <thead>

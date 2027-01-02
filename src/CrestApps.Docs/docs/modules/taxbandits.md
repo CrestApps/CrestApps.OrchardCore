@@ -51,7 +51,7 @@ Forms 1099-NEC and W-2 differ, because nobody signs them and the agency answers 
 - `TaxBanditsStatementSender` adds the full tax ids on the way, like the PIN. The file kept with the submission has none, and each read is recorded on the pay profile like any other.
 - A tax id has to be typed with its dashes, because the form asks which kind it is. A contractor with none on file is reported without one. An employee needs a social security number.
 - Nothing is sent until TaxBandits has taken every form. When it refuses one, the page names the person.
-- The answer counts once no form is waiting. When the agency rejects one, the page names the person and why, and filing again sends only the rejected forms. A change to a form the agency already accepted isn't sent: it needs a corrected form, and the page says so. For Forms W-2, amend the filing.
+- The answer counts once no form is waiting. When the agency rejects one, the page names the person and why, and filing again sends only the rejected forms. A change to a form the agency already accepted isn't sent: it needs a corrected form, and the page says so. Amend the filing for it.
 - A form accepted with errors counts as filed, and the page says that the agency expects a correction.
 - One filing has at most 250 forms.
 
@@ -81,7 +81,7 @@ Alabama, Connecticut, Idaho, Maryland and West Virginia take one yearly reconcil
 - When the state rejects a copy, filing again sends only the rejected ones, in a new submission. TaxBandits doesn't send a corrected copy again in the same one.
 - **Alabama** asks for each month's payment, so the recorded deposits have to add up to line 1. An overpayment from 100 can be refunded or kept as a credit.
 - **Idaho** asks how often the employer deposits, which is on its tax registration. **Maryland** asks for the industry code (NAICS) and the exemptions of each employee's Form MW507.
-- A form that counts Forms 1099 isn't sent, because the state's copies of those aren't.
+- A form that counts Forms 1099 isn't sent, because only the copies of Forms W-2 go with it.
 
 ### A state's copies without a yearly form
 
@@ -96,6 +96,16 @@ Every other state with an income tax, except California and New York, gets its c
 - TaxBandits sends California and New York no copies. The card says so.
 
 For developers: `TaxBanditsStateCopiesTargetProvider` gives each state its own kind of document, such as `TaxBanditsStateCopies-NJ`, and `PayrollFiling` shapes of the `DetailAdmin` display type show on a filing's page, so another module can add a card with a display driver.
+
+### A state's copies of Forms 1099-NEC
+
+The year's **1099-NEC** filing has the same card, **States' copies of Forms 1099-NEC**, with a page for each state. Sending a state its copies doesn't mark the filing as filed: only the Internal Revenue Service's answer does.
+
+- Payroll withholds no state tax from contractors, so no amount says which state a payment belongs to. It is the state of the contractor's own work site, and without one the state they lived in on the pay date. The employer's own state isn't used. A filing prepared before this was added has no states: prepare it again.
+- The state gets the amount paid for it (box 7), no state tax withheld (box 5), and the account ID of the employer's registration with the state when there is one (box 6). The contractor's PDF has the same boxes.
+- TaxBandits sends copies to 40 states and the District of Columbia, California included. In its sandbox, Alaska, Florida, Nevada, New Hampshire, New York, South Dakota, Tennessee, Texas, Washington and Wyoming were answered with "state filing is not required", so those have no page.
+- Some states ask for a copy only when state tax was withheld. TaxBandits doesn't say which, so check the state's rules before you send one.
+- After the copies, file Idaho Form 967 and Pennsylvania Form REV-1667 yourself: the page says so once they are accepted. The reconciliations of Alabama and West Virginia are only asked for when state tax was withheld.
 
 ## Corrections of Form 941
 
@@ -117,6 +127,16 @@ Amended Forms W-2 go to TaxBandits as Forms W-2c, one for each person with a cha
 - TaxBandits' documentation names tax years 2024 and 2025 for corrections. On January 1, 2027, its sandbox took those for 2025 and refused 2026: the page then shows its message, and nothing is sent.
 
 For developers: `FormW2cPerson` in `CrestApps.OrchardCore.Payroll.Core` compares a person's two statements.
+
+## Corrections of Forms 1099-NEC
+
+An amended **1099-NEC** filing goes as Form 1099-NEC corrections, to the Internal Revenue Service from the filing's page and to each state from its own page:
+
+- Only the contractors with a change are sent: another amount, another name, or another tax id. Someone left out of the amended filing is voided.
+- TaxBandits knows the filed form by its number, which the channel looks up as it sends the correction. So the filed forms have to be accepted through TaxBandits first, in the same account. Forms filed another way are corrected on the agency's own site.
+- A contractor who had no form needs an original one. When the amendment only adds people, or a state only gets people it had none of, the original forms are sent. Together with corrections they can't be, and the page names the person.
+- A contractor reported to the wrong state is voided in that state and gets an original copy in the right one.
+- On January 1, 2027, the sandbox accepted these corrections for tax year 2026, federal ones and North Carolina's: amounts, names, voids and a second correction of the same form. No rejected correction was seen. TaxBandits' documentation names 2023 to 2025 only.
 
 ## Withholding returns of the states
 
@@ -189,7 +209,7 @@ The **Electronic filing** card of a filing says so when no connected service sen
 
 | Form | Name | How it was checked |
 | --- | --- | --- |
-| `US-1099NEC` | Forms 1099-NEC and 1096 (nonemployee compensation) | Filed in the TaxBandits sandbox: accepted, accepted with errors, and rejected and sent again. Form 1096 is only for paper. The state copies and the corrections aren't sent |
+| `US-1099NEC` | Forms 1099-NEC and 1096 (nonemployee compensation) | Filed in the TaxBandits sandbox: accepted, accepted with errors, and rejected and sent again. Form 1096 is only for paper. 40 states and the District of Columbia get their copies apart, which the sandbox accepted for each. It also accepted the corrections, federal and for North Carolina, and a second correction of the same form |
 | `US-940` | Form 940 (annual federal unemployment return) | Filed and accepted in the TaxBandits sandbox |
 | `US-941` | Form 941 (quarterly federal return) | Filed and accepted in the TaxBandits sandbox. Its correction, Form 941-X, was taken and sent there for quarters of 2025 and 2026 on January 1, 2027. The sandbox had not answered those yet |
 | `US-943` | Form 943 (annual federal return for farm workers) | Filed and accepted in the TaxBandits sandbox |
@@ -282,10 +302,11 @@ File these on the agency's own site. The filing in Payroll has the amount of eac
 
 ## What isn't covered
 
-- Amended returns other than Forms 941 and W-2, and corrections of Forms 1099-NEC.
+- Amended returns other than Forms 941, W-2 and 1099-NEC.
+- On Form 1099-NEC: a correction of forms that were filed without TaxBandits, and original forms together with corrections.
 - On Form W-2c: a changed social security number, because a filing keeps only its last digits. Box 11, the occupations in box 14b, more than four changed codes in box 12, and the state's own fields, such as New Jersey's insurance amounts, can't be corrected either. Someone who wasn't on the filed form needs an original Form W-2, and the page then sends none of the corrections.
 - On Form 941-X: a correction of the employer's share alone (lines 4b and 5c), reclassified workers, an amended Schedule B, changed tax adjustments (line 15) below zero, and a form that lowers one tax but has tax due in total. TaxBandits refuses the last two.
-- The states' copies of Forms 1099-NEC, and of Forms W-2 but for the five states above. A person with an address outside the United States isn't covered either. Send any other state its Forms W-2 with [the state's file](../user-manual/finance/payroll-filings.md#send-forms-w-2-to-a-state).
+- A person with an address outside the United States, and the states' copies of Forms W-2 that TaxBandits doesn't send, such as California's. Send such a state its Forms W-2 with [the state's file](../user-manual/finance/payroll-filings.md#send-forms-w-2-to-a-state).
 - A final return, a business that was sold, and a seasonal employer.
 - Payment by debit from a bank account, and an overpayment refunded by direct deposit. Filing a return doesn't pay it.
 - An employer with an address outside the United States.

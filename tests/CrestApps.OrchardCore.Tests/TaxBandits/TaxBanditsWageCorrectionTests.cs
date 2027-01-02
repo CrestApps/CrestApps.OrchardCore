@@ -265,7 +265,7 @@ public sealed class TaxBanditsWageCorrectionTests
         });
     }
 
-    private static Task<EFilingResult> SubmitStateAsync(CalendarTestHarness harness, string filingId, string state)
+    internal static Task<EFilingResult> SubmitStateAsync(CalendarTestHarness harness, string filingId, string state)
         => harness.RunAsync(async services =>
         {
             var eFiling = services.GetRequiredService<IEFilingService>();

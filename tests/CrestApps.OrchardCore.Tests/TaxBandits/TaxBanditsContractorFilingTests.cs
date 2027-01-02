@@ -179,7 +179,7 @@ public sealed class TaxBanditsContractorFilingTests
         return $$"""{ "StatusCode": 200, "SubmissionId": "sub-1", "Form1099Records": { "SuccessRecords": [{{List(failed: false)}}], "ErrorRecords": [{{List(failed: true)}}] }, "Errors": null }""";
     }
 
-    private static async Task<(string FilingId, string PersonId, string BusinessId)> PrepareAsync(CalendarTestHarness harness, string personTaxId = PersonTaxId, bool hasAddress = true)
+    internal static async Task<(string FilingId, string PersonId, string BusinessId)> PrepareAsync(CalendarTestHarness harness, string personTaxId = PersonTaxId, bool hasAddress = true)
     {
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form1099Nec);
 

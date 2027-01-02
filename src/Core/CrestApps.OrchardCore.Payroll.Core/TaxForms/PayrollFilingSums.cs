@@ -309,15 +309,11 @@ public static class PayrollFilingSums
             .Select(group =>
             {
                 var (jurisdiction, localCode) = group.Key;
-                var registrations = (employer?.Registrations ?? []).Where(registration => string.Equals(registration.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)).ToList();
-                var registration = registrations.FirstOrDefault(candidate => (candidate.Categories ?? []).Contains(IncomeTaxCategories.IncomeTax, StringComparer.OrdinalIgnoreCase))
-                    ?? registrations.FirstOrDefault(candidate => candidate.Categories is not { Count: > 0 })
-                    ?? registrations.FirstOrDefault();
                 var amount = new PayrollFilingJurisdictionAmount
                 {
                     Jurisdiction = jurisdiction,
                     LocalCode = localCode,
-                    AccountId = registration?.AccountId,
+                    AccountId = IncomeTaxAccountOf(employer, jurisdiction),
                     Wages = IncomeTaxWages(group),
                     Tax = group.Sum(entry => entry.Line.Amount),
                 };
@@ -338,6 +334,21 @@ public static class PayrollFilingSums
             .ThenBy(amount => amount.IsLocal)
             .ThenBy(amount => amount.Jurisdiction, StringComparer.Ordinal)
             .ThenBy(amount => amount.LocalCode, StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// Gets the employer's account for a jurisdiction's income tax: the one registered for it, else one for every tax.
+    /// </summary>
+    /// <param name="employer">The employer, or <see langword="null"/>.</param>
+    /// <param name="jurisdiction">The jurisdiction, such as US-MI.</param>
+    /// <returns>The account id, or <see langword="null"/> when there is none.</returns>
+    public static string IncomeTaxAccountOf(Employer employer, string jurisdiction)
+    {
+        var registrations = (employer?.Registrations ?? []).Where(registration => string.Equals(registration.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        return (registrations.FirstOrDefault(candidate => (candidate.Categories ?? []).Contains(IncomeTaxCategories.IncomeTax, StringComparer.OrdinalIgnoreCase))
+            ?? registrations.FirstOrDefault(candidate => candidate.Categories is not { Count: > 0 })
+            ?? registrations.FirstOrDefault())?.AccountId;
     }
 
     /// <summary>

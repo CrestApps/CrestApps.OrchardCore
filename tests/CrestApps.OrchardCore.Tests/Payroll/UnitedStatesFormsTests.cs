@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
@@ -187,6 +188,47 @@ public sealed class UnitedStatesFormsTests
         Assert.Contains("iris", form.FilingUrl, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void The1099Nec_ListsWhatWasPaidForEachState_OfTheWorkSiteElseOfTheHome()
+    {
+        var form = PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form1099Nec);
+        var profiles = Profiles(("ana", []), ("bo", []), ("cy", []));
+
+        foreach (var profile in profiles.Values)
+        {
+            profile.WorkerType = PayWorkerType.Contractor;
+            profile.HomeAddress = new Address { Country = "US", Region = "NC", City = "Durham" };
+        }
+
+        // Ana moved in July, Bo works at a site in Ohio, and Cy lives in Canada.
+        profiles["profile-ana"].MoveTo(new Address { Country = "US", Region = "SC", City = "Greer" }, new DateOnly(2026, 7, 1));
+        profiles["profile-bo"].WorkSiteTeamId = "site";
+        profiles["profile-cy"].HomeAddress = new Address { Country = "CA", Region = "ON", City = "Ottawa" };
+
+        var filing = PayrollTaxFormRecipes.Prepare(
+            form,
+            [
+                Statement("ana", "Ana", new DateOnly(2026, 3, 20), Earn(3000)),
+                Statement("ana", "Ana", new DateOnly(2026, 11, 20), Earn(1000)),
+                Statement("bo", "Bo", new DateOnly(2026, 11, 20), Earn(5000)),
+                Statement("cy", "Cy", new DateOnly(2026, 11, 20), Earn(2500)),
+            ],
+            _codes,
+            2026,
+            employer: new Employer { Registrations = [new EmployerTaxRegistration { Jurisdiction = "US-NC", AccountId = "600123456" }] },
+            profiles: profiles,
+            workJurisdictions: new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                // The employer's own state, which says nothing of a contractor without a site.
+                ["profile-ana"] = ["US-MI"],
+                ["profile-bo"] = ["US", "US-OH-COLUMBUS"],
+            });
+
+        Assert.Equal([("US-NC", 3000m, 0m, "600123456"), ("US-SC", 1000m, 0m, null)], filing.People[0].JurisdictionAmounts.Select(amount => (amount.Jurisdiction, amount.Wages, amount.Tax, amount.AccountId)));
+        Assert.Equal([("US-OH", 5000m)], filing.People[1].JurisdictionAmounts.Select(amount => (amount.Jurisdiction, amount.Wages)));
+        Assert.Empty(filing.People[2].JurisdictionAmounts);
+    }
+
     [Theory]
     [InlineData(UnitedStatesTaxForms.Form941, 2030, null)]
     [InlineData(UnitedStatesTaxForms.Form940, 2030, null)]
@@ -350,7 +392,7 @@ public sealed class UnitedStatesFormsTests
             Assert.Equal(fresh.Fields.Select(field => (field.Number, field.Level, field.Label, field.Formula)), form.Fields.Select(field => (field.Number, field.Level, field.Label, field.Formula)));
             Assert.Equal(fresh.Values.Select(value => (value.Name, value.Year, value.Amount, value.Yearly)).Order(), form.Values.Select(value => (value.Name, value.Year, value.Amount, value.Yearly)).Order());
             Assert.Equal((fresh.Description, fresh.FilingInstructions, fresh.Checks.Count), (form.Description, form.FilingInstructions, form.Checks.Count));
-            Assert.Equal(fresh.GetPayrollSettings().Workers, form.GetPayrollSettings().Workers);
+            Assert.Equal((fresh.GetPayrollSettings().Workers, fresh.GetPayrollSettings().ListJurisdictionAmounts), (form.GetPayrollSettings().Workers, form.GetPayrollSettings().ListJurisdictionAmounts));
         });
 
         var box1 = w2.Fields.Single(field => field.Number == "1");
@@ -400,6 +442,11 @@ public sealed class UnitedStatesFormsTests
                 foreach (var field in form["Fields"]!.AsArray().Where(field => upgrade.Formulas.ContainsKey(field!["Number"]!.GetValue<string>())))
                 {
                     field!["Formula"] = upgrade.Formulas[field["Number"]!.GetValue<string>()];
+                }
+
+                if (form["Name"]!.GetValue<string>() == UnitedStatesTaxForms.Form1099Nec)
+                {
+                    form["Properties"]!["PayrollTaxFormSettings"]!["ListJurisdictionAmounts"] = false;
                 }
 
                 if (upgrade.Checks)

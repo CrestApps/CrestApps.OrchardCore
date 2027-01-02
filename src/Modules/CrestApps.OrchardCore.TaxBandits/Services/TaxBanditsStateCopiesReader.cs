@@ -7,7 +7,7 @@ using CrestApps.OrchardCore.Taxation.Services;
 namespace CrestApps.OrchardCore.TaxBandits.Services;
 
 /// <summary>
-/// Reads where the copies of each state on a filing's Forms W-2 stand.
+/// Reads where the copies of each state on a filing's Forms W-2 or 1099-NEC stand.
 /// </summary>
 public sealed class TaxBanditsStateCopiesReader
 {
@@ -53,6 +53,13 @@ public sealed class TaxBanditsStateCopiesReader
     {
         ArgumentNullException.ThrowIfNull(filing);
 
+        if (TaxBanditsForms.NameOf(filing) == TaxBanditsForms.Form1099NecCorrection)
+        {
+            return await _corrections.ReadContractorsAsync(filing, state, cancellationToken) is { } changes
+                ? [.. changes.Changed.Concat(changes.New).Select(person => new TaxBanditsStateCopiesPerson(person.Subject.Name, changes.WagesOf(person.Now), 0, changes.WagesOf(person.Before)))]
+                : [];
+        }
+
         if (!string.IsNullOrEmpty(filing.AmendsId))
         {
             return (await _corrections.ReadWagesAsync(filing, cancellationToken))?.For(state)
@@ -93,7 +100,7 @@ public sealed class TaxBanditsStateCopiesReader
 
             row.Last = submissions.FirstOrDefault(submission => !submission.IsTest) ?? (submissions.Count > 0 ? submissions[0] : null);
         }
-        else if (string.IsNullOrEmpty(filing.AmendsId) && TaxBanditsForms.FormOf(state) is { } form)
+        else if (!TaxBanditsForms.IsContractors(filing) && string.IsNullOrEmpty(filing.AmendsId) && TaxBanditsForms.FormOf(state) is { } form)
         {
             row.GoesWithForm = true;
             row.FormFilingId = (await _filings.FindCurrentAsync(filing.EmployerId, form, filing.Year, 0, cancellationToken))?.ItemId;

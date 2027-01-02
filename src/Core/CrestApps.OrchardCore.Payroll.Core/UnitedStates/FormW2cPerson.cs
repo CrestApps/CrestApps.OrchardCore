@@ -5,7 +5,7 @@ using CrestApps.OrchardCore.Taxation.Models;
 namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 
 /// <summary>
-/// A person's Form W-2 as it was filed and as it should have been, for Form W-2c.
+/// A person's Form W-2 or 1099-NEC as it was filed and as it should have been, for Form W-2c or a corrected Form 1099-NEC.
 /// </summary>
 /// <param name="Before">The statement filed, or <see langword="null"/> for someone who had none and needs an original form.</param>
 /// <param name="Now">The correct one. Every amount is zero for someone reported by mistake.</param>
@@ -25,7 +25,7 @@ public sealed record FormW2cPerson(PayrollFilingPerson Before, PayrollFilingPers
         => Before is not null && !string.Equals(Before.Name?.Trim(), Now.Name?.Trim(), StringComparison.Ordinal);
 
     /// <summary>
-    /// Pairs the people of a filed Form W-2 with those of the amended one.
+    /// Pairs the people of a filed form with those of the amended one.
     /// </summary>
     /// <param name="filed">The filing being corrected.</param>
     /// <param name="amended">The amended filing, with the correct amounts.</param>
@@ -55,7 +55,7 @@ public sealed record FormW2cPerson(PayrollFilingPerson Before, PayrollFilingPers
     /// <summary>
     /// Lists the boxes of the person that change, state and local ones apart.
     /// </summary>
-    /// <param name="form">Form W-2.</param>
+    /// <param name="form">The form.</param>
     /// <returns>The boxes, in the form's order.</returns>
     public IReadOnlyList<TaxFormField> ListBoxes(TaxForm form)
     {

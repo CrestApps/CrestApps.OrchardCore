@@ -45,6 +45,57 @@ public sealed class TaxBanditsStatementSender
     }
 
     /// <summary>
+    /// Adds to each correction the number of the filed form it corrects.
+    /// </summary>
+    /// <param name="keys">The keys of the account.</param>
+    /// <param name="filed">The forms TaxBandits filed before, the last ones first.</param>
+    /// <param name="filing">The filing with the people to correct.</param>
+    /// <param name="state">The state that got its copies, or <see langword="null"/> for the federal agency.</param>
+    /// <param name="content">The corrections.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Why nothing can be sent, or <see langword="null"/> when every form was found.</returns>
+    public async Task<EFileTransportResult> AddFiledAsync(TaxBanditsKeys keys, IReadOnlyList<TaxBanditsFiledForms> filed, PayrollFiling filing, string state, JsonObject content, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filed);
+        ArgumentNullException.ThrowIfNull(filing);
+        ArgumentNullException.ThrowIfNull(content);
+
+        var missing = content["ReturnData"].AsArray().OfType<JsonObject>().ToList();
+
+        try
+        {
+            foreach (var forms in filed)
+            {
+                if (missing.Count == 0)
+                {
+                    break;
+                }
+
+                var accepted = (await _client.GetStatusAsync(keys, forms.FormName, forms.Id, cancellationToken)).ListStatements(state).Where(statement => statement.IsAccepted).ToList();
+
+                foreach (var record in missing.ToList())
+                {
+                    if (accepted.FirstOrDefault(statement => statement.ProfileId == TaxBanditsAnswer.Text(record, "SequenceId")) is { } statement)
+                    {
+                        record["Manifest"]["PrevReportedRecordId"] = statement.RecordId;
+                        missing.Remove(record);
+                    }
+                }
+            }
+        }
+        catch (Exception exception) when (exception is not TaxBanditsSignInException && !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(exception, "TaxBandits could not be reached for the filed forms that filing '{FilingId}' corrects.", filing.ItemId);
+
+            return Failed(null, [S["TaxBandits could not be reached, so nothing was sent to the agency. Try again later."]]);
+        }
+
+        return missing.Count == 0
+            ? null
+            : Failed(null, [.. missing.Select(record => S["TaxBandits has no accepted form of {0} to correct: correct it on the agency's own site.", filing.People.FirstOrDefault(person => person.ProfileId == TaxBanditsAnswer.Text(record, "SequenceId"))?.Name].Value)]);
+    }
+
+    /// <summary>
     /// Saves the forms with TaxBandits and has them sent. Nothing goes out unless every form was saved.
     /// </summary>
     /// <param name="keys">The keys of the account.</param>
@@ -78,6 +129,7 @@ public sealed class TaxBanditsStatementSender
                 (string[] parts, string field) = formName switch
                 {
                     TaxBanditsForms.FormW2 => (["Employee"], "SSN"),
+                    TaxBanditsForms.Form1099NecCorrection => (["CorrectedRecipientData"], "TIN"),
                     TaxBanditsForms.FormW2C => (["PrevReportedEmployeeData", "CorrectedEmployeeData"], "SSN"),
                     _ => (new[] { "Recipient" }, "TIN"),
                 };
@@ -104,8 +156,8 @@ public sealed class TaxBanditsStatementSender
                 if (earlier.Count > 0)
                 {
                     // TaxBandits takes the correction of a state's copy but doesn't send it again, so the rejected ones go
-                    // in a submission of their own.
-                    var again = last == 0 || (state is not null && earlier.Take(last).Any(statement => statement.IsRejected));
+                    // in a submission of their own. Of a Form 1099-NEC it takes only one correction, so that one is used.
+                    var again = last == 0 || (state is not null && formName != TaxBanditsForms.Form1099NecCorrection && earlier.Take(last).Any(statement => statement.IsRejected));
 
                     kept = Continue(records, earlier, again ? 0 : last);
 
