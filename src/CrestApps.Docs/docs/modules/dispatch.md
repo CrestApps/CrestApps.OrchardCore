@@ -222,7 +222,7 @@ The **Dispatch agent** carries these tools together with the eight visit and boa
 <YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
 ## Field Service API
 
-The **Field Service API** feature maps HTTP endpoints for other systems and apps, with the API authentication scheme (`OrchardCoreConstants.AuthenticationSchemes.Api`, such as an OpenID token). Each endpoint checks the same permission as the admin page, and answers JSON with enum names as strings. Errors come back as RFC 9457 problem details with the reason, and a call the caller's permissions don't allow answers 403. When OpenAPI is on, the endpoints are listed under the **Work Orders**, **Dispatch**, **Geo** and **Assets** tags.
+The **Field Service API** feature maps HTTP endpoints for other systems and apps, with the API authentication scheme (`OrchardCoreConstants.AuthenticationSchemes.Api`, such as an OpenID token). Each endpoint checks the same permission as the admin page, and answers JSON with enum names as strings. Errors come back as RFC 9457 problem details with the reason, and a call the caller's permissions don't allow answers 403. Bodies are JSON (`Content-Type: application/json`). A change that collides with another one to the same record answers 409 with the code `concurrency`; send it again. When OpenAPI is on, the endpoints are listed under the **Work Orders**, **Dispatch**, **Geo** and **Assets** tags.
 
 ### Work orders: `api/work-orders/v1`
 
@@ -232,7 +232,7 @@ The **Field Service API** feature maps HTTP endpoints for other systems and apps
 | `GET checklists` | View work orders | The checklist templates with their questions. |
 | `GET work-orders?status=&open=&q=&skip=&take=` | View work orders | Work orders, newest first, with the count; `q` matches the number or summary. |
 | `GET work-orders/{id}` | View work orders | A work order with its lines, checklists, notes and signatures. |
-| `POST work-orders` | Manage work orders | Creates a work order from `typeId`, `summary`, `description`, `priority`, `customerId`, `accountId` (an account), `contactId`, `contact`, `serviceAddress`, `accessNotes`, `assetIds`, `earliestUtc` and `latestUtc`. With an `Idempotency-Key` header, sending it again returns the work order made the first time. |
+| `POST work-orders` | Manage work orders | Creates a work order from `typeId`, `summary`, `description`, `priority`, `customerId`, `accountId` (an account), `contactId`, `contact`, `serviceAddress`, `accessNotes`, `assetIds`, `earliestUtc` and `latestUtc`. The customer, account, contact and assets it names must exist. With an `Idempotency-Key` header (at most 128 characters), sending it again returns the work order made the first time; the same key with another body answers 409. Each caller has its own keys. |
 | `POST work-orders/{id}/status` | Manage work orders | `{ "status", "subStatusId", "note" }`. |
 | `POST work-orders/{id}/notes` | Manage work orders | `{ "text" }`. |
 | `POST work-orders/{id}/answers` | Manage work orders | `{ "checklistIndex", "questionId", "value", "answeredUtc" }`. |

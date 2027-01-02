@@ -74,6 +74,11 @@ internal static partial class FieldServiceApiEndpoints
         var date = DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : DateOnly.FromDateTime(CalendarTime.ToLocal(now, zone));
+        if (!InCalendar(date.Year))
+        {
+            return Problem("Give a day between the years 1900 and 2999.");
+        }
+
         var fromUtc = CalendarTime.ToUtc(date.ToDateTime(TimeOnly.MinValue), zone);
         var toUtc = CalendarTime.ToUtc(date.AddDays(1).ToDateTime(TimeOnly.MinValue), zone);
         var teamIds = string.IsNullOrEmpty(teamId) ? null : await services.GetRequiredService<ITeamManager>().GetSubtreeIdsAsync(teamId, httpContext.RequestAborted);
