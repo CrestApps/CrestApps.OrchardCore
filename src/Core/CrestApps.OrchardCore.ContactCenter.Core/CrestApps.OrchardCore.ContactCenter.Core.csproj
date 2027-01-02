@@ -15,6 +15,7 @@
     <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
     <InternalsVisibleTo Include="CrestApps.OrchardCore.ContactCenter" />
     <InternalsVisibleTo Include="CrestApps.OrchardCore.ContactCenter.DistributedTests" />
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.ContactCenter.Simulation" />
   </ItemGroup>
 
   <ItemGroup>

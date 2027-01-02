@@ -1,0 +1,179 @@
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Services;
+using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Telephony.Extensions;
+using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Testing.Simulation;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.ContactCenter.Simulation;
+
+/// <summary>
+/// A real site with the Contact Center, on a clock a run moves and with the simulated carrier. One site is used for many runs,
+/// one after the other: each starts with the same empty contact center.
+/// </summary>
+public sealed class SimulatedSite : IAsyncDisposable
+{
+    /// <summary>
+    /// The name of the tenant the runs use.
+    /// </summary>
+    public const string TenantName = "Simulated";
+
+    private static readonly string[] _features =
+    [
+        ContactCenterConstants.Feature.Area,
+        ContactCenterConstants.Feature.Agents,
+        ContactCenterConstants.Feature.Queues,
+        ContactCenterConstants.Feature.Voice,
+        ContactCenterConstants.Feature.InboundVoice,
+        ContactCenterConstants.Feature.EntryPoints,
+        ContactCenterConstants.Feature.Dialer,
+        ContactCenterConstants.Feature.DialerPaced,
+    ];
+
+    private OrchardTestHost _host;
+    private string _database;
+    private byte[] _emptyDatabase;
+
+    private SimulatedSite(DateTimeOffset start)
+    {
+        Queue = new SimulationQueue(start);
+        Lock = new SimulatedDistributedLock(Queue.Clock);
+    }
+
+    /// <summary>
+    /// Gets what is going to happen in the run.
+    /// </summary>
+    public SimulationQueue Queue { get; private set; }
+
+    /// <summary>
+    /// Gets the locks of the run.
+    /// </summary>
+    public SimulatedDistributedLock Lock { get; private set; }
+
+    /// <summary>
+    /// Gets the errors the site logs.
+    /// </summary>
+    public SiteErrors Errors { get; } = new();
+
+    /// <summary>
+    /// Gets the carrier of the run.
+    /// </summary>
+    public SimulatedCarrier Carrier { get; private set; }
+
+    /// <summary>
+    /// Starts a site.
+    /// </summary>
+    /// <param name="start">The moment the clock stands at while the site is set up.</param>
+    /// <returns>The site.</returns>
+    public static async Task<SimulatedSite> StartAsync(DateTimeOffset start)
+    {
+        var site = new SimulatedSite(start);
+
+        site._host = await OrchardTestHost.StartAsync(new OrchardTestHostOptions
+        {
+            ApplicationAssembly = typeof(SimulatedSite).Assembly,
+            Name = "call-simulation",
+            RunBackgroundTasks = false,
+            SiteTimeZone = "America/New_York",
+            Configuration = { ["Logging:LogLevel:Default"] = SiteErrors.Level.ToString(), ["Logging:Console:LogLevel:Default"] = "None" },
+            ConfigureServices = services => services.AddSingleton<ILoggerProvider>(site.Errors),
+            ConfigureOrchard = builder => builder.ConfigureServices(site.AddServices, order: int.MaxValue - 1),
+        });
+
+        await site._host.AddTenantAsync(TenantName, TenantName.ToLowerInvariant());
+        await site._host.SetupTenantAsync(TenantName, OrchardTestHost.BlankRecipe, _features);
+
+        // Started once, so that what the first start writes is in the copy every run begins with.
+        await site.InScopeAsync(SimulatedContactCenter.CreateAsync);
+        await site.RunPendingAsync();
+        await site.ReleaseAsync();
+        site._database = Path.Combine(site._host.ContentRootPath, "Sites", TenantName, "OrchardCore.db");
+        site._emptyDatabase = await File.ReadAllBytesAsync(site._database);
+
+        return site;
+    }
+
+    /// <summary>
+    /// Makes the site as it was before any run, at another moment.
+    /// </summary>
+    /// <param name="start">The moment the next run starts.</param>
+    /// <param name="createCarrier">Creates the carrier of the next run.</param>
+    public async Task ResetAsync(DateTimeOffset start, Func<SimulationQueue, SimulatedCarrier> createCarrier)
+    {
+        ArgumentNullException.ThrowIfNull(createCarrier);
+
+        await ReleaseAsync();
+
+        foreach (var companion in new[] { "-wal", "-shm", "-journal" })
+        {
+            File.Delete(_database + companion);
+        }
+
+        await File.WriteAllBytesAsync(_database, _emptyDatabase);
+
+        Queue = new SimulationQueue(start);
+        Lock = new SimulatedDistributedLock(Queue.Clock);
+        Carrier = createCarrier(Queue);
+    }
+
+    private Task ReleaseAsync()
+        => _host.ShellHost.ReleaseShellContextAsync(_host.GetSettings(TenantName), eventSource: false);
+
+    private Task RunPendingAsync()
+        => InScopeAsync(services => services.GetRequiredService<IContactCenterDeadlineScheduler>() is ContactCenterDeadlineScheduler deadlines
+            ? deadlines.WhenIdleAsync()
+            : Task.CompletedTask);
+
+    /// <summary>
+    /// Runs something in the site, in a scope of its own.
+    /// </summary>
+    /// <typeparam name="T">What it returns.</typeparam>
+    /// <param name="action">What is run.</param>
+    /// <returns>What it returned.</returns>
+    public Task<T> InScopeAsync<T>(Func<IServiceProvider, Task<T>> action)
+        => _host.InTenantAsync(TenantName, action);
+
+    /// <summary>
+    /// Runs something in the site, in a scope of its own.
+    /// </summary>
+    /// <param name="action">What is run.</param>
+    public Task InScopeAsync(Func<IServiceProvider, Task> action)
+        => _host.InTenantAsync(TenantName, async services =>
+        {
+            await action(services);
+
+            return true;
+        });
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        if (_host is not null)
+        {
+            await _host.DisposeAsync();
+        }
+    }
+
+    private void AddServices(IServiceCollection services)
+    {
+        services.AddSingleton(this);
+        services.Replace(ServiceDescriptor.Singleton<IClock>(_ => new SimulationClock(Queue.Clock)));
+        services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_ => Queue.Clock));
+        services.Replace(ServiceDescriptor.Singleton<IDistributedLock>(_ => Lock));
+        services.Replace(ServiceDescriptor.Singleton<ILocalLock>(_ => Lock));
+
+        services.AddTelephonyProvider<SimulatedVoiceProvider>(SimulatedVoiceProvider.ProviderName);
+        services.AddScoped<SimulatedVoiceProvider>();
+        services.AddScoped<IContactCenterVoiceProvider>(provider => provider.GetRequiredService<SimulatedVoiceProvider>());
+        services.AddScoped<IAgentPhoneStatusProvider>(provider => provider.GetRequiredService<SimulatedVoiceProvider>());
+        services.Replace(ServiceDescriptor.Scoped<IQueueTreatmentProvider>(provider => provider.GetRequiredService<SimulatedVoiceProvider>()));
+        services.AddScoped<IDefaultCallerIdProvider>(provider => provider.GetRequiredService<SimulatedVoiceProvider>());
+        services.AddScoped<SimulatedCarrierInbox>();
+    }
+}

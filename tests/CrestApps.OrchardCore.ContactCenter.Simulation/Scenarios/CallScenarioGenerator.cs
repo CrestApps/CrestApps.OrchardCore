@@ -1,0 +1,129 @@
+using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.Testing.Simulation;
+
+namespace CrestApps.OrchardCore.ContactCenter.Simulation;
+
+/// <summary>
+/// Makes scenarios. Everything about one comes from its seed.
+/// </summary>
+public static class CallScenarioGenerator
+{
+    private static readonly (DialerMode Mode, double Weight)[] _modes =
+    [
+        (DialerMode.Progressive, 4),
+        (DialerMode.Power, 2),
+        (DialerMode.Predictive, 2),
+        (DialerMode.Preview, 1),
+    ];
+
+    private static readonly (CustomerAnswer Answer, double Weight)[] _answers =
+    [
+        (CustomerAnswer.Person, 50),
+        (CustomerAnswer.Machine, 15),
+        (CustomerAnswer.Nobody, 18),
+        (CustomerAnswer.Busy, 7),
+        (CustomerAnswer.Declined, 7),
+        (CustomerAnswer.NotInService, 3),
+    ];
+
+    private static readonly (AgentAction Action, double Weight)[] _actions =
+    [
+        (AgentAction.IgnoresNextOffer, 3),
+        (AgentAction.DeclinesNextOffer, 3),
+        (AgentAction.DoubleClicksNextOffer, 3),
+        (AgentAction.HangsUp, 3),
+        (AgentAction.ReloadsPage, 2),
+        (AgentAction.TakesBreak, 2),
+        (AgentAction.ClosesLaptop, 1),
+        (AgentAction.SignsOut, 1),
+    ];
+
+    /// <summary>
+    /// Makes a scenario.
+    /// </summary>
+    /// <param name="seed">The seed.</param>
+    /// <param name="calls">How many people are called or call.</param>
+    /// <param name="agents">How many agents work.</param>
+    /// <param name="faults">What goes wrong, or <see langword="null"/> to let the seed decide.</param>
+    /// <returns>The scenario.</returns>
+    public static CallScenario Create(SimulationSeed seed, int calls, int agents, FaultPlan faults = null)
+    {
+        var random = new SimulationRandom(seed).Stream("scenario");
+        var setup = random.Stream("setup");
+
+        var settings = new CallSettings
+        {
+            Start = new DateTimeOffset(2027, 2, 2, 17, 0, 0, TimeSpan.Zero).AddMilliseconds(setup.Next(0, 59_999)),
+            Mode = setup.PickWeighted(_modes),
+            CallsPerAgent = setup.Next(1, 3),
+            DetectsMachines = setup.NextBool(0.5),
+            MaxAttempts = setup.Next(1, 2),
+        };
+
+        var operations = new List<CallOperation>();
+
+        // The calls come as fast as the agents can take about one each minute.
+        var length = (int)TimeSpan.FromMinutes(Math.Max(1.0, calls / (double)agents)).TotalMilliseconds;
+
+        for (var call = 1; call <= calls; call++)
+        {
+            var one = random.Stream($"call-{call}");
+            var comesIn = one.NextBool(0.3);
+
+            operations.Add(new CallOperation
+            {
+                Kind = comesIn ? CallOperationKind.CallIn : CallOperationKind.Record,
+                AfterMs = comesIn || one.NextBool(0.5) ? one.Next(1_000, length) : 1_000,
+                Person = call,
+                Customer = new CustomerPlan(
+                    comesIn ? CustomerAnswer.Person : one.PickWeighted(_answers),
+                    one.Next(800, 24_000),
+                    one.Next(2_000, 90_000),
+                    one.Next(4_000, comesIn ? 180_000 : 25_000)),
+            });
+        }
+
+        for (var action = 1; action <= calls / 6; action++)
+        {
+            AddAction(operations, random.Stream($"action-{action}"), agents, length);
+        }
+
+        if (setup.NextBool(0.05))
+        {
+            operations.Add(new CallOperation { Kind = CallOperationKind.Outage, AfterMs = setup.Next(1_000, length), DurationMs = setup.Next(5_000, 240_000) });
+        }
+
+        return new CallScenario(
+            seed.ToString(),
+            settings,
+            [.. Enumerable.Range(1, agents).Select(number =>
+            {
+                var one = random.Stream($"agent-{number}");
+
+                return new AgentPlan(number, one.Next(300, 2_500), one.Next(500, 12_000), one.NextBool(0.03) ? -1 : one.Next(1_000, 40_000));
+            })],
+            [.. operations.OrderBy(operation => operation.AfterMs)],
+            faults);
+    }
+
+    private static void AddAction(List<CallOperation> operations, SimulationRandom random, int agents, int length)
+    {
+        var action = random.PickWeighted(_actions);
+        var agent = random.Next(1, agents);
+        var after = random.Next(1_000, length);
+        operations.Add(new CallOperation { Kind = CallOperationKind.Agent, AfterMs = after, Agent = agent, Action = action });
+
+        AgentAction? undone = action switch
+        {
+            AgentAction.TakesBreak => AgentAction.ComesBack,
+            AgentAction.ClosesLaptop => AgentAction.OpensLaptop,
+            AgentAction.SignsOut => AgentAction.SignsIn,
+            _ => null,
+        };
+
+        if (undone is not null)
+        {
+            operations.Add(new CallOperation { Kind = CallOperationKind.Agent, AfterMs = after + random.Next(5_000, 240_000), Agent = agent, Action = undone });
+        }
+    }
+}
