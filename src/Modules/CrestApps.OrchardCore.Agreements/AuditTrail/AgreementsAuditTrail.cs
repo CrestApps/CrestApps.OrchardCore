@@ -15,7 +15,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Agreements.AuditTrail;
 
 /// <summary>
-/// The Audit Trail events of Agreements (PSA lane hardening-2, gap G6): an agreement added, changed or removed, its
+/// The Audit Trail events of Agreements: an agreement added, changed or removed, its
 /// status changes, renewals, amendments and top-ups.
 /// </summary>
 internal sealed class AgreementsAuditTrailEvents : IConfigureOptions<AuditTrailOptions>

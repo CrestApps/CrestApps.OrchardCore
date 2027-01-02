@@ -25,7 +25,7 @@ namespace CrestApps.OrchardCore.Tests.KnowledgeBase;
 
 /// <summary>
 /// Approving an article of a governed category publishes the text the approvers were asked about, and no other: a
-/// decision is refused once the article changed (S-04 of the PSA review). The requests run through the real approval
+/// decision is refused once the article changed (S-04 of the professional services review). The requests run through the real approval
 /// service; the articles are read back from their JSON between two requests, as they are from the database.
 /// </summary>
 public sealed class KnowledgeArticleApprovalTests

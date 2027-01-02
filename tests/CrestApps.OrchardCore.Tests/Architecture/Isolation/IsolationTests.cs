@@ -26,7 +26,7 @@ public sealed class IsolationTests
     }
 
     public static TheoryData<string> PermissionScopedProbes()
-        => [.. PsaDataSetProbes.PermissionScoped().Select(probe => probe.Name)];
+        => [.. ProfessionalServicesDataSetProbes.PermissionScoped().Select(probe => probe.Name)];
 
     /// <summary>
     /// A data set that a tenant-wide permission opens (WP15-T01): no user without the permission reads a row, whichever
@@ -38,7 +38,7 @@ public sealed class IsolationTests
     {
         // Arrange
         await using var world = await IsolationWorld.CreateAsync();
-        var probe = PsaDataSetProbes.PermissionScoped().Single(candidate => candidate.Name == probeName);
+        var probe = ProfessionalServicesDataSetProbes.PermissionScoped().Single(candidate => candidate.Name == probeName);
         var holder = CalendarTestHarness.User("finance", [.. probe.Permissions.Select(permission => permission.Name)]);
         var leaks = new List<string>();
 
@@ -89,7 +89,7 @@ public sealed class IsolationTests
     }
 
     /// <summary>
-    /// A data set limited to the accounts its reader may see (PSA lane hardening-2) never groups in the database, whose
+    /// A data set limited to the accounts its reader may see never groups in the database, whose
     /// grouping statement reads the whole index: it leaves the grouping to the engine, which reads only the reader's rows.
     /// </summary>
     [Fact]

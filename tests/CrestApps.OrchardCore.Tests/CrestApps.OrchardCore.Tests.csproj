@@ -290,9 +290,9 @@
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Agreements.Invoicing\CrestApps.OrchardCore.Agreements.Invoicing.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Proposals\CrestApps.OrchardCore.Proposals.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Rates\CrestApps.OrchardCore.Rates.csproj" PrivateAssets="none" />
-    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Psa\CrestApps.OrchardCore.Psa.csproj" PrivateAssets="none" />
-    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Psa.Analytics\CrestApps.OrchardCore.Psa.Analytics.csproj" PrivateAssets="none" />
-    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Psa.Portal\CrestApps.OrchardCore.Psa.Portal.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.ProfessionalServices\CrestApps.OrchardCore.ProfessionalServices.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.ProfessionalServices.Analytics\CrestApps.OrchardCore.ProfessionalServices.Analytics.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.ProfessionalServices.Portal\CrestApps.OrchardCore.ProfessionalServices.Portal.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Rates.Core/CrestApps.OrchardCore.Rates.Core.csproj" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Projects\CrestApps.OrchardCore.Projects.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.Projects.Core\CrestApps.OrchardCore.Projects.Core.csproj" />
@@ -348,12 +348,12 @@
   </ItemGroup>
 
   <!--
-    The PSA reference data generator (plan section 23) lives in the Benchmarks project. Its sources are compiled in here
-    too, so Psa/PsaReferenceDataGeneratorTests runs with the unit tests without referencing the benchmark executable
+    The professional services reference data generator (plan section 23) lives in the Benchmarks project. Its sources are compiled in here
+    too, so ProfessionalServices/ProfessionalServicesReferenceDataGeneratorTests runs with the unit tests without referencing the benchmark executable
     and BenchmarkDotNet.
   -->
   <ItemGroup>
-    <Compile Include="..\CrestApps.OrchardCore.Benchmarks\Psa\ReferenceData\*.cs" Link="Psa\ReferenceData\%(Filename)%(Extension)" />
+    <Compile Include="..\CrestApps.OrchardCore.Benchmarks\ProfessionalServices\ReferenceData\*.cs" Link="ProfessionalServices\ReferenceData\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

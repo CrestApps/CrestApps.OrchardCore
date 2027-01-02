@@ -51,7 +51,6 @@ internal sealed class PurchaseOrderMigrations : DataMigration
     /// Adds the supplier's account, so a supplier that is an account finds its purchase orders.
     /// </summary>
     /// <returns>The migration version number.</returns>
-    // PSA lane wp12
     public async Task<int> UpdateFrom2Async()
     {
         await AddSupplierAccountAsync();

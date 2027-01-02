@@ -26,7 +26,7 @@ using OrchardCore.Locking.Distributed;
 namespace CrestApps.OrchardCore.Tests.Projects;
 
 /// <summary>
-/// The fixes of the PSA review for projects: a change under a project's lock reads the project fresh and commits before
+/// The fixes of the professional services review for projects: a change under a project's lock reads the project fresh and commits before
 /// the lock is released, so two change orders approved together both add their line; a project form opened before a
 /// change order was approved keeps the change order's line; a task with costs on the project can't be deleted; a
 /// cancelled project is deleted with its tasks; a pin before the project's start is refused when the task is saved;
@@ -248,7 +248,7 @@ public sealed class ProjectLockedChangesTests
     [Fact]
     public async Task TemplateEditor_KeepsEveryPredecessorOfATask()
     {
-        // Arrange: Review depends on Design and on Build (finish to finish, a two-hour lag), as in the Psa recipe's
+        // Arrange: Review depends on Design and on Build (finish to finish, a two-hour lag), as in the Professional Services recipe's
         // onboarding template.
         var template = new ProjectTemplate
         {

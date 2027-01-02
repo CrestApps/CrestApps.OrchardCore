@@ -154,7 +154,7 @@ Each row is one concept built more than once. "Canonical" is where the concept s
 | Notifications and feeds | Workforce inbox, web-push and e-mail channels (`IWorkforceNotificationChannel`) beside Orchard Notifications; a per-worker iCal feed beside Calendars Feeds | Orchard Notifications, Calendars Feeds | |
 | Absence | Workforce `TimeOffRequest` vs Calendars "OutOfOffice" events; Workforce and Dispatch ignore personal busy time | Calendars busy time | |
 | Overtime thresholds | `WorkerProfile.Max*Hours`, labor rules, `TimeClockPolicy` overtime hours | Labor rules | Inside Workforce |
-| Setup checklists | Commerce `IStoreSetupStep` (in the platform `A/Abstractions`), `WorkforceSetupController`, `FieldServiceSetupController` (borrows a Workforce view model), PSA `IPsaChecklistStep` | `ISetupGuideStep` (P8) | Wizard is a different concept and stays |
+| Setup checklists | Commerce `IStoreSetupStep` (in the platform `A/Abstractions`), `WorkforceSetupController`, `FieldServiceSetupController` (borrows a Workforce view model), PSA `IProfessionalServicesChecklistStep` | `ISetupGuideStep` (P8) | Wizard is a different concept and stays |
 
 ### Communication and Contact Center
 

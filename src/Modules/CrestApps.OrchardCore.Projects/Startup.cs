@@ -373,7 +373,7 @@ internal sealed class ProjectsPermissionsProvider : IPermissionProvider
 }
 
 /// <summary>
-/// The projects of a customer's accounts in the client portal (PSA lane wp14).
+/// The projects of a customer's accounts in the client portal.
 /// </summary>
 [Feature(ProjectsConstants.Features.Portal)]
 public sealed class PortalStartup : StartupBase

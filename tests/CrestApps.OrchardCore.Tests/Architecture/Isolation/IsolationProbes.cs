@@ -33,7 +33,7 @@ internal static class IsolationProbes
         yield return new MyInvoicesProbe();
         yield return new AccountAgreementsTabProbe();
 
-        // PSA lane hardening-2 (G5): agreements and invoices of the accounts a member of staff looks after (plan 16.2).
+        // Agreements and invoices of the accounts a member of staff looks after (plan 16.2).
         yield return new AgreementsAdminListProbe();
         yield return new InvoicesAdminListProbe();
         yield return new InvoiceDetailProbe();
@@ -49,7 +49,7 @@ internal static class IsolationProbes
         yield return new PortalProjectsProbe();
         yield return new ProjectAgreementReferenceProbe();
 
-        // WP15-T04 (PSA lane wp15a): the AI suggestion tools.
+        // WP15-T04: the AI suggestion tools.
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketTriageKind.KindName);
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketSummaryKind.KindName);
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketResolutionKind.KindName);
@@ -59,8 +59,8 @@ internal static class IsolationProbes
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind.KindName);
         yield return new AISuggestionProjectPlanProbe();
 
-        // WP15-T01 (PSA lane wp15b): the PSA data sets scoped inside an account.
-        foreach (var probe in PsaDataSetProbes.Scoped())
+        // WP15-T01: the professional services data sets scoped inside an account.
+        foreach (var probe in ProfessionalServicesDataSetProbes.Scoped())
         {
             yield return probe;
         }
@@ -229,7 +229,7 @@ internal static class IsolationProbes
     }
 
     /// <summary>
-    /// The admin list of agreements (PSA lane hardening-2): the scope of the agreement access service, as the list's query
+    /// The admin list of agreements: the scope of the agreement access service, as the list's query
     /// context, run by the agreement store.
     /// </summary>
     internal sealed class AgreementsAdminListProbe : IIsolationProbe
@@ -253,7 +253,7 @@ internal static class IsolationProbes
     }
 
     /// <summary>
-    /// The admin list of invoices (PSA lane hardening-2): the scope of the invoice access service, as the bill-to parties
+    /// The admin list of invoices: the scope of the invoice access service, as the bill-to parties
     /// of the list's query, run by the invoice store.
     /// </summary>
     internal sealed class InvoicesAdminListProbe : IIsolationProbe
@@ -276,7 +276,7 @@ internal static class IsolationProbes
     }
 
     /// <summary>
-    /// An admin invoice page opened by its id (PSA lane hardening-2): every invoice of both accounts, kept only when the
+    /// An admin invoice page opened by its id: every invoice of both accounts, kept only when the
     /// invoice access service's scope holds it, as the Detail, Document and PDF actions check.
     /// </summary>
     internal sealed class InvoiceDetailProbe : IIsolationProbe
@@ -302,7 +302,7 @@ internal static class IsolationProbes
     }
 
     /// <summary>
-    /// The Invoices section of every account's page (PSA lane hardening-2), as its driver shows it: only on the page of
+    /// The Invoices section of every account's page, as its driver shows it: only on the page of
     /// an account whose invoices the invoice access service lets the user see, then the account's invoices.
     /// </summary>
     internal sealed class AccountInvoicesTabProbe : IIsolationProbe
@@ -337,12 +337,12 @@ internal static class IsolationProbes
         => new(services.GetRequiredService<IAuthorizationService>(), [IsolationWorld.AccountScopes()]);
 
     /// <summary>
-    /// The PSA portal's shared account requests (WP04-T07): a plain member of an account that shares its requests with
+    /// The professional services portal's shared account requests (WP04-T07): a plain member of an account that shares its requests with
     /// its members, through the Tickets Portal's list of the account's requests.
     /// </summary>
     internal sealed class PortalSharedAccountTicketsProbe : IIsolationProbe
     {
-        public string Name => "PSA portal: an account's requests shared with a member";
+        public string Name => "Professional services portal: an account's requests shared with a member";
 
         public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
         {

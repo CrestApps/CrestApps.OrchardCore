@@ -19,7 +19,6 @@ internal sealed class AssetsMigrations : DataMigration
         return 2;
     }
 
-    // PSA lane wp11
     /// <summary>
     /// Adds the life cycle state and warranty end to the asset index and the external key table.
     /// </summary>

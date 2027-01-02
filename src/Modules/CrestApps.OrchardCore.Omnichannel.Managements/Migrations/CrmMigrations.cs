@@ -262,7 +262,6 @@ public sealed class CrmMigrations : OmnichannelIndexMigration
         return 8;
     }
 
-    // PSA lane wp07
     /// <summary>
     /// Adds the forecast category and the one-time and monthly recurring amounts of the primary quote to the opportunity
     /// index (plan M04 item 4). Existing opportunities read as Pipeline with no quote until they are saved again.

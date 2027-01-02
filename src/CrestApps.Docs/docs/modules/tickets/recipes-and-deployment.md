@@ -20,7 +20,7 @@ Each has a deployment step, titled **Desks**, **Ticket statuses**, **Ticket prio
 
 <YouTube video="service-desk-workflows-and-automation" title="Video of adding the service desk to a deployment plan" start={418} end={492} />
 
-With Content Transfer on, the **Open tickets** import target (`Tickets.Ticket`) creates tickets from a CSV or Excel file through the ticket service, quietly (no e-mail, workflow or webhook) and with the `Import` channel, such as the tickets still open in another system. See the [PSA migration toolkit](../psa-migration.md).
+With Content Transfer on, the **Open tickets** import target (`Tickets.Ticket`) creates tickets from a CSV or Excel file through the ticket service, quietly (no e-mail, workflow or webhook) and with the `Import` channel, such as the tickets still open in another system. See the [Professional services migration toolkit](../professional-services-migration.md).
 
 ## The Help desk starter recipe
 

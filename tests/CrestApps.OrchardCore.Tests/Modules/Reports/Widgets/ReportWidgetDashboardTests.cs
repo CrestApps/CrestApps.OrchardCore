@@ -143,5 +143,5 @@ public sealed class ReportWidgetDashboardTests
     }
 
     private static ReportDescriptor Descriptor(string name, Permission permission)
-        => new(name, LocalizationSource.Create<ReportWidgetDashboardTests>("Report"), null, "PSA", permission, typeof(ReportWidgetDashboardTests), _ => null);
+        => new(name, LocalizationSource.Create<ReportWidgetDashboardTests>("Report"), null, "Professional services", permission, typeof(ReportWidgetDashboardTests), _ => null);
 }

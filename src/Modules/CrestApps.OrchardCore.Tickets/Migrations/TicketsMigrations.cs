@@ -415,7 +415,6 @@ internal sealed class TicketsMigrations : DataMigration
         return 22;
     }
 
-    // PSA lane wp10
     /// <summary>
     /// Adds when each ticket's work is planned to start and end to the ticket index, so resource planning finds a
     /// person's planned tickets, and fills them by saving every ticket again in the background.

@@ -1,0 +1,4 @@
+@model ActivityViewModel<ProfessionalServicesKpiSnapshotTakenEvent>
+
+<header><h4><i class="fa-solid fa-chart-line" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Professional Services KPI Snapshot Taken"])</h4></header>
+<p class="hint">@T["Starts when the nightly professional services KPI snapshot is kept."]</p>

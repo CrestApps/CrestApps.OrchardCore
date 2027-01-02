@@ -4,7 +4,7 @@ namespace CrestApps.OrchardCore.Inventory.Core.Services;
 
 /// <summary>
 /// Hears about purchase orders the purchase order store adds, saves and removes, in the unit of work that changes
-/// them: the Audit Trail of Inventory listens (PSA lane hardening-2, gap G6). Register one as a scoped
+/// them: the Audit Trail of Inventory listens. Register one as a scoped
 /// <see cref="IPurchaseOrderObserver"/>.
 /// </summary>
 public interface IPurchaseOrderObserver

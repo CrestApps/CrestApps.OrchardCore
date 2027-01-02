@@ -15,7 +15,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.ResourcePlanning.AuditTrail;
 
 /// <summary>
-/// The Audit Trail events of Resource Planning (PSA lane hardening-2, gap G6): an allocation booked, changed (its hours,
+/// The Audit Trail events of Resource Planning: an allocation booked, changed (its hours,
 /// dates, kind or an over-capacity override), released or removed.
 /// </summary>
 internal sealed class ResourcePlanningAuditTrailEvents : IConfigureOptions<AuditTrailOptions>

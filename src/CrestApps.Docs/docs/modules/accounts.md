@@ -217,7 +217,7 @@ it to the `Account` type at position 4; another account type can be given the pa
   registered `IAccountContactFinder`s. The CRM registers one that matches a contact's primary email among the contacts
   in the account. A member with no match, or more than one, has no contact.
 - **Admins' site role.** `AccountMembersOptions.AdministratorRoleName` (configuration `CrestApps:Accounts:Members`,
-  empty by default, so nobody is put in a role; the PSA module names its **Portal Administrator** role) names a site
+  empty by default, so nobody is put in a role; the Professional Services module names its **Portal Administrator** role) names a site
   role every admin of a published account is put in, so Orchard Core's own settings reach the people who manage an
   account, such as **Require two-factor authentication for specific roles**. Whatever saves an account's members (the Account membership card, an accepted invitation, the
   members page, the `Accounts` recipe step, an import, the `setAccountMembers` tool) runs the members part handler,

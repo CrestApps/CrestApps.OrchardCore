@@ -15,7 +15,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Projects.AuditTrail;
 
 /// <summary>
-/// The Audit Trail events of Projects (PSA lane hardening-2, gap G6; plan 16.2 "audit status, budget, baseline and
+/// The Audit Trail events of Projects (plan 16.2 "audit status, budget, baseline and
 /// change-order events"): a project added, changed (its budget included) or removed, its status changes and closing, a
 /// baseline captured, and a change order's changes.
 /// </summary>

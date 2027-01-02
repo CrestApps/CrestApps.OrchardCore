@@ -134,7 +134,7 @@ The `SoftwareLicenses` recipe step creates or updates licenses (`Licenses`) by `
 
 ## Bulk import
 
-With Content Transfer on, the **Assets** import target (`Assets.Asset`) loads assets from a CSV or Excel file, matched by an `ExternalKeys` entry with the source `Import`, so a corrected file updates the assets it already created. See the [PSA migration toolkit](./psa-migration.md) for its columns.
+With Content Transfer on, the **Assets** import target (`Assets.Asset`) loads assets from a CSV or Excel file, matched by an `ExternalKeys` entry with the source `Import`, so a corrected file updates the assets it already created. See the [Professional services migration toolkit](./professional-services-migration.md) for its columns.
 
 ## Permissions
 

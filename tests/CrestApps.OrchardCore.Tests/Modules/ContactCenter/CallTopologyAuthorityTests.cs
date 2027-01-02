@@ -72,10 +72,10 @@ public sealed class CallTopologyAuthorityTests
         // Contact Center Core), and Mailchimp and the welcome coupon bridge depend on it; none of them touches calls.
         Path.Combine("Modules", "CrestApps.OrchardCore.MailingLists"),
         Path.Combine("Modules", "CrestApps.OrchardCore.Checkout.MailingLists"),
-        // The PSA module and the PSA portal reference the Tickets module to carry its features (Tickets reaches Contact
+        // The Professional Services module and the professional services portal reference the Tickets module to carry its features (Tickets reaches Contact
         // Center Core through the Messaging Core); they read tickets and portal sections and never touch calls.
-        Path.Combine("Modules", "CrestApps.OrchardCore.Psa"),
-        Path.Combine("Modules", "CrestApps.OrchardCore.Psa.Portal"),
+        Path.Combine("Modules", "CrestApps.OrchardCore.ProfessionalServices"),
+        Path.Combine("Modules", "CrestApps.OrchardCore.ProfessionalServices.Portal"),
         // The RMM integration references the Tickets module to carry its feature (alerts open tickets); it never touches
         // calls.
         Path.Combine("Modules", "CrestApps.OrchardCore.Integrations.Rmm"),

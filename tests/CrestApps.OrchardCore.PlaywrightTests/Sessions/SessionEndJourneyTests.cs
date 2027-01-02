@@ -19,7 +19,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
-using CrestApps.OrchardCore.Psa.IntegrationTests;
+using CrestApps.OrchardCore.ProfessionalServices.IntegrationTests;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Telephony;

@@ -2,7 +2,7 @@
 
 Status: reviewed twice, 24 December 2026. A second, independent review checked every finding and the plan before any work package starts. Chapter 4 records it, and chapters 1 to 3 are corrected to the result both reviews agree on.
 
-This is a review of the PSA plan (pull request #1378) and of its implementation (pull request #1558, branch `ma/psa-platform-implementation-6c7235` at `d4cbe9879`). It asks whether the plan matches the PSA products service providers use today, and whether the code is built from small reusable building blocks, reuses the blocks that exist, and is safe. It ends in a plan of work packages, each one a pull request against the same branch.
+This is a review of the PSA plan (pull request #1378) and of its implementation (pull request #1558, branch `ma/professional-services-platform-implementation-6c7235` at `d4cbe9879`). It asks whether the plan matches the PSA products service providers use today, and whether the code is built from small reusable building blocks, reuses the blocks that exist, and is safe. It ends in a plan of work packages, each one a pull request against the same branch.
 
 The earlier review of #1558 (16 December) looked for wrong results in billing, figures and data. Its findings are fixed and are not repeated here.
 
@@ -22,7 +22,7 @@ The earlier review of #1558 (16 December) looked for wrong results in billing, f
 **The implementation** follows the repository's patterns on the inside: every block has its three layers, nothing references the PSA modules, records edit through display drivers, lists and forms use the shared patterns, and time, numbers, files and approvals go through their owners. Its weaknesses are at the edges of the blocks:
 
 - A block carries what should plug into it: Resource Planning the Workforce sources, Rates the Staff card, RMM the ticket rules, Time Tracker the approval fields.
-- Generic engines sit in the first module that needed them: an insight engine and single-owner KPIs in `Psa.Analytics`, a third recurrence runner, a fourth OAuth client, a fourth setup guide, a second customer home.
+- Generic engines sit in the first module that needed them: an insight engine and single-owner KPIs in `ProfessionalServices.Analytics`, a third recurrence runner, a fourth OAuth client, a fourth setup guide, a second customer home.
 - Workflow activities, catalog views, record scope and the audit trail are written again in every module.
 
 **Security:** no high-severity finding. Nineteen medium and low ones from the first review (a twentieth, S-20, turned out to be a design point) and six medium ones from the second, all in code this pull request adds. The patterns: a record trusts a posted id of another record (projects, expenses, requisitions); a record's page decides past a pending approval request (change orders, estimates, expenses, timesheets); a secret or token can be sent where an administrator points it (accounting refresh token, mailbox token, RMM webhook key); and service text is written unencoded into admin notices. The second review added: a withdrawn request reopens the page decision, a customer can approve a change order before the provider has, asset discovery can move another customer's asset, and a decision under a lock can overwrite another.

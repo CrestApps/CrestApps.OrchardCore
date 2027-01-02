@@ -22,7 +22,7 @@ Time Approval lets people submit their time for a period, such as a week, and th
 2. Check each day's time. Use the arrows to see the period before or after.
 3. Select **Submit**. Your time for the period is locked until it is approved, sent back or recalled.
 
-You can't submit while time is still running: clock out first. A day with more than 24 hours of time can't be submitted either; correct it first. Your period is your pay period when you have a pay schedule, otherwise the week from Monday to Sunday in your time zone (or the period chosen under **Settings** → **PSA**).
+You can't submit while time is still running: clock out first. A day with more than 24 hours of time can't be submitted either; correct it first. Your period is your pay period when you have a pay schedule, otherwise the week from Monday to Sunday in your time zone (or the period chosen under **Settings** → **Professional services**).
 
 ## Approve time
 

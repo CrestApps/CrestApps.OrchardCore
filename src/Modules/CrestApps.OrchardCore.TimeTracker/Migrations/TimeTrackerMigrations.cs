@@ -34,7 +34,6 @@ internal sealed class TimeTrackerMigrations : DataMigration
         return 2;
     }
 
-    // PSA lane wp08
     /// <summary>
     /// Entries know the work role they are done as and where they are in their period's approval. Existing entries
     /// keep no work role (blank means the person's default when the time is rated) and are open.

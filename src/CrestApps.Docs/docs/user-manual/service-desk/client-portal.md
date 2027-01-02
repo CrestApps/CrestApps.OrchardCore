@@ -3,7 +3,7 @@ sidebar_label: Client portal
 title: Give Customers a Client Portal
 description: "One portal page for your customers: their requests, the service catalog, the help center, and approvals and people for each account's portal administrators."
 technical_manual:
-  - modules/psa-portal
+  - modules/professional-services-portal
 ---
 
 The client portal is one page, `/portal`, where your customers find everything: their requests, the service catalog, the help center and, for the people who administer their account, the requests waiting for their approval and their colleagues' access.
@@ -12,7 +12,7 @@ The client portal is one page, `/portal`, where your customers find everything: 
 | --- | --- |
 | **Menu** | Customers open `/portal`; set an account up on its page under **Accounts** |
 | **Permission** | Customers sign in; an account's portal administrators are its members with the **Admin** role |
-| **Feature** | PSA Portal (it brings Accounts and the Tickets Portal); **Knowledge base** for the help center |
+| **Feature** | Professional Services Portal (it brings Accounts and the Tickets Portal); **Knowledge base** for the help center |
 
 <AskYourAdmin />
 

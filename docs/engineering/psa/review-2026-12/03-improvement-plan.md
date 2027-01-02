@@ -1,6 +1,6 @@
 # 3. Improvement plan
 
-This is the plan both reviews agree on. Every finding of chapters 1, 2 and 4 is assigned to one work package, to a decision for the maintainer (3.8), or to "not planned here" (3.9). A package is one branch and one pull request against `ma/psa-platform-implementation-6c7235`, with a commit per finding.
+This is the plan both reviews agree on. Every finding of chapters 1, 2 and 4 is assigned to one work package, to a decision for the maintainer (3.8), or to "not planned here" (3.9). A package is one branch and one pull request against `ma/professional-services-platform-implementation-6c7235`, with a commit per finding.
 
 The first version of this plan had 31 packages in four waves. The second review (chapter 4) found that its first wave did not close the security findings, that packages running side by side edited the same files, and that a third of the packages were too large. This version has 59 smaller packages in four steps: 25 small, 24 medium and 10 large.
 
@@ -13,10 +13,10 @@ The first version of this plan had 31 packages in four waves. The second review 
 | Kind | Where | When it is required |
 | --- | --- | --- |
 | Unit tests | `tests/CrestApps.OrchardCore.Tests/<Area>` | Always. A security fix starts with a test that fails on the current code and is named for what it prevents |
-| Integration tests on a real database | `tests/CrestApps.OrchardCore.Psa.IntegrationTests` | Anything with a lock, an index, a migration, a permission checked over HTTP, or a feature that must run without another (a feature activation test) |
+| Integration tests on a real database | `tests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests` | Anything with a lock, an index, a migration, a permission checked over HTTP, or a feature that must run without another (a feature activation test) |
 | Architecture tests | `tests/CrestApps.OrchardCore.Tests/Architecture` | When a rule can be guarded: a feature dependency, a forbidden reference, a pattern that must not come back |
 | Record isolation probes | `tests/CrestApps.OrchardCore.Tests/Architecture/Isolation`, one new probe file per package | Every new or changed way in to a record family |
-| Browser journeys | `tests/CrestApps.OrchardCore.PlaywrightTests/<Feature>`, with the features added to `SiteFixture.Features` | Every package that adds or changes a screen: the main task end to end at `Viewport.Desktop` and `Viewport.Phone`, each page ending with `PageAssert.NoFindings`, screenshots saved with `SitePage.ScreenshotAsync`. A screen that already has a journey in `tests/CrestApps.OrchardCore.Psa.PlaywrightTests` keeps it up to date there as well |
+| Browser journeys | `tests/CrestApps.OrchardCore.PlaywrightTests/<Feature>`, with the features added to `SiteFixture.Features` | Every package that adds or changes a screen: the main task end to end at `Viewport.Desktop` and `Viewport.Phone`, each page ending with `PageAssert.NoFindings`, screenshots saved with `SitePage.ScreenshotAsync`. A screen that already has a journey in `tests/CrestApps.OrchardCore.ProfessionalServices.PlaywrightTests` keeps it up to date there as well |
 | JavaScript tests | `tests/js` | Any change to a script or to a view with a script |
 
 **Every way in.** A refusal is the same on the page, the API, the AI tool, the workflow activity, the import and the recipe step (`AGENTS.md`, tool access rules). A check that needs the caller goes where the caller is known (the editor, the API); a rule about the data itself goes in the handler or the service.
@@ -37,7 +37,7 @@ The pull request carries the UX checklist of `AGENTS.md` for each screen: layout
 
 **Data.** The records this pull request adds are on no released site, so they change in place until the first release. After it, and for anything already on `main`, migrations are additive, read old and new data side by side, and report their verification to the log and to administrators (D-19); `MigrationAdditiveOnlyGuardTests` guards it. A stored document that moves to another assembly keeps its stored type name.
 
-**Security records.** A new money, cost or security permission is added to `PsaSecurityCriticalPermissionsTests` and granted to the recipe roles that need it. A test named in `docs/engineering/psa/security/*.md` keeps its name or the page is updated.
+**Security records.** A new money, cost or security permission is added to `ProfessionalServicesSecurityCriticalPermissionsTests` and granted to the recipe roles that need it. A test named in `docs/engineering/psa/security/*.md` keeps its name or the page is updated.
 
 **Documentation.** The module README, both manuals under `src/CrestApps.Docs/docs` with `npm run check:manuals`, `docs/feature-reference.md`, the changelog (`docs/changelog/3.0.0.md`, one titled block per package), the package's own module section of `psa-platform-plan.md`, and the skill under `.agents/skills` that describes a changed extension point (a new one for a new extension point). No product names.
 
@@ -57,22 +57,22 @@ A lane is one implementer working through its packages in order, each branch sta
 | G1 E-mail channel | `Omnichannel.Messaging.Email.*` |
 | G2 Ticket e-mail | `Tickets.Email` |
 | H Inventory | `Inventory`, `Inventory.Core` |
-| I Sign-in and approvals | Users (session policy), `Approvals.*`, the role and settings steps of the `Psa` recipe |
-| N Analytics and AI | `Psa.Analytics`, `AI.Suggestions.*` |
+| I Sign-in and approvals | Users (session policy), `Approvals.*`, the role and settings steps of the `ProfessionalServices` recipe |
+| N Analytics and AI | `ProfessionalServices.Analytics`, `AI.Suggestions.*` |
 | J Tickets | `Tickets`, `Tickets.Core`, `Tickets.Abstractions`, `Tickets.Changes`, `Tickets.Assets`, Service Levels |
 | K1 Knowledge base | `KnowledgeBase` |
 | K2 Assets and record links | `Assets.*`, the record link store |
-| L PSA shell | `Psa`, `Psa.Portal`, Users (account home) |
+| L PSA shell | `ProfessionalServices`, `ProfessionalServices.Portal`, Users (account home) |
 | M Shared platform | `CrestApps.OrchardCore.Core`, `.Abstractions`, `.YesSql.Core`, `Resources` |
 
 **Files every package may touch.**
 
 - `CrestApps.OrchardCore.slnx` and the targets project: add only your own lines, in place; never re-sort.
 - `building-blocks.md`: WP-00 merges first; then only your own rows; never reflow a table.
-- `psa.recipe.json` and `psa-demo.recipe.json`: add only your own lines to a role or a feature list, rebase before merge and rerun `PsaRecipeTests`.
+- `professional-services.recipe.json` and `professional-services-demo.recipe.json`: add only your own lines to a role or a feature list, rebase before merge and rerun `ProfessionalServicesRecipeTests`.
 - The changelog, `sidebars.js` and `feature-reference.md`: one titled block per package.
 - Public API baselines, `wwwroot` builds and ratchet numbers: regenerate after a rebase; never merge by hand.
-- `PsaSiteFixture.cs`, `SiteFixture.Features`, `PsaTenant.cs`: append only.
+- `ProfessionalServicesSiteFixture.cs`, `SiteFixture.Features`, `ProfessionalServicesTenant.cs`: append only.
 - `Directory.Packages.props`: no package changes it; if one must, in a pull request of its own.
 
 ## 3.3 Schedule
@@ -252,7 +252,7 @@ Step 1 closes every security finding and every wrong result. Its 20 packages cha
 ### WP-07c Analytics and AI permissions · S · lane N
 
 - **Fixes:** S-18, S-19.
-- **Changes:** `ViewSiteWidePsaTrends` for the snapshot data set and trend; `ManagePsaInsights` for dismiss, handle and reopen, which also requires seeing every reason of the card; AI Suggestions depends on Rate Limits and has a `RequestAISuggestions` permission; triage applied without a person never moves a ticket to another desk or sets the top priority. The new permissions are granted to the recipe roles that have the actions today.
+- **Changes:** `ViewSiteWideProfessionalServicesTrends` for the snapshot data set and trend; `ManageProfessionalServicesInsights` for dismiss, handle and reopen, which also requires seeing every reason of the card; AI Suggestions depends on Rate Limits and has a `RequestAISuggestions` permission; triage applied without a person never moves a ticket to another desk or sets the top priority. The new permissions are granted to the recipe roles that have the actions today.
 - **Tests:** unit tests for each permission, for a person who sees part of a card, and for the triage limits; a browser journey of the insights page as a viewer and as a manager.
 - **UX:** a viewer sees cards without the dismiss and handle buttons.
 - **Done when:** a narrower scope never sees site-wide totals, and a view permission changes nothing.
@@ -261,7 +261,7 @@ Step 1 closes every security finding and every wrong result. Its 20 packages cha
 
 - **Fixes:** EXN-1, EXN-3 to EXN-8.
 - **Changes:** project time is found through the entry's source and the task's project, and the contract value is passed apart from the budget; the Tickets data set publishes `AgentReplyCount` (one column, lane J) and first contact resolution uses it; labor cost is summed per entry from the rule the project cost source uses; entitlement consumption shows each balance's own used amount and period; the satisfaction response rate uses a real "sent" value or is removed; backlog and unbilled work are counted as of the day or labelled as current; a trend leaves a gap for a night with no data.
-- **Tests:** `PsaKpiLoaderTests` cases that log time on a task, open a ticket with a message, and cover each changed figure. The golden fixtures build their input directly, so they prove nothing here; a figure that changes a golden case stops for the maintainer.
+- **Tests:** `ProfessionalServicesKpiLoaderTests` cases that log time on a task, open a ticket with a message, and cover each changed figure. The golden fixtures build their input directly, so they prove nothing here; a figure that changes a golden case stops for the maintainer.
 - **UX:** the reports keep their names and places; a figure labelled "current" says so in its column title.
 - **Done when:** project margin includes labor, and each changed figure has a loader test.
 
@@ -370,7 +370,7 @@ Step 1 closes every security finding and every wrong result. Its 20 packages cha
 ### WP-12 Ticket links, contracts, recurring errors · M · lane J · after WP-33, WP-05c, WP-34
 
 - **Fixes:** C-01, CDN-2, CDN-3, CDN-4, C-04 (Tickets).
-- **Changes:** a `TicketPart` content handler mirrors links written by a recipe or an import, and ticket-to-ticket kinds are refused outside the ticket service; the link copy logs its counts, notifies administrators and shows its state; `psa-migration.md` names the release that removes the old index. Nothing is deleted yet. `IChangeService`, `IChangeObserver`, `ITicketEmailObserver` and `TicketEmailKind` move to `Tickets.Abstractions`. A recurring schedule keeps its last error, shows it in the list and tells its observers.
+- **Changes:** a `TicketPart` content handler mirrors links written by a recipe or an import, and ticket-to-ticket kinds are refused outside the ticket service; the link copy logs its counts, notifies administrators and shows its state; `professional-services-migration.md` names the release that removes the old index. Nothing is deleted yet. `IChangeService`, `IChangeObserver`, `ITicketEmailObserver` and `TicketEmailKind` move to `Tickets.Abstractions`. A recurring schedule keeps its last error, shows it in the list and tells its observers.
 - **Tests:** unit tests for the handler and the refused kinds; an integration test of a failed copy; the recurring ticket journey with a refused occurrence.
 - **UX:** the schedule list shows the last error in the row.
 - **Done when:** every writer of a ticket link reaches both stores, and a failed copy is reported.
@@ -446,10 +446,10 @@ Step 1 closes every security finding and every wrong result. Its 20 packages cha
 ### WP-18a The portal on the account home · M · lane L · after WP-37, WP-12, WP-13a, WP-07a
 
 - **Fixes:** E-03, X-16 (PSA literals).
-- **Changes:** each owner registers its account menu entry (requests, agreements, invoices, projects, help) and hides it itself where only account administrators may see it; the account home shows a tile description; the customer approvals page, its waiting banner and "share requests with my organization" move to Tickets Portal in a `[RequireFeatures(Accounts)]` startup; `/portal` and `/portal/approvals` redirect from a controller; `PsaPortalAccountPart` keeps its name.
+- **Changes:** each owner registers its account menu entry (requests, agreements, invoices, projects, help) and hides it itself where only account administrators may see it; the account home shows a tile description; the customer approvals page, its waiting banner and "share requests with my organization" move to Tickets Portal in a `[RequireFeatures(Accounts)]` startup; `/portal` and `/portal/approvals` redirect from a controller; `ProfessionalServicesPortalAccountPart` keeps its name.
 - **Tests:** unit tests for tile visibility by role and feature; the portal isolation probes moved with their pages; a journey of the account home as a portal user and as a portal administrator, in the CrestApps Theme, light and dark, at both widths.
 - **UX:** one customer home for every product, in the layout the store's account pages use; the tiles keep their order and wording; nothing the portal showed is lost (the banner, "Request a service", the administrator tiles).
-- **Done when:** `Psa.Portal` holds no page of its own.
+- **Done when:** `ProfessionalServices.Portal` holds no page of its own.
 
 ### WP-18b A setup guide block · M · lane L · after WP-18a
 
@@ -501,7 +501,7 @@ Step 1 closes every security finding and every wrong result. Its 20 packages cha
 ### WP-21a Insights block and widget · L · lane N · after WP-35, WP-12
 
 - **Fixes:** E-01, E-05, X-03 (insight cards).
-- **Changes:** a small Insights block: the card store, its life cycle on a `TransitionTable`, open string kinds, and reason contributors that each owner registers with its visibility check, sentence and link, merged by kind and subject. `Psa.Analytics` keeps what joins several owners. Open insights are a report and the widget is defined with `DefineReportWidgetAsync`, applying the viewer's access and keeping a link per row.
+- **Changes:** a small Insights block: the card store, its life cycle on a `TransitionTable`, open string kinds, and reason contributors that each owner registers with its visibility check, sentence and link, merged by kind and subject. `ProfessionalServices.Analytics` keeps what joins several owners. Open insights are a report and the widget is defined with `DefineReportWidgetAsync`, applying the viewer's access and keeping a link per row.
 - **Tests:** unit tests for merging reasons from two contributors and for visibility; the insights journey.
 - **UX:** the cards and the widget look as before.
 - **Done when:** a product without PSA can show an insight card.

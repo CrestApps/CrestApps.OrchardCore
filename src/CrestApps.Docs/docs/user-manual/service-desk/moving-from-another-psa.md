@@ -3,22 +3,22 @@ sidebar_label: Moving from Another PSA
 title: Moving from another PSA
 description: Bring your accounts, contacts, assets, agreements, open tickets and rate cards over from the system you used before, one spreadsheet at a time.
 technical_manual:
-  - modules/psa-migration
+  - modules/professional-services-migration
 ---
 
-When you move your service desk from another system, you bring its records over with spreadsheets: export each list from the old system, copy the columns into the matching sample file, and import it. The PSA site ships a sample file for each list, with the columns its import reads.
+When you move your service desk from another system, you bring its records over with spreadsheets: export each list from the old system, copy the columns into the matching sample file, and import it. The professional services site ships a sample file for each list, with the columns its import reads.
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **PSA** → **Get started** for the sample files; **Content** → **Import** to load them |
+| **Menu** | **Settings** → **Professional services** → **Get started** for the sample files; **Content** → **Import** to load them |
 | **Permission** | **Import content items from file** for accounts and contacts; **Manage assets**, **Manage agreements with accounts**, **Manage ticket settings** and **Manage work roles and rate cards** for the other lists |
-| **Feature** | PSA and Content Transfer (the PSA recipe turns both on); CRM for contacts |
+| **Feature** | Professional Services and Content Transfer (the Professional Services recipe turns both on); CRM for contacts |
 
 <AskYourAdmin />
 
 ## Get the sample files
 
-Go to **Settings** → **PSA** → **Get started**. The **Moving from another system** card has one sample file per list. Each file is a CSV file whose first row names the columns and whose next rows are made-up examples. Replace the examples with your own rows and keep the first row.
+Go to **Settings** → **Professional services** → **Get started**. The **Moving from another system** card has one sample file per list. Each file is a CSV file whose first row names the columns and whose next rows are made-up examples. Replace the examples with your own rows and keep the first row.
 
 ## Load the files in order
 
@@ -45,7 +45,7 @@ A row that can't be saved fails with its reason, for example *No account is name
 | --- | --- |
 | **ExternalId** | The asset's id in the old system. Importing the file again updates the assets that have one, instead of adding them twice. |
 | **Name** | The asset's name, such as its host name. Required. |
-| **AssetType** | The asset type, by name. The PSA recipe adds **Workstation**, **Server**, **Network device**, **Printer** and **Mobile device**; add others under **Assets** → **Asset types** first. Required. |
+| **AssetType** | The asset type, by name. The Professional Services recipe adds **Workstation**, **Server**, **Network device**, **Printer** and **Mobile device**; add others under **Assets** → **Asset types** first. Required. |
 | **Account** | The account that owns it. Empty means one of your own assets. |
 | **SerialNumber**, **Manufacturer**, **Model** | What is printed on the device. |
 | **Status** | **Active**, **InService**, **OutOfService** or **Retired**. Empty means **Active**. |

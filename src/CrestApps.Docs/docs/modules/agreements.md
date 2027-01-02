@@ -90,7 +90,7 @@ An import over an agreement the site already has changes its terms, not what hap
 }
 ```
 
-With Content Transfer on, the **Agreements** import target (`Agreements.Agreement`) loads agreements and their entitlements from a file, one row per entitlement, and activates each agreement it creates. The `OverageRate` column, and a `Currency` other than the stored one of an agreement with prices, are used only when the person who uploaded the file has `ViewAgreementFinancials`. For anyone else the stored values stay, the rest of the row is imported, and the row's result says which columns were ignored. A recipe isn't filtered: running one needs the permission to import recipes, and it carries the whole agreement. See the [PSA migration toolkit](psa-migration.md).
+With Content Transfer on, the **Agreements** import target (`Agreements.Agreement`) loads agreements and their entitlements from a file, one row per entitlement, and activates each agreement it creates. The `OverageRate` column, and a `Currency` other than the stored one of an agreement with prices, are used only when the person who uploaded the file has `ViewAgreementFinancials`. For anyone else the stored values stay, the rest of the row is imported, and the row's result says which columns were ignored. A recipe isn't filtered: running one needs the permission to import recipes, and it carries the whole agreement. See the [Professional services migration toolkit](professional-services-migration.md).
 
 ## Extending agreements
 

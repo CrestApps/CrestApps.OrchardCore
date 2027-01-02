@@ -6,7 +6,7 @@ WP16-T03 (guide section 20, plan section 23).
 
 ## Goal
 
-An independent tester tries to break the PSA product as a customer would deploy it: one Orchard Core tenant set up by the `Psa` recipe, with staff, portal users of two customer accounts, and anonymous visitors. The test verifies the threat models in this folder and the ASVS L2 items the checklists mark **Unproven** or **Platform**.
+An independent tester tries to break the PSA product as a customer would deploy it: one Orchard Core tenant set up by the `ProfessionalServices` recipe, with staff, portal users of two customer accounts, and anonymous visitors. The test verifies the threat models in this folder and the ASVS L2 items the checklists mark **Unproven** or **Platform**.
 
 Exit criterion (plan section 23): no open Critical or High finding; every Medium has an owner and a date.
 
@@ -33,15 +33,15 @@ Exit criterion (plan section 23): no open Critical or High finding; every Medium
 - Denial-of-service by volume (load is WP16-T04). Testing that a rate limit answers 429 is in scope; flooding is not.
 - Third-party services the tenant connects to (accounting systems, RMM tools, mail providers, AI providers). Use their sandboxes; never attack them.
 - Social engineering of staff.
-- Orchard Core features the `Psa` recipe does not turn on.
+- Orchard Core features the `ProfessionalServices` recipe does not turn on.
 
 ## Staging tenant setup
 
 1. **Environment.** A staging App Service and Azure SQL database that mirror production sizes and settings (HTTPS only, the production `appsettings` with secrets from the staging Key Vault). Not production, not a developer machine.
 2. **Build.** The release candidate build, its commit recorded in the test report.
-3. **Tenants.** Two tenants, `psa-a` and `psa-b`, each set up from the `Psa` recipe. The second tenant exists to test isolation.
-4. **Data.** Load the PSA golden fixtures (`tests/fixtures/psa/`) into `psa-a` so that every list has records. Create two customer accounts, `Account A` and `Account B`, each with tickets, agreements, projects, invoices, estimates and approvals.
-5. **Accounts for the tester.** One user per PSA role template (Service Desk Agent, Service Manager, Dispatcher, Field Technician, Project Manager, Resource Manager, Account Manager, Sales, Finance, Executive, PSA Administrator), a Portal User and a Portal Administrator for each customer account, and a staff user with no role. Generate the passwords, send them through the agreed secrets channel, and enrol two-factor sign-in where Orchard Core's login settings require it (the `Psa` recipe requires it of Service Manager, Dispatcher, Account Manager, Finance, Executive, PSA Administrator and Portal Administrator). Never reuse a production credential.
+3. **Tenants.** Two tenants, `professional-services-a` and `professional-services-b`, each set up from the `ProfessionalServices` recipe. The second tenant exists to test isolation.
+4. **Data.** Load the PSA golden fixtures (`tests/fixtures/psa/`) into `professional-services-a` so that every list has records. Create two customer accounts, `Account A` and `Account B`, each with tickets, agreements, projects, invoices, estimates and approvals.
+5. **Accounts for the tester.** One user per PSA role template (Service Desk Agent, Service Manager, Dispatcher, Field Technician, Project Manager, Resource Manager, Account Manager, Sales, Finance, Executive, PSA Administrator), a Portal User and a Portal Administrator for each customer account, and a staff user with no role. Generate the passwords, send them through the agreed secrets channel, and enrol two-factor sign-in where Orchard Core's login settings require it (the `ProfessionalServices` recipe requires it of Service Manager, Dispatcher, Account Manager, Finance, Executive, PSA Administrator and Portal Administrator). Never reuse a production credential.
 6. **Integrations.** An RMM connection and an accounting connection pointed at the providers' sandboxes; a test mailbox on a desk; an AI deployment with a low spending cap.
 7. **Features.** Rate Limits, Audit Trail (400-day retention from the recipe) and the Access Review are on.
 8. **Monitoring.** Application Insights and the Audit Trail are watched during the test window, so the test also shows what the operations team would see.

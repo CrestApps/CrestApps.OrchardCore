@@ -12,7 +12,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Suggestions.AuditTrail;
 
 /// <summary>
-/// The Audit Trail events of AI suggestions (PSA lane hardening-2, gap G6): a person's decision on a suggestion
+/// The Audit Trail events of AI suggestions: a person's decision on a suggestion
 /// (accepted, rejected or undone) and a suggestion applied on its own. Writing a suggestion is not an audit event; the
 /// suggestion keeps who asked for it.
 /// </summary>

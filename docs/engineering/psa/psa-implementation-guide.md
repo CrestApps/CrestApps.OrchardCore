@@ -39,7 +39,7 @@ Every decision is taken. If a step still seems to need a decision that is not wr
 ### 1.1 One work package = one branch = one pull request
 
 - This is the repository's convention (decision D-17): one branch and one pull request per plan, with **one commit per task (slice)**.
-- Branch: `psa/wp<NN>-<short-name>`, for example `psa/wp03-rates`. Pull request title: `PSA WP<NN>: <work package title>`.
+- Branch: `professional-services/wp<NN>-<short-name>`, for example `professional-services/wp03-rates`. Pull request title: `PSA WP<NN>: <work package title>`.
 - Commit message: `WP<NN>-T<MM> <task title>` on the first line, then what the commit does. No trailers: no `Co-authored-by`, no session or tool trailers (`CLAUDE.md`).
 - Start a work package only when every work package in its **Needs** line is merged into `main`, and rebase on `main` first.
 - In the pull request description, copy the work package's **Done when** list and Appendix A, and tick each item.
@@ -79,7 +79,7 @@ Before the first task of a work package:
 
 - **Never** put a concept in a second place. Use or extend the owner named in `building-blocks.md`.
 - **Never** let a `.Core` or `.Abstractions` project reference a module project; module code never uses a type from another module's assembly.
-- **Never** reference anything named `CrestApps.OrchardCore.Psa*` from outside the PSA modules.
+- **Never** reference anything named `CrestApps.OrchardCore.ProfessionalServices*` from outside the PSA modules.
 - **Never** read another module's index tables; call its service through its `.Abstractions` interface.
 - **Never** change money, usage, stock or time without an idempotency key and a distributed lock (Recipe R11), and prove it on a real database (Recipe R16).
 - **Never** return a record without the record family's scope filter (Recipe R12).
@@ -141,7 +141,7 @@ dotnet build -c Release -warnaserror /p:TreatWarningsAsErrors=true /p:RunAnalyze
 ```
 dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Tests/CrestApps.OrchardCore.Tests.csproj --filter "FullyQualifiedName~CrestApps.OrchardCore.Tests.<Area>"
 dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Tests/CrestApps.OrchardCore.Tests.csproj
-dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Psa.IntegrationTests/CrestApps.OrchardCore.Psa.IntegrationTests.csproj
+dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests.csproj
 ```
 
 - First line: affected tests during a task. Second: the whole unit project, once per work package. Third: PSA integration tests (exists after WP01).
@@ -272,7 +272,7 @@ Background tasks run through `BackgroundTaskTelemetry`; meters and activity sour
 
 ### R16. Real-database tests
 
-In `tests/CrestApps.OrchardCore.Psa.IntegrationTests` (created in WP01-T05): each test gets a fresh tenant from the `Psa` recipe (after WP03; before that, from the features under test) on SQLite; CI also runs them on SQL Server. Concurrency tests start parallel tasks against the real store and assert the effect happened once.
+In `tests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests` (created in WP01-T05): each test gets a fresh tenant from the `ProfessionalServices` recipe (after WP03; before that, from the features under test) on SQLite; CI also runs them on SQL Server. Concurrency tests start parallel tasks against the real store and assert the effect happened once.
 
 ### R17. Golden fixtures
 
@@ -424,8 +424,8 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 
 - **Read first:** `tests/CrestApps.OrchardCore.Commerce.IntegrationTests/` (fixture and host), `tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/`.
 - **Steps:**
-    1. Create `tests/CrestApps.OrchardCore.Psa.IntegrationTests` (SQLite by default; SQL Server when the `CRESTAPPS_TEST_SQLSERVER_CONNECTION` environment variable is set) with a tenant fixture that enables named features (the `Psa` recipe is used from WP03).
-    2. Create `tests/CrestApps.OrchardCore.Psa.PlaywrightTests` with one smoke test (sign in, open Service Desk). Add both projects to the solution.
+    1. Create `tests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests` (SQLite by default; SQL Server when the `CRESTAPPS_TEST_SQLSERVER_CONNECTION` environment variable is set) with a tenant fixture that enables named features (the `ProfessionalServices` recipe is used from WP03).
+    2. Create `tests/CrestApps.OrchardCore.ProfessionalServices.PlaywrightTests` with one smoke test (sign in, open Service Desk). Add both projects to the solution.
     3. CI, SQLite: add a step to `.github/workflows/build_and_test.yml` after the Learning integration tests that runs the PSA integration project. That workflow is called by `pr_ci.yml` and `main_ci.yml`, so it runs on every pull request and push.
     4. CI, SQL Server: add a job to `build_and_test.yml` with a `mcr.microsoft.com/mssql/server` service container, `if: github.event_name == 'push'` (main and release pushes), that sets `CRESTAPPS_TEST_SQLSERVER_CONNECTION` and runs the same project. No workflow provisions SQL Server today, so this job is new.
     5. CI, Playwright: add the PSA Playwright project to the step in `.github/workflows/release_ci.yml` that runs the Telephony Playwright tests (the only workflow that installs browsers today). Pull requests do not run it: the agent runs it locally at the end of each work package and pastes the result into the pull request.
@@ -435,7 +435,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 ### T06 PSA architecture guards
 
 - **Read first:** `LayeringRatchetTests.cs`, `ProjectReferenceRulesTests.cs`, `ModuleDependencyGraphTests.cs`. `ModuleDependencyGraphTests` only guards commerce and payment assemblies, so it does not cover PSA or feature manifests; this task adds what is missing.
-- **Steps:** a rule that no assembly outside `CrestApps.OrchardCore.Psa*` references one inside; a test that reads every manifest's feature dependencies and fails on a cycle.
+- **Steps:** a rule that no assembly outside `CrestApps.OrchardCore.ProfessionalServices*` references one inside; a test that reads every manifest's feature dependencies and fails on a cycle.
 - **Tests first:** both rules, each proven to fail with a temporary bad reference.
 - **Commit:** `WP01-T06 PSA guards`.
 
@@ -491,24 +491,24 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 
 ### T06 PSA module, recipe and role templates (M21)
 
-- Create `src/Modules/CrestApps.OrchardCore.Psa` (module only), add to slnx and Targets; feature depending on the features available now; `Psa` recipe creating the defaults listed in plan M21 (1) that exist now (desk, ticket types, statuses, priorities and matrix, business hours, SLA policies, Time Tracker stages with categories, work roles, default rate card); recipe roles for the 13 role templates with only existing permissions; PSA settings under Settings > PSA (default stage per desk, time approval period default; billing grouping comes in WP13).
-- **Tests first (integration):** `PsaRecipe_FreshTenant_CreatesDefaults`; `RoleTemplates_NoUnknownPermissions`; `PsaSettings_RequirePermission` (`SiteSettingsGroupPermissionRegistrationTests` passes).
+- Create `src/Modules/CrestApps.OrchardCore.ProfessionalServices` (module only), add to slnx and Targets; feature depending on the features available now; `ProfessionalServices` recipe creating the defaults listed in plan M21 (1) that exist now (desk, ticket types, statuses, priorities and matrix, business hours, SLA policies, Time Tracker stages with categories, work roles, default rate card); recipe roles for the 13 role templates with only existing permissions; PSA settings under Settings > PSA (default stage per desk, time approval period default; billing grouping comes in WP13).
+- **Tests first (integration):** `ProfessionalServicesRecipe_FreshTenant_CreatesDefaults`; `RoleTemplates_NoUnknownPermissions`; `ProfessionalServicesSettings_RequirePermission` (`SiteSettingsGroupPermissionRegistrationTests` passes).
 
 ### T07 Session and MFA policy (D-20)
 
 - **Read first:** plan D-20; Orchard Core two-factor authentication features and the sign-in cookie options; `CrestApps.OrchardCore.Users` Startup and Manifest; `SiteSettingsGroupPermissionRegistrationTests`.
 - **Create:** feature `CrestApps.OrchardCore.Users.SessionPolicy` in the Users module (a reusable building-block addition, not PSA code): settings (Settings > Users > Session policy) for idle minutes, absolute hours, and permissions and roles that require two-factor sign-in; the sign-in cookie expires after the idle time without activity (sliding) and is rejected when its issue time is older than the absolute limit; a user holding a listed permission or role without two-factor enrolment is sent to the enrolment page after sign-in and cannot reach the admin until enrolled. Add an Accounts setting "Require two-factor sign-in for this account's portal users", read by the policy for portal users of that account.
-- **Psa recipe:** enables the feature with 30 minutes idle, 12 hours absolute, and requires two-factor for `ManageRates`, `ViewCostRates`, finance and security permissions, every permission that reaches all accounts, and the Portal Administrator role.
+- **ProfessionalServices recipe:** enables the feature with 30 minutes idle, 12 hours absolute, and requires two-factor for `ManageRates`, `ViewCostRates`, finance and security permissions, every permission that reaches all accounts, and the Portal Administrator role.
 - **Tests first (integration):** `Idle31Minutes_RequiresSignIn`; `IssuedThirteenHoursAgo_RequiresSignIn`; `PermissionHolderWithout2fa_RedirectedToEnrolment`; `PortalUserOfFlaggedAccount_Requires2fa`; `PortalUserOfUnflaggedAccount_NotRequired`.
 - **Commit:** `WP03-T07 Session and MFA policy`.
-- **Changed after review:** the session policy no longer has two-factor rules of its own; Orchard Core's login settings decide who signs in with two factors. The `Psa` recipe sets Orchard Core's `RoleLoginSettings` for the Service Manager, Dispatcher, Account Manager, Finance, Executive, PSA Administrator and Portal Administrator roles (the roles that held a permission of the old list), and `PermissionHolderWithout2fa_RedirectedToEnrolment` became `RequiredRoleMemberWithout2fa_RedirectedToEnrolment` and `ThePsaTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting`. Changed after the second review: the per-account flag and `PortalUserOfFlaggedAccount_Requires2fa` were never kept; account admins reach Orchard Core's role setting through the Portal Administrator site role, which Accounts grants to every account admin (`AccountMembersOptions.AdministratorRoleName`, `AccountAdministratorRoles`); the recipe also requires two-factor of Project Manager, Resource Manager and the new Security Administrator role. Proof: `PortalAdministratorSecurityTests.AnAccountAdmin_IsRequiredToUseTwoFactor_AndAMemberIsNot`.
+- **Changed after review:** the session policy no longer has two-factor rules of its own; Orchard Core's login settings decide who signs in with two factors. The `ProfessionalServices` recipe sets Orchard Core's `RoleLoginSettings` for the Service Manager, Dispatcher, Account Manager, Finance, Executive, PSA Administrator and Portal Administrator roles (the roles that held a permission of the old list), and `PermissionHolderWithout2fa_RedirectedToEnrolment` became `RequiredRoleMemberWithout2fa_RedirectedToEnrolment` and `TheProfessionalServicesTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting`. Changed after the second review: the per-account flag and `PortalUserOfFlaggedAccount_Requires2fa` were never kept; account admins reach Orchard Core's role setting through the Portal Administrator site role, which Accounts grants to every account admin (`AccountMembersOptions.AdministratorRoleName`, `AccountAdministratorRoles`); the recipe also requires two-factor of Project Manager, Resource Manager and the new Security Administrator role. Proof: `PortalAdministratorSecurityTests.AnAccountAdmin_IsRequiredToUseTwoFactor_AndAMemberIsNot`.
 
 ### T08 Get Started page (M21)
 
 - A Get Started page (not in the menu) with the checklist of plan M21 (4), each item linking to the page that does it and showing done or not; linked from the PSA settings page and empty states.
 - **Tests first:** `Checklist_ItemDone_WhenRecordExists`.
 
-**Done when:** the PSA integration tests now build their tenant from the `Psa` recipe (update R16 fixture); rates resolve on a fresh tenant; end-of-work-package routine done.
+**Done when:** the PSA integration tests now build their tenant from the `ProfessionalServices` recipe (update R16 fixture); rates resolve on a fresh tenant; end-of-work-package routine done.
 
 ---
 
@@ -524,7 +524,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | T04 Escalation chains | `EscalationChain` per desk (steps: trigger warning/breach of a metric; actions notify team lead, user or role, reassign team, raise priority, raise level), editor in the Service Desk menu beside Desks and Statuses; an `IServiceLevelObserver` in Tickets runs each step once per timer | `Breach_RunsStepOnce`; `Warning_NotifiesTeamLead`; `Reassign_UsesTicketService` |
 | T05 SLA attainment | Data set: met ÷ completed by policy, metric, priority, account, period (R8); goal % per policy for reporting; report under Reports | Data set isolation probe; `Attainment_FromTimers_MatchesFixture` |
 | T06 Knowledge Base lifecycle | Owner, review date, states Draft → In review → Published → Retired with approval type `KnowledgeArticle` for governed categories; the review as a kind of follow-up; "Create article from ticket" with link kind `DocumentedBy`; known-error flag linking a problem ticket | `GovernedPublish_NeedsApproval`; `KnowledgeArticleReviewFollowUpsTests`; `InternalArticle_NotInSuggestApiForAnonymous`; KB probes |
-| T07 Portal v1 | Create `CrestApps.OrchardCore.Psa.Portal`; portal shell built from registered sections: My tickets (existing Tickets Portal), Request a service (intake catalog), Help center (KB); portal administrator role per account (all the account's tickets, manage its portal users, approve catalog requests); portal administrators must enrol in two-factor sign-in and the account flag from WP03-T07 is shown on the account page; rate limits. Changed after review (D-20): there is no account flag; Accounts puts each account admin in the Portal Administrator role, and two-factor sign-in comes from Orchard Core's role setting, which the `Psa` recipe sets for that role | Portal probes in the isolation harness; `PortalAdmin_SeesAccountTickets`; `PortalUser_OwnTicketsOnly_WhenSharingOff`; `PortalAdminWithout2fa_SentToEnrolment` |
+| T07 Portal v1 | Create `CrestApps.OrchardCore.ProfessionalServices.Portal`; portal shell built from registered sections: My tickets (existing Tickets Portal), Request a service (intake catalog), Help center (KB); portal administrator role per account (all the account's tickets, manage its portal users, approve catalog requests); portal administrators must enrol in two-factor sign-in and the account flag from WP03-T07 is shown on the account page; rate limits. Changed after review (D-20): there is no account flag; Accounts puts each account admin in the Portal Administrator role, and two-factor sign-in comes from Orchard Core's role setting, which the `ProfessionalServices` recipe sets for that role | Portal probes in the isolation harness; `PortalAdmin_SeesAccountTickets`; `PortalUser_OwnTicketsOnly_WhenSharingOff`; `PortalAdminWithout2fa_SentToEnrolment` |
 | T08 End-to-end W4 | Playwright: ticket → SLA warning → escalation → solve | The test |
 
 **Done when:** each feature can be enabled alone; existing Tickets tests unchanged; W4 passes.
@@ -705,8 +705,8 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | Task | Steps | Tests first |
 | --- | --- | --- |
 | T01 Data sets | Each block's data sets (Rates, agreements and balances, projects, allocations, time approval compliance, expenses, billing review, changes) with scope filters | One probe per data set |
-| T02 Role dashboards | Default dashboards per PSA role on Orchard Core's Admin Dashboard with the existing report widgets, created by the `Psa` recipe; KPI tile and trend widgets in Reports; drill-through to lists | `Dashboard_HidesWidgetsUserCannotRun` |
-| T03 Psa.Analytics | Create the module; KPIs of plan section 19 by joining published data sets; nightly snapshots (R14); `ViewPsaFinancials` | Golden `analytics/kpis.json` |
+| T02 Role dashboards | Default dashboards per PSA role on Orchard Core's Admin Dashboard with the existing report widgets, created by the `ProfessionalServices` recipe; KPI tile and trend widgets in Reports; drill-through to lists | `Dashboard_HidesWidgetsUserCannotRun` |
+| T03 ProfessionalServices.Analytics | Create the module; KPIs of plan section 19 by joining published data sets; nightly snapshots (R14); `ViewProfessionalServicesFinancials` | Golden `analytics/kpis.json` |
 | T04 AI use cases | One commit each: triage (per-desk confidence threshold, audited auto-apply), summary, suggested resolution and articles (scope-filtered retrieval), draft reply, time entry suggestions, receipt extraction, article from ticket, project plan draft; prompts as templates; every tool acts as the user | Per tool: isolation probe and an evaluation set with a recorded baseline |
 | T05 RMM connectors | `CrestApps.OrchardCore.Integrations.Rmm`: device sync via `IAssetDiscoverySource`, alerts via `IProviderWebhookInbox` with alert-key de-duplication, auto-resolve option, account mapping; first provider feature | `SameAlertTwice_OneTicket`; `Cleared_ResolvesWhenEnabled`; `Unmapped_GoesToTriageDesk` |
 
@@ -727,7 +727,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | T07 Localization and accessibility | Every new string localizable (`ViewLocalizerFormatArgumentsArchitectureTests`, `LocalizationSourceJsonIgnoreArchitectureTests` pass); WCAG 2.2 AA check of new pages (keyboard, labels, contrast) | Issues fixed or listed |
 | T08 Migration toolkit | ContentTransfer CSV import templates for accounts, contacts, assets, agreements with entitlements, open tickets, rate cards; docs page "Moving from another PSA" (no product names) | Each template imports a sample file |
 | T09 Demo data | Demo-data recipe for trials | Fresh demo tenant works |
-| T10 Final end-to-end | Fresh `Psa` tenant runs W1–W9 | All green |
+| T10 Final end-to-end | Fresh `ProfessionalServices` tenant runs W1–W9 | All green |
 
 ---
 

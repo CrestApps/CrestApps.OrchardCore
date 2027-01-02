@@ -7,7 +7,7 @@ using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.PlaywrightTests.Marketplace;
 using CrestApps.OrchardCore.PlaywrightTests.Orders;
 using CrestApps.OrchardCore.PlaywrightTests.Shipping;
-using CrestApps.OrchardCore.Psa.IntegrationTests;
+using CrestApps.OrchardCore.ProfessionalServices.IntegrationTests;
 using CrestApps.OrchardCore.Telephony.Extensions;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;

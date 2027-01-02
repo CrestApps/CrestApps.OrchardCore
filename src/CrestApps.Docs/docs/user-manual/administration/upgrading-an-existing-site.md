@@ -1,12 +1,12 @@
 ---
 sidebar_label: Upgrading an Existing Site
-title: Upgrading an existing site to the PSA release
-description: "What changes on a site that already ran Tickets, Agreements, Accounts, Invoicing or the other blocks when it is upgraded to the release with the PSA modules: features turned on, upgrade steps, permissions, behavior and two-factor sign-in."
+title: Upgrading an existing site to the professional services release
+description: "What changes on a site that already ran Tickets, Agreements, Accounts, Invoicing or the other blocks when it is upgraded to the release with the Professional Services modules: features turned on, upgrade steps, permissions, behavior and two-factor sign-in."
 technical_manual:
-  - modules/psa
+  - modules/professional-services
 ---
 
-This release adds the professional services automation (PSA) modules: projects, rates, time approval, expenses, accounting sync, RMM, the client portal and more. A new site gets them from the **PSA** recipe. A site that already runs some of the modules they build on changes in a few ways when it is upgraded, even if you never turn a PSA feature on. Read this page before you upgrade, and check the points marked for your site afterwards.
+This release adds the professional services automation (PSA) modules: projects, rates, time approval, expenses, accounting sync, RMM, the client portal and more. A new site gets them from the **Professional Services** recipe. A site that already runs some of the modules they build on changes in a few ways when it is upgraded, even if you never turn a Professional Services feature on. Read this page before you upgrade, and check the points marked for your site afterwards.
 
 | You need | |
 | --- | --- |
@@ -45,15 +45,15 @@ Large sites can take a while to finish. The progress and any differences are wri
 
 ## Permission changes
 
-Check your own roles under **Access control** → **Roles** after the upgrade. The roles of the PSA recipe already have these changes.
+Check your own roles under **Access control** → **Roles** after the upgrade. The roles of the Professional Services recipe already have these changes.
 
 - **View estimates** is new. Managing estimates and approving estimate margins include it, but they no longer include **View invoices**: someone who only quotes no longer sees every customer's invoices. Give **View invoices** to the roles that need both.
 - **Review billing of the accounts one looks after** is new. It shows the billing review queue only for the accounts the person is on the team of. **Review billing** still shows every account.
 - **Choose the owner and team of accounts** is new. Editing an account no longer lets someone put themselves on its team: give this permission to the roles that set account owners and teams.
-- In the PSA recipe, **PSA Administrator** no longer has **Manage users** or the access review: a new **Security Administrator** role has users, roles, sign-in settings, the session policy, the access review and the audit trail. Managing users reaches every user, the site administrator too, so give the Security Administrator role only to the people who answer for the site's security. If you ran the PSA recipe on an earlier build, update your PSA Administrator role the same way.
-- In the PSA recipe, **Account Manager** and **Sales** may edit and publish accounts only, no longer every kind of content. If you ran the recipe on an earlier build, open each of the two roles under **Access control** → **Roles**, clear **Edit content for others** and **Publish or unpublish content for others**, and tick the same permissions of the **Account** type.
-- **View PSA trends for the whole site** is new. The trend charts of the PSA KPI reports and the two snapshot data sets count every record of the site, so they need it on top of the permission for the figures. Give it only to the roles that may see totals of the whole site; in the PSA recipe those are Service Manager, Finance and Executive.
-- **Manage PSA insights** is new. Dismissing, handling, opening again and explaining an insight card need it, and every reason of the card. Seeing cards needs what it did.
+- In the Professional Services recipe, **Professional Services Administrator** no longer has **Manage users** or the access review: a new **Security Administrator** role has users, roles, sign-in settings, the session policy, the access review and the audit trail. Managing users reaches every user, the site administrator too, so give the Security Administrator role only to the people who answer for the site's security. If you ran the Professional Services recipe on an earlier build, update your Professional Services Administrator role the same way.
+- In the Professional Services recipe, **Account Manager** and **Sales** may edit and publish accounts only, no longer every kind of content. If you ran the recipe on an earlier build, open each of the two roles under **Access control** → **Roles**, clear **Edit content for others** and **Publish or unpublish content for others**, and tick the same permissions of the **Account** type.
+- **View professional services trends for the whole site** is new. The trend charts of the professional services KPI reports and the two snapshot data sets count every record of the site, so they need it on top of the permission for the figures. Give it only to the roles that may see totals of the whole site; in the Professional Services recipe those are Service Manager, Finance and Executive.
+- **Manage professional services insights** is new. Dismissing, handling, opening again and explaining an insight card need it, and every reason of the card. Seeing cards needs what it did.
 - **Ask for AI suggestions** is new. Asking for a suggestion, on a record's page and in a chat, needs it as well as the permissions of the record. Give it to the roles that use AI suggestions, or their buttons are gone after the upgrade.
 - Some permissions are marked security critical (who may change money, rates and security settings), so they stand out in **Role Permissions Review**.
 
@@ -71,9 +71,9 @@ Check your own roles under **Access control** → **Roles** after the upgrade. T
 
 ## Two-factor sign-in
 
-Two-factor sign-in comes from Orchard Core's own setting, by role: **Settings** → **Security** → **User login**, on the **Two-factor authentication** tab. The PSA recipe asks the roles that see money, security settings or every account's tickets to use it. On an existing site, choose the roles there yourself: the upgrade doesn't change that setting.
+Two-factor sign-in comes from Orchard Core's own setting, by role: **Settings** → **Security** → **User login**, on the **Two-factor authentication** tab. The Professional Services recipe asks the roles that see money, security settings or every account's tickets to use it. On an existing site, choose the roles there yourself: the upgrade doesn't change that setting.
 
-With the **PSA** feature on, the administrators of a customer account, who manage the account's people in the client portal, are put in the **Portal Administrator** role, and taken out when no account makes them an administrator. Add that role to the two-factor roles to ask them for a second factor too.
+With the **Professional Services** feature on, the administrators of a customer account, who manage the account's people in the client portal, are put in the **Portal Administrator** role, and taken out when no account makes them an administrator. Add that role to the two-factor roles to ask them for a second factor too.
 
 ## Before and after you upgrade
 

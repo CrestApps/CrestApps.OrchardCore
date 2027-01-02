@@ -208,7 +208,7 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
     [Fact]
     public async Task RunReport_RunsABuiltInReportAsTheCaller()
     {
-        // Arrange: a report may hold figures back by who asks, as the PSA trends do.
+        // Arrange: a report may hold figures back by who asks, as the professional services trends do.
         var services = _harness.Build(true, _viewSales);
 
         // Act

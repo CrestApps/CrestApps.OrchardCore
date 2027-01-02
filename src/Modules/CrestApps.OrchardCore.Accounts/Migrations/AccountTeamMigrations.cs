@@ -36,7 +36,7 @@ internal sealed class AccountTeamMigrations : DataMigration
         return 3;
     }
 
-    // PSA lane hardening-2: the account team index, so "my accounts" (plan 16.2) is found by staff id.
+    // The account team index, so "my accounts" (plan 16.2) is found by staff id.
     public async Task<int> UpdateFrom1Async()
     {
         await CreateTeamIndexAsync();

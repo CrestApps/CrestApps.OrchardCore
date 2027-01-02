@@ -16,7 +16,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Inventory.AuditTrail;
 
 /// <summary>
-/// The Audit Trail events of the inventory documents (PSA lane hardening-2, gap G6): purchase requisitions and
+/// The Audit Trail events of the inventory documents: purchase requisitions and
 /// purchase orders added, changed, moved to another status or removed.
 /// </summary>
 internal sealed class InventoryAuditTrailEvents : IConfigureOptions<AuditTrailOptions>

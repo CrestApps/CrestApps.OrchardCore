@@ -136,7 +136,6 @@ internal sealed class InventoryMigrations : DataMigration
     /// Adds the demand a hold is for, so stock can be held for a purchase requisition as well as an order.
     /// </summary>
     /// <returns>The migration version.</returns>
-    // PSA lane wp12
     public async Task<int> UpdateFrom3Async()
     {
         await AddReservationDemandAsync();

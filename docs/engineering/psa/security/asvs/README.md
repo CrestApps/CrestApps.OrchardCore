@@ -12,11 +12,11 @@ WP16-T02. One checklist per PSA module, plus one for the platform controls every
   - **Platform**: met by the shared controls in [platform.md](platform.md), which has its own proof or plan.
   - **N/A**: the module has no such function (the reason is given).
   - **Unproven**: listed in the checklist's *Unproven* section with a plan.
-- **Test names** are full names: `CrestApps.OrchardCore.Tests.*` (unit tests), `CrestApps.OrchardCore.Psa.IntegrationTests.*` (integration tests on a real tenant), `CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.*`. A name that ends in `Tests` names a whole test class.
+- **Test names** are full names: `CrestApps.OrchardCore.Tests.*` (unit tests), `CrestApps.OrchardCore.ProfessionalServices.IntegrationTests.*` (integration tests on a real tenant), `CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.*`. A name that ends in `Tests` names a whole test class.
 
 ## Verification
 
-Every test name in this folder and in the threat models was checked with `git grep` when written. `CrestApps.OrchardCore.Tests.Psa.PsaSecurityDocsTests.EveryTestTheSecurityDocumentsName_Exists` keeps it true: it reads every Markdown file under `docs/engineering/psa/security/`, finds each full test name, and fails when the class or the method no longer exists in `tests/`. Rename a test and the build tells you which document to fix.
+Every test name in this folder and in the threat models was checked with `git grep` when written. `CrestApps.OrchardCore.Tests.ProfessionalServices.ProfessionalServicesSecurityDocsTests.EveryTestTheSecurityDocumentsName_Exists` keeps it true: it reads every Markdown file under `docs/engineering/psa/security/`, finds each full test name, and fails when the class or the method no longer exists in `tests/`. Rename a test and the build tells you which document to fix.
 
 ## Checklists
 

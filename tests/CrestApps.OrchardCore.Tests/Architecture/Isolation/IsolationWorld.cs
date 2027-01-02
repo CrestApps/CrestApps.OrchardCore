@@ -121,16 +121,16 @@ internal sealed class IsolationWorld : IAsyncDisposable
                 await ProjectsIndexSchema.CreateAsync(schema);
                 await ResourcePlanningIndexSchema.CreateAsync(schema);
 
-                // WP15-T01 (PSA lane wp15b): the records of the PSA data sets.
-                await PsaDataSetWorld.CreateSchemaAsync(schema);
+                // WP15-T01: the records of the professional services data sets.
+                await ProfessionalServicesDataSetWorld.CreateSchemaAsync(schema);
             },
-            indexProviders: [new TicketIndexProvider(), new AgreementIndexProvider(), new InvoiceIndexProvider(), new ServiceLevelTimerIndexProvider(), new ProjectIndexProvider(), new ProjectMemberIndexProvider(), new ProjectTaskIndexProvider(), new AllocationIndexProvider(), .. PsaDataSetWorld.IndexProviders],
-            collections: [AgreementsConstants.CollectionName, InvoicingConstants.CollectionName, ServiceLevelsConstants.CollectionName, ProjectsConstants.CollectionName, ResourcePlanningConstants.CollectionName, .. PsaDataSetWorld.Collections]);
+            indexProviders: [new TicketIndexProvider(), new AgreementIndexProvider(), new InvoiceIndexProvider(), new ServiceLevelTimerIndexProvider(), new ProjectIndexProvider(), new ProjectMemberIndexProvider(), new ProjectTaskIndexProvider(), new AllocationIndexProvider(), .. ProfessionalServicesDataSetWorld.IndexProviders],
+            collections: [AgreementsConstants.CollectionName, InvoicingConstants.CollectionName, ServiceLevelsConstants.CollectionName, ProjectsConstants.CollectionName, ResourcePlanningConstants.CollectionName, .. ProfessionalServicesDataSetWorld.Collections]);
 
         var world = new IsolationWorld(harness);
 
         await world.SeedAsync();
-        await PsaDataSetWorld.SeedAsync(world);
+        await ProfessionalServicesDataSetWorld.SeedAsync(world);
 
         return world;
     }
@@ -168,7 +168,7 @@ internal sealed class IsolationWorld : IAsyncDisposable
     }
 
     /// <summary>
-    /// Records which side owns a record a probe makes for itself, such as a person's expense report (PSA lane wp15a).
+    /// Records which side owns a record a probe makes for itself, such as a person's expense report.
     /// </summary>
     /// <param name="id">The record's id.</param>
     /// <param name="side">Its side.</param>
@@ -176,7 +176,7 @@ internal sealed class IsolationWorld : IAsyncDisposable
         => _owners[id] = side;
 
     /// <summary>
-    /// Gets the side that owns a record, or <see langword="null"/> when no side does (PSA lane wp15b).
+    /// Gets the side that owns a record, or <see langword="null"/> when no side does.
     /// </summary>
     /// <param name="id">The record's id.</param>
     public string SideOf(string id)
@@ -281,11 +281,11 @@ internal sealed class IsolationWorld : IAsyncDisposable
             Currency = "USD",
             BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.Account, AccountOf(side)) },
 
-            // A line and a tax, for the invoice lines and taxes data sets (PSA lane hardening-2).
+            // A line and a tax, for the invoice lines and taxes data sets.
             Lines = [new DocumentLine { Id = $"{id}-line", Description = "Managed services", Quantity = 1, UnitPrice = 100m }],
             Taxes = [new DocumentTax { Name = "Sales tax", Rate = 0.1m, TaxableAmount = 100m, TaxAmount = 10m }],
 
-            // A payment the ledger mirrored, for the invoice payments data set (PSA review-kpi).
+            // A payment the ledger mirrored, for the invoice payments data set (professional services review-kpi).
             History = issued
                 ? [new DocumentEvent { Id = $"{id}-payment", Kind = DocumentEventKinds.Payment, CreatedUtc = CalendarTestHarness.Now, Amount = 50m, ReferenceType = InvoicingConstants.TransactionEventReferenceType, ReferenceId = $"{id}-payment" }]
                 : [],

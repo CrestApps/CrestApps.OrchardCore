@@ -133,9 +133,9 @@
     <ProjectReference Include="../../Modules/CrestApps.OrchardCore.Agreements.Invoicing/CrestApps.OrchardCore.Agreements.Invoicing.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../Modules/CrestApps.OrchardCore.Proposals/CrestApps.OrchardCore.Proposals.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../Modules/CrestApps.OrchardCore.Rates/CrestApps.OrchardCore.Rates.csproj" PrivateAssets="none" />
-    <ProjectReference Include="../../Modules/CrestApps.OrchardCore.Psa/CrestApps.OrchardCore.Psa.csproj" PrivateAssets="none" />
-    <ProjectReference Include="../../Modules/CrestApps.OrchardCore.Psa.Analytics/CrestApps.OrchardCore.Psa.Analytics.csproj" PrivateAssets="none" />
-    <ProjectReference Include="../../Modules/CrestApps.OrchardCore.Psa.Portal/CrestApps.OrchardCore.Psa.Portal.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../Modules/CrestApps.OrchardCore.ProfessionalServices/CrestApps.OrchardCore.ProfessionalServices.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../Modules/CrestApps.OrchardCore.ProfessionalServices.Analytics/CrestApps.OrchardCore.ProfessionalServices.Analytics.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../Modules/CrestApps.OrchardCore.ProfessionalServices.Portal/CrestApps.OrchardCore.ProfessionalServices.Portal.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../Modules/CrestApps.OrchardCore.Projects/CrestApps.OrchardCore.Projects.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../Modules/CrestApps.OrchardCore.ResourcePlanning/CrestApps.OrchardCore.ResourcePlanning.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../Modules/CrestApps.OrchardCore.BusinessHours/CrestApps.OrchardCore.BusinessHours.csproj" PrivateAssets="none" />

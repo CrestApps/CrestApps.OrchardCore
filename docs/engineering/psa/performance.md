@@ -6,22 +6,22 @@ how to measure the budgets that need SQL Server or a production-sized environmen
 
 ## How to run it
 
-The load run is `PsaLoadTests` in `tests/CrestApps.OrchardCore.Psa.IntegrationTests/Performance/`. It is heavy, so it
+The load run is `ProfessionalServicesLoadTests` in `tests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests/Performance/`. It is heavy, so it
 only runs when asked: without `PSA_LOAD_TESTS=true` every test is skipped, and CI and the normal test run stay fast. The
 tests carry the trait `Category=Load`.
 
 ```powershell
-dotnet build tests/CrestApps.OrchardCore.Psa.IntegrationTests -c Release
+dotnet build tests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests -c Release
 $env:PSA_LOAD_TESTS = 'true'
 $env:PSA_LOAD_SCALE = '0.01'   # the share of the reference data set; 0.01 when not set
-dotnet tests/CrestApps.OrchardCore.Psa.IntegrationTests/bin/Release/net11.0/CrestApps.OrchardCore.Psa.IntegrationTests.dll -trait "Category=Load" -showLiveOutput
+dotnet tests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests/bin/Release/net11.0/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests.dll -trait "Category=Load" -showLiveOutput
 ```
 
 What it does:
 
-1. Sets up a tenant from the `Psa` recipe (with Agreement Billing, Time Approvals and Dispatch) in the integration
+1. Sets up a tenant from the `ProfessionalServices` recipe (with Agreement Billing, Time Approvals and Dispatch) in the integration
    host, on SQLite.
-2. Fills it with a scaled copy of the reference data set from `PsaReferenceDataGenerator` (the generator the benchmarks
+2. Fills it with a scaled copy of the reference data set from `ProfessionalServicesReferenceDataGenerator` (the generator the benchmarks
    use, linked into the project): the accounts as `Account` content items, each with an active agreement and an hours
    entitlement; the tickets as `Incident` content items with their desk, status, priority, account and creation date; the
    time entries in the Time Tracker store. The tenant is filled once per run and shared by the tests.
@@ -68,10 +68,10 @@ an administrator opens the KPI report like a list, and are reported rather than 
 
 ## Hotspot fixed
 
-- **The KPIs read the time entries twice.** `PsaKpiDataLoader` read the Time Approval `TimeEntries` data set once for the
+- **The KPIs read the time entries twice.** `ProfessionalServicesKpiDataLoader` read the Time Approval `TimeEntries` data set once for the
   entries and again to find each person's work role, so the largest data set was read twice on every KPI page and every
   nightly snapshot. It now reads it once and derives the work roles from the same rows.
-  `PsaKpiDataLoaderTests.LoadAsync_ReadsEachDataSetOnce` (unit tests) counts the reads of each data set; the old code read
+  `ProfessionalServicesKpiDataLoaderTests.LoadAsync_ReadsEachDataSetOnce` (unit tests) counts the reads of each data set; the old code read
   `TimeEntries` twice. It saves one read of the time entries per KPI page (about 0.4 s at scale 0.01), but the run-to-run
   noise of the report timings over 5 runs is as large, and the reports stay over the list budget: see the follow-up
   below.
@@ -85,7 +85,7 @@ These need SQL Server or a production-sized environment; SQLite on one workstati
 | Every budget at the full reference size (500,000 tickets, 2,000,000 time entries) | Filling SQLite with the full set takes hours and SQLite is not the production database | Run the load tests with `PSA_LOAD_SCALE=1` against a tenant on SQL Server (set the integration host's connection string, as the SQL Server job of `build_and_test.yml` does), on hardware like production's database tier. The tests and the generator are the same; only the scale and the database change |
 | Pages under concurrent users (soak) | One process, one client | Point a load tool (k6, JMeter or Azure Load Testing) at a staging tenant filled with `PSA_LOAD_SCALE=1`, with 50 staff signed in, for at least an hour; watch p95 per route, the database's DTU or CPU, and memory for growth |
 | Posting 10,000 items on SQL Server | SQLite's single writer and local disk differ from SQL Server's round trips | Run `PostingTenThousandBillableItems_WithinTenMinutes` against SQL Server; the posting reads and updates each item one by one (see the risk below), so round-trip latency matters |
-| KPI reports at the full size | The KPI loader reads whole data sets into memory, up to `PsaAnalyticsConstants.MaxRows` (200,000) rows each; at the reference size the time entries and tickets pass that cap | Run `KpiReports_Measured` at scale 1 on SQL Server. Expect it to be over budget and the KPIs to be computed from truncated data (the loader logs a warning); see the follow-up below |
+| KPI reports at the full size | The KPI loader reads whole data sets into memory, up to `ProfessionalServicesAnalyticsConstants.MaxRows` (200,000) rows each; at the reference size the time entries and tickets pass that cap | Run `KpiReports_Measured` at scale 1 on SQL Server. Expect it to be over budget and the KPIs to be computed from truncated data (the loader logs a warning); see the follow-up below |
 | Background jobs side by side with users (recurring billing, SLA timers, KPI snapshots) | Needs the soak environment | Part of the soak run above, with the background tasks on their production schedule |
 
 ## Risks and follow-ups

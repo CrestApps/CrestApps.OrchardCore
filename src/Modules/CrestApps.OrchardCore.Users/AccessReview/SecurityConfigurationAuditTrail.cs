@@ -21,7 +21,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Users.AccessReview;
 
 /// <summary>
-/// The Audit Trail events of the site's security configuration (PSA lane hardening-2, gap G7), which Orchard Core's
+/// The Audit Trail events of the site's security configuration, which Orchard Core's
 /// own Audit Trail features do not record: a role added, changed (with the permissions it now grants) or removed, a
 /// feature turned on or off, and a group of site settings saved. Changes a recipe makes are recorded without a user.
 /// </summary>

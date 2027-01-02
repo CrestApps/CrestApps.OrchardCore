@@ -265,18 +265,18 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Rates.Api` | Rates API | [Rates](modules/rates.md#api) |
 | `CrestApps.OrchardCore.ResourcePlanning` | Resource Planning | [Resource Planning](modules/resource-planning.md) |
 
-## PSA and Projects
+## Professional Services and Projects
 
 | Feature ID | Name | Docs |
 | --- | --- | --- |
-| `CrestApps.OrchardCore.Psa` | PSA | [PSA](modules/psa.md) |
-| `CrestApps.OrchardCore.Psa.Portal` | PSA Portal | [PSA Portal](modules/psa-portal.md) |
-| `CrestApps.OrchardCore.Psa.Analytics` | PSA Analytics | [PSA Analytics](modules/psa-analytics.md) |
+| `CrestApps.OrchardCore.ProfessionalServices` | Professional Services | [Professional Services](modules/professional-services.md) |
+| `CrestApps.OrchardCore.ProfessionalServices.Portal` | Professional Services Portal | [Professional Services Portal](modules/professional-services-portal.md) |
+| `CrestApps.OrchardCore.ProfessionalServices.Analytics` | Professional Services Analytics | [Professional Services Analytics](modules/professional-services-analytics.md) |
 | `CrestApps.OrchardCore.Projects` | Projects | [Projects](modules/projects.md) |
 | `CrestApps.OrchardCore.Projects.Templates` | Project Templates | [Projects](modules/projects.md#templates-and-quotes) |
 | `CrestApps.OrchardCore.Projects.Billing` | Project Billing | [Projects](modules/projects.md#milestone-billing) |
 | `CrestApps.OrchardCore.Projects.Api` | Projects API | [Projects](modules/projects.md) |
-| `CrestApps.OrchardCore.Projects.Portal` | Project Portal | [PSA Portal](modules/psa-portal.md) |
+| `CrestApps.OrchardCore.Projects.Portal` | Project Portal | [Professional Services Portal](modules/professional-services-portal.md) |
 | `CrestApps.OrchardCore.Integrations.Rmm` | RMM Integration | [RMM](modules/rmm.md) |
 | `CrestApps.OrchardCore.Integrations.Rmm.NinjaOne` | RMM Integration - NinjaOne | [RMM](modules/rmm.md) |
 

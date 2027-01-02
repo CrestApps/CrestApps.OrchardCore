@@ -38,7 +38,7 @@ AI Suggestions is the building block for one AI answer about one record that a p
 | `ReceiptExtraction` | Expenses | An expense report | Adds an expense with the fields read from the receipt. Needs a vision-capable deployment. |
 | `ArticleFromTicket` | Knowledge Base | A solved ticket | Creates a draft knowledge article linked to the ticket. |
 | `ProjectPlan` | Projects | An estimate | Creates a draft project with the suggested phases and tasks. |
-| `PsaInsightExplanation` | PSA Analytics | An [insight card](../modules/psa-analytics.md#insight-cards) | Puts the explanation and next step on the card, drafted from the reasons the user sees. |
+| `ProfessionalServicesInsightExplanation` | Professional Services Analytics | An [insight card](../modules/professional-services-analytics.md#insight-cards) | Puts the explanation and next step on the card, drafted from the reasons the user sees. |
 
 Each kind is also an AI tool (`suggest{Kind}`) when the AI Agent feature is on, carried by the **AI suggestions agent** (`ai-suggestions-agent`), so an assistant can ask for one; the answer still waits on the record's page. The module that owns a kind registers its tool (`AddCoreAITool<AISuggestionTool<TKind>>`) and adds it to the agent with `services.AddAISuggestionsAgentTools(toolName)` in a startup that requires AI Suggestions and the AI Agent feature, so AI Suggestions names no module and the agent carries only the tools of the modules that are on. See [AI suggestion tools](./tools.md#ai-suggestion-tools).
 
@@ -64,7 +64,7 @@ Add a kind with `services.AddAISuggestionKind<TKind>()`, deriving from `AISugges
 
 | Permission | Grants |
 | --- | --- |
-| `RequestAISuggestions` | Ask for a suggestion about a record they may see and change. Security critical, since each request calls the AI model. The PSA recipe gives it to its staff roles, but not to Security Administrator or the portal roles. |
+| `RequestAISuggestions` | Ask for a suggestion about a record they may see and change. Security critical, since each request calls the AI model. The Professional Services recipe gives it to its staff roles, but not to Security Administrator or the portal roles. |
 | `ViewAllAISuggestions` | See every suggestion under **Artificial intelligence** → **Suggestions**. Others see their own. |
 | `ManageAISuggestions` | Decide or undo any suggestion. |
 

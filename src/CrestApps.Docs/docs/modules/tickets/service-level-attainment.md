@@ -5,7 +5,7 @@ description: "Service level attainment of tickets: targets met over targets ende
 user_manual: user-manual/service-desk/service-level-attainment
 ---
 
-Attainment is the share of a period's service-level targets that were met: met ÷ ended. A target is met when its timer ended without a breach (`ServiceLevelTimer.IsMet`). Running timers don't count, and a timer belongs to the period it ended in. The **Ticket service level compliance** report, the `ServiceLevelTimers` data set and the [PSA KPIs](../psa-analytics.md) all use this one rule.
+Attainment is the share of a period's service-level targets that were met: met ÷ ended. A target is met when its timer ended without a breach (`ServiceLevelTimer.IsMet`). Running timers don't count, and a timer belongs to the period it ended in. The **Ticket service level compliance** report, the `ServiceLevelTimers` data set and the [Professional services KPIs](../professional-services-analytics.md) all use this one rule.
 
 A timer that was stopped before it was due, such as one of a ticket whose policy no longer has the target, ended without a breach, so it counts as met.
 

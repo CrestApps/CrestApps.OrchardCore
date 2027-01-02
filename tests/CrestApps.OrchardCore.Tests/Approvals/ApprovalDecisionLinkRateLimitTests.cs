@@ -8,7 +8,7 @@ using OrchardCore.RateLimits;
 namespace CrestApps.OrchardCore.Tests.Approvals;
 
 /// <summary>
-/// The e-mailed decision page takes anonymous calls, so it is held per visitor address like the PSA webhooks: both its
+/// The e-mailed decision page takes anonymous calls, so it is held per visitor address like the professional services webhooks: both its
 /// actions carry a rate-limit group, Approvals turns on Rate Limits, and the group has a built-in limit.
 /// </summary>
 public sealed class ApprovalDecisionLinkRateLimitTests

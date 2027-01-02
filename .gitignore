@@ -483,5 +483,5 @@ src/docs/.cache-loader/
 .playwright-cli/
 .octest/
 
-# PSA golden fixtures are test data, not coverage reports.
+# Professional services golden fixtures are test data, not coverage reports.
 !tests/fixtures/psa/**/coverage*.json

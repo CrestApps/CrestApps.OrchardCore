@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
-    <InternalsVisibleTo Include="CrestApps.OrchardCore.Psa.IntegrationTests" />
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.ProfessionalServices.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

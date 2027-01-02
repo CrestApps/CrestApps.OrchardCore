@@ -20,7 +20,7 @@ The screens are described in the User Manual: [Time Approval](../user-manual/wor
 
 ## Periods
 
-A period is the person's pay period when they have a Payroll pay profile with a pay schedule (`PaySchedule.PeriodOn`); otherwise the default of **Settings > PSA** when the PSA feature is on (weekly, every two weeks, twice a month or monthly, worked out by the same `PaySchedule.PeriodOn`); otherwise the week from Monday to Sunday. Days are counted in the person's time zone (the staff record's, else the site's). Other modules add `ITimeApprovalPeriodProvider`s, asked lowest `Order` first.
+A period is the person's pay period when they have a Payroll pay profile with a pay schedule (`PaySchedule.PeriodOn`); otherwise the default of **Settings > Professional services** when the Professional Services feature is on (weekly, every two weeks, twice a month or monthly, worked out by the same `PaySchedule.PeriodOn`); otherwise the week from Monday to Sunday. Days are counted in the person's time zone (the staff record's, else the site's). Other modules add `ITimeApprovalPeriodProvider`s, asked lowest `Order` first.
 
 ## Approval
 
@@ -61,4 +61,4 @@ The `TimeApprovals` recipe step creates or updates approvals by `ItemId`, else b
 
 ## Reports
 
-With Data Pipelines on, the **Time approval** data source has the **Time approval compliance** data set: one row per person and period with its status, when it was submitted and decided, whether it was submitted after its last day, and its hours. It also has the **Time entries** data set: one row per closed time entry with its person, stage, minutes, what it is charged to, its work role, where it is in its approval and the billable item and invoice it was posted to. Both data sets show a reader the approvals and entries their scope allows (`ITimeApprovalAccessService`): their own, the people they manage, or everyone's with *View time entries*. PSA Analytics joins the time entries with the other blocks' data sets for utilization and realization.
+With Data Pipelines on, the **Time approval** data source has the **Time approval compliance** data set: one row per person and period with its status, when it was submitted and decided, whether it was submitted after its last day, and its hours. It also has the **Time entries** data set: one row per closed time entry with its person, stage, minutes, what it is charged to, its work role, where it is in its approval and the billable item and invoice it was posted to. Both data sets show a reader the approvals and entries their scope allows (`ITimeApprovalAccessService`): their own, the people they manage, or everyone's with *View time entries*. Professional Services Analytics joins the time entries with the other blocks' data sets for utilization and realization.

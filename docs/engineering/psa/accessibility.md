@@ -15,13 +15,13 @@ The guards pass on the WP16 branch:
 ## How the accessibility check runs
 
 The repository has no axe engine, and WP16 does not add one (no new third-party test dependency). The check is
-`PsaAccessibilityTests` in `tests/CrestApps.OrchardCore.Psa.PlaywrightTests`, which runs with the rest of the PSA
-Playwright suite on a site set up from the `Psa` recipe:
+`ProfessionalServicesAccessibilityTests` in `tests/CrestApps.OrchardCore.ProfessionalServices.PlaywrightTests`, which runs with the rest of the PSA
+Playwright suite on a site set up from the `ProfessionalServices` recipe:
 
 ```powershell
-dotnet build tests/CrestApps.OrchardCore.Psa.PlaywrightTests -c Release
+dotnet build tests/CrestApps.OrchardCore.ProfessionalServices.PlaywrightTests -c Release
 $env:CRESTAPPS_PLAYWRIGHT_REQUIRED = 'true'
-dotnet tests/CrestApps.OrchardCore.Psa.PlaywrightTests/bin/Release/net11.0/CrestApps.OrchardCore.Psa.PlaywrightTests.dll -class "*PsaAccessibilityTests"
+dotnet tests/CrestApps.OrchardCore.ProfessionalServices.PlaywrightTests/bin/Release/net11.0/CrestApps.OrchardCore.ProfessionalServices.PlaywrightTests.dll -class "*ProfessionalServicesAccessibilityTests"
 ```
 
 For each page it signs in as the administrator, opens the page and runs a script in the browser that reports:
@@ -52,7 +52,7 @@ and kept out of the assertion.
 
 | Finding | Page | Fix |
 | --- | --- | --- |
-| The PSA settings page answered 500 | PSA settings, and every other settings page | Accounting Sync's settings driver needs Orchard Core Secrets, and the `Psa` recipe turned Accounting Sync on without it. Accounting Sync now depends on `OrchardCore.Secrets` (`AccountingSyncSettingsPageTests`). |
+| The PSA settings page answered 500 | PSA settings, and every other settings page | Accounting Sync's settings driver needs Orchard Core Secrets, and the `ProfessionalServices` recipe turned Accounting Sync on without it. Accounting Sync now depends on `OrchardCore.Secrets` (`AccountingSyncSettingsPageTests`). |
 | `contrast`: the "50 to 85%" legend badge at 4.17:1 | Resource planning board | The legend badges and the board's load cells use the matching `text-*-emphasis` color on their `bg-*-subtle` background. |
 | A button that never posts | Agreement editor (Activate, Suspend, Renew and the other moves), expense report (Delete Report), time settings (Delete, Turn Off) | Not a WCAG rule, found by the same run (W8). A `<button>` marked `data-url-af="RemoveUrl UnsafeUrl"` is stopped by TheAdmin and opens no dialog. Those controls are links now, and `tests/js/lint/admin-confirm-buttons-post.test.js` guards every view. |
 
@@ -65,7 +65,7 @@ They should be raised with those projects:
 | --- | --- |
 | `button-link-name: button#navbarDropdown` | TheAdmin's user menu button in the top bar has an icon and no accessible name (every admin page). |
 | `control-name: input#select-all` | The AdminList shape's select-all check box has no label (every admin list). |
-| `page-language: html` | The front theme of a site set up from the `Psa` recipe (TheTheme) leaves `lang` off `<html>` (client portal). |
+| `page-language: html` | The front theme of a site set up from the `ProfessionalServices` recipe (TheTheme) leaves `lang` off `<html>` (client portal). |
 | `contrast: a "Leaflet"` | The map library's attribution link, 3.64:1 (dispatch board). |
 
 The script leaves out visually hidden controls (`.visually-hidden`, such as the admin list's hidden filter submit
@@ -75,7 +75,7 @@ name it.
 ## Left to check by hand
 
 The script can't decide these. They were not checked in WP16 and are listed so a person can run them, with the keyboard
-only, on a site set up from the `Psa` recipe:
+only, on a site set up from the `ProfessionalServices` recipe:
 
 - **Keyboard access (2.1.1, 2.1.2).** Every list action, filter, bulk action and form on the pages above can be reached
   and used with Tab, Shift+Tab, Enter, Space and the arrow keys, with no keyboard trap; the admin list row menus (Menu

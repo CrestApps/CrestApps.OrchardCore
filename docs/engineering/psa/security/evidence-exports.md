@@ -9,8 +9,8 @@ WP16-T06 (guide section 20, plan sections 16 and 23). Where a reviewer (an audit
 | Who has access: users, roles, sign-in factors, last sign-in | **Access Review** data source, data set *Users to review* (WP16-T06) | Report Builder report or data pipeline on the data set, exported to CSV, Excel or PDF | `ViewAccessReview` (PSA Administrator) |
 | What each role may do | Access Review, data set *Role permissions* | Same | `ViewAccessReview` |
 | Scoped access: teams, accounts and projects a user belongs to, with the role in each | Access Review, data set *Memberships* | Same | `ViewAccessReview` |
-| Sign-ins, failed sign-ins, user changes, content changes, ticket desk moves, approval and rate events | Orchard Core **Audit Trail** (turned on by the `Psa` recipe, kept 400 days) | **Audit Trail** admin page, filtered by category, event, user and date | `ViewAuditTrail` |
-| Configuration history: features, settings, roles, content definitions, workflows | Orchard Core **Deployments** (export a deployment plan) and the recipes of the `Psa` setup | Run a deployment plan with the settings, roles, features and content definitions steps and the PSA modules' own steps, and keep the exported package for each review date | `Export` / `ManageDeploymentPlan` |
+| Sign-ins, failed sign-ins, user changes, content changes, ticket desk moves, approval and rate events | Orchard Core **Audit Trail** (turned on by the `ProfessionalServices` recipe, kept 400 days) | **Audit Trail** admin page, filtered by category, event, user and date | `ViewAuditTrail` |
+| Configuration history: features, settings, roles, content definitions, workflows | Orchard Core **Deployments** (export a deployment plan) and the recipes of the `ProfessionalServices` setup | Run a deployment plan with the settings, roles, features and content definitions steps and the PSA modules' own steps, and keep the exported package for each review date | `Export` / `ManageDeploymentPlan` |
 | Role and permission definitions as files | Deployments, *Roles* step | Same | `Export` |
 | Users and their roles (Orchard Core view) | The Reports module's *Users* data source (`ReportsConstants.UsersDataSource`) | Report Builder | Reports permissions |
 | Approval decisions (who decided what and when, with notes) | **Approvals** data source and the approvals export | Approvals list export, or a report on the approvals data set (scoped to what the reader may see) | Approvals permissions |
@@ -22,7 +22,7 @@ WP16-T06 (guide section 20, plan sections 16 and 23). Where a reviewer (an audit
 
 ## Access Review data source
 
-Feature **Access Review** (`CrestApps.OrchardCore.Users.AccessReview`), category Users. It depends on Orchard Core Users, Roles and Data Pipelines Core. Turn it on with the Features page or a recipe; the `Psa` recipe turns it on and grants `ViewAccessReview` to the PSA Administrator role template.
+Feature **Access Review** (`CrestApps.OrchardCore.Users.AccessReview`), category Users. It depends on Orchard Core Users, Roles and Data Pipelines Core. Turn it on with the Features page or a recipe; the `ProfessionalServices` recipe turns it on and grants `ViewAccessReview` to the PSA Administrator role template.
 
 It publishes one data source, **Access review**, through the Reports data-source building block, so the Report Builder, dashboards and data pipelines read it like any other data source. Every data set checks `ViewAccessReview` before it lists itself or returns rows (`CanReadAsync`); a reader without it does not see the data source at all.
 
@@ -65,11 +65,11 @@ A module that adds another kind of scope registers its own `IAccessReviewSource`
 | Memberships from every source, only for the users asked | `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.Memberships_ComeFromEverySource_OnlyForTheUsersAsked` |
 | Project memberships of each side of the isolation world | `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.ProjectMemberships_OfEachIsolationWorldUser_AreOfTheirOwnSideOnly` |
 | The feature registers the data source and the Audit Trail sign-ins | `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.TheFeature_RegistersTheDataSource_AndTheAuditTrailSignIns` |
-| The `Psa` recipe turns on the Audit Trail (400 days) and the Access Review, and grants it to the PSA Administrator | `CrestApps.OrchardCore.Tests.Psa.PsaModuleTests.PsaRecipe_TurnsOnTheAuditTrailAndTheAccessReview` |
+| The `ProfessionalServices` recipe turns on the Audit Trail (400 days) and the Access Review, and grants it to the PSA Administrator | `CrestApps.OrchardCore.Tests.ProfessionalServices.ProfessionalServicesModuleTests.ProfessionalServicesRecipe_TurnsOnTheAuditTrailAndTheAccessReview` |
 
 ## Audit Trail
 
-The `Psa` recipe turns on `OrchardCore.AuditTrail` and `OrchardCore.Users.AuditTrail` and sets the trimming retention to 400 days (`AuditTrailTrimmingSettings.RetentionDays`), so a yearly review always has thirteen months of events. Before WP16-T06 the recipe left the Audit Trail off (threat-model gap G3).
+The `ProfessionalServices` recipe turns on `OrchardCore.AuditTrail` and `OrchardCore.Users.AuditTrail` and sets the trimming retention to 400 days (`AuditTrailTrimmingSettings.RetentionDays`), so a yearly review always has thirteen months of events. Before WP16-T06 the recipe left the Audit Trail off (threat-model gap G3).
 
 What it records on a PSA tenant: sign-ins, failed sign-ins, sign-outs, user registration, changes and deletion (Users Audit Trail); content item changes (Contents Audit Trail, for content-backed PSA records); ticket desk moves; approval decisions and rate card events (their modules' Audit Trail providers). What it does not yet record is in the threat-model gaps G6 (several modules' lifecycle and money events) and G7 (role, permission, feature and settings changes): for those, use the Deployments export as configuration history and the module's own history (timeline, sync log, approval decisions).
 

@@ -840,7 +840,7 @@
 | `submitToIndexNow` | Seo | External | Permission `ManageAdvancedSeoSettings` |
 | `suggestArticleFromTicket` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<KnowledgeArticleFromTicketKind>` |
 | `suggestProjectPlan` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<ProjectPlanDraftKind>` |
-| `suggestPsaInsightExplanation` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<PsaInsightExplanationKind>` |
+| `suggestProfessionalServicesInsightExplanation` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<ProfessionalServicesInsightExplanationKind>` |
 | `suggestReceiptExtraction` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<ReceiptExtractionKind>` |
 | `suggestTicketDraftReply` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<TicketDraftReplyKind>` |
 | `suggestTicketResolution` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<TicketResolutionKind>` |

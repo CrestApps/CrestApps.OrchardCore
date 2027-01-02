@@ -3,7 +3,7 @@
 WP00-T05. Decision D-23 says Inventory should depend on Commerce Foundation and Products instead of the storefront
 Commerce feature, with order, API and webhook integration in `[RequireFeatures]` startups, so a PSA tenant can run
 Inventory and Purchase Orders without the store. This spike checked that by compiling, on the throwaway local branch
-`psa/wp00-inventory-spike` (never merged), against commit `156125843`.
+`professional-services/wp00-inventory-spike` (never merged), against commit `156125843`.
 
 ## What the spike changed
 

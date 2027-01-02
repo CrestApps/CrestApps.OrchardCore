@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Tests.TimeTracker;
 
 /// <summary>
 /// One due-day rule for a period's time: due the day after the period's last day, in the person's time zone, as the
-/// time approval compliance KPI states. The compliance data set's Due and Submitted late columns follow it, and the PSA
+/// time approval compliance KPI states. The compliance data set's Due and Submitted late columns follow it, and the professional services
 /// KPI reads its due day from that data set.
 /// </summary>
 public sealed class TimeApprovalDueDateTests : IAsyncLifetime

@@ -274,9 +274,9 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.Reports.OpenXml/CrestApps.OrchardCore.Reports.OpenXml.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Reports.Pdf/CrestApps.OrchardCore.Reports.Pdf.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Reports/CrestApps.OrchardCore.Reports.csproj" />
-    <Project Path="src/Modules/CrestApps.OrchardCore.Psa/CrestApps.OrchardCore.Psa.csproj" />
-    <Project Path="src/Modules/CrestApps.OrchardCore.Psa.Analytics/CrestApps.OrchardCore.Psa.Analytics.csproj" />
-    <Project Path="src/Modules/CrestApps.OrchardCore.Psa.Portal/CrestApps.OrchardCore.Psa.Portal.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.ProfessionalServices/CrestApps.OrchardCore.ProfessionalServices.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.ProfessionalServices.Analytics/CrestApps.OrchardCore.ProfessionalServices.Analytics.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.ProfessionalServices.Portal/CrestApps.OrchardCore.ProfessionalServices.Portal.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Projects/CrestApps.OrchardCore.Projects.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Rates/CrestApps.OrchardCore.Rates.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.ResourcePlanning/CrestApps.OrchardCore.ResourcePlanning.csproj" />
@@ -438,8 +438,8 @@
     <Project Path="tests/CrestApps.OrchardCore.Commerce.IntegrationTests/CrestApps.OrchardCore.Commerce.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Learning.IntegrationTests/CrestApps.OrchardCore.Learning.IntegrationTests.csproj" />
-    <Project Path="tests/CrestApps.OrchardCore.Psa.IntegrationTests/CrestApps.OrchardCore.Psa.IntegrationTests.csproj" />
-    <Project Path="tests/CrestApps.OrchardCore.Psa.PlaywrightTests/CrestApps.OrchardCore.Psa.PlaywrightTests.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests/CrestApps.OrchardCore.ProfessionalServices.IntegrationTests.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.ProfessionalServices.PlaywrightTests/CrestApps.OrchardCore.ProfessionalServices.PlaywrightTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj" />

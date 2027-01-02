@@ -15,7 +15,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Expenses.AuditTrail;
 
 /// <summary>
-/// The Audit Trail events of Expenses (PSA lane hardening-2, gap G6): an expense report added, changed or removed, and
+/// The Audit Trail events of Expenses: an expense report added, changed or removed, and
 /// its submission, approval, rejection and reimbursement.
 /// </summary>
 internal sealed class ExpensesAuditTrailEvents : IConfigureOptions<AuditTrailOptions>

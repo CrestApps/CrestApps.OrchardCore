@@ -16,7 +16,7 @@ using YesSql.Sql;
 namespace CrestApps.OrchardCore.Tests.Modules.Accounts;
 
 /// <summary>
-/// "My accounts" (plan 16.2, PSA lane hardening-2): the published accounts whose account team names the user's staff
+/// "My accounts" (plan 16.2): the published accounts whose account team names the user's staff
 /// record as the owner (account manager) or one of the team, found through the account team index.
 /// </summary>
 public sealed class AccountScopeServiceTests

@@ -250,7 +250,7 @@ public sealed class AccessReviewDataSourceTests
     }
 
     [Fact]
-    public void PsaRecipe_ShipsTheAccessReviewReports_OwnedByTheSuperUser_AndSharedWithPsaAdministrators()
+    public void ProfessionalServicesRecipe_ShipsTheAccessReviewReports_OwnedByTheSuperUser_AndSharedWithProfessionalServicesAdministrators()
     {
         // Arrange
         var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -264,23 +264,23 @@ public sealed class AccessReviewDataSourceTests
 
         var shipped = JsonNode.Parse(File.ReadAllText(Path.Combine(root.FullName, "src", "Modules", "CrestApps.OrchardCore.Users", "Recipes", AccessReviewRecipe)))["steps"]
             .AsArray().Single(step => (string)step["name"] == "ReportDesigns")["Reports"].AsArray();
-        var psa = JsonNode.Parse(File.ReadAllText(Path.Combine(root.FullName, "src", "Modules", "CrestApps.OrchardCore.Psa", "Recipes", "psa.recipe.json")))["steps"]
+        var recipe = JsonNode.Parse(File.ReadAllText(Path.Combine(root.FullName, "src", "Modules", "CrestApps.OrchardCore.ProfessionalServices", "Recipes", "professional-services.recipe.json")))["steps"]
             .AsArray().Single(step => (string)step["name"] == "ReportDesigns");
 
         // Act
-        var psaReports = psa["Reports"].AsArray().Select(report => report.DeepClone().AsObject()).ToList();
-        var sharedRoles = psaReports.Select(report => string.Join(",", report["sharedRoles"].AsArray().Select(role => (string)role))).ToList();
+        var professionalServicesReports = recipe["Reports"].AsArray().Select(report => report.DeepClone().AsObject()).ToList();
+        var sharedRoles = professionalServicesReports.Select(report => string.Join(",", report["sharedRoles"].AsArray().Select(role => (string)role))).ToList();
 
-        foreach (var report in psaReports)
+        foreach (var report in professionalServicesReports)
         {
             report.Remove("sharedRoles");
         }
 
         // Assert: the setup recipe's copy is the Users recipe's reports, shared with the role that holds View the access
-        // review, so a new PSA site lists them under Reports > Security.
-        Assert.True((bool)psa["OwnedBySuperUser"]);
-        Assert.Equal(shipped.Count, psaReports.Count);
-        Assert.All(shipped.Zip(psaReports), pair => Assert.True(JsonNode.DeepEquals(pair.First, pair.Second), $"{pair.First["itemId"]} differs from the Users recipe."));
+        // review, so a new professional services site lists them under Reports > Security.
+        Assert.True((bool)recipe["OwnedBySuperUser"]);
+        Assert.Equal(shipped.Count, professionalServicesReports.Count);
+        Assert.All(shipped.Zip(professionalServicesReports), pair => Assert.True(JsonNode.DeepEquals(pair.First, pair.Second), $"{pair.First["itemId"]} differs from the Users recipe."));
         Assert.All(sharedRoles, roles => Assert.Equal("Security Administrator", roles));
     }
 
