@@ -158,7 +158,8 @@ public sealed class MoodleCarryPlan
             Target = Target,
             // Without a hash the next run sees that the record still has to be carried.
             SourceHash = Outcome.IsCarried() && Outcome != ImportOutcome.Conflict ? SourceHash : null,
-            TargetVersion = TargetVersion,
+            // The record here stays another one than the move left, so the next run keeps it too.
+            TargetVersion = Outcome == ImportOutcome.Conflict ? null : TargetVersion,
             GroupId = GroupId,
             Label = Label,
             PersonId = PersonId ?? (kind == MoodleTables.Users ? Record.Id : Record.Get("userid") is { Length: > 0 } person && person != "0" ? person : null),

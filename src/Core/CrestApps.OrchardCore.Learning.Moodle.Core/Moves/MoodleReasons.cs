@@ -16,6 +16,11 @@ public static class MoodleReasons
     public const string DeletedHere = "DeletedHere";
 
     /// <summary>
+    /// The course was taken offline here after an earlier run put it online.
+    /// </summary>
+    public const string UnpublishedHere = "UnpublishedHere";
+
+    /// <summary>
     /// The record changed here and in Moodle since an earlier run carried it.
     /// </summary>
     public const string ChangedHere = "ChangedHere";
@@ -44,6 +49,11 @@ public static class MoodleReasons
     /// It was deleted in Moodle.
     /// </summary>
     public const string DeletedInMoodle = "DeletedInMoodle";
+
+    /// <summary>
+    /// An earlier run brought it, and it is not in the newer package any more. The value is the kind of record.
+    /// </summary>
+    public const string GoneInMoodle = "GoneInMoodle";
 
     /// <summary>
     /// The person has no email, or one nobody can have.

@@ -79,6 +79,7 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleTables.DatabaseRecords => S["Database entries"],
             MoodleTables.Comments => S["Comments on entries and pages"],
             MoodleLedgerKinds.ArchivedActivities => S["Texts and files of activities that are not imported"],
+            MoodleLedgerKinds.DeletedRecords => S["Deleted in Moodle since an earlier run"],
             MoodleTables.Files => S["Files"],
             _ => null,
         };
@@ -97,6 +98,8 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleReasons.SourceUnreadable => S["The run stopped because the backups can't be read: {0}", DescribeBackupError(Value(reason, 0), null)],
             MoodleReasons.Unanswered => S["A question about it has no answer yet. Answer it, then do the dry run again."],
             MoodleReasons.SystemAccount => S["It is the account of visitors, which belongs to nobody."],
+            MoodleReasons.UnpublishedHere => S["It was taken offline here after an earlier run put it online, so it stays offline."],
+            MoodleReasons.GoneInMoodle => S["It was deleted in Moodle after an earlier run brought it. It is still here. It was under '{0}'.", DescribeKind(Value(reason, 0))?.Value ?? Value(reason, 0)],
             MoodleReasons.DeletedInMoodle => S["It was deleted in Moodle."],
             MoodleReasons.NoEmail => S["The person has no valid email in Moodle, and a user here needs one."],
             MoodleReasons.SharedEmail => S["Another account has the same email, and that one was chosen."],

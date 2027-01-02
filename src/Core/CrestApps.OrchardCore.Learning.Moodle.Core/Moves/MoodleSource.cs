@@ -68,7 +68,15 @@ public sealed class MoodleSource : CatalogItem
     /// </summary>
     /// <returns>The source system, or <see langword="null"/> before the first backup is read.</returns>
     public string GetSourceSystem()
-        => string.IsNullOrEmpty(SiteKey) ? null : MoodleConstants.Importer + "/" + SiteKey;
+        => GetSourceSystem(SiteKey);
+
+    /// <summary>
+    /// Gets a Moodle site as the ledger names it.
+    /// </summary>
+    /// <param name="siteKey">The key of the site.</param>
+    /// <returns>The source system, or <see langword="null"/> without a key.</returns>
+    public static string GetSourceSystem(string siteKey)
+        => string.IsNullOrEmpty(siteKey) ? null : MoodleConstants.Importer + "/" + siteKey;
 
     /// <summary>
     /// Gets the package a run reads: the newest of those that can be read.

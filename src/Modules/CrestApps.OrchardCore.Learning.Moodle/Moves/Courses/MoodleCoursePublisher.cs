@@ -82,7 +82,7 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
         foreach (var plan in plans.Where(plan => plan.IsWrite))
         {
             // The items first, so nobody sees a course with items that are not there yet.
-            foreach (var itemId in (IReadOnlyList<string>)plan.State)
+            foreach (var itemId in ((Work)plan.State).ItemIds)
             {
                 if (await _surveys.FindAsync(itemId, cancellationToken) is { } survey)
                 {
@@ -96,14 +96,16 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
                 }
             }
 
-            await _courses.PublishAsync(context, plan.Record.Id, plan.Target.Id, cancellationToken);
+            if (((Work)plan.State).WithCourse)
+            {
+                await _courses.PublishAsync(context, plan.Record.Id, plan.Target.Id, cancellationToken);
+            }
         }
     }
 
     private async Task PlanAsync(MoodleCarryContext context, MoodleCarryPlan plan, string courseId, CancellationToken cancellationToken)
     {
         var answer = context.Answers.Get(MoodleCourseAnswers.Publish, MoodleCourseAnswers.Complete);
-        var activities = await GetActivitiesAsync(context, plan.Record.Id, cancellationToken);
 
         if (answer == MoodleCourseAnswers.None)
         {
@@ -112,7 +114,12 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
             return;
         }
 
-        if (plan.Record.Get("visible") == "0")
+        plan.GroupId = plan.Record.Id;
+
+        // Once the course is online, a later run puts only what it brought online.
+        var isOnline = courseId is not null && await _contentManager.GetAsync(courseId, VersionOptions.Published) is not null;
+
+        if (!isOnline && plan.Record.Get("visible") == "0")
         {
             plan.Skip(MoodleReasons.HiddenInMoodle);
 
@@ -120,9 +127,10 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
         }
 
         var infos = await MoodleActivities.GetAsync(context.Source);
-        var missing = activities.Count(activity => activity.Value is null && !context.Answers.Is(MoodleCourseAnswers.ActivityPrefix + infos.GetValueOrDefault(activity.Key)?.Type, MoodleCourseAnswers.Leave));
+        var activities = await GetActivitiesAsync(context, plan.Record.Id, cancellationToken);
+        var missing = activities.Count(activity => !IsHere(activity.Value) && !context.Answers.Is(MoodleCourseAnswers.ActivityPrefix + infos.GetValueOrDefault(activity.Key)?.Type, MoodleCourseAnswers.Leave));
 
-        if (answer == MoodleCourseAnswers.Complete && missing > 0)
+        if (!isOnline && answer == MoodleCourseAnswers.Complete && missing > 0)
         {
             plan.Skip(MoodleReasons.PartsMissing, missing.ToString(CultureInfo.InvariantCulture));
 
@@ -136,9 +144,7 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
             return;
         }
 
-        var course = await _contentManager.GetAsync(courseId, VersionOptions.Latest);
-
-        if (course is null)
+        if (!isOnline && await _contentManager.GetAsync(courseId, VersionOptions.Latest) is null)
         {
             plan.Skip(MoodleReasons.DeletedHere);
 
@@ -146,39 +152,65 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
         }
 
         plan.Target = new RecordRef(RecordKinds.ContentItem, courseId);
-        plan.GroupId = plan.Record.Id;
+
+        if (!isOnline && await FindAsync(context, Kind, plan.Record.Id, cancellationToken) is { } before && before.Outcome.IsCarried())
+        {
+            plan.Skip(MoodleReasons.UnpublishedHere);
+
+            return;
+        }
 
         // An activity that is hidden in Moodle stays a draft.
-        plan.State = (IReadOnlyList<string>)
-        [
-            .. activities.Where(activity => activity.Value is not null && !(infos.GetValueOrDefault(activity.Key)?.IsHidden ?? false)).Select(activity => activity.Value),
-            .. await GetManualItemsAsync(context, plan.Record.Id, cancellationToken),
-        ];
-        plan.Settle(course.Published ? ImportOutcome.Unchanged : ImportOutcome.Created);
+        var items = activities
+            .Where(activity => IsHere(activity.Value) && !(infos.GetValueOrDefault(activity.Key)?.IsHidden ?? false))
+            .Select(activity => activity.Value)
+            .Concat(await GetManualItemsAsync(context, plan.Record.Id, cancellationToken))
+            .Where(entry => !isOnline || IsWritten(context, entry))
+            .Select(entry => entry.Target.Id)
+            .ToList();
+        var withCourse = !isOnline || IsWritten(context, await FindAsync(context, MoodleTables.Courses, plan.Record.Id, cancellationToken));
+
+        plan.State = new Work(items, withCourse);
+        plan.Settle(!isOnline ? ImportOutcome.Created
+            : items.Count > 0 || withCourse ? ImportOutcome.Updated
+            : ImportOutcome.Unchanged);
     }
 
+    private static bool IsHere(ImportLedgerEntry entry)
+        => entry.Outcome is not (ImportOutcome.NotCarried or ImportOutcome.Failed);
+
+    // Whether this run is the one that wrote it.
+    private static bool IsWritten(MoodleCarryContext context, ImportLedgerEntry entry)
+        => entry?.RunId == context.Run.ItemId && entry.Outcome is ImportOutcome.Created or ImportOutcome.Updated;
+
+    private static async Task<ImportLedgerEntry> FindAsync(MoodleCarryContext context, string kind, string id, CancellationToken cancellationToken)
+        => (await context.FindAsync(kind, [id], cancellationToken)).GetValueOrDefault(id);
+
     // The coursework made of grades without an activity.
-    private static async Task<IEnumerable<string>> GetManualItemsAsync(MoodleCarryContext context, string courseId, CancellationToken cancellationToken)
+    private static async Task<IEnumerable<ImportLedgerEntry>> GetManualItemsAsync(MoodleCarryContext context, string courseId, CancellationToken cancellationToken)
     {
         var books = await MoodleGradeBooks.GetAsync(context.Source);
 
-        return (await context.FindTargetsAsync(MoodleTables.GradeItems, books.GetItems(courseId).Where(item => item.IsManual).Select(item => item.Id), cancellationToken)).Values.Select(target => target.Id);
+        return (await context.FindAsync(MoodleTables.GradeItems, books.GetItems(courseId).Where(item => item.IsManual).Select(item => item.Id), cancellationToken))
+            .Values.Where(entry => entry.Outcome.IsCarried());
     }
 
-    // What each activity of the course became, or null for one that did not come along.
-    private static async Task<Dictionary<string, string>> GetActivitiesAsync(MoodleCarryContext context, string courseId, CancellationToken cancellationToken)
+    // What each activity of the course became.
+    private static async Task<Dictionary<string, ImportLedgerEntry>> GetActivitiesAsync(MoodleCarryContext context, string courseId, CancellationToken cancellationToken)
     {
-        var activities = new Dictionary<string, string>(StringComparer.Ordinal);
+        var activities = new Dictionary<string, ImportLedgerEntry>(StringComparer.Ordinal);
         var modules = (await MoodleActivities.GetAsync(context.Source)).Where(pair => pair.Value.CourseId == courseId).Select(pair => pair.Key);
 
         foreach (var batch in modules.Chunk(PageSize))
         {
             foreach (var (id, entry) in await context.FindAsync(MoodleTables.CourseModules, batch, cancellationToken))
             {
-                activities[id] = entry.Outcome is ImportOutcome.NotCarried or ImportOutcome.Failed ? null : entry.Target.Id ?? string.Empty;
+                activities[id] = entry;
             }
         }
 
         return activities;
     }
+
+    private sealed record Work(IReadOnlyList<string> ItemIds, bool WithCourse);
 }

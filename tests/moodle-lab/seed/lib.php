@@ -27,3 +27,34 @@ function lab_version(): string {
     global $CFG;
     return preg_match('/^(\d+\.\d+)/', $CFG->release, $found) ? $found[1] : $CFG->release;
 }
+
+/** Answers a quiz attempt and hands it in. Moodle's generator does the same, but only inside its unit tests. */
+function lab_answer(int $attemptid, array $responses, bool $finish): void {
+    $class = class_exists('\\mod_quiz\\quiz_attempt') ? '\\mod_quiz\\quiz_attempt' : '\\quiz_attempt';
+    $attempt = $class::create($attemptid);
+    $usage = question_engine::load_questions_usage_by_activity($attempt->get_uniqueid());
+    $matched = array_keys($responses, 'correct', true);
+    $post = (new testing_data_generator())->get_plugin_generator('core_question')->get_simulated_post_data_for_questions_in_usage($usage, array_diff($responses, ['correct']), false);
+
+    // Moodle's generator can't write the answer of a matching question, so it is the right one or none.
+    foreach ($matched as $slot) {
+        $question = $usage->get_question_attempt($slot);
+        $post[$question->get_control_field_name('sequencecheck')] = (string) $question->get_sequence_check_count();
+
+        foreach ($question->get_question()->get_correct_response() as $field => $value) {
+            $post[$question->get_qt_field_name($field)] = (string) $value;
+        }
+    }
+    $attempt->process_submitted_actions(time(), false, $post);
+
+    if (!$finish) {
+        return;
+    }
+
+    if (method_exists($attempt, 'process_submit')) {
+        $attempt->process_submit(time(), false);
+        $attempt->process_grade_submission(time());
+    } else {
+        $attempt->process_finish(time(), false);
+    }
+}

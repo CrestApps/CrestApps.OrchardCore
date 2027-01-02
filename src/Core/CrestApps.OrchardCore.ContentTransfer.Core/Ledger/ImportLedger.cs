@@ -15,6 +15,7 @@ public sealed class ImportLedger : IImportLedger
 {
     private const int FindBatchSize = 200;
     private const int ReadBatchSize = 500;
+    private const int KeyBatchSize = 5000;
 
     private readonly ISession _session;
     private readonly IStore _store;
@@ -238,6 +239,76 @@ public sealed class ImportLedger : IImportLedger
             afterId = (await session
                 .QueryIndex<ImportLedgerEntryIndex>(index => index.ItemId == lastItemId, ImportLedgerConstants.CollectionName)
                 .FirstOrDefaultAsync(cancellationToken)).DocumentId;
+        }
+    }
+
+    /// <inheritdoc />
+    public async IAsyncEnumerable<ImportLedgerEntry> ReadMissingAsync(
+        string sourceSystem,
+        string sourceKind,
+        string runId,
+        IAsyncEnumerable<string> presentIds,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(sourceSystem);
+        ArgumentException.ThrowIfNullOrEmpty(sourceKind);
+        ArgumentNullException.ThrowIfNull(presentIds);
+
+        var (ordered, missing) = await ReadKeysAsync(sourceSystem, sourceKind, runId, cancellationToken);
+
+        if (missing.Count == 0)
+        {
+            yield break;
+        }
+
+        await foreach (var id in presentIds.WithCancellation(cancellationToken))
+        {
+            if (missing.Remove(ImportLedgerEntryKey.Compute(new ExternalRecordKey(sourceSystem, sourceKind, id), dryRunId: null)) && missing.Count == 0)
+            {
+                yield break;
+            }
+        }
+
+        foreach (var batch in ordered.Where(missing.Contains).Chunk(FindBatchSize))
+        {
+            await using var session = _store.CreateSession();
+
+            foreach (var entry in await session
+                .Query<ImportLedgerEntry, ImportLedgerEntryIndex>(index => index.EntryKey.IsIn(batch), collection: ImportLedgerConstants.CollectionName)
+                .OrderBy(index => index.DocumentId)
+                .ListAsync(cancellationToken))
+            {
+                yield return entry;
+            }
+        }
+    }
+
+    // Only the keys, as there can be hundreds of thousands.
+    private async Task<(List<string> Ordered, HashSet<string> Missing)> ReadKeysAsync(string sourceSystem, string sourceKind, string runId, CancellationToken cancellationToken)
+    {
+        var ordered = new List<string>();
+        var afterId = 0L;
+
+        while (true)
+        {
+            await using var session = _store.CreateSession();
+
+            var batch = (await session
+                .QueryIndex<ImportLedgerEntryIndex>(
+                    index => index.SourceSystem == sourceSystem && index.SourceKind == sourceKind && !index.IsDryRun && index.RunId != runId && index.TargetId != null && index.DocumentId > afterId,
+                    ImportLedgerConstants.CollectionName)
+                .OrderBy(index => index.DocumentId)
+                .Take(KeyBatchSize)
+                .ListAsync(cancellationToken)).ToList();
+
+            ordered.AddRange(batch.Select(index => index.EntryKey));
+
+            if (batch.Count < KeyBatchSize)
+            {
+                return (ordered, ordered.ToHashSet(StringComparer.Ordinal));
+            }
+
+            afterId = batch[^1].DocumentId;
         }
     }
 

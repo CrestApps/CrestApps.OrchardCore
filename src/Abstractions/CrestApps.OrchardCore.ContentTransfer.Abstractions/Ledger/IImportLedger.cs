@@ -67,6 +67,19 @@ public interface IImportLedger
     IAsyncEnumerable<ImportLedgerEntry> ReadAsync(ImportLedgerQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads what earlier runs brought of a kind and the other system does not have any more, in the order it was written
+    /// down. Dry runs don't count.
+    /// </summary>
+    /// <param name="sourceSystem">The other system.</param>
+    /// <param name="sourceKind">The kind of record.</param>
+    /// <param name="runId">The run that looks. What it has written down is in the other system.</param>
+    /// <param name="presentIds">The id of every record of the kind in the other system. They are read only when something
+    /// may be missing.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The entries with a record here.</returns>
+    IAsyncEnumerable<ImportLedgerEntry> ReadMissingAsync(string sourceSystem, string sourceKind, string runId, IAsyncEnumerable<string> presentIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Takes a new version of a record for the known one, after the import itself changed it once more. Nothing happens
     /// when the known version is another one, as a person changed the record before.
     /// </summary>

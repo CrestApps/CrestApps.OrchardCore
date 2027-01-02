@@ -65,6 +65,10 @@
       "format": "date-time",
       "description": "People who weren't on the site since are left out."
     },
+    "leavesCoursesOut": {
+      "type": "boolean",
+      "description": "Whether courses are left out with everything in them. What such a package does not have may still be in Moodle."
+    },
     "tables": {
       "type": "object",
       "propertyNames": {

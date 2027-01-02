@@ -644,6 +644,7 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 - **05-P7-3 Newer packages** (size M; needs 05-P7-1)
   - Build: compare by source hash, carry only changes, conflicts, records deleted in Moodle listed and never deleted here.
   - Checks: A13's last sentence on a lab site after a scripted week of activity; a person working on the new site during the rehearsal loses nothing.
+  - Findings (2027-01-02): built, and tried on two packages of one Moodle 5.3 site with a scripted week between them (`tests/moodle-lab/seed/week.php`). Of 6 courses and 31 activities the second run wrote one course, two changed activities and a new one, and the dry run said the same before. Four things were wrong until then. A course counted as changed in every newer package, because the hash was of the backup file. An item changed here was overwritten when its course had changed in Moodle. A conflict was forgotten after it was reported once, so the run after it overwrote the change. And the import took an activity out of the course when it was deleted in Moodle.
 - **05-P7-4 Old addresses** (size M; needs 05-P6-3)
   - Build: feature **Moodle Addresses**: course, activity, category, profile, sign-in, file, badge and certificate addresses answered from the ledger with a permanent redirect or an explaining page; works under a path prefix.
   - Checks: A15; a redirect never leaves the site and never tells whether a hidden course exists.

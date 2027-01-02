@@ -61,6 +61,11 @@ public static class MoodleLedgerKinds
     public const string ArchivedActivities = "archive_activities";
 
     /// <summary>
+    /// What an earlier run brought and a newer package of the site does not have any more.
+    /// </summary>
+    public const string DeletedRecords = "deleted_records";
+
+    /// <summary>
     /// Gets a value indicating whether a kind is no table of Moodle, but work a run does here with what it brought.
     /// </summary>
     /// <param name="kind">The kind.</param>
@@ -74,5 +79,5 @@ public static class MoodleLedgerKinds
     /// <param name="kind">The kind.</param>
     /// <returns><see langword="true"/> for notes.</returns>
     public static bool IsNote(string kind)
-        => kind is CourseNotes or GradingNotes or ExtensionNotes;
+        => kind is CourseNotes or GradingNotes or ExtensionNotes or DeletedRecords;
 }

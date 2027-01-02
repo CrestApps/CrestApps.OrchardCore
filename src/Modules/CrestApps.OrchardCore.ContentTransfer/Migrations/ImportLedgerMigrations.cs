@@ -35,6 +35,7 @@ internal sealed class ImportLedgerMigrations : DataMigration
             .Column<string>("ItemId", column => column.WithLength(26))
             .Column<string>("EntryKey", column => column.WithLength(ImportLedgerEntryKey.Length))
             .Column<string>("RunId", column => column.WithLength(26))
+            .Column<string>("SourceSystem", column => column.WithLength(ExternalRecordKey.MaxSourceLength))
             .Column<string>("SourceKind", column => column.WithLength(ExternalRecordKey.MaxKindLength))
             .Column<int>("Outcome")
             .Column<string>("ReasonCode", column => column.Nullable().WithLength(ImportReason.MaxCodeLength))
@@ -56,6 +57,9 @@ internal sealed class ImportLedgerMigrations : DataMigration
             // The totals of a run, and its rows of one kind and outcome.
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Totals", "RunId", "SourceKind", "Outcome", "ReasonCode", "GroupId", "DocumentId");
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Group", "RunId", "GroupId", "DocumentId");
+
+            // What earlier runs brought of one kind, to find what the other system has no more.
+            table.CreateIndex("IDX_ImportLedgerEntryIndex_Source", "SourceSystem", "SourceKind", "DocumentId");
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Target", "TargetKind", "TargetId", "DocumentId");
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Person", "PersonId", "DocumentId");
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Expired", "IsDryRun", "ModifiedUtc", "DocumentId");

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Attempts;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.People;
 using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.Localization;
@@ -34,6 +35,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
     private readonly ISession _session;
     private readonly MoodleCohortLinks _cohorts;
     private readonly MoodleMover _mover;
+    private readonly MoodleSurveyItems _surveys;
     private readonly CourseItemKindOptions _kinds;
 
     internal readonly IStringLocalizer S;
@@ -48,6 +50,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
     /// <param name="session">The session.</param>
     /// <param name="cohorts">Tells which cohorts a course can be linked to.</param>
     /// <param name="mover">The person who runs the move.</param>
+    /// <param name="surveys">The questions of quizzes and surveys.</param>
     /// <param name="kinds">The kinds of course items the site has.</param>
     /// <param name="stringLocalizer">The localizer of the importer's messages.</param>
     public MoodleCourseCarrier(
@@ -58,6 +61,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         ISession session,
         MoodleCohortLinks cohorts,
         MoodleMover mover,
+        MoodleSurveyItems surveys,
         IOptions<CourseItemKindOptions> kinds,
         IStringLocalizer<MoodleFileFormatProvider> stringLocalizer)
     {
@@ -68,6 +72,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         _session = session;
         _cohorts = cohorts;
         _mover = mover;
+        _surveys = surveys;
         _kinds = kinds.Value;
         S = stringLocalizer;
     }
@@ -97,19 +102,22 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
     /// <inheritdoc />
     public async Task CarryAsync(MoodleCarryContext context, IReadOnlyList<MoodleCarryPlan> plans, CancellationToken cancellationToken = default)
     {
-        foreach (var plan in plans.Where(plan => plan.IsWrite))
+        foreach (var plan in plans)
         {
-            await ImportAsync(context, plan, (MoodleCourseWork)plan.State, cancellationToken);
+            // A course that stays as it is may have activities to import.
+            if (plan.State is MoodleCourseWork work)
+            {
+                await ImportAsync(context, plan, work, cancellationToken);
+            }
         }
     }
 
     private async Task<MoodleCarryPlan> PlanAsync(MoodleCarryContext context, MoodleRecord record, CancellationToken cancellationToken)
     {
         var plan = new MoodleCarryPlan(record) { Label = record.Get("fullname") ?? record.Get("shortname") };
-        var hash = await _backups.FindHashAsync(context, record.Id, cancellationToken);
         var read = await context.Source.ReadCourseAsync(record.Id, cancellationToken);
 
-        if (hash is null || read?.Backup is null)
+        if (read?.Backup is null)
         {
             return plan.Fail(MoodleReasons.SourceUnreadable, read?.Error ?? MoodleBackupErrors.NoBackupFile);
         }
@@ -119,7 +127,9 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         var found = await _items.FindAsync(rows.Where(row => row.ModuleId is not null).Select(row => backup.ActivitySource(row.ModuleId)).Append(backup.CourseSource), cancellationToken);
         var entry = (await context.FindAsync(Kind, [record.Id], cancellationToken)).GetValueOrDefault(record.Id);
 
-        plan.SourceHash = hash;
+        var isFollowed = false;
+
+        plan.SourceHash = MoodleContentHash.OfCourse(backup);
 
         if (entry is { Target.IsEmpty: false })
         {
@@ -133,6 +143,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
             }
             else
             {
+                isFollowed = true;
                 plan.TargetVersion = MoodleCourseItems.GetVersion(course);
                 plan.Compare(entry, plan.TargetVersion);
             }
@@ -147,11 +158,37 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
             plan.Settle(ImportOutcome.Created);
         }
 
-        plan.State = plan.IsWrite ? new MoodleCourseWork(backup, rows, await GetCategoryIdAsync(context, record, cancellationToken)) : null;
         plan.GroupId = record.Id;
-        AddParts(plan, backup, rows, found, new Dictionary<int, string>());
+
+        var entries = isFollowed
+            ? await context.FindAsync(MoodleTables.CourseModules, rows.Select(row => row.ModuleId), cancellationToken)
+            : null;
+        var versions = await _items.GetItemVersionsAsync(entries?.Values.Select(activity => activity.Target.Id) ?? [], cancellationToken);
+
+        new MoodleCourseParts(plan, backup, rows).Plan(found, entries, versions);
+
+        if (plan.IsWrite || plan.Parts.Any(part => part.Plan.IsWrite))
+        {
+            plan.State = new MoodleCourseWork(backup, rows, await GetCategoryIdAsync(context, record, cancellationToken), GetKept(plan, backup));
+        }
 
         return plan;
+    }
+
+    // What did not change in Moodle stays as it is here, and so does what somebody changed or deleted here.
+    private static List<string> GetKept(MoodleCarryPlan course, MoodleBackup backup)
+    {
+        var kept = course.Parts
+            .Where(part => part.Kind == MoodleTables.CourseModules && part.Plan.Outcome is ImportOutcome.Unchanged or ImportOutcome.Matched or ImportOutcome.Conflict)
+            .Select(part => backup.ActivitySource(part.Plan.Record.Id))
+            .ToList();
+
+        if (!course.IsWrite)
+        {
+            kept.Add(backup.CourseSource);
+        }
+
+        return kept;
     }
 
     // The rows of the import, where a cohort the course cannot be linked to is told before the import finds out.
@@ -183,7 +220,6 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         // What was read so far gives its connection back, as the import writes with connections of its own.
         await _session.SaveChangesAsync(cancellationToken);
 
-        var existed = plan.Outcome == ImportOutcome.Updated;
         var result = await _backups.LendAsync(
             context,
             plan.Record.Id,
@@ -194,15 +230,18 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
                     ContentType = LearningConstants.ContentTypes.Course,
                     StoredFileName = storedFileName,
                     UserId = context.Run.UserId,
-                    Configure = entry => entry.Put(new MoodleImportCategory { CategoryId = work.CategoryId }),
+                    Configure = entry =>
+                    {
+                        entry.Put(new MoodleImportCategory { CategoryId = work.CategoryId });
+                        entry.Put(new MoodleImportKept { Sources = [.. work.Kept] });
+                    },
                 },
                 cancellationToken),
             cancellationToken);
 
-        plan.Parts.Clear();
-
         if (!result.IsCompleted)
         {
+            plan.Parts.Clear();
             _ = result.Error is null ? plan.Fail(MoodleReasons.CourseNotFinished) : plan.Fail(MoodleReasons.Refused, result.Error);
 
             return;
@@ -213,74 +252,29 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         if (!found.TryGetValue(LearningSourceIndexProvider.Truncate(work.Backup.CourseSource), out var courseId))
         {
             plan.Target = default;
+            plan.Parts.Clear();
             plan.Fail(MoodleReasons.Refused, result.FailedRows.GetValueOrDefault(1));
 
             return;
         }
 
         plan.Target = new RecordRef(RecordKinds.ContentItem, courseId);
-        plan.TargetVersion = MoodleCourseItems.GetVersion(await _contentManager.GetAsync(courseId, VersionOptions.Latest));
-        plan.Settle(existed ? ImportOutcome.Updated : ImportOutcome.Created);
-        AddParts(plan, work.Backup, work.Rows, found, result.FailedRows);
+        plan.TargetVersion = await _items.GetCourseVersionAsync(courseId, cancellationToken);
+        new MoodleCourseParts(plan, work.Backup, work.Rows).Finish(found, result.FailedRows, await _items.GetItemVersionsAsync(found.Values, cancellationToken));
+
+        await PublishQuestionsAsync(plan, context.Run.UserId, cancellationToken);
     }
 
-    // The outcome of every activity and of everything the importer has to say, in the order of the backup.
-    private static void AddParts(MoodleCarryPlan course, MoodleBackup backup, IReadOnlyList<MoodleCourseRow> rows, IReadOnlyDictionary<string, string> found, IReadOnlyDictionary<int, string> failed)
+    // A quiz that people could take before asks the new questions from now on. One that nobody could take yet waits for
+    // the end of the run.
+    private async Task PublishQuestionsAsync(MoodleCarryPlan course, string userId, CancellationToken cancellationToken)
     {
-        var notes = 0;
-
-        foreach (var (index, row) in rows.Index().Skip(1))
+        foreach (var part in course.Parts.Where(part => part.Kind == MoodleTables.CourseModules && part.Plan.Outcome == ImportOutcome.Updated))
         {
-            var message = row.Message ?? failed.GetValueOrDefault(index + 1);
-
-            if (row.ModuleId is null)
+            if (await _surveys.FindAsync(part.Plan.Target.Id, cancellationToken) is { Version: not null } survey)
             {
-                // What is hidden in Moodle stays a draft here, which the last stage says.
-                if (message is not null && row.Kind != MoodleCourseRowKind.Hidden)
-                {
-                    notes++;
-                    Add(MoodleLedgerKinds.CourseNotes, $"{course.Record.Id}:{notes}", null).Skip(row.Kind == MoodleCourseRowKind.NeedsAttention ? MoodleReasons.NeedsAttention : MoodleReasons.NotImported, message);
-                }
-
-                continue;
+                await _surveys.PublishAsync(survey, userId, withChanges: true, cancellationToken);
             }
-
-            var activity = Add(MoodleTables.CourseModules, row.ModuleId, backup.FindActivity(row.ModuleId)?.Name);
-
-            if (row.Kind == MoodleCourseRowKind.SkippedActivity)
-            {
-                activity.Skip(MoodleReasons.NotImported, message);
-            }
-            else if (found.TryGetValue(LearningSourceIndexProvider.Truncate(backup.ActivitySource(row.ModuleId)), out var itemId) && message is null)
-            {
-                activity.Target = new RecordRef(RecordKinds.ContentItem, itemId);
-                activity.Settle(course.Outcome);
-            }
-            else if (message is null && course.Outcome == ImportOutcome.Created && course.Target.IsEmpty)
-            {
-                activity.Settle(ImportOutcome.Created);
-            }
-            else
-            {
-                activity.Fail(MoodleReasons.NotImported, message);
-            }
-        }
-
-        foreach (var activity in backup.Activities.Where(activity => MoodleCourseRows.IsPartOfCourse(activity.ModuleName)))
-        {
-            var part = Add(MoodleTables.CourseModules, activity.ModuleId, activity.Name);
-
-            part.Target = course.Target;
-            part.Settle(ImportOutcome.Matched, MoodleReasons.PartOfCourse);
-        }
-
-        MoodleCarryPlan Add(string kind, string id, string label)
-        {
-            var plan = new MoodleCarryPlan(new MoodleRecord(kind, id, new Dictionary<string, string>())) { Label = label, GroupId = course.GroupId };
-
-            course.Parts.Add(new MoodleCarryPart(kind, plan));
-
-            return plan;
         }
     }
 

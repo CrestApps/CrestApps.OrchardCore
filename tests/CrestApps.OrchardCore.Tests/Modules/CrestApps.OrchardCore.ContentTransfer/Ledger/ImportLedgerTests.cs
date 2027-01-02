@@ -396,4 +396,28 @@ public sealed class ImportLedgerTests
         Assert.Contains(plan, line => line.Contains("COVERING INDEX", StringComparison.Ordinal) && line.Contains("IDX_ImportLedgerEntryIndex_Totals", StringComparison.Ordinal));
         Assert.DoesNotContain(plan, line => line.Contains("TEMP B-TREE", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task ReadMissing_GivesWhatEarlierRunsBrought_AndTheOtherSystemHasNoMore()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        await harness.RecordAsync(Run("run-1"), Carried("user", 1), Carried("user", 2), Carried("user", 3), Carried("course", 4), new ImportLedgerResult { Key = Key("user", 5), Outcome = ImportOutcome.NotCarried });
+        await harness.RecordAsync(Run("run-2"), Carried("user", 1));
+        await harness.RecordAsync(Run("dry-run", isDryRun: true), Carried("user", 6));
+
+        // Act
+        var missing = await ReadAsync("run-2", "1", "2");
+        var inADryRun = await ReadAsync("dry-run", "2", "3");
+
+        // Assert: what was never brought, another kind, and what a dry run only planned are not missing.
+        Assert.Equal(["3"], missing);
+        Assert.Equal(["1"], inADryRun);
+
+        Task<List<string>> ReadAsync(string runId, params string[] present)
+            => harness.ReadAsync(ledger => ledger.ReadMissingAsync(ImportLedgerStoreHarness.System, "user", runId, present.ToAsyncEnumerable(), Cancellation).Select(entry => entry.SourceId).ToListAsync(Cancellation).AsTask());
+
+        static ImportLedgerResult Carried(string kind, int id)
+            => new() { Key = Key(kind, id), Outcome = ImportOutcome.Created, Target = new("Record", $"{kind}{id}") };
+    }
 }

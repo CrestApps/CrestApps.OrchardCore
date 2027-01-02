@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Learning.Core.Surveys;
 using CrestApps.OrchardCore.Learning.Coursework.Models;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
+using CrestApps.OrchardCore.Learning.Moodle.Moves;
 using CrestApps.OrchardCore.Learning.Packages.Core.Services;
 using CrestApps.OrchardCore.Learning.Packages.Models;
 using CrestApps.OrchardCore.Learning.Services;
@@ -77,11 +78,9 @@ internal sealed class MoodleImportHandler : IContentImportHandler
     private readonly ILearningSurveyService _learningSurveys;
     private readonly ISurveyManager _surveyManager;
     private readonly ISurveyPublisher _publisher;
-    private readonly IQuestionBankManager _bankManager;
-    private readonly INamedCatalog<QuestionBank> _bankCatalog;
+    private readonly MoodleQuestionBanks _banks;
     private readonly IClock _clock;
     private readonly ILogger _logger;
-    private readonly Dictionary<string, string> _banks = new(StringComparer.Ordinal);
 
     internal readonly IStringLocalizer S;
 
@@ -99,8 +98,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
         ILearningSurveyService learningSurveys,
         ISurveyManager surveyManager,
         ISurveyPublisher publisher,
-        IQuestionBankManager bankManager,
-        INamedCatalog<QuestionBank> bankCatalog,
+        MoodleQuestionBanks banks,
         IClock clock,
         ILogger<MoodleImportHandler> logger,
         IStringLocalizer<MoodleImportHandler> stringLocalizer)
@@ -118,8 +116,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
         _learningSurveys = learningSurveys;
         _surveyManager = surveyManager;
         _publisher = publisher;
-        _bankManager = bankManager;
-        _bankCatalog = bankCatalog;
+        _banks = banks;
         _clock = clock;
         _logger = logger;
         S = stringLocalizer;
@@ -280,6 +277,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
         var children = await ChildrenAsync(backup);
         var existing = course.Get<CourseOutlinePart>(nameof(CourseOutlinePart))?.Sections ?? [];
         var sections = new List<CourseSection>();
+        var placed = backup.Sections.SelectMany(section => section.Sequence).Select(moduleId => children.GetValueOrDefault(backup.ActivitySource(moduleId))).ToHashSet(StringComparer.Ordinal);
 
         foreach (var moodleSection in backup.Sections)
         {
@@ -303,7 +301,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
                 }
             }
 
-            foreach (var item in old?.Items.Where(item => !children.ContainsValue(item.ContentItemId)) ?? [])
+            foreach (var item in old?.Items.Where(item => !placed.Contains(item.ContentItemId)) ?? [])
             {
                 section.Items.Add(item);
             }
@@ -314,10 +312,16 @@ internal sealed class MoodleImportHandler : IContentImportHandler
             }
         }
 
-        // A section of the course's own that the backup does not have is kept after them.
-        foreach (var section in existing.Where(section => !sections.Any(candidate => candidate.Id == section.Id) && !section.Id.StartsWith(SectionPrefix, StringComparison.Ordinal)))
+        // A section the backup does not have is kept after them: one of the course's own, or one deleted in Moodle whose
+        // items are still here.
+        foreach (var section in existing.Where(section => !sections.Any(candidate => candidate.Id == section.Id)))
         {
-            sections.Add(section);
+            section.Items = [.. section.Items.Where(item => !placed.Contains(item.ContentItemId))];
+
+            if (section.Items.Count > 0 || !section.Id.StartsWith(SectionPrefix, StringComparison.Ordinal))
+            {
+                sections.Add(section);
+            }
         }
 
         course.Alter<CourseOutlinePart>(part => part.Sections = sections);
@@ -745,7 +749,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
 
             foreach (var category in categories)
             {
-                if (await BankAsync(backup, category) is not { } bankId)
+                if (await _banks.ImportAsync(backup, category, keepsChanges: context.Entry?.TryGet<MoodleImportKept>(out _) == true) is not { } bankId)
                 {
                     return Fail(context, S["The question bank of \"{0}\" could not be saved.", category.Name]);
                 }
@@ -852,53 +856,6 @@ internal sealed class MoodleImportHandler : IContentImportHandler
         }
 
         return true;
-    }
-
-    // The question bank of a question category, holding every question of the category (matched by source, so a later
-    // import updates them).
-    private async Task<string> BankAsync(MoodleBackup backup, MoodleQuestionCategory category)
-    {
-        var key = backup.SiteKey + ":" + category.Id;
-
-        if (_banks.TryGetValue(key, out var cached))
-        {
-            return cached;
-        }
-
-        var name = "moodle-" + MoodleSurveyQuestions.StableId(key).ToLowerInvariant();
-        var bank = await _bankCatalog.FindByNameAsync(name);
-
-        if (bank is null)
-        {
-            bank = await _bankManager.NewBankAsync();
-            bank.Name = name;
-            bank.Title = Shorten($"{backup.Course.FullName}: {category.Name}", 200);
-
-            if (!(await _bankManager.SaveBankAsync(bank, isNew: true)).Succeeded)
-            {
-                return null;
-            }
-        }
-
-        var questions = new List<BankQuestion>();
-
-        foreach (var question in category.Questions)
-        {
-            if (MoodleSurveyQuestions.Map(backup, question) is not { } mapped)
-            {
-                continue;
-            }
-
-            var bankQuestion = await _bankManager.NewQuestionAsync(bank.ItemId, mapped.ControlType);
-
-            bankQuestion.Question = mapped;
-            bankQuestion.SourceIdentifier = backup.QuestionSource(question.BankEntryId);
-            questions.Add(bankQuestion);
-        }
-
-        await _bankManager.ImportAsync(bank.ItemId, questions);
-
-        return _banks[key] = bank.ItemId;
     }
 
     // An item imported in a later row than its course: it joins the course and its place in the section.
@@ -1181,7 +1138,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
         return candidate;
     }
 
-    private static string Shorten(string text, int length)
+    internal static string Shorten(string text, int length)
         => string.IsNullOrEmpty(text) || text.Length <= length ? text : text[..(length - 1)].TrimEnd() + "…";
 
     private static long? Integer(string value)

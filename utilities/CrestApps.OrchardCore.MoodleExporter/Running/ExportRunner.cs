@@ -234,6 +234,7 @@ internal sealed class ExportRunner
                 Site = new SitePackageSite { WwwRoot = _source.WwwRoot, IdentifierHash = _site.IdentifierHash, Release = _site.Release },
                 HasPasswords = _options.Has("--passwords"),
                 ActiveSinceUtc = _options.ActiveSinceUtc,
+                LeavesCoursesOut = _options.Courses is not null || _options.WithoutCourses.Count > 0,
                 Encryption = _key?.Encryption,
                 BasedOn = [.. _earlier.PackageIds],
                 Courses = [.. _options.Has("--no-backups") ? [] : courses],

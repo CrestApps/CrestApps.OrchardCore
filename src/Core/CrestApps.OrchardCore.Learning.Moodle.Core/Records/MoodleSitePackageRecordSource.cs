@@ -54,6 +54,9 @@ public sealed class MoodleSitePackageRecordSource : IMoodleRecordSource
     public bool HasPeople => Tables.Contains(MoodleTables.Users);
 
     /// <inheritdoc />
+    public bool IsWholeSite => _manifest is { LeavesCoursesOut: false, ActiveSinceUtc: null };
+
+    /// <inheritdoc />
     public IReadOnlySet<string> Tables { get; }
 
     /// <inheritdoc />

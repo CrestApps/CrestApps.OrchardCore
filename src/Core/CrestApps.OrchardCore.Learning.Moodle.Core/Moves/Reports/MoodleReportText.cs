@@ -70,6 +70,7 @@ public sealed class MoodleReportText
             MoodleReasons.PlanOfCohort => S["Moodle gives a learning plan to every member of a cohort."],
             MoodleReasons.InArchiveWithoutFiles => S["They are kept in the Moodle archive without some of their files."],
             MoodleReasons.ExtensionNotBrought => S["A person had longer to hand in. The due date here is the same for everyone."],
+            MoodleReasons.GoneInMoodle => S["They are still here."],
             MoodleReasons.NotImported => S["This site has nothing of that kind."],
             MoodleReasons.NeedsAttention => S["Something in them could not be taken over as it was."],
             _ => _text.DescribeReason(new ImportReason(code, kind))?.Value ?? code,
@@ -85,6 +86,7 @@ public sealed class MoodleReportText
         {
             MoodleReasons.Error => S["Do the run again. If they fail again, look in the log of the site for the number each record has."],
             MoodleReasons.DeletedHere => S["Check that they were deleted on purpose. If not, restore them here."],
+            MoodleReasons.GoneInMoodle => S["Look at each one, and delete it here if nobody needs it."],
             MoodleReasons.ChangedHere => S["Compare each with Moodle, and change it here if Moodle is right."],
             MoodleReasons.Unanswered => S["Answer the question, then do the run again."],
             MoodleReasons.NoEmail => S["Give these people an email in Moodle and take a new backup, or make users for them here."],

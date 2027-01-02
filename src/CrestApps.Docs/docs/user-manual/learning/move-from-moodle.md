@@ -100,7 +100,12 @@ You can leave the page: a run goes on in the background, and after a restart of 
 
 Every course is a draft while the run works on it. At the end, those you chose are published; courses hidden in Moodle stay drafts.
 
-A run can be repeated, with the same or newer backups. It recognizes what it brought before, updates what changed in Moodle, and never makes anything twice. What somebody changed here since is kept and listed under **Need a decision**.
+A run can be repeated, with the same or newer backups. It recognizes what it brought before, updates only what changed in Moodle, and never makes anything twice. You can keep working on the new site in the meantime:
+
+- **What you changed here stays.** If it changed in Moodle too, it is listed under **Need a decision**, and you choose which one is right.
+- **What you deleted here stays deleted**, and a course you took offline stays offline.
+- **What is new in Moodle joins the course**, even when you changed the course here.
+- **What was deleted in Moodle is still here.** With a package of the whole site, **To finish by hand** lists it, and you delete what nobody needs.
 
 ### What comes over
 

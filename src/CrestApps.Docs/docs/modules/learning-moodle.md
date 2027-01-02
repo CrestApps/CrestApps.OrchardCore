@@ -168,7 +168,13 @@ Not kept: earlier versions of wiki pages, what people answered in lessons, submi
 
 ### Doing it again
 
-The ledger keeps a hash of each record of Moodle and a version of the record here. A later run leaves what is unchanged, updates what changed only in Moodle, and reports a conflict for what changed on both sides or was deleted here. People are recognized by their confirmed email, and courses by their source identifier, so courses imported by hand before are adopted.
+The ledger keeps a hash of each record of Moodle and a version of the record here. A later run leaves what is unchanged, updates what changed only in Moodle, and reports a conflict for what changed on both sides or was deleted here. A conflict stays one in every later run.
+
+- **Courses** are compared piece by piece: the course with its sections, and every activity, with the questions a quiz asks or draws from (`MoodleContentHash`). Moodle writes another file each time it backs up a course, so the file itself says nothing. Only the pieces that changed are imported (`MoodleImportKept`), and the version of an item is a hash of what it says (`MoodleItemVersion`), so publishing it, or its weight in the course grade, is no change.
+- **Questions in a bank** keep a mark with the revision the import left (`MoodleQuestionMark`). One that somebody changed here stays as it is.
+- **Publishing**: once a course is online, a later run publishes only what it brought itself. Drafts of other people stay drafts, and a course that was taken offline here stays offline.
+- **Deleted in Moodle**: `MoodleDeletedRecordCarrier` lists what an earlier run brought and the newer package has no more. Nothing is deleted here, and an activity keeps its place in the course. It runs only on a package with every course and all people, because anything else says nothing about what is missing. Anonymous answers have no number of their own and are not listed.
+ People are recognized by their confirmed email, and courses by their source identifier, so courses imported by hand before are adopted.
 
 ### Comparison
 

@@ -24,7 +24,7 @@ public sealed class MoodleSitePackageMoveTests
         var source = await site.AddPackageAsync(version);
 
         // Act
-        var first = await site.MoveAsync(source, answerWith: Answer);
+        var first = await site.MoveAsync(source, answerWith: MoodleMoveSite.Answer);
         var second = await site.MoveAsync(source);
         var found = await site.CompareAsync(source);
 
@@ -54,7 +54,4 @@ public sealed class MoodleSitePackageMoveTests
                 return await records.CountAsync(table, TestContext.Current.CancellationToken);
             });
     }
-
-    private static string Answer(string key)
-        => key.StartsWith("activity:", StringComparison.Ordinal) ? "draft" : "merge";
 }

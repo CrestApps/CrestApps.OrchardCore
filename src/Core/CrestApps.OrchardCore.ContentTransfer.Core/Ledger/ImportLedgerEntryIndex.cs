@@ -25,6 +25,11 @@ public sealed class ImportLedgerEntryIndex : CatalogItemIndex
     public string RunId { get; set; }
 
     /// <summary>
+    /// Gets or sets the other system.
+    /// </summary>
+    public string SourceSystem { get; set; }
+
+    /// <summary>
     /// Gets or sets the kind of record in the other system.
     /// </summary>
     public string SourceKind { get; set; }

@@ -130,16 +130,17 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
     }
 
     /// <summary>
-    /// Makes a source with the package of a whole site of the lab, as a browser uploads it.
+    /// Makes a source with the package of a whole site of the lab, as a browser uploads it. With a source, it is a later package of the
+    /// same move.
     /// </summary>
-    public async Task<MoodleSource> AddPackageAsync(string version)
+    public async Task<MoodleSource> AddPackageAsync(string version, MoodleSource source = null)
     {
         var folder = MoodleLabSitePackages.FolderOf(version);
         var added = await RunAsync(async services =>
         {
             await using var manifest = File.OpenRead(Directory.GetFiles(folder, "*" + SitePackageFormat.ManifestExtension).Single());
 
-            return await services.GetRequiredService<IMoodlePackageService>().AddAsync(null, manifest, AdminId, TestContext.Current.CancellationToken);
+            return await services.GetRequiredService<IMoodlePackageService>().AddAsync(source?.ItemId, manifest, AdminId, TestContext.Current.CancellationToken);
         });
 
         Assert.True(added.Succeeded, added.Error);
@@ -176,6 +177,12 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
 
             return resolved.Unanswered.Select(question => question.Key).ToList();
         });
+
+    /// <summary>
+    /// Answers every question so that a move brings as much as it can.
+    /// </summary>
+    public static string Answer(string key)
+        => key.StartsWith("activity:", StringComparison.Ordinal) ? "draft" : "merge";
 
     /// <summary>
     /// Runs a move to its end and gives its outcomes, as "kind id: outcome reason".

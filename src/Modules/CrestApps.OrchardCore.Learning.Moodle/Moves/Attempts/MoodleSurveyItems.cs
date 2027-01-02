@@ -1,5 +1,4 @@
-using CrestApps.OrchardCore.Learning.Assessments.Models;
-using CrestApps.OrchardCore.Learning.Surveys.Models;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Courses;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.Extensions.Localization;
@@ -58,9 +57,7 @@ internal sealed class MoodleSurveyItems
         if (!_items.TryGetValue(itemId, out var found))
         {
             var item = await _contentManager.GetAsync(itemId, VersionOptions.Latest);
-            var surveyId = item is null ? null
-                : item.TryGet<QuizPart>(out var quiz) && !string.IsNullOrEmpty(quiz.SurveyId) ? quiz.SurveyId
-                : item.TryGet<CourseSurveyPart>(out var course) ? course.SurveyId : null;
+            var surveyId = MoodleCourseItems.GetSurveyId(item);
             var survey = string.IsNullOrEmpty(surveyId) ? null : await _surveys.FindByIdAsync(surveyId, cancellationToken);
 
             _items[itemId] = found = survey is null ? null : new MoodleSurveyItem(item, survey)

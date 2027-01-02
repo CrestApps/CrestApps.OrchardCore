@@ -27,6 +27,11 @@ public interface IMoodleRecordSource : IAsyncDisposable
     bool HasPeople { get; }
 
     /// <summary>
+    /// Gets whether the source has everything of the site, so what it does not have is not in Moodle any more.
+    /// </summary>
+    bool IsWholeSite => false;
+
+    /// <summary>
     /// Gets the tables the source can give. A table that is not in it may have rows in Moodle that this source can't know
     /// of, which is not the same as having none.
     /// </summary>

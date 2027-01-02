@@ -83,7 +83,8 @@ public static class MoodleMoveServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         return services
-            .AddUnmoved(MoodleTables.Groupings, MoodleStageOrder.CohortMembers);
+            .AddUnmoved(MoodleTables.Groupings, MoodleStageOrder.CohortMembers)
+            .AddMoodleRecordCarrier<MoodleDeletedRecordCarrier>();
     }
 
     /// <summary>

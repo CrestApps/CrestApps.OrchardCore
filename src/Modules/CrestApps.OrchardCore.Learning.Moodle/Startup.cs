@@ -31,6 +31,7 @@ public sealed class Startup : StartupBase
         services.AddSingleton<IContentTransferFileFormatProvider, MoodleFileFormatProvider>();
         services.AddScoped<IContentImportHandler, MoodleImportHandler>();
         services.AddScoped<MoodleCohortLinks>();
+        services.AddScoped<MoodleQuestionBanks>();
         services.AddScoped<IContentImportRowFilter, MoodleSourceRowFilter>();
         services.AddScoped<IContentImportRowTypeProvider, MoodleRowTypeProvider>();
     }

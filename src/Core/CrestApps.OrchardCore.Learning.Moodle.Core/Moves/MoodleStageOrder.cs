@@ -109,4 +109,9 @@ public static class MoodleStageOrder
     /// What is kept as a read-only archive.
     /// </summary>
     public const int Archive = 1400;
+
+    /// <summary>
+    /// What is in Moodle no more, which is known once everything else was looked at.
+    /// </summary>
+    public const int DeletedRecords = 1500;
 }

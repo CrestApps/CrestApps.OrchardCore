@@ -13,6 +13,7 @@ You need Docker, about 2 GB of disk and a connection to `packaging.moodle.org` f
 ./lab.sh up 5.3 --db postgres      # the same version on the other database
 ./lab.sh up 4.1 --prefix abc_      # another table prefix
 ./lab.sh export 4.5                # makes a package of the whole running site with the exporter
+./lab.sh week 5.3                  # adds a week of activity, and makes the next package with only the new files
 ./lab.sh shell 4.5                 # a shell in the Moodle container
 ./lab.sh down 4.5                  # removes the site (give the same --db as with "up")
 ./lab.sh all                       # every version, one after another
@@ -37,6 +38,8 @@ A run takes about a minute. Its results are in `output/<version>-<database>/`, w
 The newest release of each version is downloaded once into `~/.cache/crestapps-moodle-lab` (or `$MOODLE_LAB_CACHE`). Delete a folder there to get a newer one.
 
 `site-packages/<version>` has the packages of the three sites, made by `./lab.sh export`. The exporter runs inside Moodle's container as the web server's user, with a database account that can only read. `databases/4.5-postgres.sql.gz` has the tables the exporter reads, from the 4.5 site, without its settings and with the hashes of passwords replaced, for the tests that run the exporter without Docker.
+
+`seed/week.php` is what happens in that week: somebody joins and takes the quiz, somebody gets another name, leaves a cohort or a course, one page and one question are corrected, one page is new and one link is deleted, and work is handed in and graded. `site-packages/5.3-week` has the package made after it from the site of `site-packages/5.3`, so export and week have to run on one site, one after the other.
 
 `check_report.py` checks the list of records a move downloads against the backups, without sharing code with the product: every record of Moodle has to be in it exactly once.
 

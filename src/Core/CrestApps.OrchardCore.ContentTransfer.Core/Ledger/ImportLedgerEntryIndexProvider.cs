@@ -27,6 +27,7 @@ public sealed class ImportLedgerEntryIndexProvider : IndexProvider<ImportLedgerE
                 ItemId = entry.ItemId,
                 EntryKey = ImportLedgerEntryKey.Compute(entry.GetKey(), entry.IsDryRun ? entry.RunId : null),
                 RunId = entry.RunId,
+                SourceSystem = entry.SourceSystem,
                 SourceKind = entry.SourceKind,
                 Outcome = entry.Outcome,
                 ReasonCode = entry.Reason?.Code,

@@ -48,6 +48,12 @@ public sealed class SitePackageManifest
     public DateTime? ActiveSinceUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets whether courses of the site were left out with everything in them, so a record that is missing may
+    /// still be in Moodle.
+    /// </summary>
+    public bool LeavesCoursesOut { get; set; }
+
+    /// <summary>
     /// Gets or sets the tables, by their name without prefix.
     /// </summary>
     public IDictionary<string, SitePackageTable> Tables { get; set; } = new SortedDictionary<string, SitePackageTable>(StringComparer.Ordinal);

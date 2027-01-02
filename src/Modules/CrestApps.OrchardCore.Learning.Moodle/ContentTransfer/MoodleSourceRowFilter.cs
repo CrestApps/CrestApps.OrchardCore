@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Core.Services;
+using CrestApps.OrchardCore.Learning.Moodle.Moves;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
+using OrchardCore.Entities;
 using OrchardCore.Users;
 using YesSql;
 using YesSql.Services;
@@ -37,6 +39,7 @@ internal sealed class MoodleSourceRowFilter : IContentImportRowFilter
     private ContentTransferEntry _entry;
     private ClaimsPrincipal _importer;
     private bool _importerRead;
+    private HashSet<string> _kept = [];
 
     public MoodleSourceRowFilter(
         ISession session,
@@ -66,6 +69,7 @@ internal sealed class MoodleSourceRowFilter : IContentImportRowFilter
         ArgumentNullException.ThrowIfNull(context);
 
         _entry = context.Entry;
+        _kept = _entry is not null && _entry.TryGet<MoodleImportKept>(out var kept) ? kept.Sources.ToHashSet(StringComparer.Ordinal) : [];
 
         return Task.FromResult(MoodleImportHandler.ReadByMoodle(_formats, context.Entry));
     }
@@ -113,6 +117,11 @@ internal sealed class MoodleSourceRowFilter : IContentImportRowFilter
     public async Task<bool> ShouldSkipRowAsync(ContentImportRowFilterContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+
+        if (_kept.Count > 0 && context.Columns?.Contains(MoodleColumns.Source) == true && context.Row[MoodleColumns.Source]?.ToString() is { } source && _kept.Contains(source))
+        {
+            return true;
+        }
 
         // A cohort sync row: never imported as an item. The course row links the cohorts the site has; a cohort it does
         // not have, or cohorts turned off, is reported here.

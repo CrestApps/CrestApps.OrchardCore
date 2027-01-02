@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using CrestApps.OrchardCore.ContentTransfer;
 
 namespace CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
@@ -29,28 +28,6 @@ public sealed class MoodleCourseBackups
         _sources = sources;
         _files = files;
         _transferFiles = transferFiles;
-    }
-
-    /// <summary>
-    /// Gets the hash of the backup of a course, which says whether it is another one than before.
-    /// </summary>
-    /// <param name="context">The run.</param>
-    /// <param name="courseId">The id of the course in Moodle.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The hash, or <see langword="null"/> when there is no backup of the course.</returns>
-    public async Task<string> FindHashAsync(MoodleCarryContext context, string courseId, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        if (context.Source.OpenCourseBackup(courseId) is not { } backup)
-        {
-            return (await FindFileAsync(context, courseId, cancellationToken))?.Hash;
-        }
-
-        await using (backup)
-        {
-            return Convert.ToHexStringLower(await SHA256.HashDataAsync(backup, cancellationToken));
-        }
     }
 
     /// <summary>
