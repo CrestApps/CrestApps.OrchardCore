@@ -138,6 +138,29 @@ public sealed class NewCityAndStateTaxTests
         Assert.Equal(2000m * workRate, Tax(result, $"US-MI-{work}-NR"), 2);
     }
 
+    // The credit is for the wages both cities tax: half of the work in Detroit leaves half of Saginaw's credit.
+    [Fact]
+    public async Task AMichiganResident_WhoWorksPartOfThePeriodInAnotherCity_GetsTheCreditOfThatPartOnly()
+    {
+        var request = MichiganRequest(2026, "SAGINAW", "DETROIT");
+
+        foreach (var election in request.Elections)
+        {
+            election.Values = new Dictionary<string, string>(StringComparer.Ordinal) { ["Exemptions"] = "0" };
+        }
+
+        request.Places =
+        [
+            new IncomeTaxPlace { Jurisdictions = ["US", "US-MI", "US-MI-DETROIT"], Share = 0.5m },
+            new IncomeTaxPlace { Jurisdictions = ["US", "US-MI", "US-MI-SAGINAW"], Share = 0.5m },
+        ];
+
+        var result = await CalculateAsync(request);
+
+        Assert.Equal(1000m * 0.012m, Tax(result, "US-MI-DETROIT-NR"), 2);
+        Assert.Equal((2000m * 0.015m) - (1000m * 0.0075m), Tax(result, "US-MI-SAGINAW-R"), 2);
+    }
+
     // The city's regulations print an amount for each pay period, which a year's 52 weeks give but for a cent.
     [Theory]
     [InlineData("2026-05-16", 52, 2)]

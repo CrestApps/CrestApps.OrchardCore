@@ -1,8 +1,10 @@
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Admin;
@@ -124,6 +126,22 @@ public sealed class EFilingController : Controller
         if (!await CanFileAsync(target))
         {
             return Forbid();
+        }
+
+        // The document's page asks for the password, and its address is no way around it.
+        if (target.IsPrivate)
+        {
+            if (HttpContext.RequestServices.GetService<IPasswordConfirmation>() is not { } confirmation)
+            {
+                return Forbid();
+            }
+
+            if (!await confirmation.IsConfirmedAsync(User, HttpContext.RequestAborted))
+            {
+                return Redirect(confirmation.GetConfirmationUrl(Request.PathBase + Request.Path) ?? "/");
+            }
+
+            Response.Headers.CacheControl = "no-store";
         }
 
         return File(Convert.FromBase64String(submission.Content), submission.ContentType ?? "application/octet-stream", submission.FileName ?? "submission");

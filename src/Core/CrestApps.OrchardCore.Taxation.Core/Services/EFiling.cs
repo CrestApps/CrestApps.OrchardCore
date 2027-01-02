@@ -339,7 +339,8 @@ public sealed class EFilingService : IEFilingService
             return result;
         }
 
-        if (earlier.Any(submission => submission.Status == EFileSubmissionStatus.Submitted))
+        // Nor does one the agency's test system hasn't answered: it only keeps back another test.
+        if (earlier.Any(submission => submission.Status == EFileSubmissionStatus.Submitted && (request.IsTest || !submission.IsTest)))
         {
             result.Errors.Add(S["A submission of the document is waiting for the agency's answer: record it, or wait for it, first."]);
 

@@ -171,8 +171,9 @@ public sealed class TaxBanditsClient
         return $"{head}.{payload}.{WebEncoders.Base64UrlEncode(signature)}";
     }
 
+    // The secrets are part of it, hashed, so a token isn't used with keys that didn't get it.
     private static string CacheKey(TaxBanditsKeys keys)
-        => $"TaxBandits:{keys.IsTest}:{keys.ClientId}";
+        => $"TaxBandits:{keys.IsTest}:{keys.ClientId}:{Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new[] { keys.ClientSecret, keys.UserToken })))}";
 
     private async Task<TaxBanditsAnswer> SendAsync(TaxBanditsKeys keys, HttpMethod method, string formName, string action, JsonObject content, CancellationToken cancellationToken)
     {

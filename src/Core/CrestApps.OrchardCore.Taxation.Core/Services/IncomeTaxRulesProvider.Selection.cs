@@ -358,13 +358,14 @@ public sealed partial class IncomeTaxRulesProvider
 
     // The part of the pay a state leaves to the states that withheld from it, for a resident who works elsewhere.
     private static decimal ShareTaxedElsewhere(IncomeTaxRule rule, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others)
-    {
-        if (rule.ResidentCredit != IncomeTaxResidentCredit.NotWithheld)
-        {
-            return 0m;
-        }
+        => rule.ResidentCredit == IncomeTaxResidentCredit.NotWithheld
+            ? ShareWorkedIn(others.Where(line => IsCredited(rule, line, request)), request)
+            : 0m;
 
-        var taxed = others.Where(line => IsCredited(rule, line, request)).Select(line => line.Jurisdiction).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    // The part of the period worked where these taxes are: all of it when nobody said how it was divided.
+    private static decimal ShareWorkedIn(IEnumerable<IncomeTaxLine> lines, IncomeTaxRequest request)
+    {
+        var taxed = lines.Select(line => line.Jurisdiction).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return taxed.Count == 0
             ? 0m
