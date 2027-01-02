@@ -733,6 +733,7 @@ public sealed class SimulatedCarrier
             case CarrierFaults.Lost:
                 // Nobody is told of the call, and nothing asks for it: the caller hears the ringing until they give up.
                 notice.Leg.IsUnheard |= notice is { State: LegState.Initiated, Leg.Kind: LegKind.Caller };
+                notice.Leg.IsAnswerLost |= notice is { State: LegState.Answered, Verdict: null };
                 return;
 
             case CarrierFaults.Late:

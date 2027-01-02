@@ -28,7 +28,7 @@ public sealed class NobodyIsLeftAlone : ICallInvariant
             yield break;
         }
 
-        foreach (var leg in view.Legs.Where(leg => leg is { Kind: LegKind.Customer, AnsweredUtc: not null, IsUnheard: false } && leg.Plan.Answer == CustomerAnswer.Person))
+        foreach (var leg in view.Legs.Where(leg => leg is { Kind: LegKind.Customer, AnsweredUtc: not null, IsUnheard: false, IsAnswerUnknown: false } && leg.Plan.Answer == CustomerAnswer.Person))
         {
             if (!IsLeftAlone(leg, view.NowUtc) || leg.Heard.Any(item => item.StartsWith("last:", StringComparison.Ordinal)))
             {

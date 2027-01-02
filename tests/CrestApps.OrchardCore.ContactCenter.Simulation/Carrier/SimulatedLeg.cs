@@ -165,4 +165,15 @@ public sealed class SimulatedLeg
     /// Gets or sets when an agent last sent the party on to somebody else.
     /// </summary>
     public DateTime? TransferredUtc { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the message that the party answered was lost.
+    /// </summary>
+    public bool IsAnswerLost { get; internal set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the application could not know that the party answered: the message was lost, and the
+    /// call was over before anything asks the carrier about a call that rings for long.
+    /// </summary>
+    public bool IsAnswerUnknown => IsAnswerLost && FirstJoinedUtc is null && EndedUtc - AnsweredUtc < TimeSpan.FromMinutes(1);
 }

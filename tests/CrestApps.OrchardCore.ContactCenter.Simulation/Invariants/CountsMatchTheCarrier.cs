@@ -37,7 +37,7 @@ public sealed class CountsMatchTheCarrier : ICallInvariant
             var isPerson = leg.AnsweredUtc is not null && leg.Plan.Answer == CustomerAnswer.Person;
 
             // Without a verdict, a machine that answers counts as an answer, which only makes the cap stricter.
-            if (view.IsPaced && isPerson && !isCounted && !DialerCallMetadata.WasAnsweredByMachine(interactions[0]))
+            if (view.IsPaced && isPerson && !leg.IsAnswerUnknown && !isCounted && !DialerCallMetadata.WasAnsweredByMachine(interactions[0]))
             {
                 yield return $"{leg.Id} was answered by a person, and does not count as answered.";
             }
