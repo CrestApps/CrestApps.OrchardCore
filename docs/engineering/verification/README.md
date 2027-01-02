@@ -1,0 +1,23 @@
+# Proof for the unreleased changes
+
+Results of [plan 02](../big-bets/02-prove-every-unreleased-change.md). Progress is tracked in [#1734](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1734).
+
+| Page | What it answers |
+| --- | --- |
+| [Inventory: main since v2.1.5](main-since-2.1.5.md) | Which modules changed since the last release, what each declares, and which have no test on a site |
+| [Fixes of the 2.1 release branch](release-2.1-fixes.md) | Whether `main` has everything that v2.1.5 fixed |
+| [Open pull requests](open-pull-requests.md) | The first verdicts on the large open pull requests, and what is still open in each |
+
+## Make the inventory again
+
+The tool reads source text from git. It builds nothing and needs no package feed except nuget.org, so it can read any commit, a release included. Fetch the tags and the whole history first.
+
+```bash
+dotnet run -c Release --project tests/CrestApps.OrchardCore.Verification -- inventory --from v2.1.5 --to HEAD --title "Inventory: main since v2.1.5" --markdown docs/engineering/verification/main-since-2.1.5.md
+```
+
+- `--json <file>` also writes every feature, migration class, permission, recipe step and public type by name. It is about 3 MB, so it isn't committed.
+- `--only-changed` leaves out the modules that are the same on both sides. Use it with a pull request, from its merge base to its head.
+- `inventory --to HEAD --check docs/engineering/verification/main-since-2.1.5.md` fails when a module has no row.
+
+What it can't see: nothing is compiled, so an ID that a package holds stays the name of its constant (`MemoryConstants.Feature.Memory` of CrestApps.Core), and a recipe step whose handler implements `IRecipeStepHandler` directly isn't counted. "Named by tests" means that a test file has the module's name or a constant with one of its feature IDs. It doesn't mean that the test proves the module.

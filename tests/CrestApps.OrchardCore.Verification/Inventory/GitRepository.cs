@@ -1,0 +1,79 @@
+using System.Diagnostics;
+using System.Text;
+
+namespace CrestApps.OrchardCore.Verification.Inventory;
+
+/// <summary>
+/// Runs read-only git commands in a checkout. It never writes to the repository or to a remote.
+/// </summary>
+internal sealed class GitRepository
+{
+    private readonly string _directory;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="GitRepository"/> class.
+    /// </summary>
+    /// <param name="directory">A folder inside the checkout.</param>
+    public GitRepository(string directory)
+    {
+        _directory = directory;
+    }
+
+    /// <summary>
+    /// Runs a command and returns its output as text.
+    /// </summary>
+    /// <param name="arguments">The arguments of git.</param>
+    public string Run(params string[] arguments)
+    {
+        return Encoding.UTF8.GetString(Run(null, arguments));
+    }
+
+    /// <summary>
+    /// Runs a command that reads lines and returns its raw output.
+    /// </summary>
+    /// <param name="input">The lines to send, or <see langword="null"/> for none.</param>
+    /// <param name="arguments">The arguments of git.</param>
+    public byte[] Run(
+        IEnumerable<string> input,
+        string[] arguments)
+    {
+        var startInfo = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = _directory,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        foreach (var argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(startInfo);
+
+        // All three streams move at once: git blocks when one of its pipes is full.
+        var error = process.StandardError.ReadToEndAsync();
+        var writing = Task.Run(async () =>
+        {
+            foreach (var line in input ?? [])
+            {
+                await process.StandardInput.WriteAsync(line + "\n");
+            }
+
+            process.StandardInput.Close();
+        });
+
+        using var output = new MemoryStream();
+        process.StandardOutput.BaseStream.CopyTo(output);
+        writing.GetAwaiter().GetResult();
+        process.WaitForExit();
+
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {error.GetAwaiter().GetResult().Trim()}");
+        }
+
+        return output.ToArray();
+    }
+}

@@ -109,7 +109,10 @@ jobs:
         # One line of build arguments per build (no path here contains a space).
         $builds = switch ('${{ matrix.suite }}') {
             'build' { '-c Release -warnaserror /p:TreatWarningsAsErrors=true /p:RunAnalyzers=true' }
-            'unit' { 'tests/CrestApps.OrchardCore.Tests/CrestApps.OrchardCore.Tests.csproj -c Release /p:RunAnalyzers=false' }
+            'unit' {
+                'tests/CrestApps.OrchardCore.Tests/CrestApps.OrchardCore.Tests.csproj -c Release /p:RunAnalyzers=false'
+                'tests/CrestApps.OrchardCore.Verification.Tests/CrestApps.OrchardCore.Verification.Tests.csproj -c Release /p:RunAnalyzers=false'
+            }
             'activation' { 'tests/CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/CrestApps.OrchardCore.ContactCenter.FeatureActivationTests.csproj -c Release /p:RunAnalyzers=false' }
             'integration' {
                 'tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
@@ -156,6 +159,11 @@ jobs:
       run: |
         set -o pipefail
         pwsh ./tests/run-unit-tests.ps1 -Configuration Release -Shard ${{ matrix.shard }} -ShardCount ${{ matrix.os == 'windows-latest' && 3 || 1 }} 2>&1 | tee test-output.txt
+    # The tests of the tool behind docs/engineering/verification. They need no site and take a few seconds.
+    - name: Verification tool tests
+      if: matrix.suite == 'unit' && matrix.shard == 1
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Verification.Tests/CrestApps.OrchardCore.Verification.Tests.csproj
     - name: Upload the unit test results
       if: failure() && matrix.suite == 'unit'
       uses: actions/upload-artifact@v7
