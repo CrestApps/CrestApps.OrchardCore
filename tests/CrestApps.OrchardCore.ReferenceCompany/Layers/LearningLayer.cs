@@ -196,6 +196,11 @@ internal sealed class LearningLayer : ReferenceLayer
         {
             yield return (row.Time("recordedAt").Value, services => RecordCertificateAsync(services, tables, row));
 
+            if (row.Time("checkedAt") is { } checkedAt)
+            {
+                yield return (checkedAt, services => CheckCertificateAsync(services, row));
+            }
+
             if (row.Time("revokedAt") is { } revokedAt)
             {
                 yield return (revokedAt, async services => Check(row, (await services.GetRequiredService<ICertificationRecordService>().RevokeAsync(ReferenceId.For("certificate", row.Key), "hannah.okafor", "No longer works here.")).Errors));
@@ -243,11 +248,14 @@ internal sealed class LearningLayer : ReferenceLayer
             PreviousRecordId = row["renews"] is { } previous ? ReferenceId.For("certificate", previous) : null,
             Status = CertificationStatus.Pending,
         }, "hannah.okafor")).Errors);
+    }
 
-        if (row["checkedAt"] is not null)
-        {
-            Check(row, (await records.VerifyAsync(id, "hannah.okafor")).Errors);
-        }
+    private static async Task CheckCertificateAsync(IServiceProvider services, ReferenceRow row)
+    {
+        var records = services.GetRequiredService<ICertificationRecordService>();
+        var id = ReferenceId.For("certificate", row.Key);
+
+        Check(row, (await records.VerifyAsync(id, "hannah.okafor")).Errors);
 
         if (row["renews"] is { } renewed)
         {
@@ -322,7 +330,9 @@ internal sealed class LearningLayer : ReferenceLayer
         var requirementId = ReferenceId.For("learning-requirement", row["requirement"]);
         var assignment = (await requirements.ListForUsersAsync([GetUserId(tables, row["person"])])).Single(candidate => candidate.RequirementId == requirementId);
 
-        await requirements.ExemptAsync(assignment.ItemId, new RequiredLearningExemption { Reason = row["reason"], GrantedBy = tables.Find("staff", row["by"])["userName"] });
+        var exempted = await requirements.ExemptAsync(assignment.ItemId, new RequiredLearningExemption { Reason = row["reason"], GrantedBy = tables.Find("staff", row["by"])["userName"] });
+
+        Check(row, exempted is null ? ["There is nothing left to do that the person could be let off."] : []);
     }
 
     private static string GetUserId(ReferenceTables tables, string staff)

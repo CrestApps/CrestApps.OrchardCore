@@ -289,7 +289,7 @@ public sealed class MoneyAnswers
         var late = lateParts.Where(part => part.Days > 0 && part.Due > 0m).ToList();
 
         // A credit note takes off the whole invoice, not one part, so the late parts can add up to more than is still owed.
-        var lateAmount = Math.Clamp(late.Sum(part => part.Due), 0m, invoice.Due);
+        var lateAmount = Math.Min(late.Sum(part => part.Due), Math.Max(0m, invoice.Due));
 
         return new InvoiceAnswer(key, invoice.Account, account.Currency, invoice.Status, invoice.Total, invoice.IssuedOn, invoice.DueOn, invoice.Paid, invoice.Credited, invoice.GivenBack, invoice.Due, lateAmount, [.. Blocks()]);
 

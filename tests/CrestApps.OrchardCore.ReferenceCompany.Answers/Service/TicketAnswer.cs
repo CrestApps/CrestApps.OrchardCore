@@ -17,12 +17,12 @@ public sealed record TicketAnswer(string Key, string Desk, string Status, string
     public bool IsOpen => Status is not ("Solved" or "Closed");
 
     /// <summary>
-    /// Gets the targets whose time passed before they were met, met since or not.
+    /// Gets the targets whose time passed before they were met, whatever happened to them since.
     /// </summary>
     /// <param name="now">The moment.</param>
     /// <returns>The targets.</returns>
     public IReadOnlyList<TicketTarget> Missed(DateTime now)
-        => [.. Targets.Where(target => target.State is "Running" or "Completed" && target.DueAt < (target.EndedAt ?? now))];
+        => [.. Targets.Where(target => target.MissedAt is not null || (target.State == "Running" && target.DueAt < now))];
 
     /// <summary>
     /// Gets the targets that are missed when nothing is done before a moment later today. Those missed already are not among them.
@@ -31,5 +31,5 @@ public sealed record TicketAnswer(string Key, string Desk, string Status, string
     /// <param name="before">The moment later today.</param>
     /// <returns>The targets.</returns>
     public IReadOnlyList<TicketTarget> MissedBefore(DateTime now, DateTime before)
-        => [.. Targets.Where(target => target.State == "Running" && target.DueAt >= now && target.DueAt < before)];
+        => [.. Targets.Where(target => target.State == "Running" && target.MissedAt is null && target.DueAt >= now && target.DueAt < before)];
 }

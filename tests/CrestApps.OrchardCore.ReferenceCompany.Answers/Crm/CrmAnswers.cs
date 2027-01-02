@@ -19,11 +19,17 @@ public sealed class CrmAnswers
 
     private readonly ReferenceTables _tables;
     private readonly DateTime _moment;
+    private readonly List<(string Kind, ReferenceRow Person, string Channel)> _optOuts;
 
     internal CrmAnswers(ReferenceTables tables, DateTime moment)
     {
         _tables = tables;
         _moment = moment;
+        _optOuts =
+        [
+            .. tables["lead-opt-outs"].Select(row => ("leads", tables.Find("leads", row["lead"]), row["channel"])),
+            .. tables["contact-opt-outs"].Select(row => ("contacts", tables.Find("contacts", row["contact"]), row["channel"])),
+        ];
 
         Leads = tables["leads"].ToDictionary(row => row.Key, CreateLead, StringComparer.Ordinal);
         Planned = [.. tables["activities"].Where(row => row["outcome"] is null).Select(CreateActivity).OrderBy(activity => activity.ScheduledAt)];
@@ -59,7 +65,7 @@ public sealed class CrmAnswers
 
     private LeadAnswer CreateLead(ReferenceRow row)
     {
-        var blocks = _channels.Select(channel => (channel, Reason: GetBlock(row, channel))).Where(entry => entry.Reason is not null).ToDictionary(entry => entry.channel, entry => entry.Reason, StringComparer.Ordinal);
+        var blocks = _channels.Select(channel => (channel, Reason: GetBlock("leads", row, channel))).Where(entry => entry.Reason is not null).ToDictionary(entry => entry.channel, entry => entry.Reason, StringComparer.Ordinal);
 
         return new LeadAnswer(
             row.Key,
@@ -69,17 +75,18 @@ public sealed class CrmAnswers
             blocks);
     }
 
-    // Who shares a number is taken to be one person, so a wish not to be called counts for everyone at that number.
-    private string GetBlock(ReferenceRow lead, string channel)
+    // Who shares an address is taken to be one person, so a wish not to be reached there counts for every record that has it,
+    // and so does one of a lead for the contact it became, and the other way round.
+    private string GetBlock(string kind, ReferenceRow person, string channel)
     {
-        var address = channel == "Email" ? lead["email"] : GetPhone(lead);
+        var address = GetAddress(person, channel);
 
         if (address is null)
         {
             return "NoAddress";
         }
 
-        if (_tables["lead-opt-outs"].Any(row => row["channel"] == channel && (row["lead"] == lead.Key || (channel != "Email" && GetPhone(_tables.Find("leads", row["lead"])) == address))))
+        if (_optOuts.Any(optOut => optOut.Channel == channel && (IsSamePerson(optOut.Kind, optOut.Person, kind, person) || string.Equals(GetAddress(optOut.Person, channel), address, StringComparison.OrdinalIgnoreCase))))
         {
             return "OptedOut";
         }
@@ -92,8 +99,23 @@ public sealed class CrmAnswers
         return channel == "Phone" && _tables["do-not-call-list"].Any(row => row["number"] == address) ? "DoNotCallList" : null;
     }
 
-    private string GetPhone(ReferenceRow lead)
-        => lead["sharesNumberWith"] is { } other ? _tables.Find("leads", other)["phone"] : lead["phone"];
+    private static bool IsSamePerson(string kind, ReferenceRow person, string otherKind, ReferenceRow other)
+        => (kind, otherKind) switch
+        {
+            ("leads", "contacts") => person["convertedContact"] == other.Key,
+            ("contacts", "leads") => other["convertedContact"] == person.Key,
+            _ => kind == otherKind && person.Key == other.Key,
+        };
+
+    private string GetAddress(ReferenceRow person, string channel)
+    {
+        if (channel == "Email")
+        {
+            return person["email"];
+        }
+
+        return person.Values.GetValueOrDefault("sharesNumberWith") is { Length: > 0 } other ? _tables.Find("leads", other)["phone"] : person["phone"];
+    }
 
     private ActivityAnswer CreateActivity(ReferenceRow row)
     {
@@ -117,7 +139,15 @@ public sealed class CrmAnswers
             return true;
         }
 
-        return kind == "leads" ? Leads[key].Channels.Contains(channel) : !_tables["contact-opt-outs"].Any(optOut => optOut["contact"] == key && optOut["channel"] == channel);
+        return GetBlock(kind, _tables.Find(kind, key), channel) is null;
+    }
+
+    // What was planned with a lead goes on with the contact it became.
+    private bool IsWith(ReferenceRow activity, string contact)
+    {
+        var (kind, key) = activity.Record("with");
+
+        return kind == "leads" ? _tables.Find("leads", key)["convertedContact"] == contact : kind == "contacts" && key == contact;
     }
 
     private OpportunityAnswer CreateOpportunity(ReferenceRow row)
@@ -134,6 +164,6 @@ public sealed class CrmAnswers
             isOpen && row.NumberOrNull("probability") is { } chosen ? (int)chosen : _stages[stage],
             closeDate,
             isOpen && closeDate < DateOnly.FromDateTime(_moment),
-            _tables["activities"].Any(activity => activity["outcome"] is null && activity["with"] == $"contacts:{row["contact"]}"));
+            _tables["activities"].Any(activity => activity["outcome"] is null && IsWith(activity, row["contact"])));
     }
 }

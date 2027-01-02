@@ -103,6 +103,7 @@ public sealed class ServiceAnswers
         var created = row.Time("createdAt").Value;
         var clocks = new List<TargetClock>();
         var answered = false;
+        var solvedAt = created;
 
         Start("FirstResponse", created);
         Start("Resolution", created);
@@ -127,24 +128,28 @@ public sealed class ServiceAnswers
                     break;
 
                 case "Wait":
+                    ReopenIfSolved(at);
                     status = "Pending";
                     Each(null, clock => clock.Pause(at));
                     break;
 
                 // Something the company waits for itself keeps the time running.
                 case "Hold":
+                    ReopenIfSolved(at);
                     status = "OnHold";
                     Each(null, clock => clock.Resume(at));
                     break;
 
                 case "Solve":
                     status = "Solved";
+                    solvedAt = at;
                     Each(["Resolution"], clock => clock.End("Completed", at));
                     Each(null, clock => clock.End("Cancelled", at));
                     break;
 
                 case "Close":
                     status = "Closed";
+                    Each(null, clock => clock.End("Cancelled", at));
                     break;
 
                 case "Priority:high" or "Priority:urgent" or "Priority:normal" or "Priority:low":
@@ -166,20 +171,31 @@ public sealed class ServiceAnswers
                 throw new InvalidOperationException($"The customer can't write on '{row.Key}' after it was closed.");
             }
 
+            // So late, the reply would be a new ticket, which is a row of its own.
+            if (status == "Solved" && solvedAt.AddDays(_rules.ReopenWindowDays) < at)
+            {
+                throw new InvalidOperationException($"The customer can't open '{row.Key}' again more than {_rules.ReopenWindowDays} days after it was solved.");
+            }
+
             if (answered && !clocks.Any(clock => clock.Metric == "NextResponse" && clock.IsActive))
             {
                 Start("NextResponse", at);
             }
 
-            if (status == "Solved")
-            {
-                clocks.Last(clock => clock.Metric == "Resolution").Reopen(at);
-            }
+            ReopenIfSolved(at);
 
             if (status is "Solved" or "Pending")
             {
                 status = "Open";
                 Each(null, clock => clock.Resume(at));
+            }
+        }
+
+        void ReopenIfSolved(DateTime at)
+        {
+            if (status == "Solved")
+            {
+                clocks.Last(clock => clock.Metric == "Resolution").Reopen(at);
             }
         }
 
@@ -205,6 +221,7 @@ public sealed class ServiceAnswers
         private TimeSpan _used;
         private DateTime _since = since;
         private DateTime? _ended;
+        private DateTime? _missed;
         private DateTime? _due = hours.Add(since, TimeSpan.FromMinutes(minutes));
 
         public string Metric => metric;
@@ -252,7 +269,7 @@ public sealed class ServiceAnswers
         }
 
         public TicketTarget Answer()
-            => new(metric, State, State == "Paused" ? null : _due, _ended);
+            => new(metric, State, State == "Paused" ? null : _due, _ended, _missed);
 
         private void Run(DateTime at)
         {
@@ -265,6 +282,7 @@ public sealed class ServiceAnswers
         {
             if (State == "Running")
             {
+                _missed ??= _due < at ? _due : null;
                 _used += hours.Between(_since, at);
                 _since = at;
             }

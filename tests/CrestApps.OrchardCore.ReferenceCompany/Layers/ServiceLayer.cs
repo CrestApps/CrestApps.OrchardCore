@@ -97,6 +97,7 @@ internal sealed class ServiceLayer : ReferenceLayer
                 Status = statuses.GetValueOrDefault(part.StatusId),
                 Priority = priorities.GetValueOrDefault(part.PriorityId),
                 Requester = part.Requester.ToString(),
+                RequesterName = part.RequesterContact?.Name,
                 RequesterEmail = part.RequesterContact?.Email,
                 part.AccountId,
                 part.TeamId,
@@ -492,7 +493,7 @@ internal sealed class ServiceLayer : ReferenceLayer
         => GetName(tables.Find("staff", staff));
 
     private static string GetName(ReferenceRow person)
-        => person.Values.GetValueOrDefault("companyName") ?? $"{person["firstName"]} {person["lastName"]}";
+        => person.Values.GetValueOrDefault("companyName") is { Length: > 0 } company ? company : $"{person["firstName"]} {person["lastName"]}";
 
     private static string Format(DateOnly day)
         => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

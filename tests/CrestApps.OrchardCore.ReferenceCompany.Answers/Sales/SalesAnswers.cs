@@ -52,7 +52,7 @@ public sealed class SalesAnswers
 
     /// <summary>
     /// Gets what the buyer paid for the units of each return, by the return's key: what a refund of it gives back. A coupon
-    /// of the order makes it less than the price of the units.
+    /// of the order makes it less than the price of the units, and a refund never gives back more than is left to refund.
     /// </summary>
     public IReadOnlyDictionary<string, decimal> ReturnValues => _returnValues;
 
@@ -155,8 +155,14 @@ public sealed class SalesAnswers
             .Where(line => line["return"] == orderReturn.Key)
             .Sum(line => prices[_tables.Find("order-lines", line["orderLine"])["product"]] * line.Integer("quantity"));
 
-        // Rounding each return of an order can add up to a cent more than was paid, so the last one gets what is left.
-        return Math.Min(order.Refundable, Math.Round(listed * order.Total / order.Subtotal, 2, MidpointRounding.AwayFromZero));
+        var paid = Math.Min(order.Total, Math.Round(listed * order.Total / order.Subtotal, 2, MidpointRounding.AwayFromZero));
+
+        // What is refunded, or still can be, is never more than what is left of the payment: other refunds of the order count,
+        // and so does the cent that rounding each return can add. An exchange or a return that was turned down gives no money
+        // back, so it stays what the units cost.
+        return orderReturn["resolution"] == "Refund" && orderReturn["status"] is not ("Rejected" or "Canceled")
+            ? Math.Min(order.Refundable, paid)
+            : paid;
     }
 
     private decimal GetDiscount(string couponKey, decimal subtotal)

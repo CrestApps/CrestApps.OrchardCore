@@ -66,7 +66,10 @@ public sealed class LearningAnswers
     {
         var steps = _tables["learning-progress"].Where(row => row["person"] == person && row["course"] == course).ToList();
 
-        return (steps.Any(row => row["lessons"] == "all"), steps.Count > 0);
+        var content = _tables.Find("courses", course);
+        var all = content.List("lessons").Count + (content["statement"] is null ? 0 : 1);
+
+        return (steps.Any(row => row["lessons"] == "all" || row.Integer("lessons") == all), steps.Count > 0);
     }
 
     private (bool IsDone, bool IsStarted) GetHolding(string person, string certification)
@@ -75,6 +78,10 @@ public sealed class LearningAnswers
 
         return (certificates.Any(certificate => certificate.State == "Valid"), certificates.Any(certificate => certificate.State == "Pending"));
     }
+
+    // A newer certificate that nobody checked yet, or that was withdrawn, doesn't take the place of the old one.
+    private bool IsRenewed(string key)
+        => _tables["certificates"].Any(other => other["renews"] == key && other["checkedAt"] is not null && other["revokedAt"] is null);
 
     private CertificateAnswer CreateCertificate(ReferenceRow row)
     {
@@ -87,6 +94,6 @@ public sealed class LearningAnswers
             _ => "Valid",
         };
 
-        return new CertificateAnswer(row.Key, row["staff"], row["certification"], state, expiresOn, _tables["certificates"].Any(other => other["renews"] == row.Key));
+        return new CertificateAnswer(row.Key, row["staff"], row["certification"], state, expiresOn, IsRenewed(row.Key));
     }
 }

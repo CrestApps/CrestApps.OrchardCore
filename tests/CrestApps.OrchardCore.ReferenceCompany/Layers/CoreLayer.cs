@@ -300,10 +300,15 @@ internal sealed class CoreLayer : ReferenceLayer
     /// </summary>
     internal static JsonObject CreateContactMethods(string kind, ReferenceRow row, string phone)
     {
-        var methods = new JsonArray(CreateContent(kind + "-email", row.Key, OmnichannelConstants.ContentTypes.EmailAddress, row["email"], new JsonObject
+        var methods = new JsonArray();
+
+        if (row["email"] is { } email)
         {
-            ["EmailInfoPart"] = new JsonObject { ["Email"] = new JsonObject { ["Text"] = row["email"] } },
-        }));
+            methods.Add(CreateContent(kind + "-email", row.Key, OmnichannelConstants.ContentTypes.EmailAddress, email, new JsonObject
+            {
+                ["EmailInfoPart"] = new JsonObject { ["Email"] = new JsonObject { ["Text"] = email } },
+            }));
+        }
 
         if (phone is not null)
         {
