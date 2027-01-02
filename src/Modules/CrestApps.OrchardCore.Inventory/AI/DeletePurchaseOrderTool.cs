@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Core.Services;
+using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -62,7 +63,8 @@ internal sealed class DeletePurchaseOrderTool : PurchaseOrderAIToolBase
             return earlierError;
         }
 
-        await services.GetRequiredService<IPurchaseOrderStore>().DeleteAsync(order, cancellationToken);
+        // As the page's Delete does: its requisition lines are to order again.
+        await services.GetRequiredService<PurchaseOrderOrdering>().DeleteAsync(order, cancellationToken);
 
         if (await CommitAsync(services, order: null, cancellationToken) is { } commitError)
         {

@@ -1,10 +1,17 @@
 @model TimeEntryEditViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+@using CrestApps.OrchardCore.Core.Services
+@inject OrchardCore.Modules.ITimeZoneSelectListProvider TimeZones
 
-<div class="ocat-wrapper">
-    <div class="ocat-end-offset">
-        <span class="hint">@T["Times are in the {0} time zone.", Model.TimeZoneId]</span>
+@* The times are in the zone time is counted in; it is named only when it is not the user's own. *@
+@if (!string.IsNullOrEmpty(Model.TimeZoneId) && !string.Equals(Model.TimeZoneId, (await LocalClock.GetLocalTimeZoneAsync()).TimeZoneId, StringComparison.OrdinalIgnoreCase))
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <span class="hint">@T["Times are in {0}.", await TimeZones.GetTimeZoneNameAsync(Model.TimeZoneId)]</span>
+        </div>
     </div>
-</div>
+}
 <div class="ocat-wrapper" asp-validation-class-for="Start">
     <label asp-for="Start" class="ocat-label">@T["Start"]</label>
     <div class="ocat-end">

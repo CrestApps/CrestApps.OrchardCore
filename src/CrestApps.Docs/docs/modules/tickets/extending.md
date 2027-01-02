@@ -11,4 +11,4 @@ description: "Extend Tickets with observers, actions, reply templates and panels
 | Offer reply templates in the composer | `ITicketReplyTemplateSource` |
 | Add a panel to the ticket page | A `ContentPartDisplayDriver<TicketPart>` or a display driver of the ticket type |
 | Read or change tickets | `ITicketService` and `ITicketAccessService`; apply `TicketScopeFilter` to your own ticket queries |
-| Read a board or move a card from code | `ITicketBoardService` (the visible boards, `LoadAsync`, `MoveAsync`); add fields to the board editor with a `DisplayDriver<TicketBoard>` |
+| Read a board or move a card from code | `IBoardService` of [Boards](../boards.md) (the visible boards, `LoadAsync`, `MoveAsync`) with the ticket boards' source `Ticket`; add fields to the board editor with a `DisplayDriver<Board>` that returns nothing for boards of other sources |

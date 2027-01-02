@@ -72,6 +72,40 @@ public sealed class TicketCategory
     public string CustomerDescription { get; set; }
 
     /// <summary>
+    /// Gets or sets the approval steps its new tickets wait for, its own or inherited; none for the ticket type's.
+    /// </summary>
+    public List<TicketApprovalStepDefinition> ApprovalSteps { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the status its tickets wait for approval in, with <see cref="ApprovalSteps"/>.
+    /// </summary>
+    public string ApprovalWaitingStatusId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ticket template whose child tickets fulfil its requests, if any.
+    /// </summary>
+    public string FulfilmentTemplateId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the accounts it is offered to; empty for every account.
+    /// </summary>
+    public List<string> AccountIds { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the price customers read with it, if any.
+    /// </summary>
+    public string DisplayedPrice { get; set; }
+
+    /// <summary>
+    /// Returns whether the category is offered to a requester's account: every account when it names none, otherwise
+    /// only the accounts it names (never a requester without an account).
+    /// </summary>
+    /// <param name="accountId">The requester's account, or <see langword="null"/>.</param>
+    /// <returns>Whether it is offered.</returns>
+    public bool IsOfferedTo(string accountId)
+        => AccountIds is not { Count: > 0 } || (!string.IsNullOrEmpty(accountId) && AccountIds.Contains(accountId, StringComparer.Ordinal));
+
+    /// <summary>
     /// Makes the path kept on a ticket from a category's id and the ids above it.
     /// </summary>
     /// <param name="id">The category.</param>

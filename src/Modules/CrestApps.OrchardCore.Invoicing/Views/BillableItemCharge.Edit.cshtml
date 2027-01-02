@@ -18,6 +18,15 @@
     </div>
 }
 
+@if (Model.IsApproved)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="alert alert-info">@T["Billing review approved this charge. If you change it, it goes back to the review before it is posted."]</div>
+        </div>
+    </div>
+}
+
 <div class="ocat-wrapper" asp-validation-class-for="Party">
     <label for="charge-party" class="ocat-label ocat-label-required">@T["Customer"]</label>
     <div class="ocat-end">

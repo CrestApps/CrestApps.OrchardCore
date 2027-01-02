@@ -45,7 +45,7 @@ internal sealed class RecurringPlanEditDisplayDriver : DisplayDriver<RecurringPl
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(RecurringPlanEditViewModel model, UpdateEditorContext context)
     {
-        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.Name, m => m.Frequency, m => m.Interval, m => m.CustomRule, m => m.StartDate, m => m.EndDate, m => m.MaxRuns, m => m.Mode, m => m.PriceIncreasePercent, m => m.PriceIncreaseEveryRuns, m => m.BillUnbilledCharges, m => m.BillTo, m => m.ContactName, m => m.ContactEmail, m => m.Lines, m => m.UsageCharges, m => m.Currency, m => m.PaymentTermId, m => m.PricesIncludeTax, m => m.PurchaseOrderNumber, m => m.Reference, m => m.Notes, m => m.Terms, m => m.InternalNote);
+        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.Name, m => m.Frequency, m => m.Interval, m => m.CustomRule, m => m.StartDate, m => m.EndDate, m => m.MaxRuns, m => m.Mode, m => m.PriceIncreasePercent, m => m.PriceIncreaseEveryRuns, m => m.BillUnbilledCharges, m => m.BillTo, m => m.ContactName, m => m.ContactEmail, m => m.Lines, m => m.UsageCharges, m => m.UsageChargesShown, m => m.Currency, m => m.PaymentTermId, m => m.PricesIncludeTax, m => m.PurchaseOrderNumber, m => m.Reference, m => m.Notes, m => m.Terms, m => m.InternalNote);
 
         return Edit(model, context);
     }

@@ -106,7 +106,7 @@ public sealed class EstimateAIToolsStartup : StartupBase
             .WithTitle(S["Estimate"])
             .WithDescription(S["a priced offer (quote) sent to a customer before the work, with its status (draft, sent, accepted, declined, expired, canceled, invoiced), lines, total, expiry and deposit; draft one with draftEstimate, send it with sendEstimate, invoice it with convertEstimateToInvoice; the text filter matches the number, customer or reference, or a status name alone"])
             .WithPermission(InvoicingPermissions.ManageEstimates)
-            .WithReadPermission(InvoicingPermissions.ViewInvoices)
+            .WithReadPermission(InvoicingPermissions.ViewEstimates)
             .UseCatalogManager<IEstimateManager>()
             .FindUsing(InvoicingRecordKinds.FindEstimateAsync)
             .ListUsing(InvoicingRecordKinds.ListEstimatesAsync)

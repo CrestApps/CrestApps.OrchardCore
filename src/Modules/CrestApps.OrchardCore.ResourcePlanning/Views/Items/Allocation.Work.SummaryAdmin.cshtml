@@ -1,0 +1,27 @@
+@model ShapeViewModel<AllocationRowViewModel>
+@{
+    var item = Model.Value.WorkItem;
+}
+
+<div class="admin-list-secondary">
+    @if (Model.Value.Allocation.WorkItem.IsEmpty)
+    {
+        <span class="text-muted">@T["Time held without work yet"]</span>
+    }
+    else if (item is null)
+    {
+        <span class="text-muted">@T["Work that no longer exists"]</span>
+    }
+    else if (!item.CanView)
+    {
+        <span class="text-muted"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i>@T["Busy"]</span>
+    }
+    else
+    {
+        <a href="@Url.Content(item.Url)">@($"{item.Number} {item.Title}".Trim())</a>
+        @if (!string.IsNullOrEmpty(item.ParentTitle))
+        {
+            <span class="text-muted small ms-1">@item.ParentTitle</span>
+        }
+    }
+</div>

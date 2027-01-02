@@ -3,7 +3,16 @@
 <div class="ocat-limited-wrapper" asp-validation-class-for="Currency">
     <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
     <div class="ocat-limited">
-        <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" autocomplete="off" placeholder="USD" />
+        @if (Model.Currencies is { } currencies)
+        {
+            <select asp-for="Currency" asp-items="currencies" class="form-select">
+                <option value="">@T["The site's default currency"]</option>
+            </select>
+        }
+        else
+        {
+            <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" autocomplete="off" placeholder="USD" />
+        }
         <span class="hint">@T["Left empty, the site's default currency is used."]</span>
     </div>
 </div>

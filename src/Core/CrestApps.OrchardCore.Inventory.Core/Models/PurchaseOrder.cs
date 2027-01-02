@@ -17,6 +17,12 @@ public sealed class PurchaseOrder : CatalogItem
 
     public string Supplier { get; set; }
 
+    /// <summary>
+    /// Gets or sets the account the stock is ordered from, when the supplier is an account with a supplier part, or
+    /// <see langword="null"/> for a supplier named only by <see cref="Supplier"/>.
+    /// </summary>
+    public string SupplierAccountId { get; set; }
+
     public string SupplierEmail { get; set; }
 
     /// <summary>
@@ -98,6 +104,16 @@ public sealed class PurchaseOrderLine
     /// </summary>
     public decimal UnitCost { get; set; }
 
+    /// <summary>
+    /// Gets or sets the purchase requisition the units are ordered for, or <see langword="null"/>.
+    /// </summary>
+    public string RequisitionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the line of that requisition.
+    /// </summary>
+    public string RequisitionLineId { get; set; }
+
     [JsonIgnore]
     public int Outstanding
         => Math.Max(0, Ordered - Received);
@@ -117,4 +133,10 @@ public enum PurchaseOrderStatus
     Received = 3,
 
     Canceled = 4,
+
+    /// <summary>
+    /// Marked ordered, and waiting for an approver because its total needs approval (approval type
+    /// <c>PurchaseOrder</c>); approved, it is ordered; rejected, it goes back to a draft.
+    /// </summary>
+    PendingApproval = 5,
 }

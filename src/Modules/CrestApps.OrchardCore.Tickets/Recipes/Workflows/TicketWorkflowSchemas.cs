@@ -397,7 +397,7 @@ internal sealed class TriageTicketTaskSchema : TicketTaskSchemaBase
 
     protected override string DisplayText => "Triage Ticket With AI";
 
-    protected override string Description => "Adds an internal note with a summary and a priority from the ticket desk's AI assistant";
+    protected override string Description => "Adds an internal note with a summary and a priority from the ticket desk's AI assistant, and sets the priority when the desk allows it; with AI Suggestions on, it also suggests a category and a desk, sets them when the model is as sure as the desk asks, and keeps the suggestion";
 
     protected override IEnumerable<(string Name, string Description)> Fields => [];
 }

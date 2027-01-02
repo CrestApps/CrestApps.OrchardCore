@@ -1,0 +1,8 @@
+[
+  {
+    "action": "vite",
+    "name": "board-editor.js",
+    "source": "Assets/js/board-editor.js",
+    "dest": "wwwroot/scripts/board-editor.js"
+  }
+]

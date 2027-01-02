@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<ProjectTaskRescheduledEvent>
+
+<header><h4><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Project Task Rescheduled"])</h4></header>
+<p class="hint">@T["Starts when a recalculation moves a task's dates. Input: ProjectId, TaskId, Number, Title, StartUtc, FinishUtc and Critical."]</p>

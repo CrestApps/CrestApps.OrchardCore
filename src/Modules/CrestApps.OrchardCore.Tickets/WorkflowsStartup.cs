@@ -154,7 +154,8 @@ public sealed class StaffStartup : StartupBase
 }
 
 /// <summary>
-/// The Tickets tab of an account's page, and the Service level card of its Service tab.
+/// The Tickets tab of an account's page, the Service level card of its Service tab, and the Tickets signals of its
+/// health.
 /// </summary>
 [RequireFeatures(AccountsConstants.Feature)]
 public sealed class AccountsStartup : StartupBase
@@ -169,5 +170,8 @@ public sealed class AccountsStartup : StartupBase
             .UseDisplayDriver<Drivers.TicketAccountPartDisplayDriver>();
         services.AddDataMigration<Migrations.TicketAccountMigrations>();
         services.AddPageSection(AccountPageTabs.PageName, AccountPageTabs.Tickets, LocalizationSource.Create<AccountsStartup>("Tickets"), "fa-solid fa-ticket", AccountPageTabs.GetPosition(AccountPageTabs.Tickets));
+
+        // The account's open tickets, service-level targets and satisfaction count toward its health.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Accounts.Services.IAccountHealthSignalProvider, TicketAccountHealthSignalProvider>());
     }
 }

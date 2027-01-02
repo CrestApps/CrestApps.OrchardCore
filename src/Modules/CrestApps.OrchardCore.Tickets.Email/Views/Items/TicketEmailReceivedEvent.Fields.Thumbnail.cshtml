@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Tickets.Email.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TicketEmailReceivedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> @T["Ticket E-mail Received"]</h4>
+<p>@T["Starts when an e-mail opens a ticket or is added to one."]</p>

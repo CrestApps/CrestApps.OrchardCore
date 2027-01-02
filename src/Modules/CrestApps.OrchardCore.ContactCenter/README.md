@@ -2,7 +2,7 @@
 
 Provides the **contact center orchestration layer** that turns the CrestApps CRM (Omnichannel) into a full contact center. It owns the orchestration boundary between the CRM (which owns business work data) and Telephony providers (which execute media): the interaction lifecycle, a durable domain-event log, agent presence and availability, work queues and routing, an outbound dialer with compliance, recording orchestration, administration, real-time experiences, and analytics.
 
-`OmnichannelActivity` remains the universal work item; a Contact Center `Interaction` is the communication history for a single attempt and never owns workflow or disposition.
+`OmnichannelActivity` is the work item of contact work; a Contact Center `Interaction` is the communication history for a single attempt and never owns workflow or disposition.
 
 ## Features
 
@@ -44,7 +44,7 @@ The module ships as feature-gated capabilities so a tenant enables only what it 
 | Contact Center Supervision & Live Dashboard | `CrestApps.OrchardCore.ContactCenter.Supervision` | Real-time supervisor dashboard and provider-gated monitoring actions. |
 | Contact Center Interval Statistics | `CrestApps.OrchardCore.ContactCenter.IntervalStatistics` | 15-minute statistics of every queue and agent for workforce planning, with a rebuild page and two report data sets. |
 
-> **Reports & analytics** are not a separate feature. The executive, interaction, queue/SLA, agent, transfer, recording, campaign, subject, and dialer decision log reports activate automatically whenever both Contact Center Work Distribution (`CrestApps.OrchardCore.ContactCenter.Queues`) and the Reports framework (`CrestApps.OrchardCore.Reports`) are enabled. The **Dialer activity and health** report, the live dashboard's dialer banner and the `contactcenter-dialer-pacing` health check come with Contact Center Paced Dialing, which records how every pacing cycle ends.
+> **Reports & analytics** are not a separate feature. The executive, interaction, queue/SLA, agent, transfer, recording, campaign, subject, and dialer decision log reports activate automatically whenever both Contact Center Work Distribution (`CrestApps.OrchardCore.ContactCenter.Queues`) and the Reports framework (`CrestApps.OrchardCore.Reports`) are enabled. The **Dialer Activity and Health** report, the live dashboard's dialer banner and the `contactcenter-dialer-pacing` health check come with Contact Center Paced Dialing, which records how every pacing cycle ends.
 
 > **Workflow automation** is not a separate feature either. The Contact Center domain-event activity and the workflow tasks activate automatically whenever `OrchardCore.Workflows` is enabled alongside Contact Center. Each task is additionally gated on the capability that owns its underlying service, so an activity only appears in the editor when its capability is enabled: the Enqueue Activity task requires Work Distribution, Schedule Callback requires the Outbound Dialer, Set Agent Presence requires Agents, and the recording tasks require Call Recording.
 

@@ -1,0 +1,81 @@
+@inject OrchardCore.Modules.ILocalClock LocalClock
+@using CrestApps.OrchardCore.Core.Services
+@inject OrchardCore.Modules.ITimeZoneSelectListProvider TimeZones
+@{
+    var days = (IList<TimeApprovalDay>)Model.Days;
+    var timeZoneId = (string)Model.TimeZoneId;
+    string Hours(int minutes) => TimeTrackerFormats.Hours(minutes);
+    var localZoneId = (await LocalClock.GetLocalTimeZoneAsync()).TimeZoneId;
+}
+
+@* Times are shown in the zone the period's days are counted in; it is named only when it is not the viewer's own. *@
+@if (!string.IsNullOrEmpty(timeZoneId) && !string.Equals(timeZoneId, localZoneId, StringComparison.OrdinalIgnoreCase))
+{
+    <p class="hint">@T["Times are in {0}, the time zone the period's days are counted in.", await TimeZones.GetTimeZoneNameAsync(timeZoneId)]</p>
+}
+<div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead>
+            <tr>
+                <th scope="col">@T["Day"]</th>
+                <th scope="col">@T["Time"]</th>
+                <th scope="col">@T["Stage"]</th>
+                <th scope="col">@T["For"]</th>
+                <th scope="col" class="text-end">@T["Hours"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var day in days)
+            {
+                if (day.Entries.Count == 0)
+                {
+                    <tr class="text-muted">
+                        <td>@day.Date.ToString("ddd d MMM", CultureInfo.CurrentCulture)</td>
+                        <td colspan="3">@T["No time"]</td>
+                        <td class="text-end">@Hours(0)</td>
+                    </tr>
+                    continue;
+                }
+
+                var first = true;
+
+                foreach (var row in day.Entries)
+                {
+                    <tr>
+                        <td>@(first ? day.Date.ToString("ddd d MMM", CultureInfo.CurrentCulture) : string.Empty)</td>
+                        <td>@row.Start.ToString("t", CultureInfo.CurrentCulture) – @(row.End?.ToString("t", CultureInfo.CurrentCulture) ?? T["now"].Value)</td>
+                        <td>
+                            <span class="badge fw-normal" style="background-color: @(row.StageColor ?? "#6c757d")">@(row.StageName ?? T["No stage"].Value)</span>
+                            @if (row.Billable)
+                            {
+                                <span class="badge ta-badge fw-normal" title="@T["Billable"]"><i class="fa-solid fa-dollar-sign" aria-hidden="true"></i></span>
+                            }
+                            @if (row.Entry.ApprovalState == TimeEntryApprovalState.Posted)
+                            {
+                                <span class="badge ta-badge fw-normal" title="@T["Posted"]"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i></span>
+                            }
+                        </td>
+                        <td>@(row.Entry.Note ?? row.Entry.SourceRef ?? string.Empty)</td>
+                        <td class="text-end">@Hours(row.Minutes)</td>
+                    </tr>
+                    first = false;
+                }
+
+                if (day.Entries.Count > 1)
+                {
+                    <tr class="fw-semibold">
+                        <td></td>
+                        <td colspan="3">@T["Day total"]</td>
+                        <td class="text-end">@Hours(day.Minutes)</td>
+                    </tr>
+                }
+            }
+        </tbody>
+        <tfoot>
+            <tr class="fw-bold">
+                <td colspan="4">@T["Period total"]</td>
+                <td class="text-end">@Hours(days.Sum(day => day.Minutes))</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

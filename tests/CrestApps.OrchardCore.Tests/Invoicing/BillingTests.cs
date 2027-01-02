@@ -4,6 +4,8 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -50,6 +52,24 @@ public sealed class BillingTests
 
         var line = issued.Invoice.Lines.Single(item => item.SourceId == charge.ItemId);
         Assert.Equal((DocumentLineKind.Expense, 220m, "billable:charges"), (line.Kind, line.UnitPrice, line.SourceType));
+    }
+
+    // What makes a charge may know only who it bills, such as posted time: lists and billing review show the name kept on it.
+    [Fact]
+    public async Task AChargeWithoutTheCustomersName_IsNamedWhenItIsSaved()
+    {
+        // Arrange
+        var parties = new Mock<IPartyDirectory>();
+        parties.Setup(directory => directory.GetNameAsync(_customer, It.IsAny<CancellationToken>())).ReturnsAsync("Fabrikam, Inc.");
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddSingleton(parties.Object));
+
+        // Act
+        var unnamed = await AddChargeAsync(harness, "An hour of support", 90m, 0m, name: null);
+        var named = await AddChargeAsync(harness, "Travel to the site", 200m, 10m);
+
+        // Assert
+        Assert.Equal("Fabrikam, Inc.", (await FindChargeAsync(harness, unnamed.ItemId)).PartyName);
+        Assert.Equal("Fabrikam Ltd.", (await FindChargeAsync(harness, named.ItemId)).PartyName);
     }
 
     [Fact]
@@ -130,7 +150,8 @@ public sealed class BillingTests
     [Fact]
     public async Task EndedTime_IsOfferedAtTheHourlyRate_AndTheEntryRecordsTheLineThatBillsIt()
     {
-        // Arrange: 90 minutes ended, 30 minutes running, and an hour billed already.
+        // Arrange: 90 minutes ended, 30 minutes running, an hour billed already, and an hour submitted for approval (its
+        // posting bills it).
         var start = new DateTime(2026, 11, 10, 14, 0, 0, DateTimeKind.Utc);
         var tracker = new Mock<ITimeTrackerService>();
         tracker.Setup(service => service.ListAsync(It.IsAny<TimeEntryQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync(
@@ -138,6 +159,7 @@ public sealed class BillingTests
             new TimeEntry { ItemId = "t1", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start, EndUtc = start.AddMinutes(90), CreatedUtc = start, ReleasedUtc = start.AddDays(100) },
             new TimeEntry { ItemId = "t2", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start.AddHours(3) },
             new TimeEntry { ItemId = "t3", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start.AddDays(-1), EndUtc = start.AddDays(-1).AddHours(1), BilledInvoiceId = "other" },
+            new TimeEntry { ItemId = "t4", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start.AddDays(-2), EndUtc = start.AddDays(-2).AddHours(1), ApprovalState = TimeEntryApprovalState.Submitted },
         ]);
         tracker.Setup(service => service.SetBilledAsync("t1", "invoice-1", It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new TimeTrackerResult());
         var stages = new Mock<ITimeStageManager>();
@@ -146,7 +168,14 @@ public sealed class BillingTests
         localClock.Setup(clock => clock.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == "UTC"));
         localClock.Setup(clock => clock.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
 
-        var source = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, new PassThroughStringLocalizer<TimeTrackerBillableSource>());
+        var source = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, [], [], new PassThroughStringLocalizer<TimeTrackerBillableSource>());
+
+        // Time on a record its rule doesn't bill, such as a fixed-price project.
+        var unbilled = new Mock<CrestApps.OrchardCore.TimeTracker.Services.ITimeEntryBillingRule>();
+        unbilled.Setup(rule => rule.IsBillableAsync(It.IsAny<TimeEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var ruled = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, [unbilled.Object], [], new PassThroughStringLocalizer<TimeTrackerBillableSource>());
+
+        Assert.Empty(await ruled.ListUnbilledAsync(new BillableQuery { UserId = "user-9", HourlyRate = 120m, Currency = "USD" }, TestContext.Current.CancellationToken));
 
         // Act
         var candidates = await source.ListUnbilledAsync(new BillableQuery { UserId = "user-9", HourlyRate = 120m, Currency = "USD" }, TestContext.Current.CancellationToken);
@@ -161,6 +190,47 @@ public sealed class BillingTests
         tracker.Verify(service => service.SetBilledAsync("t1", "invoice-1", "line-1", It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task TimeOfAnotherCustomersRecord_IsNotOffered_NorAddedByItsId()
+    {
+        // Arrange: an hour on a ticket of the invoice's account, one on another account's, and one on nobody's record.
+        var start = new DateTime(2026, 11, 10, 14, 0, 0, DateTimeKind.Utc);
+        var tracker = new Mock<ITimeTrackerService>();
+        tracker.Setup(service => service.ListAsync(It.IsAny<TimeEntryQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync([.. new[] { "own", "foreign", "nobodys" }.Select(id => new TimeEntry { ItemId = id, UserId = "user-9", UserName = "Pat", StartUtc = start, EndUtc = start.AddHours(1) })]);
+        tracker.Setup(service => service.SetBilledAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new TimeTrackerResult());
+        var stages = new Mock<ITimeStageManager>();
+        stages.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var parties = new Mock<ITimeEntryPartyResolver>();
+        parties.Setup(resolver => resolver.ResolveAsync(It.IsAny<TimeEntry>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TimeEntry entry, CancellationToken _) => entry.ItemId == "nobodys" ? default : new RecordRef(PartyKinds.Account, entry.ItemId == "own" ? "account-1" : "account-2"));
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services
+            .AddSingleton(tracker.Object)
+            .AddSingleton(stages.Object)
+            .AddSingleton(parties.Object)
+            .AddScoped<IBillableSource, TimeTrackerBillableSource>());
+        var draft = await harness.CreateDraftAsync(invoice => invoice.BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.Account, "account-1"), Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } });
+        var kept = draft.Lines.Count;
+
+        // Act
+        var offered = await BillingAsync(harness, billing => billing.ListUnbilledAsync(TimeTrackerBillableSource.SourceType, Query(new PartyRef(PartyKinds.Account, "account-1")), TestContext.Current.CancellationToken));
+        var withoutCustomer = await BillingAsync(harness, billing => billing.ListUnbilledAsync(TimeTrackerBillableSource.SourceType, Query(default), TestContext.Current.CancellationToken));
+
+        // The request names the other account's time, and its account as the customer.
+        var refused = await BillingAsync(harness, billing => billing.AddToInvoiceAsync(draft.ItemId, TimeTrackerBillableSource.SourceType, ["foreign"], Query(new PartyRef(PartyKinds.Account, "account-2")), TestContext.Current.CancellationToken));
+        var added = await BillingAsync(harness, billing => billing.AddToInvoiceAsync(draft.ItemId, TimeTrackerBillableSource.SourceType, ["own", "foreign"], Query(default), TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(["nobodys", "own"], offered.Select(candidate => candidate.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(["nobodys"], withoutCustomer.Select(candidate => candidate.Id));
+        Assert.False(refused.Succeeded);
+        Assert.True(added.Succeeded, string.Join(" ", added.Errors));
+        Assert.Equal(["own"], (await harness.FindInvoiceAsync(draft.ItemId)).Lines.Skip(kept).Select(line => line.SourceId));
+        tracker.Verify(service => service.SetBilledAsync("foreign", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        static BillableQuery Query(PartyRef party)
+            => new() { UserId = "user-9", HourlyRate = 120m, Currency = "USD", Party = party };
+    }
+
     private static void BillToCustomer(Invoice invoice)
         => invoice.BillTo = new DocumentParty { Party = _customer, Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } };
 
@@ -173,14 +243,14 @@ public sealed class BillingTests
     private static Task<BillableItem> FindChargeAsync(InvoicingTestHarness harness, string id)
         => harness.InScopeAsync(services => services.GetRequiredService<IBillableItemManager>().FindByIdAsync(id, TestContext.Current.CancellationToken).AsTask());
 
-    private static Task<BillableItem> AddChargeAsync(InvoicingTestHarness harness, string description, decimal cost, decimal markup, DateOnly? date = null)
+    private static Task<BillableItem> AddChargeAsync(InvoicingTestHarness harness, string description, decimal cost, decimal markup, DateOnly? date = null, string name = "Fabrikam Ltd.")
         => harness.InScopeAsync(async services =>
         {
             var manager = services.GetRequiredService<IBillableItemManager>();
             var item = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             item.Party = _customer;
-            item.PartyName = "Fabrikam Ltd.";
+            item.PartyName = name;
             item.Description = description;
             item.Date = date ?? new DateOnly(2026, 11, 5);
             item.UnitCost = cost;

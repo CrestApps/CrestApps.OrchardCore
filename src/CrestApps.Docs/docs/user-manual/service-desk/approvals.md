@@ -24,7 +24,7 @@ Some requests need a yes before work starts, such as a manager's and then financ
 
 1. Turn on **Ticket Approvals** under **Tools** → **Features**. Turn on **Notifications** so approvers are told, and **Staff** to use **The requester's manager**.
 2. Under **Service desk** → **Statuses**, add a status such as *Waiting for approval*, in the **Pending** or **On hold** category.
-3. Under **Content Definition**, edit the ticket type's **Ticket** part and fill in **Approval**: up to three steps, each with a name (such as *Manager* or *Finance*) and its approvers, or **The requester's manager** (from the requester's staff record, with Staff on).
+3. Under **Content Definition**, edit the ticket type's **Ticket** part and fill in **Approval**: select **Add step** for up to three steps, each with a name (such as *Manager* or *Finance*) and its approvers, or **The requester's manager** (from the requester's staff record, with Staff on).
 4. Choose the **Status while waiting**, such as *Waiting for approval*.
 5. Save.
 

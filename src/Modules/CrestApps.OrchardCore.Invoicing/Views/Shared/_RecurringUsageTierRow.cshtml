@@ -1,0 +1,19 @@
+@model RecurringUsageTierRow
+@using System.Globalization
+
+@* One price tier of a usage charge in the recurring plan editor, saved or added from the repeater's template. *@
+@{
+    var name = $"UsageCharges[{Model.ChargeKey}].Tiers";
+}
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(name).Index" value="@Model.Key" />
+        <input type="number" step="any" min="0" name="@(name)[@Model.Key].UpTo" value="@Model.Tier.UpTo?.ToString(CultureInfo.InvariantCulture)" class="form-control form-control-sm" placeholder="@T["No limit"]" aria-label="@T["Up to (quantity)"]" />
+    </td>
+    <td>
+        <input type="number" step="any" min="0" name="@(name)[@Model.Key].UnitPrice" value="@Model.Tier.UnitPrice?.ToString(CultureInfo.InvariantCulture)" class="form-control form-control-sm" aria-label="@T["Price of each"]" />
+    </td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

@@ -15,7 +15,7 @@ Watch the short video of reading, answering and changing a ticket, then follow t
 
 | | |
 | --- | --- |
-| **Menu** | **Service Desk** → **Tickets**, then a ticket |
+| **Menu** | **Service desk** → **Tickets**, then a ticket |
 | **Permission** | **Reply to tickets** to answer the requester, **Add internal notes to tickets** for internal notes, **Edit tickets** to change its values, **Assign tickets** to assign it, on the ticket's desk |
 | **Feature** | Tickets |
 
@@ -56,7 +56,7 @@ When a reply's e-mail hasn't reached the requester yet, the reply shows a "not d
 
 ## The Details card
 
-The **Details** card holds what the ticket's type asks for: its subject and the type's own fields, such as the laptop model or whether others can't work either. If you may edit the ticket, change them there and select **Save**; a value that isn't right is pointed out in the card. Questions that depend on the category or another answer show only when they apply, as on the new ticket form. If you may only read the ticket, you see the values, and **Not set** for a question nobody answered.
+The **Details** card holds what the ticket's type asks for: its subject and the type's own fields, such as the laptop model or whether others can't work either. If you may edit the ticket, change them there and select **Save** at the bottom of the page. The same **Save** keeps what you changed in the sidebar's **Ticket** and **Planning** cards (status, priority, desk, team, assignee, category, impact, urgency, estimate and billing), so you save the ticket once; only the values you changed are kept, so a colleague's change made meanwhile isn't undone. A value that isn't right is pointed out in the card. Sending a message and adding a link have their own buttons. Questions that depend on the category or another answer show only when they apply, as on the new ticket form. If you may only read the ticket, you see the values, and **Not set** for a question nobody answered.
 
 ## Plan the work
 

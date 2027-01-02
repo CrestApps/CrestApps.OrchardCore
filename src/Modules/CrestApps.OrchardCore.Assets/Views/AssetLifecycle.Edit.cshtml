@@ -1,0 +1,44 @@
+@using CrestApps.OrchardCore.Assets.Drivers
+@model AssetLifecycleViewModel
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="LifecycleState" class="ocat-label">@T["Life cycle state"]</label>
+    <div class="ocat-limited">
+        <select asp-for="LifecycleState" asp-items="AssetNames.Choices<AssetLifecycleState>(Names, AssetNames.Of)" class="form-select">
+            <option value="">@T["Not tracked"]</option>
+        </select>
+        <span class="hint">@T["Where the asset is in its life as a configuration item. Only deployed assets count toward an agreement's quantities."]</span>
+    </div>
+</div>
+
+@if (Model.ExternalKeys.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Known by"]</span>
+        <div class="ocat-end">
+            @foreach (var key in Model.ExternalKeys)
+            {
+                <span class="badge ta-badge fw-normal me-1">@key.Source: @key.Key</span>
+            }
+            <span class="hint">@T["The keys other systems know the asset by. Discovery updates the asset by these keys."]</span>
+        </div>
+    </div>
+}
+
+@if (Model.ManualFields.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Kept by hand"]</span>
+        <div class="ocat-end">
+            @for (var index = 0; index < Model.ManualFields.Count; index++)
+            {
+                var field = Model.ManualFields[index];
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="@Html.IdFor(m => m.KeptFields)_@index" name="@Html.NameFor(m => m.KeptFields)" value="@field" checked />
+                    <label class="form-check-label" for="@Html.IdFor(m => m.KeptFields)_@index">@field</label>
+                </div>
+            }
+            <span class="hint dashed">@T["Discovery doesn't overwrite these values, because a person changed them. Clear one to let discovery write it again."]</span>
+        </div>
+    </div>
+}

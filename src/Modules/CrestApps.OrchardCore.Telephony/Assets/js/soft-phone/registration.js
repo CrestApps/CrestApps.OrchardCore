@@ -34,6 +34,25 @@ export function shouldStartRegistration(state) {
 // backing off to a couple of minutes, so a phone that cannot register neither gives up nor floods the server.
 var REGISTRATION_RETRY_DELAYS_MS = [5000, 15000, 30000, 60000, 120000];
 
+// What the phone does with its registration once the person's session ended: it leaves the provider as soon as nothing
+// would be cut off. A registration still being made finishes first, or it would register the phone afterwards. A provider
+// session that can't say which calls it holds counts as busy while the phone still shows a call.
+export function planSessionEndRelease(state) {
+    state = state || {};
+
+    if (state.registering) {
+        return 'after-registration';
+    }
+
+    if (!state.session) {
+        return 'none';
+    }
+
+    var busy = typeof state.session.hasLiveCalls === 'function' ? state.session.hasLiveCalls() : !!state.liveCall;
+
+    return busy ? 'later' : 'release';
+}
+
 export function registrationRetryDelay(failures) {
     var index = Math.max(0, Math.min(REGISTRATION_RETRY_DELAYS_MS.length - 1, (failures || 1) - 1));
 

@@ -68,6 +68,16 @@ internal sealed class OpportunityPartHandler : ContentPartHandler<OpportunityPar
             part.Probability = stage.Probability;
         }
 
+        // A closed deal is out of the forecast's open categories; one reopened goes back to the pipeline.
+        if (part.IsClosed)
+        {
+            part.ForecastCategory = OpportunityForecastCategory.Closed;
+        }
+        else if (part.ForecastCategory == OpportunityForecastCategory.Closed)
+        {
+            part.ForecastCategory = OpportunityForecastCategory.Pipeline;
+        }
+
         // A part a handler changes is a copy until it is applied back to the content item.
         part.Apply();
     }

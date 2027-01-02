@@ -1,0 +1,24 @@
+@model CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitEditViewModel
+
+<zone Name="Title">
+    <breadcrumb name="TrackedUnitsEdit" title="@(Model.Unit.Kind == StockTracking.Lot ? T["Lot {0}", Model.Unit.Number] : T["Serial number {0}", Model.Unit.Number])">
+        <breadcrumb-item id="TrackedUnitsIndex" action="Index" controller="TrackedUnitsAdmin" area="CrestApps.OrchardCore.Inventory" permission="@InventoryPermissions.ViewInventory.Name">@T["Serial numbers"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Edit" asp-route-unitId="@Model.UnitId" method="post" class="no-multisubmit">
+    <div asp-validation-summary="ModelOnly"></div>
+
+    @await DisplayAsync(Model.Editor)
+
+    @if (Model.CanManage)
+    {
+        <div class="action-bar-bottom">
+            <button type="submit" class="btn btn-primary">@T["Save"]</button>
+            @if (Model.Unit.Remaining > 0)
+            {
+                <button type="submit" class="btn btn-success" formaction="@Url.Action("Issue", new { unitId = Model.UnitId })">@T["Issue"]</button>
+            }
+        </div>
+    }
+</form>

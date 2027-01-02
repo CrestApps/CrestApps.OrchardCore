@@ -4,7 +4,8 @@ namespace CrestApps.OrchardCore.Agreements.Services;
 
 /// <summary>
 /// Moves the milestones of agreements on: billable once the work is done, billed once it is invoiced. A milestone only
-/// moves forward, unless what billed it is gone, and moving it isn't an amendment of the agreement.
+/// moves forward, unless what billed it is gone or the work it was due on isn't done after all, and moving it isn't an
+/// amendment of the agreement.
 /// </summary>
 public interface IAgreementMilestoneService
 {
@@ -30,4 +31,14 @@ public interface IAgreementMilestoneService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The agreement, or why it couldn't be changed.</returns>
     Task<AgreementCommandResult> ReleaseAsync(string agreementId, string milestoneId, string billableItemId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Makes a billable milestone pending again, because the work it was due on isn't done after all. One that is billed
+    /// already stays billed: what billed it is corrected instead. The observers aren't told.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="milestoneId">The milestone.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The agreement, or why it couldn't be changed.</returns>
+    Task<AgreementCommandResult> ReopenAsync(string agreementId, string milestoneId, CancellationToken cancellationToken = default);
 }

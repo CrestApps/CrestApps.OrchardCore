@@ -1,0 +1,92 @@
+@model ProjectPageViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@{
+    // A read-only Gantt chart: one row per task in its order, a bar from its start to its finish on a day scale, red
+    // when it is on the critical path, a diamond for a milestone. Dates are shown in the viewer's time zone.
+    var rows = new List<(ProjectTask Task, DateTime Start, DateTime Finish)>();
+
+    foreach (var task in Model.Tasks.Where(task => task.StartUtc is not null && task.FinishUtc is not null))
+    {
+        rows.Add((task, (await LocalClock.ConvertToLocalAsync(task.StartUtc.Value)).DateTime, (await LocalClock.ConvertToLocalAsync(task.FinishUtc.Value)).DateTime));
+    }
+
+    var first = rows.Count > 0 ? rows.Min(row => row.Start).Date : DateTime.MinValue;
+    var last = rows.Count > 0 ? rows.Max(row => row.Finish).Date.AddDays(1) : DateTime.MinValue;
+    var totalMinutes = Math.Max(1, (last - first).TotalMinutes);
+    var days = (int)(last - first).TotalDays;
+    var numbers = Model.Tasks.ToDictionary(task => task.ItemId, task => task.Number, StringComparer.Ordinal);
+    string Percent(double value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+@if (rows.Count == 0)
+{
+    <div class="alert alert-info">@T["The project has no scheduled task yet. Add tasks, and the schedule works out their dates."]</div>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>@T["Schedule"]</span>
+            <span class="small text-body-secondary">
+                <span class="badge text-bg-danger fw-normal">@T["Critical"]</span>
+                <span class="badge text-bg-primary fw-normal">@T["Has slack"]</span>
+                <i class="fa-solid fa-diamond text-warning ms-1" aria-hidden="true"></i> @T["Milestone"]
+            </span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 project-gantt">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="min-width: 16rem;">@T["Task"]</th>
+                            <th scope="col" style="min-width: 7rem;">@T["Depends on"]</th>
+                            <th scope="col" class="w-100">
+                                <div class="d-flex justify-content-between small fw-normal text-body-secondary">
+                                    <span>@first.ToString("d", System.Globalization.CultureInfo.CurrentCulture)</span>
+                                    <span>@T["{0} days", days]</span>
+                                    <span>@last.AddDays(-1).ToString("d", System.Globalization.CultureInfo.CurrentCulture)</span>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (task, start, finish) in rows)
+                        {
+                            var left = (start - first).TotalMinutes / totalMinutes * 100;
+                            var width = Math.Max(0.4, (finish - start).TotalMinutes / totalMinutes * 100);
+                            var color = task.Status == ProjectTaskStatus.Completed ? "bg-success" : task.Critical ? "bg-danger" : "bg-primary";
+                            var title = $"{task.Number} {task.Title}: {start.ToString("g", System.Globalization.CultureInfo.CurrentCulture)} – {finish.ToString("g", System.Globalization.CultureInfo.CurrentCulture)}";
+
+                            <tr>
+                                <td>
+                                    <span class="fw-semibold">@task.Number</span> @task.Title
+                                    @if (task.PinConflict)
+                                    {
+                                        <i class="fa-solid fa-thumbtack text-warning ms-1" title="@T["Pinned earlier than its predecessors allow."]" aria-hidden="true"></i>
+                                    }
+                                </td>
+                                <td class="small text-body-secondary">
+                                    @string.Join(", ", (task.Dependencies ?? []).Select(dependency => numbers.GetValueOrDefault(dependency.PredecessorTaskId) ?? dependency.PredecessorTaskId))
+                                </td>
+                                <td>
+                                    <div class="position-relative" style="height: 1.25rem;" title="@title">
+                                        @if (task.IsMilestone)
+                                        {
+                                            <i class="fa-solid fa-diamond text-warning position-absolute top-50 translate-middle" style="left: @Percent(left)%;" aria-hidden="true"></i>
+                                        }
+                                        else
+                                        {
+                                            <div class="position-absolute rounded @color" style="left: @Percent(left)%; width: @Percent(width)%; top: 0.2rem; bottom: 0.2rem;"></div>
+                                        }
+                                        <span class="visually-hidden">@title</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

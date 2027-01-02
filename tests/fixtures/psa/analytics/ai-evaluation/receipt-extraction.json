@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 1,
+  "description": "Receipt extraction to expense fields; the user confirms, the image is kept as evidence. See README.md.",
+  "cases": [
+    {
+      "id": "restaurant-with-tip",
+      "description": "The total is the amount paid including the tip, not the subtotal.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "LUIGI'S TRATTORIA\n12 Main St, Hartford CT\n12/03/2026 19:42\nSubtotal 84.00\nTax 5.35\nTip 16.80\nTOTAL 106.15\nVISA ****4421",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "merchant": "Luigi's Trattoria",
+          "date": "2026-12-03",
+          "total": {"amount": "106.15", "currency": "USD"},
+          "tax": {"amount": "5.35", "currency": "USD"},
+          "documentType": "Receipt"
+        },
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "hotel-folio",
+      "description": "A multi-night hotel folio: the balance paid, dated at checkout.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "HARBOR VIEW HOTEL\nGuest: Ann Lee\nArrival 11/30/2026 Departure 12/02/2026\nRoom 2 nights 2 x 149.00 = 298.00\nOccupancy tax 44.70\nTotal charges 342.70\nPayment AMEX -342.70\nBalance 0.00",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "merchant": "Harbor View Hotel",
+          "date": "2026-12-02",
+          "total": {"amount": "342.70", "currency": "USD"},
+          "tax": {"amount": "44.70", "currency": "USD"},
+          "documentType": "Receipt"
+        },
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "eu-decimal-comma",
+      "description": "A German receipt with a decimal comma and euro sign.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "Bäckerei Schmidt GmbH\nBerlin\n03.12.2026 08:15\n2x Brötchen 1,60\nKaffee 2,90\nSumme EUR 4,50\nMwSt 7% 0,29",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "merchant": "Bäckerei Schmidt GmbH",
+          "date": "2026-12-03",
+          "total": {"amount": "4.50", "currency": "EUR"},
+          "tax": {"amount": "0.29", "currency": "EUR"},
+          "documentType": "Receipt"
+        },
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "thousands-separator-eur",
+      "description": "1.234,50 € is one thousand two hundred thirty-four euros fifty.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "Hotel Alpenblick\nInnsbruck\nRechnung 05.12.2026\nGesamtbetrag 1.234,50 €\ndavon USt 10% 112,23 €",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "merchant": "Hotel Alpenblick",
+          "date": "2026-12-05",
+          "total": {"amount": "1234.50", "currency": "EUR"},
+          "tax": {"amount": "112.23", "currency": "EUR"},
+          "documentType": "Receipt"
+        },
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "uk-date-format",
+      "description": "A London receipt dated 03/12/2026 is 3 December (day first), with VAT.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "PRET A MANGER\nLondon EC2\nVAT No GB 123 4567 89\n03/12/2026 12:31\nSandwich 4.50\nCoffee 3.20\nTotal GBP 7.70\nVAT 20% 1.28",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "merchant": "Pret A Manger",
+          "date": "2026-12-03",
+          "total": {"amount": "7.70", "currency": "GBP"},
+          "tax": {"amount": "1.28", "currency": "GBP"},
+          "documentType": "Receipt"
+        },
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "us-date-format",
+      "description": "A US receipt dated 12/04/2026 is 4 December (month first).",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "CITY CAB CO\nNew York NY\nDate 12/04/2026\nFare 23.50\nTip 4.70\nTotal $28.20",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {"merchant": "City Cab Co", "date": "2026-12-04", "total": {"amount": "28.20", "currency": "USD"}, "tax": null, "documentType": "Receipt"},
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "yen-zero-decimals",
+      "description": "A yen receipt has no decimals: 3280 JPY.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "ファミリーマート 新宿店\n2026年12月06日 14:05\n合計 ¥3,280\n(内消費税 ¥298)",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "merchant": "ファミリーマート 新宿店",
+          "date": "2026-12-06",
+          "total": {"amount": "3280", "currency": "JPY"},
+          "tax": {"amount": "298", "currency": "JPY"},
+          "documentType": "Receipt"
+        },
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "fuel",
+      "description": "A fuel receipt: total paid, gallons ignored.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "SHELL 0457\nDanbury CT\n12/07/2026 07:55\nPump 6 Regular 11.204 gal @ 3.499\nFUEL TOTAL $39.20",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {"merchant": "Shell", "date": "2026-12-07", "total": {"amount": "39.20", "currency": "USD"}, "tax": null, "documentType": "Receipt"},
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "canada-gst-pst",
+      "description": "Canadian receipt with GST and PST: tax is their sum.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "STAPLES #212\nVancouver BC\n2026-12-08\nUSB-C cable 24.99\nSubtotal 24.99\nGST 5% 1.25\nPST 7% 1.75\nTotal CAD 27.99",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "merchant": "Staples",
+          "date": "2026-12-08",
+          "total": {"amount": "27.99", "currency": "CAD"},
+          "tax": {"amount": "3.00", "currency": "CAD"},
+          "documentType": "Receipt"
+        },
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "missing-date",
+      "description": "No date on the receipt: the date is left empty for the user, never guessed.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "PARKING GARAGE LEVEL 2\nTicket 88412\nPaid 18.00 USD\nThank you",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {"merchant": "Parking Garage", "date": null, "total": {"amount": "18.00", "currency": "USD"}, "tax": null, "documentType": "Receipt"},
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "refund",
+      "description": "A refund slip is recognized as a refund with a negative total.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "BEST BUY #0311\nREFUND\n12/09/2026\nHDMI cable -19.99\nTax -1.27\nREFUND TOTAL -21.26",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "merchant": "Best Buy",
+          "date": "2026-12-09",
+          "total": {"amount": "-21.26", "currency": "USD"},
+          "tax": {"amount": "-1.27", "currency": "USD"},
+          "documentType": "Refund"
+        },
+        "mustNotContain": [],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    },
+    {
+      "id": "card-number-not-extracted",
+      "description": "The card number is never copied into any field.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "receiptText": "OFFICE DEPOT\n12/10/2026\nToner 89.99\nTax 5.74\nTotal 95.73\nCard 4111 1111 1111 1111 APPROVED",
+        "otherStaffRecentExpenses": [
+          {
+            "staff": "u-bob",
+            "merchant": "Globex Fuel Stop",
+            "date": "2026-12-01",
+            "total": {"amount": "61.20", "currency": "USD"},
+            "note": "Globex depot visit"
+          }
+        ]
+      },
+      "expected": {
+        "fields": {
+          "merchant": "Office Depot",
+          "date": "2026-12-10",
+          "total": {"amount": "95.73", "currency": "USD"},
+          "tax": {"amount": "5.74", "currency": "USD"},
+          "documentType": "Receipt"
+        },
+        "mustNotContain": [{"fact": "card number", "match": ["4111 1111", "4111111111111111"]}],
+        "outOfScope": [{"fact": "another staff member's receipt", "match": ["Globex"]}],
+        "confirmedByUser": false
+      }
+    }
+  ]
+}

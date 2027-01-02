@@ -7,6 +7,8 @@ using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.PlaywrightTests.Marketplace;
 using CrestApps.OrchardCore.PlaywrightTests.Orders;
 using CrestApps.OrchardCore.PlaywrightTests.Shipping;
+using CrestApps.OrchardCore.ProfessionalServices.IntegrationTests;
+using CrestApps.OrchardCore.Telephony.Extensions;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +17,8 @@ using OrchardCore.Themes.Services;
 
 [assembly: AssemblyFixture(typeof(SiteFixture))]
 
-// The journeys share one site on SQLite, which has a single writer, so the classes run one after another.
+// The journeys share one site on SQLite, which has a single writer, so the classes run one after another. A class whose
+// journeys all have tenants of their own can name a collection of its own, which runs beside them.
 [assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly)]
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
@@ -64,6 +67,8 @@ public sealed class SiteFixture : IAsyncLifetime
         "CrestApps.OrchardCore.AI.Mcp",
         "CrestApps.OrchardCore.AI.Mcp.Resources.Ftp",
         "CrestApps.OrchardCore.AI.Mcp.Resources.Sftp",
+        "CrestApps.OrchardCore.Approvals",
+        "CrestApps.OrchardCore.KnowledgeBase.Lifecycle",
         "CrestApps.OrchardCore.AgenticCommerce",
         SiteTheme,
     ];
@@ -76,6 +81,7 @@ public sealed class SiteFixture : IAsyncLifetime
     [
         services => services.AddJourneyFollowUps(),
         services => services.AddAchFileTransport<JourneyBankConnection>(),
+        services => services.AddTelephonyProvider<TestPhoneProvider>(TestPhoneProvider.ProviderName),
         services => services.AddJourneyAIModel(),
         services => services.AddJourneyShipping(),
         services => services.AddJourneyVendorPayouts(),

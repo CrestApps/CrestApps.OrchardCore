@@ -17,7 +17,7 @@ Reports show what happened in your contact center over a period you choose: call
 | --- | --- |
 | **Menu** | **Reports** → *category* → *report* |
 | **Permissions** | View Contact Center reports (supervisors and administrators have it by default); View Omnichannel reports for the CRM and campaign reports (administrators and supervisors have it by default) |
-| **Permissions** | Each report has the permission of the module that provides it. **View Contact Center reports** opens the Contact Center reports (supervisors and administrators have it by default). **View Omnichannel reports** opens the CRM and campaign reports (administrators have it by default, and so does anyone who may manage activities). A report with its own permission, such as **Run 'Phone Number Verifications' Report**, needs that one. **Manage report subscriptions** opens **Reports** → **Subscriptions** (administrators have it by default). |
+| **Permissions** | Each report has the permission of the module that provides it. **View contact center reports** opens the Contact Center reports (supervisors and administrators have it by default). **View omnichannel reports** opens the CRM and campaign reports (administrators have it by default, and so does anyone who may manage activities). A report with its own permission, such as **Run 'Phone number verifications' report**, needs that one. **Manage report subscriptions** opens **Reports** → **Subscriptions** (administrators have it by default). |
 | **Features** | Reports, for CSV export; Reports (OpenXml) adds Excel export, and Reports (PDF) adds PDF export. Contact Center reports appear when Contact Center Work Distribution is also on; the CRM reports come with Omnichannel Management and Omnichannel CRM. |
 
 <AskYourAdmin />
@@ -57,7 +57,7 @@ How the filters work:
 - Filters combine: picking a queue, an agent, the Voice channel and the Inbound direction shows only what matches all four.
 - Every number, total, percentage and average is worked out again from the filtered records, so it always matches what you picked.
 - An export uses the same date range and filters as the report on screen. It keeps the detail, subtotal and grand-total rows, in the order shown. The file is named after the report and the first and last day of the period, for example `contact-center-call-insights-20260929-to-20261029.csv`; an open-ended period names the day it has (`-from-20260929` or `-to-20261029`), and **All time** ends in `-all-time`.
-- A report can need a permission of its own to export, such as **Export AI Chat Analytics** for the AI chat reports. Without it, the export button is hidden, and a subscription can't attach the file.
+- A report can need a permission of its own to export, such as **Export AI chat analytics** for the AI chat reports. Without it, the export button is hidden, and a subscription can't attach the file.
 - A link in a table, such as the session of a conversation in the AI QA Dashboard, opens what it names. An export writes its text.
 - If a report needs a feature your site does not use (for example call transfers or recording), it shows the notice *Capability not enabled*, which names that feature, instead of showing zeroes. A report that still has real figures leaves out only the columns that feature would fill.
 
@@ -91,7 +91,7 @@ The cards at the top of **Executive performance dashboard**, **Call insights** a
 
 ## Email a report on a schedule
 
-With **Report Subscriptions** on, a report can be emailed every day, week or month, such as your queue service level every Monday morning. It is a feature under **Tools** → **Features**, in the *Reporting* category, and it needs the **Reports** feature and the **Email** feature, which it turns on with it. Report Subscriptions adds **Reports** → **Subscriptions**, and **Manage report subscriptions** is the permission that opens it (administrators have it by default). A person can only choose a report they may open.
+With **Report subscriptions** on, a report can be emailed every day, week or month, such as your queue service level every Monday morning. It is a feature under **Tools** → **Features**, in the *Reporting* category, and it needs the **Reports** feature and the **Email** feature, which it turns on with it. Report Subscriptions adds **Reports** → **Subscriptions**, and **Manage report subscriptions** is the permission that opens it (administrators have it by default). A person can only choose a report they may open.
 
 <YouTube video="report-subscriptions" title="Video overview of report subscriptions" />
 
@@ -126,7 +126,7 @@ With the **Admin Dashboard** feature on (under **Tools** → **Features**), any 
 
 <YouTube video="reports-dashboard-widgets" title="Video of turning on the Admin Dashboard and opening its editor" start={55} end={85} />
 
-1. Open the admin **Dashboard** and click **Manage Dashboard**, then **Add Widget**, and pick **Report**.
+1. Open the admin **Dashboard** and click **Manage dashboard**, then **Add widget**, and pick **Report**.
 2. **Position**, **Width** and **Height** place the tile on the dashboard, and **Title** is the name above it.
 3. Choose the **Report**. The list has every report you may view under **Reports**, by category.
 4. Choose the **Period**: *Today*, *Yesterday*, *Last 7 days*, *Last 30 days*, *Last 90 days*, *This month*, *Last month*, *This year*, *Last 12 months*, *All time*, or *Custom dates*, which asks for a **From** and a **To** day. Every period except custom dates moves with the clock: the last 30 days is always the 30 days up to now.
@@ -136,7 +136,7 @@ With the **Admin Dashboard** feature on (under **Tools** → **Features**), any 
 
 <YouTube video="reports-dashboard-widgets" title="Video of adding a Report widget" start={85} end={154} />
 
-Each tile names its report, says its period in words, says when its result was made, and has an **Open the full report** link that opens the report with its filters and exports.
+Each tile has its title at the top, says its period in words, says when its result was made, and has an **Open the full report** link that opens the report with its filters and exports. A figure with nothing to measure for the period, such as a rate when no tickets were solved, says **No data**.
 
 <YouTube video="reports-dashboard-widgets" title="Video of the dashboard tiles" start={154} end={175} />
 
@@ -144,7 +144,7 @@ Every tile checks the person looking at it. Someone who may open the dashboard b
 
 <YouTube video="reports-dashboard-widgets" title="Video of what each person sees on the dashboard" start={213} end={227} />
 
-The **Access the Admin Dashboard** permission opens the dashboard, and **Manage the Admin Dashboard** opens its editor. The person also needs the permission of each report whose tile they should see.
+The **Access the admin dashboard** permission opens the dashboard, and **Manage the admin dashboard** opens its editor. The person also needs the permission of each report whose tile they should see.
 
 ## Ask the assistant
 
@@ -194,7 +194,7 @@ With **Contact Center Interval Statistics** turned on, the site keeps the number
 
 1. Go to **Interaction center** → **Management** → **Interval statistics** to see how far they are computed and today's totals so far. Days are UTC days. The **Progress** card shows the **Last run**, the **Last 30 days computed**, **Today computed** and how long the statistics are **Kept for**, 760 days by default. The **Today so far** card shows today's totals.
 2. In **Reports** → **Report builder**, add the **Queue intervals** or **Agent intervals** data set. Group by **Half hour** or **Hour** to see longer intervals.
-3. After changing a queue's service level threshold, enter the **First day** and **Last day** under **Rebuild** and select **Rebuild**. A few days are computed again every five minutes. Rebuilding needs the **Manage the Contact Center** permission.
+3. After changing a queue's service level threshold, enter the **First day** and **Last day** under **Rebuild** and select **Rebuild**. A few days are computed again every five minutes. Rebuilding needs the **Manage the contact center** permission.
 
 :::note[New sites]
 When the feature is first turned on, earlier days are filled in a few at a time, starting from today. Nothing before the first call or agent sign-in is computed.
@@ -348,7 +348,7 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 | Is the dialer dialing, waiting for agents, out of work, or stuck? | **Dialer activity and health** (see [below](#dialer-activity-and-health)) |
 | What is waiting in each campaign queue right now, and why is it not being dialed? | **Dialer queue inventory** (see [below](#dialer-queue-inventory)) |
 | Why was a record not called, or why did an agent not get a call? Has routing stopped looking at a queue? | **Dialer decision log** (see [below](#dialer-decision-log)) |
-| How often did the AI hand a conversation to a person? | **AI handoff & containment** |
+| How often did the AI hand a conversation to a person? | **AI handoff and containment** |
 | How many leads converted, from which source and list, and what is in the sales pipeline? | **Lead funnel**, **Lead conversion by source and list**, **Opportunity pipeline** (see [Leads, Accounts and Opportunities](leads-accounts-opportunities.md#reports)) |
 | What did the store sell, and what did it keep after refunds? What is an average order worth? Which products, categories and countries sold most? How much tax did orders charge, and what did promotion codes take off? | **Sales**, **Sales by product**, **Sales by category**, **Sales by country**, **Tax on orders**, **Discounts on orders**, **Refunds** under *Commerce* (see [Carts and orders](commerce/carts-and-orders.md#store-reports)) |
 | Who buys, how many come back, and how many checkouts end in a sale? | **Customers**, **Checkouts** under *Commerce* |
@@ -631,7 +631,7 @@ Tips:
 
 <YouTube video="omnichannel-reports" title="Video overview of the omnichannel reports: which report answers which question" />
 
-The omnichannel reports read your CRM activities (the calls to make, texts to send and follow-ups), the campaigns and dispositions they carry, and your leads and opportunities. Each one needs **View Omnichannel reports**, which administrators and supervisors have by default, and so does anyone who may manage activities. They come with **Omnichannel Management**; the three lead and opportunity reports also need **Omnichannel CRM**. They sit in the categories below, and most are under **CRM and campaigns**.
+The omnichannel reports read your CRM activities (the calls to make, texts to send and follow-ups), the campaigns and dispositions they carry, and your leads and opportunities. Each one needs **View omnichannel reports**, which administrators and supervisors have by default, and so does anyone who may manage activities. They come with **Omnichannel Management**; the three lead and opportunity reports also need **Omnichannel CRM**. They sit in the categories below, and most are under **CRM and campaigns**.
 
 <YouTube video="omnichannel-reports" title="Video of where the omnichannel reports are, their filters and the permission they need" start={43} end={83} />
 
@@ -639,7 +639,7 @@ The omnichannel reports read your CRM activities (the calls to make, texts to se
 
 The activity reports offer **Date range**, **Campaign group**, **Campaign**, **Channel** (Phone or SMS), **Source** (Automatic, Callback, Dialer, Inbound or Manual), **Status** and **Disposition**, and you can tick several dispositions at once. **Dialer call detail** opens on the **Dialer** source and adds a page picker. **Lead funnel**, **Lead conversion by source and list** and **Opportunity pipeline** use the **Date range** only.
 
-An activity belongs to the period in which it was **created**, except where a report says otherwise: **Disposition breakdown** and **AI handoff & containment** place an activity by when it was **completed**, and **Dialer call detail** by its completion time, or by its scheduled time while it is open. **Activity backlog** and **Activity aging** ignore the start of the range and list all work still open that was created by its end. **Daily user productivity** groups by the day an activity was completed in the site time zone. A row of **Not set** means the activity has no value for the grouping, such as no assigned user or no recorded creator.
+An activity belongs to the period in which it was **created**, except where a report says otherwise: **Disposition breakdown** and **AI handoff and containment** place an activity by when it was **completed**, and **Dialer call detail** by its completion time, or by its scheduled time while it is open. **Activity backlog** and **Activity aging** ignore the start of the range and list all work still open that was created by its end. **Daily user productivity** groups by the day an activity was completed in the site time zone. A row of **Not set** means the activity has no value for the grouping, such as no assigned user or no recorded creator.
 
 The rows show the source as stored, so a dialer activity appears as *PreviewDial*, *PowerDial*, *ProgressiveDial* or *PredictiveDial* while the **Source** filter offers *Dialer* for all four.
 
@@ -711,7 +711,7 @@ These reports share one table, with the total, the completed, in progress, pendi
 | Report | Category | What it answers |
 | --- | --- | --- |
 | **Dialer call detail** | CRM and campaigns | Which numbers the dialer worked: one row per number with its contact, campaign, last disposition, attempts, completion time, agent and status. It shows 100 rows a page, and an export includes every row. |
-| **AI handoff & containment** | CRM and campaigns | Of the automated conversations completed in the period, how many the AI contained and how many it passed to a live agent, the containment and escalation rates, the average time to escalate, and the reasons. |
+| **AI handoff and containment** | CRM and campaigns | Of the automated conversations completed in the period, how many the AI contained and how many it passed to a live agent, the containment and escalation rates, the average time to escalate, and the reasons. |
 
 ### Leads and deals
 

@@ -94,7 +94,7 @@ public sealed class EstimateTests
         Assert.Equal((EstimateStatus.Invoiced, "Pat Doe", AssentMethod.Typed), (accepted.Estimate.Status, evidence.SignerName, evidence.Method));
         Assert.Null(accepted.Estimate.Acceptance);
         Assert.Equal(AssentHashing.Sha256(evidence.DocumentText), evidence.DocumentSha256);
-        Assert.Equal("estimate/2", evidence.DocumentFormat);
+        Assert.Equal("estimate/3", evidence.DocumentFormat);
         Assert.Contains("\"name\": \"Consulting\"", evidence.DocumentText, StringComparison.Ordinal);
         Assert.Equal("Estimate EST-1001", evidence.DocumentTitle);
         Assert.StartsWith("By accepting, you agree to the terms.", evidence.ConsentText, StringComparison.Ordinal);
@@ -156,13 +156,13 @@ public sealed class EstimateTests
         };
         var text = EstimateAcceptanceText.Write(estimate, document);
 
-        // Assert: "estimate/2" is written in evidence that is kept for years. A change here needs a new format version,
+        // Assert: "estimate/3" is written in evidence that is kept for years. A change here needs a new format version,
         // not another text in this test.
         Assert.Equal(text, EstimateAcceptanceText.Write(stored, document));
         Assert.Equal(
             """
             {
-              "format": "estimate/2",
+              "format": "estimate/3",
               "number": "EST-1",
               "revision": 1,
               "issueDate": "2026-12-01",
@@ -189,7 +189,9 @@ public sealed class EstimateTests
                   "net": "100",
                   "documentDiscount": "0",
                   "taxAmount": "0",
-                  "total": "100"
+                  "total": "100",
+                  "optional": false,
+                  "included": true
                 }
               ],
               "charges": [],
@@ -533,6 +535,52 @@ public sealed class EstimateTests
         Assert.Contains(document.Fields, field => field.Label == "Valid until");
         Assert.Contains(document.Sections, section => section.Title == "Deposit");
         Assert.Null(document.Watermark);
+    }
+
+    [Fact]
+    public async Task TheDocument_ShowsWhatEachSectionComesTo_InTheEstimatesCurrency()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await SendAsync(harness, await CreateAsync(harness, draft =>
+        {
+            draft.Lines.Clear();
+            draft.Lines.Add(new DocumentLine { Id = "s1", Kind = DocumentLineKind.Section, Name = "Labor" });
+            draft.Lines.Add(new DocumentLine { Id = "l1", Name = "Network setup", Quantity = 10m, UnitPrice = 150m });
+            draft.Lines.Add(new DocumentLine { Id = "s2", Kind = DocumentLineKind.Section, Name = "Hardware" });
+            draft.Lines.Add(new DocumentLine { Id = "l2", Name = "Firewall", Quantity = 1m, UnitPrice = 1200m });
+        }));
+
+        // Act
+        var (document, labor, hardware) = await harness.InScopeAsync(async services =>
+        {
+            var money = services.GetRequiredService<CrestApps.OrchardCore.Payments.IMoneyFormatter>();
+
+            return (await services.GetRequiredService<IInvoiceDocumentBuilder>().BuildAsync(estimate, TestContext.Current.CancellationToken), money.Format(1500m, "USD"), money.Format(1200m, "USD"));
+        });
+
+        // Assert
+        var subtotals = document.Rows.Where(row => row.Kind == BusinessDocumentRowKind.Subtotal).ToList();
+        Assert.Equal(["Labor subtotal", "Hardware subtotal"], subtotals.Select(row => row.Cells["description"]));
+        Assert.Equal([labor, hardware], subtotals.Select(row => row.Cells["amount"]));
+        Assert.Equal(BusinessDocumentRowKind.Subtotal, document.Rows[2].Kind);
+        Assert.Contains(document.Fields, field => field.Label == "Currency" && field.Value == "USD");
+    }
+
+    [Fact]
+    public async Task TheDocument_LeavesOutAnEmptyCurrency()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await CreateAsync(harness);
+        estimate.Currency = null;
+
+        // Act
+        var document = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceDocumentBuilder>().BuildAsync(estimate, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.DoesNotContain(document.Fields, field => field.Label == "Currency");
+        Assert.DoesNotContain(document.Rows, row => row.Kind == BusinessDocumentRowKind.Subtotal);
     }
 
     [Fact]

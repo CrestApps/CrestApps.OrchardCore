@@ -106,7 +106,7 @@ internal sealed class CreateShipmentTool : ShippingAIToolBase
 
         if (!result.Succeeded)
         {
-            return Explain(result.Error);
+            return Explain(result);
         }
 
         if (await CommitAsync(services, result.Shipment) is { } commitError)

@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Inventory.Tracking
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<IssueStockTask>
+
+<header><h4><i class="fa-solid fa-barcode" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Issue Stock"])</h4></header>
+<p class="hint">@T["Issues units of a stock item to a customer."]</p>

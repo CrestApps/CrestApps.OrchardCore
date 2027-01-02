@@ -99,6 +99,8 @@ internal sealed class TicketKit : IAsyncDisposable
                 services.AddSingleton(observers);
                 services.AddScoped<ITicketObserver>(provider => new KitObserver(provider.GetRequiredService<KitObservers>(), provider));
                 services.AddScoped<ITicketService, DefaultTicketService>();
+                services.AddLazy<ITicketService>();
+                services.AddScoped<TicketLinkReader>();
                 services.AddSingleton<global::CrestApps.OrchardCore.Emails.ITemplatedEmailSender>(sender);
                 services.AddScoped<global::CrestApps.OrchardCore.Emails.ITemplatedEmailOutboxObserver, TicketEmailDeliveryObserver>();
                 services.AddScoped<global::CrestApps.OrchardCore.Emails.ITemplatedEmailOutbox>(provider => new SenderOutbox(

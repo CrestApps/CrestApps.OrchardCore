@@ -228,7 +228,8 @@ public sealed class TicketAssignmentSqliteTests
         => kit.RunAsync(services => RecipeRoundTrip.RunAsync(
             new TicketDesksRecipeStep(
                 services.GetRequiredService<ICatalogManager<TicketDesk>>(),
-                services.GetRequiredService<ICatalog<TicketDesk>>()),
+                services.GetRequiredService<ICatalog<TicketDesk>>(),
+                services.GetRequiredService<ICatalog<TicketPriority>>()),
             step));
 
     // Null and empty both leave new tickets for an agent.

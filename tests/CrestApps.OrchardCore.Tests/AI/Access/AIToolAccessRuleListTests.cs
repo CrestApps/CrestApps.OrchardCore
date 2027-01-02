@@ -284,9 +284,15 @@ public sealed class AIToolAccessRuleListTests
             { Requirement: SignedInUserRequirement } => "Any signed-in user",
             { Requirement: { } requirement } => requirement.GetType().Name,
             { RequiresSignedInUser: true } => "Any signed-in user",
-            _ => $"Policy `{rule.PolicyType.Name}`",
+            _ => $"Policy `{TypeName(rule.PolicyType)}`",
         };
     }
+
+    // A generic policy is written as in C#, such as AISuggestionToolPolicy<TicketTriageKind>.
+    private static string TypeName(Type type)
+        => type.IsGenericType
+            ? $"{type.Name[..type.Name.IndexOf('`', StringComparison.Ordinal)]}<{string.Join(", ", type.GetGenericArguments().Select(TypeName))}>"
+            : type.Name;
 
     private static async Task<HashSet<string>> GetDefaultVisitorPermissionsAsync()
     {

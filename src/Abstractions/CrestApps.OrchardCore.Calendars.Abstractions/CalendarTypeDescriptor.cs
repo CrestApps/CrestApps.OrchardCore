@@ -94,6 +94,18 @@ public sealed class CalendarTypeDescriptor
     public int Position { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the admin page the type's calendars belong to, such as Changes for the change calendar:
+    /// the calendar page opened on one calendar of the type is titled with the calendar's name and leads back to it.
+    /// </summary>
+    [JsonIgnore]
+    public LocalizationSource ParentPageName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the route name of that page, such as <c>TicketChanges</c>.
+    /// </summary>
+    public string ParentPageRouteName { get; set; }
+
+    /// <summary>
     /// Gets the event types calendars of the type hold. A type without any gets a single default event type.
     /// </summary>
     public IReadOnlyList<CalendarEventTypeDescriptor> EventTypes => _eventTypes;

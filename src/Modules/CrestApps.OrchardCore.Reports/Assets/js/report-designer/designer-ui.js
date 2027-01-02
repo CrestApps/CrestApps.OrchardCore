@@ -183,7 +183,10 @@
             headers['RequestVerificationToken'] = token();
         }
 
-        return root.fetch(url, init).then(function (response) {
+        // The page says so when the person's session ended (see the SessionNotice view component).
+        var send = root.crestAppsSession ? root.crestAppsSession.fetch : root.fetch.bind(root);
+
+        return send(url, init).then(function (response) {
             if (!response.ok) {
                 var error = new Error('Request failed with status ' + response.status + '.');
 

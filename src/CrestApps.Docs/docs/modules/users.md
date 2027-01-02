@@ -69,7 +69,7 @@ Grants are kept on the user's account (`UserRoleGrants`), so no table is added. 
 
 ## User Audiences
 
-The **User Audiences** feature (`CrestApps.OrchardCore.Users.Audiences`) lets administrators define audiences, groups of people chosen by rules, that other features target, such as required learning. **Content** → **User Audiences** lists them beside the audiences modules register in code (`IUserAudienceProvider`, such as `Staff`), shows the people in each one, and edits the ones administrators define. Its permission is `ManageUserAudiences`.
+The **User audiences** feature (`CrestApps.OrchardCore.Users.Audiences`) lets administrators define audiences, groups of people chosen by rules, that other features target, such as required learning. **Content** → **User audiences** lists them beside the audiences modules register in code (`IUserAudienceProvider`, such as `Staff`), shows the people in each one, and edits the ones administrators define. Its permission is `ManageUserAudiences`.
 
 <YouTube video="staff-user-audiences" title="Video of adding a user audience" start={79} end={119} />
 
@@ -149,7 +149,9 @@ The `UserCohorts` recipe step creates or updates cohorts, matched by id and then
 
 ## My account
 
-The **My Account** feature (`CrestApps.OrchardCore.Users.Account`, turned on by the modules that need it, such as Commerce and Tickets) is the site's "my account" area: `/account` (route `CommerceAccount`, signed-in users only), a **My account** link in Orchard Core's user menu, and the `commerce-account` navigation menu that modules add their pages to with a `NamedNavigationProvider` (`UsersConstants.Account.MenuName`). Each page renders the `CommerceAccountPage` shape (`UsersConstants.Account.PageShape`), which frames it with the `CommerceAccountNavigation` menu; the home page shows a tile per page (`AccountOverview` shape). Both list the items in order of their positions (`AccountMenuItems.Arrange`, with Orchard Core's `FlatPositionComparer`), since Orchard Core's navigation manager leaves a named menu in the order its providers were registered. The names come from when the area belonged to Commerce and are kept, so themes and modules that use them keep working.
+The **My account** feature (`CrestApps.OrchardCore.Users.Account`, turned on by the modules that need it, such as Commerce and Tickets) is the site's "my account" area: `/account` (route `CommerceAccount`, signed-in users only), a **My account** link in Orchard Core's user menu, and the `commerce-account` navigation menu that modules add their pages to with a `NamedNavigationProvider` (`UsersConstants.Account.MenuName`). Each page renders the `CommerceAccountPage` shape (`UsersConstants.Account.PageShape`), which frames it with the `CommerceAccountNavigation` menu; the home page shows a tile per page (`AccountOverview` shape). Both list the items in order of their positions (`AccountMenuItems.Arrange`, with Orchard Core's `FlatPositionComparer`), since Orchard Core's navigation manager leaves a named menu in the order its providers were registered. The names come from when the area belonged to Commerce and are kept, so themes and modules that use them keep working.
+
+Orchard Core's **Profile** item of the user menu opens the user's editor in the admin. On the site's pages (the `Detail` display type) the module's `UserMenuItems-Profile.Detail` template shows it only to people who may open the admin (`AccessAdminPanel`), so a customer or portal user is never sent to an admin page they cannot open; they use **Account**. The admin's user menu keeps Orchard Core's item.
 
 ## Site notifications
 
@@ -268,6 +270,100 @@ An external sign-in, registration or link proves the address too when its provid
 A followed confirmation link (`IUserEventHandler.ConfirmedAsync`) records the address as proved only when the account has no password or external login. On an account with credentials, Orchard Core still confirms the address but nothing is recorded, so no guest orders move, whatever sign-in the request shows: someone may have registered with another person's address and a password of their own, and that person may follow the "confirm your account" mail. The owner confirms on the pages above, which keep only what that request shows. The link only confirms the address it was sent to (`EmailBoundConfirmationTokenProvider`). Both come from `AddEmailOwnershipConfirmation()` in `CrestApps.OrchardCore.Users.Core`, which the Confirm email ownership and Customers features call.
 
 A password reset from the emailed link proves the address of an account whose sign-ins are paused, so it removes the external logins and passkeys nobody proved are the owner's (`EmailOwnershipPasswordResetEvents`). A notice on Orchard Core's `ResetPasswordConfirmation` page names what was removed. An account whose only second factor is a passkey keeps it (`PasskeySecondFactor`), and its sign-ins stay paused. A reset of any other account, and one an administrator makes, removes nothing.
+
+## Session Policy
+
+| | |
+| --- | --- |
+| **Feature Name** | Session Policy |
+| **Feature ID** | `CrestApps.OrchardCore.Users.SessionPolicy` |
+
+Ends sessions that sit idle or last too long, and sets the password length and the lockout after failed sign-ins. Set it under **Settings > Security > Session policy**, with the `ManageSessionPolicy` permission (security critical). It depends on Orchard Core Users.
+
+| Setting | What it does |
+| --- | --- |
+| **Idle minutes** | After this many minutes without activity, people sign in again. What an open page asks for on its own is not activity. 0 for no limit. |
+| **Absolute hours** | After this many hours since signing in, people sign in again, however active they were. 0 for no limit. |
+| **Minimum password length**, **Different characters** | The fewest characters, and different characters, a new password may have. A value below ASP.NET Core Identity's default (6 and 1) keeps the default, as does 0; Identity's digit, case and symbol rules stay on. |
+| **Failed sign-ins before a lockout**, **Lockout minutes** | After this many wrong passwords in a row, the next one locks the account for this long. 0 keeps Identity's default (5 tries, 5 minutes). |
+
+Identity reads the password and lockout rules once per tenant, so saving a change to them reloads the tenant. The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute, and more often with an idle limit under four minutes). A cookie issued before the policy was turned on counts from when it was issued.
+
+A request a page makes on its own is not the person's activity: the check-in of a ticket page, the refresh of a board, the dispatch board, the adherence board, the messaging workspace or the Contact Center dashboards, the calendar reminders, the menu counts, the keep-alive of an activity being completed, and every SignalR connection. Put `[NotUserActivity]` (`CrestApps.OrchardCore.Users.NotUserActivityAttribute`, in `Users.Abstractions`) on each controller action, minimal API handler and hub your scripts call on a timer. Never put it on the action that opens the page itself. When a request fails or finds nothing and the site runs it again as its error page, that second run is not counted either, so a marked request stays uncounted whatever it answers. In this repository `PolledEndpointArchitectureTests` lists every script that repeats a request, and fails on a new one until its endpoints are marked or the reason why they needn't be is written down. The policy still ends such a session when it sat idle or lasted too long, but does not record the request as its last use, so a page left open does not keep an idle session alive.
+
+Work that sends nothing but such requests counts as idle too: a dispatcher who only watches the board signs in again after the idle limit. Filtering a board or searching the inbox uses the same requests as the refresh, so that alone does not count either. Set **Idle minutes** above the longest such stretch when that matters. A course player's time report does count, because the learner is reading or watching. So does typing on the page that completes an activity, in the messaging workspace and in an AI chat, building a report, and a click or key in the soft phone: the page reports it at most every 15 seconds. Only talking to an AI assistant by voice doesn't.
+
+**A phone call keeps its agent signed in.** While a person is on a connected call, or has one on hold, none of their sessions is idle, and the idle time starts when the call ends. The limit on the whole session still applies. The Telephony module answers this from its own call records, and asks the phone provider about each one, so a record that never got its end keeps nothing open: such a call counts until the provider last confirmed it. A call that is ringing, a call that nobody answered and the wrap-up after a call don't count.
+
+**When the provider can't be reached, an answered call counts for up to four hours after it started** (`ClientRecordedCallMaxAge`), even if it ended in the meantime. After that, or once the provider answers that the call is over, the idle time runs again. A call the browser placed itself, which the provider doesn't list, counts for as long as the soft phone reports it, and then until its last report. So an agent whose site was unreachable during such a call stays signed in when the site is back within the idle time.
+
+Another module can do the same for work that no request shows: register an `ISessionActivitySource` (in `Users.Abstractions`). It is asked only once a session would end as idle. Answer from what the server knows, not from what an open page repeats.
+
+When a session ends while a page is open, the page shows **Your session ended.** with a **Sign in** link that opens a new tab. It stops refreshing, keeps what the person typed, and goes on once they signed in again: at once when they come back to it, and within half a minute in a window nobody touches, such as a wallboard. If somebody else signed in meanwhile, it asks to be loaded again instead. An open page also looks once a minute whether its session goes on, more often while it gets no answer, so one that slept or lost the network finds out too. See [the session notice](resources.md#session-notice) to add it to your own pages.
+
+The server closes the session's SignalR connections when it ends, on every hub:
+
+| Hub | What the person sees |
+| --- | --- |
+| Contact Center and soft phone | The notice. The agent is not offered work until they sign in again. A call that outlasts the whole session's limit keeps its audio, but its controls come back only after signing in. |
+| Dispatch, messaging and boards | The notice. The page refreshes itself again after signing in. |
+| AI chat and chat interactions | The notice. A message sent after the session ended stays in the box. The chat doesn't go on as a visitor's. |
+| Report builder | The notice. Who else has the report open is shown again after signing in. |
+
+A visitor's connection, and one with an access token, has no session of the sign-in cookie and stays open.
+
+Each server knows only its own connections. Signing out, or a changed password, closes those on the server that handles the request at once. Those on another server close when the session would have ended without further activity, or when they next connect. Use sticky sessions, or a short **Idle minutes**, where that matters.
+
+An agent whose session ended by itself keeps their queues and campaigns. They are out of routing as soon as the connections close. Their page then asks about the session, and that request sets them to **Offline** and takes back their soft phone credentials, unless they are still connected on another device. After signing in again they set themselves available in the soft phone and go on in the same queues. Signing out by hand, or a changed password, signs them out of the queues at once.
+
+The policy does not decide who signs in with two factors: Orchard Core does. With its **Two-factor authentication** feature (`OrchardCore.Users.2FA`) and a method such as **Authenticator App** on, open **Settings > Security > User login**, **Two-factor authentication** tab, and require a second factor of every user or of chosen roles (`TwoFactorLoginSettings` and `RoleLoginSettings`). A person it applies to who has no second factor yet is sent to the security page to set one up before going on.
+
+The `Settings` recipe step sets the policy:
+
+```json
+{
+  "name": "Settings",
+  "SessionPolicySettings": {
+    "IdleMinutes": 30,
+    "AbsoluteHours": 12,
+    "PasswordMinLength": 10,
+    "PasswordMinUniqueChars": 4,
+    "MaxFailedSignIns": 5,
+    "LockoutMinutes": 15
+  },
+  "RoleLoginSettings": {
+    "RequireTwoFactorAuthenticationForSpecificRoles": true,
+    "Roles": [ "Finance" ]
+  }
+}
+```
+
+`RoleLoginSettings` is Orchard Core's own setting; it is shown here because a recipe usually sets both.
+
+## Access Review
+
+| | |
+| --- | --- |
+| **Feature Name** | Access Review |
+| **Feature ID** | `CrestApps.OrchardCore.Users.AccessReview` |
+
+Gives a reviewer what an access review needs, as the **Access review** data source of the Reports building block: build a report or a data pipeline on it in the Report Builder, export it to CSV, Excel or PDF, or have a subscription e-mail it each quarter. Every data set needs the `ViewAccessReview` permission (security critical, stereotype Administrator); without it the data source does not show. It depends on Orchard Core Users, Roles and Data Pipelines Core.
+
+| Data set | One row per | What it holds |
+| --- | --- | --- |
+| **Users to review** | User | Enabled, e-mail confirmed, two-factor on, passkeys, external sign-ins, locked out until, failed sign-ins, last sign-in, roles and the source that granted each role |
+| **Role permissions** | Role and permission | Each permission a role grants, with its category and whether it is security critical; one row for a role that grants every permission; permissions no feature defines any more are marked unknown |
+| **Memberships** | User and scope | The teams, accounts, projects and other records a user belongs to, with their role in each |
+
+It never holds a password hash, a security stamp, an authenticator key or any other token.
+
+### Access review reports
+
+The **Reports: access review reports** recipe (`AccessReviewReportBuilderReports`, in the module's `Recipes` folder) turns on the Access Review and the Report Builder and adds three designed reports, pinned to the admin menu under **Reports** → **Security**: **User Access Review** (`access-review-users`, the **Users to review** data set), **Role Permissions Review** (`access-review-role-permissions`, **Role permissions**) and **Membership Review** (`access-review-memberships`, **Memberships**). The person who runs the recipe owns them, and they read with the owner's access, so run it as someone who holds `ViewAccessReview`. The Professional Services setup recipe ships the same reports, owned by the super user and shared with the **Security Administrator** role. **Last sign-in** comes from the Audit Trail's sign-in events (turn on Orchard Core's **Users Audit Trail**); without the Audit Trail it stays empty.
+
+With the Access Review and Orchard Core's Audit Trail on, a **Security configuration** Audit Trail category records roles added, changed (with the permissions they grant) and removed, features turned on and off, and each valid save of a group of site settings, as the person who did it. Orchard Core's own Audit Trail features record content and user events only. Settings a recipe or code writes outside the settings editor are not recorded.
+
+A module that owns a kind of membership adds it with `IAccessReviewSource` (Users.Abstractions): `Name` labels the rows, and `ListAsync(userIds)` returns the memberships of one page of users as `AccessReviewMembership` records (user, scope kind, scope id, scope name, role). Teams, Account Members and Projects register theirs. Register a source with `services.AddScoped<IAccessReviewSource, MySource>()` in a startup that runs only with your feature.
 
 ## User pictures for other modules
 

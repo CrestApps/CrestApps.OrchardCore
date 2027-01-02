@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Invoicing;
 /// <summary>
 /// The shared constant values of the Invoicing modules.
 /// </summary>
-public static class InvoicingConstants
+public static partial class InvoicingConstants
 {
     /// <summary>
     /// The YesSql collection the invoicing documents are stored in.
@@ -26,7 +26,7 @@ public static class InvoicingConstants
     public const string EstimateReferenceType = "Estimate";
 
     /// <summary>
-    /// The rate-limit group of the public estimate page and its accept and decline endpoints: each visitor gets a
+    /// The rate-limit group of the public estimate page and its accept, decline and option endpoints: each visitor gets a
     /// number of calls a minute when Orchard Core's Rate Limits feature is on.
     /// </summary>
     public const string EstimatePublicRateLimitGroup = "estimate-public";
@@ -289,7 +289,7 @@ public static class InvoicingConstants
         public const string EstimateConverted = "estimate.converted";
 
         /// <summary>
-        /// A section of an accepted estimate was turned into another record, such as an agreement.
+        /// A section of an accepted estimate was turned into another record, such as an order or a project.
         /// </summary>
         public const string EstimateSectionConverted = "estimate.section_converted";
 

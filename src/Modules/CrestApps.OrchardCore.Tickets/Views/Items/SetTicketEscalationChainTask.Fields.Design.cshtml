@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Tickets.Escalations
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SetTicketEscalationChainTask>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-toggle-on" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Turn Escalation Chain On or Off"])
+    </h4>
+</header>

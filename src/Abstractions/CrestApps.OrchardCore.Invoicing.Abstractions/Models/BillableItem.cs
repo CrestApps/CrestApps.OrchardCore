@@ -1,4 +1,5 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 
@@ -72,102 +73,68 @@ public sealed class BillableItem : CatalogItem
     public DateTime CreatedUtc { get; set; }
 
     /// <summary>
-    /// Gets the price billed for each: the cost plus the markup, rounded to the cent.
+    /// Gets or sets where the item stands in billing review: waiting, approved to post, not billed, deferred,
+    /// or posted to an invoice. An item an invoice bills reads as <see cref="BillableReviewState.Posted"/> whatever is
+    /// kept here (<see cref="EffectiveReviewState"/>).
+    /// </summary>
+    public BillableReviewState ReviewState { get; set; }
+
+    /// <summary>
+    /// Gets or sets what billing review did to the item, oldest first: each action, who took it, why, and the item's
+    /// quantity, price, description and state before and after.
+    /// </summary>
+    public List<BillableItemAdjustment> Adjustments { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the record the work or cost was for, such as the ticket, project task or work order, when known.
+    /// </summary>
+    public RecordRef Subject { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agreement the item is billed under, when any, such as the agreement time was charged to.
+    /// </summary>
+    public string AgreementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the project the work or cost was for, when any.
+    /// </summary>
+    public string ProjectId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the price a reviewer set for each, in place of the cost plus the markup; <see langword="null"/> when
+    /// it was never adjusted.
+    /// </summary>
+    public decimal? PriceOverride { get; set; }
+
+    /// <summary>
+    /// Gets or sets the day a deferred item comes back to the review queue; <see langword="null"/> to keep it deferred
+    /// until a reviewer takes it back.
+    /// </summary>
+    public DateOnly? DeferredUntil { get; set; }
+
+    /// <summary>
+    /// Gets the price billed for each: the price a reviewer set, else the cost plus the markup, rounded to the minor unit
+    /// of <see cref="Currency"/>.
     /// </summary>
     public decimal UnitPrice
-        => Math.Round(UnitCost * (1m + (MarkupPercent / 100m)), 2, MidpointRounding.AwayFromZero);
+        => PriceOverride ?? CurrencyScale.Round(UnitCost * (1m + (MarkupPercent / 100m)), Currency);
+
+    /// <summary>
+    /// Gets what the item comes to: the quantity at the price, rounded to the minor unit of <see cref="Currency"/>.
+    /// </summary>
+    public decimal Amount
+        => CurrencyScale.Round(Quantity * UnitPrice, Currency);
+
+    /// <summary>
+    /// Gets where the item stands in review: <see cref="BillableReviewState.Posted"/> while an invoice bills it, else
+    /// <see cref="ReviewState"/> (a posted item an invoice let go is approved again).
+    /// </summary>
+    public BillableReviewState EffectiveReviewState
+        => IsBilled ? BillableReviewState.Posted : ReviewState == BillableReviewState.Posted ? BillableReviewState.Approved : ReviewState;
 
     /// <summary>
     /// Gets whether an invoice bills it.
     /// </summary>
     public bool IsBilled
         => !string.IsNullOrEmpty(InvoiceId);
-}
-
-/// <summary>
-/// Something a billable source offers to put on an invoice.
-/// </summary>
-public sealed class BillableCandidate
-{
-    /// <summary>
-    /// Gets or sets the source's type, such as <c>charges</c> or <c>time</c>.
-    /// </summary>
-    public string Source { get; set; }
-
-    public string Id { get; set; }
-
-    public DateOnly Date { get; set; }
-
-    /// <summary>
-    /// Gets or sets when the work started, in UTC, for whoever counts its day in another time zone than
-    /// <see cref="Date"/>; <see langword="null"/> when only the day is known.
-    /// </summary>
-    public DateTime? StartUtc { get; set; }
-
-    /// <summary>
-    /// Gets or sets the id of the entry it was cut from, when it is a piece of one; <see langword="null"/> otherwise.
-    /// </summary>
-    public string OriginId { get; set; }
-
-    /// <summary>
-    /// Gets or sets when the work was logged, or when an invoice that billed it last let it go, in UTC, for whoever counts
-    /// work only for so long after it was done; <see langword="null"/> when it isn't known.
-    /// </summary>
-    public DateTime? LoggedUtc { get; set; }
-
-    public DocumentLineKind Kind { get; set; }
-
-    public string Description { get; set; }
-
-    public decimal Quantity { get; set; }
-
-    public string Unit { get; set; }
-
-    public decimal UnitPrice { get; set; }
-
-    public string Currency { get; set; }
-
-    public string TaxCategoryCode { get; set; }
-
-    /// <summary>
-    /// Gets or sets the record the work was charged to, such as an agreement whose hours it uses, so a feature that bills
-    /// that record can say it is covered (<see cref="Services.IBillableCoverage"/>); empty when there is none.
-    /// </summary>
-    public RecordRef ChargedTo { get; set; }
-}
-
-/// <summary>
-/// What billable work to list.
-/// </summary>
-public sealed class BillableQuery
-{
-    /// <summary>
-    /// Gets or sets the customer the charges are for.
-    /// </summary>
-    public PartyRef Party { get; set; }
-
-    /// <summary>
-    /// Gets or sets the currency of the invoice; a charge in another currency is not offered.
-    /// </summary>
-    public string Currency { get; set; }
-
-    /// <summary>
-    /// Gets or sets whose time to list (the time source).
-    /// </summary>
-    public string UserId { get; set; }
-
-    /// <summary>
-    /// Gets or sets the first day, in the site's time zone.
-    /// </summary>
-    public DateOnly? From { get; set; }
-
-    /// <summary>
-    /// Gets or sets the last day, in the site's time zone.
-    /// </summary>
-    public DateOnly? Through { get; set; }
-
-    /// <summary>
-    /// Gets or sets the hourly rate the time is billed at (the time source).
-    /// </summary>
-    public decimal? HourlyRate { get; set; }
 }

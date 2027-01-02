@@ -1,0 +1,9 @@
+@using CrestApps.Core.Services
+@model ShapeViewModel<TicketEscalationChain>
+@inject ICatalog<TicketDesk> Desks
+
+@{
+    var desk = string.IsNullOrEmpty(Model.Value.DeskId) ? null : await Desks.FindByIdAsync(Model.Value.DeskId);
+}
+
+<span class="badge ta-badge fw-normal">@(desk?.Name ?? T["No desk"].Value)</span>

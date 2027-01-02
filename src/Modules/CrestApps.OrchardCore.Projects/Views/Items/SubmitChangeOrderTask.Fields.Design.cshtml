@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SubmitChangeOrderTask>
+
+<header><h4><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Submit Change Order"])</h4></header>
+<p class="hint">@T["Submits a draft change order for approval."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.ChangeOrder))
+{
+    <p class="small mb-0">@T["Change order: {0}", Model.Activity.ChangeOrder]</p>
+}

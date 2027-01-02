@@ -1,0 +1,72 @@
+@using CrestApps.OrchardCore.Accounts
+@model RmmAccountMappingViewModel
+
+@{
+    var endpoint = Url.RouteUrl(AccountsConstants.RouteNames.Search);
+    var initialJson = string.IsNullOrEmpty(Model.AccountId)
+        ? "[]"
+        : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountName ?? Model.AccountId, selected = true } });
+}
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="ConnectionId">
+    <label asp-for="ConnectionId" class="ocat-label ocat-label-required">@T["Connection"]</label>
+    <div class="ocat-limited">
+        <select asp-for="ConnectionId" asp-items="Model.Connections" class="form-select"></select>
+        <span asp-validation-for="ConnectionId" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ExternalOrganizationId">
+    <label asp-for="ExternalOrganizationId" class="ocat-label ocat-label-required">@T["Organization"]</label>
+    <div class="ocat-limited">
+        @if (Model.Organizations.Count > 0)
+        {
+            <select asp-for="ExternalOrganizationId" asp-items="Model.Organizations" class="form-select"></select>
+            <span class="hint">@T["The organizations the tool lists."]</span>
+        }
+        else
+        {
+            <input asp-for="ExternalOrganizationId" class="form-control" />
+            <span class="hint">@T["The organization's id in the tool. The tool could not be reached to list them."]</span>
+        }
+        <span asp-validation-for="ExternalOrganizationId" class="text-danger"></span>
+    </div>
+</div>
+@if (Model.Organizations.Count == 0)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="ExternalOrganizationName" class="ocat-label">@T["Organization name"]</label>
+        <div class="ocat-end">
+            <input asp-for="ExternalOrganizationName" class="form-control" />
+        </div>
+    </div>
+}
+<div class="ocat-wrapper" asp-validation-class-for="AccountId">
+    <label for="@(Html.IdFor(m => m.AccountId))-selector" class="ocat-label ocat-label-required">@T["Account"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("ItemSelector", new
+        {
+            id = Html.IdFor(m => m.AccountId).ToString() + "-selector",
+            inputName = Html.NameFor(m => m.AccountId).ToString(),
+            endpoint,
+            initialItemsJson = initialJson,
+            multiple = false,
+            enableSearch = true,
+            buttonText = T["Select an account"].Value,
+            searchPlaceholder = T["Search accounts"].Value,
+            emptyResultsText = T["No accounts found."].Value,
+            noSelectionText = T["No account."].Value,
+            selectedItemsLabel = T["Account"].Value,
+            availableItemsLabel = T["Accounts"].Value,
+            smallButton = false,
+        })
+        <span class="hint">@T["The organization's devices count for this account and its alerts open tickets for it."]</span>
+        <span asp-validation-for="AccountId" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="DeskId" class="ocat-label">@T["Desk"]</label>
+    <div class="ocat-limited">
+        <select asp-for="DeskId" asp-items="Model.Desks" class="form-select"></select>
+        <span class="hint">@T["Where the organization's alerts go."]</span>
+    </div>
+</div>

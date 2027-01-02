@@ -28,6 +28,15 @@ public interface ICreditNoteStore : ICatalog<CreditNote>
     /// <param name="number">The number, such as <c>CN-1001</c>.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<CreditNote> FindByNumberAsync(string number, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the issued credit notes, canceled ones included, in the order they were issued in, without loading them.
+    /// </summary>
+    /// <param name="fromUtc">When the first was issued at the earliest, in UTC, or <see langword="null"/> for all of them.</param>
+    /// <param name="skip">How many to skip.</param>
+    /// <param name="take">How many to return.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<IssuedDocument>> ListIssuedAsync(DateTime? fromUtc, int skip, int take, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -83,4 +92,19 @@ public sealed class CreditNoteStore : DocumentCatalog<CreditNote, CreditNoteInde
         => string.IsNullOrWhiteSpace(number)
             ? Task.FromResult<CreditNote>(null)
             : Session.Query<CreditNote, CreditNoteIndex>(index => index.Number == number.Trim(), collection: CollectionName).FirstOrDefaultAsync(cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<IssuedDocument>> ListIssuedAsync(DateTime? fromUtc, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        var issued = Session.QueryIndex<CreditNoteIndex>(index => index.IssuedUtc != null, collection: CollectionName);
+
+        if (fromUtc is { } from)
+        {
+            issued = issued.Where(index => index.IssuedUtc >= from);
+        }
+
+        var documents = await issued.OrderBy(index => index.IssuedUtc).ThenBy(index => index.ItemId).Skip(skip).Take(take).ListAsync(cancellationToken);
+
+        return [.. documents.Select(index => new IssuedDocument(index.ItemId, index.Status == (int)CreditNoteStatus.Void))];
+    }
 }

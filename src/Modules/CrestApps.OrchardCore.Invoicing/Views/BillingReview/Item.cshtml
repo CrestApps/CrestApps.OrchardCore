@@ -1,0 +1,169 @@
+@model BillingReviewItemViewModel
+@inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
+@inject global::OrchardCore.Modules.ILocalClock LocalClock
+
+@{
+    var item = Model.Item;
+    var state = item.EffectiveReviewState;
+    var editable = state != BillableReviewState.Posted;
+}
+
+<zone Name="Title">
+    <breadcrumb name="BillingReviewItem" title="@T["Review {0}", item.Description]">
+        <breadcrumb-item id="BillingReviewIndex" action="Index" controller="BillingReview" area="CrestApps.OrchardCore.Invoicing" permission="@InvoicingPermissions.ReviewAccountBilling.Name">@T["Billing review"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="card mb-3">
+    <div class="card-header">@T["Item"]</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@T["State"]</dt>
+            <dd class="col-sm-9"><partial name="_BillingReviewStateBadge" model="item" /></dd>
+            <dt class="col-sm-3">@T["Customer"]</dt>
+            <dd class="col-sm-9">@item.PartyName</dd>
+            <dt class="col-sm-3">@T["Day"]</dt>
+            <dd class="col-sm-9">@item.Date.ToString("d")</dd>
+            <dt class="col-sm-3">@T["Amount"]</dt>
+            <dd class="col-sm-9">@item.Quantity.ToString("0.####") @item.Unit × @MoneyFormatter.Format(item.UnitPrice, item.Currency) = @MoneyFormatter.Format(item.Amount, item.Currency)</dd>
+            @if (!string.IsNullOrEmpty(Model.Row.AgreementTitle))
+            {
+                <dt class="col-sm-3">@T["Agreement"]</dt>
+                <dd class="col-sm-9">@Model.Row.AgreementTitle</dd>
+            }
+            @if (!string.IsNullOrEmpty(Model.Row.ProjectTitle))
+            {
+                <dt class="col-sm-3">@T["Project"]</dt>
+                <dd class="col-sm-9">@Model.Row.ProjectTitle</dd>
+            }
+            @if (!string.IsNullOrEmpty(Model.Row.SubjectTitle))
+            {
+                <dt class="col-sm-3">@T["For"]</dt>
+                <dd class="col-sm-9">
+                    @if (!string.IsNullOrEmpty(Model.Row.SubjectUrl))
+                    {
+                        <a href="@Url.Content(Model.Row.SubjectUrl)">@Model.Row.SubjectTitle</a>
+                    }
+                    else
+                    {
+                        @Model.Row.SubjectTitle
+                    }
+                </dd>
+            }
+            <dt class="col-sm-3">@T["Source"]</dt>
+            <dd class="col-sm-9">@(string.IsNullOrEmpty(item.SourceType) ? T["Entered by hand"] : item.SourceType)</dd>
+            @if (state == BillableReviewState.Posted)
+            {
+                <dt class="col-sm-3">@T["Invoice"]</dt>
+                <dd class="col-sm-9"><a asp-controller="InvoicesAdmin" asp-action="Detail" asp-route-itemId="@item.InvoiceId">@T["Open the invoice"]</a></dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Item" asp-route-id="@item.ItemId" method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+
+    @if (editable)
+    {
+        <div class="card mb-3">
+            <div class="card-header">@T["Adjust"]</div>
+            <div class="card-body">
+                <div class="ocat-limited-wrapper" asp-validation-class-for="Quantity">
+                    <label asp-for="Quantity" class="ocat-label">@T["Quantity"]</label>
+                    <div class="ocat-limited">
+                        <input asp-for="Quantity" type="number" step="0.0001" min="0" class="form-control" />
+                    </div>
+                </div>
+                <div class="ocat-limited-wrapper" asp-validation-class-for="UnitPrice">
+                    <label asp-for="UnitPrice" class="ocat-label">@T["Price of each"]</label>
+                    <div class="ocat-limited">
+                        <input asp-for="UnitPrice" type="number" step="0.01" min="0" class="form-control" disabled="@(!Model.CanAdjustRates)" />
+                        @if (!Model.CanAdjustRates)
+                        {
+                            <span class="hint">@T["Changing the price needs the 'Adjust billable rates' permission."]</span>
+                        }
+                    </div>
+                </div>
+                <div class="ocat-wrapper">
+                    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+                    <div class="ocat-end">
+                        <input asp-for="Description" class="form-control" />
+                    </div>
+                </div>
+                <div class="ocat-wrapper" asp-validation-class-for="Reason">
+                    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+                    <div class="ocat-end">
+                        <input asp-for="Reason" class="form-control" />
+                        <span class="hint">@T["Required to adjust the item; kept in its history with the item before and after. Also recorded when you defer it or take it off the bill."]</span>
+                    </div>
+                </div>
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="DeferUntil" class="ocat-label">@T["Defer until"]</label>
+                    <div class="ocat-limited">
+                        <input asp-for="DeferUntil" type="date" class="form-control" />
+                        <span class="hint">@T["The day a deferred item comes back to the queue; leave it empty to keep it until it is reopened."]</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (item.Adjustments?.Count > 0)
+    {
+        <div class="card mb-3">
+            <div class="card-header">@T["History"]</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var adjustment in item.Adjustments.AsEnumerable().Reverse())
+                {
+                    var when = await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(adjustment.Utc, DateTimeKind.Utc));
+
+                    <li class="list-group-item">
+                        <strong>@adjustment.Action</strong>
+                        <span class="text-muted">@when.ToString("g") @(adjustment.UserName ?? T["Billing review"].Value)</span>
+                        @if (!string.IsNullOrEmpty(adjustment.Reason))
+                        {
+                            <div>@adjustment.Reason</div>
+                        }
+                        @if (adjustment.Before is not null && adjustment.After is not null && (adjustment.Before.Quantity != adjustment.After.Quantity || adjustment.Before.UnitPrice != adjustment.After.UnitPrice || adjustment.Before.Description != adjustment.After.Description))
+                        {
+                            <div class="small text-muted">
+                                @T["Before: {0} × {1}, {2}", adjustment.Before.Quantity.ToString("0.####"), MoneyFormatter.Format(adjustment.Before.UnitPrice, item.Currency), adjustment.Before.Description]
+                                <br />
+                                @T["After: {0} × {1}, {2}", adjustment.After.Quantity.ToString("0.####"), MoneyFormatter.Format(adjustment.After.UnitPrice, item.Currency), adjustment.After.Description]
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="action-bar-bottom">
+        @if (editable)
+        {
+            <button class="btn btn-primary" type="submit" name="submit.Adjust" value="true">@T["Save adjustment"]</button>
+            @if (state != BillableReviewState.Approved)
+            {
+                <button class="btn btn-success" type="submit" formaction="@Url.Action("Act", new { id = item.ItemId, act = BillableReviewActions.Approve })">@T["Approve"]</button>
+            }
+            @if (state != BillableReviewState.Deferred)
+            {
+                <button class="btn btn-secondary action-bar-secondary" type="submit" formaction="@Url.Action("Act", new { id = item.ItemId, act = BillableReviewActions.Defer })">@T["Defer"]</button>
+            }
+            @if (state != BillableReviewState.NonBillable)
+            {
+                <button class="btn btn-secondary action-bar-secondary" type="submit" formaction="@Url.Action("Act", new { id = item.ItemId, act = BillableReviewActions.NonBillable })">@T["Mark non-billable"]</button>
+            }
+            @if (state != BillableReviewState.Pending)
+            {
+                <button class="btn btn-secondary action-bar-secondary" type="submit" formaction="@Url.Action("Act", new { id = item.ItemId, act = BillableReviewActions.Reopen })">@T["Reopen"]</button>
+            }
+        }
+        else if (Model.CanPost)
+        {
+            <button class="btn btn-warning" type="submit" formaction="@Url.Action("Act", new { id = item.ItemId, act = BillableReviewActions.Reverse })">@T["Reverse"]</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to billing review"]</a>
+    </div>
+</form>

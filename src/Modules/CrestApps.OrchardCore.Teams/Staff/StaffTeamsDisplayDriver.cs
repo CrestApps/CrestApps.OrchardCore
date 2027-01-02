@@ -21,8 +21,6 @@ internal sealed class StaffTeamsDisplayDriver : DisplayDriver<StaffMember>
 
     internal const string DriverPrefix = "StaffTeams";
 
-    private const int EmptyMembershipRows = 2;
-
     private readonly ITeamManager _teamManager;
     private readonly IStaffScopeService _scopeService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -124,11 +122,6 @@ internal sealed class StaffTeamsDisplayDriver : DisplayDriver<StaffMember>
             .Select(item => new SelectListItem(new string(' ', item.Depth * 4) + item.Team.Name, item.Team.ItemId))
             .ToList();
         var memberships = rows.ToList();
-
-        while (memberships.Count(row => string.IsNullOrEmpty(row.TeamId)) < EmptyMembershipRows)
-        {
-            memberships.Add(new StaffTeamMembershipRowViewModel { Role = nameof(TeamMemberRole.Member) });
-        }
 
         return Initialize<StaffTeamsEditViewModel>("StaffTeams_Edit", model =>
         {

@@ -55,7 +55,7 @@ With Reports on, two reports under **Reports** → **Billing and usage** need `V
 - **Agreement usage**: for each agreement, the hours covered, used, left and past the cover, the share used (colored from 80% and at 100%), and the day the hours ran out or, at the pace from the period's start, are expected to (`AgreementBurnDown.ProjectRunOut`); then where the hours went, by usage provider.
 - **Agreement Burn-Down**: a line chart of the hours left at the end of each day of the period against an even pace through it (a period without an end has no even line), with a table of the days for the chosen agreement; without a choice, the six agreements that used the most of their hours (`AgreementBurnDown.Days`).
 
-Tickets adds **Account health** (see [Tickets](./tickets/data-sets-and-reports.md#reports)).
+Tickets adds **Account health** (see [Tickets](tickets/data-sets-and-reports.md#reports)).
 
 ## Permissions
 
@@ -63,10 +63,10 @@ Tickets adds **Account health** (see [Tickets](./tickets/data-sets-and-reports.m
 | --- | --- |
 | `ManageAgreements` | Create, change, copy and delete agreements |
 | `ViewAgreements` | See the agreements of every account and their hours (implied by the one above) |
-| `ViewAccountAgreements` | See the agreements, and their hours, of the accounts whose account team names the user as owner or member: the list (read only), an account's Agreements tab and the register, amendments, balances and recurring lines data sets (implied by the one above). The accounts come from an `IAccountScopeService` (Accounts.Abstractions); Agreements doesn't register one, so until a feature does, this permission shows no agreement. `IAgreementAccessService` gives the scope |
+| `ViewAccountAgreements` | See the agreements, and their hours, of the accounts whose account team names the user as owner or member: the list (read only), an account's Agreements tab and the register, amendments, balances, recurring lines and milestones data sets (implied by the one above). The accounts come from `IAccountScopeService`, which the [Account Team](accounts.md) feature registers; without it, this permission shows no agreement. `IAgreementAccessService` gives the scope |
 | `ManageAgreementTypes` | Add, change and delete agreement types |
 | `RenewAgreements` | Renew an agreement (the **Renew** button and `IAgreementRenewalService`) |
-| `ViewAgreementFinancials` | See prices and costs: the **Recurring lines** card and its data set, milestone amounts, overage rates and top-up prices, and what an amendment changed of them and of the terms other modules keep. Someone without it can still save the agreement: the prices it has are kept, and they can't add a milestone. The amount of a money entitlement isn't hidden, as it is what the agreement gives. Nor is the price per visit of a service agreement: it follows the [Work Orders](./work-orders.md) permissions |
+| `ViewAgreementFinancials` | See prices and costs: the **Recurring lines** card and its data set, milestone amounts, overage rates and top-up prices, and what an amendment changed of them and of the terms other modules keep. Someone without it can still save the agreement: the prices it has are kept, and they can't add a milestone. The amount of a money entitlement isn't hidden, as it is what the agreement gives. Nor is the price per visit of a service agreement: it follows the [Work Orders](work-orders.md) permissions |
 
 ## Recipe and deployment
 
@@ -90,7 +90,7 @@ An import over an agreement the site already has changes its terms, not what hap
 }
 ```
 
-With Content Transfer on, the **Agreements** import target (`Agreements.Agreement`) loads agreements and their entitlements from a file, one row per entitlement, and activates each agreement it creates. The `OverageRate` column, and a `Currency` other than the stored one of an agreement with prices, are used only when the person who uploaded the file has `ViewAgreementFinancials`. For anyone else the stored values stay, the rest of the row is imported, and the row's result says which columns were ignored. A recipe isn't filtered: running one needs the permission to import recipes, and it carries the whole agreement.
+With Content Transfer on, the **Agreements** import target (`Agreements.Agreement`) loads agreements and their entitlements from a file, one row per entitlement, and activates each agreement it creates. The `OverageRate` column, and a `Currency` other than the stored one of an agreement with prices, are used only when the person who uploaded the file has `ViewAgreementFinancials`. For anyone else the stored values stay, the rest of the row is imported, and the row's result says which columns were ignored. A recipe isn't filtered: running one needs the permission to import recipes, and it carries the whole agreement. See the [Professional services migration toolkit](professional-services-migration.md).
 
 ## Extending agreements
 
@@ -103,9 +103,9 @@ With Content Transfer on, the **Agreements** import target (`Agreements.Agreemen
 
 With Notifications on, `AgreementAccountManagerNotifier` sends the account's manager (`AccountTeamPart.OwnerStaffId`, through the staff directory, to their user) a notification when an agreement passes 80% and 100% of its hours and when it is about to end.
 
-Tickets is a consumer: its terms are `TicketAgreementTerms` (the desks and ticket types it covers, the service-level policy of its tickets) with a **Tickets** panel, a new ticket takes the agreement that covers it, and its billable time counts against the hours (see [Tickets](./tickets/integrations.md#agreements)).
+Tickets is a consumer: its terms are `TicketAgreementTerms` (the desks and ticket types it covers, the service-level policy of its tickets) with a **Tickets** panel, a new ticket takes the agreement that covers it, and its billable time counts against the hours (see [Tickets](tickets/integrations.md#agreements)).
 
-Work Orders is one consumer: its visit schedules are `WorkOrderAgreementTerms` with a **Visits** panel, and the billable labor of its completed work orders counts against the hours (see [Work Orders](./work-orders.md#service-agreements)).
+Work Orders is one consumer: its visit schedules are `WorkOrderAgreementTerms` with a **Visits** panel, and the billable labor of its completed work orders counts against the hours (see [Work Orders](work-orders.md#service-agreements)).
 
 ## Kinds and types
 
@@ -159,7 +159,7 @@ An agreement without entitlements is read as one Hours entitlement from its earl
 
 ## Coverage
 
-`Agreement.CoverageRules` lists `CoverageRule`s: `Include` (covers, or leaves out), `WorkRoleIds`, `TimeStageIds` (Time Tracker stages), `SubjectFilters` (`Kind`, `Values`), `TimeWindow` (a Business Hours schedule, inside or outside its open hours), `SiteIds` (the account's locations) and `RateCardId`. `WorkRoleIds` and `RateCardId` are kept as data: the editor offers them only for values a rule already has, since no feature on this release registers work roles or rate cards. A rule matches when every list that names values holds the work's value. Subject filters are registered with `AddCoverageSubjectFilter` (`ICoverageSubjectFilter`): Agreements gives `RecordKind`; Tickets gives `Desk`, `TicketType` (compared without case) and `Category`.
+`Agreement.CoverageRules` lists `CoverageRule`s: `Include` (covers, or leaves out), `WorkRoleIds`, `TimeStageIds` (Time Tracker stages), `SubjectFilters` (`Kind`, `Values`), `TimeWindow` (a Business Hours schedule, inside or outside its open hours), `SiteIds` (the account's locations) and `RateCardId`. The editor offers `WorkRoleIds` and `RateCardId` with [Rates](rates.md) on, or for values a rule already has; a work role or rate card a rule names can't be deleted. Agreements is the Rates scope `Agreement`, so a rate card can be for one agreement. A rule matches when every list that names values holds the work's value. Subject filters are registered with `AddCoverageSubjectFilter` (`ICoverageSubjectFilter`): Agreements gives `RecordKind`; Tickets gives `Desk`, `TicketType` (compared without case) and `Category`.
 
 `IAgreementCoverageService.ResolveAsync(CoverageRequest)` returns a `CoverageDecision` (`AgreementId`, `EntitlementId`, `RateCardId`, `Reason`). Among the account's active agreements in force on the work date with a matching include rule, it ranks non-umbrella first, then the most specific matching include rule (the number of criterion kinds it names), the earliest start, the account's default agreement (`IsAccountDefault`) and the lowest number; the first one no exclude rule matches wins. The reason is `no-agreement-in-force`, `not-covered`, `excluded-by-{id}`, `non-umbrella-first`, `most-specific`, `earliest-start`, `account-default`, `lowest-number` or `only-match`. A request without an account or work date is refused.
 
@@ -187,9 +187,17 @@ A workflow that anyone can start, such as one with a public URL, acts for the si
 
 A notice (`AgreementNotice`) is saved in the change's own transaction and told right after it, to each observer in a scope of its own. An observer that throws doesn't stop the others: it alone is told again by the **Agreement notices** background task (every two minutes, after a growing wait), and so is a notice the site stopped before telling. So an observer hears of every change at least once: it must do nothing the second time, and it gets the agreement as it is when it is told, not as it was at the change.
 
-## Profitability
+## Health and profitability
 
-`AgreementProfitabilityCalculator` (Agreements.Core) computes the profitability read model of a period: billed revenue by kind against time (each entry's cost rounded to the cent), expenses and parts, with the effective hourly rate and the margin. `IAgreementProfitabilityService` reads its figures from the registered `IAgreementProfitabilitySource`s; Agreements registers none, so a billing feature adds the revenue.
+Agreements gives Accounts two health signals: `AgreementConsumption` (full up to 80% of the most used entitlement's period, none at 130%) and `AgreementRenewal` (falling as an agreement that doesn't renew on its own nears its end, from 60 days).
+
+`AgreementProfitabilityCalculator` (Agreements.Core) computes the profitability read model of a period: billed revenue by kind against time (each entry's cost rounded to the cent), expenses and parts, with the effective hourly rate and the margin. `AgreementProfitabilityService` reads its figures from the registered `IAgreementProfitabilitySource`s; callers check `ViewAgreementFinancials`. Agreements registers none; these modules do when they are on:
+
+- **Agreement Billing**: what it invoiced, and with Invoicing Billing the items of billing review posted to an issued invoice. Neither counts what the other bills. A voided invoice brings in nothing, and what was credited is taken off.
+- **Time Approval**: approved and posted time charged to the agreement, at the cost rate it was approved at.
+- **Expenses**: approved expenses of the agreement, or of a project whose agreement it is.
+
+A source gives each amount with its day and in its own currency; the service converts it to the agreement's currency at the rate of that day. With no rate the result is the `currency-mismatch` error, never a figure with an amount missing. Billed time and expenses count on the day of the work or expense, as their cost does; what Agreement Billing invoiced counts on the first day of the service, else on its due day.
 
 ## Extension points for billing
 
@@ -200,7 +208,7 @@ Agreements doesn't reference Invoicing, Transactions or any billing module. [Agr
 - `Agreement.ClosedPeriods` (`AgreementClosedPeriod`), what a period that is over gave and used, with an id that never changes, to bill its overage or to find a period an observer missed; and `Agreement.LateAdjustments`, to bill the overage of late work after the last one.
 - `Agreement.Suspensions` and `CanceledUtc`, when it didn't run.
 - `IAgreementTopUpCharger`: charges a top-up before it is granted.
-- `IAgreementProfitabilitySource`: the revenue of an agreement's period.
+- `IAgreementProfitabilitySource`: revenue and costs of an agreement's period.
 - `IAdditionQuantitySource` and `AgreementAdditionCalculator`: the recurring lines' quantities and charges.
 - `IAgreementMilestoneService.MarkAsync`: marks a milestone billable or billed, with the item that billed it. It leaves no amendment.
 - The agreement's `Properties`, for the billing terms it keeps.

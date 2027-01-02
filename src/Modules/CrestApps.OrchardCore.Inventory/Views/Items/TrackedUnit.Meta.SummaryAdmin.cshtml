@@ -1,0 +1,8 @@
+@model CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitRowViewModel
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Kind"]">
+    <i class="fa-solid fa-barcode text-secondary me-1" aria-hidden="true"></i>@(Model.Unit.Kind == StockTracking.Lot ? T["Lot: {0} of {1} left", Model.Unit.Remaining, Model.Unit.Quantity] : T["Serial number"])
+</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Location"]">
+    <i class="fa-solid fa-warehouse text-secondary me-1" aria-hidden="true"></i>@Model.LocationName
+</span>

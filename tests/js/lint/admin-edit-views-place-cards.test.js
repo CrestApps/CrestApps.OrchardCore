@@ -38,6 +38,7 @@ const reviewedExceptions = new Map([
     ['CrestApps.OrchardCore.AI.Mcp/Views/McpPromptMessages.Edit.cshtml', 'one card per repeated message row'],
     ['CrestApps.OrchardCore.AI.Prompting/Views/PromptTemplateChatInteractionSelection.Edit.cshtml', 'one card per selected prompt template'],
     ['CrestApps.OrchardCore.AI.Prompting/Views/PromptTemplateSelection.Edit.cshtml', 'one card per selected prompt template'],
+    ['CrestApps.OrchardCore.Boards/Views/BoardColumns.Edit.cshtml', 'one card per repeated board column'],
     ['CrestApps.OrchardCore.Checkout/Views/CheckoutFlow.Edit.cshtml', 'one card per repeated checkout step'],
     ['CrestApps.OrchardCore.ContactCenter/Views/ActivityQueueHoursAndOverflow.Edit.cshtml', 'one card per repeated overflow rule'],
     ['CrestApps.OrchardCore.ContactCenter/Views/ActivityQueueSkills.Edit.cshtml', 'one card per repeated skill row'],
@@ -50,7 +51,6 @@ const reviewedExceptions = new Map([
     ['CrestApps.OrchardCore.Shipping/Views/ShippingCheckoutStep.Edit.cshtml', 'storefront checkout step'],
     ['CrestApps.OrchardCore.Shipping/Views/ShippingPickupSettings.Edit.cshtml', 'one fieldset per repeated pickup location'],
     ['CrestApps.OrchardCore.TenantHierarchy/Views/ChildTenantRecipe.Edit.cshtml', 'selectable recipe cards'],
-    ['CrestApps.OrchardCore.Tickets/Views/TicketBoardColumns.Edit.cshtml', 'one card per repeated board column'],
     ['CrestApps.OrchardCore.Wizard/Views/WizardFlow.Edit.cshtml', 'content flow editor'],
 ]);
 

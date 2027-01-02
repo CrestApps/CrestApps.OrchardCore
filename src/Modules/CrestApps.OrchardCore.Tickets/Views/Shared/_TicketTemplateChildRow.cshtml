@@ -1,0 +1,66 @@
+@using System.Globalization
+@using CrestApps.OrchardCore.Tickets.Templates
+@model TicketTemplateChildRowEditor
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var id = Html.GenerateIdFromName(name);
+    var row = Model.Row;
+}
+
+<div class="border rounded p-2 mb-3" data-repeater-row>
+    <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+    <input type="hidden" name="@(name)AssigneeId" value="@row.AssigneeId" />
+    <div class="d-flex align-items-center justify-content-between mb-2">
+        <h3 class="fs-6 mb-0">@T["Child ticket"]</h3>
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+    <div class="ocat-wrapper">
+        <label for="@(id)Subject" class="ocat-label">@T["Subject"]</label>
+        <div class="ocat-end">
+            <input type="text" id="@(id)Subject" name="@(name)Subject" value="@row.Subject" class="form-control" />
+        </div>
+    </div>
+    <div class="ocat-wrapper">
+        <label for="@(id)Body" class="ocat-label">@T["First message"]</label>
+        <div class="ocat-end">
+            <textarea id="@(id)Body" name="@(name)Body" class="form-control" rows="2">@row.Body</textarea>
+        </div>
+    </div>
+    <div class="ocat-wrapper">
+        <label for="@(id)TicketType" class="ocat-label">@T["Ticket type"]</label>
+        <div class="ocat-end">
+            <select id="@(id)TicketType" name="@(name)TicketType" class="form-select">
+                <option value="">@T["The parent's"]</option>
+                @foreach (var type in Model.Editor.TicketTypes)
+                {
+                    <option value="@type.Value" selected="@(type.Value == row.TicketType)">@type.Text</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="ocat-wrapper">
+        <label for="@Html.GenerateIdFromName(name + "TeamId")" class="ocat-label">@T["Team"]</label>
+        <div class="ocat-end">
+            @await Component.InvokeAsync("TeamPicker", new { name = name + "TeamId", selectedValues = string.IsNullOrEmpty(row.TeamId) ? Array.Empty<string>() : new[] { row.TeamId } })
+            <span class="hint">@T["Empty uses the parent's team."]</span>
+        </div>
+    </div>
+    <div class="ocat-wrapper">
+        <label for="@(id)PriorityId" class="ocat-label">@T["Priority"]</label>
+        <div class="ocat-end">
+            <select id="@(id)PriorityId" name="@(name)PriorityId" class="form-select">
+                <option value="">@T["The parent's"]</option>
+                @foreach (var priority in Model.Editor.Priorities)
+                {
+                    <option value="@priority.Value" selected="@(priority.Value == row.PriorityId)">@priority.Text</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="ocat-wrapper">
+        <label for="@(id)EstimatedMinutes" class="ocat-label">@T["Estimate (minutes)"]</label>
+        <div class="ocat-end">
+            <input type="number" min="0" id="@(id)EstimatedMinutes" name="@(name)EstimatedMinutes" value="@row.EstimatedMinutes?.ToString(CultureInfo.InvariantCulture)" class="form-control" />
+        </div>
+    </div>
+</div>

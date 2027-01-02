@@ -24,11 +24,17 @@ public sealed class ApproverRule
     public string Value { get; set; }
 
     /// <summary>
+    /// Gets or sets how many of the people the rule names must approve before the stage is approved, such as two
+    /// members of the finance team, whatever the stage's own count; <see langword="null"/> for no minimum of its own.
+    /// </summary>
+    public int? MinimumApprovals { get; set; }
+
+    /// <summary>
     /// Returns a copy.
     /// </summary>
     /// <returns>The copy.</returns>
     public ApproverRule Clone()
-        => new() { Kind = Kind, Value = Value };
+        => new() { Kind = Kind, Value = Value, MinimumApprovals = MinimumApprovals };
 }
 
 /// <summary>
@@ -60,6 +66,11 @@ public static class ApproverRuleKinds
     /// Named staff members (the value is their ids, separated by commas; with Staff on).
     /// </summary>
     public const string Staff = "Staff";
+
+    /// <summary>
+    /// The members of a team, as they are on the day (the value is the team's id; with Teams on).
+    /// </summary>
+    public const string Team = "Team";
 }
 
 /// <summary>

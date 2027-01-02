@@ -78,6 +78,7 @@ internal sealed class ServiceLevelPolicyDisplayDriver : DisplayDriver<ServiceLev
                 model.Description = policy.Description;
                 model.HoursScheduleId = policy.HoursScheduleId;
                 model.WarningPercent = policy.WarningPercent;
+        model.AttainmentGoalPercent = policy.AttainmentGoalPercent;
                 model.ScopeDisplayName = ServiceLevelScopeNames.Get(_localizerFactory, _scopes, policy.Scope);
             }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1")),
             Initialize<ServiceLevelTargetsViewModel>("ServiceLevelPolicyTargets_Edit", async model =>
@@ -102,6 +103,7 @@ internal sealed class ServiceLevelPolicyDisplayDriver : DisplayDriver<ServiceLev
         policy.Description = general.Description?.Trim();
         policy.HoursScheduleId = string.IsNullOrWhiteSpace(general.HoursScheduleId) ? null : general.HoursScheduleId.Trim();
         policy.WarningPercent = general.WarningPercent;
+        policy.AttainmentGoalPercent = general.AttainmentGoalPercent;
         policy.Targets = ServiceLevelTargetGrid.ApplyCells(policy.Targets, targets.Cells, await GetMetricsAsync(scope), await GetPrioritiesAsync(scope));
 
         return Edit(policy, context);

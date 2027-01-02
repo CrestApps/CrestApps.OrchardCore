@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Tickets.Recurring
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RunRecurringTicketScheduleTask>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-play" aria-hidden="true"></i>
+    @T["Run Recurring Ticket Schedule"]
+</h4>
+<p>@T["Opens the tickets of a recurring schedule's occurrences that are due now."]</p>

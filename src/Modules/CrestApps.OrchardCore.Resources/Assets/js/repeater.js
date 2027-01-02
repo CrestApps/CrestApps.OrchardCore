@@ -11,15 +11,21 @@
 //     [data-repeater-add]                adds a row from the template and focuses its first field
 //     [data-repeater-table]              optional, shown only while there are rows
 //     [data-repeater-empty]              optional, shown only while there are none
+//     data-repeater-max="5"              optional, on the section: the Add button is hidden while it has that many rows
 //
 // Rows bind through ASP.NET Core's ".Index" hidden-field convention, so a new row only needs a key no other row has
 // and removed rows leave no gap the model binder trips over. A repeater nested in a row of another one is its own.
-// After a row is added or removed the section raises "crestapps:repeater-added" or "crestapps:repeater-removed"
-// with the row in event.detail.row, so a page can set up the widgets of a new row (a select picker, say).
+// Its template, written inside the outer one, carries __NESTED_KEY__ instead: adding the outer row gives __KEY__ that
+// row's key, and hands the nested repeater __KEY__ for its own rows.
+// A template's markup is inert, so the pickers of a new row (Orchard Core's "selectpicker" selects and this module's
+// item selectors) start when it is added. Then, and after a row is removed, the section raises
+// "crestapps:repeater-added" or "crestapps:repeater-removed" with the row in event.detail.row, so a page can set up
+// anything else of a new row.
 (function () {
     'use strict';
 
     const keyToken = '__KEY__';
+    const nestedKeyToken = '__NESTED_KEY__';
     const boundAttribute = 'data-repeater-bound';
     const focusableSelector = 'input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])';
 
@@ -35,7 +41,15 @@
 
     const refresh = (container) => {
         const rows = ownFirst(container, '[data-repeater-rows]');
-        const hasRows = !!rows && own(container, '[data-repeater-row]').length > 0;
+        const count = rows ? own(container, '[data-repeater-row]').length : 0;
+        const hasRows = count > 0;
+        const max = parseInt(container.getAttribute('data-repeater-max') || '', 10);
+
+        if (!Number.isNaN(max)) {
+            own(container, '[data-repeater-add]').forEach((button) => {
+                button.hidden = count >= max;
+            });
+        }
 
         own(container, '[data-repeater-table]').forEach((table) => {
             table.hidden = !hasRows;
@@ -48,6 +62,28 @@
 
     const raise = (container, name, row) => {
         container.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { row } }));
+    };
+
+    // Pages without pickers don't load the scripts these need.
+    const startPickers = (row) => {
+        if (window.CrestAppsItemSelector) {
+            window.CrestAppsItemSelector.initAll(row);
+        }
+
+        if (window.Selectpicker) {
+            row.querySelectorAll('select.selectpicker:not([data-item-selector])').forEach((select) => {
+                window.Selectpicker.getOrCreateInstance(select);
+            });
+        }
+    };
+
+    // Gives the repeaters nested in a new row their own key token, and binds them.
+    const startNested = (row) => {
+        row.querySelectorAll('template[data-repeater-template]').forEach((template) => {
+            template.innerHTML = template.innerHTML.split(nestedKeyToken).join(keyToken);
+        });
+
+        init(row);
     };
 
     const add = (container) => {
@@ -78,6 +114,8 @@
                 first.focus();
             }
 
+            added.forEach(startPickers);
+            added.forEach(startNested);
             raise(container, 'crestapps:repeater-added', row);
         }
 
@@ -90,7 +128,7 @@
 
         const addButton = ownFirst(container, '[data-repeater-add]');
 
-        if (addButton) {
+        if (addButton && !addButton.hidden) {
             addButton.focus();
         }
 

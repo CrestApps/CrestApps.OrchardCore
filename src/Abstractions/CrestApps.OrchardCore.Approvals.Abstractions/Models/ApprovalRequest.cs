@@ -164,6 +164,11 @@ public sealed class ApprovalRequest : CatalogItem, IModifiedUtcAwareModel
     public string SubjectVersion { get; set; }
 
     /// <summary>
+    /// Gets or sets the ids of the decision links already used for the request; each link decides once.
+    /// </summary>
+    public List<string> UsedDecisionLinks { get; set; } = [];
+
+    /// <summary>
     /// Gets the number of approvals made, in every stage.
     /// </summary>
     public int ApprovalCount

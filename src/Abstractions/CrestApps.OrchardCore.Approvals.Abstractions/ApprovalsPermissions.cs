@@ -22,4 +22,9 @@ public static class ApprovalsPermissions
     /// Open the list of approval requests, to decide the ones the person is an approver of.
     /// </summary>
     public static readonly Permission ViewApprovalRequests = new("ViewApprovalRequests", LocalizationSource.Create("View approval requests", typeof(ApprovalsPermissions)), [ManageApprovalRequests]);
+
+    /// <summary>
+    /// Hand any person's approvals to another for a while, and see every delegation.
+    /// </summary>
+    public static readonly Permission ManageApprovalDelegations = new("ManageApprovalDelegations", LocalizationSource.Create("Manage approval delegations", typeof(ApprovalsPermissions)), isSecurityCritical: true);
 }

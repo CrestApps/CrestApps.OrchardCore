@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Calendars.Core.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -32,6 +33,7 @@ internal static class CalendarReminderEndpoints
         return routes;
     }
 
+    [NotUserActivity]
     private static async Task<IResult> ListAsync(
         HttpContext httpContext,
         IAuthorizationService authorizationService,

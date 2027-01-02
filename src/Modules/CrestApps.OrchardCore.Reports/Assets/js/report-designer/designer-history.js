@@ -89,7 +89,23 @@
             });
         });
 
-        return connection.start().then(subscribe).then(function () {
+        var start = function () {
+            return connection.start().then(subscribe);
+        };
+
+        // The connection ends with the person's session and comes back with it.
+        if (root.crestAppsSession) {
+            root.crestAppsSession.followConnection(connection, function () {
+                others = {};
+                publish();
+
+                return start().catch(function () {
+                    return null;
+                });
+            });
+        }
+
+        return start().then(function () {
             return {
                 stop: function () {
                     return connection.stop().catch(function () {

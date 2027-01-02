@@ -1,0 +1,7 @@
+@model ShapeViewModel<TimeApproval>
+
+@await DisplayAsync(await New.TimeApprovalStatusBadge(Status: Model.Value.Status))
+@if (!string.IsNullOrEmpty(Model.Value.PostingError))
+{
+    <span class="badge ta-badge fw-normal" title="@Model.Value.PostingError"><i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@T["Not posted"]</span>
+}

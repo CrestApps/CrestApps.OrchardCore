@@ -24,6 +24,7 @@ internal sealed class OrderShipmentsDisplayDriver : DisplayDriver<Order>
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly ICarrierProviderResolver _carriers;
+    private readonly IEnumerable<IShipmentSerialNumbers> _serialNumbers;
 
     public OrderShipmentsDisplayDriver(
         IShipmentStore shipments,
@@ -31,8 +32,10 @@ internal sealed class OrderShipmentsDisplayDriver : DisplayDriver<Order>
         ISiteService siteService,
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        ICarrierProviderResolver carriers)
+        ICarrierProviderResolver carriers,
+        IEnumerable<IShipmentSerialNumbers> serialNumbers)
     {
+        _serialNumbers = serialNumbers;
         _carriers = carriers;
         _shipments = shipments;
         _shipmentService = shipmentService;
@@ -72,6 +75,18 @@ internal sealed class OrderShipmentsDisplayDriver : DisplayDriver<Order>
         }
 
         var remaining = await _shipmentService.GetRemainingAsync(order);
+        var pickers = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (canFulfill)
+        {
+            foreach (var serialNumbers in _serialNumbers)
+            {
+                foreach (var (lineId, url) in await serialNumbers.GetPickersAsync(order))
+                {
+                    pickers.TryAdd(lineId, url);
+                }
+            }
+        }
 
         return Initialize<OrderShipmentsViewModel>(canFulfill ? "OrderShipments_DetailAdmin" : "OrderShipments_Detail", async model =>
         {
@@ -89,6 +104,7 @@ internal sealed class OrderShipmentsDisplayDriver : DisplayDriver<Order>
                     Title = OrderLineText.DescribeForPacking(line),
                     Sku = line.Sku,
                     Remaining = remaining[line.LineId],
+                    SerialSearchUrl = pickers.GetValueOrDefault(line.LineId),
                 })
                 .ToArray();
         }).Location("Content:5");

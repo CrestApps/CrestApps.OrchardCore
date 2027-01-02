@@ -6,6 +6,7 @@
  * call history, and reaches the same provider implementation regardless of which telephony provider
  * is configured server-side.
  */
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 import { formatPhoneNumber, normalizeDialNumber } from './soft-phone/format.js';
 import {
     QUALITY_POOR_LOSS_PERCENT,
@@ -168,6 +169,7 @@ import {
     isAnswerInProgress,
     planMicrophoneLossRecovery,
     planRegistrationSelfHeal,
+    planSessionEndRelease,
     registrationRetryDelay,
     shouldReportRegistrationFailure,
     shouldStartRegistration,
@@ -411,7 +413,7 @@ import {
     }
 
     function fetchRegistrationConfig(config) {
-        return fetch(buildRegistrationConfigUrl(config), {
+        return pageSession().fetch(buildRegistrationConfigUrl(config), {
             method: 'GET',
             credentials: 'same-origin',
             headers: {
@@ -488,6 +490,7 @@ import {
         var remoteSink = createRemoteStreamSink(context.setRemoteStream);
         var peerConnection = null;
         var activeSession = null;
+        var sessions = [];
         var registerer = null;
         var disposed = false;
 
@@ -531,8 +534,14 @@ import {
             });
         }
 
+        function isUp(session) {
+            return session.state !== 'Terminated';
+        }
+
         function wireSession(session) {
             activeSession = session;
+            // A call that arrives during another becomes the active one, and the first goes on.
+            sessions = sessions.filter(isUp).concat(session);
             attachPeerConnection(session);
 
             if (session.stateChange && typeof session.stateChange.addListener === 'function') {
@@ -729,6 +738,10 @@ import {
                     }
 
                     return Promise.resolve();
+                },
+                // Whether a call is up or being set up: tearing the registration down would hang it up.
+                hasLiveCalls: function () {
+                    return !disposed && sessions.some(isUp);
                 },
                 dispose: function () {
                     if (disposed) {
@@ -4739,6 +4752,10 @@ import {
         // rather than reused, through the same path that revokes the credential it replaces.
         var reregisterOnNextEnsure = false;
 
+        // Whether the server took this phone's credential back, which it does when the session ends. Nothing here shows it:
+        // the registration looks live and isn't due for renewal, but no call reaches it any more.
+        var credentialTakenBack = false;
+
         // The raw capture from the device -- what the device label, mute/ended state and capture settings are
         // read from -- as distinct from localAudioStream, which is the stream the call SENDS. Without processing
         // the two carry the same track; with voice isolation or a boost, localAudioStream carries the graph's
@@ -5252,6 +5269,8 @@ import {
             }
 
             browserAudioSession = null;
+            // Gone with the registration it was on: the next one is on a credential of its own.
+            credentialTakenBack = false;
             stopLocalAudioStream();
 
             if (dom.remoteAudio) {
@@ -5377,7 +5396,7 @@ import {
                 var heal = planRegistrationSelfHeal({
                     expiring: isBrowserAudioExpiring(browserAudioSession),
                     captureDead: isLocalAudioTrackDead(),
-                    reregisterRequested: reregisterOnNextEnsure,
+                    reregisterRequested: reregisterOnNextEnsure || credentialTakenBack,
                     liveMedia: hasLiveMedia()
                 });
 
@@ -5393,6 +5412,7 @@ import {
                     // Remember the credential being replaced so it can be revoked once the fresh one is live.
                     supersededCredentialId = browserAudioCredentialId(browserAudioSession);
                     reregisterOnNextEnsure = false;
+                    credentialTakenBack = false;
                     releaseBrowserAudio();
                 } else {
                     return Promise.resolve(browserAudioSession);
@@ -5703,8 +5723,8 @@ import {
                 return;
             }
 
-            // Nothing to do until the credential is near expiry.
-            if (!isBrowserAudioExpiring(browserAudioSession)) {
+            // Nothing to do until the credential is near expiry, or was taken back.
+            if (!credentialTakenBack && !isBrowserAudioExpiring(browserAudioSession)) {
                 credentialExpiryWarned = false;
 
                 return;
@@ -7757,6 +7777,11 @@ import {
             if (currentCall && currentCall.callId === callId) {
                 currentCall = visibleConferenceCalls(conferenceMemory, getActiveCalls())[0] || getActiveCalls()[0] || null;
             }
+
+            // The call that kept a credential the server took back is over. After the caller is done with it.
+            if (credentialTakenBack && !hasLiveMedia()) {
+                window.setTimeout(renewBrowserAudioIfNeeded, 0);
+            }
         }
 
         // The conference this call is in, as calls; [] when it is in none.
@@ -8758,7 +8783,9 @@ import {
             // soft phone is trying to recover; a measured poor connection is surfaced while media is live. Both
             // signals are toggled only on a real state change, so the status does not flap.
             if (hubReconnecting || mediaReconnecting) {
-                baseStatus = strings.reconnecting || 'Reconnecting...';
+                baseStatus = pageSession().isEnded()
+                    ? strings.signedOut || 'Signed out'
+                    : strings.reconnecting || 'Reconnecting...';
             } else if (connectionQualityPoor && liveMedia) {
                 baseStatus = strings.poorConnection || 'Poor connection';
             }
@@ -10119,7 +10146,7 @@ import {
             }
 
             try {
-                return fetch(url, {
+                return pageSession().fetch(url, {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: headers,
@@ -10538,7 +10565,7 @@ import {
             }
 
             try {
-                return fetch(url, {
+                return pageSession().fetch(url, {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: headers
@@ -11010,7 +11037,7 @@ import {
             voicemailDeleteFailures = {};
 
             deleteVoicemailsInTurn(ids, function (id) {
-                return fetch(buildVoicemailDeleteUrl(id), { method: 'POST', headers: headers, redirect: 'manual' });
+                return pageSession().fetch(buildVoicemailDeleteUrl(id), { method: 'POST', headers: headers, redirect: 'manual' });
             }).then(function (outcome) {
                 outcome.failed.forEach(function (failure) {
                     voicemailDeleteFailures[failure.id] = failure.reason;
@@ -11345,6 +11372,7 @@ import {
                     // layers a debounced degraded-state manager over this same status line) instead of leaving a
                     // stale "Ready" while calls cannot be placed or received.
                     setHubReconnecting(true);
+                    pageSession().check();
                 });
             }
 
@@ -11357,6 +11385,7 @@ import {
                 // below brings the hub back and re-runs setup; browser audio is only released on sign-out/unload.
                 setHubReconnecting(true);
                 scheduleManualReconnect();
+                pageSession().check();
             });
 
             if (typeof connection.onreconnected === 'function') {
@@ -11409,7 +11438,7 @@ import {
             // goes on treating the phone's only credential as a closed window's.
             var keptCredentialId = credentialToReportOnReconnect({
                 credentialId: browserAudioCredentialId(browserAudioSession),
-                registering: !!browserAudioPromise
+                registering: !!browserAudioPromise || credentialTakenBack
             });
 
             if (keptCredentialId) {
@@ -11457,7 +11486,7 @@ import {
         // that never succeeded. This loop guarantees the soft phone keeps trying to reconnect indefinitely (same
         // backoff as the automatic policy) so an agent is never stranded unable to receive calls until a reload.
         function scheduleManualReconnect() {
-            if (manualReconnectTimer || pageUnloading || !connection) {
+            if (manualReconnectTimer || pageUnloading || !connection || pageSession().isEnded()) {
                 return;
             }
 
@@ -11475,6 +11504,7 @@ import {
                 }).catch(function () {
                     // Still down: keep trying. The status stays on "Reconnecting...".
                     scheduleManualReconnect();
+                    pageSession().check();
                 });
             }, delay);
         }
@@ -11510,7 +11540,80 @@ import {
                 // SignalR's automatic reconnect does not cover a start that never succeeded, so kick off the
                 // manual restart loop to keep trying instead of leaving the soft phone permanently offline.
                 scheduleManualReconnect();
+                pageSession().check();
             });
+        }
+
+        // The hub connection ends with the person's session, and is not tried again until they signed in again. A call in
+        // progress goes on: its audio runs between the browser and the provider. Without one, the phone also leaves the
+        // provider, so nothing rings on a page that says it stopped. Once they signed in again it registers on a fresh
+        // credential, at once or when that call is over, since the server took the old one back.
+        function followSession() {
+            var session = pageSession();
+            var releaseTimer = null;
+
+            var releaseWhenIdle = function () {
+                releaseTimer = null;
+
+                // The person may have signed in again while a registration or a call was waited for.
+                if (!session.isEnded()) {
+                    return;
+                }
+
+                // The provider is asked first: with the hub stopped, the phone's own list of calls no longer changes.
+                var plan = planSessionEndRelease({
+                    registering: !!browserAudioPromise,
+                    session: browserAudioSession,
+                    liveCall: hasLiveCall()
+                });
+
+                if (plan === 'after-registration') {
+                    browserAudioPromise.then(releaseWhenIdle, releaseWhenIdle);
+                } else if (plan === 'later') {
+                    releaseTimer = window.setTimeout(releaseWhenIdle, 5000);
+                } else if (plan === 'release') {
+                    releaseBrowserAudio();
+                }
+            };
+
+            session.onEnded(function () {
+                credentialTakenBack = !!browserAudioSession || !!browserAudioPromise;
+
+                if (manualReconnectTimer) {
+                    window.clearTimeout(manualReconnectTimer);
+                    manualReconnectTimer = null;
+                }
+
+                clearActiveCallsRefresh();
+                stopBrowserAudioHeartbeat();
+
+                if (registrationRetryTimer) {
+                    window.clearTimeout(registrationRetryTimer);
+                    registrationRetryTimer = null;
+                }
+
+                if (connection) {
+                    connection.stop().catch(function () { });
+                }
+
+                releaseWhenIdle();
+                setHubReconnecting(true);
+                render();
+            });
+
+            session.onResumed(function () {
+                if (releaseTimer) {
+                    window.clearTimeout(releaseTimer);
+                    releaseTimer = null;
+                }
+
+                manualReconnectAttempt = 0;
+                scheduleManualReconnect();
+                render();
+            });
+
+            // Much of the phone's work goes over the hub, which makes no request that would count as the agent's own.
+            session.trackActivity(rootElement, ['pointerdown', 'keydown']);
         }
 
         function bindEvents() {
@@ -11816,6 +11919,7 @@ import {
         }
 
         bindEvents();
+        followSession();
         restoreLayout();
         // Load the persisted device selection before the first registration so getUserMedia uses the saved
         // input device (item 5).

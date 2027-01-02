@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "description": "Multiple predecessors, two tied critical paths, a near-critical path and a free-floating task.",
+  "cases": [
+    {
+      "id": "parallel-paths",
+      "description": "Paths of equal length are both critical; a path 60 minutes shorter has 60 minutes slack.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [
+          {"id": "s", "minutes": 0},
+          {"id": "p1a", "minutes": 960, "dependsOn": [{"task": "s", "type": "FS", "lagMinutes": 0}]},
+          {"id": "p1b", "minutes": 960, "dependsOn": [{"task": "p1a", "type": "FS", "lagMinutes": 0}]},
+          {"id": "p2a", "minutes": 480, "dependsOn": [{"task": "s", "type": "FS", "lagMinutes": 0}]},
+          {"id": "p2b", "minutes": 1440, "dependsOn": [{"task": "p2a", "type": "FS", "lagMinutes": 0}]},
+          {"id": "p3a", "minutes": 900, "dependsOn": [{"task": "s", "type": "FS", "lagMinutes": 0}]},
+          {"id": "p3b", "minutes": 960, "dependsOn": [{"task": "p3a", "type": "FS", "lagMinutes": 0}]},
+          {"id": "join", "minutes": 480, "dependsOn": [{"task": "p1b", "type": "FS", "lagMinutes": 0}, {"task": "p2b", "type": "FS", "lagMinutes": 0}, {"task": "p3b", "type": "FS", "lagMinutes": 0}]},
+          {"id": "loose", "minutes": 120}
+        ]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-11T17:00",
+        "tasks": [
+          {"id": "s", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-07T09:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "p1a", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "p1b", "start": "2026-12-09", "finish": "2026-12-10", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-10T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "p2a", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-07T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "p2b", "start": "2026-12-08", "finish": "2026-12-10", "startLocal": "2026-12-08T09:00", "finishLocal": "2026-12-10T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "p3a", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T16:00", "totalSlackMinutes": 60, "critical": false, "pinConflict": false},
+          {"id": "p3b", "start": "2026-12-08", "finish": "2026-12-10", "startLocal": "2026-12-08T16:00", "finishLocal": "2026-12-10T16:00", "totalSlackMinutes": 60, "critical": false, "pinConflict": false},
+          {"id": "join", "start": "2026-12-11", "finish": "2026-12-11", "startLocal": "2026-12-11T09:00", "finishLocal": "2026-12-11T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "loose", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-07T11:00", "totalSlackMinutes": 2280, "critical": false, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

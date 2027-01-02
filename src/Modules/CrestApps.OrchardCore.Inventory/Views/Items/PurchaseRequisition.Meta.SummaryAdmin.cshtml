@@ -1,0 +1,22 @@
+@model PurchaseRequisitionRowViewModel
+@{
+    var requisition = Model.Requisition;
+    var units = requisition.Lines.Sum(line => line.Quantity);
+    var ready = requisition.Lines.Sum(line => Math.Min(line.Quantity, line.FromStock + line.Received));
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Units in of those asked for"]">
+    <i class="fa-solid fa-boxes-stacked text-secondary me-1" aria-hidden="true"></i>@T["{0} of {1}", ready, units]
+</span>
+@if (!string.IsNullOrEmpty(requisition.Author))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Asked for by"]">
+        <i class="fa-solid fa-user text-secondary me-1" aria-hidden="true"></i>@requisition.Author
+    </span>
+}
+@if (requisition.NeededBy is { } neededBy && !requisition.IsClosed)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Needed by"]">
+        <i class="fa-solid fa-calendar-day text-secondary me-1" aria-hidden="true"></i>@neededBy.ToString("d")
+    </span>
+}

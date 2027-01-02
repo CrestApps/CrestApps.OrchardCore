@@ -1,0 +1,42 @@
+@model ResourcePlanningSettingsViewModel
+@{
+    var culture = System.Globalization.CultureInfo.CurrentUICulture;
+}
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="DefaultHoursPerDay">
+    <label asp-for="DefaultHoursPerDay" class="ocat-label">@T["Default hours a day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DefaultHoursPerDay" type="number" min="0" max="24" step="0.25" class="form-control" />
+        <span asp-validation-for="DefaultHoursPerDay" class="text-danger"></span>
+        <span class="hint">@T["The working day of a person with neither a capacity profile nor contracted hours on their staff record."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label class="ocat-label">@T["Default work days"]</label>
+    <div class="ocat-end">
+        @foreach (var day in WeekDays.MondayFirst)
+        {
+            <div class="form-check form-check-inline">
+                <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.DefaultWorkDays)" value="@day" id="@(Html.IdFor(m => m.DefaultWorkDays))-@day" checked="@Model.DefaultWorkDays.Contains(day)" />
+                <label class="form-check-label" for="@(Html.IdFor(m => m.DefaultWorkDays))-@day">@culture.DateTimeFormat.GetAbbreviatedDayName(day)</label>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="HolidayScheduleId" class="ocat-label">@T["Holidays"]</label>
+    <div class="ocat-limited">
+        @await Component.InvokeAsync("HoursSchedulePicker", new { name = Html.NameFor(m => m.HolidayScheduleId).ToString(), selectedValue = Model.HolidayScheduleId, emptyText = T["No holidays"].Value })
+        <span class="hint">@T["The closed dates of this business hours schedule are everybody's holidays, unless a capacity profile names another."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="DefaultUtilizationTargetPercent">
+    <label asp-for="DefaultUtilizationTargetPercent" class="ocat-label">@T["Utilization target (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DefaultUtilizationTargetPercent" type="number" min="0" max="200" step="1" class="form-control" />
+        <span asp-validation-for="DefaultUtilizationTargetPercent" class="text-danger"></span>
+    </div>
+</div>

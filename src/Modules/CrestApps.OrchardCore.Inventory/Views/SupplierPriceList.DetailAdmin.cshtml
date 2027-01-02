@@ -1,0 +1,61 @@
+@model CrestApps.OrchardCore.Inventory.Suppliers.SupplierPriceListViewModel
+@using CrestApps.OrchardCore.Products.Core.Services
+
+<div class="card mb-3">
+    <div class="card-header">@T["Price list"]</div>
+    @if (Model.Prices.Count == 0)
+    {
+        <div class="card-body text-muted">@T["No prices yet. Add them on the 'Supplier' tab of the account's editor."]</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Item"]</th>
+                        <th scope="col" class="text-end text-nowrap">@T["From quantity"]</th>
+                        <th scope="col" class="text-end text-nowrap">@T["Unit cost"]</th>
+                        <th scope="col">@T["Valid"]</th>
+                        <th scope="col" class="text-end text-nowrap">@T["Lead time"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var price in Model.Prices)
+                    {
+                        <tr>
+                            <td>
+                                @(price.Title ?? price.ProductId)
+                                @if (!string.IsNullOrEmpty(price.Sku))
+                                {
+                                    <div class="small text-muted">@T["SKU {0}", price.Sku]</div>
+                                }
+                            </td>
+                            <td class="text-end">@price.MinQuantity</td>
+                            <td class="text-end text-nowrap">@ProductPriceFormatter.Format(price.UnitCost, Model.Currency)</td>
+                            <td class="text-nowrap">
+                                @if (price.ValidFrom is { } from && price.ValidTo is { } to)
+                                {
+                                    @T["{0} to {1}", from.ToString("d"), to.ToString("d")]
+                                }
+                                else if (price.ValidFrom is { } start)
+                                {
+                                    @T["From {0}", start.ToString("d")]
+                                }
+                                else if (price.ValidTo is { } end)
+                                {
+                                    @T["Until {0}", end.ToString("d")]
+                                }
+                                else
+                                {
+                                    @T["Always"]
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">@(price.LeadTimeDays is { } days ? T["{0} days", days] : T["Usual"])</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

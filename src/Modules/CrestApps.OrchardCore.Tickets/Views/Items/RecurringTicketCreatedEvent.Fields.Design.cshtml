@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Tickets.Recurring
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RecurringTicketCreatedEvent>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-repeat" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Recurring Ticket Created"])
+    </h4>
+</header>
+<p class="hint">@T["Starts when an occurrence of a recurring ticket schedule opens a ticket. Input: ScheduleId, Name, TicketId and Occurrence."]</p>

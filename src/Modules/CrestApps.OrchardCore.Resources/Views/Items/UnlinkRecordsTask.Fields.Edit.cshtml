@@ -1,0 +1,26 @@
+@using CrestApps.OrchardCore.Resources.Workflows
+
+@model RecordLinkTaskViewModel
+
+<p class="hint">@T["Removes the link between two records with a kind, as the person the workflow runs for."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="From" class="ocat-label">@T["First record"]</label>
+    <div class="ocat-end">
+        <input asp-for="From" class="form-control code" />
+        <span class="hint">@T["Written Kind:Id. Liquid. Example: Ticket:{{ Workflow.Input.TicketId }}"]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="To" class="ocat-label">@T["Second record"]</label>
+    <div class="ocat-end">
+        <input asp-for="To" class="form-control code" />
+        <span class="hint">@T["Written Kind:Id. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Kind" class="ocat-label">@T["Link kind"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Kind" class="form-control code" />
+        <span class="hint">@T["How the first record relates to the second, such as Related. Liquid."]</span>
+    </div>
+</div>

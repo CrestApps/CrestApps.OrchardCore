@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -22,6 +23,11 @@ public class OpportunityPartViewModel
     /// Gets or sets the campaign identifier.
     /// </summary>
     public string CampaignId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the forecast category.
+    /// </summary>
+    public OpportunityForecastCategory ForecastCategory { get; set; }
 
     /// <summary>
     /// Gets or sets the stages the editor can choose from.

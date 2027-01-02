@@ -1,0 +1,8 @@
+@model ShapeViewModel<RecurringTicketSchedule>
+
+<a asp-action="Edit" asp-controller="RecurringTicketSchedules" asp-route-id="@Model.Value.ItemId">@Model.Value.Name</a>
+@if (!Model.Value.Enabled)
+{
+    <span class="badge text-bg-secondary ms-1">@T["Off"]</span>
+}
+<span class="text-muted small ms-1">@Model.Value.RecurrenceRule</span>

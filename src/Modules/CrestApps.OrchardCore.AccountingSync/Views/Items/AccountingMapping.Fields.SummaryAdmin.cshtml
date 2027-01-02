@@ -1,0 +1,4 @@
+@model ShapeViewModel<AccountingMapping>
+
+<a asp-action="Edit" asp-controller="AccountingMappings" asp-route-id="@Model.Value.ItemId">@(string.IsNullOrEmpty(Model.Value.LocalName) ? Model.Value.LocalId : Model.Value.LocalName)</a>
+<span class="text-muted small ms-1"><i class="fa-solid fa-arrow-right mx-1" aria-hidden="true"></i>@(string.IsNullOrEmpty(Model.Value.ExternalName) ? Model.Value.ExternalId : $"{Model.Value.ExternalName} ({Model.Value.ExternalId})")</span>

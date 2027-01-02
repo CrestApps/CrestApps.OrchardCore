@@ -525,6 +525,7 @@ describe('window.crestapps', () => {
         const page = fakePage();
         globalThis.window = {};
         globalThis.document = page;
+        page.querySelectorAll = () => [];
         const added = vi.spyOn(page, 'addEventListener');
 
         await import(toolkit);

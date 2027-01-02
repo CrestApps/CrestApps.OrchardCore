@@ -1,0 +1,11 @@
+@using CrestApps.OrchardCore.Inventory.Procurement
+@model ProcurementTaskViewModel
+
+<p class="hint">@T["Sends a draft purchase requisition to purchasing."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="RequisitionId" class="ocat-label">@T["Requisition"]</label>
+    <div class="ocat-end">
+        <input asp-for="RequisitionId" class="form-control code" />
+        <span class="hint">@T["The requisition's id. Liquid."]</span>
+    </div>
+</div>

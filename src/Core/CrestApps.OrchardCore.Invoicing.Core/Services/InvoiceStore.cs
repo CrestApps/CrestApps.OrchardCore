@@ -43,6 +43,15 @@ public interface IInvoiceStore : ICatalog<Invoice>
     /// Returns a page of invoices, newest first.
     /// </summary>
     Task<PageResult<Invoice>> PageAsync(int page, int pageSize, InvoiceQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the issued invoices, canceled ones included, in the order they were issued in, without loading them.
+    /// </summary>
+    /// <param name="fromUtc">When the first was issued at the earliest, in UTC, or <see langword="null"/> for all of them.</param>
+    /// <param name="skip">How many to skip.</param>
+    /// <param name="take">How many to return.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<IssuedDocument>> ListIssuedAsync(DateTime? fromUtc, int skip, int take, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -191,5 +200,20 @@ public sealed class InvoiceStore : DocumentCatalog<Invoice, InvoiceIndex>, IInvo
             Count = await ordered.CountAsync(cancellationToken),
             Entries = (await ordered.Skip(skip).Take(pageSize).ListAsync(cancellationToken)).ToArray(),
         };
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<IssuedDocument>> ListIssuedAsync(DateTime? fromUtc, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        var issued = Session.QueryIndex<InvoiceIndex>(index => index.IssuedUtc != null, collection: CollectionName);
+
+        if (fromUtc is { } from)
+        {
+            issued = issued.Where(index => index.IssuedUtc >= from);
+        }
+
+        var documents = await issued.OrderBy(index => index.IssuedUtc).ThenBy(index => index.ItemId).Skip(skip).Take(take).ListAsync(cancellationToken);
+
+        return [.. documents.Select(index => new IssuedDocument(index.ItemId, index.Status == (int)InvoiceStatus.Void))];
     }
 }

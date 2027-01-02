@@ -19,7 +19,9 @@ using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -75,6 +77,17 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<AccountsAdminMenu>();
         services.AddShapeTableProvider<AccountPageShapeTableProvider>();
         AddAccountPageSections(services);
+
+        // Account health: the modules that own the data give signals; the score and the child accounts' roll-up show
+        // in the Overview tab, and the weights live under Settings > Accounts.
+        services.TryAddScoped<IAccountHealthService, AccountHealthService>();
+        services.TryAddScoped<IAccountChildAccounts, ContainedChildAccounts>();
+        services.TryAddScoped<AccountRollUpService>();
+        services.AddScoped<IContentDisplayDriver, AccountHealthDisplayDriver>();
+        services.AddSiteDisplayDriver<AccountHealthSettingsDisplayDriver>();
+        services.AddNavigationProvider<AccountSettingsAdminMenu>();
+        services.AddPermissionProvider<AccountsPermissionProvider>();
+        services.AddSiteSettingsPermission(AccountSettingsAdminMenu.GroupId, AccountsPermissions.ManageAccountSettings);
     }
 
     // The sections of the account page. The modules that fill a section use its name; the titles and icons live here
@@ -134,6 +147,9 @@ public sealed class MembersStartup : StartupBase
         services.AddScoped<IUserEventHandler, UserAccountMembershipEventHandler>();
 
         services.AddScoped<IAccountMemberService, AccountMemberService>();
+
+        // The access review lists who belongs to which account and who administers it.
+        services.AddScoped<IAccessReviewSource, AccountAccessReviewSource>();
 
         // The members of an account act for it wherever a party's members are asked for, such as a billing portal.
         services.AddPartyMemberSource<AccountPartyMemberSource>();
@@ -304,8 +320,8 @@ public sealed class DeploymentStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the Accounts recipe and deployment steps to CrestApps Recipes, so they can be checked and written with
-/// help.
+/// Describes the Accounts recipe and deployment steps and settings to CrestApps Recipes, so they can be checked and
+/// written with help.
 /// </summary>
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class RecipesSchemaStartup : StartupBase
@@ -316,6 +332,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, AccountsRecipeStepSchema>();
         services.AddDeploymentStepSchema<AccountsDeploymentStepSchema>();
         services.AddScoped<IContentSchemaDefinition, AccountPartSchemaDefinition>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, AccountHealthSettingsSchema>();
     }
 }
 

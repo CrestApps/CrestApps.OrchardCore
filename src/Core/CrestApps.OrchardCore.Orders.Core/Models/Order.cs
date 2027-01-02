@@ -90,6 +90,11 @@ public sealed class Order : CatalogItem
     public string AccountId { get; set; }
 
     /// <summary>
+    /// Gets or sets the record the order was made from, such as the accepted estimate whose section became it, or none.
+    /// </summary>
+    public CrestApps.OrchardCore.Records.RecordRef Source { get; set; }
+
+    /// <summary>
     /// Gets or sets what the order was before <see cref="AccountId"/> became the account of who pays it, when it was placed for
     /// no account, or <see langword="null"/>. Until it is paid, the order is that account's only while one of its buyers pays it.
     /// </summary>

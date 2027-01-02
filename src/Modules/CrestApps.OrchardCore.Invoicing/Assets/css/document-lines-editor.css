@@ -8,12 +8,12 @@
 }
 
 .document-lines col.document-lines-move { width: 3rem; }
-.document-lines col.document-lines-kind { width: 8.5rem; }
+.document-lines col.document-lines-kind { width: 9.5rem; }
 .document-lines col.document-lines-quantity { width: 5rem; }
 .document-lines col.document-lines-unit { width: 4.5rem; }
-.document-lines col.document-lines-price { width: 6.5rem; }
-.document-lines col.document-lines-discount { width: 5rem; }
-.document-lines col.document-lines-tax-category { width: 8.5rem; }
+.document-lines col.document-lines-price { width: 5.5rem; }
+.document-lines col.document-lines-discount { width: 6rem; }
+.document-lines col.document-lines-tax-category { width: 7.5rem; }
 .document-lines col.document-lines-amount { width: 8rem; }
 .document-lines col.document-lines-remove { width: 2.5rem; }
 
@@ -74,6 +74,21 @@
 
 .document-lines .document-line-remove .btn {
   padding: 0.25rem;
+}
+
+/* An estimate's line has a button more: its buttons go below the description when both don't fit. */
+.document-lines .input-group:has([data-line-quote]) > .form-control {
+  min-width: min(9rem, 100%);
+}
+
+/* A choice stays in its column, but beside a heading nothing is shown, so what its section becomes stays readable there. */
+.document-lines-narrow .document-lines .document-line-description select,
+.document-lines tr:not(.document-line-no-amount) .document-line-description select {
+  max-width: 100%;
+}
+
+.document-lines .document-line-no-amount .document-line-description select {
+  position: relative;
 }
 
 /* A text line or section heading has no amount. */
@@ -166,7 +181,10 @@
   display: none;
 }
 
-/* A recurring line of an estimate has a total of its own, so its amount is set apart from the one-time ones. */
-.document-line-recurring .document-line-amount {
+/* An estimate's line that is not in the one-time total: a recurring line has a total of its own, and an optional one
+   can be left out. */
+.document-line-recurring .document-line-amount,
+.document-line-left-out .document-line-amount {
     opacity: 0.6;
 }
+

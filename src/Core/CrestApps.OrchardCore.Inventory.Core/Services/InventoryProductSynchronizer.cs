@@ -113,6 +113,9 @@ public sealed class InventoryProductSynchronizer
                     LowStockThreshold = threshold,
                     AllowBackorder = inventory.AllowBackorder,
                     ReleaseDateUtc = inventory.ReleaseDateUtc,
+                    Tracking = inventory.Tracking,
+                    AssetTypeId = inventory.AssetTypeId,
+                    PreferredSupplierAccountId = inventory.PreferredSupplierAccountId,
                 };
             }
         }
@@ -125,6 +128,9 @@ public sealed class InventoryProductSynchronizer
                 LowStockThreshold = threshold,
                 AllowBackorder = inventory.AllowBackorder,
                 ReleaseDateUtc = inventory.ReleaseDateUtc,
+                Tracking = inventory.Tracking,
+                AssetTypeId = inventory.AssetTypeId,
+                PreferredSupplierAccountId = inventory.PreferredSupplierAccountId,
             };
         }
 
@@ -138,6 +144,9 @@ public sealed class InventoryProductSynchronizer
             item.LowStockThreshold != target.LowStockThreshold ||
             item.AllowBackorder != target.AllowBackorder ||
             item.ReleaseDateUtc != target.ReleaseDateUtc ||
+            item.Tracking != target.Tracking ||
+            item.AssetTypeId != target.AssetTypeId ||
+            item.PreferredSupplierAccountId != target.PreferredSupplierAccountId ||
             item.Archived != archived;
 
         item.Sku = target.Sku;
@@ -145,6 +154,9 @@ public sealed class InventoryProductSynchronizer
         item.LowStockThreshold = target.LowStockThreshold;
         item.AllowBackorder = target.AllowBackorder;
         item.ReleaseDateUtc = target.ReleaseDateUtc;
+        item.Tracking = target.Tracking;
+        item.AssetTypeId = target.AssetTypeId;
+        item.PreferredSupplierAccountId = target.PreferredSupplierAccountId;
         item.Archived = archived;
 
         return changed;

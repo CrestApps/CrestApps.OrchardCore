@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Tickets.Recurring
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RecurringTicketSkippedEvent>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-forward" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Recurring Ticket Skipped"])
+    </h4>
+</header>
+<p class="hint">@T["Starts when an occurrence is skipped because the previous ticket is still open. Input: ScheduleId, Name, TicketId and Occurrence."]</p>

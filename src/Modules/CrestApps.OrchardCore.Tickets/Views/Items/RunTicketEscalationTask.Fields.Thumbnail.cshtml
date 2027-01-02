@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Tickets.Escalations
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RunTicketEscalationTask>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i>
+    @T["Run Ticket Escalation"]
+</h4>
+<p>@T["Runs the escalation steps a service-level warning or breach starts on a ticket, once per timer."]</p>

@@ -7,7 +7,7 @@
 }
 
 <div data-address-capability="Email" data-email-address-settings data-test-url="@testUrl" data-address-id="@Model.AddressId" data-test-running="@T["Testing…"]" data-test-failed="@T["The test could not be run."]">
-    <h6 class="mt-1 mb-3">@T["Sending"]</h6>
+    <h2 class="h6 mt-1 mb-3">@T["Sending"]</h2>
 
     <div class="ocat-wrapper">
         <label asp-for="SenderName" class="ocat-label">@T["Sender name"]</label>
@@ -111,7 +111,7 @@
         </div>
     </div>
 
-    <h6 class="mt-4 mb-1">@T["Sending limits"]</h6>
+    <h2 class="h6 mt-4 mb-1">@T["Sending limits"]</h2>
     <p class="text-muted small mb-3">@T["Broadcasts, campaign opening emails and follow-ups are held to these limits and wait their turn instead of failing; automated replies wait for room under the hourly and daily limits; a person's own replies are counted but never held back. Mailbox hosts limit one mailbox too: Microsoft 365 takes about 30 messages a minute and 10,000 recipients a day, Google Workspace about 2,000 a day. Raise the limits gradually, and only on a dedicated sending service. 0 means no limit."]</p>
 
     @if (Model.Health is { } health)
@@ -238,7 +238,7 @@
         </div>
     </div>
 
-    <h6 class="mt-4 mb-3">@T["Receiving"]</h6>
+    <h2 class="h6 mt-4 mb-3">@T["Receiving"]</h2>
 
     <div class="ocat-wrapper">
         <label asp-for="InboundMode" class="ocat-label">@T["Receive mail by"]</label>
@@ -247,6 +247,14 @@
                 <option value="@EmailInboundMode.None">@T["Not receiving (send only)"]</option>
                 <option value="@EmailInboundMode.Webhook">@T["My email provider posts it to a webhook"]</option>
                 <option value="@EmailInboundMode.Mailbox">@T["Reading the mailbox (IMAP)"]</option>
+                @if (Model.PushInboundModes.Contains(EmailInboundMode.MicrosoftGraph) || Model.InboundMode == EmailInboundMode.MicrosoftGraph)
+                {
+                    <option value="@EmailInboundMode.MicrosoftGraph">@T["Microsoft 365 notifies the site (Microsoft Graph)"]</option>
+                }
+                @if (Model.PushInboundModes.Contains(EmailInboundMode.Gmail) || Model.InboundMode == EmailInboundMode.Gmail)
+                {
+                    <option value="@EmailInboundMode.Gmail">@T["Gmail notifies the site (Pub/Sub)"]</option>
+                }
             </select>
             <span class="hint">@T["Use the webhook when your provider can post inbound mail (SendGrid, Mailgun, Postmark, Amazon SES, Cloudflare and others). Read the mailbox when it cannot, as with Microsoft 365, Google Workspace or a hosting provider's mail server."]</span>
         </div>

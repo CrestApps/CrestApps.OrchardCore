@@ -5,11 +5,11 @@
 <form asp-action="Index" method="get" id="assets-filter">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
         <div class="card-body">
-            <div class="row gx-2 gy-2 align-items-center">
-                <div class="col-12 col-md">
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
-                        <input asp-for="Q" class="form-control" placeholder="@T["Search by name, number or serial number"]" aria-label="@T["Search assets"]" />
+            <div class="row gx-2 align-items-center">
+                <div class="col">
+                    <div class="input-group">
+                        <input asp-for="Q" class="form-control" placeholder="@T["Search by name, number or serial number"]" aria-label="@T["Search assets"]" type="search" autocomplete="off" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
                 </div>
                 @if (!string.IsNullOrEmpty(Model.OwnerName))
@@ -38,7 +38,7 @@
                     }
                     else
                     {
-                        <a asp-controller="AssetTypes" asp-action="Edit" class="btn btn-secondary create">@T["Add an asset type first"]</a>
+                        <a asp-controller="AssetTypes" asp-action="Edit" class="btn btn-secondary create">@T["Add asset type first"]</a>
                     }
                 </div>
             </div>

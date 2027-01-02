@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Approvals.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<DelegateApprovalsTask>
+
+<header><h4><i class="fa-solid fa-user-clock" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Delegate Approvals"])</h4></header>
+<p class="hint">@T["Hands an approver's approvals to a delegate for some days."]</p>

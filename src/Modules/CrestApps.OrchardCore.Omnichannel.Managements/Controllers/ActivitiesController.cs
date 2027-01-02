@@ -1156,6 +1156,7 @@ public sealed class ActivitiesController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Admin("omnichannel/activities/keep-alive/{id}")]
+    [NotUserActivity]
     public async Task<IActionResult> KeepAlive(string id)
     {
         var activity = await _omnichannelActivityManager.FindByIdAsync(id);
@@ -1777,7 +1778,7 @@ public sealed class ActivitiesController : Controller
             activity.InteractionType = flowSettings.InteractionType;
             activity.ChannelEndpointId = flowSettings.ChannelEndpointId;
             activity.Subject = null;
-            activity.Source = ResolveSourceForChangedSubject(activity.Source, flowSettings.InteractionType);
+            activity.Source = ActivityBulkRules.ResolveSourceForChangedSubject(activity.Source, flowSettings.InteractionType);
 
             var contact = await _contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Latest);
 
@@ -2201,18 +2202,6 @@ public sealed class ActivitiesController : Controller
         activity.ReservedByUsername = null;
         activity.ReservedUtc = null;
         activity.ReservationExpiresUtc = null;
-    }
-
-    private static string ResolveSourceForChangedSubject(string currentSource, ActivityInteractionType interactionType)
-    {
-        if (interactionType == ActivityInteractionType.Automated)
-        {
-            return ActivitySources.Automatic;
-        }
-
-        return string.Equals(currentSource, ActivitySources.Automatic, StringComparison.Ordinal)
-            ? ActivitySources.Manual
-            : currentSource;
     }
 
     private async Task<string> GetCurrentUserDisplayNameAsync()

@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -115,9 +116,12 @@ internal static class AgentSoftPhoneEndpoints
             : TypedResults.Json(offer, _incomingOfferJsonOptions, statusCode: StatusCodes.Status200OK);
     }
 
-    // Every refusal is logged with its reason. They used to be silent: an agent whose browser tab had lost its sign-in
-    // was refused (403) on every retry while their live connection kept them Available, and the only trace was the
-    // phone's own "configuration is unavailable" diagnostic, which cannot say why.
+    // The phone asks for this on its own: when it connects, when its credential is about to expire, and again while it is
+    // not registered. So it is not the agent's activity. Every refusal is logged with its reason, since the phone's own
+    // "configuration is unavailable" diagnostic can't say why. A request that isn't signed in comes from a page whose
+    // session ended: with the session policy on, its live connections close with the session, so the agent is no longer
+    // offered calls, and the page tells them to sign in.
+    [NotUserActivity]
     internal static async Task<IResult> HandleRegistrationConfigAsync(
         IAuthorizationService authorizationService,
         ITelephonyProviderResolver telephonyProviderResolver,
@@ -132,7 +136,7 @@ internal static class AgentSoftPhoneEndpoints
             if (httpContext.User.Identity?.IsAuthenticated != true)
             {
                 logger.LogWarning(
-                    "Refused a soft-phone registration request that is not signed in. A browser tab whose sign-in lapsed keeps its live connection, so its agent can stay Available with no phone; reloading the page signs them in again.");
+                    "Refused a soft-phone registration request that is not signed in. Its session ended: the page tells the agent to sign in again and closes its live connection, so they are not offered calls until then.");
             }
             else
             {

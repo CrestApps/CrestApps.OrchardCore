@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Expenses.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AddMileageRateTask>
+
+<header><h4><i class="fa-solid fa-receipt" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Add Mileage Rate"])</h4></header>
+<p class="hint">@T["Adds a mileage rate that takes effect on a day."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.RateName))
+{
+    <p class="small mb-0">@T["Name: {0}", Model.Activity.RateName]</p>
+}

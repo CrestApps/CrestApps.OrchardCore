@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -81,6 +80,7 @@ internal sealed class ProposalBillingKit : IAsyncDisposable
                 services.AddScoped<ProposalTermsRenderer>();
                 services.AddScoped<ProposalDocumentWriter>();
                 services.AddScoped<ProposalSigners>();
+                services.AddScoped<ProposalFirstInvoice>();
                 services.AddScoped<ProposalOfferBuilder>();
                 services.AddScoped<ProposalRenewalService>();
                 configure?.Invoke(services);
@@ -173,6 +173,7 @@ internal sealed class ProposalBillingKit : IAsyncDisposable
                 estimate.IssueDate = Billing.Today;
                 await EstimateCalculation.ApplyAsync(
                     services.GetRequiredService<IDocumentCalculator>(),
+                    [],
                     estimate,
                     await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>(),
                     Billing.Today);

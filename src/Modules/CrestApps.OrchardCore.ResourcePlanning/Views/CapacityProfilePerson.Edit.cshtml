@@ -1,0 +1,10 @@
+@model CapacityProfilePersonViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="StaffMemberId">
+    <label asp-for="StaffMemberId" class="ocat-label ocat-label-required">@T["Staff member"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("StaffPicker", new { name = Html.NameFor(m => m.StaffMemberId).ToString(), selectedValues = new[] { Model.StaffMemberId }, buttonText = T["Choose a person"].Value, required = true })
+        <span asp-validation-for="StaffMemberId" class="text-danger"></span>
+        <span class="hint">@T["A person has one capacity profile. Without one, they work the hours of their staff contract, or the site's default day."]</span>
+    </div>
+</div>

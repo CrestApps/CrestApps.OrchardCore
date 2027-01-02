@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<DismissQuarantinedEmailTask>
+
+<header><h4><i class="fa-solid fa-trash-can" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Dismiss Quarantined Email"])</h4></header>
+<p class="hint">@T["Dismisses a quarantined email, which is never received."]</p>

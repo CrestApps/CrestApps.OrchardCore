@@ -68,6 +68,7 @@ public sealed class EmailDispatcherDeliverabilityTests
 
         // Assert
         Assert.True(result.Succeeded);
+        Assert.Equal(Assert.Single(harness.Transport.Sent).MessageId, result.ProviderMessageId);
 
         var entry = Assert.Single(harness.Log.Entries);
         Assert.Equal(EmailDeliveryEventKind.Sent, entry.Kind);
@@ -75,6 +76,21 @@ public sealed class EmailDispatcherDeliverabilityTests
         Assert.Equal("example.com", entry.RecipientDomain);
         Assert.True(entry.IsBulk);
         Assert.Equal(Assert.Single(harness.Transport.Sent).MessageId, entry.MessageId);
+    }
+
+    [Fact]
+    public async Task SendAsync_ThroughATransportThatReportsNoId_ReturnsTheMessageIdTheEmailCarries()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.Transport.NextResult = MessageDispatchResult.Success();
+
+        // Act
+        var result = await harness.Dispatcher.SendAsync(Message("ann@example.com", MessagingOutboundPurpose.Reply), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(result.ProviderMessageId);
+        Assert.Equal(Assert.Single(harness.Transport.Sent).MessageId, result.ProviderMessageId);
     }
 
     [Fact]
@@ -94,6 +110,7 @@ public sealed class EmailDispatcherDeliverabilityTests
         var entry = Assert.Single(harness.Log.Entries);
         Assert.Equal(EmailDeliveryEventKind.Sent, entry.Kind);
         Assert.Null(entry.MessageId);
+        Assert.Null(result.ProviderMessageId);
     }
 
     [Fact]

@@ -1,0 +1,24 @@
+@model AccountHealthSettingsViewModel
+@using CrestApps.OrchardCore.Accounts.Models
+@using CrestApps.OrchardCore.Accounts.ViewModels
+
+<p class="hint">@T["An account's health is the weighted average of the signals present, each from 0 (bad) to 100 (good), worked out from the data the viewer may see. A weight of 0 leaves a signal out."]</p>
+
+@if (Model.Weights.Count == 0)
+{
+    <p class="text-muted mb-0">@T["No enabled feature gives account health signals yet. Tickets and Invoicing do."]</p>
+}
+else
+{
+    @for (var i = 0; i < Model.Weights.Count; i++)
+    {
+        <div class="mb-3 row">
+            <input type="hidden" asp-for="Weights[i].Key" />
+            <label asp-for="Weights[i].Weight" class="col-sm-4 col-form-label">@Model.Weights[i].Name</label>
+            <div class="col-sm-2">
+                <input asp-for="Weights[i].Weight" type="number" min="0" max="@AccountHealthSettings.MaxWeight" step="1" class="form-control" />
+            </div>
+        </div>
+    }
+    <span asp-validation-for="Weights"></span>
+}

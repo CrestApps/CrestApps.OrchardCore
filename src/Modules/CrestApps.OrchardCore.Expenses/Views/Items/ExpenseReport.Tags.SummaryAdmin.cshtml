@@ -1,0 +1,22 @@
+@model ShapeViewModel<ExpenseReport>
+
+@{
+    var report = Model.Value;
+}
+
+<partial name="_ExpenseReportStatusBadge" model="report.Status" />
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Person"]">
+    <i class="fa-solid fa-user text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Person"]</span>
+    @report.UserName
+</span>
+@if (report.PeriodStart is { } first && report.PeriodEnd is { } last)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Days"]">
+        <i class="fa-regular fa-calendar text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Days"]</span>
+        @(first == last ? first.ToString("d") : $"{first:d} – {last:d}")
+    </span>
+}
+@if (report.HasPolicyExceptions)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@T["Outside policy"]</span>
+}

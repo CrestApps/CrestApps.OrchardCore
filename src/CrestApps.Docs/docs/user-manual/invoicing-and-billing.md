@@ -32,7 +32,7 @@ For a services business, [Win a client and get paid every month](use-cases/propo
 ## How a bill is paid
 
 1. **You bill the customer.** An invoice you issue, a recurring invoice, a subscription's renewal or a purchase paid later with Pay Later each leave an amount owed, with a due date from the customer's payment terms.
-2. **The customer is told.** The invoice is e-mailed with its PDF, and the customer sees it under **Invoices** and **Balances and invoices** in their account. Reminders go out before and after it falls due.
+2. **The customer is told.** The invoice is e-mailed with its PDF, and the customer sees it under **Invoices** in their account, where **Balance and receipts** shows what they owe and what they paid. Reminders go out before and after it falls due.
 3. **The customer pays.** Online from their account or the link in the e-mail, or you record a payment they made another way. A late payment can have a late fee added.
 4. **It's settled.** The invoice is marked paid, the customer gets a receipt, and the amount shows in your reports.
 

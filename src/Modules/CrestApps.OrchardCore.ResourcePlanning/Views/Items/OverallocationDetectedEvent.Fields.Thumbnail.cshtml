@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<OverallocationDetectedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> @T["Overallocation Detected"]</h4>
+<p>@T["Starts when a person's confirmed hours go over their capacity."]</p>

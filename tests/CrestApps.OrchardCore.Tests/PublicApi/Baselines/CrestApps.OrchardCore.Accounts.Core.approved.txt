@@ -78,6 +78,20 @@ namespace CrestApps.OrchardCore.Accounts.Indexes
         public AccountMemberIndexProvider() { }
         public override void Describe(YesSql.Indexes.DescribeContext<OrchardCore.ContentManagement.ContentItem> context) { }
     }
+    public sealed class AccountTeamIndex : YesSql.Indexes.MapIndex
+    {
+        public AccountTeamIndex() { }
+        public string AccountContentItemId { get; set; }
+        public bool Latest { get; set; }
+        public bool Owner { get; set; }
+        public bool Published { get; set; }
+        public string StaffMemberId { get; set; }
+    }
+    public sealed class AccountTeamIndexProvider : YesSql.Indexes.IndexProvider<OrchardCore.ContentManagement.ContentItem>
+    {
+        public AccountTeamIndexProvider() { }
+        public override void Describe(YesSql.Indexes.DescribeContext<OrchardCore.ContentManagement.ContentItem> context) { }
+    }
 }
 namespace CrestApps.OrchardCore.Accounts.Services
 {
@@ -101,6 +115,12 @@ namespace CrestApps.OrchardCore.Accounts.Services
         public AccountEmailDomains(YesSql.ISession session) { }
         public System.Threading.Tasks.Task<string> FindAccountIdAsync(string email, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, string>> FindClaimsAsync(System.Collections.Generic.IEnumerable<string> domains, string exceptAccountId, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class AccountHealthService : CrestApps.OrchardCore.Accounts.Services.IAccountHealthService
+    {
+        public AccountHealthService(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Accounts.Services.IAccountHealthSignalProvider> providers, OrchardCore.Settings.ISiteService siteService, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Accounts.Services.AccountHealthService> logger) { }
+        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountHealthSignalDescriptor> Describe() { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Accounts.Models.AccountHealth> GetHealthAsync(string accountId, System.Security.Claims.ClaimsPrincipal viewer, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class AccountListSynchronizer
     {
@@ -131,5 +151,12 @@ namespace CrestApps.OrchardCore.Accounts.Services
         public string Kind { get; }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, string>> GetNamesAsync(System.Collections.Generic.IReadOnlyCollection<string> ids, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Parties.Models.PartyOption>> SearchAsync(string query, int count, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class AccountTeamReindexStep : CrestApps.OrchardCore.YesSql.Core.Upgrades.IResumableStep
+    {
+        public const string StepName = "Accounts.TeamReindex";
+        public AccountTeamReindexStep(YesSql.ISession session, OrchardCore.ContentManagement.Metadata.IContentDefinitionManager contentDefinitionManager) { }
+        public string Name { get; }
+        public System.Threading.Tasks.Task<bool> RunAsync(CrestApps.OrchardCore.YesSql.Core.Upgrades.ResumableStepContext context, System.Threading.CancellationToken cancellationToken = default) { }
     }
 }

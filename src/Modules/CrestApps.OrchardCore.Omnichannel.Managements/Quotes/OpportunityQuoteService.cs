@@ -90,7 +90,7 @@ public sealed class OpportunityQuoteService
 
     /// <summary>
     /// Picks the quote whose amounts an opportunity shows: the newest accepted or invoiced one, else the newest one that
-    /// is a draft or sent.
+    /// is a draft, waiting for approval or sent.
     /// </summary>
     /// <param name="quotes">The opportunity's quotes, newest first.</param>
     /// <returns>The quote, or <see langword="null"/>.</returns>
@@ -99,7 +99,7 @@ public sealed class OpportunityQuoteService
         var list = (quotes ?? []).ToList();
 
         return list.FirstOrDefault(quote => quote.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced)
-            ?? list.FirstOrDefault(quote => quote.Status is EstimateStatus.Draft or EstimateStatus.Sent);
+            ?? list.FirstOrDefault(quote => quote.Status is EstimateStatus.Draft or EstimateStatus.PendingApproval or EstimateStatus.Sent);
     }
 
     /// <summary>

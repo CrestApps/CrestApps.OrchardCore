@@ -722,6 +722,11 @@ import { supervisorMessageHtml } from './shared/supervisor-actions.js';
                 },
                 onReconnected: function () {
                     recoverSoftPhoneState(root, api, client);
+                },
+                // Nothing reaches the agent any more, whatever the last snapshot said.
+                onSessionEnded: function () {
+                    updatePresenceUi({ presenceStatus: 'Offline' });
+                    syncPredictiveStandby(root, 'Offline');
                 }
             })
             : null;

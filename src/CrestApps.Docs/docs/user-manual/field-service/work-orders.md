@@ -14,7 +14,7 @@ Watch the short video of setting up service levels, checklists and work order ty
 
 | | |
 | --- | --- |
-| **Menu** | **Field Service** → **Work Orders**, Work Order Types, Checklists, Sub-Statuses, and Service Agreements (with that feature); **Content** → **Service Levels** for the service levels |
+| **Menu** | **Field service** → **Work orders**, Work Order Types, Checklists, Sub-Statuses, and Service Agreements (with that feature); **Content** → **Service levels** for the service levels |
 | **Permission** | Manage work orders, or View work orders to see them; Manage work order types, checklists and service levels (the role editor's name for the settings permission) for the types, checklists and sub-statuses; Manage service level policies for the service levels |
 | **Feature** | Work Orders (it turns on Service Levels and Business Hours); Service Agreements for recurring visits; Inventory for parts, Invoicing (or Transactions) for invoices, Geo for territories, Assets for equipment |
 
@@ -87,7 +87,7 @@ Search the list by number or summary, and filter it by status, type and priority
 On a work order's page:
 
 - **Move** it to another status, with a sub-status and a note. Canceling needs a note saying why.
-- **Record what was used** on each line: how many, and for a counted part, which location it was taken from, such as the van. The parts come off that location's stock. On a phone, the technician chooses the location in the **Parts used** card of the visit on the Field page.
+- **Record what was used** on each line: how many, and for a counted part, which location it was taken from, such as the van. The parts come off that location's stock. On a phone, the technician chooses the location in the **Parts used** card of the visit on the Field page. For a serialized part, with serial numbers tracked, pick its **Serial numbers**, one per unit, or leave them empty to use the units received first. The line shows the serial numbers used, the units become the customer's assets and are added to the work order's assets. Parts used aren't put back in stock when a work order is canceled.
 
 <YouTube video="field-service-fleet-and-van-stock" title="Video of choosing the stock location a part comes from, on a visit" start={218} end={279} />
 
@@ -106,7 +106,7 @@ To come back for more work, enter what it is for under **Follow-up** and select 
 
 - **Bookings.** On a work order type, under **Bookings**, tick the appointment types whose bookings should make a work order of that type. Each confirmed booking then makes one for the customer who booked, with the technician arriving at the booked time; moving the booking moves the work order, and canceling it cancels the work order. The work order's summary is the appointment type's name, and the booking's note becomes its description. With Dispatch on, those appointment types offer only the times a technician who can do the job is on shift and free, and a time is gone once enough bookings fill it.
 - **Calls and messages.** In an Interaction Center subject flow, add the **Create work order** action to a disposition and choose the type. When an agent chooses that disposition, a work order is made for the contact, with the agent's notes, once per activity.
-- **Accounts.** An account's page lists its work orders, assets and service agreements on its **Service** tab, with **New work order**, **Add an asset** and **New agreement** to start one for it.
+- **Accounts.** An account's page lists its work orders, assets and service agreements on its **Service** tab, with **New work order**, **Add an asset** and **Add agreement** to start one for it.
 - **Contacts.** A contact's page lists their work orders. **New work order** starts one for them, with their name filled in.
 
 <YouTube video="field-service-work-orders-from-bookings-and-agreements" title="Video of work orders made from contacts, accounts and calls" start={129} end={187} />
@@ -117,11 +117,11 @@ A service agreement makes the work orders of a customer's recurring visits, such
 
 <YouTube video="field-service-work-orders-from-bookings-and-agreements" title="Video of a service agreement that makes a work order for each recurring visit" start={187} end={322} />
 
-1. Go to **Field service** → **Service agreements** (the **Agreements** list) and select **Add agreement**, or select **New agreement** on the account's page.
-2. Enter a name, the account, the days it starts and ends, and the notice you want before the end. If the agreement also covers hours of work, set them under **Covered hours**. **Status** is the second field of the first card, **General**: set it to **Active** for the agreement to make work orders, or to **Paused** to stop its visits for a while.
+1. Go to **Field service** → **Service agreements** (the **Agreements** list) and select **Add agreement**, or select **Add agreement** on the account's page.
+2. Enter a name, the account, the days it starts and ends, and the notice you want before the end. If the agreement also covers hours of work, set them under **Entitlements**. A new agreement starts as a draft; the **General** card shows its status, and the buttons of the **Lifecycle** card change it once the agreement is saved: **Activate** for the agreement to make work orders, **Suspend** to stop its visits for a while and **Resume** to start them again.
 3. Under **Visits**, add a row for each recurring visit: its name, the work order type, how often it repeats, how many days ahead its work order is made, and, when the visit is for only some of the assets covered, those assets. For anything else, choose **Custom rule** and enter an iCalendar rule, such as `FREQ=MONTHLY;BYDAY=2SU` for the second Sunday of each month.
 4. Under **Pricing**, choose whether the visits are included, so their work orders aren't invoiced, or invoiced at a price per visit. A price needs the agreement's **Currency**, on the **General** card.
-5. In **Who and where**, enter the customer (when the visits are for a person), contact, address and the assets covered; an empty address means the account's location. Set the status to **Active** and select **Save**.
+5. In **Who and where**, enter the customer (when the visits are for a person), contact, address and the assets covered; an empty address means the account's location. Select **Save**, then **Activate** on the **Lifecycle** card.
 
 Select **Next visits and work orders** on the **Visits** panel to see the next visits of each schedule and the work orders made so far. Work orders are made each hour; select **Make due work orders now** to make them at once. Each visit gets one work order, for its whole day. The billable labor of the work orders done under the agreement counts against its covered hours. An agreement past its end date becomes expired; a workflow can start when one comes within its notice, such as to offer a renewal.
 

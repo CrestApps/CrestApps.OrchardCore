@@ -1,0 +1,39 @@
+@model ShapeViewModel<BillingReviewRow>
+
+@{
+    var row = Model.Value;
+    var item = row.Item;
+}
+
+<partial name="_BillingReviewStateBadge" model="item" />
+@if (!string.IsNullOrEmpty(row.AgreementTitle))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Agreement"]">
+        <i class="fa-solid fa-file-contract text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Agreement"]</span>
+        @row.AgreementTitle
+    </span>
+}
+@if (!string.IsNullOrEmpty(row.ProjectTitle))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Project"]">
+        <i class="fa-solid fa-diagram-project text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Project"]</span>
+        @row.ProjectTitle
+    </span>
+}
+@if (!string.IsNullOrEmpty(row.SubjectTitle))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["For"]">
+        <i class="fa-solid fa-link text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["For"]</span>
+        @row.SubjectTitle
+    </span>
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Source"]">
+    <i class="fa-solid fa-inbox text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Source"]</span>
+    @(string.IsNullOrEmpty(item.SourceType) ? T["Entered by hand"] : item.SourceType)
+</span>
+@if (item.Adjustments?.Any(adjustment => adjustment.Action == BillableReviewActions.Adjust) == true)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Adjusted by a reviewer"]">
+        <i class="fa-solid fa-pen text-secondary" aria-hidden="true"></i>@T["Adjusted"]
+    </span>
+}

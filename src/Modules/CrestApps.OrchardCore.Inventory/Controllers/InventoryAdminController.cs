@@ -1,8 +1,7 @@
 using System.Text;
-using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.AdminLists;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core;
-using CrestApps.OrchardCore.Inventory.Core.Indexes;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Models;
@@ -18,8 +17,8 @@ using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
-using OrchardCore.Navigation;
 using OrchardCore.Modules;
+using OrchardCore.Navigation;
 using OrchardCore.Routing;
 using YesSql;
 
@@ -40,15 +39,15 @@ public sealed class InventoryAdminController : Controller
     private readonly IStockItemStore _items;
     private readonly IStockMovementStore _movements;
     private readonly IInventoryService _inventory;
+    private readonly IStockTransferService _transfers;
     private readonly IInventoryLocationService _locations;
     private readonly InventorySyncService _sync;
     private readonly StockCountImporter _importer;
     private readonly IClock _clock;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IShapeFactory _shapeFactory;
+    private readonly AdminListShapes _lists;
     private readonly INotifier _notifier;
     private readonly ISession _session;
-    private readonly PagerOptions _pagerOptions;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -57,30 +56,30 @@ public sealed class InventoryAdminController : Controller
         IStockItemStore items,
         IStockMovementStore movements,
         IInventoryService inventory,
+        IStockTransferService transfers,
         IInventoryLocationService locations,
         InventorySyncService sync,
         StockCountImporter importer,
         IClock clock,
         IAuthorizationService authorizationService,
-        IShapeFactory shapeFactory,
+        AdminListShapes lists,
         INotifier notifier,
         ISession session,
-        IOptions<PagerOptions> pagerOptions,
         IStringLocalizer<InventoryAdminController> stringLocalizer,
         IHtmlLocalizer<InventoryAdminController> htmlLocalizer)
     {
         _items = items;
         _movements = movements;
         _inventory = inventory;
+        _transfers = transfers;
         _locations = locations;
         _sync = sync;
         _importer = importer;
         _clock = clock;
         _authorizationService = authorizationService;
-        _shapeFactory = shapeFactory;
+        _lists = lists;
         _notifier = notifier;
         _session = session;
-        _pagerOptions = pagerOptions.Value;
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -95,7 +94,7 @@ public sealed class InventoryAdminController : Controller
 
         options ??= new InventoryIndexOptions();
 
-        var pager = new Pager(pagerParameters, _pagerOptions);
+        var pager = _lists.CreatePager(pagerParameters);
         var (count, items) = await _items.PageAsync(new StockItemQuery { Search = options.Search, Filter = options.Filter }, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
 
         options.Filters =
@@ -113,7 +112,7 @@ public sealed class InventoryAdminController : Controller
             routeData.Values.TryAdd(key, value);
         }
 
-        var pagerShape = await _shapeFactory.PagerAsync(pager, count, routeData);
+        var pagerShape = await _lists.PagerAsync(pager, count, routeData);
 
         return View(new InventoryIndexViewModel
         {
@@ -130,7 +129,7 @@ public sealed class InventoryAdminController : Controller
                 Pager = pagerShape,
 
                 // The "Show" filter renders at the end of the list's toolbar.
-                ToolbarActions = await _shapeFactory.CreateAdminListFiltersAsync("Inventory", "inventory-filter", new AdminListFilter("Options.Filter", options.Filters, S["Show"], S["Show"])),
+                ToolbarActions = await _lists.FiltersAsync("Inventory", "inventory-filter", new AdminListFilter("Options.Filter", options.Filters, S["Show"], S["Show"])),
             },
         });
     }
@@ -381,7 +380,27 @@ public sealed class InventoryAdminController : Controller
         var from = locations.FirstOrDefault(location => location.LocationId == model.FromLocationId)?.Name ?? model.FromLocationId;
         var to = locations.First(location => location.LocationId == model.ToLocationId).Name;
         var reason = string.IsNullOrWhiteSpace(model.Reason) ? S["From {0} to {1}", from, to].Value : model.Reason;
-        var result = await _inventory.TransferAsync(stockItemId, model.FromLocationId, model.ToLocationId, model.Quantity.Value, reason, StockActor.ForUser(User), HttpContext.RequestAborted);
+        var transfer = await _transfers.TransferAsync(new StockTransfer
+        {
+            StockItemId = stockItemId,
+            FromLocationId = model.FromLocationId,
+            ToLocationId = model.ToLocationId,
+            Quantity = model.Quantity.Value,
+            SerialNumbers = [.. (model.SerialNumbers ?? []).Where(serial => !string.IsNullOrWhiteSpace(serial)).Select(serial => serial.Trim())],
+            Reason = reason,
+        }, StockActor.ForUser(User), HttpContext.RequestAborted);
+
+        if (transfer.Errors.Count > 0)
+        {
+            foreach (var error in transfer.Errors)
+            {
+                await _notifier.ErrorAsync(new LocalizedHtmlString(error, "{0}", false, error));
+            }
+
+            return RedirectToAction(nameof(Item), new { stockItemId });
+        }
+
+        var result = transfer.Change;
 
         if (result.Error == StockChangeError.NotEnoughAtLocation)
         {
@@ -417,7 +436,7 @@ public sealed class InventoryAdminController : Controller
 
     private async Task<StockItemViewModel> BuildItemAsync(StockItem item, PagerParameters pagerParameters)
     {
-        var pager = new Pager(pagerParameters, _pagerOptions);
+        var pager = _lists.CreatePager(pagerParameters);
         var (count, movements) = await _movements.PageAsync(item.ItemId, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
 
         var holds = await StockChanges.ListHoldsAsync(_session, item.ItemId, 50, HttpContext.RequestAborted);
@@ -436,7 +455,7 @@ public sealed class InventoryAdminController : Controller
             }
         }
 
-        var pagerShape = await _shapeFactory.PagerAsync(pager, count, new RouteData(new RouteValueDictionary { { "stockItemId", item.ItemId } }));
+        var pagerShape = await _lists.PagerAsync(pager, count, new RouteData(new RouteValueDictionary { { "stockItemId", item.ItemId } }));
         var model = new StockItemViewModel
         {
             Item = item,
@@ -448,6 +467,9 @@ public sealed class InventoryAdminController : Controller
             WaitingAlerts = HttpContext.RequestServices.GetService(typeof(StockAlertService)) is StockAlertService alerts ? await alerts.CountWaitingAsync(item.ItemId, HttpContext.RequestAborted) : null,
             CanManage = await _authorizationService.AuthorizeAsync(User, InventoryPermissions.ManageInventory),
             Pager = pagerShape,
+
+            // The search is there only when Serial and Lot Tracking is on.
+            SerialSearchUrl = item.Tracking == StockTracking.Serial ? Url.RouteUrl(Endpoints.SerialNumberSearchEndpoints.RouteName, new { stockItemId = item.ItemId }) : null,
         };
 
         // The admin-list tag renders a row per change, its count and its pager, in the layout (List or Grid) the site

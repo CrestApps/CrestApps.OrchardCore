@@ -48,4 +48,22 @@ internal static class ActivityBulkRules
             ? 0
             : activities.RemoveAll(activity => inFlight.Contains(activity.ItemId));
     }
+
+    /// <summary>
+    /// The source an activity has once its subject's way of working changed: an automated one is always automatic.
+    /// </summary>
+    /// <param name="currentSource">The source it has.</param>
+    /// <param name="interactionType">How its new subject is worked.</param>
+    /// <returns>The source.</returns>
+    public static string ResolveSourceForChangedSubject(string currentSource, ActivityInteractionType interactionType)
+    {
+        if (interactionType == ActivityInteractionType.Automated)
+        {
+            return ActivitySources.Automatic;
+        }
+
+        return string.Equals(currentSource, ActivitySources.Automatic, StringComparison.Ordinal)
+            ? ActivitySources.Manual
+            : currentSource;
+    }
 }

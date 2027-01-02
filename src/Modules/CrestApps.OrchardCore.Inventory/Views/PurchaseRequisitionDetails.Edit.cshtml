@@ -1,0 +1,81 @@
+@model PurchaseRequisitionEditViewModel
+@{
+    var requisition = Model.Requisition;
+    var readOnly = !Model.CanEdit;
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="Title">
+    <label asp-for="Title" class="ocat-label ocat-label-required">@T["For"]</label>
+    <div class="ocat-end">
+        <input asp-for="Title" class="form-control" maxlength="255" disabled="@readOnly" />
+        <span asp-validation-for="Title"></span>
+        <span class="hint">@T["What the stock is for, such as the job or the customer's project."]</span>
+    </div>
+</div>
+@if (!readOnly && Model.CanPickTicket && (requisition is null || requisition.Demand.IsEmpty || requisition.Demand.Kind == "Ticket"))
+{
+    <div class="ocat-wrapper">
+        <label for="DemandTicket" class="ocat-label">@T["Ticket"]</label>
+        <div class="ocat-end">
+            @await Component.InvokeAsync("RecordPicker", new
+            {
+                name = "DemandTicket",
+                kind = "Ticket",
+                selectedValues = string.IsNullOrEmpty(Model.DemandTicket) ? Array.Empty<string>() : new[] { Model.DemandTicket },
+                valueType = "reference",
+                buttonText = T["Choose a ticket"].Value,
+            })
+            <span class="hint">@T["Optional. The ticket the stock is needed for."]</span>
+        </div>
+    </div>
+}
+@if (!string.IsNullOrEmpty(Model.AccountSearchEndpoint))
+{
+    <div class="ocat-wrapper">
+        <label class="ocat-label" for="purchase-requisition-account">@T["Customer"]</label>
+        <div class="ocat-end">
+            @if (readOnly)
+            {
+                <input type="hidden" asp-for="AccountId" />
+            }
+            @await Component.InvokeAsync("ItemSelector", new
+            {
+                id = "purchase-requisition-account",
+                inputName = "AccountId",
+                endpoint = Model.AccountSearchEndpoint,
+                initialItemsJson = Model.AccountJson,
+                multiple = false,
+                enableSearch = true,
+                buttonText = T["Choose an account"].Value,
+                searchPlaceholder = T["Search accounts"].Value,
+                emptyResultsText = T["No accounts found."].Value,
+                noSelectionText = T["None: the stock is kept."].Value,
+            })
+            <span class="hint">@T["Optional. The customer the stock is for. Serialized units delivered for the requisition become this account's assets."]</span>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper">
+    <label asp-for="LocationId" class="ocat-label">@T["Receive at"]</label>
+    <div class="ocat-end">
+        <select asp-for="LocationId" asp-items="Model.Locations" class="form-select" disabled="@(readOnly || requisition?.Lines.Any(line => line.PurchaseOrderId is not null) == true)"></select>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Currency" class="ocat-label">@T["Costs in"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Currency" asp-items="Model.Currencies" class="form-select" disabled="@readOnly"></select>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="NeededBy" class="ocat-label">@T["Needed by"]</label>
+    <div class="ocat-limited">
+        <input asp-for="NeededBy" type="date" class="form-control" asp-format="{0:yyyy-MM-dd}" disabled="@readOnly" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Note" class="ocat-label">@T["Note"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Note" rows="2" class="form-control" maxlength="2000" disabled="@readOnly"></textarea>
+    </div>
+</div>

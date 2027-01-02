@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -17,10 +18,14 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
     private static readonly LocalizationSource _offerSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Offer");
     private static readonly LocalizationSource _printedTextSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Printed text");
 
+    private readonly IProductCurrencyProvider _currencies;
+
     internal readonly IStringLocalizer S;
 
-    public EstimateEditDisplayDriver(IStringLocalizer<EstimateEditDisplayDriver> stringLocalizer)
+    public EstimateEditDisplayDriver(IEnumerable<IProductCurrencyProvider> currencies, IStringLocalizer<EstimateEditDisplayDriver> stringLocalizer)
     {
+        // Registered only when Products is on.
+        _currencies = currencies.LastOrDefault();
         S = stringLocalizer;
     }
 
@@ -32,7 +37,11 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
                 .Location(l => l.Zone("Content", "1").Card(_preparedForSource, "10")),
             Initialize<EstimateEditViewModel>("EstimateLines_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(_linesSource, "20")),
-            Initialize<EstimateEditViewModel>("EstimateOffer_Edit", m => Populate(model, m))
+            Initialize<EstimateEditViewModel>("EstimateOffer_Edit", async m =>
+                {
+                    Populate(model, m);
+                    m.Currencies = await _currencies.GetSelectListAsync(m.Currency);
+                })
                 .Location(l => l.Zone("Content", "3").Card(_offerSource, "30")),
             Initialize<EstimateEditViewModel>("EstimatePrintedText_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "4").Card(_printedTextSource, "40")));

@@ -54,7 +54,9 @@ public static class TicketIndexSchema
             .Column<string>("CategoryId", column => column.Nullable().WithLength(26))
             .Column<string>("CategoryPath", column => column.Nullable().WithLength(TicketIndexProvider.CategoryPathLength))
             .Column<string>("SolvedById", column => column.Nullable().WithLength(26))
-            .Column<string>("AgreementId", column => column.Nullable().WithLength(26)));
+            .Column<string>("AgreementId", column => column.Nullable().WithLength(26))
+            .Column<DateTime>("EstimatedStartUtc", column => column.Nullable())
+            .Column<DateTime>("EstimatedEndUtc", column => column.Nullable()));
 
         await schemaBuilder.AlterIndexTableAsync<TicketIndex>(table =>
         {
@@ -98,6 +100,18 @@ public static class TicketIndexSchema
         await CreateProtectedItemIndexAsync(schemaBuilder);
         await CreateBacklogIndexAsync(schemaBuilder);
     }
+
+    /// <summary>
+    /// Creates the index of a settings record added by a feature of its own, such as the ticket templates, in the service
+    /// desk's collection.
+    /// </summary>
+    /// <typeparam name="TIndex">The record's index.</typeparam>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <param name="indexName">The name of the database index on its id.</param>
+    /// <returns>A task that completes when the table exists.</returns>
+    public static Task CreateSettingsRecordIndexTableAsync<TIndex>(ISchemaBuilder schemaBuilder, string indexName)
+        where TIndex : TicketSettingsRecordIndex
+        => CreateSettingsRecordIndexAsync<TIndex>(schemaBuilder, indexName);
 
     private static async Task CreateSettingsRecordIndexAsync<TIndex>(ISchemaBuilder schemaBuilder, string indexName)
         where TIndex : TicketSettingsRecordIndex
@@ -204,6 +218,15 @@ public static class TicketIndexSchema
             table.CreateIndex("IDX_TicketTimeElapsedMark_Fired", "FiredUtc", "DocumentId");
         }, collection: collection);
     }
+
+    /// <summary>
+    /// Creates the index resource planning reads a person's planned tickets through.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static Task CreatePlannedIndexAsync(ISchemaBuilder schemaBuilder)
+        => schemaBuilder.AlterIndexTableAsync<TicketIndex>(table => table
+            .CreateIndex("IDX_TicketIndex_Planned", "AssigneeId", "EstimatedStartUtc", "EstimatedEndUtc", "DocumentId"));
 
     /// <summary>
     /// Creates the index the list sorts by due time on.

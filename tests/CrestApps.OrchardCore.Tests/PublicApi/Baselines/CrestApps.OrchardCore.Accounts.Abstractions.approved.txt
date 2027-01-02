@@ -73,6 +73,33 @@ namespace CrestApps.OrchardCore.Accounts.Models
         public AccountEmailDomainsPart() { }
         public System.Collections.Generic.List<string> Domains { get; set; }
     }
+    public sealed class AccountHealth
+    {
+        public AccountHealth() { }
+        public int? Score { get; init; }
+        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountHealthSignal> Signals { get; init; }
+    }
+    public sealed class AccountHealthSettings
+    {
+        public const int DefaultWeight = 1;
+        public const int MaxWeight = 10;
+        public AccountHealthSettings() { }
+        public System.Collections.Generic.Dictionary<string, int> Weights { get; set; }
+    }
+    public sealed class AccountHealthSignal : System.IEquatable<CrestApps.OrchardCore.Accounts.Models.AccountHealthSignal>
+    {
+        public AccountHealthSignal(string Key, string Name, int Score, string Reason) { }
+        public string Key { get; init; }
+        public string Name { get; init; }
+        public string Reason { get; init; }
+        public int Score { get; init; }
+    }
+    public sealed class AccountHealthSignalDescriptor : System.IEquatable<CrestApps.OrchardCore.Accounts.Models.AccountHealthSignalDescriptor>
+    {
+        public AccountHealthSignalDescriptor(string Key, string Name) { }
+        public string Key { get; init; }
+        public string Name { get; init; }
+    }
     public sealed class AccountInvitation : CrestApps.Core.Models.CatalogItem
     {
         public AccountInvitation() { }
@@ -157,6 +184,10 @@ namespace CrestApps.OrchardCore.Accounts.Models
 }
 namespace CrestApps.OrchardCore.Accounts.Services
 {
+    public static class AccountHealthScore
+    {
+        public static int? Combine(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Accounts.Models.AccountHealthSignal> signals, System.Collections.Generic.IReadOnlyDictionary<string, int> weights) { }
+    }
     public sealed class AccountInvitationRequest
     {
         public AccountInvitationRequest() { }
@@ -203,6 +234,11 @@ namespace CrestApps.OrchardCore.Accounts.Services
         public bool Includes(string accountId) { }
         public static CrestApps.OrchardCore.Accounts.Services.AccountScope Of(System.Collections.Generic.IEnumerable<string> accountIds) { }
     }
+    public enum AccountTeamRole
+    {
+        Manager = 0,
+        Team = 1,
+    }
     public interface IAccountChildTypeRule
     {
         bool CanBelongToAccount(OrchardCore.ContentManagement.Metadata.Models.ContentTypeDefinition definition);
@@ -224,6 +260,16 @@ namespace CrestApps.OrchardCore.Accounts.Services
     {
         System.Threading.Tasks.Task<string> FindAccountIdAsync(string email, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, string>> FindClaimsAsync(System.Collections.Generic.IEnumerable<string> domains, string exceptAccountId, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IAccountHealthService
+    {
+        System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountHealthSignalDescriptor> Describe();
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Accounts.Models.AccountHealth> GetHealthAsync(string accountId, System.Security.Claims.ClaimsPrincipal viewer, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IAccountHealthSignalProvider
+    {
+        System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountHealthSignalDescriptor> Describe();
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountHealthSignal>> GetSignalsAsync(string accountId, System.Security.Claims.ClaimsPrincipal viewer, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IAccountInvitationObserver
     {
@@ -253,5 +299,9 @@ namespace CrestApps.OrchardCore.Accounts.Services
     public interface IAccountScopeService
     {
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyCollection<string>> GetAccountIdsAsync(string userId, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IAccountTeamResolver
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> GetUserIdsAsync(string accountId, CrestApps.OrchardCore.Accounts.Services.AccountTeamRole role, System.Threading.CancellationToken cancellationToken = default);
     }
 }

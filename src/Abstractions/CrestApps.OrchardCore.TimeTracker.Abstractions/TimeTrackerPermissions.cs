@@ -27,4 +27,15 @@ public static class TimeTrackerPermissions
     /// Clock in and out, switch stage and see one's own time.
     /// </summary>
     public static readonly Permission TrackOwnTime = new("TrackOwnTime", LocalizationSource.Create("Track one's own time", typeof(TimeTrackerPermissions)), [ViewTimeEntries]);
+
+    /// <summary>
+    /// Approve, send back and recall the time of the people one manages (everyone's with <see cref="ViewTimeEntries"/>),
+    /// and correct approved time by reversals. Feature Time Approval.
+    /// </summary>
+    public static readonly Permission ApproveTime = new("ApproveTime", LocalizationSource.Create("Approve the time of the people one manages", typeof(TimeTrackerPermissions)), [ManageTimeEntries]);
+
+    /// <summary>
+    /// Submit one's own time for approval, and recall it while it waits. Feature Time Approval.
+    /// </summary>
+    public static readonly Permission SubmitTime = new("SubmitTime", LocalizationSource.Create("Submit one's own time for approval", typeof(TimeTrackerPermissions)), [ApproveTime]);
 }

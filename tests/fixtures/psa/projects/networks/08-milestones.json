@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "description": "Zero-minute milestones at the project start, after an end-of-day finish, mid-day, and linked SS.",
+  "cases": [
+    {
+      "id": "milestones",
+      "description": "Milestones show the moment their predecessors finish; a milestone at the project start shows the start.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [
+          {"id": "kickoff", "minutes": 0},
+          {"id": "a", "minutes": 480, "dependsOn": [{"task": "kickoff", "type": "FS", "lagMinutes": 0}]},
+          {"id": "m-eod", "minutes": 0, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}]},
+          {"id": "b", "minutes": 240, "dependsOn": [{"task": "m-eod", "type": "FS", "lagMinutes": 0}]},
+          {"id": "m-mid", "minutes": 0, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 0}]},
+          {"id": "c", "minutes": 480, "dependsOn": [{"task": "m-mid", "type": "FS", "lagMinutes": 0}]},
+          {"id": "m-ss", "minutes": 0, "dependsOn": [{"task": "b", "type": "SS", "lagMinutes": 480}]},
+          {"id": "signoff", "minutes": 0, "dependsOn": [{"task": "c", "type": "FS", "lagMinutes": 0}, {"task": "m-ss", "type": "FS", "lagMinutes": 0}]}
+        ]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-09T13:00",
+        "tasks": [
+          {"id": "kickoff", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-07T09:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-07T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "m-eod", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T17:00", "finishLocal": "2026-12-07T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-08", "finish": "2026-12-08", "startLocal": "2026-12-08T09:00", "finishLocal": "2026-12-08T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "m-mid", "start": "2026-12-08", "finish": "2026-12-08", "startLocal": "2026-12-08T13:00", "finishLocal": "2026-12-08T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "c", "start": "2026-12-08", "finish": "2026-12-09", "startLocal": "2026-12-08T13:00", "finishLocal": "2026-12-09T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "m-ss", "start": "2026-12-08", "finish": "2026-12-08", "startLocal": "2026-12-08T17:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 240, "critical": false, "pinConflict": false},
+          {"id": "signoff", "start": "2026-12-09", "finish": "2026-12-09", "startLocal": "2026-12-09T13:00", "finishLocal": "2026-12-09T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "milestone-only-network",
+      "description": "A network of milestones only finishes at the project start.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-08",
+        "tasks": [{"id": "m1", "minutes": 0}, {"id": "m2", "minutes": 0, "dependsOn": [{"task": "m1", "type": "FS", "lagMinutes": 0}]}, {"id": "m3", "minutes": 0, "dependsOn": [{"task": "m2", "type": "FS", "lagMinutes": 0}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-08T09:00",
+        "tasks": [
+          {"id": "m1", "start": "2026-12-08", "finish": "2026-12-08", "startLocal": "2026-12-08T09:00", "finishLocal": "2026-12-08T09:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "m2", "start": "2026-12-08", "finish": "2026-12-08", "startLocal": "2026-12-08T09:00", "finishLocal": "2026-12-08T09:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "m3", "start": "2026-12-08", "finish": "2026-12-08", "startLocal": "2026-12-08T09:00", "finishLocal": "2026-12-08T09:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

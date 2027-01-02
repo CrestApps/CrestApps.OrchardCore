@@ -1,0 +1,47 @@
+@model TimeApprovalDisplayViewModel
+
+@{
+    var approval = Model.Approval;
+}
+
+<zone Name="Title"><breadcrumb name="TimeTrackerApprovalsDisplay" title="@T["Time of {0}, {1} to {2}", approval.UserName ?? approval.UserId, approval.PeriodStart.ToString("d", CultureInfo.CurrentCulture), approval.PeriodEnd.ToString("d", CultureInfo.CurrentCulture)]" /></zone>
+
+@if (!string.IsNullOrEmpty(approval.PostingError))
+{
+    <div class="alert alert-warning">@T["The period is approved but its billable time isn't posted yet: {0}", approval.PostingError]</div>
+}
+
+<form method="post" id="time-approval-actions">
+    @await DisplayAsync(Model.Shape)
+
+    @if (Model.CanRecall)
+    {
+        <div class="ocat-wrapper">
+            <label for="recall-reason" class="ocat-label">@T["Reason to recall"]</label>
+            <div class="ocat-end">
+                <input id="recall-reason" name="reason" class="form-control" />
+                <span class="hint">@T["Recalling opens the period again: its time unlocks and its billable items not on an invoice are withdrawn."]</span>
+            </div>
+        </div>
+    }
+
+    <div class="action-bar-bottom">
+        @if (Model.CanSubmit)
+        {
+            <a asp-action="Week" asp-route-date="@approval.PeriodStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="btn btn-primary">@T["Open my week"]</a>
+        }
+        @if (Model.RequestUrl is not null)
+        {
+            <a href="@Model.RequestUrl" class="btn btn-primary">@T["Open request"]</a>
+        }
+        @if (Model.CanPost)
+        {
+            <button type="submit" formaction="@Url.Action("Post", "TimeApprovals", new { area = TimeTrackerConstants.Features.Approvals, id = approval.ItemId })" class="btn btn-secondary action-bar-secondary">@T["Post again"]</button>
+        }
+        @if (Model.CanRecall)
+        {
+            <button type="submit" formaction="@Url.Action("Recall", "TimeApprovals", new { area = TimeTrackerConstants.Features.Approvals, id = approval.ItemId })" class="btn btn-danger action-bar-secondary">@T["Recall"]</button>
+        }
+        <a asp-action="Index" class="btn btn-secondary">@T["Back"]</a>
+    </div>
+</form>

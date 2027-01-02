@@ -1,0 +1,44 @@
+@model ProjectTemplateViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["An accepted estimate's labor section with the same title is turned into a project from this template."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="TypeId" class="ocat-label">@T["Project type"]</label>
+    <div class="ocat-limited">
+        <select asp-for="TypeId" asp-items="Model.Types" class="form-select">
+            <option value="">@T["None"]</option>
+        </select>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="BillingMethod" class="ocat-label">@T["Billing"]</label>
+    <div class="ocat-limited">
+        <select asp-for="BillingMethod" class="form-select">
+            <option value="@ProjectBillingMethod.TimeAndMaterials">@T["Time and materials"]</option>
+            <option value="@ProjectBillingMethod.FixedPrice">@T["Fixed price, by milestones"]</option>
+            <option value="@ProjectBillingMethod.Retainer">@T["Retainer"]</option>
+            <option value="@ProjectBillingMethod.NonBillable">@T["Not billed"]</option>
+        </select>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Active" type="checkbox" class="form-check-input" />
+            <label asp-for="Active" class="form-check-label">@T["In use"]</label>
+            <span class="hint dashed">@T["A template turned off can't be chosen for new projects."]</span>
+        </div>
+    </div>
+</div>

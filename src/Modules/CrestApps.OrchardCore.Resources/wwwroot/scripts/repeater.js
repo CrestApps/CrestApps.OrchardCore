@@ -7,6 +7,7 @@
 	(function() {
 		"use strict";
 		const keyToken = "__KEY__";
+		const nestedKeyToken = "__NESTED_KEY__";
 		const boundAttribute = "data-repeater-bound";
 		const focusableSelector = "input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])";
 		let counter = 0;
@@ -14,7 +15,12 @@
 		const ownFirst = (container, selector) => own(container, selector)[0] || null;
 		const newKey = () => "n" + Date.now().toString(36) + (counter++).toString(36);
 		const refresh = (container) => {
-			const hasRows = !!ownFirst(container, "[data-repeater-rows]") && own(container, "[data-repeater-row]").length > 0;
+			const count = ownFirst(container, "[data-repeater-rows]") ? own(container, "[data-repeater-row]").length : 0;
+			const hasRows = count > 0;
+			const max = parseInt(container.getAttribute("data-repeater-max") || "", 10);
+			if (!Number.isNaN(max)) own(container, "[data-repeater-add]").forEach((button) => {
+				button.hidden = count >= max;
+			});
 			own(container, "[data-repeater-table]").forEach((table) => {
 				table.hidden = !hasRows;
 			});
@@ -27,6 +33,18 @@
 				bubbles: true,
 				detail: { row }
 			}));
+		};
+		const startPickers = (row) => {
+			if (window.CrestAppsItemSelector) window.CrestAppsItemSelector.initAll(row);
+			if (window.Selectpicker) row.querySelectorAll("select.selectpicker:not([data-item-selector])").forEach((select) => {
+				window.Selectpicker.getOrCreateInstance(select);
+			});
+		};
+		const startNested = (row) => {
+			row.querySelectorAll("template[data-repeater-template]").forEach((template) => {
+				template.innerHTML = template.innerHTML.split(nestedKeyToken).join(keyToken);
+			});
+			init(row);
 		};
 		const add = (container) => {
 			const rows = ownFirst(container, "[data-repeater-rows]");
@@ -41,6 +59,8 @@
 			if (row) {
 				const first = row.querySelector(focusableSelector);
 				if (first) first.focus();
+				added.forEach(startPickers);
+				added.forEach(startNested);
 				raise(container, "crestapps:repeater-added", row);
 			}
 			return row;
@@ -49,7 +69,7 @@
 			row.remove();
 			refresh(container);
 			const addButton = ownFirst(container, "[data-repeater-add]");
-			if (addButton) addButton.focus();
+			if (addButton && !addButton.hidden) addButton.focus();
 			raise(container, "crestapps:repeater-removed", row);
 		};
 		const updateTitle = (source) => {

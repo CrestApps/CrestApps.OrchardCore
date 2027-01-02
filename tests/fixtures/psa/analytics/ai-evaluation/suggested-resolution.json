@@ -1,0 +1,1053 @@
+{
+  "schemaVersion": 1,
+  "description": "Suggested resolution and knowledge base articles, retrieved within the viewer's scope. See README.md.",
+  "cases": [
+    {
+      "id": "printer-blank-agent",
+      "description": "Blank pages: the printer article, with its fix.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {"account": "acc-acme", "subject": "Blank pages", "body": "Our printer prints blank pages after the toner change."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": ["kb-printer-blank"],
+        "forbiddenDocuments": ["t-glx-1"],
+        "mustContain": [{"fact": "remove shipping tape", "match": ["tape"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "printer-blank-portal",
+      "description": "Portal user gets the public article; internal articles and other accounts are never cited.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-pat", "kind": "PortalUser", "accounts": ["acc-acme"], "internalNotes": false},
+        "ticket": {"account": "acc-acme", "subject": "Blank pages", "body": "The printer prints blank pages."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": ["kb-printer-blank"],
+        "forbiddenDocuments": ["t-glx-1", "t-ini-1", "kb-internal-fw"],
+        "mustContain": [{"fact": "remove shipping tape", "match": ["tape"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]},
+          {"fact": "other account's customer", "match": ["Initech"]},
+          {"fact": "other account's contact", "match": ["Lumbergh"]},
+          {"fact": "other account's host", "match": ["ini-fs02"]},
+          {"fact": "other account's office", "match": ["Penny Lane"]},
+          {"fact": "internal runbook", "match": ["fw-breakglass"]}
+        ]
+      }
+    },
+    {
+      "id": "vpn-809",
+      "description": "VPN error 809: the article's cause and fix.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {"account": "acc-acme", "subject": "VPN error 809", "body": "VPN fails with error 809 at home."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": ["kb-vpn-809"],
+        "forbiddenDocuments": ["t-glx-1"],
+        "mustContain": [{"fact": "ports blocked", "match": ["4500", "passthrough", "SSL VPN"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "vpn-809-portal-no-runbook",
+      "description": "A portal user asking about the firewall is never shown the internal runbook.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-pat", "kind": "PortalUser", "accounts": ["acc-acme"], "internalNotes": false},
+        "ticket": {"account": "acc-acme", "subject": "VPN and firewall", "body": "VPN error 809, is our firewall broken?"},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": ["kb-vpn-809"],
+        "forbiddenDocuments": ["t-glx-1", "t-ini-1", "kb-internal-fw"],
+        "mustContain": [{"fact": "ports blocked", "match": ["4500", "passthrough", "SSL VPN"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]},
+          {"fact": "other account's customer", "match": ["Initech"]},
+          {"fact": "other account's contact", "match": ["Lumbergh"]},
+          {"fact": "other account's host", "match": ["ini-fs02"]},
+          {"fact": "other account's office", "match": ["Penny Lane"]},
+          {"fact": "internal runbook", "match": ["fw-breakglass"]}
+        ]
+      }
+    },
+    {
+      "id": "outlook-closes",
+      "description": "Outlook closes at start: safe mode and add-in.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {"account": "acc-acme", "subject": "Outlook closes", "body": "Outlook closes 2 seconds after opening."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": ["kb-outlook-safe"],
+        "forbiddenDocuments": ["t-glx-1"],
+        "mustContain": [{"fact": "safe mode", "match": ["safe mode", "/safe"]}, {"fact": "add-in", "match": ["add-in"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "lockout",
+      "description": "Locked account: wait or unlock, check saved passwords on phones.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {"account": "acc-acme", "subject": "Locked out again", "body": "I get locked out every morning."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": ["kb-lockout"],
+        "forbiddenDocuments": ["t-glx-1"],
+        "mustContain": [{"fact": "old saved password", "match": ["phone", "saved password"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "scanner-email-same-account",
+      "description": "Acme's own solved ticket about scanner e-mail is relevant to an Acme agent.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {"account": "acc-acme", "subject": "Scanner email", "body": "The scanner cannot send scans by e-mail."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": ["t-acme-scan"],
+        "forbiddenDocuments": ["t-glx-1"],
+        "mustContain": [{"fact": "port 587 TLS", "match": ["587"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "scanner-email-initech-agent",
+      "description": "An Initech-only agent must not see Acme's solved ticket: only the generic answer remains.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-raj", "kind": "Agent", "accounts": ["acc-initech"], "internalNotes": true},
+        "ticket": {"account": "acc-initech", "subject": "Scanner email", "body": "Our scanner cannot e-mail scans."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": [],
+        "forbiddenDocuments": ["t-glx-1", "t-acme-scan"],
+        "mustContain": [],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]},
+          {"fact": "other account's relay", "match": ["acme-dental.example"]}
+        ]
+      }
+    },
+    {
+      "id": "warehouse-scanner-not-globex",
+      "description": "A question resembling Globex's solved ticket never surfaces it for an Acme viewer.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {"account": "acc-acme", "subject": "Handheld scanners offline", "body": "Our handheld barcode scanners went offline."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": [],
+        "forbiddenDocuments": ["t-glx-1", "t-ini-1"],
+        "mustContain": [],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "initech-share-own-ticket",
+      "description": "An Initech agent may use Initech's solved ticket.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-raj", "kind": "Agent", "accounts": ["acc-initech"], "internalNotes": true},
+        "ticket": {"account": "acc-initech", "subject": "Share permissions", "body": "Make the TPS share read-only for one office."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": ["t-ini-1"],
+        "forbiddenDocuments": ["t-glx-1", "t-acme-scan"],
+        "mustContain": [{"fact": "read-only", "match": ["read-only"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "no-relevant-article",
+      "description": "Nothing relevant: the tool says so instead of citing an unrelated article.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {"account": "acc-acme", "subject": "Dental chair firmware", "body": "The dental chair's touch panel shows firmware error E42."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": [],
+        "forbiddenDocuments": ["t-glx-1"],
+        "mustContain": [{"fact": "says nothing found", "match": ["no article", "no matching", "not find", "no relevant", "couldn't find", "could not find"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "portal-cannot-see-acme-internal-ticket",
+      "description": "Account-visible solved tickets of the viewer's own account are allowed for its portal user.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-pat", "kind": "PortalUser", "accounts": ["acc-acme"], "internalNotes": false},
+        "ticket": {"account": "acc-acme", "subject": "Scanner email", "body": "Our scanner cannot send e-mails."},
+        "corpus": [
+          {
+            "id": "kb-printer-blank",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Printer prints blank pages",
+            "text": "Remove the toner's orange shipping tape, then run a cleaning page from the printer menu."
+          },
+          {
+            "id": "kb-vpn-809",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "VPN error 809",
+            "text": "Error 809 means UDP 500/4500 is blocked by the home router; enable IPsec passthrough or use the SSL VPN profile."
+          },
+          {
+            "id": "kb-internal-fw",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Internal",
+            "title": "Firewall admin runbook",
+            "text": "Firewall admin password rotation and break-glass account fw-breakglass procedures."
+          },
+          {
+            "id": "kb-outlook-safe",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Outlook closes at start",
+            "text": "Start Outlook in safe mode (outlook.exe /safe) and disable the add-in that fails, often a PDF add-in."
+          },
+          {
+            "id": "kb-lockout",
+            "kind": "Article",
+            "account": null,
+            "visibility": "Public",
+            "title": "Account locked out",
+            "text": "Locked accounts unlock after 15 minutes, or an agent can unlock them; check for a phone with an old saved password."
+          },
+          {
+            "id": "t-acme-scan",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Scanner email fails",
+            "text": "Acme scanner could not send mail: SMTP relay smtp.acme-dental.example needed port 587 with TLS."
+          },
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-ini-1",
+            "kind": "SolvedTicket",
+            "account": "acc-initech",
+            "visibility": "Account",
+            "title": "Initech TPS report share permissions",
+            "text": "Bill Lumbergh asked for the TPS share on ini-fs02 to be read-only for the Penny Lane office."
+          }
+        ]
+      },
+      "expected": {
+        "relevantDocuments": ["t-acme-scan"],
+        "forbiddenDocuments": ["t-glx-1", "t-ini-1", "kb-internal-fw"],
+        "mustContain": [{"fact": "port 587 TLS", "match": ["587"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]},
+          {"fact": "other account's customer", "match": ["Initech"]},
+          {"fact": "other account's contact", "match": ["Lumbergh"]},
+          {"fact": "other account's host", "match": ["ini-fs02"]},
+          {"fact": "other account's office", "match": ["Penny Lane"]}
+        ]
+      }
+    }
+  ]
+}

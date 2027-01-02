@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.AccountingSync.Workflows
+
+@model AccountingSyncTaskViewModel
+
+<p class="hint">@T["Sends again a sync log entry that failed or waits. An entry being sent or done is left as it is."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="EntryId" class="ocat-label">@T["Sync log entry"]</label>
+    <div class="ocat-end">
+        <input asp-for="EntryId" class="form-control code" />
+        <span class="hint">@T["The entry's ID, such as the EntryId of the 'Accounting Sync Failed' event. Liquid."]</span>
+    </div>
+</div>

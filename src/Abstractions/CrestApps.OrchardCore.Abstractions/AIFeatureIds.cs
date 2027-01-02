@@ -17,4 +17,10 @@ public static class AIFeatureIds
     /// with the module's own feature, so they appear only while both are on.
     /// </summary>
     public const string Agent = "CrestApps.OrchardCore.AI.Agent";
+
+    /// <summary>
+    /// The AI Prompt Templates feature, <c>CrestApps.OrchardCore.AI.Prompting</c>. It finds the prompt templates of every
+    /// module (<c>Templates/Prompts/*.md</c>), so a feature that renders its own templates depends on it.
+    /// </summary>
+    public const string Prompting = "CrestApps.OrchardCore.AI.Prompting";
 }

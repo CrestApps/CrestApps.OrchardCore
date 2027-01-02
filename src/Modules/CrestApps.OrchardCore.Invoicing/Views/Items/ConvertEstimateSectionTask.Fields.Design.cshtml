@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Invoicing.Estimates
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<ConvertEstimateSectionTask>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-diagram-successor" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Convert Estimate Section"])
+    </h4>
+</header>

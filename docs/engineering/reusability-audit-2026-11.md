@@ -154,7 +154,7 @@ Each row is one concept built more than once. "Canonical" is where the concept s
 | Notifications and feeds | Workforce inbox, web-push and e-mail channels (`IWorkforceNotificationChannel`) beside Orchard Notifications; a per-worker iCal feed beside Calendars Feeds | Orchard Notifications, Calendars Feeds | |
 | Absence | Workforce `TimeOffRequest` vs Calendars "OutOfOffice" events; Workforce and Dispatch ignore personal busy time | Calendars busy time | |
 | Overtime thresholds | `WorkerProfile.Max*Hours`, labor rules, `TimeClockPolicy` overtime hours | Labor rules | Inside Workforce |
-| Setup checklists | Commerce `IStoreSetupStep` (in the platform `A/Abstractions`), `WorkforceSetupController`, `FieldServiceSetupController` (borrows a Workforce view model) | `ISetupGuideStep` (P8) | Wizard is a different concept and stays |
+| Setup checklists | Commerce `IStoreSetupStep` (in the platform `A/Abstractions`), `WorkforceSetupController`, `FieldServiceSetupController` (borrows a Workforce view model), PSA `IProfessionalServicesChecklistStep` | `ISetupGuideStep` (P8) | Wizard is a different concept and stays |
 
 ### Communication and Contact Center
 
@@ -251,7 +251,7 @@ Platform building blocks (in `CrestApps.OrchardCore.Core`/`Abstractions`, or a s
 - **P5. Leased work queue.** `ILeasedWorkItem` (status, owner token, fence token, attempt count, next attempt, last error) and `ILeasedWorkQueue<T>` (`EnqueueAsync`, `ClaimDueAsync`, `CompleteAsync`, `RetryAsync`). Consumers: Contact Center outbox, inbox and provider commands, recording ingest, Messaging outbound, broadcasts, Marketing campaigns.
 - **P6. Number sequence.** `INumberSequence.NextAsync(series, format)`, generalized from `SequentialFinancialDocumentNumberGenerator` (locked, gap-free). Consumers: orders (optional), returns, purchase orders, donation receipts, Dispatch, WorkOrders.
 - **P7. Secret fields.** `ApplySecret(existing, posted)` and `HasSecret` on top of `ProtectedSettingExtensions`, and a `[Secret]` marker that the catalog deployment serializer blanks automatically.
-- **P8. Setup guide.** `ISetupGuideStep { Guide; … }` rendered by one controller and shape; Commerce, Workforce and Dispatch become providers.
+- **P8. Setup guide.** `ISetupGuideStep { Guide; … }` rendered by one controller and shape; Commerce, Workforce, Dispatch and PSA become providers.
 - **P9. Search index schema.** In CrestApps.Core: registration overloads that take a client factory, so Orchard modules supply Orchard's client and stop forking services. Here: `IManagedIndexSchema { IndexType; Fields }` and one `IIndexSchemaApplier` per provider, replacing three handler bases, six mapping handlers and six document-index handlers; one embedding-dimension resolver that does not call the model on every save.
 - **P10. Connections.** `DataConnection` (DataConnectors) as the one record for external endpoints and credentials; AI external sources, FTP/SFTP editors and carriers store a connection ID.
 - **P11. Transition tables.** `TransitionTable<TEnum>` (allowed moves, `CanMove`, `IsTerminal`) in `CrestApps.OrchardCore.Abstractions`, for the nine hand-rolled status tables.

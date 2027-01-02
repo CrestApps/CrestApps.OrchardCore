@@ -1,0 +1,33 @@
+@using CrestApps.OrchardCore.Boards.Workflows
+
+@model MoveBoardCardTaskViewModel
+
+<p class="hint">@T["Moves a card to a column of a board as the person the workflow runs for, through the rules of the board's source."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="BoardId" class="ocat-label">@T["Board id"]</label>
+    <div class="ocat-end">
+        <input asp-for="BoardId" class="form-control code" />
+        <span class="hint">@T["Liquid. Example: {{ Workflow.Input.BoardId }}"]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="CardId" class="ocat-label">@T["Card id"]</label>
+    <div class="ocat-end">
+        <input asp-for="CardId" class="form-control code" />
+        <span class="hint">@T["Liquid. The record's id in the board's source, such as a ticket's content item id."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Column" class="ocat-label">@T["Column"]</label>
+    <div class="ocat-end">
+        <input asp-for="Column" class="form-control code" />
+        <span class="hint">@T["Liquid. The column's id or name."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="StatusId" class="ocat-label">@T["Status id"]</label>
+    <div class="ocat-end">
+        <input asp-for="StatusId" class="form-control code" />
+        <span class="hint">@T["Liquid. The status to move to when the column has several; empty takes the column's default."]</span>
+    </div>
+</div>

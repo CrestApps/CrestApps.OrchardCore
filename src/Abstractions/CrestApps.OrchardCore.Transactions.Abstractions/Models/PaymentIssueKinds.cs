@@ -62,7 +62,7 @@ public static class PaymentIssueKinds
 
     /// <summary>
     /// A payment that had cleared was returned by the payer's bank, such as a bank debit returned for insufficient funds,
-    /// so what it paid is owed again.
+    /// so what it paid is owed again; or a payment recorded here was taken back where it came from.
     /// </summary>
     public const string PaymentReturned = "PaymentReturned";
 
@@ -76,6 +76,7 @@ public static class PaymentIssueKinds
     /// A payment cleared for a transaction that owes nothing any more, because it was paid another way, such as in a
     /// second tab of a pay link, or canceled while the payment was settling. The money was taken and pays nothing until
     /// someone refunds it or applies it by hand.
+    /// Also a payment, or the part of one, that could not be recorded on what it was made for.
     /// </summary>
     public const string PaymentNotApplied = "PaymentNotApplied";
 

@@ -63,6 +63,16 @@ public interface IAutomatedMessagingChannel
     bool IsAutomaticMessage(OmnichannelMessage message);
 
     /// <summary>
+    /// Determines whether another feature takes an inbound message away from the conversation engine, such as the service
+    /// desk taking the mail of an address mapped to one of its desks; the engine then neither answers nor records it.
+    /// </summary>
+    /// <param name="message">The inbound message.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when another feature takes the message.</returns>
+    Task<bool> IsTakenElsewhereAsync(OmnichannelMessage message, CancellationToken cancellationToken = default)
+        => Task.FromResult(false);
+
+    /// <summary>
     /// Determines whether an inbound message asks to stop being contacted on the channel.
     /// </summary>
     /// <param name="message">The inbound message.</param>

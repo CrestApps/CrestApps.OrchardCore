@@ -35,7 +35,9 @@ describe('Learning course pickers', () => {
         }
     });
 
-    it('never render every course in a multiple select', () => {
+    // Lists every file under src/Modules, build output included, which takes longer than the default 5 seconds
+    // right after a build.
+    it('never render every course in a multiple select', { timeout: 30000 }, () => {
         const offenders = [];
 
         for (const { path, text } of views()) {

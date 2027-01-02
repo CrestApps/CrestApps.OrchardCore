@@ -1,0 +1,42 @@
+@model TicketEmailAddressViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["Shown in the list, such as IT support."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="AddressId">
+    <label asp-for="AddressId" class="ocat-label ocat-label-required">@T["E-mail address"]</label>
+    <div class="ocat-end">
+        <select asp-for="AddressId" asp-items="Model.Addresses" class="form-select">
+            <option value="">@T["Choose an address"]</option>
+        </select>
+        <span asp-validation-for="AddressId" class="text-danger"></span>
+        <span class="hint">@T["One of the business's addresses with the 'Email' capability. How it receives mail (a webhook, its mailbox, Microsoft Graph or Gmail) is set on the address."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="DeskId">
+    <label asp-for="DeskId" class="ocat-label ocat-label-required">@T["Desk"]</label>
+    <div class="ocat-end">
+        <select asp-for="DeskId" asp-items="Model.Desks" class="form-select">
+            <option value="">@T["Choose a desk"]</option>
+        </select>
+        <span asp-validation-for="DeskId" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="TicketType">
+    <label asp-for="TicketType" class="ocat-label">@T["Ticket type"]</label>
+    <div class="ocat-end">
+        <select asp-for="TicketType" asp-items="Model.TicketTypes" class="form-select">
+            <option value="">@T["The default ticket type"]</option>
+        </select>
+        <span asp-validation-for="TicketType" class="text-danger"></span>
+        <span class="hint">@T["The type new tickets from this address get."]</span>
+    </div>
+</div>

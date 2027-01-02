@@ -65,6 +65,8 @@ public abstract class TicketTaskActivity : TaskActivity
     /// </summary>
     public const string DefaultTicketIdExpression = "{{ Workflow.Input.TicketId }}";
 
+    private readonly ITicketService _tickets;
+
     protected TicketTaskActivity(IServiceProvider services, IWorkflowExpressionEvaluator evaluator, IStringLocalizer stringLocalizer)
     {
         Services = services;
@@ -73,7 +75,21 @@ public abstract class TicketTaskActivity : TaskActivity
     }
 
     /// <summary>
-    /// Gets the services of the workflow's scope, for what the task needs only when it runs.
+    /// Initializes a task that takes the services it uses in its own constructor. A new task uses this one.
+    /// </summary>
+    /// <param name="tickets">The ticket service.</param>
+    /// <param name="evaluator">The evaluator of the task's Liquid.</param>
+    /// <param name="stringLocalizer">The localizer.</param>
+    protected TicketTaskActivity(ITicketService tickets, IWorkflowExpressionEvaluator evaluator, IStringLocalizer stringLocalizer)
+    {
+        _tickets = tickets;
+        Evaluator = evaluator;
+        S = stringLocalizer;
+    }
+
+    /// <summary>
+    /// Gets the services of the workflow's scope, for what the task needs only when it runs; <see langword="null"/> in a
+    /// task that takes its services in its own constructor.
     /// </summary>
     protected IServiceProvider Services { get; }
 
@@ -137,7 +153,7 @@ public abstract class TicketTaskActivity : TaskActivity
     /// <inheritdoc/>
     public override async Task<ActivityExecutionResult> ExecuteAsync(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
-        var tickets = Services.GetRequiredService<ITicketService>();
+        var tickets = _tickets ?? Services.GetRequiredService<ITicketService>();
         var ticketId = NeedsTicket ? await EvaluateAsync(TicketIdExpression, workflowContext) : null;
 
         if (NeedsTicket && (string.IsNullOrEmpty(ticketId) || await tickets.GetAsync(ticketId) is null))

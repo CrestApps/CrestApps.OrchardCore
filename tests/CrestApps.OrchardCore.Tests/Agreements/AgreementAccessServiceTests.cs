@@ -10,7 +10,7 @@ using Moq;
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
 /// <summary>
-/// The account scope of agreements (plan 16.2, PSA lane hardening-2): the broad permission sees every
+/// The account scope of agreements: the broad permission sees every
 /// account, the narrow one the accounts the user looks after, and anyone else nothing.
 /// </summary>
 public sealed class AgreementAccessServiceTests

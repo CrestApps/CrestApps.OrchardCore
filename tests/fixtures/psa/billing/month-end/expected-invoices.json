@@ -1,0 +1,2128 @@
+{
+ "schemaVersion": 1,
+ "description": "Expected draft invoices of the December 2026 month-end run (input.json). Computed by compute_month_end.py; see README.md.",
+ "cases": [
+  {
+   "id": "month-end-2026-12",
+   "description": "One object per draft invoice, in bill-to then group order.",
+   "timeZone": "America/New_York",
+   "input": {
+    "see": "input.json"
+   },
+   "expected": {
+    "invoices": [
+     {
+      "billTo": "acc-acme",
+      "currency": "USD",
+      "group": {
+       "policy": "PerAgreement",
+       "agreement": "agr-block"
+      },
+      "lineCount": 51,
+      "subtotal": "18322.96",
+      "total": "18322.96",
+      "lines": [
+       {
+        "source": "TimeEntry:e2",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-01",
+        "quantity": "0.25",
+        "unitPrice": "150.00",
+        "amount": "37.50"
+       },
+       {
+        "source": "TimeEntry:e10",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-01",
+        "quantity": "2.00",
+        "unitPrice": "150.00",
+        "amount": "300.00"
+       },
+       {
+        "source": "TimeEntry:e12",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-01",
+        "quantity": "1.00",
+        "unitPrice": "150.00",
+        "amount": "150.00"
+       },
+       {
+        "source": "TimeEntry:e16",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-01",
+        "quantity": "2.00",
+        "unitPrice": "185.00",
+        "amount": "370.00"
+       },
+       {
+        "source": "TimeEntry:e17",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-01",
+        "quantity": "3.00",
+        "unitPrice": "247.50",
+        "amount": "742.50"
+       },
+       {
+        "source": "TimeEntry:e24",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-02",
+        "quantity": "0.25",
+        "unitPrice": "150.00",
+        "amount": "37.50"
+       },
+       {
+        "source": "TimeEntry:e27",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-02",
+        "quantity": "3.00",
+        "unitPrice": "185.00",
+        "amount": "555.00"
+       },
+       {
+        "source": "TimeEntry:e37",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-03",
+        "quantity": "2.75",
+        "unitPrice": "185.00",
+        "amount": "508.75"
+       },
+       {
+        "source": "TimeEntry:e40",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-03",
+        "quantity": "0.50",
+        "unitPrice": "185.00",
+        "amount": "92.50"
+       },
+       {
+        "source": "TimeEntry:e52",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-04",
+        "quantity": "3.00",
+        "unitPrice": "150.00",
+        "amount": "450.00"
+       },
+       {
+        "source": "TimeEntry:e53",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-04",
+        "quantity": "0.50",
+        "unitPrice": "150.00",
+        "amount": "75.00"
+       },
+       {
+        "source": "TimeEntry:e79",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-07",
+        "quantity": "1.50",
+        "unitPrice": "150.00",
+        "amount": "225.00"
+       },
+       {
+        "source": "TimeEntry:e83",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-07",
+        "quantity": "1.50",
+        "unitPrice": "150.00",
+        "amount": "225.00"
+       },
+       {
+        "source": "TimeEntry:e84",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-07",
+        "quantity": "2.25",
+        "unitPrice": "185.00",
+        "amount": "416.25"
+       },
+       {
+        "source": "TimeEntry:e102",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-08",
+        "quantity": "3.00",
+        "unitPrice": "165.00",
+        "amount": "495.00"
+       },
+       {
+        "source": "TimeEntry:e108",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-09",
+        "quantity": "3.50",
+        "unitPrice": "150.00",
+        "amount": "525.00"
+       },
+       {
+        "source": "TimeEntry:e113",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-09",
+        "quantity": "1.25",
+        "unitPrice": "165.00",
+        "amount": "206.25"
+       },
+       {
+        "source": "TimeEntry:e118",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-09",
+        "quantity": "1.75",
+        "unitPrice": "150.00",
+        "amount": "262.50"
+       },
+       {
+        "source": "TimeEntry:e153",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-11",
+        "quantity": "3.50",
+        "unitPrice": "150.00",
+        "amount": "525.00"
+       },
+       {
+        "source": "TimeEntry:e158",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-11",
+        "quantity": "2.50",
+        "unitPrice": "247.50",
+        "amount": "618.75"
+       },
+       {
+        "source": "TimeEntry:e160",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-12",
+        "quantity": "4.00",
+        "unitPrice": "225.00",
+        "amount": "900.00"
+       },
+       {
+        "source": "TimeEntry:e162",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-13",
+        "quantity": "0.25",
+        "unitPrice": "225.00",
+        "amount": "56.25"
+       },
+       {
+        "source": "TimeEntry:e165",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-14",
+        "quantity": "3.00",
+        "unitPrice": "150.00",
+        "amount": "450.00"
+       },
+       {
+        "source": "TimeEntry:e167",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-14",
+        "quantity": "1.25",
+        "unitPrice": "185.00",
+        "amount": "231.25"
+       },
+       {
+        "source": "TimeEntry:e168",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-14",
+        "quantity": "3.00",
+        "unitPrice": "150.00",
+        "amount": "450.00"
+       },
+       {
+        "source": "TimeEntry:e170",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-14",
+        "quantity": "2.50",
+        "unitPrice": "150.00",
+        "amount": "375.00"
+       },
+       {
+        "source": "TimeEntry:e172",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-14",
+        "quantity": "3.25",
+        "unitPrice": "185.00",
+        "amount": "601.25"
+       },
+       {
+        "source": "TimeEntry:e180",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-15",
+        "quantity": "0.25",
+        "unitPrice": "150.00",
+        "amount": "37.50"
+       },
+       {
+        "source": "TimeEntry:e184",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-15",
+        "quantity": "0.25",
+        "unitPrice": "150.00",
+        "amount": "37.50"
+       },
+       {
+        "source": "TimeEntry:e186",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-15",
+        "quantity": "1.25",
+        "unitPrice": "150.00",
+        "amount": "187.50"
+       },
+       {
+        "source": "TimeEntry:e194",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-15",
+        "quantity": "4.00",
+        "unitPrice": "150.00",
+        "amount": "600.00"
+       },
+       {
+        "source": "TimeEntry:e209",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-16",
+        "quantity": "1.25",
+        "unitPrice": "185.00",
+        "amount": "231.25"
+       },
+       {
+        "source": "TimeEntry:e211",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-16",
+        "quantity": "2.75",
+        "unitPrice": "150.00",
+        "amount": "412.50"
+       },
+       {
+        "source": "TimeEntry:e229",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-17",
+        "quantity": "1.25",
+        "unitPrice": "277.50",
+        "amount": "346.88"
+       },
+       {
+        "source": "TimeEntry:e232",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-18",
+        "quantity": "2.00",
+        "unitPrice": "150.00",
+        "amount": "300.00"
+       },
+       {
+        "source": "TimeEntry:e233",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-18",
+        "quantity": "1.25",
+        "unitPrice": "185.00",
+        "amount": "231.25"
+       },
+       {
+        "source": "TimeEntry:e235",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-18",
+        "quantity": "0.50",
+        "unitPrice": "150.00",
+        "amount": "75.00"
+       },
+       {
+        "source": "TimeEntry:e241",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-18",
+        "quantity": "2.00",
+        "unitPrice": "165.00",
+        "amount": "330.00"
+       },
+       {
+        "source": "TimeEntry:e242",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-18",
+        "quantity": "1.75",
+        "unitPrice": "165.00",
+        "amount": "288.75"
+       },
+       {
+        "source": "TimeEntry:e243",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-19",
+        "quantity": "3.75",
+        "unitPrice": "247.50",
+        "amount": "928.13"
+       },
+       {
+        "source": "TimeEntry:e245",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-19",
+        "quantity": "1.50",
+        "unitPrice": "277.50",
+        "amount": "416.25"
+       },
+       {
+        "source": "TimeEntry:e249",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-21",
+        "quantity": "2.75",
+        "unitPrice": "150.00",
+        "amount": "412.50"
+       },
+       {
+        "source": "TimeEntry:e251",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-21",
+        "quantity": "1.50",
+        "unitPrice": "165.00",
+        "amount": "247.50"
+       },
+       {
+        "source": "TimeEntry:e255",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-21",
+        "quantity": "3.75",
+        "unitPrice": "150.00",
+        "amount": "562.50"
+       },
+       {
+        "source": "TimeEntry:e257",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-21",
+        "quantity": "2.75",
+        "unitPrice": "150.00",
+        "amount": "412.50"
+       },
+       {
+        "source": "TimeEntry:e280",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "0.50",
+        "unitPrice": "165.00",
+        "amount": "82.50"
+       },
+       {
+        "source": "TimeEntry:e304",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-24",
+        "quantity": "3.50",
+        "unitPrice": "185.00",
+        "amount": "647.50"
+       },
+       {
+        "source": "TimeEntry:e312",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-24",
+        "quantity": "2.00",
+        "unitPrice": "185.00",
+        "amount": "370.00"
+       },
+       {
+        "source": "TimeEntry:e313",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-24",
+        "quantity": "3.50",
+        "unitPrice": "150.00",
+        "amount": "525.00"
+       },
+       {
+        "source": "TimeEntry:e328",
+        "kind": "Time",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-25",
+        "quantity": "3.00",
+        "unitPrice": "225.00",
+        "amount": "675.00"
+       },
+       {
+        "source": "Expense:x01",
+        "kind": "Expense",
+        "agreement": "agr-block",
+        "project": null,
+        "date": "2026-12-03",
+        "quantity": "1.00",
+        "unitPrice": "84.20",
+        "amount": "84.20"
+       }
+      ]
+     },
+     {
+      "billTo": "acc-acme",
+      "currency": "USD",
+      "group": {
+       "policy": "PerAgreement",
+       "agreement": "agr-fp"
+      },
+      "lineCount": 1,
+      "subtotal": "8000.00",
+      "total": "8000.00",
+      "lines": [
+       {
+        "source": "Milestone:agr-fp/ms-1",
+        "kind": "Milestone",
+        "agreement": "agr-fp",
+        "project": "prj-acme-erp",
+        "date": "2026-12-15",
+        "quantity": "1.00",
+        "unitPrice": "8000.00",
+        "amount": "8000.00"
+       }
+      ]
+     },
+     {
+      "billTo": "acc-acme",
+      "currency": "USD",
+      "group": {
+       "policy": "PerAgreement",
+       "agreement": null
+      },
+      "lineCount": 31,
+      "subtotal": "10641.74",
+      "total": "10641.74",
+      "lines": [
+       {
+        "source": "TimeEntry:e11",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-01",
+        "quantity": "0.25",
+        "unitPrice": "150.00",
+        "amount": "37.50"
+       },
+       {
+        "source": "TimeEntry:e13",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-01",
+        "quantity": "2.75",
+        "unitPrice": "150.00",
+        "amount": "412.50"
+       },
+       {
+        "source": "TimeEntry:e28",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-02",
+        "quantity": "2.50",
+        "unitPrice": "150.00",
+        "amount": "375.00"
+       },
+       {
+        "source": "TimeEntry:e43",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-03",
+        "quantity": "2.50",
+        "unitPrice": "165.00",
+        "amount": "412.50"
+       },
+       {
+        "source": "TimeEntry:e44",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-03",
+        "quantity": "2.25",
+        "unitPrice": "150.00",
+        "amount": "337.50"
+       },
+       {
+        "source": "TimeEntry:e45",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-03",
+        "quantity": "0.50",
+        "unitPrice": "185.00",
+        "amount": "92.50"
+       },
+       {
+        "source": "TimeEntry:e71",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-05",
+        "quantity": "0.75",
+        "unitPrice": "225.00",
+        "amount": "168.75"
+       },
+       {
+        "source": "TimeEntry:e73",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-06",
+        "quantity": "4.00",
+        "unitPrice": "277.50",
+        "amount": "1110.00"
+       },
+       {
+        "source": "TimeEntry:e89",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-08",
+        "quantity": "2.25",
+        "unitPrice": "150.00",
+        "amount": "337.50"
+       },
+       {
+        "source": "TimeEntry:e101",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-08",
+        "quantity": "3.50",
+        "unitPrice": "165.00",
+        "amount": "577.50"
+       },
+       {
+        "source": "TimeEntry:e110",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-09",
+        "quantity": "1.75",
+        "unitPrice": "165.00",
+        "amount": "288.75"
+       },
+       {
+        "source": "TimeEntry:e115",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-09",
+        "quantity": "0.75",
+        "unitPrice": "185.00",
+        "amount": "138.75"
+       },
+       {
+        "source": "TimeEntry:e139",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-10",
+        "quantity": "0.75",
+        "unitPrice": "150.00",
+        "amount": "112.50"
+       },
+       {
+        "source": "TimeEntry:e155",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-11",
+        "quantity": "1.25",
+        "unitPrice": "150.00",
+        "amount": "187.50"
+       },
+       {
+        "source": "TimeEntry:e163",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-13",
+        "quantity": "0.25",
+        "unitPrice": "225.00",
+        "amount": "56.25"
+       },
+       {
+        "source": "TimeEntry:e169",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-14",
+        "quantity": "1.75",
+        "unitPrice": "150.00",
+        "amount": "262.50"
+       },
+       {
+        "source": "TimeEntry:e185",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-15",
+        "quantity": "3.50",
+        "unitPrice": "150.00",
+        "amount": "525.00"
+       },
+       {
+        "source": "TimeEntry:e192",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-15",
+        "quantity": "2.50",
+        "unitPrice": "185.00",
+        "amount": "462.50"
+       },
+       {
+        "source": "TimeEntry:e250",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-21",
+        "quantity": "3.75",
+        "unitPrice": "150.00",
+        "amount": "562.50"
+       },
+       {
+        "source": "TimeEntry:e253",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-21",
+        "quantity": "1.00",
+        "unitPrice": "150.00",
+        "amount": "150.00"
+       },
+       {
+        "source": "TimeEntry:e262",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-21",
+        "quantity": "3.75",
+        "unitPrice": "150.00",
+        "amount": "562.50"
+       },
+       {
+        "source": "TimeEntry:e266",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-21",
+        "quantity": "0.25",
+        "unitPrice": "225.00",
+        "amount": "56.25"
+       },
+       {
+        "source": "TimeEntry:e272",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-22",
+        "quantity": "0.50",
+        "unitPrice": "150.00",
+        "amount": "75.00"
+       },
+       {
+        "source": "TimeEntry:e276",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-22",
+        "quantity": "3.75",
+        "unitPrice": "165.00",
+        "amount": "618.75"
+       },
+       {
+        "source": "TimeEntry:e282",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-22",
+        "quantity": "1.00",
+        "unitPrice": "150.00",
+        "amount": "150.00"
+       },
+       {
+        "source": "TimeEntry:e297",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-23",
+        "quantity": "1.50",
+        "unitPrice": "150.00",
+        "amount": "225.00"
+       },
+       {
+        "source": "TimeEntry:e302",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-23",
+        "quantity": "3.25",
+        "unitPrice": "225.00",
+        "amount": "731.25"
+       },
+       {
+        "source": "TimeEntry:e310",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-24",
+        "quantity": "1.50",
+        "unitPrice": "185.00",
+        "amount": "277.50"
+       },
+       {
+        "source": "TimeEntry:e338",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-28",
+        "quantity": "2.50",
+        "unitPrice": "185.00",
+        "amount": "462.50"
+       },
+       {
+        "source": "TimeEntry:e346",
+        "kind": "Time",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-28",
+        "quantity": "3.75",
+        "unitPrice": "150.00",
+        "amount": "562.50"
+       },
+       {
+        "source": "Expense:x02",
+        "kind": "Expense",
+        "agreement": null,
+        "project": "prj-acme-move",
+        "date": "2026-12-07",
+        "quantity": "1.00",
+        "unitPrice": "312.99",
+        "amount": "312.99"
+       }
+      ]
+     },
+     {
+      "billTo": "acc-globex",
+      "currency": "USD",
+      "group": {
+       "policy": "Combined"
+      },
+      "lineCount": 40,
+      "subtotal": "25536.22",
+      "total": "25536.22",
+      "lines": [
+       {
+        "source": "Addition:agr-msp/add-srv/2026-12",
+        "kind": "Addition",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-01",
+        "quantity": "4.00",
+        "unitPrice": "150.00",
+        "amount": "600.00"
+       },
+       {
+        "source": "Addition:agr-msp/add-ws/2026-12",
+        "kind": "Addition",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-01",
+        "quantity": "25.00",
+        "unitPrice": "45.00",
+        "amount": "1125.00"
+       },
+       {
+        "source": "Addition:agr-ret/add-ret/2026-12",
+        "kind": "Addition",
+        "agreement": "agr-ret",
+        "project": null,
+        "date": "2026-12-01",
+        "quantity": "1.00",
+        "unitPrice": "11800.00",
+        "amount": "11800.00"
+       },
+       {
+        "source": "TimeEntry:e18",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-01",
+        "quantity": "3.50",
+        "unitPrice": "202.50",
+        "amount": "708.75"
+       },
+       {
+        "source": "TimeEntry:e48",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-03",
+        "quantity": "0.75",
+        "unitPrice": "202.50",
+        "amount": "151.88"
+       },
+       {
+        "source": "TimeEntry:e49",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-03",
+        "quantity": "1.25",
+        "unitPrice": "202.50",
+        "amount": "253.13"
+       },
+       {
+        "source": "TimeEntry:e68",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-04",
+        "quantity": "1.50",
+        "unitPrice": "255.00",
+        "amount": "382.50"
+       },
+       {
+        "source": "TimeEntry:e72",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-05",
+        "quantity": "0.75",
+        "unitPrice": "202.50",
+        "amount": "151.88"
+       },
+       {
+        "source": "TimeEntry:e106",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-08",
+        "quantity": "2.00",
+        "unitPrice": "202.50",
+        "amount": "405.00"
+       },
+       {
+        "source": "TimeEntry:e156",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-11",
+        "quantity": "2.75",
+        "unitPrice": "202.50",
+        "amount": "556.88"
+       },
+       {
+        "source": "TimeEntry:e198",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-15",
+        "quantity": "3.50",
+        "unitPrice": "225.00",
+        "amount": "787.50"
+       },
+       {
+        "source": "TimeEntry:e215",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-16",
+        "quantity": "2.75",
+        "unitPrice": "202.50",
+        "amount": "556.88"
+       },
+       {
+        "source": "TimeEntry:e244",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-19",
+        "quantity": "3.25",
+        "unitPrice": "255.00",
+        "amount": "828.75"
+       },
+       {
+        "source": "TimeEntry:e267",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "1.25",
+        "unitPrice": "135.00",
+        "amount": "168.75"
+       },
+       {
+        "source": "TimeEntry:e268",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "3.50",
+        "unitPrice": "135.00",
+        "amount": "472.50"
+       },
+       {
+        "source": "TimeEntry:e270",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "1.75",
+        "unitPrice": "135.00",
+        "amount": "236.25"
+       },
+       {
+        "source": "TimeEntry:e271",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "1.75",
+        "unitPrice": "135.00",
+        "amount": "236.25"
+       },
+       {
+        "source": "TimeEntry:e278",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "3.00",
+        "unitPrice": "135.00",
+        "amount": "405.00"
+       },
+       {
+        "source": "TimeEntry:e281",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "3.00",
+        "unitPrice": "135.00",
+        "amount": "405.00"
+       },
+       {
+        "source": "TimeEntry:e286",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "1.75",
+        "unitPrice": "202.50",
+        "amount": "354.38"
+       },
+       {
+        "source": "TimeEntry:e291",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-23",
+        "quantity": "0.75",
+        "unitPrice": "135.00",
+        "amount": "101.25"
+       },
+       {
+        "source": "TimeEntry:e296",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-23",
+        "quantity": "1.75",
+        "unitPrice": "135.00",
+        "amount": "236.25"
+       },
+       {
+        "source": "TimeEntry:e305",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-24",
+        "quantity": "1.25",
+        "unitPrice": "135.00",
+        "amount": "168.75"
+       },
+       {
+        "source": "TimeEntry:e308",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-24",
+        "quantity": "3.75",
+        "unitPrice": "135.00",
+        "amount": "506.25"
+       },
+       {
+        "source": "TimeEntry:e311",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-24",
+        "quantity": "1.75",
+        "unitPrice": "135.00",
+        "amount": "236.25"
+       },
+       {
+        "source": "TimeEntry:e320",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-25",
+        "quantity": "0.50",
+        "unitPrice": "135.00",
+        "amount": "67.50"
+       },
+       {
+        "source": "TimeEntry:e321",
+        "kind": "Time",
+        "agreement": "agr-ret",
+        "project": null,
+        "date": "2026-12-25",
+        "quantity": "1.25",
+        "unitPrice": "160.00",
+        "amount": "200.00"
+       },
+       {
+        "source": "TimeEntry:e322",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-25",
+        "quantity": "2.75",
+        "unitPrice": "135.00",
+        "amount": "371.25"
+       },
+       {
+        "source": "TimeEntry:e324",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-25",
+        "quantity": "0.75",
+        "unitPrice": "135.00",
+        "amount": "101.25"
+       },
+       {
+        "source": "TimeEntry:e330",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-26",
+        "quantity": "1.25",
+        "unitPrice": "255.00",
+        "amount": "318.75"
+       },
+       {
+        "source": "TimeEntry:e331",
+        "kind": "Time",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-26",
+        "quantity": "1.00",
+        "unitPrice": "202.50",
+        "amount": "202.50"
+       },
+       {
+        "source": "TimeEntry:e335",
+        "kind": "Time",
+        "agreement": "agr-ret",
+        "project": null,
+        "date": "2026-12-28",
+        "quantity": "2.25",
+        "unitPrice": "160.00",
+        "amount": "360.00"
+       },
+       {
+        "source": "TimeEntry:e339",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-28",
+        "quantity": "1.00",
+        "unitPrice": "135.00",
+        "amount": "135.00"
+       },
+       {
+        "source": "TimeEntry:e342",
+        "kind": "Time",
+        "agreement": "agr-ret",
+        "project": null,
+        "date": "2026-12-28",
+        "quantity": "1.00",
+        "unitPrice": "160.00",
+        "amount": "160.00"
+       },
+       {
+        "source": "TimeEntry:e347",
+        "kind": "Time",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-28",
+        "quantity": "0.75",
+        "unitPrice": "150.00",
+        "amount": "112.50"
+       },
+       {
+        "source": "Expense:x07",
+        "kind": "Expense",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-02",
+        "quantity": "1.00",
+        "unitPrice": "1240.00",
+        "amount": "1240.00"
+       },
+       {
+        "source": "Expense:x08",
+        "kind": "Expense",
+        "agreement": "agr-ret",
+        "project": null,
+        "date": "2026-12-08",
+        "quantity": "1.00",
+        "unitPrice": "37.80",
+        "amount": "37.80"
+       },
+       {
+        "source": "Expense:x10",
+        "kind": "Expense",
+        "agreement": null,
+        "project": null,
+        "date": "2026-12-16",
+        "quantity": "1.00",
+        "unitPrice": "19.99",
+        "amount": "19.99"
+       },
+       {
+        "source": "Expense:x11",
+        "kind": "Expense",
+        "agreement": "agr-msp",
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "1.00",
+        "unitPrice": "310.55",
+        "amount": "310.55"
+       },
+       {
+        "source": "Expense:x12",
+        "kind": "Expense",
+        "agreement": "agr-ret",
+        "project": null,
+        "date": "2026-12-28",
+        "quantity": "1.00",
+        "unitPrice": "64.10",
+        "amount": "64.10"
+       }
+      ]
+     },
+     {
+      "billTo": "acc-initech",
+      "currency": "CAD",
+      "group": {
+       "policy": "PerProject",
+       "project": "prj-init-erp"
+      },
+      "lineCount": 32,
+      "subtotal": "17419.94",
+      "total": "17419.94",
+      "lines": [
+       {
+        "source": "TimeEntry:e7",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-01",
+        "quantity": "1.75",
+        "unitPrice": "190.00",
+        "amount": "332.50"
+       },
+       {
+        "source": "TimeEntry:e23",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-02",
+        "quantity": "2.25",
+        "unitPrice": "190.00",
+        "amount": "427.50"
+       },
+       {
+        "source": "TimeEntry:e31",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-02",
+        "quantity": "1.25",
+        "unitPrice": "190.00",
+        "amount": "237.50"
+       },
+       {
+        "source": "TimeEntry:e34",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-02",
+        "quantity": "2.25",
+        "unitPrice": "315.00",
+        "amount": "708.75"
+       },
+       {
+        "source": "TimeEntry:e60",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-04",
+        "quantity": "1.00",
+        "unitPrice": "190.00",
+        "amount": "190.00"
+       },
+       {
+        "source": "TimeEntry:e66",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-04",
+        "quantity": "1.50",
+        "unitPrice": "190.00",
+        "amount": "285.00"
+       },
+       {
+        "source": "TimeEntry:e74",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-06",
+        "quantity": "3.75",
+        "unitPrice": "345.00",
+        "amount": "1293.75"
+       },
+       {
+        "source": "TimeEntry:e75",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-06",
+        "quantity": "3.25",
+        "unitPrice": "285.00",
+        "amount": "926.25"
+       },
+       {
+        "source": "TimeEntry:e77",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-07",
+        "quantity": "1.00",
+        "unitPrice": "190.00",
+        "amount": "190.00"
+       },
+       {
+        "source": "TimeEntry:e78",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-07",
+        "quantity": "0.25",
+        "unitPrice": "190.00",
+        "amount": "47.50"
+       },
+       {
+        "source": "TimeEntry:e80",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-07",
+        "quantity": "3.50",
+        "unitPrice": "230.00",
+        "amount": "805.00"
+       },
+       {
+        "source": "TimeEntry:e88",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-07",
+        "quantity": "3.75",
+        "unitPrice": "345.00",
+        "amount": "1293.75"
+       },
+       {
+        "source": "TimeEntry:e99",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-08",
+        "quantity": "1.25",
+        "unitPrice": "210.00",
+        "amount": "262.50"
+       },
+       {
+        "source": "TimeEntry:e114",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-09",
+        "quantity": "1.75",
+        "unitPrice": "190.00",
+        "amount": "332.50"
+       },
+       {
+        "source": "TimeEntry:e122",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-09",
+        "quantity": "2.50",
+        "unitPrice": "285.00",
+        "amount": "712.50"
+       },
+       {
+        "source": "TimeEntry:e212",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-16",
+        "quantity": "1.25",
+        "unitPrice": "230.00",
+        "amount": "287.50"
+       },
+       {
+        "source": "TimeEntry:e226",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-17",
+        "quantity": "0.75",
+        "unitPrice": "190.00",
+        "amount": "142.50"
+       },
+       {
+        "source": "TimeEntry:e227",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-17",
+        "quantity": "4.00",
+        "unitPrice": "190.00",
+        "amount": "760.00"
+       },
+       {
+        "source": "TimeEntry:e237",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-18",
+        "quantity": "4.00",
+        "unitPrice": "210.00",
+        "amount": "840.00"
+       },
+       {
+        "source": "TimeEntry:e240",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-18",
+        "quantity": "1.25",
+        "unitPrice": "190.00",
+        "amount": "237.50"
+       },
+       {
+        "source": "TimeEntry:e248",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-20",
+        "quantity": "2.25",
+        "unitPrice": "285.00",
+        "amount": "641.25"
+       },
+       {
+        "source": "TimeEntry:e261",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-21",
+        "quantity": "2.00",
+        "unitPrice": "210.00",
+        "amount": "420.00"
+       },
+       {
+        "source": "TimeEntry:e274",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-22",
+        "quantity": "1.50",
+        "unitPrice": "190.00",
+        "amount": "285.00"
+       },
+       {
+        "source": "TimeEntry:e284",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-22",
+        "quantity": "3.50",
+        "unitPrice": "230.00",
+        "amount": "805.00"
+       },
+       {
+        "source": "TimeEntry:e298",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-23",
+        "quantity": "1.00",
+        "unitPrice": "190.00",
+        "amount": "190.00"
+       },
+       {
+        "source": "TimeEntry:e303",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-23",
+        "quantity": "2.50",
+        "unitPrice": "285.00",
+        "amount": "712.50"
+       },
+       {
+        "source": "TimeEntry:e309",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-24",
+        "quantity": "3.00",
+        "unitPrice": "190.00",
+        "amount": "570.00"
+       },
+       {
+        "source": "TimeEntry:e325",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-25",
+        "quantity": "0.75",
+        "unitPrice": "190.00",
+        "amount": "142.50"
+       },
+       {
+        "source": "TimeEntry:e329",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-25",
+        "quantity": "1.75",
+        "unitPrice": "345.00",
+        "amount": "603.75"
+       },
+       {
+        "source": "TimeEntry:e332",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-27",
+        "quantity": "1.50",
+        "unitPrice": "285.00",
+        "amount": "427.50"
+       },
+       {
+        "source": "Expense:x14",
+        "kind": "Expense",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-04",
+        "quantity": "1.00",
+        "unitPrice": "109.95",
+        "amount": "109.95"
+       },
+       {
+        "source": "Expense:x16",
+        "kind": "Expense",
+        "agreement": "agr-tm",
+        "project": "prj-init-erp",
+        "date": "2026-12-14",
+        "quantity": "1.00",
+        "unitPrice": "2199.99",
+        "amount": "2199.99"
+       }
+      ]
+     },
+     {
+      "billTo": "acc-initech",
+      "currency": "CAD",
+      "group": {
+       "policy": "PerProject",
+       "project": "prj-init-web"
+      },
+      "lineCount": 23,
+      "subtotal": "12039.31",
+      "total": "12039.31",
+      "lines": [
+       {
+        "source": "TimeEntry:e15",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-01",
+        "quantity": "1.75",
+        "unitPrice": "230.00",
+        "amount": "402.50"
+       },
+       {
+        "source": "TimeEntry:e22",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-02",
+        "quantity": "2.00",
+        "unitPrice": "210.00",
+        "amount": "420.00"
+       },
+       {
+        "source": "TimeEntry:e36",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-03",
+        "quantity": "2.25",
+        "unitPrice": "230.00",
+        "amount": "517.50"
+       },
+       {
+        "source": "TimeEntry:e46",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-03",
+        "quantity": "0.25",
+        "unitPrice": "190.00",
+        "amount": "47.50"
+       },
+       {
+        "source": "TimeEntry:e47",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-03",
+        "quantity": "1.75",
+        "unitPrice": "230.00",
+        "amount": "402.50"
+       },
+       {
+        "source": "TimeEntry:e121",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-09",
+        "quantity": "3.75",
+        "unitPrice": "230.00",
+        "amount": "862.50"
+       },
+       {
+        "source": "TimeEntry:e123",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-09",
+        "quantity": "1.25",
+        "unitPrice": "345.00",
+        "amount": "431.25"
+       },
+       {
+        "source": "TimeEntry:e140",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-10",
+        "quantity": "0.75",
+        "unitPrice": "190.00",
+        "amount": "142.50"
+       },
+       {
+        "source": "TimeEntry:e146",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-11",
+        "quantity": "3.50",
+        "unitPrice": "210.00",
+        "amount": "735.00"
+       },
+       {
+        "source": "TimeEntry:e157",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-11",
+        "quantity": "3.00",
+        "unitPrice": "285.00",
+        "amount": "855.00"
+       },
+       {
+        "source": "TimeEntry:e161",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-12",
+        "quantity": "1.25",
+        "unitPrice": "345.00",
+        "amount": "431.25"
+       },
+       {
+        "source": "TimeEntry:e195",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-15",
+        "quantity": "1.25",
+        "unitPrice": "190.00",
+        "amount": "237.50"
+       },
+       {
+        "source": "TimeEntry:e197",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-15",
+        "quantity": "1.50",
+        "unitPrice": "285.00",
+        "amount": "427.50"
+       },
+       {
+        "source": "TimeEntry:e199",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-16",
+        "quantity": "1.75",
+        "unitPrice": "230.00",
+        "amount": "402.50"
+       },
+       {
+        "source": "TimeEntry:e221",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-17",
+        "quantity": "3.25",
+        "unitPrice": "230.00",
+        "amount": "747.50"
+       },
+       {
+        "source": "TimeEntry:e246",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-19",
+        "quantity": "3.00",
+        "unitPrice": "285.00",
+        "amount": "855.00"
+       },
+       {
+        "source": "TimeEntry:e263",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-21",
+        "quantity": "0.75",
+        "unitPrice": "190.00",
+        "amount": "142.50"
+       },
+       {
+        "source": "TimeEntry:e289",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-23",
+        "quantity": "3.25",
+        "unitPrice": "230.00",
+        "amount": "747.50"
+       },
+       {
+        "source": "TimeEntry:e301",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-23",
+        "quantity": "4.00",
+        "unitPrice": "345.00",
+        "amount": "1380.00"
+       },
+       {
+        "source": "TimeEntry:e317",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-24",
+        "quantity": "3.25",
+        "unitPrice": "345.00",
+        "amount": "1121.25"
+       },
+       {
+        "source": "TimeEntry:e348",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-28",
+        "quantity": "1.00",
+        "unitPrice": "230.00",
+        "amount": "230.00"
+       },
+       {
+        "source": "Expense:x13",
+        "kind": "Expense",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-01",
+        "quantity": "1.00",
+        "unitPrice": "451.00",
+        "amount": "451.00"
+       },
+       {
+        "source": "Expense:x17",
+        "kind": "Expense",
+        "agreement": "agr-tm",
+        "project": "prj-init-web",
+        "date": "2026-12-17",
+        "quantity": "1.00",
+        "unitPrice": "49.56",
+        "amount": "49.56"
+       }
+      ]
+     },
+     {
+      "billTo": "acc-initech",
+      "currency": "CAD",
+      "group": {
+       "policy": "PerProject",
+       "project": null
+      },
+      "lineCount": 24,
+      "subtotal": "15535.05",
+      "total": "15535.05",
+      "lines": [
+       {
+        "source": "TimeEntry:e19",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-02",
+        "quantity": "3.25",
+        "unitPrice": "230.00",
+        "amount": "747.50"
+       },
+       {
+        "source": "TimeEntry:e32",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-02",
+        "quantity": "3.50",
+        "unitPrice": "230.00",
+        "amount": "805.00"
+       },
+       {
+        "source": "TimeEntry:e50",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-03",
+        "quantity": "3.50",
+        "unitPrice": "285.00",
+        "amount": "997.50"
+       },
+       {
+        "source": "TimeEntry:e58",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-04",
+        "quantity": "0.25",
+        "unitPrice": "230.00",
+        "amount": "57.50"
+       },
+       {
+        "source": "TimeEntry:e59",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-04",
+        "quantity": "3.75",
+        "unitPrice": "190.00",
+        "amount": "712.50"
+       },
+       {
+        "source": "TimeEntry:e62",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-04",
+        "quantity": "4.00",
+        "unitPrice": "190.00",
+        "amount": "760.00"
+       },
+       {
+        "source": "TimeEntry:e70",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-05",
+        "quantity": "3.75",
+        "unitPrice": "285.00",
+        "amount": "1068.75"
+       },
+       {
+        "source": "TimeEntry:e87",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-07",
+        "quantity": "3.50",
+        "unitPrice": "345.00",
+        "amount": "1207.50"
+       },
+       {
+        "source": "TimeEntry:e142",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-10",
+        "quantity": "1.50",
+        "unitPrice": "315.00",
+        "amount": "472.50"
+       },
+       {
+        "source": "TimeEntry:e149",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-11",
+        "quantity": "3.00",
+        "unitPrice": "230.00",
+        "amount": "690.00"
+       },
+       {
+        "source": "TimeEntry:e166",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-14",
+        "quantity": "1.00",
+        "unitPrice": "230.00",
+        "amount": "230.00"
+       },
+       {
+        "source": "TimeEntry:e200",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-16",
+        "quantity": "1.00",
+        "unitPrice": "190.00",
+        "amount": "190.00"
+       },
+       {
+        "source": "TimeEntry:e206",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-16",
+        "quantity": "2.75",
+        "unitPrice": "190.00",
+        "amount": "522.50"
+       },
+       {
+        "source": "TimeEntry:e224",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-17",
+        "quantity": "4.00",
+        "unitPrice": "230.00",
+        "amount": "920.00"
+       },
+       {
+        "source": "TimeEntry:e228",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-17",
+        "quantity": "4.00",
+        "unitPrice": "345.00",
+        "amount": "1380.00"
+       },
+       {
+        "source": "TimeEntry:e247",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-20",
+        "quantity": "3.75",
+        "unitPrice": "285.00",
+        "amount": "1068.75"
+       },
+       {
+        "source": "TimeEntry:e273",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-22",
+        "quantity": "3.50",
+        "unitPrice": "230.00",
+        "amount": "805.00"
+       },
+       {
+        "source": "TimeEntry:e293",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-23",
+        "quantity": "2.50",
+        "unitPrice": "190.00",
+        "amount": "475.00"
+       },
+       {
+        "source": "TimeEntry:e294",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-23",
+        "quantity": "2.25",
+        "unitPrice": "190.00",
+        "amount": "427.50"
+       },
+       {
+        "source": "TimeEntry:e314",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-24",
+        "quantity": "3.75",
+        "unitPrice": "345.00",
+        "amount": "1293.75"
+       },
+       {
+        "source": "TimeEntry:e315",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-24",
+        "quantity": "0.75",
+        "unitPrice": "285.00",
+        "amount": "213.75"
+       },
+       {
+        "source": "TimeEntry:e333",
+        "kind": "Time",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-27",
+        "quantity": "1.00",
+        "unitPrice": "285.00",
+        "amount": "285.00"
+       },
+       {
+        "source": "Expense:x15",
+        "kind": "Expense",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-10",
+        "quantity": "1.00",
+        "unitPrice": "67.27",
+        "amount": "67.27"
+       },
+       {
+        "source": "Expense:x19",
+        "kind": "Expense",
+        "agreement": "agr-tm",
+        "project": null,
+        "date": "2026-12-28",
+        "quantity": "1.00",
+        "unitPrice": "137.78",
+        "amount": "137.78"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

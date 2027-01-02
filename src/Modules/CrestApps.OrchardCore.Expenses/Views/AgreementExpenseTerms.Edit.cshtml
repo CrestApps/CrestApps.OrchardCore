@@ -1,0 +1,22 @@
+@model AgreementExpenseTermsViewModel
+
+@if (Model.FixedPrice)
+{
+    <div class="ocat-wrapper"><div class="ocat-end-offset"><span class="hint">@T["A fixed-price agreement includes its expenses, so none are billed whatever is chosen here."]</span></div></div>
+}
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Billable" type="checkbox" class="form-check-input" />
+            <label asp-for="Billable" class="form-check-label">@T["Bill expenses charged to this agreement"]</label>
+            <span class="hint dashed">@T["Approved billable expenses go to billing review for the agreement's account."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MarkupPercent">
+    <label asp-for="MarkupPercent" class="ocat-label">@T["Expense markup (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MarkupPercent" type="number" step="0.01" min="0" max="1000" class="form-control" />
+        <span class="hint">@T["Added to each expense's cost when it is billed. It wins over the category's markup."]</span>
+    </div>
+</div>

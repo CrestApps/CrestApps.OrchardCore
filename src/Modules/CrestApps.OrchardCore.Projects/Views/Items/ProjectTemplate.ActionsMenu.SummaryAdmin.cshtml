@@ -1,0 +1,5 @@
+@model ShapeViewModel<ProjectTemplate>
+
+<a asp-action="Create" asp-controller="Projects" asp-route-templateId="@Model.Value.ItemId" class="dropdown-item">@T["New project from it"]</a>
+<a asp-action="Clone" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-title="@T["Copy"]" data-message="@T["Copy the template?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Copy"]</a>
+<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the template? Projects made from it keep their tasks."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

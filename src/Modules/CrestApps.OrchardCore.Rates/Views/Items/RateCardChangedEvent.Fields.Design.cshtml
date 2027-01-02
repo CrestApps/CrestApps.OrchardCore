@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Rates.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RateCardChangedEvent>
+
+<header><h4><i class="fa-solid fa-table-cells" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Rate Card Changed"])</h4></header>
+<p class="hint">@T["Starts when a rate card is added, changed, activated, retired or removed. Input: RateCardId, Name, Currency, ScopeKind, Scope, Status and Change."]</p>

@@ -1,0 +1,27 @@
+@model ShapeViewModel<EmailQuarantineItem>
+
+@if (Model.Value.Status == EmailQuarantineStatus.Held)
+{
+    <a asp-action="Release"
+       asp-controller="Quarantine"
+       asp-route-id="@Model.Value.ItemId"
+       asp-route-returnUrl="@FullRequestPath"
+       class="btn btn-primary btn-sm"
+       title="@T["Receive the email as if it had just arrived."]"
+       data-title="@T["Release the email"]"
+       data-message="@T["Receive this email from {0} now? It opens or continues a conversation or a ticket like any other email.", Model.Value.Sender]"
+       data-ok-text="@T["Release"]"
+       data-cancel-text="@T["Cancel"]"
+       data-url-af="RemoveUrl UnsafeUrl">@T["Release"]</a>
+    <a asp-action="Dismiss"
+       asp-controller="Quarantine"
+       asp-route-id="@Model.Value.ItemId"
+       asp-route-returnUrl="@FullRequestPath"
+       class="btn btn-danger btn-sm"
+       title="@T["Never receive the email."]"
+       data-title="@T["Dismiss the email"]"
+       data-message="@T["Dismiss this email from {0}? It is never received.", Model.Value.Sender]"
+       data-ok-text="@T["Dismiss"]"
+       data-cancel-text="@T["Cancel"]"
+       data-url-af="RemoveUrl UnsafeUrl">@T["Dismiss"]</a>
+}

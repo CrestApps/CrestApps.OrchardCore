@@ -1,0 +1,7 @@
+@model CrestApps.OrchardCore.Projects.Drivers.ChangeOrderSummaryViewModel
+
+<span class="fw-semibold">@Model.ChangeOrder.Number</span> @Model.ChangeOrder.Title
+@if (!string.IsNullOrEmpty(Model.DecisionBlocker))
+{
+    <div class="text-body-secondary small">@Model.DecisionBlocker</div>
+}

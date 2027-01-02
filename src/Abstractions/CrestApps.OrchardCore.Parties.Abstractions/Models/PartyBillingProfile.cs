@@ -86,6 +86,12 @@ public sealed class PartyBillingProfile
     public PartyRef PaymentMethodOwner { get; set; }
 
     /// <summary>
+    /// Gets or sets how the party's billable work is grouped into invoices: the name of an invoice grouping policy, such
+    /// as <c>PerAgreement</c>, <c>PerProject</c> or <c>Combined</c>; <see langword="null"/> for the site's default.
+    /// </summary>
+    public string InvoiceGroupingPolicy { get; set; }
+
+    /// <summary>
     /// Adds an e-mail address that gets a copy of the party's billing documents. A blank address, one already listed
     /// and the contact's own address are left out. Addresses compare without case.
     /// </summary>

@@ -1,0 +1,70 @@
+@model ProjectPageViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@{
+    var project = Model.Project;
+    var open = project.Status is not (ProjectStatus.Closed or ProjectStatus.Cancelled);
+    var taskFinish = Model.Tasks.ToDictionary(task => task.ItemId, task => task.FinishUtc, StringComparer.Ordinal);
+}
+
+@if (Model.CanEdit && open)
+{
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <form asp-action="CaptureBaseline" asp-route-id="@project.ItemId" method="post" class="no-multisubmit row gx-2 align-items-center">
+                <div class="col">
+                    <input name="name" class="form-control" placeholder="@T["Name, such as Baseline {0}", (project.Baselines?.Count ?? 0) + 1]" aria-label="@T["Name"]" maxlength="100" />
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-secondary" disabled="@((project.Baselines?.Count ?? 0) >= ProjectsConstants.MaxBaselines)">@T["Capture baseline"]</button>
+                </div>
+            </form>
+            <span class="hint">@T["A baseline keeps the schedule, effort and budget as they are now, to compare the plan with later. A project keeps at most {0}.", ProjectsConstants.MaxBaselines]</span>
+        </div>
+    </div>
+}
+
+@if (project.Baselines is not { Count: > 0 })
+{
+    <div class="alert alert-info">@T["No baseline has been captured yet. Capture one to compare the plan with what happens later."]</div>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Baseline"]</th>
+                        <th scope="col">@T["Captured"]</th>
+                        <th scope="col">@T["Finish then"]</th>
+                        <th scope="col">@T["Finish now"]</th>
+                        <th scope="col" class="text-end">@T["Tasks later than planned"]</th>
+                        @if (Model.CanViewFinancials)
+                        {
+                            <th scope="col" class="text-end">@T["Budget then"]</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var baseline in project.Baselines.AsEnumerable().Reverse())
+                    {
+                        var late = baseline.Tasks.Count(task => task.FinishUtc is { } then && taskFinish.GetValueOrDefault(task.TaskId) is { } now && now > then);
+
+                        <tr>
+                            <td class="fw-semibold">@baseline.Name</td>
+                            <td>@((await LocalClock.ConvertToLocalAsync(baseline.CapturedUtc)).ToString("g", System.Globalization.CultureInfo.CurrentCulture))</td>
+                            <td>@(baseline.FinishUtc is { } finish ? (await LocalClock.ConvertToLocalAsync(finish)).ToString("d", System.Globalization.CultureInfo.CurrentCulture) : "-")</td>
+                            <td>@(project.ScheduledFinishUtc is { } current ? (await LocalClock.ConvertToLocalAsync(current)).ToString("d", System.Globalization.CultureInfo.CurrentCulture) : "-")</td>
+                            <td class="text-end @(late > 0 ? "text-danger" : null)">@late</td>
+                            @if (Model.CanViewFinancials)
+                            {
+                                <td class="text-end">@CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(baseline.BudgetAmount, project.Currency) @project.Currency</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

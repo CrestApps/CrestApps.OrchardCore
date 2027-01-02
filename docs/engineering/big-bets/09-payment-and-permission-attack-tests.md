@@ -99,7 +99,7 @@ Paths were opened at 159a3d2b. The table says what exists and who owns it, not h
 | Pull request | Built there | What this project does with it |
 | --- | --- | --- |
 | #1319 | `IAttemptLimiter` and rate-limit groups on endpoints, with `EndpointRateLimitGroupTests` and `CommerceEndpointsFixture`, which read the endpoints of a running tenant with the money features on; architecture ratchets; more unit, SQLite and concurrency tests in the modules it changes | Reuses the way it reads endpoints (09-P6-1). Its tests stay where they are; a scenario here is added only for what a test inside one service can't show: several steps, several servers, the outside world. The rush sends distinct buyer addresses, so it measures contention and not the limiter |
-| #1558 | PSA modules; `Architecture/Isolation` probes that no user sees another account's records in PSA lists and data sets; `Psa.IntegrationTests`; threat models and a verification checklist per PSA area | The matrix picks up its endpoints when it merges. Its probes stay; ours are HTTP-level |
+| #1558 | PSA modules; `Architecture/Isolation` probes that no user sees another account's records in PSA lists and data sets; `ProfessionalServices.IntegrationTests`; threat models and a verification checklist per PSA area | The matrix picks up its endpoints when it merges. Its probes stay; ours are HTTP-level |
 | #1706 | Background work as jobs | The cluster's driver runs `IBackgroundTask` now and jobs once it is merged (09-P2-7) |
 | #1711 | Canadian EFT files beside ACH | The fake bank gets an EFT mode after it merges (listed in 09-P3-6 as a follow-up) |
 

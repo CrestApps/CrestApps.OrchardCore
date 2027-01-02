@@ -21,6 +21,37 @@ public static class TimeTrackerConstants
     public const string UserLockPrefix = "TIMETRACKER_USER_";
 
     /// <summary>
+    /// The first part of the name of the lock taken on a person's approval period while it changes.
+    /// </summary>
+    public const string ApprovalLockPrefix = "TIMETRACKER_APPROVAL_";
+
+    /// <summary>
+    /// The approval type of time approvals, an Approvals request's subject kind; it never changes.
+    /// </summary>
+    public const string ApprovalSubjectKind = "TimeApproval";
+
+    /// <summary>
+    /// The technical name of the approval policy time approvals are submitted under, seeded with the person's manager as
+    /// approver.
+    /// </summary>
+    public const string ApprovalPolicyName = "TimeApproval";
+
+    /// <summary>
+    /// The name of the recipe step and deployment step of time approvals.
+    /// </summary>
+    public const string ApprovalsRecipeStepName = "TimeApprovals";
+
+    /// <summary>
+    /// The site settings group of time approval (<b>Settings &gt; Time Approval</b>).
+    /// </summary>
+    public const string ApprovalSettingsGroupId = "time-approval";
+
+    /// <summary>
+    /// The record kind of a time entry, for references to it such as a billable item's source.
+    /// </summary>
+    public const string EntryRecordKind = "TimeEntry";
+
+    /// <summary>
     /// The feature identifiers.
     /// </summary>
     public static class Features
@@ -29,6 +60,11 @@ public static class TimeTrackerConstants
         /// Time Tracker.
         /// </summary>
         public const string TimeTracker = "CrestApps.OrchardCore.TimeTracker";
+
+        /// <summary>
+        /// Time Approval: approval of people's time per period, rate snapshots and billable items.
+        /// </summary>
+        public const string Approvals = "CrestApps.OrchardCore.TimeTracker.Approvals";
     }
 
     /// <summary>
@@ -80,5 +116,11 @@ public static class TimeTrackerConstants
         /// Work on a help desk ticket; the source ref is the ticket's record (<c>Ticket:{id}</c>).
         /// </summary>
         public const string Ticket = "Ticket";
+
+        /// <summary>
+        /// Labor on a work order; the source ref is the work order's record (<c>WorkOrder:{id}</c>). Work Orders bills its
+        /// labor itself, so time approval never posts it.
+        /// </summary>
+        public const string WorkOrder = "WorkOrder";
     }
 }

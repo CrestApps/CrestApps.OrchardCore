@@ -1,0 +1,21 @@
+@model TicketEmailAddressSendersViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="CreateContacts" type="checkbox" class="form-check-input" />
+            <label asp-for="CreateContacts" class="form-check-label">@T["Make a contact of an unknown sender"]</label>
+            <span class="hint dashed">@T["A sender who is neither a user nor a contact becomes a new contact, the ticket's requester. When off, the ticket keeps their name and address only and is marked as from an unverified requester, whose e-mails never show what the requester wrote."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Enabled" type="checkbox" class="form-check-input" />
+            <label asp-for="Enabled" class="form-check-label">@T["Turn this address's mail into tickets"]</label>
+            <span class="hint dashed">@T["When off, mail sent to the address reaches the messaging workspace as before."]</span>
+        </div>
+    </div>
+</div>

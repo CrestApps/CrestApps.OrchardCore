@@ -41,6 +41,6 @@
 <div class="ocat-wrapper">
     <label asp-for="Status" class="ocat-label">@T["State"]</label>
     <div class="ocat-end">
-        <select asp-for="Status" asp-items="Html.GetEnumSelectList<AssetStatus>()" class="form-select"></select>
+        <select asp-for="Status" asp-items="AssetNames.Choices<AssetStatus>(Names, AssetNames.Of)" class="form-select"></select>
     </div>
 </div>

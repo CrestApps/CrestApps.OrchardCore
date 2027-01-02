@@ -106,6 +106,7 @@ It does the work through the agents the features bring, listed in `AgentNames`, 
 | People and time | `workforce-scheduling-agent`, `workforce-requests-agent`, `time-and-attendance-agent`, `staff-agent`, `skills-agent` |
 | Reports | `reports-agent`, `report-builder-agent` |
 | Approvals, messages to staff and links to admin pages | `admin-inbox-agent` |
+| Drafts and suggestions for tickets, projects, time and receipts, which a person reviews before they are used | `ai-suggestions-agent` |
 
 A new profile gets the agents whose features are on. A notice in the editor names the others: turn a feature on and tick its agent on the **Capabilities** tab to add it. The access rule of each agent and tool is checked for the person who chats, so one assistant can serve the whole office. Being allowed to chat with it gives nobody its agents: a role needs `AccessAIAgent_{name}` for each agent it may use (or `AccessAnyAIAgent`), besides the permissions of the work itself. Without one, the model is offered no agent for that person. A person who may not pick one of the agents can't create the profile from this starting point.
 

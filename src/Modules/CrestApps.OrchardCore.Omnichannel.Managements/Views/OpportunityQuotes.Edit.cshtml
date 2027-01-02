@@ -11,6 +11,7 @@
     string StatusText(EstimateStatus status) => status switch
     {
         EstimateStatus.Draft => T["Draft"].Value,
+        EstimateStatus.PendingApproval => T["Waiting for approval"].Value,
         EstimateStatus.Sent => T["Sent"].Value,
         EstimateStatus.Accepted => T["Accepted"].Value,
         EstimateStatus.Declined => T["Declined"].Value,

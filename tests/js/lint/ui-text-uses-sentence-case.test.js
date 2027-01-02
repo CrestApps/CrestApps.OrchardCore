@@ -102,6 +102,15 @@ function candidates(text) {
         add('card, tab or column name', name, 6);
     }
 
+    // A report's name is its item in the Reports menu and its page title.
+    for (const [, name] of text.matchAll(/\bDisplayName\s*\{\s*get;\s*\}\s*=\s*LocalizationSource\.Create<\w+(?:Report|ReportProvider)>\(\s*"((?:[^"\\]|\\.)*)"/g)) {
+        add('report name', `S["${name}"`, 8);
+    }
+
+    for (const [, name] of text.matchAll(/\bAdd\w*\(\s*"[a-z0-9-]+",\s*LocalizationSource\.Create<\w+ReportCatalog>\(\s*"((?:[^"\\]|\\.)*)"/g)) {
+        add('report name', `S["${name}"`, 8);
+    }
+
     // Cards and tabs are named by a LocalizationSource, which keeps its name the same in every culture. The names are
     // the literals the file declares for them, in the files that place shapes in a card or a tab.
     if (/\.(?:Card|Tab)\(/.test(text) || /\b(?:Card|Section|CardShape)\(\s*"/.test(text)) {
@@ -158,6 +167,7 @@ describe('page titles, breadcrumb items and buttons', () => {
         expect(used.filter(({ kind }) => kind === 'button').length).toBeGreaterThan(1500);
         expect(used.filter(({ kind }) => kind === 'list column').length).toBeGreaterThan(100);
         expect(used.filter(({ kind }) => kind === 'card, tab or column name').length).toBeGreaterThan(500);
+        expect(used.filter(({ kind }) => kind === 'report name').length).toBeGreaterThan(50);
     });
 
     it('are written in sentence case', () => {

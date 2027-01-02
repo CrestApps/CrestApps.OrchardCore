@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<DecideChangeOrderTask>
+
+<header><h4><i class="fa-solid fa-gavel" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Decide Change Order"])</h4></header>
+<p class="hint">@T["Approves a submitted change order, adding its budget line to the project, or rejects it."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.ChangeOrder))
+{
+    <p class="small mb-0">@T["Change order: {0}", Model.Activity.ChangeOrder]</p>
+}

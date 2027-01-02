@@ -1,0 +1,29 @@
+@model ShapeViewModel<BillingReviewRow>
+
+@{
+    var row = Model.Value;
+    var item = row.Item;
+    var state = item.EffectiveReviewState;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+@if (state is BillableReviewState.Pending or BillableReviewState.Approved or BillableReviewState.Deferred)
+{
+    <button type="submit" class="dropdown-item" data-list-prompt="@BillableReviewActions.NonBillable" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.NonBillable, returnUrl })">@T["Mark non-billable"]</button>
+}
+@if (state is BillableReviewState.Pending or BillableReviewState.Approved)
+{
+    <button type="submit" class="dropdown-item" data-list-prompt="@BillableReviewActions.Defer" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.Defer, returnUrl })">@T["Defer"]</button>
+}
+@if (state is BillableReviewState.Approved or BillableReviewState.Deferred or BillableReviewState.NonBillable)
+{
+    <button type="submit" class="dropdown-item" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.Reopen, returnUrl })">@T["Reopen"]</button>
+}
+@if (row.CanPost && state == BillableReviewState.Posted)
+{
+    <button type="submit" class="dropdown-item" data-list-prompt="@BillableReviewActions.Reverse" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.Reverse, returnUrl })">@T["Reverse"]</button>
+}
+@if (state == BillableReviewState.Posted && !string.IsNullOrEmpty(item.InvoiceId))
+{
+    <a class="dropdown-item" asp-controller="InvoicesAdmin" asp-action="Detail" asp-route-itemId="@item.InvoiceId">@T["Open invoice"]</a>
+}

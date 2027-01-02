@@ -26,7 +26,7 @@ The module raises sixteen events: the fifteen above and **Ticket Rated**, descri
 
 <YouTube video="service-desk-workflows-and-automation" title="Video of following up after silence" start={351} end={418} />
 
-Tasks: Create Ticket, Update Ticket, Assign Ticket, Add Ticket Reply, Add Ticket Note, Escalate Ticket, Get Ticket, Find Tickets, Check Ticket Service Level, Link Tickets and Notify About Ticket, and, with Work Orders on, Create Work Order From Ticket and, with AI on, Triage Ticket With AI. Changes a workflow makes are marked, and a chain of workflow-caused changes stops starting workflows at depth 3, so rules can't loop. **Check Ticket Service Level** has four outcomes, **OnTrack**, **Warning**, **Breached** and **Paused**, to connect to what should happen next.
+Tasks: Create Ticket, Update Ticket, Assign Ticket, Add Ticket Reply, Add Ticket Note, Escalate Ticket, Get Ticket, Find Tickets, Check Ticket Service Level, Link Tickets and Notify About Ticket, and, with Work Orders on, Create Work Order From Ticket and, with AI on, Triage Ticket With AI (see [AI assistant](ai.md#ai-assistant)). Changes a workflow makes are marked, and a chain of workflow-caused changes stops starting workflows at depth 3, so rules can't loop. **Check Ticket Service Level** has four outcomes, **OnTrack**, **Warning**, **Breached** and **Paused**, to connect to what should happen next.
 
 <YouTube video="service-desk-workflows-and-automation" title="Video of the ticket tasks" start={187} end={275} />
 

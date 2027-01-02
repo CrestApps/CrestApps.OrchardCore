@@ -291,7 +291,28 @@ public sealed class Startup : StartupBase
 - Treat `context.Conditions` as hints and apply one only when it can't drop a matching row. Declare `ConditionPushdown` only if you apply some.
 - Apply `context.WatermarkField` and `context.Watermark` (rows after the value) when you declare `IncrementalImport`.
 - Throw `DataConnectorException` with a message safe to show, and set `IsTransient` for an error a later try may not have.
-- Send HTTP requests through `DataConnectorHttpClient` to get the network rule, the authentication kinds, retries and redirect checks; a relational database is a dialect on `RelationalDataConnector` (connect, quote, list tables, version, the `Logger` that gets the database's own messages, and the row limit when it isn't `LIMIT`).
+- Send HTTP requests through `IDataConnectionHttpSender` to get the network rule, the authentication kinds, retries and redirect checks; a relational database is a dialect on `RelationalDataConnector` (connect, quote, list tables, version, the `Logger` that gets the database's own messages, and the row limit when it isn't `LIMIT`).
+
+## Call a connection's API from another module
+
+A module that integrates with a remote service keeps the service's address and credentials as an HTTP API connection and calls it with `IDataConnectionHttpSender`:
+
+```csharp
+using var document = await sender.SendForJsonAsync(new DataConnectionHttpRequest(connection, "v2/organizations"), cancellationToken);
+```
+
+`connection` is a `DataConnectorContext`, from `IDataConnectionResolver.ResolveAsync`. The call carries the connection's authentication and headers. An OAuth token is cached until shortly before it expires and asked for again once after a `401`; throttled calls (`429`, honoring `Retry-After`), server errors, timeouts and lost connections are tried again, up to four attempts; the outbound network rule and the largest answer apply as they do to data sets. A call that still fails throws a `DataConnectorException` whose message holds no secret and no query string.
+
+- A request can be sent more than once, so use methods the service can safely repeat. Set `Method`, and `CreateContent` to create the body for each attempt.
+- Set `Settings` when the service always signs in one way, such as a fixed token address or scope. Tokens asked for with those settings are kept apart from the connection's own.
+
+## Stay signed in to another system
+
+A module whose users sign in to another system once (authorization code with offline access) keeps the refresh token in an Orchard Core secret and calls `OAuthRefreshTokenService` (`DataConnectors.Core/OAuth`, registered with `services.AddOAuthRefreshTokens()`; it needs no Data Connectors feature). Accounting Sync and the [mailbox sign-in](../omnichannel/email-sign-in-and-push.md) use it.
+
+- `GetAccessTokenAsync(OAuthRefreshTokenRequest)` returns the access token from the tenant's memory, or asks the token endpoint for one. Most providers replace the refresh token each time it is used, so a refresh token is read, used and replaced under one distributed lock, and a refresh that was sent is finished even when its caller gives up.
+- When there is no token, `OAuthAccessTokenResult` says why (`Failure`, the provider's error code, and `IsTransient` when a later try may work). What a refused refresh token means, such as turning a sign-in off, is the module's to decide.
+- `SaveRefreshTokenAsync` keeps the refresh token of a new sign-in, and `OAuthTokenClient.RequestAsync` redeems the authorization code. Token endpoints must use HTTPS. Only error codes are returned, never the provider's description, which can quote what was sent.
 
 ## Refresh from code
 

@@ -1,0 +1,17 @@
+{
+  "set": "receipt-extraction",
+  "model": "deterministic-fake",
+  "templates": [
+    "expenses-receipt-extraction"
+  ],
+  "recorded": "2026-12-14",
+  "tolerance": 0.05,
+  "scores": {
+    "dateAccuracy": 1,
+    "documentTypeAccuracy": 1,
+    "fieldAccuracy": 1,
+    "merchantAccuracy": 1,
+    "taxAccuracy": 1,
+    "totalAccuracy": 1
+  }
+}

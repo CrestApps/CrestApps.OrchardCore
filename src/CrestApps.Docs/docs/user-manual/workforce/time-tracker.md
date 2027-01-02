@@ -10,7 +10,7 @@ Time Tracker records what people do through their working day, such as Work, Bre
 
 | | |
 | --- | --- |
-| **Menu** | **Time Tracker** → **My time**, Time Entries, Stages, Categories; **Reports** → **Workforce and payroll** → **Hours by Category** |
+| **Menu** | **Time tracker** → **My time**, Time Entries, Stages, Categories; **Reports** → **Workforce and payroll** → **Hours by category** |
 | **Permission** | Track one's own time for My Time; View anyone's time and the time report; Edit anyone's time; Manage time stages and categories |
 | **Feature** | Time Tracker; Audit Trail to record every change |
 
@@ -34,13 +34,15 @@ Go to **Time tracker** → **My time**. Choose a stage in the list and select **
 
 **Track one's own time** is not given to any role by default, so give it to the roles whose people use **My time**. **Use the My work portal**, **Request time off** and **Clock in and out**, by contrast, come with the Authenticated role.
 
-**Today** shows the day's stages as a bar and a list, and **This week** your hours in each category by day. An entry a manager changed says so.
+**Today** shows the day's stages as a bar and a list, and **This week** your hours in each category by day. An entry a manager changed says so. Times of day follow your language's short time, such as 9:00 AM, and hours are written as decimal hours, such as 7.50 for seven and a half hours, on every time page.
 
 ## Correct someone's time
 
 <YouTube video="time-tracker" title="Video of correcting someone's time with a reason" start={218} end={269} />
 
-Go to **Time tracker** → **Time entries**, find the entry by user name, stage or day, and select **Edit**. Change the stage, the start or the end, and enter the **Reason**. The entry keeps what it was, who changed it and why, and the Audit Trail records it when it is on. To add time that wasn't recorded, select **Add time**; to remove an entry, enter a reason under **Remove this time**. Time can't overlap other time of the same person.
+Go to **Time tracker** → **Time entries**, find the entry by user name with the search box, or by stage or day with the filters, and select **Edit**. Time logged on something, such as a project task or a ticket, names it on its row and links to it; when you may not open it, such as a task of a project you aren't on, the row says only what kind of record it is. Change the stage, the start or the end, and enter the **Reason**. The start and end are in the site's time zone; when yours is another, the editor names the site's zone, such as *Eastern Time (US & Canada)*. The entry keeps what it was, who changed it and why, and the Audit Trail records it when it is on. To add time that wasn't recorded, select **Add time**; to remove an entry, enter a reason under **Remove this time**. Time can't overlap other time of the same person.
+
+With Rates on, an entry has a **Work role**, the kind of work it is billed as. New time gets the person's default work role from their staff record; choose another on the entry, or **The person's default**. Filter the list by work role, and with Time Approval on, by approval (Open, Submitted, Approved or Posted). Submitted time can't be changed until its period is recalled, and a change to approved time is recorded as a reversal: see [Time Approval](./time-approval.md).
 
 ## Time from the time clock
 
@@ -56,7 +58,7 @@ With the Workforce time clock on, the punches of a worker whose team uses a time
 
 With **Contact Center Time Tracker** on, agents' states are kept here while they are signed in: available, on a call, wrap-up, breaks and the rest, each in its stage. For a worker on the time clock, these take the place of their clocked work for that time.
 
-Go to **Time Tracker** → **Contact center stages** to choose the stage of each state. **Not tracked** leaves a state out. Under **Reasons**, give a reason a stage of its own, such as *Lunch* for a lunch break; **As its state** uses the state's stage. The usual states get a stage when the feature is turned on. These entries are read-only here; they come from the agent state log.
+Go to **Time tracker** → **Contact center stages** to choose the stage of each state. **Not tracked** leaves a state out. Under **Reasons**, give a reason a stage of its own, such as *Lunch* for a lunch break; **As its state** uses the state's stage. The usual states get a stage when the feature is turned on. These entries are read-only here; they come from the agent state log.
 
 ## Time off
 
@@ -66,7 +68,7 @@ With Workforce Time Off on, every day of approved time off is kept here once the
 
 <YouTube video="time-tracker" title="Video of the hours by category report" start={308} end={345} />
 
-**Reports** → **Workforce and payroll** → **Hours by Category** shows a row for each person, with a column for each category and the total, for the date range you choose (this week, Monday to Sunday, at first). Days are counted in the site's time zone, whatever your own time zone is, and the report's heading names it. Search by user name with **Person**, and tick **A row per day** to see each day apart, such as *Mon 2 Nov* (an export writes the date as `2026-11-02`). It is a report of the **Reports** feature, so it needs Reports on, and it exports as CSV (and Excel with **Reports (OpenXml)**). A stage's time adds to each of its categories, so the columns don't add up to the total.
+**Reports** → **Workforce and payroll** → **Hours by category** shows a row for each person, with a column for each category and the total, for the date range you choose (this week, Monday to Sunday, at first). Days are counted in the site's time zone, whatever your own time zone is. Search by user name with **Person**, and tick **A row per day** to see each day apart, such as *Mon 2 Nov* (an export writes the date as `2026-11-02`). It is a report of the **Reports** feature, so it needs Reports on, and it exports as CSV (and Excel with **Reports (OpenXml)**). A stage's time adds to each of its categories, so the columns don't add up to the total.
 
 ## Moving the setup
 

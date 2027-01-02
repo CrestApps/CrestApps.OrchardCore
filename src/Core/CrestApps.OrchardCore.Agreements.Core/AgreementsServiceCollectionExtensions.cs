@@ -56,6 +56,7 @@ public static class AgreementsServiceCollectionExtensions
         services.TryAddScoped<AgreementChanges>();
         services.TryAddScoped<AgreementNotices>();
         services.TryAddScoped<IAgreementVersionService, AgreementVersionService>();
+        services.AddLazy<IAgreementVersionService>();
         services.TryAddScoped<AgreementCommandService>();
 
         // The notices to agreements' observers, saved with the change they tell of and told once it is committed.

@@ -20,6 +20,7 @@
         ["moved"] = T["{0} is scheduled."].Value,
         ["failed"] = T["Couldn't move it."].Value,
         ["live"] = T["Live"].Value,
+        ["signedOut"] = T["Signed out"].Value,
         ["refreshing"] = T["Updates every minute"].Value,
         ["pinned"] = T["Pinned"].Value,
         ["late"] = T["Past its resolution target"].Value,
@@ -48,6 +49,7 @@
     <script asp-name="signalr" at="Foot"></script>
 }
 <script asp-name="CrestApps.OrchardCore.Dispatch.Board" at="Foot"></script>
+@await Component.InvokeAsync("SessionNotice")
 
 <form asp-action="Index" method="get" id="dispatch-board-filter">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">

@@ -27,7 +27,7 @@
         && displayMode == CrestApps.OrchardCore.AI.Chat.Settings.AIChatAdminWidgetDisplayMode.Offcanvas;
     IEnumerable<CrestApps.Core.AI.Models.ChatClientContextEntry> pageContext = Model.PageContext ?? Array.Empty<CrestApps.Core.AI.Models.ChatClientContextEntry>();
 
-    var hubLink = Html.SignalRHubUrl<AIChatHub>();
+    var hubLink = AIChatHub.GetUrl(Context);
     var showHistory = maxSessions > 0;
 
     var baseId = "AiAdminWidget";
@@ -425,6 +425,12 @@
 <div id="@($"{baseId}_Config")"
      class="d-none"
      data-coreai-chat-widget-config="@widgetConfigJson"></div>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    @await Component.InvokeAsync("SessionNotice")
+    <script asp-name="chat-session" at="Foot"></script>
+}
 <template id="@($"{baseId}_MessageTemplate")">
     <div class="ai-chat-messages">
         <div v-for="(message, index) in messages" :key="messageKey(message)" class="ai-chat-message-item">

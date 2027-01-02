@@ -79,6 +79,9 @@
         ["offlinePending"] = T["Offline: {0} changes waiting"].Value,
         ["offlinePendingOne"] = T["Offline: 1 change waiting"].Value,
         ["syncing"] = T["Sending"].Value,
+        ["signInToSend"] = T["Sign in to send your changes"].Value,
+        ["signedOut"] = T["Signed out"].Value,
+        ["signInFirst"] = T["Your session ended. Sign in, then try again."].Value,
         ["updated"] = T["Updated {0}"].Value,
         ["notKept"] = T["Not kept: {0}"].Value,
         ["dismiss"] = T["Dismiss"].Value,
@@ -104,6 +107,8 @@
     </breadcrumb>
 </zone>
 <partial name="~/Areas/CrestApps.OrchardCore.Workforce/Views/Shared/_MyWorkAssets.cshtml" />
+
+@await Component.InvokeAsync("SessionNotice")
 
 <div id="field-app"
      data-worker-id="@Model.WorkerId"

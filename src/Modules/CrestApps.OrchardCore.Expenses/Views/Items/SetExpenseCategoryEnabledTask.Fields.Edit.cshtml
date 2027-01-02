@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Expenses.Workflows
+
+@model ExpensesTaskViewModel
+
+<p class="hint">@T["Turns an expense category on or off."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="ExpenseCategory" class="ocat-label">@T["Category"]</label>
+    <div class="ocat-end">
+        <input asp-for="ExpenseCategory" class="form-control code" />
+        <span class="hint">@T["By id or name. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Enabled" class="ocat-label">@T["Enabled"]</label>
+    <div class="ocat-end">
+        <input asp-for="Enabled" class="form-control code" />
+        <span class="hint">@T["true or false. Liquid."]</span>
+    </div>
+</div>

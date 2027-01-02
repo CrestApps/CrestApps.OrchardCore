@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.AI;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -17,6 +18,7 @@ using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Proposals;
 using CrestApps.OrchardCore.Proposals.Models;
 using CrestApps.OrchardCore.Proposals.Services;
+using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
@@ -130,6 +132,150 @@ public sealed class ProposalBillingTests
         await kit.AssertBilledAsSignedAsync(estimate);
         var past = Assert.Single((await kit.Billing.InvoicesAsync()).SelectMany(invoice => invoice.Lines), line => line.UnitPrice == 120m);
         Assert.Equal((120m, new DateOnly(2027, 7, 31)), (past.Total, past.ServiceEnd));
+    }
+
+    [Fact]
+    public async Task WhatWasLeftOut_IsNotAgreed_NotSigned_AndNeverBilled()
+    {
+        // Arrange: of the optional lines, staff offer the license and the workshop, and leave out the backup and the training.
+        await using var kit = await CreateAsync();
+        kit.GoTo(_midJuly);
+        var terms = Terms(12);
+        DocumentLine[] lines =
+        [
+            Line(),
+            Line("Backup", 80m, configure: line => MakeOptional(line, isSelected: false)),
+            Line("License", 45m, configure: line => MakeOptional(line, isSelected: true)),
+            OneTime("Setup", 300m),
+            OneTime("Training", 900m, isSelected: false),
+            OneTime("Workshop", 200m, isSelected: true),
+        ];
+
+        // Act
+        var estimate = await kit.SendAsync(terms, lines);
+        var offer = estimate.GetProposalOffer();
+        var agreementId = await kit.SignAsync(estimate);
+        var accepted = await kit.Billing.RunAsync(services => services.GetRequiredService<IEstimateCommandService>().AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
+        {
+            Evidence = new AssentEvidence { SignerName = "Pat Doe", SignedUtc = kit.Billing.Now, DocumentSha256 = "hash" },
+        }, TestContext.Current.CancellationToken));
+        await kit.BillUntilAsync(_midJuly.AddMonths(13));
+        var agreement = await kit.Billing.FindAgreementAsync(agreementId);
+
+        // Assert: neither the document that is signed, the agreement nor any invoice knows of them.
+        Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
+        Assert.Equal(["Support", "License"], agreement.Additions.Select(addition => addition.Description));
+        Assert.Equal(500m, offer.FirstInvoiceTotal);
+        Assert.Equal(795m, estimate.MonthlyRecurringTotal);
+        Assert.Equal(["Setup", "Workshop"], accepted.Invoice.Lines.Select(line => line.Name));
+        Assert.Equal(500m, accepted.Invoice.Totals.Total);
+        Assert.Contains("License", offer.DocumentHtml, StringComparison.Ordinal);
+        Assert.Contains("Workshop", offer.DocumentHtml, StringComparison.Ordinal);
+
+        foreach (var name in new[] { "Backup", "Training" })
+        {
+            Assert.DoesNotContain(name, offer.DocumentHtml, StringComparison.Ordinal);
+            Assert.DoesNotContain(name, offer.AgreementJson, StringComparison.Ordinal);
+            Assert.DoesNotContain(offer.Summary, text => text.Contains(name, StringComparison.Ordinal));
+            Assert.DoesNotContain(await kit.Billing.InvoicesAsync(), invoice => invoice.Lines.Any(line => line.Name?.Contains(name, StringComparison.Ordinal) == true));
+        }
+
+        await kit.AssertBilledAsSignedAsync(estimate);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhatBecomesAnOrder_IsNotInTheFirstInvoiceTheClientSigns(bool hasSetup)
+    {
+        // Arrange: the switches are paid with the order they become when the proposal is accepted.
+        await using var kit = await CreateAsync();
+        kit.GoTo(_midJuly);
+        decimal? expected = hasSetup ? 300m : null;
+        var hardware = Heading("Hardware");
+        hardware.EstimateOptions = new EstimateLineOptions { ConversionTarget = InvoicingConstants.OrderReferenceType };
+        DocumentLine[] lines = [Line(), .. hasSetup ? new[] { OneTime("Setup", 300m) } : [], hardware, OneTime("Switches", 360m)];
+
+        // Act
+        var estimate = await kit.SendAsync(Terms(12), lines);
+        await kit.SignAsync(estimate);
+        var accepted = await kit.Billing.RunAsync(services => services.GetRequiredService<IEstimateCommandService>().AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
+        {
+            Evidence = new AssentEvidence { SignerName = "Pat Doe", SignedUtc = kit.Billing.Now, DocumentSha256 = "hash" },
+        }, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
+        Assert.Equal(expected, estimate.GetProposalOffer().FirstInvoiceTotal);
+        Assert.Equal(expected, accepted.Invoice?.Totals.Total);
+    }
+
+    [Fact]
+    public async Task ASectionThatIsLeftOut_DoesNotStandInTheWayOfTheAgreement()
+    {
+        // Arrange: two sections recur, which one agreement can't hold, but only one of them is offered.
+        await using var kit = await CreateAsync();
+        kit.GoTo(_midJuly);
+        DocumentLine[] Lines(bool isSelected) =>
+        [
+            Heading("Managed services"),
+            Line(),
+            Heading("Cloud", isSelected),
+            Line("Hosting", 120m),
+        ];
+
+        // Act
+        var (both, _) = await kit.TrySendAsync(Terms(12), Lines(isSelected: true));
+        var (one, estimate) = await kit.TrySendAsync(Terms(12), Lines(isSelected: false));
+
+        // Assert
+        Assert.NotEmpty(both);
+        Assert.Empty(one);
+        Assert.Equal("Managed services", estimate.GetProposalOffer().SectionId);
+        Assert.DoesNotContain("Hosting", estimate.GetProposalOffer().AgreementJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("Cloud", estimate.GetProposalOffer().DocumentHtml, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnceTheOfferIsFrozen_NobodyChoosesOtherOptions(bool isSigned)
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        kit.GoTo(_midJuly);
+        var estimate = await kit.SendAsync(
+            Terms(12),
+            Line(),
+            Line("Backup", 80m, configure: line => MakeOptional(line, isSelected: false)),
+            OneTime("Workshop", 200m, isSelected: true));
+
+        if (isSigned)
+        {
+            await kit.Billing.RunAsync(services => services.GetRequiredService<IEstimateCommandService>().AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
+            {
+                Evidence = new AssentEvidence { SignerName = "Pat Doe", SignedUtc = kit.Billing.Now, DocumentSha256 = "hash" },
+            }, TestContext.Current.CancellationToken));
+        }
+
+        // Act: the public page of the estimate posts another choice, by itself and with an acceptance.
+        var chosen = await kit.Billing.RunAsync(services => services.GetRequiredService<IEstimateCommandService>()
+            .ChooseOptionsAsync(estimate.ItemId, ["Backup"], kit.Billing.Today, TestContext.Current.CancellationToken));
+        await kit.Billing.RunAsync(services => services.GetRequiredService<IEstimateCommandService>().AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
+        {
+            Name = "Pat Doe",
+            Today = kit.Billing.Today,
+            SelectedOptionIds = ["Backup"],
+        }, TestContext.Current.CancellationToken));
+        var stored = await kit.Billing.RunAsync(async services => await services.GetRequiredService<IEstimateManager>().FindByIdAsync(estimate.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.False(chosen.Succeeded);
+        Assert.Equal(isSigned, stored.HasAcceptance());
+        Assert.False(stored.Lines.Single(line => line.Id == "Backup").EstimateOptions.Selected);
+        Assert.True(stored.Lines.Single(line => line.Id == "Workshop").EstimateOptions.Selected);
+        Assert.Equal(200m, stored.Totals.Total);
+        Assert.True(ProposalFingerprint.Matches(stored, stored.GetProposalOffer()));
     }
 
     [Fact]
@@ -760,6 +906,28 @@ public sealed class ProposalBillingTests
             });
 
         return commands.Object;
+    }
+
+    private static DocumentLine OneTime(string name, decimal price, bool? isSelected = null)
+    {
+        var line = new DocumentLine { Id = name, Kind = DocumentLineKind.Item, Name = name, Quantity = 1m, UnitPrice = price };
+
+        return isSelected is { } selected ? MakeOptional(line, selected) : line;
+    }
+
+    private static DocumentLine Heading(string name, bool? isSelected = null)
+    {
+        var line = new DocumentLine { Id = name, Kind = DocumentLineKind.Section, Name = name };
+
+        return isSelected is { } selected ? MakeOptional(line, selected) : line;
+    }
+
+    private static DocumentLine MakeOptional(DocumentLine line, bool isSelected)
+    {
+        line.EstimateOptions ??= new EstimateLineOptions();
+        (line.EstimateOptions.Optional, line.EstimateOptions.Selected) = (true, isSelected);
+
+        return line;
     }
 
     private static ProposalTerms Terms(int? months, DateOnly? start = null)

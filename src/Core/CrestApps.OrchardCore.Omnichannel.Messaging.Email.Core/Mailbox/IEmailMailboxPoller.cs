@@ -11,4 +11,13 @@ public interface IEmailMailboxPoller
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>How many emails were received across the mailboxes.</returns>
     Task<int> PollAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads one address's mailbox now, as a provider's push notification asks, unless another node is reading it or its
+    /// sign-in stopped working.
+    /// </summary>
+    /// <param name="addressId">The address.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>How many emails were received.</returns>
+    Task<int> ReadAddressAsync(string addressId, CancellationToken cancellationToken = default);
 }

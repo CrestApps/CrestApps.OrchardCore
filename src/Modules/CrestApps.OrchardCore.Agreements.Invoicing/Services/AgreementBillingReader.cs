@@ -18,7 +18,7 @@ internal sealed class AgreementBillingReader
     private const int DaysBilledBack = 31;
 
     private const string OveragePrefix = "overage:";
-    private const string MilestonePrefix = "milestone:";
+    private const string MilestonePrefix = AgreementInvoicingConstants.MilestoneKeyPrefix;
     private const string TopUpPrefix = "topup:";
 
     private readonly IAgreementManager _agreements;
@@ -595,15 +595,21 @@ internal sealed class AgreementBillingReader
                 return;
             }
 
-            if (IsLimited(agreement, record) && end < record.BillFrom)
+            // Said first: an earlier first day billed doesn't bill these. Free hours aren't owed, so they aren't shown.
+            if (isHistory)
             {
-                due.Skip(name, end, AgreementBillingSkipReason.BeforeBillFrom, hours);
+                if (closedRate != 0m)
+                {
+                    due.Skip(name, end, AgreementBillingSkipReason.History, hours);
+                }
 
                 return;
             }
 
-            if (isHistory)
+            if (IsLimited(agreement, record) && end < record.BillFrom)
             {
+                due.Skip(name, end, AgreementBillingSkipReason.BeforeBillFrom, hours);
+
                 return;
             }
 

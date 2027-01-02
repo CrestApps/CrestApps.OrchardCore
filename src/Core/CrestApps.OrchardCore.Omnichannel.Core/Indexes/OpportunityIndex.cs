@@ -88,6 +88,11 @@ public sealed class OpportunityIndex : MapIndex
     public string ConvertedFromLeadItemId { get; set; }
 
     /// <summary>
+    /// Gets or sets the forecast category.
+    /// </summary>
+    public int ForecastCategory { get; set; }
+
+    /// <summary>
     /// Gets or sets when the opportunity was created.
     /// </summary>
     public DateTime? CreatedUtc { get; set; }

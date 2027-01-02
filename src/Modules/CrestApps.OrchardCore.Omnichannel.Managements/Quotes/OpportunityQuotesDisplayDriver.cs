@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Quotes;
 
 /// <summary>
 /// The amounts of an opportunity's primary quote in lists, and the <b>Quotes</b> card of its editor: its estimates with
-/// their status and amounts, and <b>Create quote</b>. Both are shown to people who may view invoices.
+/// their status and amounts, and <b>Create quote</b>. Both are shown to people who may view estimates.
 /// </summary>
 internal sealed class OpportunityQuotesDisplayDriver : ContentPartDisplayDriver<OpportunityPart>
 {
@@ -84,5 +84,5 @@ internal sealed class OpportunityQuotesDisplayDriver : ContentPartDisplayDriver<
     }
 
     private Task<bool> CanViewQuotesAsync()
-        => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ViewInvoices);
+        => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ViewEstimates);
 }

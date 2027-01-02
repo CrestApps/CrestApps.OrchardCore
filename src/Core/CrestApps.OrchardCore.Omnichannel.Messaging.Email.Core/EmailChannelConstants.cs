@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email;
 /// <summary>
 /// The constants of the email messaging channel.
 /// </summary>
-public static class EmailChannelConstants
+public static partial class EmailChannelConstants
 {
     /// <summary>
     /// The channel's name, the same value as <c>OmnichannelConstants.Channels.Email</c>. It is spelled out rather than read
@@ -38,6 +38,12 @@ public static class EmailChannelConstants
     /// names the payload format.
     /// </summary>
     public const string DeliveryEventsRoute = "api/omnichannel/email/events/{provider}";
+
+    /// <summary>
+    /// The route the Gmail push subscription (Google Cloud Pub/Sub) posts to, relative to the tenant. Every call carries
+    /// the site's inbound webhook key.
+    /// </summary>
+    public const string GmailPushRoute = "api/omnichannel/email/gmail/push";
 
     /// <summary>
     /// The stable technical name of the provider inbox handler that processes delivery events.

@@ -1,0 +1,89 @@
+@model TicketAssetsViewModel
+
+@{
+    var culture = CultureInfo.CurrentCulture;
+    string Category(TicketStatusCategory? category) => category switch
+    {
+        TicketStatusCategory.New => T["New"].Value,
+        TicketStatusCategory.Open => T["Open"].Value,
+        TicketStatusCategory.Pending => T["Pending"].Value,
+        TicketStatusCategory.OnHold => T["On hold"].Value,
+        TicketStatusCategory.Solved => T["Solved"].Value,
+        TicketStatusCategory.Closed => T["Closed"].Value,
+        _ => null,
+    };
+}
+<div class="card mb-3" id="ticket-assets">
+    <h2 class="card-header fs-6 fw-normal">@T["Assets"]</h2>
+    <div class="card-body">
+        @if (Model.Items.Count == 0)
+        {
+            <p class="small text-muted">@T["The ticket affects no asset yet."]</p>
+        }
+        @foreach (var item in Model.Items)
+        {
+            var asset = item.Asset;
+            var underWarranty = asset.Warranty?.Covers(Model.Today) == true;
+            <div class="border-bottom pb-2 mb-2 ticket-asset">
+                <div class="d-flex align-items-center gap-2">
+                    <a asp-area="CrestApps.OrchardCore.Assets" asp-controller="Assets" asp-action="Details" asp-route-id="@asset.ItemId">@asset.Name</a>
+                    <span class="text-muted small">@asset.Number</span>
+                    @if (Model.CanEdit)
+                    {
+                        <form asp-area="CrestApps.OrchardCore.Tickets.Assets" asp-controller="TicketAssets" asp-action="Unlink" asp-route-id="@Model.TicketId" method="post" class="ms-auto">
+                            <input type="hidden" name="assetId" value="@asset.ItemId" />
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="@T["Remove the asset"]" aria-label="@T["Remove the asset"]"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </form>
+                    }
+                </div>
+                <p class="small mb-1">
+                    @if (asset.Warranty?.EndDate is { } end)
+                    {
+                        <span class="badge @(underWarranty ? "text-bg-success" : "text-bg-secondary") fw-normal">@(underWarranty ? T["Under warranty until {0}", end.ToString("d", culture)] : T["Warranty ended {0}", end.ToString("d", culture)])</span>
+                    }
+                    else
+                    {
+                        <span class="badge ta-badge fw-normal">@T["No warranty"]</span>
+                    }
+                </p>
+                @if (item.RecentTickets.Count > 0)
+                {
+                    <ul class="list-unstyled small mb-0">
+                        @foreach (var other in item.RecentTickets)
+                        {
+                            var part = other.GetOrCreate<TicketPart>();
+                            <li><a asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Display" asp-route-id="@other.ContentItemId">@part?.Number @other.DisplayText</a> <span class="text-muted">@Category(part?.StatusCategory)</span></li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
+        @if (Model.CanEdit)
+        {
+            <form asp-area="CrestApps.OrchardCore.Tickets.Assets" asp-controller="TicketAssets" asp-action="Link" asp-route-id="@Model.TicketId" method="post" class="no-multisubmit">
+                <label for="ticket-asset-choice" class="form-label small mb-1">@T["Affects"]</label>
+                @await Component.InvokeAsync("ItemSelector", new
+                {
+                    id = "ticket-asset-choice",
+                    inputName = "assetId",
+                    endpoint = Url.RouteUrl("CrestApps.Tickets.AssetSearch", new { ticketId = Model.TicketId }),
+                    initialItemsJson = "[]",
+                    multiple = false,
+                    enableSearch = true,
+                    buttonText = T["Choose an asset"].Value,
+                    searchPlaceholder = T["Search by name, number or serial number"].Value,
+                    emptyResultsText = T["No assets found."].Value,
+                    noSelectionText = T["No asset chosen."].Value,
+                    selectedItemsLabel = T["Asset"].Value,
+                    availableItemsLabel = T["Assets"].Value,
+                    smallButton = true,
+                })
+                <button type="submit" class="btn btn-secondary btn-sm mt-1">@T["Add"]</button>
+            </form>
+            if (!Model.HasAccount)
+            {
+                <span class="hint d-block">@T["Set the ticket's account to link its assets; until then, only the business's own assets are offered."]</span>
+            }
+        }
+    </div>
+</div>

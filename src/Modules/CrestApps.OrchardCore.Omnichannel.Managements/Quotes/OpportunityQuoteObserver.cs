@@ -11,6 +11,9 @@ internal sealed class OpportunityQuoteObserver : IEstimateObserver
     public Task SentAsync(Estimate estimate, CancellationToken cancellationToken = default)
         => Sync(estimate);
 
+    public Task OptionsChosenAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => Sync(estimate);
+
     public Task AcceptedAsync(Estimate estimate, CancellationToken cancellationToken = default)
         => Sync(estimate);
 

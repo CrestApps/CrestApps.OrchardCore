@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<OverallocationDetectedEvent>
+
+<header><h4><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Overallocation Detected"])</h4></header>
+<p class="hint">@T["Starts when a person's confirmed hours go over their capacity: a booking with an override, or approved time off. Input: StaffMemberId, Dates and AllocationIds."]</p>

@@ -227,6 +227,34 @@ public sealed class RecurringPlanTests
         Assert.Equal(RecurringPlanStatus.Draft, (await FindAsync(harness, noLines.ItemId)).Status);
     }
 
+    [Fact]
+    public async Task ARunWithNothingToBill_MakesNoInvoice_AndMovesOn()
+    {
+        // Arrange: a plan whose lines were all taken off after it started, as a plan whose lines are set for each run
+        // can be.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var plan = await CreateActiveAsync(harness, new DateOnly(2026, 11, 1));
+        await harness.InScopeAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IRecurringPlanManager>();
+            var stored = await manager.FindByIdAsync(plan.ItemId, TestContext.Current.CancellationToken);
+            stored.Lines.Clear();
+            await manager.UpdateAsync(stored, null, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Act
+        var made = await RunDueAsync(harness);
+
+        // Assert
+        var stored = await FindAsync(harness, plan.ItemId);
+        Assert.Equal(0, made);
+        var run = Assert.Single(stored.Runs);
+        Assert.Equal((RecurringRunOutcome.Skipped, null), (run.Outcome, run.InvoiceId));
+        Assert.Equal(new DateOnly(2026, 12, 1), stored.NextRunDate);
+    }
+
     private static Task<int> RunDueAsync(InvoicingTestHarness harness)
         => harness.InScopeAsync(services => services.GetRequiredService<IRecurringPlanService>().RunDueAsync(_today, TestContext.Current.CancellationToken));
 

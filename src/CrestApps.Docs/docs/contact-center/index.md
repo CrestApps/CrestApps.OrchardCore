@@ -30,10 +30,10 @@ Each Contact Center capability owns both its runtime services and the administra
 
 | Capability feature | Included administration screens |
 | --- | --- |
-| `CrestApps.OrchardCore.ContactCenter` | The **Voice media** library and the administration menu. **Settings** → **Contact Center** appears with its first tab, from the features below |
+| `CrestApps.OrchardCore.ContactCenter` | The **Voice media** library and the administration menu. **Settings** → **Contact center** appears with its first tab, from the features below |
 | `CrestApps.OrchardCore.ContactCenter.Agents` | The **Agent states** reason-code screens |
 | `CrestApps.OrchardCore.ContactCenter.AgentEntitlements` | The **Agent entitlements** screen |
-| `CrestApps.OrchardCore.ContactCenter.BusinessHours` | None of its own: business hours are edited under **Content** → **Business Hours** (the Business Hours module it depends on) |
+| `CrestApps.OrchardCore.ContactCenter.BusinessHours` | None of its own: business hours are edited under **Content** → **Business hours** (the Business Hours module it depends on) |
 | `CrestApps.OrchardCore.ContactCenter.Queues` | Queue, queue group, and skill screens |
 | `CrestApps.OrchardCore.ContactCenter.Dialer` | Outbound dialer profile screens |
 | `CrestApps.OrchardCore.ContactCenter.AITools` | No screen of its own: read-only tools in the AI tool picker and the **Contact center manager** profile template. See [AI Tools](ai-tools.md) |
@@ -51,13 +51,13 @@ Contact Center depends on the headless **Omnichannel Activities** feature (`Cres
 
 The commercial release is not yet approved. See [Production support](production-support.md) for the finite candidate GA profiles, initial capacity tier, and explicitly unsupported combinations.
 
-The CRM **Activity** remains the universal unit of work. Activities can be created before an owner exists, then later reserved and assigned by a dialer, queue, or agent workflow. An **Interaction** is communication history for a single attempt on that activity - for example a busy call attempt, a no-answer attempt, or a connected call - and it never owns workflow or disposition.
+The CRM **Activity** is the unit of contact work. Activities can be created before an owner exists, then later reserved and assigned by a dialer, queue, or agent workflow. An **Interaction** is communication history for a single attempt on that activity - for example a busy call attempt, a no-answer attempt, or a connected call - and it never owns workflow or disposition.
 
 ## Layer boundaries
 
 ```text
 Omnichannel CRM        Contacts, activities, campaigns, subjects, dispositions, subject actions
-        │              universal work item, business context, disposition, workflow
+        │              contact work item, business context, disposition, workflow
         ▼
 Contact Center         Activity queues/reservations, routing, presence, dialer, wrap-up, interactions, metrics
         │              call-control intents, assignment changes, normalized call/session events
@@ -109,7 +109,7 @@ Contact Center administration is intentionally split into focused menu entries u
 | --- | --- | --- |
 | **Agent states** | The not-ready reason codes agents can choose when they are unavailable. The selected reason changes presence and leaves an audit trail. | `Lunch` sets the agent to `Break`; `Coaching` sets the agent to `Meeting`. |
 | **Agent entitlements** | Provided by the optional Agent Entitlements feature: which queues and campaigns each agent may sign in to, and their administrator-assigned skills. An agent's capacity (`MaxConcurrentInteractions`, a single number) is set only through the `ContactCenterAgentEntitlement` recipe step. | Maria may sign in to the Billing queue and has the `Spanish` skill. |
-| **Business hours** | Business Hours schedules (**Content** → **Business Hours**) with a time zone, weekly hours and holidays. While the schedule is closed, a queue either holds its waiting work or overflows it, and an entry point applies its closed-hours handling. | The Support calendar is open Monday-Friday 08:00-17:00 America/New_York and closed on holidays. |
+| **Business hours** | Business Hours schedules (**Content** → **Business hours**) with a time zone, weekly hours and holidays. While the schedule is closed, a queue either holds its waiting work or overflows it, and an entry point applies its closed-hours handling. | The Support calendar is open Monday-Friday 08:00-17:00 America/New_York and closed on holidays. |
 | **Campaigns** | Omnichannel CRM grouping and reporting records. Campaigns describe the business initiative; they do not decide routing or media execution. | `July renewal outreach` groups all outbound renewal activities and reports outcomes. |
 | **Channel endpoints** | Omnichannel sender/receiver addresses such as SMS numbers, phone numbers, or email addresses. Contact Center references them but Telephony/provider modules still execute media. | `+1 800 555 0100` is the public support number used by an inbound entry point. |
 | **Inbound entry points** | Inbound front doors for voice work. They map dialed numbers to queues, apply business-hours behavior, set priority, and define closed-hours handling. | Calls to the support DID route to Tier 1 during business hours and overflow to voicemail after hours. |
@@ -132,7 +132,7 @@ The **Contact Center Real-Time** feature (`CrestApps.OrchardCore.ContactCenter.R
 
 - **`ContactCenterHub`** - a SignalR hub mapped through the Orchard Core SignalR framework's `SignalRHubRoutes` helper. Agents connect with the `ContactCenterSignIntoQueues` permission and join their own user group plus a group per signed-in queue; supervisors connect with the new `MonitorContactCenter` permission and join the supervisor group. Every user, queue, and supervisor destination is qualified by the immutable Orchard shell name before it reaches the SignalR backplane, preventing equal user or queue identifiers in different tenants from receiving each other's events. Supervisors can also call `WatchQueue`/`UnwatchQueue` to subscribe to a single queue's group for a wallboard.
 - **Live agent sessions** - a volatile `AgentSession` aggregate, separate from the administrator-owned `AgentProfile`, that tracks an agent's open SignalR connections and last heartbeat. Splitting live state from configuration means a closed browser no longer leaves an agent `Available`.
-- **Heartbeat and stale-session cleanup** - the client sends a `Heartbeat` every 30 seconds. A per-minute background task signs out any agent whose heartbeat is older than 90 seconds and deletes the session, so routing stops targeting a dead client. A brief disconnect (for example a page refresh) is tolerated by the grace window.
+- **Heartbeat and stale-session cleanup** - the client sends a `Heartbeat` every 30 seconds. A per-minute background task sets any agent whose heartbeat is older than 90 seconds to **Offline**, takes back their soft phone credentials and deletes the session. It keeps their queues and campaigns, so they go on where they were once they are available again. A brief disconnect (for example a page refresh) is tolerated by the grace window. An agent whose sign-in ended because it sat idle or lasted too long ([session policy](../modules/users.md#session-policy)) is set to **Offline** as soon as a page of theirs asks about the session, unless they are connected on another device, and keeps their queues and campaigns too. Signing out by hand, a changed password or being signed out everywhere signs the agent out of their queues and campaigns at once.
 - **Reconnect snapshots** - the hub's `GetSnapshot` method returns an `AgentDesktopSnapshot` combining the durable profile (presence, reason, queue/campaign membership, active reservation) with live session state, so a reconnecting desktop restores itself without replaying the event history.
 - **Event projection** - `ContactCenterRealTimeEventHandler` listens to the durable domain event log and broadcasts presence changes (`PresenceChanged`), work offers (`OfferReceived`/`OfferRevoked`), and queue depth (`QueueStatsChanged`) to the affected agent, queue watchers, and supervisors. Only the affected agent's copy of an offer event tells a screen to open the record: `OfferReceived` carries `autoOpenActivity`, and `OfferRevoked` carries `activityItemId`, for that agent alone. Queue watchers and supervisors receive the same events without them, and a client opens a record only for an event whose `userId` is its own user. The projection is read-only with respect to domain state.
 
@@ -328,7 +328,7 @@ The combined Contact Center and Omnichannel Management catalog contributes runna
 - **Subject inventory** - the same completed-vs-pending progress grouped by subject type.
 - **Dialer queue inventory** - what each campaign queue holds right now, one row per queue and stamped dialer profile, with dialable-now versus held-back counts and the reasons, how the queue is paced, when it last dialed, and flags for mismatched or missing profiles and pending records in no queue.
 
-Reports are derived read models built directly from the durable interaction history and the CRM activity inventory, so they are always consistent with the underlying data. Access is gated by the **View Contact Center reports** (`ViewContactCenterReports`) permission, which is granted to the built-in **Supervisor** role and to administrators by default.
+Reports are derived read models built directly from the durable interaction history and the CRM activity inventory, so they are always consistent with the underlying data. Access is gated by the **View contact center reports** (`ViewContactCenterReports`) permission, which is granted to the built-in **Supervisor** role and to administrators by default.
 
 Report tables resolve campaign and campaign-group catalog identifiers to their current display text. User columns render Orchard's `UserDisplayName` shape so an enabled user display-name provider can replace the username without changing the stable grouping key.
 

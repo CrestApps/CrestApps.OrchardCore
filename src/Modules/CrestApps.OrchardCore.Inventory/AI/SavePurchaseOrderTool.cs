@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
@@ -145,17 +146,9 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
         var locations = await services.GetRequiredService<IInventoryLocationService>().GetLocationsAsync();
         var locationId = ReadString(arguments, "locationId");
 
-        if (locationId is not null)
+        if (locationId is not null && CheckLocation(order, locationId, locations.Any(location => location.LocationId == locationId)) is { } locationError)
         {
-            if (!locations.Any(location => location.LocationId == locationId))
-            {
-                return $"Nothing was saved: there is no stock location with the id '{locationId}'. Use listStockLocations for the ids.";
-            }
-
-            if (order is not null && order.Received > 0 && order.LocationId != locationId)
-            {
-                return "Nothing was changed: some stock has already arrived at the purchase order's location, so the location can't change.";
-            }
+            return locationError;
         }
 
         var currencies = await services.GetRequiredService<IProductCurrencyProvider>().GetCurrenciesAsync(cancellationToken);
@@ -166,23 +159,11 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             return $"Nothing was saved: the store doesn't sell in '{currency}'. Use one of: {string.Join(", ", currencies.Select(entry => entry.CurrencyCode))}.";
         }
 
-        var expectedText = ReadString(arguments, "expectedDate");
-        DateTime? expectedDate = order?.ExpectedUtc?.Date;
+        var (expectedDate, dateError) = ReadExpectedDate(arguments, order);
 
-        if (expectedText is not null)
+        if (dateError is not null)
         {
-            if (string.Equals(expectedText, "none", StringComparison.OrdinalIgnoreCase))
-            {
-                expectedDate = null;
-            }
-            else if (TryReadDate(expectedText, out var parsed))
-            {
-                expectedDate = parsed;
-            }
-            else
-            {
-                return "Nothing was saved: write the expected date as yyyy-MM-dd, or 'none' to clear it.";
-            }
+            return dateError;
         }
 
         var (lines, linesError) = ReadLines(arguments);
@@ -206,6 +187,7 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
 
         var now = services.GetRequiredService<IClock>().UtcNow;
         var isNew = order is null;
+        var terms = isNew ? null : PurchaseOrderTerms.Of(order);
 
         order ??= new PurchaseOrder
         {
@@ -221,7 +203,7 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             Supplier = supplier ?? order.Supplier,
             SupplierEmail = ReadString(arguments, "supplierEmail") ?? order.SupplierEmail,
             LocationId = locationId ?? (isNew ? locations[0].LocationId : order.LocationId),
-            Currency = currency ?? order.Currency ?? (currencies.Count > 0 ? currencies[0].CurrencyCode : null),
+            Currency = currency ?? order.Currency ?? await PurchaseCurrencyDefaults.GetAsync(services.GetRequiredService<ISiteService>(), currencies),
             ExpectedDate = expectedDate,
             Note = ReadString(arguments, "note") ?? order.Note,
         }, locations);
@@ -239,7 +221,28 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             }
         }
 
+        var before = isNew ? new Dictionary<string, (int Ordered, decimal UnitCost)>() : SupplierPricing.Snapshot(order);
+
         await ApplyLinesAsync(order, lines, items, cancellationToken);
+
+        // An item added without a cost starts at the supplier's price, as on the page.
+        if (services.GetService<ISupplierPriceService>() is { } prices)
+        {
+            await prices.PriceOrderAsync(order, before, cancellationToken);
+        }
+
+        // An ordered order is ordered on its supplier, currency and costs: changing them asks again, and goes back for
+        // approval when a policy wants one, as the page does.
+        var outcome = isNew
+            ? PurchaseOrderOrderingOutcome.Unchanged
+            : await services.GetRequiredService<PurchaseOrderOrdering>().TermsChangedAsync(order, terms, caller, cancellationToken);
+
+        if (RefusedOutcome(order, outcome) is { } refusal)
+        {
+            MarkSessionClosed(services);
+
+            return refusal;
+        }
 
         order.ModifiedUtc = now;
 
@@ -256,13 +259,60 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
         return Json(new
         {
             purchaseOrder = await DescribeAsync(services, order, locations),
-            message = isNew
-                ? startedWithLowStock > 0
-                    ? $"Purchase order {order.Number} started as a draft with the {startedWithLowStock} items that are low on stock. Check the quantities, then mark it ordered."
-                    : $"Purchase order {order.Number} started as a draft. Nothing was sent to the supplier."
-                : $"Purchase order {order.Number} saved. Nothing was sent to the supplier.",
+            message = SavedMessage(order, isNew, startedWithLowStock, outcome),
         });
     }
+
+    private static string CheckLocation(PurchaseOrder order, string locationId, bool exists)
+    {
+        if (!exists)
+        {
+            return $"Nothing was saved: there is no stock location with the id '{locationId}'. Use listStockLocations for the ids.";
+        }
+
+        return order is not null && order.Received > 0 && order.LocationId != locationId
+            ? "Nothing was changed: some stock has already arrived at the purchase order's location, so the location can't change."
+            : null;
+    }
+
+    // The date the goods are expected: the order's when none is given, or none when it is cleared.
+    private static (DateTime? Date, string Error) ReadExpectedDate(AIFunctionArguments arguments, PurchaseOrder order)
+    {
+        var text = ReadString(arguments, "expectedDate");
+
+        if (text is null)
+        {
+            return (order?.ExpectedUtc?.Date, null);
+        }
+
+        if (string.Equals(text, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            return (null, null);
+        }
+
+        return TryReadDate(text, out var date)
+            ? (date, null)
+            : (null, "Nothing was saved: write the expected date as yyyy-MM-dd, or 'none' to clear it.");
+    }
+
+    // Why a change of an ordered order's supplier, currency or costs was refused; null when it wasn't.
+    private static string RefusedOutcome(PurchaseOrder order, PurchaseOrderOrderingOutcome outcome)
+        => outcome switch
+        {
+            PurchaseOrderOrderingOutcome.RefusedWhilePending => $"Nothing was changed: purchase order {order.Number} is waiting for approval, so its supplier, currency and costs can't change until it's decided.",
+            PurchaseOrderOrderingOutcome.RefusedAfterReceipt => $"Nothing was changed: the change to purchase order {order.Number} needs an approval, but stock has already arrived for it. Cancel the rest and start another purchase order instead.",
+            PurchaseOrderOrderingOutcome.UnknownCurrency => $"Nothing was changed: purchase order {order.Number} is in '{order.Currency}', which is not one of the site's currencies. Give it another currency too.",
+            _ => null,
+        };
+
+    private static string SavedMessage(PurchaseOrder order, bool isNew, int startedWithLowStock, PurchaseOrderOrderingOutcome outcome)
+        => isNew
+            ? startedWithLowStock > 0
+                ? $"Purchase order {order.Number} started as a draft with the {startedWithLowStock} items that are low on stock. Check the quantities, then mark it ordered."
+                : $"Purchase order {order.Number} started as a draft. Nothing was sent to the supplier."
+            : outcome == PurchaseOrderOrderingOutcome.PendingApproval
+                ? $"Purchase order {order.Number} saved. It changed after it was ordered, so it waits for approval again and is ordered once approved. Nothing was sent to the supplier."
+                : $"Purchase order {order.Number} saved. Nothing was sent to the supplier.";
 
     // The lines given, each a line to change (by line id) or a stock item to add or whose line to change.
     private static (List<LineArgument> Lines, string Error) ReadLines(AIFunctionArguments arguments)

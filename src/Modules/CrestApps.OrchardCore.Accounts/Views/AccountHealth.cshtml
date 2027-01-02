@@ -1,0 +1,21 @@
+@model AccountHealthViewModel
+@using CrestApps.OrchardCore.Accounts.ViewModels
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <h2 class="h6 mb-0 me-auto">@T["Health"]</h2>
+            <span class="badge fs-6 @AccountHealthViewModel.ColorOf(Model.Health.Score)" title="@T["From 0 (bad) to 100 (good): the weighted average of the signals below."]">@Model.Health.Score</span>
+        </div>
+        <ul class="list-unstyled small mb-0">
+            @foreach (var signal in Model.Health.Signals)
+            {
+                <li class="d-flex gap-2 align-items-center py-1">
+                    <span class="badge @AccountHealthViewModel.ColorOf(signal.Score)">@signal.Score</span>
+                    <span class="fw-semibold">@signal.Name</span>
+                    <span class="text-muted">@signal.Reason</span>
+                </li>
+            }
+        </ul>
+    </div>
+</div>

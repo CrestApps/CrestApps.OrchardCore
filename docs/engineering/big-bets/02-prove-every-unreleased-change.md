@@ -747,7 +747,7 @@ Goal: the PSA platform does what its guide says, and existing modules change onl
   - Build: 5.6 on the branch; the PSA recipe on a new site and on a site that already uses tickets, agreements and invoicing.
   - Checks: A6 and A7 for its 37 new features, on three databases.
 - **02-P8-4 One month of a service business, by someone else** (size L; needs 02-P4-7)
-  - Build: scenario from the client's request to the paid invoice: estimate, signed proposal, agreement, project, time, approval, expenses, month end, invoice, payment, reports, portal. Expected amounts are worked out by hand from the documentation by an author who has not read the code. Journey: `Psa/MonthInAServiceBusiness`.
+  - Build: scenario from the client's request to the paid invoice: estimate, signed proposal, agreement, project, time, approval, expenses, month end, invoice, payment, reports, portal. Expected amounts are worked out by hand from the documentation by an author who has not read the code. Journey: `ProfessionalServices/MonthInAServiceBusiness`.
   - Checks: every amount, balance and report total equals the hand-made answer on three databases; run twice, nothing is billed twice; two people working at once give the same totals. Later on S3's company.
 - **02-P8-5 Upgrades and full verdict** (size M; needs 02-P8-1 to 02-P8-4, 02-P3-7)
   - Build: U3 and U7; the page.

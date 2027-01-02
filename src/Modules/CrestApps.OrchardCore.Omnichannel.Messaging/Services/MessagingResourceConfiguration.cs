@@ -25,7 +25,7 @@ internal sealed class MessagingResourceConfiguration : IConfigureOptions<Resourc
             .SetUrl(
                 "~/CrestApps.OrchardCore.Omnichannel.Messaging/scripts/messaging-notifications.min.js",
                 "~/CrestApps.OrchardCore.Omnichannel.Messaging/scripts/messaging-notifications.js")
-            .SetDependencies("signalr")
+            .SetDependencies("signalr", "crestapps-session")
             .SetVersion("1.0.0");
     }
 

@@ -1,0 +1,99 @@
+@model ProjectPageViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+@inject IStringLocalizer<ProjectStatusNames> StatusNames
+
+@{
+    var project = Model.Project;
+    var tabs = new List<(string Name, string Title)>
+    {
+        ("overview", T["Overview"].Value),
+        ("tasks", T["Tasks"].Value),
+        ("schedule", T["Schedule"].Value),
+        ("baselines", T["Baselines"].Value),
+        ("changes", T["Change orders"].Value),
+        ("timeline", T["Timeline"].Value),
+    };
+
+    if (Model.CanViewFinancials)
+    {
+        tabs.Insert(4, ("budget", T["Budget"].Value));
+    }
+}
+
+<zone Name="Title">
+    <breadcrumb name="ProjectsDisplay" title="@T["{0} {1}", project.Number, project.Name]">
+        <breadcrumb-item id="ProjectsIndex" action="Index" controller="Projects" area="CrestApps.OrchardCore.Projects" permission="@ProjectsPermissions.ViewOwnProjects.Name">@T["Projects"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@* The status links post with the page's antiforgery token. *@
+<form method="post" class="d-none" aria-hidden="true"></form>
+
+<div class="card text-bg-theme mb-3 position-sticky action-bar">
+    <div class="card-body">
+        <div class="row gx-2 align-items-center">
+            <div class="col">
+                <partial name="ProjectStatusBadge" model="project.Status" />
+                <partial name="ProjectHealthBadge" model="project.Health" />
+                @if (!string.IsNullOrEmpty(Model.AccountName))
+                {
+                    <span class="ms-2 text-body-secondary"><i class="fa-solid fa-building me-1" aria-hidden="true"></i>@Model.AccountName</span>
+                }
+            </div>
+            @if (Model.CanEdit)
+            {
+                <div class="col-auto">
+                    <a class="btn btn-secondary" role="button" asp-action="Edit" asp-route-id="@project.ItemId">@T["Edit"]</a>
+                </div>
+                @if (Model.NextStatuses.Count > 0)
+                {
+                    <div class="col-auto">
+                        <div class="dropdown">
+                            <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">@T["Change status"]</button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                @foreach (var status in Model.NextStatuses)
+                                {
+                                    <li><a asp-action="ChangeStatus" asp-route-id="@project.ItemId" asp-route-status="@status" class="dropdown-item" data-title="@T["Change status"]" data-message="@T["Move the project to {0}?", ProjectStatusNames.Of(StatusNames, status)]" data-url-af="RemoveUrl UnsafeUrl">@ProjectStatusNames.MoveTo(StatusNames, status)</a></li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    @foreach (var (name, title) in tabs)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.Tab == name ? "active" : null)" asp-action="Display" asp-route-id="@project.ItemId" asp-route-tab="@name">@title</a>
+        </li>
+    }
+</ul>
+
+@switch (Model.Tab)
+{
+    case "tasks":
+        <partial name="_ProjectTasks" model="Model" />
+        break;
+    case "schedule":
+        <partial name="_ProjectSchedule" model="Model" />
+        break;
+    case "budget":
+        <partial name="_ProjectBudget" model="Model" />
+        break;
+    case "baselines":
+        <partial name="_ProjectBaselines" model="Model" />
+        break;
+    case "changes":
+        <partial name="_ProjectChangeOrders" model="Model" />
+        break;
+    case "timeline":
+        @await Component.InvokeAsync("Timeline", new { subject = $"{ProjectsConstants.RecordKinds.Project}:{project.ItemId}", title = T["Notes and history"].Value })
+        break;
+    default:
+        <partial name="_ProjectOverview" model="Model" />
+        break;
+}

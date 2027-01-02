@@ -45,11 +45,17 @@ When the desk lets it, a triage may lower the priority, or raise it at most one 
 
 When the profile, its model or the connection fails, the card says the assistant isn't available, and the rest of the page works as usual.
 
+## With AI Suggestions
+
+When AI Suggestions is on too, the **AI assistant** card on a ticket offers **Ticket triage**, **Ticket summary**, **Suggested resolution** and **Draft reply** instead of the two buttons. Each opens as a draft you check, edit and accept or reject: see [AI suggestions](../ai/suggestions.md). They are answered by the desk's profile, so a desk with **No AI assistant on this desk** has none of them.
+
+A desk's **AI assistant** card then has two more settings, for the [workflow that triages tickets](#triage-every-new-ticket): tick **A triage sets the category and the desk when it is sure enough** and set **How sure it must be, in percent**. A triage that is less sure waits for an agent to accept it. The priority follows **A triage sets the priority it suggests** and its limit, however sure the assistant is.
+
 ## What it sends
 
 <YouTube video="service-desk-ai-assistant" title="Video of what the assistant sends" start={287} end={317} />
 
-The assistant sends the ticket's number and subject and its latest 30 replies and internal notes, names included, to the AI service of the profile you chose. Pick a service whose data terms fit what your tickets hold. [Protected information](./protected-information.md) is never sent.
+The assistant sends the ticket's number and subject and its latest 30 replies and internal notes, names included, to the AI service of the profile you chose. Pick a service whose data terms fit what your tickets hold. [Protected information](./protected-information.md) is never sent. Nor are the tickets of a desk with **No AI assistant on this desk**.
 
 ## Triage every new ticket
 

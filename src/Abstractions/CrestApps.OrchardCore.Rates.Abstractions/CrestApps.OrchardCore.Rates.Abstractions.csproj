@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Rates</RootNamespace>
+    <Title>CrestApps OrchardCore Rates Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for rates: the work roles people bill as, rate cards keyed by work role and Time Tracker stage
+      with their scope (default, a party, or a scope another module adds such as an agreement or a project), currency
+      and dates, the resolver that answers what an hour of work is charged and what it costs, the scopes other modules
+      add, and the usages that keep a role or a card in use from being deleted.
+    </Description>
+    <PackageTags>$(PackageTags) Rates RateCards WorkRoles BillRates Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Parties.Abstractions\CrestApps.OrchardCore.Parties.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

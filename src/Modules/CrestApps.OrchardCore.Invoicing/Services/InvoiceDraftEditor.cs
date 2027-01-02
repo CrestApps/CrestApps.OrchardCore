@@ -8,12 +8,12 @@ namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
 /// Moves a draft invoice to and from the editor's plain form: each row keeps its id, a row marked to remove goes, and
-/// the blank row the editor offers is kept only when something was typed in it.
+/// a row added in the browser is kept only when something was typed in it.
 /// </summary>
 internal static class InvoiceDraftEditor
 {
     /// <summary>
-    /// Fills the editor from a draft, with one blank row to fill in.
+    /// Fills the editor from a draft; lines are added in the browser.
     /// </summary>
     public static void Build(Invoice invoice, InvoiceEditViewModel model)
     {
@@ -42,24 +42,10 @@ internal static class InvoiceDraftEditor
         model.Taxes = invoice.Taxes ?? [];
 
         model.Lines = BuildLines(invoice.Lines);
-        AddBlankRowWhenEmpty(model.Lines);
     }
 
     /// <summary>
-    /// Lines are added in the browser; a document with none starts with one row to fill in.
-    /// </summary>
-    public static void AddBlankRowWhenEmpty(List<InvoiceLineEditViewModel> lines)
-    {
-        ArgumentNullException.ThrowIfNull(lines);
-
-        if (lines.Count == 0)
-        {
-            lines.Add(new InvoiceLineEditViewModel { Quantity = 1m });
-        }
-    }
-
-    /// <summary>
-    /// Fills the editor of a draft credit note. It credits the invoice's lines only, so it offers no blank row.
+    /// Fills the editor of a draft credit note. It credits the invoice's lines only, so it offers no line to add.
     /// </summary>
     public static void Build(CreditNote creditNote, CreditNoteEditViewModel model)
     {
@@ -167,8 +153,8 @@ internal static class InvoiceDraftEditor
 
     /// <summary>
     /// Writes the editor's rows onto the lines of an invoice or a credit note: each row keeps its saved line (with what the
-    /// editor doesn't show, such as the line it credits or its manual taxes), a row ticked Remove goes, and a blank row is
-    /// ignored.
+    /// editor doesn't show, such as the line it credits or its manual taxes), a row ticked Remove goes, and a row left blank
+    /// is ignored.
     /// </summary>
     public static void ApplyLines(IEnumerable<InvoiceLineEditViewModel> rows, InvoicingDocument document, bool keepText, Action<InvoiceLineEditViewModel, DocumentLine> applyRow = null)
     {
@@ -231,7 +217,7 @@ internal static class InvoiceDraftEditor
         document.Lines = lines;
     }
 
-    // The blank row offered at the end, left as it was: nothing typed but its default quantity.
+    // A row added and left as it was: nothing typed but its default quantity.
     private static bool IsBlank(InvoiceLineEditViewModel row)
         => string.IsNullOrEmpty(row.Id) &&
             string.IsNullOrWhiteSpace(row.Name) &&

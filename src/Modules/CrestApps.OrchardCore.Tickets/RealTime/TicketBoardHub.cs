@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.SignalR.Core;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Models;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,7 @@ namespace CrestApps.OrchardCore.Tickets.RealTime;
 /// The message carries nothing about the ticket: each board reloads what its reader may see.
 /// </summary>
 [Authorize]
+[NotUserActivity]
 public sealed class TicketBoardHub : Hub
 {
     private readonly ITicketAccessService _access;
@@ -60,7 +62,7 @@ public sealed class TicketBoardNotifier : ITicketObserver
     /// <summary>
     /// The client method boards listen to.
     /// </summary>
-    public const string ClientMethod = "TicketsChanged";
+    public const string ClientMethod = "CardsChanged";
 
     private const string WorkName = "ticket_board_notification";
 

@@ -28,6 +28,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Drivers;
 /// </summary>
 internal sealed class EmailAddressSettingsDisplayDriver : DisplayDriver<OmnichannelChannelEndpoint>
 {
+    private readonly IEnumerable<Push.IEmailInboundSource> _sources;
     private readonly IEnumerable<IEmailTransport> _transports;
     private readonly IOptionsMonitor<EmailProviderOptions> _providerOptions;
     private readonly IEmailSecretProtector _secretProtector;
@@ -49,7 +50,9 @@ internal sealed class EmailAddressSettingsDisplayDriver : DisplayDriver<Omnichan
     /// <param name="governor">The sending governor, which reports the address's sending health.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="sources">The provider API sources whose features are on, offered as more ways to receive mail.</param>
     public EmailAddressSettingsDisplayDriver(
+        IEnumerable<Push.IEmailInboundSource> sources,
         IEnumerable<IEmailTransport> transports,
         IOptionsMonitor<EmailProviderOptions> providerOptions,
         IEmailSecretProtector secretProtector,
@@ -59,6 +62,7 @@ internal sealed class EmailAddressSettingsDisplayDriver : DisplayDriver<Omnichan
         IClock clock,
         IStringLocalizer<EmailAddressSettingsDisplayDriver> stringLocalizer)
     {
+        _sources = sources;
         _transports = transports;
         _providerOptions = providerOptions;
         _secretProtector = secretProtector;
@@ -97,6 +101,7 @@ internal sealed class EmailAddressSettingsDisplayDriver : DisplayDriver<Omnichan
             model.Signature = settings.Signature;
             model.IncludeUnsubscribeLink = settings.IncludeUnsubscribeLink;
             model.InboundMode = settings.InboundMode;
+            model.PushInboundModes = _sources.Select(source => source.Mode).Distinct().ToList();
             model.ImapHost = imap.Host;
             model.ImapPort = imap.Port;
             model.ImapSecurity = imap.Security;

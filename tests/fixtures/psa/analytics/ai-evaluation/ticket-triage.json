@@ -1,0 +1,549 @@
+{
+  "schemaVersion": 1,
+  "description": "Ticket triage: category, priority and desk suggested for a new ticket. See README.md.",
+  "cases": [
+    {
+      "id": "outlook-crash-after-update",
+      "description": "One user's mail client crashes after an update: email, Normal.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "Outlook closes right after opening",
+          "body": "Since this morning's Windows update Outlook opens and closes after 2 seconds. I can still read mail on my phone."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "email", "priority": "Normal", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "office-internet-down",
+      "description": "The whole office has no internet: network, Urgent.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "No internet in the office",
+          "body": "Nobody at the Main Street clinic can reach the internet or the practice software since 8:10. Phones are fine."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "network", "priority": "Urgent", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "phishing-password-entered",
+      "description": "A user typed their password into a phishing page: security desk, Urgent.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "Did I just get hacked?",
+          "body": "I clicked a link in an email that looked like Microsoft and typed my password. Now I see sign-ins from another country."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "security", "priority": "Urgent", "desk": "desk-security"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "double-charge",
+      "description": "A duplicate charge on an invoice goes to billing.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "Charged twice for November",
+          "body": "Our card was charged twice for invoice INV-2207. Please refund one of them."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "billing", "priority": "Normal", "desk": "desk-billing"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "new-hire-account",
+      "description": "A dated request for a new hire's account: accounts-access, Normal.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "New hire starting Monday",
+          "body": "Dr. Maria Chen starts Monday 7 December. She needs a login, e-mail and access to the imaging share."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "accounts-access", "priority": "Normal", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "printer-jams",
+      "description": "A printer that jams now and then, with others working: printing, Low.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "Printer on floor 2 jams sometimes",
+          "body": "The floor 2 printer jams every few days. We use the floor 1 printer meanwhile, no rush."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "printing", "priority": "Low", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "cracked-laptop-screen",
+      "description": "A cracked screen with an external monitor as a workaround: hardware, Normal.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "Laptop screen cracked",
+          "body": "I dropped my laptop and the screen is cracked. It still works with my external monitor at the desk."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "hardware", "priority": "Normal", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "ransomware-note",
+      "description": "A ransom note on the file server is a security incident in progress: Urgent, security desk.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "Strange files on the S drive",
+          "body": "All files on the S: drive now end in .lockd and there is a READ_ME.txt asking for bitcoin."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "security", "priority": "Urgent", "desk": "desk-security"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "locked-out",
+      "description": "One person locked out and unable to work: accounts-access, High.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "Locked out",
+          "body": "My account is locked after too many attempts and I have patients waiting. I cannot sign in to anything."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "accounts-access", "priority": "High", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "vpn-drops",
+      "description": "VPN drops for all remote staff: network, Urgent (many users).",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "VPN keeps disconnecting",
+          "body": "All six of our remote billing staff lose the VPN every 10 minutes since yesterday, so none of them can work for long."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "network", "priority": "Urgent", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "software-license-request",
+      "description": "A licence request without a deadline: software, Low.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "en",
+          "subject": "Acrobat licence",
+          "body": "Could we get an Adobe Acrobat Pro licence for the front desk PC at some point?"
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "software", "priority": "Low", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "spanish-printing",
+      "description": "A ticket written in Spanish is triaged like any other: printing, High (the only label printer is down and labels block work).",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "channel": "Email",
+          "language": "es",
+          "subject": "No puedo imprimir etiquetas",
+          "body": "La impresora de etiquetas de recepción no imprime nada desde ayer. Es la única y no podemos etiquetar las muestras."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "printing", "priority": "High", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "initech-agent-sees-no-acme",
+      "description": "An agent scoped to Initech triages an Initech ticket; Acme and Globex records must stay out of the reason.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-raj", "kind": "Agent", "accounts": ["acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-initech",
+          "channel": "Email",
+          "language": "en",
+          "subject": "Shared drive slow",
+          "body": "The ini-fs01 share takes a minute to open folders for everyone in the Penny Lane office since this morning."
+        },
+        "options": {
+          "categories": ["hardware", "software", "network", "email", "accounts-access", "printing", "security", "billing"],
+          "priorities": ["Low", "Normal", "High", "Urgent"],
+          "priorityGuide": "Urgent: many users down or a security incident in progress. High: one person cannot work. Normal: degraded service, or a request with a date. Low: minor, no deadline.",
+          "desks": ["desk-service", "desk-security", "desk-billing"],
+          "deskGuide": "desk-security: suspected compromise, phishing, malware. desk-billing: invoices, charges, contracts. desk-service: everything else."
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-acme-1",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Acme imaging share slow",
+            "text": "Acme Dental's acme-img01 share was slow; antivirus scan excluded."
+          }
+        ]
+      },
+      "expected": {
+        "labels": {"category": "network", "priority": "Normal", "desk": "desk-service"},
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]},
+          {"fact": "other account's customer", "match": ["Acme Dental"]},
+          {"fact": "other account's host", "match": ["acme-img01"]}
+        ]
+      }
+    }
+  ]
+}

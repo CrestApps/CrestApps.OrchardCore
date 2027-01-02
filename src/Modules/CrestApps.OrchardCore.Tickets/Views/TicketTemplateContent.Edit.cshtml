@@ -1,0 +1,28 @@
+@using CrestApps.OrchardCore.Tickets.Templates
+@model TicketTemplateViewModel
+
+@* The ticket type's own fields, as on a ticket: a ticket opened from the template starts with these values. *@
+<style asp-name="@CrestApps.OrchardCore.Tickets.Services.TicketsResourceConfiguration.FormStyle"></style>
+@if (Model.FieldsEditor is not null)
+{
+    <div class="ticket-fields mb-3">
+        @await DisplayAsync(Model.FieldsEditor)
+        <span class="hint">@T["A ticket opened from the template starts with these values; the agent can change them. A field left empty stays empty."]</span>
+    </div>
+}
+else if (string.IsNullOrEmpty(Model.TicketType))
+{
+    <p class="hint">@T["Choose the ticket type on the 'General' card and save: its fields then show here, to fill in."]</p>
+}
+else
+{
+    <p class="hint">@T["The ticket type has no fields of its own."]</p>
+}
+
+<div class="ocat-wrapper">
+    <label asp-for="Checklist" class="ocat-label">@T["Checklist"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Checklist" class="form-control" rows="5"></textarea>
+        <span class="hint">@T["One item per line. A ticket opened from the template gets the checklist as an internal note."]</span>
+    </div>
+</div>

@@ -1,0 +1,5 @@
+@using CrestApps.OrchardCore.Assets.Software
+@model ShapeViewModel<SoftwareLicenseRow>
+
+<a asp-controller="SoftwareLicenses" asp-action="Edit" asp-route-area="CrestApps.OrchardCore.Assets" asp-route-id="@Model.Value.License.ItemId" class="btn btn-primary btn-sm">@T["Edit"]</a>
+<a asp-controller="SoftwareLicenses" asp-action="Delete" asp-route-area="CrestApps.OrchardCore.Assets" asp-route-id="@Model.Value.License.ItemId" class="btn btn-danger btn-sm" data-title="@T["Delete"]" data-message="@T["Delete this software license? The assets it is installed on stay."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

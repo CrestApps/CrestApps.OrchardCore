@@ -1,0 +1,24 @@
+@inject global::OrchardCore.Modules.ILocalClock LocalClock
+@model ShapeViewModel<RmmConnection>
+
+@{
+    var connection = Model.Value;
+}
+
+@if (!connection.Enabled)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-ban text-secondary me-1" aria-hidden="true"></i>@T["Off"]</span>
+}
+<span class="badge ta-badge fw-normal"><i class="fa-solid fa-plug text-secondary me-1" aria-hidden="true"></i>@connection.Provider</span>
+@if (connection.AutoResolve)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-circle-check text-secondary me-1" aria-hidden="true"></i>@T["Solves on clear"]</span>
+}
+@if (!string.IsNullOrEmpty(connection.LastSyncError))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@connection.LastSyncError"><i class="fa-solid fa-triangle-exclamation text-danger me-1" aria-hidden="true"></i>@T["Last sync failed"]</span>
+}
+else if (connection.LastSyncUtc is { } synced)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-rotate text-secondary me-1" aria-hidden="true"></i>@T["Synced {0}", (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(synced, DateTimeKind.Utc))).ToString("g")]</span>
+}

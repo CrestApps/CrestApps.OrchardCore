@@ -1,0 +1,46 @@
+@model TicketApprovalStepRowEditor
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var id = Html.GenerateIdFromName(name);
+    var row = Model.Row;
+}
+
+<div class="row g-2 align-items-start mb-2 border-bottom pb-2" data-repeater-row>
+    <div class="col-md-3">
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <label for="@(id)Name" class="form-label small">@T["Step name"]</label>
+        <input type="text" id="@(id)Name" name="@(name)Name" value="@row.Name" class="form-control form-control-sm" placeholder="@T["Such as manager or finance"]" />
+    </div>
+    <div class="col-md-5">
+        <label for="@Html.GenerateIdFromName(name + "ApproverIds")" class="form-label small">@T["Approvers"]</label>
+        @await Component.InvokeAsync("UserPicker", new
+        {
+            name = name + "ApproverIds",
+            selectedValues = row.ApproverIds,
+            valueType = "userId",
+            multiple = true,
+            buttonText = T["Choose approvers"].Value,
+            searchPlaceholder = T["Search users"].Value,
+        })
+    </div>
+    <div class="col-md-3">
+        <div class="form-check mt-md-4">
+            <input type="checkbox" id="@(id)RequesterManager" name="@(name)RequesterManager" value="true" checked="@row.RequesterManager" class="form-check-input" />
+            <input type="hidden" name="@(name)RequesterManager" value="false" />
+            <label class="form-check-label small" for="@(id)RequesterManager">@T["The requester's manager"]</label>
+            <span class="hint dashed">@T["From the requester's staff record, with 'Staff' on."]</span>
+        </div>
+        @if (Model.AccountAdministrators)
+        {
+            <div class="form-check">
+                <input type="checkbox" id="@(id)AccountAdministrators" name="@(name)AccountAdministrators" value="true" checked="@row.AccountAdministrators" class="form-check-input" />
+                <input type="hidden" name="@(name)AccountAdministrators" value="false" />
+                <label class="form-check-label small" for="@(id)AccountAdministrators">@T["The account's administrators"]</label>
+                <span class="hint dashed">@T["The requester's account's portal administrators, with 'Accounts' on."]</span>
+            </div>
+        }
+    </div>
+    <div class="col-md-1 text-end mt-md-4">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+</div>

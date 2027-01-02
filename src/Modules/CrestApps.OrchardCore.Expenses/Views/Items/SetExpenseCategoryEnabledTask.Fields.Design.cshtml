@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Expenses.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SetExpenseCategoryEnabledTask>
+
+<header><h4><i class="fa-solid fa-receipt" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Set Expense Category Enabled"])</h4></header>
+<p class="hint">@T["Turns an expense category on or off."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.ExpenseCategory))
+{
+    <p class="small mb-0">@T["Category: {0}", Model.Activity.ExpenseCategory]</p>
+}

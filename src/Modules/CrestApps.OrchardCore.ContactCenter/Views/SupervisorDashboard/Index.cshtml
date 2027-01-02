@@ -104,6 +104,7 @@
             ["connected"] = T["Connected"].Value,
             ["reconnecting"] = T["Connection lost. Reconnecting..."].Value,
             ["disconnected"] = T["Disconnected. Live updates are paused."].Value,
+            ["signedOut"] = T["Signed out. Live updates are paused."].Value,
             ["qualityAlert"] = T["{0}: {1} of their last {2} calls rated poor. Likely cause: {3}."].Value,
             ["dismiss"] = T["Dismiss"].Value,
             ["cause.NoAudioReceived"] = T["no audio received"].Value,
@@ -167,6 +168,7 @@
 <style asp-name="contact-center-workspace"></style>
 <script asp-name="contact-center-supervisor-dashboard" at="Foot"></script>
 <script asp-name="crestapps-browser" at="Foot"></script>
+@await Component.InvokeAsync("SessionNotice")
 
 <zone Name="Title">
     <breadcrumb name="ContactCenterSupervisorDashboard" title="@T["Live dashboard"]" />
@@ -313,7 +315,7 @@
             var levels = ['danger', 'warning', 'info', 'success', 'secondary'];
 
             function refresh() {
-                fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                window.crestAppsSession.fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
                     .then(function (response) {
                         if (response.status === 204) {
                             banner.hidden = true;
@@ -409,7 +411,7 @@
                 var data = new URLSearchParams(body || {});
                 data.append('__RequestVerificationToken', token);
 
-                return fetch(baseUrl + '/' + encodeURIComponent(activityId) + '/' + action, {
+                return window.crestAppsSession.fetch(baseUrl + '/' + encodeURIComponent(activityId) + '/' + action, {
                     method: 'POST',
                     headers: { 'RequestVerificationToken': token },
                     body: data
@@ -480,7 +482,7 @@
             }
 
             function refreshCalls() {
-                fetch(baseUrl, { headers: { 'Accept': 'application/json' } })
+                window.crestAppsSession.fetch(baseUrl, { headers: { 'Accept': 'application/json' } })
                     .then(function (response) { return response.ok ? response.json() : null; })
                     .then(function (data) {
                         if (data) {
@@ -499,7 +501,7 @@
 
                 var activityId = selected.activityId;
 
-                fetch(baseUrl + '/' + encodeURIComponent(activityId) + '/transcript?after=' + shownTurns, { headers: { 'Accept': 'application/json' } })
+                window.crestAppsSession.fetch(baseUrl + '/' + encodeURIComponent(activityId) + '/transcript?after=' + shownTurns, { headers: { 'Accept': 'application/json' } })
                     .then(function (response) { return response.ok ? response.json() : null; })
                     .then(function (data) {
                         if (!data || !selected || selected.activityId !== activityId) {

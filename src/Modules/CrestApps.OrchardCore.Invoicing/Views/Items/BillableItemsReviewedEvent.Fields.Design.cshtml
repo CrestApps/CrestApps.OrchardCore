@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BillableItemsReviewedEvent>
+
+<header><h4><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Billable Items Reviewed"])</h4></header>
+<p class="hint">@T["Starts when billing review approves, adjusts, defers, reopens, reverses or takes billable items off the bill. Input: Action, ItemIds and Count."]</p>

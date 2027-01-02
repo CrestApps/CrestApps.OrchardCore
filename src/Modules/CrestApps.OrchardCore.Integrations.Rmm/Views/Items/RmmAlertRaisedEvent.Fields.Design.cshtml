@@ -1,0 +1,7 @@
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RmmAlertRaisedEvent>
+
+<header><h4><i class="fa-solid fa-display" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["RMM Alert Raised"])</h4></header>
+<p class="hint">@T["Starts when an RMM alert opens a ticket. Input: AlertId, ConnectionId, AlertKey, TicketId, AccountId, DeviceName, Severity, Title, Status and Resolved."]</p>

@@ -10,6 +10,7 @@
         EstimateStatus.Declined => (T["Declined"], "text-bg-danger"),
         EstimateStatus.Expired => (T["Expired"], "text-bg-warning"),
         EstimateStatus.Canceled => (T["Canceled"], "text-bg-dark"),
+        EstimateStatus.PendingApproval => (T["Waiting for approval"], "text-bg-info"),
         _ => (T["Unknown"], "text-bg-secondary"),
     };
 }

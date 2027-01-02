@@ -275,7 +275,7 @@ public sealed class DefaultInvoicePrepaymentService : IInvoicePrepaymentService
         return _estimates is not null &&
             string.Equals(prepayment.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal) &&
             !string.IsNullOrEmpty(prepayment.SourceId) &&
-            await _estimates.FindByIdAsync(prepayment.SourceId, cancellationToken) is { Status: EstimateStatus.Draft or EstimateStatus.Sent or EstimateStatus.Accepted };
+            await _estimates.FindByIdAsync(prepayment.SourceId, cancellationToken) is { Status: EstimateStatus.Draft or EstimateStatus.PendingApproval or EstimateStatus.Sent or EstimateStatus.Accepted };
     }
 
     // Matched by its source alone, so a line whose kind was changed in the editor still counts.

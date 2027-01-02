@@ -5,6 +5,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -136,17 +137,20 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
     }
 
     /// <summary>
-    /// Stamps a new charge and refuses one that could not be billed, or a change to one an invoice bills.
+    /// Stamps a new charge, names its customer when what made it didn't, and refuses one that could not be billed, or a
+    /// change to one an invoice bills.
     /// </summary>
     public sealed class BillableItemHandler : CatalogEntryHandlerBase<BillableItem>
     {
         private readonly IClock _clock;
+        private readonly IPartyDirectory _parties;
 
         internal readonly IStringLocalizer S;
 
-        public BillableItemHandler(IClock clock, IStringLocalizer<BillableItemHandler> stringLocalizer)
+        public BillableItemHandler(IClock clock, IStringLocalizer<BillableItemHandler> stringLocalizer, IPartyDirectory parties = null)
         {
             _clock = clock;
+            _parties = parties;
             S = stringLocalizer;
         }
 
@@ -157,6 +161,14 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
 
             return Task.CompletedTask;
         }
+
+        /// <inheritdoc/>
+        public override Task CreatingAsync(CreatingContext<BillableItem> context, CancellationToken cancellationToken = default)
+            => NameCustomerAsync(context.Model, cancellationToken);
+
+        /// <inheritdoc/>
+        public override Task UpdatingAsync(UpdatingContext<BillableItem> context, CancellationToken cancellationToken = default)
+            => NameCustomerAsync(context.Model, cancellationToken);
 
         /// <inheritdoc/>
         public override Task ValidatingAsync(ValidatingContext<BillableItem> context, CancellationToken cancellationToken = default)
@@ -184,6 +196,15 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
             }
 
             return Task.CompletedTask;
+        }
+
+        // Lists, filters and billing review show the name kept on the charge, so they would show an id without one.
+        private async Task NameCustomerAsync(BillableItem item, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrEmpty(item.PartyName) && !item.Party.IsEmpty && _parties is not null)
+            {
+                item.PartyName = await _parties.GetNameAsync(item.Party, cancellationToken);
+            }
         }
     }
 
@@ -214,7 +235,8 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
 
             var items = await _store.ListUnbilledAsync(query.Party, query.Currency, query.Through, cancellationToken);
 
-            return [.. items.Where(item => query.From is null || item.Date >= query.From).Select(item => new BillableCandidate
+            // An item billing review took off the bill, or left for later, is not offered.
+            return [.. items.Where(item => (query.From is null || item.Date >= query.From) && item.ReviewState is not (BillableReviewState.NonBillable or BillableReviewState.Deferred)).Select(item => new BillableCandidate
             {
                 Source = SourceType,
                 Id = item.ItemId,
@@ -246,6 +268,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
 
             item.InvoiceId = invoiceId;
             item.InvoiceLineId = lineId;
+            item.ReviewState = BillableReviewState.Posted;
             await _store.UpdateAsync(item, cancellationToken);
 
             return null;
@@ -258,6 +281,13 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
             {
                 item.InvoiceId = null;
                 item.InvoiceLineId = null;
+
+                // Let go by its invoice, it is back in the review queue, approved.
+                if (item.ReviewState == BillableReviewState.Posted)
+                {
+                    item.ReviewState = BillableReviewState.Approved;
+                }
+
                 await _store.UpdateAsync(item, cancellationToken);
             }
         }

@@ -1117,7 +1117,7 @@
 				headers["Content-Type"] = "application/json";
 			}
 			if (init.method !== "GET") headers["RequestVerificationToken"] = token();
-			return root.fetch(url, init).then(function(response) {
+			return (root.crestAppsSession ? root.crestAppsSession.fetch : root.fetch.bind(root))(url, init).then(function(response) {
 				if (!response.ok) {
 					var error = /* @__PURE__ */ new Error("Request failed with status " + response.status + ".");
 					error.status = response.status;
@@ -5394,7 +5394,17 @@
 					return null;
 				});
 			});
-			return connection.start().then(subscribe).then(function() {
+			var start = function() {
+				return connection.start().then(subscribe);
+			};
+			if (root.crestAppsSession) root.crestAppsSession.followConnection(connection, function() {
+				others = {};
+				publish();
+				return start().catch(function() {
+					return null;
+				});
+			});
+			return start().then(function() {
 				return { stop: function() {
 					return connection.stop().catch(function() {
 						return null;

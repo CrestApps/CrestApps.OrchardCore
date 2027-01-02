@@ -1,0 +1,20 @@
+@model BillableItem
+
+@switch (Model.EffectiveReviewState)
+{
+    case BillableReviewState.Pending:
+        <span class="badge text-bg-warning">@T["Waiting"]</span>
+        break;
+    case BillableReviewState.Approved:
+        <span class="badge text-bg-primary">@T["Approved"]</span>
+        break;
+    case BillableReviewState.Deferred:
+        <span class="badge text-bg-secondary">@(Model.DeferredUntil is { } until ? T["Deferred to {0}", until.ToString("d")] : T["Deferred"])</span>
+        break;
+    case BillableReviewState.NonBillable:
+        <span class="badge text-bg-light">@T["Non-billable"]</span>
+        break;
+    case BillableReviewState.Posted:
+        <span class="badge text-bg-success">@T["Posted"]</span>
+        break;
+}

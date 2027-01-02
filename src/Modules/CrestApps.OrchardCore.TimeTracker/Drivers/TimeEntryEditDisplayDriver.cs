@@ -44,7 +44,7 @@ internal sealed class TimeEntryEditDisplayDriver : DisplayDriver<TimeEntryEditVi
 
     public override async Task<IDisplayResult> UpdateAsync(TimeEntryEditViewModel model, UpdateEditorContext context)
     {
-        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.UserId, m => m.StageId, m => m.Start, m => m.End, m => m.Note, m => m.Reason);
+        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.UserId, m => m.StageId, m => m.WorkRoleId, m => m.Start, m => m.End, m => m.Note, m => m.Reason);
 
         return Edit(model, context);
     }
@@ -69,6 +69,9 @@ internal sealed class TimeEntryEditDisplayDriver : DisplayDriver<TimeEntryEditVi
         model.ExternalClock = source.ExternalClock;
         model.Changes = source.Changes;
         model.StageOptions = source.StageOptions;
+        model.WorkRoleId = source.WorkRoleId;
+        model.WorkRoleOptions = source.WorkRoleOptions;
+        model.ApprovalState = source.ApprovalState;
         model.TimeZoneId = source.TimeZoneId;
     }
 }

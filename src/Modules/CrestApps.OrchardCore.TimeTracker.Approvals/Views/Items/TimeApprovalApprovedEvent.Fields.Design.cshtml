@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TimeApprovalApprovedEvent>
+
+<header><h4><i class="fa-solid fa-check" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Time Approval Approved"])</h4></header>
+<p class="hint">@T["Starts when a person's period of time is approved."]</p>

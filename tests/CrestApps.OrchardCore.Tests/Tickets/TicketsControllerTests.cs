@@ -1,15 +1,18 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.TenantHierarchy;
+using CrestApps.OrchardCore.Tickets.AI;
 using CrestApps.OrchardCore.Tickets.Controllers;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -34,7 +37,7 @@ namespace CrestApps.OrchardCore.Tests.Tickets;
 
 /// <summary>
 /// The ticket pages' checks: sending a reply that sets a status needs the edit permission; a refused reply or note comes
-/// back as it was written (an internal note stays internal); the properties panel applies only what the user changed and
+/// back as it was written (an internal note stays internal); the page's one Save applies only what the user changed and
 /// refuses a value someone else changed meanwhile; a desk move needs the edit permission on the new desk; a bulk action
 /// leaves out tickets the user can't see.
 /// </summary>
@@ -85,12 +88,53 @@ public sealed class TicketsControllerTests
         var loaded = new TicketUpdate { StatusId = "new", PriorityId = "normal", DeskId = "support", AssigneeId = "ana" };
 
         // Act: one agent changes only the priority; another changes the status they last saw as "new".
-        await kit.Controller.Update("t1", new TicketUpdate { StatusId = "new", PriorityId = "urgent", DeskId = "support", AssigneeId = "ana" }, loaded);
-        await kit.Controller.Update("t1", new TicketUpdate { StatusId = "solved", PriorityId = "normal", DeskId = "support", AssigneeId = "ana" }, loaded);
+        kit.PostForm(TicketSaveForm.PropertiesMarker);
+        await kit.Controller.Save("t1", new TicketUpdate { StatusId = "new", PriorityId = "urgent", DeskId = "support", AssigneeId = "ana" }, loaded, null);
+        await kit.Controller.Save("t1", new TicketUpdate { StatusId = "solved", PriorityId = "normal", DeskId = "support", AssigneeId = "ana" }, loaded, null);
 
         // Assert
         kit.Tickets.Verify(service => service.UpdateAsync("t1", It.Is<TicketUpdate>(update => update.PriorityId == "urgent" && update.StatusId == null && update.AssigneeId == null), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()), Times.Once);
         kit.Tickets.Verify(service => service.UpdateAsync("t1", It.Is<TicketUpdate>(update => update.StatusId == "solved"), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task OneSave_AppliesOnlyThePlanningValuesTheUserChanged()
+    {
+        // Arrange
+        var kit = new ControllerKit(TicketOperation.ViewAssigned, TicketOperation.Edit);
+        kit.Tickets.Setup(service => service.UpdateAsync("t1", It.IsAny<TicketUpdate>(), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketResult { Ticket = kit.Ticket });
+
+        // The page showed impact and urgency Low; the agent raised the impact only.
+        kit.PostForm(new Dictionary<string, string>
+        {
+            ["Planning.Impact"] = nameof(TicketLevel.High),
+            ["loadedPlanning.Impact"] = nameof(TicketLevel.Low),
+            ["Planning.Urgency"] = nameof(TicketLevel.Low),
+            ["loadedPlanning.Urgency"] = nameof(TicketLevel.Low),
+        });
+
+        // Act
+        var result = await kit.Controller.Save("t1", new TicketUpdate(), null, new TicketPlanningUpdateViewModel { Impact = TicketLevel.High, Urgency = TicketLevel.Low });
+
+        // Assert: one update with the new impact; the urgency is the ticket's own, not the page's.
+        Assert.IsType<RedirectToActionResult>(result);
+        var urgency = kit.Ticket.GetOrCreate<TicketPart>().Urgency;
+        kit.Tickets.Verify(service => service.UpdateAsync("t1", It.Is<TicketUpdate>(update => update.SetPlanning && update.Impact == TicketLevel.High && update.Urgency == urgency && update.StatusId == null), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task OneSave_WithNothingChanged_UpdatesNothing()
+    {
+        // Arrange
+        var kit = new ControllerKit(TicketOperation.ViewAssigned, TicketOperation.Edit);
+        kit.PostForm(new Dictionary<string, string> { ["Planning.Impact"] = "Low", ["loadedPlanning.Impact"] = "Low" });
+
+        // Act
+        await kit.Controller.Save("t1", new TicketUpdate(), null, new TicketPlanningUpdateViewModel { Impact = TicketLevel.Low });
+
+        // Assert
+        kit.Tickets.Verify(service => service.UpdateAsync(It.IsAny<string>(), It.IsAny<TicketUpdate>(), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -102,7 +146,8 @@ public sealed class TicketsControllerTests
         var loaded = new TicketUpdate { StatusId = "open", PriorityId = "normal", DeskId = "support", AssigneeId = "ben" };
 
         // Act
-        await kit.Controller.Update("t1", new TicketUpdate { StatusId = "open", PriorityId = "normal", DeskId = "hr", AssigneeId = "ben" }, loaded);
+        kit.PostForm(TicketSaveForm.PropertiesMarker);
+        await kit.Controller.Save("t1", new TicketUpdate { StatusId = "open", PriorityId = "normal", DeskId = "hr", AssigneeId = "ben" }, loaded, null);
 
         // Assert
         kit.Tickets.Verify(service => service.UpdateAsync(It.IsAny<string>(), It.IsAny<TicketUpdate>(), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -192,7 +237,8 @@ public sealed class TicketsControllerTests
             .ReturnsAsync(new TicketResult { Errors = ["Title is required."] });
 
         // Act
-        var result = await kit.Controller.EditPost("t1");
+        kit.PostForm(TicketSaveForm.FieldsMarker);
+        var result = await kit.Controller.Save("t1", null, null, null);
 
         // Assert: the ticket page, with the editor as posted and the error, instead of another page.
         var view = Assert.IsType<ViewResult>(result);
@@ -281,6 +327,43 @@ public sealed class TicketsControllerTests
             isLinked ? Times.Once() : Times.Never());
     }
 
+    [Fact]
+    public async Task TheAssistantsEarlierRoutes_AreGone_WithAISuggestionsOn()
+    {
+        // Arrange: the suggestions have their own permission and limit, which these routes would go around.
+        var sent = new List<AIModelPrompt>();
+        var kit = new ControllerKit(null, null, services => services
+            .AddSingleton(Assistant(sent))
+            .AddSingleton(Mock.Of<IAISuggestionService>()), TicketOperation.Reply, TicketOperation.Edit);
+
+        // Act
+        var reply = await kit.Controller.SuggestReply("t1");
+        var triage = await kit.Controller.Triage("t1");
+
+        // Assert
+        Assert.IsType<NotFoundResult>(reply);
+        Assert.IsType<NotFoundResult>(triage);
+        Assert.Empty(sent);
+    }
+
+    [Fact]
+    public async Task TheAssistantsEarlierRoutes_Answer_WithoutAISuggestions()
+    {
+        var kit = new ControllerKit(null, null, services => services.AddSingleton(Assistant([])));
+
+        Assert.IsType<ForbidResult>(await kit.Controller.SuggestReply("t1"));
+        Assert.IsType<ForbidResult>(await kit.Controller.Triage("t1"));
+    }
+
+    private static TicketAssistant Assistant(List<AIModelPrompt> sent)
+        => FakeTicketAssistant.Create(
+            Mock.Of<ICatalog<TicketDesk>>(),
+            Mock.Of<ICatalog<TicketPriority>>(),
+            Mock.Of<ITimelineService>(),
+            Mock.Of<ITicketService>(),
+            _ => "A reply.",
+            sent);
+
     // A ticket with one protected item, and a password check that answers as asked.
     private static (ControllerKit Kit, Mock<ITicketProtectedInformation> Information, TicketProtectedReveals Reveals) ProtectedKit(TicketPasswordCheck check, params TicketOperation[] allowed)
     {
@@ -358,6 +441,7 @@ public sealed class TicketsControllerTests
             configure?.Invoke(serviceCollection);
             var services = serviceCollection
                 .AddSingleton(fieldStates.Object)
+                .AddSingleton(new global::CrestApps.OrchardCore.Tickets.Services.TicketCreateDesks(deskCatalog.Object, authorization.Object))
                 .AddSingleton(new global::CrestApps.OrchardCore.Tickets.Services.TicketUploads([], Microsoft.Extensions.Options.Options.Create(new global::CrestApps.OrchardCore.Attachments.Models.AttachmentOptions()), Doubles.RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.Tickets.Services.TicketUploads>()))
                 .BuildServiceProvider();
             var httpContext = new DefaultHttpContext { User = CalendarTestHarness.User("ben"), RequestServices = services };
@@ -400,6 +484,18 @@ public sealed class TicketsControllerTests
 
         public void Grant(Permission permission)
             => _granted.Add(permission.Name);
+
+        // The ticket page's form as the browser posts it: the markers of the parts it holds, and the planning values.
+        public void PostForm(string marker)
+            => PostForm(new Dictionary<string, string> { [marker] = "true" });
+
+        public void PostForm(Dictionary<string, string> values)
+        {
+            var request = Controller.HttpContext.Request;
+
+            request.ContentType = "application/x-www-form-urlencoded";
+            request.Form = new FormCollection(values.ToDictionary(entry => entry.Key, entry => new Microsoft.Extensions.Primitives.StringValues(entry.Value)));
+        }
 
         private static Mock<IContentItemDisplayManager> DisplayManager()
         {

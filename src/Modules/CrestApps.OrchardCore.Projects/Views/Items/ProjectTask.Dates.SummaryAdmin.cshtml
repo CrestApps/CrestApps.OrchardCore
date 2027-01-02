@@ -1,0 +1,19 @@
+@model ShapeViewModel<ProjectTask>
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@if (Model.Value.StartUtc is { } start && Model.Value.FinishUtc is { } finish)
+{
+    var localStart = await LocalClock.ConvertToLocalAsync(start);
+    var localFinish = await LocalClock.ConvertToLocalAsync(finish);
+
+    <span class="text-muted small">
+        @if (Model.Value.IsMilestone)
+        {
+            @localFinish.ToString("g", System.Globalization.CultureInfo.CurrentCulture)
+        }
+        else
+        {
+            @localStart.ToString("g", System.Globalization.CultureInfo.CurrentCulture)<text> &ndash; </text>@localFinish.ToString("g", System.Globalization.CultureInfo.CurrentCulture)
+        }
+    </span>
+}

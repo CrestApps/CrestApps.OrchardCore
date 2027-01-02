@@ -1,6 +1,5 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Consent;
-using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -19,6 +18,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Migrations;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.PersonalData;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Recipes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
@@ -140,6 +140,23 @@ public sealed class Startup : StartupBase
         services.AddScoped<ISiteSettingsSchemaDefinition, EmailInboundSettingsSchema>();
         services.AddDeployment<EmailSuppressionsDeploymentSource, EmailSuppressionsDeploymentStep, SummaryDeploymentStepDisplayDriver<EmailSuppressionsDeploymentStep>>();
         services.AddDeploymentStepSchema<EmailSuppressionsDeploymentStepSchema>();
+
+        // A sender over an address's limit is held back in the quarantine with its cause, before anything is stored; a
+        // person (or a workflow) releases or dismisses it. Other features quarantine through the same list.
+        services.AddIndexProvider<EmailQuarantineIndexProvider>();
+        services.AddIndexProvider<EmailInboundSenderWindowIndexProvider>();
+        services.AddDataMigration<EmailQuarantineMigrations>();
+        services.AddScoped<IEmailInboundSenderWindowStore, EmailInboundSenderWindowStore>();
+        services.AddScoped<IInboundSenderThrottle, InboundSenderThrottle>();
+        services.AddScoped<IEmailQuarantine, EmailQuarantine>();
+
+        // The e-mails held from a person's addresses are exported and erased with the rest of their data.
+        services.AddPersonalDataContributor<EmailQuarantinePersonalDataContributor>();
+        services.AddScoped(sp => new Lazy<IEmailInboundReceiver>(sp.GetRequiredService<IEmailInboundReceiver>));
+        services.AddScoped<IEmailQuarantineReleaseHandler, ReceiverQuarantineReleaseHandler>();
+        services.AddSingleton<IBackgroundTask, EmailQuarantinePruningBackgroundTask>();
+        services.AddDisplayDriver<EmailQuarantineItem, EmailQuarantineItemDisplayDriver>();
+        services.AddDisplayDriver<OmnichannelChannelEndpoint, EmailInboundThrottleDisplayDriver>();
 
         // The mailbox reader, for the mail hosts that cannot call a webhook.
         services.AddScoped<IEmailMailboxReader, ImapEmailMailboxReader>();

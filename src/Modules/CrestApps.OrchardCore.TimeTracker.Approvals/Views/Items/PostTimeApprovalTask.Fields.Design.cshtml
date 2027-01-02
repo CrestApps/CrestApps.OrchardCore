@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<PostTimeApprovalTask>
+
+<header><h4><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Post Time Approval"])</h4></header>
+<p class="hint">@T["Posts an approved time approval again, such as after posting failed."]</p>
+@if (!string.IsNullOrEmpty(Model.Activity.ApprovalId))
+{
+    <p class="small mb-0">@T["Time approval: {0}", Model.Activity.ApprovalId]</p>
+}

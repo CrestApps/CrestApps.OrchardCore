@@ -13,6 +13,22 @@ public class CalendarViewViewModel
     public IList<CalendarViewCalendar> Calendars { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the page's title when it shows one calendar of a type that belongs to another page (such as the
+    /// change calendar); <see langword="null"/> for the Calendar page.
+    /// </summary>
+    public string Title { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the page the shown calendar belongs to, for the breadcrumb.
+    /// </summary>
+    public string ParentName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the URL of the page the shown calendar belongs to.
+    /// </summary>
+    public string ParentUrl { get; set; }
+
+    /// <summary>
     /// Gets or sets the settings the page's script reads, as JSON.
     /// </summary>
     public string ConfigurationJson { get; set; }

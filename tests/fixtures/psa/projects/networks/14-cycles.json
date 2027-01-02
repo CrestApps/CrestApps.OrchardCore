@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "description": "Dependency cycles are refused.",
+  "cases": [
+    {
+      "id": "cycle-two-tasks",
+      "description": "a depends on b and b depends on a.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 0}]}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}]}]},
+      "expected": {"error": "cycle"}
+    },
+    {
+      "id": "cycle-self",
+      "description": "A task that depends on itself.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 480, "dependsOn": [{"task": "a", "type": "SS", "lagMinutes": 0}]}]},
+      "expected": {"error": "cycle"}
+    },
+    {
+      "id": "cycle-three-in-larger-network",
+      "description": "A three-task cycle of mixed types inside an otherwise valid network.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [
+          {"id": "s", "minutes": 480},
+          {"id": "a", "minutes": 480, "dependsOn": [{"task": "s", "type": "FS", "lagMinutes": 0}, {"task": "c", "type": "FF", "lagMinutes": 0}]},
+          {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "SS", "lagMinutes": 60}]},
+          {"id": "c", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": -120}]},
+          {"id": "z", "minutes": 240, "dependsOn": [{"task": "s", "type": "FS", "lagMinutes": 0}]}
+        ]
+      },
+      "expected": {"error": "cycle"}
+    }
+  ]
+}

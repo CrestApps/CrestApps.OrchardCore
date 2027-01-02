@@ -1,0 +1,54 @@
+@using CrestApps.OrchardCore.Tickets.Drivers
+@model TicketCategoryCatalogViewModel
+
+<div class="mt-3">
+    <h3 class="fs-5">@T["Service catalog"]</h3>
+    <p class="text-body-secondary">@T["What makes the category an item of the portal's catalog. Leave a value empty to take it from the category above."]</p>
+
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Approval"]</span>
+        <div class="ocat-end">
+            <span class="hint">@T["With 'Ticket Approvals' on, a request of this category waits for these steps, one after the other, before work goes on, instead of its ticket type's. With no steps, it uses the category above or the ticket type."]</span>
+        </div>
+    </div>
+
+    <partial name="_TicketApprovalStepsEditor" model="new TicketApprovalStepsEditor(Html.NameFor(m => m.ApprovalSteps).ToString(), Model.ApprovalSteps, true)" />
+
+    <div class="ocat-wrapper">
+        <label asp-for="ApprovalWaitingStatusId" class="ocat-label">@T["Status while waiting"]</label>
+        <div class="ocat-end">
+            <select asp-for="ApprovalWaitingStatusId" asp-items="Model.Statuses" class="form-select">
+                <option value="">@T["The first waiting status"]</option>
+            </select>
+        </div>
+    </div>
+
+    @if (Model.CanFulfil)
+    {
+        <div class="ocat-wrapper">
+            <label asp-for="FulfilmentTemplateId" class="ocat-label">@T["Fulfilment template"]</label>
+            <div class="ocat-end">
+                <select asp-for="FulfilmentTemplateId" asp-items="Model.Templates" class="form-select">
+                    <option value="">@T["From the category above, or none"]</option>
+                </select>
+                <span class="hint">@T["Its child tickets open under a request once it is approved, or at once when it needs no approval."]</span>
+            </div>
+        </div>
+    }
+
+    <div class="ocat-wrapper">
+        <label asp-for="Accounts" class="ocat-label">@T["Accounts"]</label>
+        <div class="ocat-end">
+            @await Component.InvokeAsync("PartyPicker", new { name = Html.NameFor(m => m.Accounts).ToString(), selectedValues = Model.Accounts, kinds = new[] { "Account" }, multiple = true, buttonText = T["Choose accounts"].Value })
+            <span class="hint">@T["Only these accounts' people see the category in the portal and can submit it. None offers it to every account."]</span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="DisplayedPrice" class="ocat-label">@T["Price customers see"]</label>
+        <div class="ocat-end">
+            <input asp-for="DisplayedPrice" class="form-control" maxlength="100" />
+            <span class="hint">@T["Shown with the category, such as $120 per laptop. Nothing is charged."]</span>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,3 @@
+@model ShapeViewModel<ExpenseReport>
+
+<input type="checkbox" class="form-check-input" value="@Model.Value.ItemId" name="itemIds" id="itemIds_@Model.Value.ItemId" aria-label="@T["Choose {0}", Model.Value.Number]" />

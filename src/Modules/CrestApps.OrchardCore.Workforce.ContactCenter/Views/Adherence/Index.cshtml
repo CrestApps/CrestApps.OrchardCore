@@ -18,7 +18,8 @@
                     }
                 </select>
             </div>
-            <div class="col-auto small text-muted" aria-live="polite" id="adherence-updated"></div>
+            <div class="col-auto small text-muted" aria-live="polite" id="adherence-updated"
+                 data-updated-text="@T["Updated"]" data-failed-text="@T["Couldn't refresh; trying again."]" data-signed-out-text="@T["Signed out"]"></div>
         </form>
     </div>
 </div>
@@ -27,28 +28,6 @@
     <partial name="_AdherenceRows" model="Model" />
 </div>
 
-<script at="Foot">
-    (() => {
-        const container = document.getElementById('adherence-rows');
-        const updated = document.getElementById('adherence-updated');
+@await Component.InvokeAsync("SessionNotice")
 
-        if (!container) {
-            return;
-        }
-
-        const refresh = async () => {
-            try {
-                const response = await fetch(container.dataset.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-
-                if (response.ok) {
-                    container.innerHTML = await response.text();
-                    updated.textContent = @Json.Serialize(T["Updated"].Value) + ' ' + new Date().toLocaleTimeString();
-                }
-            } catch {
-                updated.textContent = @Json.Serialize(T["Couldn't refresh; trying again."].Value);
-            }
-        };
-
-        setInterval(refresh, 5000);
-    })();
-</script>
+<script asp-name="workforce-adherence-board" at="Foot"></script>

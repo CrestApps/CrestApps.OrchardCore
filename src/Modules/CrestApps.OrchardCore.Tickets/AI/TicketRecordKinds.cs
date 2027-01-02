@@ -87,6 +87,7 @@ internal static class TicketRecordKinds
                     profileId = ai.Disabled ? null : ai.ProfileId,
                     off = ai.Disabled,
                     applyPriority = !ai.Disabled && ai.ApplyPriority,
+                    autoApplyConfidence = ai.Disabled ? null : ai.AutoApplyConfidence,
                 },
             time = time is null
                 ? null
@@ -255,7 +256,7 @@ internal static class TicketRecordKinds
         if (AISettingsOf(stored) != AISettingsOf(desk))
         {
             result.Fail(new ValidationResult(
-                "The desk's AI settings (its AI profile, whether AI is off and whether AI sets the priority) are not changed from the chat. A person changes them on the desk's page.",
+                "The desk's AI settings (its AI profile, whether AI is off and what AI sets on its own) are not changed from the chat. A person changes them on the desk's page.",
                 [nameof(TicketDeskAISettings)]));
         }
 
@@ -357,14 +358,14 @@ internal static class TicketRecordKinds
         return result;
     }
 
-    // The AI settings as they act: an AI turned off has no profile and sets no priority.
-    private static (bool Off, string ProfileId, bool ApplyPriority) AISettingsOf(TicketDesk desk)
+    // The AI settings as they act: an AI turned off has no profile and sets nothing.
+    private static (bool Off, string ProfileId, bool ApplyPriority, decimal? AutoApplyConfidence) AISettingsOf(TicketDesk desk)
     {
         var settings = desk is not null && desk.TryGet<TicketDeskAISettings>(out var stored) ? stored : new TicketDeskAISettings();
 
         return settings.Disabled
-            ? (true, null, false)
-            : (false, string.IsNullOrWhiteSpace(settings.ProfileId) ? null : settings.ProfileId, settings.ApplyPriority);
+            ? (true, null, false, null)
+            : (false, string.IsNullOrWhiteSpace(settings.ProfileId) ? null : settings.ProfileId, settings.ApplyPriority, settings.AutoApplyConfidence);
     }
 
     private static bool Changed(string before, string after)

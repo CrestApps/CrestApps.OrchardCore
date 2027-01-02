@@ -167,11 +167,32 @@ public static class EmailServerConnection
     /// <param name="port">The port to connect to.</param>
     /// <param name="secretProtector">The protector the password is read with.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    public static Task ConnectAsync(
+        IMailService client,
+        EmailServerSettings server,
+        int port,
+        IEmailSecretProtector secretProtector,
+        CancellationToken cancellationToken)
+        => ConnectAsync(client, server, port, secretProtector, oauthSignIn: null, cancellationToken);
+
+    /// <summary>
+    /// Connects a client and signs it in: with an OAuth access token (XOAUTH2) when one is given, otherwise with the
+    /// stored password when the server settings name a user.
+    /// </summary>
+    /// <param name="client">The MailKit client.</param>
+    /// <param name="server">The server settings.</param>
+    /// <param name="port">The port to connect to.</param>
+    /// <param name="secretProtector">The protector the password is read with.</param>
+    /// <param name="oauthSignIn">The mailbox and the access token to sign in with (XOAUTH2), or <see langword="null"/> to
+    /// sign in with the password.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task.</returns>
     public static async Task ConnectAsync(
         IMailService client,
         EmailServerSettings server,
         int port,
         IEmailSecretProtector secretProtector,
+        EmailOAuthServerSignIn oauthSignIn,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(client);
@@ -179,6 +200,33 @@ public static class EmailServerConnection
         ArgumentNullException.ThrowIfNull(secretProtector);
 
         client.Timeout = TimeoutMilliseconds;
+
+        if (oauthSignIn is not null)
+        {
+            // Checked on every connection, not only when the address is saved: the settings also reach the site through the
+            // channel endpoints API, a recipe, an import or a copy.
+            if (!OAuth.EmailOAuthProviders.IsMailHost(oauthSignIn.Provider, server.Host))
+            {
+                throw new EmailOAuthHostNotAllowedException(server.Host.Trim(), oauthSignIn.Provider);
+            }
+
+            // The token is asked for before connecting, so a sign-in that stopped working never contacts the server.
+            var accessToken = await oauthSignIn.GetAccessTokenAsync(cancellationToken);
+
+            await client.ConnectAsync(server.Host.Trim(), port, ToSocketOptions(server.Security), cancellationToken);
+
+            // A bearer token is a password for the next hour: it is never sent over a connection that is not secure.
+            if (!client.IsSecure)
+            {
+                await client.DisconnectAsync(true, cancellationToken);
+
+                throw new EmailConnectionNotSecureException(server.Host.Trim());
+            }
+
+            await client.AuthenticateAsync(new SaslMechanismOAuth2(oauthSignIn.UserName, accessToken), cancellationToken);
+
+            return;
+        }
 
         var signsIn = !string.IsNullOrWhiteSpace(server.UserName);
 

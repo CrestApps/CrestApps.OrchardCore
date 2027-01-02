@@ -307,6 +307,7 @@ public sealed class StaleAgentWorkService : IStaleAgentWorkService
 
                 call.Outcome = CallOutcome.Failed;
                 call.EndedUtc = now;
+                call.EndIsUnknown = true;
                 call.DurationSeconds = call.StartedUtc == default ? 0 : Math.Max(0, (now - call.StartedUtc).TotalSeconds);
                 call.AwaitingAnswer = false;
 

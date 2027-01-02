@@ -1,0 +1,29 @@
+@using CrestApps.OrchardCore.Tickets.Templates
+@model TicketTemplateViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <input asp-for="Description" class="form-control" />
+        <span class="hint">@T["Shown to agents who choose a template to open a ticket from."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="TicketType" class="ocat-label ocat-label-required">@T["Ticket type"]</label>
+    <div class="ocat-end">
+        <select asp-for="TicketType" asp-items="Model.TicketTypes" class="form-select">
+            <option value="">@T["Choose a ticket type"]</option>
+        </select>
+        <span asp-validation-for="TicketType" class="text-danger"></span>
+        <span class="hint">@T["A template opens tickets of this type only."]</span>
+    </div>
+</div>

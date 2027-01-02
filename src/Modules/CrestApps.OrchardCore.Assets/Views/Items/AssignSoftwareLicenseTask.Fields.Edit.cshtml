@@ -1,0 +1,27 @@
+@using CrestApps.OrchardCore.Assets.Software
+@model AssignSoftwareLicenseTaskViewModel
+
+<p class="hint">@T["Installs a software license on an asset, or removes it. A license with all its seats used is refused."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="LicenseId" class="ocat-label">@T["License"]</label>
+    <div class="ocat-end">
+        <input asp-for="LicenseId" class="form-control code" />
+        <span class="hint">@T["The license's id. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="AssetId" class="ocat-label">@T["Asset"]</label>
+    <div class="ocat-end">
+        <input asp-for="AssetId" class="form-control code" />
+        <span class="hint">@T["The asset's id. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="Remove" />
+            <label class="form-check-label" asp-for="Remove">@T["Remove the license from the asset"]</label>
+            <span class="hint dashed">@T["Otherwise the license is installed on the asset."]</span>
+        </div>
+    </div>
+</div>

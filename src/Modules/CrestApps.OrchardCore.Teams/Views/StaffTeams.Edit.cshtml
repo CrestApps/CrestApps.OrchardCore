@@ -1,29 +1,41 @@
 @model StaffTeamsEditViewModel
+@using System.Globalization
 
-<div class="row g-2 fw-semibold small mb-1"><div class="col-md-5">@T["Team"]</div><div class="col-md-3">@T["Role"]</div><div class="col-md-2">@T["From"]</div><div class="col-md-2">@T["Until"]</div></div>
-@for (var i = 0; i < Model.Memberships.Count; i++)
-{
-    var row = Model.Memberships[i];
-    <div class="row g-2 mb-2">
-        <div class="col-md-5">
-            <select name="@Html.NameFor(m => m.Memberships[i].TeamId)" class="form-select" aria-label="@T["Team"]">
-                <option value="">@T["(none)"]</option>
-                @foreach (var option in Model.TeamOptions)
-                {
-                    <option value="@option.Value" selected="@(option.Value == row.TeamId)">@option.Text</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-3">
-            <select name="@Html.NameFor(m => m.Memberships[i].Role)" class="form-select" aria-label="@T["Role"]">
-                <option value="Member" selected="@(row.Role == "Member")">@T["Member"]</option>
-                <option value="Lead" selected="@(row.Role == "Lead")">@T["Lead"]</option>
-                <option value="Scheduler" selected="@(row.Role == "Scheduler")">@T["Scheduler"]</option>
-                <option value="Manager" selected="@(row.Role == "Manager")">@T["Manager"]</option>
-            </select>
-        </div>
-        <div class="col-md-2"><input type="date" name="@Html.NameFor(m => m.Memberships[i].EffectiveFrom)" value="@row.EffectiveFrom?.ToString("yyyy-MM-dd")" class="form-control" aria-label="@T["From"]" /></div>
-        <div class="col-md-2"><input type="date" name="@Html.NameFor(m => m.Memberships[i].EffectiveTo)" value="@row.EffectiveTo?.ToString("yyyy-MM-dd")" class="form-control" aria-label="@T["Until"]" /></div>
-    </div>
+@{
+    var prefix = Html.NameFor(m => m.Memberships).ToString();
+    var templateRow = new StaffTeamRowEditor(prefix, "__KEY__", new StaffTeamMembershipRowViewModel { Role = "Member" }, Model);
 }
-<span class="hint">@T["The first team is the main team. Managers and schedulers of a team manage its members, and those of the teams under it. Save to get more empty rows."]</span>
+
+<div data-repeater>
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Memberships.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col" style="min-width: 12rem;">@T["Team"]</th>
+                    <th scope="col">@T["Role"]</th>
+                    <th scope="col">@T["From"]</th>
+                    <th scope="col">@T["Until"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Memberships.Count; i++)
+                {
+                    <partial name="_StaffTeamRow" model="new StaffTeamRowEditor(prefix, i.ToString(CultureInfo.InvariantCulture), Model.Memberships[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.Memberships.Count == 0 ? null : "hidden")>@T["Not in any team yet. Add the team the person works in."]</p>
+
+    <template data-repeater-template>
+        <partial name="_StaffTeamRow" model="templateRow" />
+    </template>
+
+    <div class="d-flex flex-wrap align-items-center gap-3">
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add team"]</button>
+        <span class="hint m-0">@T["The first team is the main team. Managers and schedulers of a team manage its members, and those of the teams under it."]</span>
+    </div>
+</div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

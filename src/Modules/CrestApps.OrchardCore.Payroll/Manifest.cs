@@ -40,6 +40,7 @@ using OrchardCore.Modules.Manifest;
         AddressConstants.Feature.ModuleId,
         TaxationConstants.Feature.IncomeTax,
         TaxationConstants.Feature.TaxForms,
+        ResourcesConstants.Feature.Area,
     ]
 )]
 

@@ -61,7 +61,7 @@ public sealed class TicketProblemObserver : ITicketObserver
     {
         ArgumentNullException.ThrowIfNull(problem);
 
-        var open = await OpenIncidentsAsync(_services.GetRequiredService<ISession>(), problem.ContentItemId, max, cancellationToken);
+        var open = await OpenIncidentsAsync(_services.GetRequiredService<TicketLinkReader>(), _services.GetRequiredService<ISession>(), problem.ContentItemId, max, cancellationToken);
 
         if (open.Count == 0)
         {
@@ -108,6 +108,30 @@ public sealed class TicketProblemObserver : ITicketObserver
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
+        return await OpenOfAsync(session, incidentIds, max, cancellationToken);
+    }
+
+    /// <summary>
+    /// The open incidents of a problem, read from the shared record links once the tickets' links were copied there and
+    /// verified (<see cref="TicketLinkReader"/>).
+    /// </summary>
+    /// <param name="links">The links between tickets.</param>
+    /// <param name="session">The session.</param>
+    /// <param name="problemId">The problem.</param>
+    /// <param name="max">How many at most.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Their ids.</returns>
+    public static async Task<IReadOnlyList<string>> OpenIncidentsAsync(TicketLinkReader links, ISession session, string problemId, int max, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(links);
+
+        var incidentIds = await links.LinkingTicketIdsAsync(problemId, TicketLinkKinds.Problem, cancellationToken);
+
+        return await OpenOfAsync(session, [.. incidentIds], max, cancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<string>> OpenOfAsync(ISession session, string[] incidentIds, int max, CancellationToken cancellationToken)
+    {
         if (incidentIds.Length == 0)
         {
             return [];

@@ -514,6 +514,9 @@ public sealed class EmailInboundReceiverTests
         var message = JsonSerializer.Deserialize<OmnichannelMessage>(Assert.Single(inbox.Accepted).Payload);
         Assert.Equal("ann@example.com", message.CustomerAddress);
         Assert.Null(message.GetEmailMetadata().ReplyTo);
+
+        // What was authenticated is contoso.com, not the address the visitor typed.
+        Assert.False(message.GetEmailMetadata().IsFromDomainAuthenticated);
     }
 
     [Fact]
@@ -601,7 +604,7 @@ public sealed class EmailInboundReceiverTests
             InReplyTo = "root@contoso.com",
         };
 
-    private static EmailInboundReceiver CreateReceiver(
+    internal static EmailInboundReceiver CreateReceiver(
         RecordingInbox inbox,
         IReadOnlyCollection<string> ownAddresses = null,
         IMessagingAttachmentStore attachmentStore = null,
@@ -630,11 +633,13 @@ public sealed class EmailInboundReceiverTests
             deliveryEvents ?? Mock.Of<IEmailDeliveryEventProcessor>(),
             sentMessages ?? Mock.Of<IEmailSentMessageFinder>(),
             deliveryLog ?? new InMemoryEmailDeliveryLog(),
+            Mock.Of<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IInboundSenderThrottle>(),
+            Mock.Of<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantine>(),
             clock.Object,
             NullLogger<EmailInboundReceiver>.Instance);
     }
 
-    private sealed class RecordingInbox : IProviderWebhookInbox
+    internal sealed class RecordingInbox : IProviderWebhookInbox
     {
         public List<ProviderWebhookInboxDelivery> Accepted { get; } = [];
 

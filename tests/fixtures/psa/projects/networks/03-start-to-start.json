@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "description": "Start-to-start dependencies with positive and negative lag.",
+  "cases": [
+    {
+      "id": "ss-positive-lag",
+      "description": "b starts 240 working minutes after a starts and c follows b; the SS link keeps a critical.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [{"id": "a", "minutes": 1440}, {"id": "b", "minutes": 960, "dependsOn": [{"task": "a", "type": "SS", "lagMinutes": 240}]}, {"id": "c", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 0}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-10T13:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-09", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-09T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-07", "finish": "2026-12-09", "startLocal": "2026-12-07T13:00", "finishLocal": "2026-12-09T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "c", "start": "2026-12-09", "finish": "2026-12-10", "startLocal": "2026-12-09T13:00", "finishLocal": "2026-12-10T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "ss-negative-lag-clamped",
+      "description": "A negative SS lag on a task that starts the project cannot start the successor before the project start.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "SS", "lagMinutes": -480}]}]},
+      "expected": {
+        "projectFinishLocal": "2026-12-08T17:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-07T17:00", "totalSlackMinutes": 480, "critical": false, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "ss-negative-lag-mid",
+      "description": "A negative SS lag pulls the successor 120 working minutes before its predecessor's start, across a night.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [
+          {"id": "x", "minutes": 540},
+          {"id": "a", "minutes": 600, "dependsOn": [{"task": "x", "type": "FS", "lagMinutes": 0}]},
+          {"id": "b", "minutes": 300, "dependsOn": [{"task": "a", "type": "SS", "lagMinutes": -120}]},
+          {"id": "c", "minutes": 240, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}, {"task": "b", "type": "FS", "lagMinutes": 0}]}
+        ]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-09T16:00",
+        "tasks": [
+          {"id": "x", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T10:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "a", "start": "2026-12-08", "finish": "2026-12-09", "startLocal": "2026-12-08T10:00", "finishLocal": "2026-12-09T12:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T16:00", "finishLocal": "2026-12-08T13:00", "totalSlackMinutes": 420, "critical": false, "pinConflict": false},
+          {"id": "c", "start": "2026-12-09", "finish": "2026-12-09", "startLocal": "2026-12-09T12:00", "finishLocal": "2026-12-09T16:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+@model ShapeViewModel<AllocationRowViewModel>
+@{
+    var allocation = Model.Value.Allocation;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+
+<span class="badge ta-badge fw-normal" title="@T["Dates"]"><i class="fa-regular fa-calendar text-secondary me-1" aria-hidden="true"></i>@if (allocation.StartDate == allocation.EndDate) { @allocation.StartDate.ToString("d", culture) } else { @T["{0} to {1}", allocation.StartDate.ToString("d", culture), allocation.EndDate.ToString("d", culture)] }</span>

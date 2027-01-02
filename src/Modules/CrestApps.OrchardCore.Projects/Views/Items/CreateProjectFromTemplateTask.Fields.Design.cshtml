@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<CreateProjectFromTemplateTask>
+
+<header><h4><i class="fa-solid fa-clone" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Create Project From Template"])</h4></header>
+<p class="hint">@T["Creates a project from a template: its phases, tasks with their work roles, dependencies and budget, then works out its schedule."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Template))
+{
+    <p class="small mb-0">@T["Template: {0}", Model.Activity.Template]</p>
+}

@@ -52,6 +52,16 @@ public class InvoiceLineEditViewModel
     public decimal? Total { get; set; }
 
     /// <summary>
+    /// Gets or sets, on an estimate, whether the customer may leave the line (or, on a heading, the section) out.
+    /// </summary>
+    public bool Optional { get; set; }
+
+    /// <summary>
+    /// Gets or sets, on an estimate, whether an optional line or section is in the offer.
+    /// </summary>
+    public bool Selected { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets, on an estimate's recurring line, how often it is billed.
     /// </summary>
     public EstimateRecurringFrequency? Frequency { get; set; }
@@ -66,6 +76,21 @@ public class InvoiceLineEditViewModel
     /// </summary>
     [BindNever]
     public bool IsCounted { get; set; }
+
+    /// <summary>
+    /// Gets or sets, on an estimate's labor line, the work role it is priced for.
+    /// </summary>
+    public string WorkRoleId { get; set; }
+
+    /// <summary>
+    /// Gets or sets, on an estimate's labor line, the Time Tracker stage it is priced for.
+    /// </summary>
+    public string TimeStageId { get; set; }
+
+    /// <summary>
+    /// Gets or sets, on an estimate, what one unit costs; shown and posted only to people who may see costs.
+    /// </summary>
+    public decimal? UnitCost { get; set; }
 
     /// <summary>
     /// Gets or sets, on an estimate's section heading, what accepting turns the section into.

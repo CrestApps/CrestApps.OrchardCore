@@ -1,0 +1,16 @@
+@model ShapeViewModel<ChangeRow>
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames> Names
+
+@{
+    var change = Model.Value.Change;
+}
+<span class="badge ta-badge fw-normal">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, change.Type)</span>
+@if (!Model.Value.IsTemplateList)
+{
+    <span class="badge ta-badge fw-normal">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, change.State)</span>
+    <span class="badge @(change.Risk >= ChangeRisk.High ? "text-bg-warning" : "ta-badge") fw-normal">@T["{0} risk", CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, change.Risk)]</span>
+    @if (change.PlannedStartUtc is { } start)
+    {
+        <span class="badge ta-badge fw-normal">@T["Planned"] @await DisplayAsync(await New.DateTime(Utc: start, Format: "g"))</span>
+    }
+}

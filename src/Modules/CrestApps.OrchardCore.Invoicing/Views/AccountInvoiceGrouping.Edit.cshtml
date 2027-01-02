@@ -1,0 +1,9 @@
+@model AccountInvoiceGroupingViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="InvoiceGroupingPolicy" class="ocat-label">@T["Invoice grouping"]</label>
+    <div class="ocat-end">
+        <select asp-for="InvoiceGroupingPolicy" asp-items="Model.Policies" class="form-select"></select>
+        <span class="hint">@T["How billing review groups the account's billable work into draft invoices."]</span>
+    </div>
+</div>

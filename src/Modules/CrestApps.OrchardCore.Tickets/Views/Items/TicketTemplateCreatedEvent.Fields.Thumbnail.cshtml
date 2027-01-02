@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Tickets.Templates
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TicketTemplateCreatedEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i>
+    @T["Ticket Template Created"]
+</h4>
+<p>@T["Starts when a ticket template is created. Input: TemplateId, Name and TicketType."]</p>

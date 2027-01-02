@@ -66,6 +66,35 @@ public sealed class TimeZonePickerArchitectureTests
     }
 
     [Fact]
+    public async Task GetTimeZoneNameAsync_UsesTheMappedName_ElseTheSystemsName_NeverTheId()
+    {
+        // Arrange
+        var mapped = new Mock<ITimeZoneSelectListProvider>();
+        mapped
+            .Setup(p => p.GetTimeZoneSelectListAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { new KeyValuePair<string, string>("America/New_York", "Eastern Time (US & Canada)") });
+
+        // Orchard Core's own list writes the id into the text.
+        var unmapped = new Mock<ITimeZoneSelectListProvider>();
+        unmapped
+            .Setup(p => p.GetTimeZoneSelectListAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { new KeyValuePair<string, string>("America/New_York", "(GMT-05:00) America/New_York") });
+
+        // Act
+        var mappedName = await mapped.Object.GetTimeZoneNameAsync("America/New_York", TestContext.Current.CancellationToken);
+        var systemName = await unmapped.Object.GetTimeZoneNameAsync("America/New_York", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Eastern Time (US & Canada)", mappedName);
+        Assert.False(string.IsNullOrWhiteSpace(systemName));
+        Assert.DoesNotContain("America/New_York", systemName, StringComparison.Ordinal);
+        Assert.False(systemName.StartsWith('('));
+        Assert.Equal(systemName, TimeZoneSelectListProviderExtensions.GetSystemTimeZoneName("America/New_York"));
+        Assert.Equal("Not/AZone", TimeZoneSelectListProviderExtensions.GetSystemTimeZoneName("Not/AZone"));
+        Assert.Null(await mapped.Object.GetTimeZoneNameAsync(" ", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task GetTimeZoneOptionsAsync_MarksTheSelectedZone_AndKeepsOneTheListDoesNotHave()
     {
         // Arrange

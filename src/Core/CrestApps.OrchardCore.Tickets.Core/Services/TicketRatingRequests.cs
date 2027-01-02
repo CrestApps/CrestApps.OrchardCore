@@ -109,7 +109,7 @@ public sealed class TicketRatingRequests
 
                 // Marked first, so a request is never sent twice; one that can't be sent (no address, no site link) is
                 // marked too and not tried again.
-                await _tickets.RecordRatingRequestAsync(ticket.ContentItemId, cancellationToken);
+                await _tickets.RecordRatingRequestAsync(ticket.ContentItemId, isSent: !string.IsNullOrEmpty(link), cancellationToken);
 
                 if (string.IsNullOrEmpty(link))
                 {

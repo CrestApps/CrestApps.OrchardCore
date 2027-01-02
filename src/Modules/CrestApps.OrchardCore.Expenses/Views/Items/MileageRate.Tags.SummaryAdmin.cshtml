@@ -1,0 +1,14 @@
+@model ShapeViewModel<MileageRate>
+
+@{
+    var rate = Model.Value;
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Rate"]">
+    <i class="fa-solid fa-car text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Rate"]</span>
+    @T["{0} {1} per {2}", rate.RatePerUnit.ToString("0.####"), rate.Currency, rate.Unit]
+</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Effective from"]">
+    <i class="fa-regular fa-calendar text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Effective from"]</span>
+    @rate.EffectiveFrom.ToString("d")
+</span>

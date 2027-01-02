@@ -202,7 +202,9 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
 
         var messagingChannel = automatedChannel is null ? null : _channelResolver.Get(automatedChannel.Channel);
 
-        if (automatedChannel is null || messagingChannel is null)
+        // A message another feature takes (the service desk takes the mail of an address mapped to a desk) is left alone:
+        // the agent must not answer what a person or another process is already handling.
+        if (automatedChannel is null || messagingChannel is null || await automatedChannel.IsTakenElsewhereAsync(message, cancellationToken))
         {
             return;
         }

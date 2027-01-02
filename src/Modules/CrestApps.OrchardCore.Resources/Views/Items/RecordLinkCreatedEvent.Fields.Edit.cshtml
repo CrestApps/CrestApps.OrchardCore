@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Resources.Workflows
+
+@model RecordLinkEventViewModel
+
+<p class="hint">@T["Starts when a person links two records. Input: LinkId, From, FromKind, FromId, To, ToKind, ToId, Kind and CreatedById."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="LinkKind" class="ocat-label">@T["Link kind"]</label>
+    <div class="ocat-end">
+        <input asp-for="LinkKind" class="form-control code" />
+        <span class="hint">@T["Only links of this kind, such as Related or Problem; empty for every kind."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="RecordKind" class="ocat-label">@T["Record kind"]</label>
+    <div class="ocat-end">
+        <input asp-for="RecordKind" class="form-control code" />
+        <span class="hint">@T["Only links where either record is of this kind, such as Ticket; empty for any."]</span>
+    </div>
+</div>

@@ -24,7 +24,8 @@ internal sealed class RecordWorkOrderPartUsedTool : WorkOrderToolBase
         "number": { "type": "string", "description": "The work order's number, such as WO-000123, from listWorkOrders. Its ID works too." },
         "line": { "type": "string", "description": "The line's ID, or its exact description. When it matches no single line, the work order's lines are returned to pick from." },
         "quantity": { "type": "number", "exclusiveMinimum": 0, "description": "How many were used, such as 2 filters or 1.5 hours; added to what the line already used." },
-        "locationId": { "type": "string", "description": "The Inventory stock location the parts came from, such as the technician's van. Needed for a product line taken from stock; the locations are returned when it is missing." }
+        "locationId": { "type": "string", "description": "The Inventory stock location the parts came from, such as the technician's van. Needed for a product line taken from stock; the locations are returned when it is missing." },
+        "serialNumbers": { "type": "array", "items": { "type": "string" }, "description": "The serial numbers of the units used, one per unit, for a serialized part. Left out, the units received first at the location are used." }
       },
       "required": ["number", "line", "quantity"],
       "additionalProperties": false
@@ -90,7 +91,8 @@ internal sealed class RecordWorkOrderPartUsedTool : WorkOrderToolBase
             }
         }
 
-        var result = await service.UsePartAsync(workOrder.ItemId, line.Id, quantity, locationId, user?.Identity?.Name, cancellationToken);
+        var serialNumbers = ReadSerialNumbers(arguments);
+        var result = await service.UsePartAsync(workOrder.ItemId, line.Id, quantity, locationId, serialNumbers, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {
@@ -110,8 +112,23 @@ internal sealed class RecordWorkOrderPartUsedTool : WorkOrderToolBase
             number = result.WorkOrder.Number,
             recorded = quantity.ToString(CultureInfo.InvariantCulture) + " × " + line.Description,
             takenFromStock = takesStock && service.TracksParts,
+            serialNumbers = result.WorkOrder.Lines.FirstOrDefault(item => item.Id == line.Id)?.SerialNumbers is { Count: > 0 } serials ? serials : null,
             line = WorkOrderToolResults.Lines(result.WorkOrder).ElementAt(result.WorkOrder.Lines.FindIndex(item => item.Id == line.Id)),
             adminPath = WorkOrderToolSupport.WorkOrderPath(services, result.WorkOrder.ItemId),
         });
+    }
+
+    private static List<string> ReadSerialNumbers(AIFunctionArguments arguments)
+    {
+        if (!arguments.TryGetValue("serialNumbers", out var value) || value is null)
+        {
+            return [];
+        }
+
+        var element = value is JsonElement json ? json : JsonSerializer.SerializeToElement(value);
+
+        return element.ValueKind == JsonValueKind.Array
+            ? [.. element.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()).Where(serial => !string.IsNullOrWhiteSpace(serial))]
+            : [];
     }
 }

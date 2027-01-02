@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.ResourcePlanning</RootNamespace>
+    <Title>CrestApps OrchardCore Resource Planning Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for resource planning: the work item sources other modules register so their scheduled work
+      (project tasks and role demands, tickets with planned dates, field visits) shows as demand without Resource
+      Planning knowing their modules, people's capacity from their contracts, shifts, time off, holidays and calendar
+      absences, allocations of hours to a person or a work role, and the access rule that narrows every plan to the
+      people a viewer may see.
+    </Description>
+    <PackageTags>$(PackageTags) ResourcePlanning Capacity Allocations Utilization Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

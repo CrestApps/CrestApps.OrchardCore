@@ -1,0 +1,21 @@
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ChangeOrdersCreate" title="@T["New change order"]">
+        <breadcrumb-item id="ProjectsIndex" action="Index" controller="Projects" area="CrestApps.OrchardCore.Projects" permission="@ProjectsPermissions.ViewOwnProjects.Name">@T["Projects"]</breadcrumb-item>
+        @if (ViewData["Project"] is Project project)
+        {
+            <breadcrumb-item id="ProjectsDisplay" action="Display" controller="Projects" area="CrestApps.OrchardCore.Projects" route-id="@project.ItemId">@project.Name</breadcrumb-item>
+        }
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" href="@Url.Action("Display", "Projects", new { area = "CrestApps.OrchardCore.Projects", id = (ViewData["Project"] as Project)?.ItemId, tab = "changes" })">@T["Cancel"]</a>
+    </div>
+</form>

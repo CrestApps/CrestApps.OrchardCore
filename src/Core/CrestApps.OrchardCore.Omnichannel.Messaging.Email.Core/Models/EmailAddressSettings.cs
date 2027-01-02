@@ -58,4 +58,20 @@ public sealed class EmailAddressSettings
     /// Gets or sets the mailbox read over IMAP, when <see cref="InboundMode"/> is <see cref="EmailInboundMode.Mailbox"/>.
     /// </summary>
     public EmailMailboxSettings Mailbox { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets how many emails one sender may send the address in a time window before the rest are quarantined.
+    /// </summary>
+    public EmailInboundThrottleSettings InboundThrottle { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets how the address signs in to its mailbox with OAuth 2.0 (Microsoft 365, Google Workspace), when it
+    /// does not use passwords.
+    /// </summary>
+    public OAuth.EmailOAuthConnection OAuth { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the Gmail push settings, when <see cref="InboundMode"/> is <see cref="EmailInboundMode.Gmail"/>.
+    /// </summary>
+    public EmailGmailSettings Gmail { get; set; } = new();
 }

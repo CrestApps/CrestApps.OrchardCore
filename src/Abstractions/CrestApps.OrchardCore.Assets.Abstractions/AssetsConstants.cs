@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Assets;
 /// <summary>
 /// The constants of the Assets module.
 /// </summary>
-public static class AssetsConstants
+public static partial class AssetsConstants
 {
     /// <summary>
     /// The YesSql collection assets are stored in.
@@ -40,5 +40,41 @@ public static class AssetsConstants
         /// Fleet: vehicles and equipment as schedulable resources, with van stock.
         /// </summary>
         public const string Fleet = "CrestApps.OrchardCore.Assets.Fleet";
+
+        /// <summary>
+        /// Relationships: configuration items linked to each other (depends on, runs on, connected to, installed on,
+        /// contains, backed up by), shown on the asset's page with what a failure would impact.
+        /// </summary>
+        public const string Relationships = "CrestApps.OrchardCore.Assets.Relationships";
+
+        /// <summary>
+        /// Software: software licenses with their seats, expiry, account and the assets they are installed on.
+        /// </summary>
+        public const string Software = "CrestApps.OrchardCore.Assets.Software";
+
+        /// <summary>
+        /// Discovery: assets kept up to date from other systems by external key, without overwriting what people set.
+        /// </summary>
+        public const string Discovery = "CrestApps.OrchardCore.Assets.Discovery";
     }
+
+    /// <summary>
+    /// The record kind of a software license.
+    /// </summary>
+    public const string SoftwareLicenseRecordKind = "SoftwareLicense";
+
+    /// <summary>
+    /// The recipe and deployment step of software licenses.
+    /// </summary>
+    public const string SoftwareLicensesRecipeStep = "SoftwareLicenses";
+
+    /// <summary>
+    /// How many days before its last day a software license is shown as expiring soon in the list.
+    /// </summary>
+    public const int ExpiringSoonDays = 30;
+
+    /// <summary>
+    /// The deepest an impact query follows relationships.
+    /// </summary>
+    public const int MaxImpactDepth = 10;
 }

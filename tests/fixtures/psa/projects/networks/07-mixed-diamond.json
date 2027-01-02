@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "description": "A diamond using all four dependency types, two links between one pair, and a multi-predecessor join.",
+  "cases": [
+    {
+      "id": "mixed-diamond",
+      "description": "Start milestone, four branches (FS, SS, FF, SF), a pair linked by both SS and FF, and a join.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [
+          {"id": "start", "minutes": 0},
+          {"id": "design", "minutes": 1440, "dependsOn": [{"task": "start", "type": "FS", "lagMinutes": 0}]},
+          {"id": "build", "minutes": 2400, "dependsOn": [{"task": "design", "type": "SS", "lagMinutes": 480}]},
+          {"id": "docs", "minutes": 720, "dependsOn": [{"task": "design", "type": "FF", "lagMinutes": 240}]},
+          {"id": "train", "minutes": 480, "dependsOn": [{"task": "design", "type": "SF", "lagMinutes": 1200}]},
+          {"id": "test", "minutes": 960, "dependsOn": [{"task": "build", "type": "SS", "lagMinutes": 960}, {"task": "build", "type": "FF", "lagMinutes": 120}]},
+          {"id": "deploy", "minutes": 240, "dependsOn": [{"task": "test", "type": "FS", "lagMinutes": 0}, {"task": "docs", "type": "FS", "lagMinutes": 0}, {"task": "train", "type": "FS", "lagMinutes": 60}]},
+          {"id": "done", "minutes": 0, "dependsOn": [{"task": "deploy", "type": "FS", "lagMinutes": 0}]}
+        ]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-15T15:00",
+        "tasks": [
+          {"id": "start", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-07T09:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "design", "start": "2026-12-07", "finish": "2026-12-09", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-09T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "build", "start": "2026-12-08", "finish": "2026-12-14", "startLocal": "2026-12-08T09:00", "finishLocal": "2026-12-14T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "docs", "start": "2026-12-09", "finish": "2026-12-10", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-10T13:00", "totalSlackMinutes": 1320, "critical": false, "pinConflict": false},
+          {"id": "train", "start": "2026-12-08", "finish": "2026-12-09", "startLocal": "2026-12-08T13:00", "finishLocal": "2026-12-09T13:00", "totalSlackMinutes": 1740, "critical": false, "pinConflict": false},
+          {"id": "test", "start": "2026-12-11", "finish": "2026-12-15", "startLocal": "2026-12-11T11:00", "finishLocal": "2026-12-15T11:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "deploy", "start": "2026-12-15", "finish": "2026-12-15", "startLocal": "2026-12-15T11:00", "finishLocal": "2026-12-15T15:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "done", "start": "2026-12-15", "finish": "2026-12-15", "startLocal": "2026-12-15T15:00", "finishLocal": "2026-12-15T15:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

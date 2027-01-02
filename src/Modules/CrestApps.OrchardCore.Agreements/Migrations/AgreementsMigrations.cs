@@ -27,7 +27,6 @@ internal sealed class AgreementsMigrations : DataMigration
         return 5;
     }
 
-    // PSA lane wp06
     public async Task<int> UpdateFrom1Async()
     {
         // Writes each agreement's earlier hours as an entitlement beside them, with a verification report (D-19).
@@ -36,7 +35,6 @@ internal sealed class AgreementsMigrations : DataMigration
         return 2;
     }
 
-    // PSA lane wp06
     public async Task<int> UpdateFrom2Async()
     {
         await AgreementsIndexSchema.AddKindAndTypeAsync(SchemaBuilder);
@@ -44,7 +42,6 @@ internal sealed class AgreementsMigrations : DataMigration
         return 3;
     }
 
-    // PSA lane wp06
     public async Task<int> UpdateFrom3Async()
     {
         await AgreementCoverageIndexSchema.CreateAsync(SchemaBuilder);
@@ -52,7 +49,6 @@ internal sealed class AgreementsMigrations : DataMigration
         return 4;
     }
 
-    // PSA lane wp06
     public async Task<int> UpdateFrom4Async()
     {
         await AgreementsIndexSchema.AddVersionsAndAmendmentsAsync(SchemaBuilder);

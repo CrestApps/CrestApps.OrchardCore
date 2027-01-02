@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<PostBillingTask>
+
+<h4 class="card-title"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @T["Post Billing"]</h4>
+<p>@T["Posts the approved billable items up to a cut-off day onto draft invoices."]</p>

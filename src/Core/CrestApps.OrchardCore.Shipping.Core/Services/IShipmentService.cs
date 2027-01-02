@@ -43,7 +43,16 @@ public interface IShipmentService
     Task<ShipmentResult> DeleteAsync(Shipment shipment, bool withLabel = false, CancellationToken cancellationToken = default);
 }
 
-public sealed record ShipmentLineRequest(string LineId, int Quantity);
+/// <summary>
+/// Units of one line of the order to put in a shipment.
+/// </summary>
+/// <param name="LineId">The order line.</param>
+/// <param name="Quantity">How many units.</param>
+/// <param name="SerialNumbers">
+/// The serial numbers of the units, for a serialized item, or <see langword="null"/> to let the serial numbers be chosen
+/// (see <see cref="IShipmentSerialNumbers"/>).
+/// </param>
+public sealed record ShipmentLineRequest(string LineId, int Quantity, IReadOnlyList<string> SerialNumbers = null);
 
 /// <summary>
 /// How a shipment travels. A tracking link left empty is made from the carrier's link in the settings.
@@ -59,11 +68,19 @@ public sealed class ShipmentResult
 
     public Shipment Shipment { get; init; }
 
+    /// <summary>
+    /// Gets why the shipment was refused, when <see cref="Error"/> is <see cref="ShipmentError.Refused"/>.
+    /// </summary>
+    public IReadOnlyList<string> Errors { get; init; } = [];
+
     public static ShipmentResult Success(Shipment shipment)
         => new() { Shipment = shipment };
 
     public static ShipmentResult Fail(ShipmentError error)
         => new() { Error = error };
+
+    public static ShipmentResult Refuse(IReadOnlyList<string> errors)
+        => new() { Error = ShipmentError.Refused, Errors = errors ?? [] };
 }
 
 public enum ShipmentError
@@ -94,4 +111,10 @@ public enum ShipmentError
     /// The shipment has a label that was paid for, which removing it would lose.
     /// </summary>
     HasLabel = 5,
+
+    /// <summary>
+    /// What the shipment holds was refused, such as a serial number that isn't in stock; the reasons are in
+    /// <see cref="ShipmentResult.Errors"/>.
+    /// </summary>
+    Refused = 6,
 }

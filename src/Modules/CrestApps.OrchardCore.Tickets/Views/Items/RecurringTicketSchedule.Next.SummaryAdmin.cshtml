@@ -1,0 +1,11 @@
+@model ShapeViewModel<RecurringTicketSchedule>
+
+@* The next occurrence is a wall-clock time of the schedule's own time zone, shown with that zone. *@
+@if (Model.Value.Enabled && Model.Value.NextOccurrence is { } next)
+{
+    <span class="badge ta-badge fw-normal" title="@Model.Value.TimeZoneId">@next.ToString("g") @Model.Value.TimeZoneId</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal">@T["None"]</span>
+}

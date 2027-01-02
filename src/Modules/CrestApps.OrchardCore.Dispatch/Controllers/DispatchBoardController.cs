@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Dispatch.ViewModels;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Geo.Services;
 using CrestApps.OrchardCore.Teams.Services;
+using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -100,6 +101,7 @@ public sealed class DispatchBoardController : Controller
     /// Gives the board's data for a day: technicians with their shifts and visits, the unscheduled visits, and places.
     /// </summary>
     [Admin("dispatch/board/data", "DispatchBoardData")]
+    [NotUserActivity]
     public async Task<IActionResult> Data(string day, string teamId, string capability)
     {
         if (!await _authorizationService.AuthorizeAsync(User, DispatchPermissions.ViewDispatch))

@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Tickets.Templates
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TicketTemplateDeletedEvent>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-file-circle-minus" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Ticket Template Deleted"])
+    </h4>
+</header>
+<p class="hint">@T["Starts when a ticket template is deleted. Input: TemplateId, Name and TicketType."]</p>

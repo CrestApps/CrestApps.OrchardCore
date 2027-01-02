@@ -655,7 +655,7 @@ public sealed class OrderDocumentBridge
             }
         }
 
-        if (EstimatesEnabled && await FindEstimateAsync(order, cancellationToken) is { Status: EstimateStatus.Draft or EstimateStatus.Sent } estimate)
+        if (EstimatesEnabled && await FindEstimateAsync(order, cancellationToken) is { Status: EstimateStatus.Draft or EstimateStatus.PendingApproval or EstimateStatus.Sent } estimate)
         {
             await using var scope = _serviceProvider.CreateAsyncScope();
 

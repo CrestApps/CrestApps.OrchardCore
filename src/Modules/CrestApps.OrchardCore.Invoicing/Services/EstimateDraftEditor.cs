@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Invoicing.Services;
 internal static class EstimateDraftEditor
 {
     /// <summary>
-    /// Fills the editor from a draft, with one blank row to fill in.
+    /// Fills the editor from a draft; lines are added in the browser.
     /// </summary>
     public static void Build(Estimate estimate, EstimateEditViewModel model)
     {
@@ -51,19 +51,24 @@ internal static class EstimateDraftEditor
 
             var row = model.Lines[i];
 
+            row.Optional = options.Optional;
+            row.Selected = options.Selected;
             row.Frequency = options.Recurrence?.Frequency;
             row.TermMonths = options.Recurrence?.TermMonths;
             row.IsCounted = options.Recurrence?.IsCounted ?? false;
+            row.WorkRoleId = options.WorkRoleId;
+            row.TimeStageId = options.TimeStageId;
+            row.UnitCost = options.UnitCost;
             row.ConversionTarget = options.ConversionTarget;
         }
-
-        InvoiceDraftEditor.AddBlankRowWhenEmpty(model.Lines);
     }
 
     /// <summary>
-    /// Writes what was posted onto the draft. Totals are worked out after, by the calculator.
+    /// Writes what was posted onto the draft. Totals are worked out after, by the calculator. A line's cost is written
+    /// only when the person may see costs; otherwise the line keeps the cost it had, unless it sells something else now: the
+    /// cost of another product isn't known, and a line without a cost needs approval instead of passing on the old margin.
     /// </summary>
-    public static void Apply(EstimateEditViewModel model, Estimate estimate)
+    public static void Apply(EstimateEditViewModel model, Estimate estimate, bool canSeeCost = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(estimate);
@@ -96,25 +101,50 @@ internal static class EstimateDraftEditor
         estimate.Footer = Clean(model.Footer);
         estimate.InternalNote = Clean(model.InternalNote);
 
-        InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false, ApplyOptions);
+        var sold = estimate.Lines
+            .Where(line => !string.IsNullOrEmpty(line.Id))
+            .ToDictionary(line => line.Id, line => (line.ProductId, line.Sku, line.EstimateOptions?.WorkRoleId), StringComparer.Ordinal);
+
+        InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false, (row, line) =>
+        {
+            var sellsSomethingElse = sold.TryGetValue(line.Id, out var before) &&
+                !(Same(before.ProductId, line.ProductId) && Same(before.Sku, line.Sku) && Same(before.WorkRoleId, line.Kind == DocumentLineKind.Labor ? row.WorkRoleId : null));
+
+            ApplyOptions(row, line, canSeeCost, sellsSomethingElse);
+        });
     }
 
     // The estimate's own options of a line, kept only where they mean something for the line's kind.
-    private static void ApplyOptions(InvoiceLineEditViewModel row, DocumentLine line)
-        => line.EstimateOptions = line.Kind switch
+    private static void ApplyOptions(InvoiceLineEditViewModel row, DocumentLine line, bool canSeeCost, bool sellsSomethingElse)
+    {
+        var saved = line.EstimateOptions;
+        var isLabor = line.Kind == DocumentLineKind.Labor;
+        var savedCost = sellsSomethingElse ? null : saved?.UnitCost;
+        var cost = canSeeCost ? (row.UnitCost is >= 0m ? row.UnitCost : null) : savedCost;
+
+        var options = new EstimateLineOptions
         {
-            DocumentLineKind.Recurring => new EstimateLineOptions
+            Optional = row.Optional,
+            Selected = !row.Optional || row.Selected,
+            Recurrence = line.Kind != DocumentLineKind.Recurring ? null : new EstimateRecurrence
             {
-                Recurrence = new EstimateRecurrence
-                {
-                    Frequency = row.Frequency ?? EstimateRecurringFrequency.Month,
-                    TermMonths = row.TermMonths is > 0 ? row.TermMonths : null,
-                    IsCounted = line.EstimateOptions?.Recurrence?.IsCounted ?? false,
-                },
+                Frequency = row.Frequency ?? EstimateRecurringFrequency.Month,
+                TermMonths = row.TermMonths is > 0 ? row.TermMonths : null,
+                IsCounted = saved?.Recurrence?.IsCounted ?? false,
             },
-            DocumentLineKind.Section when Clean(row.ConversionTarget) is { } target => new EstimateLineOptions { ConversionTarget = target },
-            _ => null,
+            WorkRoleId = isLabor ? Clean(row.WorkRoleId) : null,
+            TimeStageId = isLabor ? Clean(row.TimeStageId) : null,
+            RatedUnitPrice = isLabor ? saved?.RatedUnitPrice : null,
+            RateCardId = isLabor ? saved?.RateCardId : null,
+            UnitCost = line.HasAmount ? cost : null,
+            ConversionTarget = line.Kind == DocumentLineKind.Section ? Clean(row.ConversionTarget) : null,
         };
+
+        line.EstimateOptions = options is { Optional: false, Recurrence: null, WorkRoleId: null, UnitCost: null, ConversionTarget: null } ? null : options;
+    }
+
+    private static bool Same(string first, string second)
+        => string.Equals(Clean(first), Clean(second), StringComparison.Ordinal);
 
     private static string Clean(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

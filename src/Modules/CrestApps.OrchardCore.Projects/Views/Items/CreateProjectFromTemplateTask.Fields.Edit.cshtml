@@ -1,0 +1,37 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+
+@model ProjectsTaskViewModel
+
+<p class="hint">@T["Creates a project from a template: its phases, tasks with their work roles, dependencies and budget, then works out its schedule."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Template" class="ocat-label">@T["Template"]</label>
+    <div class="ocat-end">
+        <input asp-for="Template" class="form-control code" />
+        <span class="hint">@T["Its id or name. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="ProjectName" class="ocat-label">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="ProjectName" class="form-control code" />
+        <span class="hint">@T["The new project's name; the template's name when empty. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Account" class="ocat-label">@T["Account"]</label>
+    <div class="ocat-end">
+        <input asp-for="Account" class="form-control code" />
+        <span class="hint">@T["The account the project is for. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="StartDate" class="ocat-label">@T["Start"]</label>
+    <div class="ocat-end">
+        <input asp-for="StartDate" class="form-control code" />
+        <span class="hint">@T["The start day, yyyy-MM-dd; today when empty. Liquid."]</span>
+    </div>
+</div>

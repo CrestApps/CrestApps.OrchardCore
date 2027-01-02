@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Endpoints;
 
 internal static partial class SupervisorDashboardEndpoints
 {
+    [NotUserActivity]
     internal static async Task<IResult> HandleDialerAsync(
         IAuthorizationService authorizationService,
         ISupervisorQueueAuthorizationService supervisorQueueAuthorizationService,

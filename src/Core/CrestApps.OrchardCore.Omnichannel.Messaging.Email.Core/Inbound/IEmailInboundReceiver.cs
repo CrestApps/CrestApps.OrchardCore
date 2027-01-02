@@ -18,4 +18,14 @@ public interface IEmailInboundReceiver
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>What became of the email.</returns>
     Task<EmailInboundResult> ReceiveAsync(InboundEmail email, string source, bool dispatch = true, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Receives an email a person released from the quarantine: as <see cref="ReceiveAsync"/> does, without the sender
+    /// throttle that held it back.
+    /// </summary>
+    /// <param name="email">The email as it was quarantined.</param>
+    /// <param name="source">The source the email first came from.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>What became of the email.</returns>
+    Task<EmailInboundResult> ReceiveReleasedAsync(InboundEmail email, string source, CancellationToken cancellationToken = default);
 }

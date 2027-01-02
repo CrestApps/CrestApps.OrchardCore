@@ -14,8 +14,8 @@
 @if (Model.Timers.Count > 0)
 {
     <div class="card mb-3">
+        <h2 class="card-header fs-6 fw-normal">@T["Service levels"]</h2>
         <div class="card-body">
-            <h2 class="h6">@T["Service levels"]</h2>
             <ul class="list-unstyled small mb-0">
                 @foreach (var timer in Model.Timers)
                 {

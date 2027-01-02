@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.Boards;
 using CrestApps.OrchardCore.ContentFields;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Resources;
@@ -26,6 +27,9 @@ using OrchardCore.Modules.Manifest;
         TimelineConstants.Features.Timeline,
         ServiceLevelsConstants.Features.ServiceLevels,
         TeamsConstants.Features.Teams,
+
+        // The ticket boards are boards of the Boards building block.
+        BoardsConstants.Features.Boards,
         ResourcesConstants.Feature.Area,
         UsersConstants.Feature.Area,
         OrchardCoreFeatureIds.Contents,
@@ -80,6 +84,28 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         TicketsConstants.Features.Tickets,
+    ]
+)]
+
+[assembly: Feature(
+    Id = TicketsConstants.Features.Templates,
+    Name = "Ticket Templates",
+    Description = "Ticket templates under Service Desk > Templates: a ticket type with its category, routing, field values, checklist, child tickets, starting status and estimate, opened again with New from Template, by recurring schedules and by a category's fulfilment.",
+    Category = "Service Desk",
+    Dependencies =
+    [
+        TicketsConstants.Features.Tickets,
+    ]
+)]
+
+[assembly: Feature(
+    Id = TicketsConstants.Features.Recurring,
+    Name = "Recurring Tickets",
+    Description = "Recurring ticket schedules under Service Desk > Recurring Tickets: a ticket template opened on a repeat rule in a time zone, for an account, desk, team or assignee, some days ahead, until an end date or a number of occurrences, once per occurrence.",
+    Category = "Service Desk",
+    Dependencies =
+    [
+        TicketsConstants.Features.Templates,
     ]
 )]
 

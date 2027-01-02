@@ -1,0 +1,16 @@
+@model ShapeViewModel<TicketEmailAddress>
+
+<a asp-action="Edit"
+   asp-controller="TicketEmailAddresses"
+   asp-route-area="CrestApps.OrchardCore.Tickets.Email"
+   asp-route-id="@Model.Value.ItemId"
+   class="btn btn-primary btn-sm">@T["Edit"]</a>
+
+<a asp-action="Delete"
+   asp-controller="TicketEmailAddresses"
+   asp-route-area="CrestApps.OrchardCore.Tickets.Email"
+   asp-route-id="@Model.Value.ItemId"
+   class="btn btn-danger btn-sm"
+   data-title="@T["Delete"]"
+   data-message="@T["Stop turning this address's mail into tickets? Its mail reaches the messaging workspace again; tickets already opened keep their thread."]"
+   data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using OrchardCore.ContentManagement;
@@ -24,14 +25,17 @@ internal sealed class EmailAutomatedMessagingChannel : IAutomatedMessagingChanne
     internal static readonly TimeSpan MinimumSettle = TimeSpan.FromSeconds(15);
 
     private readonly IEmailOptOutService _optOutService;
+    private readonly IEmailInboundConsumer[] _consumers;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EmailAutomatedMessagingChannel"/> class.
     /// </summary>
     /// <param name="optOutService">The service that records an opt-out on an address and every record holding it.</param>
-    public EmailAutomatedMessagingChannel(IEmailOptOutService optOutService)
+    /// <param name="consumers">The features that take some inbound mail away from the workspace, such as the service desk.</param>
+    public EmailAutomatedMessagingChannel(IEmailOptOutService optOutService, IEnumerable<IEmailInboundConsumer> consumers = null)
     {
         _optOutService = optOutService;
+        _consumers = consumers?.ToArray() ?? [];
     }
 
     /// <summary>
@@ -79,6 +83,20 @@ internal sealed class EmailAutomatedMessagingChannel : IAutomatedMessagingChanne
     /// <inheritdoc/>
     public string NormalizeAddress(string address)
         => EmailAddresses.Normalize(address);
+
+    /// <inheritdoc/>
+    public async Task<bool> IsTakenElsewhereAsync(OmnichannelMessage message, CancellationToken cancellationToken = default)
+    {
+        foreach (var consumer in _consumers)
+        {
+            if (await consumer.TakesAsync(message, cancellationToken))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <inheritdoc/>
     public bool IsAutomaticMessage(OmnichannelMessage message)

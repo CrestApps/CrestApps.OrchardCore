@@ -1,4 +1,5 @@
 @model AssetEditViewModel
+@using CrestApps.OrchardCore.Addresses.Core.Editing
 
 <div class="ocat-wrapper">
     <label asp-for="OwnerKind" class="ocat-label">@T["Owned by"]</label>
@@ -53,33 +54,10 @@
     </div>
 </div>
 <div class="ocat-wrapper">
-    <label asp-for="AddressLine1" class="ocat-label">@T["Street address"]</label>
+    <span class="ocat-label">@T["Where it is"]</span>
     <div class="ocat-end">
-        <input asp-for="AddressLine1" class="form-control" autocomplete="off" />
-    </div>
-</div>
-<div class="ocat-wrapper">
-    <label asp-for="City" class="ocat-label">@T["City"]</label>
-    <div class="ocat-end">
-        <input asp-for="City" class="form-control" />
-    </div>
-</div>
-<div class="ocat-wrapper">
-    <label asp-for="Region" class="ocat-label">@T["State or region"]</label>
-    <div class="ocat-end">
-        <input asp-for="Region" class="form-control" />
-    </div>
-</div>
-<div class="ocat-wrapper">
-    <label asp-for="PostalCode" class="ocat-label">@T["Postal code"]</label>
-    <div class="ocat-end">
-        <input asp-for="PostalCode" class="form-control" />
-    </div>
-</div>
-<div class="ocat-wrapper">
-    <label asp-for="Country" class="ocat-label">@T["Country"]</label>
-    <div class="ocat-end">
-        <input asp-for="Country" class="form-control" maxlength="2" placeholder="US" />
+        @await DisplayAsync(await Factory.CreateAddressEditorAsync(Model.Location ?? new AddressEditorViewModel(), Html.NameFor(m => m.Location).ToString()))
+        <span class="hint">@T["Optional. Leave it empty for an asset that moves around or is kept at the owner's own address."]</span>
     </div>
 </div>
 

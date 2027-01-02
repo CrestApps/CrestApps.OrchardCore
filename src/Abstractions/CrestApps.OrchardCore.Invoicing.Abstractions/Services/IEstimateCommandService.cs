@@ -63,6 +63,17 @@ public interface IEstimateCommandService
     Task<EstimateCommandResult> AcceptAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Records which optional lines and sections the customer chose on a sent estimate that has not expired, and works its
+    /// totals out again, so the page shows what accepting it accepts. Refused for an estimate only a signature accepts:
+    /// what is signed was fixed when it was sent.
+    /// </summary>
+    /// <param name="estimateId">The estimate.</param>
+    /// <param name="selectedOptionIds">The ids of the optional lines and section headings chosen; the others are left out.</param>
+    /// <param name="today">The day it is in the site's time zone, which decides whether the estimate has expired.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<EstimateCommandResult> ChooseOptionsAsync(string estimateId, IReadOnlyCollection<string> selectedOptionIds, DateOnly today, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Records that the customer declined a sent estimate.
     /// </summary>
     Task<EstimateCommandResult> DeclineAsync(string estimateId, string reason, CancellationToken cancellationToken = default);
@@ -79,16 +90,16 @@ public interface IEstimateCommandService
     Task<EstimateCommandResult> ReviseAsync(string estimateId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Turns a sent or accepted estimate into a draft invoice: the whole of it, or its deposit as a prepayment invoice.
-    /// Converting again returns the invoice made the first time.
+    /// Turns a sent or accepted estimate into a draft invoice: the whole of it, without the sections that became an order,
+    /// or its deposit as a prepayment invoice. Converting again returns the invoice made the first time.
     /// </summary>
     Task<EstimateCommandResult> ConvertAsync(string estimateId, EstimateConversion conversion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Invoices part of a sent or accepted estimate (progress invoicing): a percent of each line chosen, on a draft
     /// invoice whose lines bill that share of the line's quantity. A line is never invoiced past 100% across the
-    /// estimate's invoices that are not void; the estimate is <see cref="EstimateStatus.Invoiced"/> once every line is
-    /// fully invoiced.
+    /// estimate's invoices that are not void, and one that is on an order not at all; the estimate is
+    /// <see cref="EstimateStatus.Invoiced"/> once every other line is fully invoiced.
     /// </summary>
     /// <param name="estimateId">The estimate.</param>
     /// <param name="percentByLine">The percent of each line to invoice now, by the line's id; lines left out are not invoiced.</param>
@@ -109,8 +120,39 @@ public interface IEstimateCommandService
     Task<int> ExpireDueAsync(DateOnly today, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Turns a section of an accepted estimate into the record a conversion target makes, such as an agreement, in its own
-    /// unit of work under the estimate's lock, once: a section already converted returns what it made.
+    /// Submits a draft whose margin or discount crosses a threshold of <see cref="EstimateApprovalSettings"/> for
+    /// approval: it waits, locked, as <see cref="EstimateStatus.PendingApproval"/>, and the observers are told so an
+    /// approval request can be made.
+    /// </summary>
+    /// <param name="estimateId">The estimate.</param>
+    /// <param name="submittedBy">Who asks.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<EstimateCommandResult> SubmitForApprovalAsync(string estimateId, string submittedBy, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Approves or rejects an estimate waiting for approval: it is a draft again, which can be sent once approved as long
+    /// as its offer does not change. Whoever submitted it can't approve it.
+    /// </summary>
+    /// <param name="estimateId">The estimate.</param>
+    /// <param name="approve">Whether it is approved.</param>
+    /// <param name="decidedBy">Who decides.</param>
+    /// <param name="note">Why, required to reject.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<EstimateCommandResult> DecideApprovalAsync(string estimateId, bool approve, string decidedBy, string note, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes back the approval an estimate waits for: it is a draft again, as before it was submitted, and is submitted
+    /// again before it is sent. An estimate that doesn't wait, or waits for the approval of another offer, is left as it is.
+    /// </summary>
+    /// <param name="estimateId">The estimate.</param>
+    /// <param name="offerHash">The fingerprint of the offer the approval was asked for.</param>
+    /// <param name="reason">Why it is taken back, kept in the estimate's history, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<EstimateCommandResult> WithdrawApprovalAsync(string estimateId, string offerHash, string reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Turns a section of an accepted estimate into the record a conversion target makes, such as an order or a project, in
+    /// its own unit of work under the estimate's lock, once: a section already converted returns what it made.
     /// A target that makes nothing is recorded as failed on the estimate and can be tried again.
     /// </summary>
     /// <param name="estimateId">The estimate.</param>
@@ -176,6 +218,12 @@ public sealed class EstimateAcceptanceRequest
     /// decides whether the estimate had expired.
     /// </summary>
     public AssentEvidence Evidence { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ids of the optional lines and section headings the customer chose, or <see langword="null"/> to
+    /// accept the options as they stand. Refused with <see cref="Evidence"/> and for an estimate only a signature accepts.
+    /// </summary>
+    public IReadOnlyCollection<string> SelectedOptionIds { get; set; }
 }
 
 /// <summary>
@@ -221,6 +269,11 @@ public sealed class EstimateCommandResult
     public EstimateConversionRecord Conversion { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the estimate was not sent because its margin or discount needs approval first.
+    /// </summary>
+    public bool NeedsApproval { get; set; }
+
+    /// <summary>
     /// Gets why the command was refused.
     /// </summary>
     public IList<string> Errors { get; } = [];
@@ -245,6 +298,13 @@ public interface IEstimateObserver
     /// Called after an estimate is sent.
     /// </summary>
     Task SentAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called after the customer changes which optional lines and sections of a sent estimate are in the offer, and so its
+    /// totals.
+    /// </summary>
+    Task OptionsChosenAsync(Estimate estimate, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <summary>
@@ -275,6 +335,18 @@ public interface IEstimateObserver
     /// Called after an estimate is canceled, or replaced by a revision (<see cref="Estimate.ReplacedById"/>).
     /// </summary>
     Task CanceledAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called after an estimate is submitted for approval of its margin or discount.
+    /// </summary>
+    Task ApprovalRequestedAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called after the approval of an estimate is decided; <see cref="Estimate.MarginApproval"/> says how.
+    /// </summary>
+    Task ApprovalDecidedAsync(Estimate estimate, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <summary>

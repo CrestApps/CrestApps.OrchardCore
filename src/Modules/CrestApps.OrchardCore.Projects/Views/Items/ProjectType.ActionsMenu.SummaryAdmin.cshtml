@@ -1,0 +1,3 @@
+@model ShapeViewModel<ProjectType>
+
+<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the project type? Projects of the type keep it."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

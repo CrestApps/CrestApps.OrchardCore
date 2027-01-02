@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<ProjectUpdatedEvent>
+
+<header><h4><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Project Updated"])</h4></header>
+<p class="hint">@T["Starts when a project is saved. Input: ProjectId, Number, Name, AccountId, ManagerUserId and Status."]</p>

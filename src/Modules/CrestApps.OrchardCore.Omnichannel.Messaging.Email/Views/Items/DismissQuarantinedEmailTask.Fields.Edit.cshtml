@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows
+
+@model EmailTaskViewModel
+
+<p class="hint">@T["Dismisses a quarantined email, which is never received."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="QuarantineItemId" class="ocat-label">@T["Quarantined email"]</label>
+    <div class="ocat-end">
+        <input asp-for="QuarantineItemId" class="form-control code" />
+        <span class="hint">@T["Its ID. Liquid; the default reads the QuarantineItemId input of the 'Email Quarantined' event."]</span>
+    </div>
+</div>

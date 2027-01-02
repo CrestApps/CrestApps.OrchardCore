@@ -401,6 +401,12 @@ public sealed class DataConnectorHttpTests
     internal static DataConnectorHttpClient CreateClient(Func<HttpRequestMessage, HttpResponseMessage> respond, out StubHttpHandler handler, FixedClock clock = null)
     {
         handler = new StubHttpHandler((request, _) => respond(request));
+
+        return CreateClient(handler, clock);
+    }
+
+    internal static DataConnectorHttpClient CreateClient(HttpMessageHandler handler, FixedClock clock = null)
+    {
         var factory = new StubHttpClientFactory(handler);
         var authenticator = new HttpRequestAuthenticator(factory, new MemoryCache(new MemoryCacheOptions()), new ShellSettings { Name = "Default" });
 

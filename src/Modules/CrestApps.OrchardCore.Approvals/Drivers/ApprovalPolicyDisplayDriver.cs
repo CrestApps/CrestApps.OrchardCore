@@ -13,6 +13,7 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Mvc.Utilities;
 
 namespace CrestApps.OrchardCore.Approvals.Drivers;
 
@@ -115,20 +116,11 @@ internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy
                 {
                     Kind = rule.Kind,
                     Values = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) { [rule.Kind ?? string.Empty] = [rule.Value] },
+                    MinimumApprovals = rule.MinimumApprovals,
                 })],
             })];
 
-            // The editor shows the stages and rules in use; a new policy starts with one stage of one rule to fill.
-            if (model.Stages.Count == 0)
-            {
-                model.Stages.Add(new ApprovalStageViewModel());
-            }
-
-            foreach (var stage in model.Stages.Where(stage => stage.Approvers.Count == 0))
-            {
-                stage.Approvers.Add(new ApproverRuleViewModel());
-            }
-
+            // The editor shows the stages and rules in use; stages and rules are added in the browser.
             model.KindOptions = [new SelectListItem(S["Choose who decides"], string.Empty), .. _providers
                 .OrderBy(provider => provider.Name, StringComparer.Ordinal)
                 .Select(provider => new SelectListItem(Localize(provider.DisplayName) ?? provider.Name, provider.Name))];
@@ -141,8 +133,10 @@ internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        policy.Name = Clean(model.Name);
         policy.Title = Clean(model.Title);
+
+        // The technical name follows the title, as Orchard Core's content types do, unless it is given.
+        policy.Name = Clean(model.Name) ?? TechnicalName(policy.Title);
         policy.Description = Clean(model.Description);
         policy.Enabled = model.Enabled;
         policy.Order = Whole(model.Order, nameof(model.Order), context) ?? 0;
@@ -164,6 +158,7 @@ internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy
                     {
                         Kind = rule.Kind.Trim(),
                         Value = Clean(string.Join(",", (rule.Values?.GetValueOrDefault(rule.Kind.Trim()) ?? []).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim()))),
+                        MinimumApprovals = rule.MinimumApprovals is > 0 ? Math.Min(rule.MinimumApprovals.Value, 10) : null,
                     })],
             })
             .Where(stage => stage.Approvers.Count > 0)];
@@ -218,6 +213,23 @@ internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy
         context.Updater.ModelState.AddModelError(Prefix, field, S["Enter a whole number, or leave it empty."]);
 
         return null;
+    }
+
+    /// <summary>
+    /// The technical name a title gives, as the editor's generator writes it: each word capitalized and joined, such as
+    /// PayRunApproval for "Pay run approval".
+    /// </summary>
+    internal static string TechnicalName(string title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return null;
+        }
+
+        var words = title.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => char.ToUpperInvariant(word[0]) + word[1..]);
+
+        return string.Concat(words).ToSafeName() is { Length: > 0 } name ? name : null;
     }
 
     private static string Clean(string value)

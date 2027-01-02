@@ -61,6 +61,37 @@ public sealed class ClientRecordedCallRecorderTests
         Assert.False(settled.Has<ClientRecordedCallActivity>());
     }
 
+    // The site was unreachable for longer than the phone may be silent, so the sweep settled a call that went on. What the
+    // phone itself ended stays ended.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task MarkAliveAsync_ReopensACall_ThatOnlyThePhonesSilenceSettled(bool silent, int reopened)
+    {
+        // Arrange
+        var call = CreateCall("interaction-1", "browser-1");
+        ClientRecordedCallPolicy.MarkAlive(call, connected: true, _now.AddMinutes(-2));
+
+        if (silent)
+        {
+            ClientRecordedCallPolicy.SettleUnreported(call);
+        }
+        else
+        {
+            ClientRecordedCallPolicy.SettleReported(call, connected: true, _now.AddMinutes(-1));
+        }
+
+        // Act
+        var marked = await CreateRecorder(CreateStore(call)).MarkAliveAsync("user-1", ["browser-1"], ["browser-1"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(reopened, marked);
+        Assert.Equal(silent ? CallOutcome.InProgress : CallOutcome.Completed, call.Outcome);
+        Assert.Equal(silent, call.EndedUtc is null);
+        Assert.False(ActivityOf(call).EndedUnreported);
+        Assert.Equal(_now.AddMinutes(-2), ActivityOf(call).ConnectedUtc);
+    }
+
     // The end the phone reports can say "never connected" when the page that placed the call went away and a new
     // one reported it; the phone's earlier reports said it did connect, and that is what the history keeps.
     [Fact]

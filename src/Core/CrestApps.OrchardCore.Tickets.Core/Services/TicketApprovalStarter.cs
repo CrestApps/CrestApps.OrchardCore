@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -36,6 +38,17 @@ public sealed class TicketApprovalStarter : ITicketObserver
         var typeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(ticket.ContentType);
         var settings = typeDefinition?.Parts.FirstOrDefault(part => part.PartDefinition.Name == TicketsConstants.PartName)?.GetSettings<TicketApprovalSettings>();
 
+        // A category's approval (the service catalog's, its own or inherited) comes before the ticket type's.
+        var categoryId = ticket.GetOrCreate<TicketPart>().CategoryId;
+        var category = string.IsNullOrEmpty(categoryId) || _services.GetService<ITicketCategoryService>() is not { } categories
+            ? null
+            : await categories.FindAsync(ticket.ContentType, categoryId, cancellationToken);
+
+        if (category?.ApprovalSteps is { Count: > 0 } categorySteps)
+        {
+            settings = new TicketApprovalSettings { Steps = categorySteps, WaitingStatusId = category.ApprovalWaitingStatusId };
+        }
+
         if (settings?.Steps is not { Count: > 0 } definitions)
         {
             return;
@@ -55,11 +68,23 @@ public sealed class TicketApprovalStarter : ITicketObserver
             }
         }
 
+        // The account's administrators, for the steps they decide (with Accounts on).
+        var accountId = ticket.GetOrCreate<TicketPart>().AccountId;
+        IReadOnlyList<string> accountAdministrators = [];
+
+        if (definitions.Any(definition => definition.AccountAdministrators) && !string.IsNullOrEmpty(accountId) && _services.GetService<IAccountMemberService>() is { } members)
+        {
+            accountAdministrators = [.. (await members.GetMembersAsync(accountId, cancellationToken)).Where(member => member.Role == AccountMemberRole.Admin && !string.IsNullOrEmpty(member.UserId)).Select(member => member.UserId)];
+        }
+
         var steps = definitions
             .Select(definition => new TicketApprovalStep
             {
                 Name = definition.Name,
-                ApproverIds = [.. (definition.ApproverIds ?? []).Concat(definition.RequesterManager && manager is not null ? [manager] : [])],
+                ApproverIds = [.. (definition.ApproverIds ?? [])
+                    .Concat(definition.RequesterManager && manager is not null ? [manager] : [])
+                    .Concat(definition.AccountAdministrators ? accountAdministrators : [])
+                    .Distinct(StringComparer.Ordinal)],
             })
             .ToList();
 

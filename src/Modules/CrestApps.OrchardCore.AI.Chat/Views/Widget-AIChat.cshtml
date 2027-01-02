@@ -43,7 +43,7 @@
         return;
     }
 
-    var hubLink = Html.SignalRHubUrl<AIChatHub>();
+    var hubLink = AIChatHub.GetUrl(Context);
     var showHistory = part.TotalHistory.HasValue && part.TotalHistory.Value > 0;
     // Only the templates this visitor may use are named; the hub refuses the others anyway.
     var promptGeneratedProfiles = await AIChatProfileAccessEvaluator.GetAccessibleProfilesAsync(User, await ProfileCatalog.GetByTypeAsync(AIProfileType.TemplatePrompt));
@@ -418,6 +418,12 @@
 <div id="@($"{baseId}_Config")"
      class="d-none"
      data-coreai-chat-widget-config="@widgetConfigJson"></div>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    @await Component.InvokeAsync("SessionNotice")
+    <script asp-name="chat-session" at="Foot"></script>
+}
 
 <template id="@($"{baseId}_MessageTemplate")">
 

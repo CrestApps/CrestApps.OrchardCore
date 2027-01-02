@@ -137,7 +137,7 @@ internal static class ShipmentApiEndpoints
         }
 
         IEnumerable<ShipmentLineRequest> lines = request?.Lines is { Count: > 0 } chosen
-            ? chosen.Where(line => !string.IsNullOrEmpty(line?.LineId)).Select(line => new ShipmentLineRequest(line.LineId, line.Quantity))
+            ? chosen.Where(line => !string.IsNullOrEmpty(line?.LineId)).Select(line => new ShipmentLineRequest(line.LineId, line.Quantity, line.SerialNumbers))
             : (await shipmentService.GetRemainingAsync(order, httpContext.RequestAborted)).Where(pair => pair.Value > 0).Select(pair => new ShipmentLineRequest(pair.Key, pair.Value));
 
         var result = await shipmentService.CreateAsync(
@@ -149,7 +149,7 @@ internal static class ShipmentApiEndpoints
 
         if (!result.Succeeded)
         {
-            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
+            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result));
         }
 
         if (!await saver.TrySaveAsync(result.Shipment))
@@ -184,7 +184,7 @@ internal static class ShipmentApiEndpoints
 
         if (!result.Succeeded)
         {
-            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
+            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result));
         }
 
         if (!await saver.TrySaveAsync(result.Shipment))
@@ -217,7 +217,7 @@ internal static class ShipmentApiEndpoints
 
         if (!result.Succeeded)
         {
-            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
+            return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result));
         }
 
         if (!await saver.TrySaveAsync(result.Shipment))
@@ -227,6 +227,9 @@ internal static class ShipmentApiEndpoints
 
         return TypedResults.Ok(ToApi(result.Shipment ?? shipment));
     }
+
+    private static string Describe(ShipmentResult result)
+        => result.Error == ShipmentError.Refused && result.Errors.Count > 0 ? string.Join(" ", result.Errors) : Describe(result.Error);
 
     private static string Describe(ShipmentError error)
         => error switch
@@ -249,7 +252,7 @@ internal static class ShipmentApiEndpoints
             shipment.TrackingNumber,
             shipment.TrackingUrl,
             shipment.TrackingStatus,
-            shipment.Lines.Select(line => new ApiShipmentLine(line.LineId, line.Title, line.Sku, line.Quantity)).ToList(),
+            shipment.Lines.Select(line => new ApiShipmentLine(line.LineId, line.Title, line.Sku, line.Quantity, line.SerialNumbers is { Count: > 0 } serials ? serials : null)).ToList(),
             (shipment.TrackingEvents ?? []).Select(entry => new ApiShipmentTrackingEvent(entry.Utc, entry.Status, entry.Message, entry.Location)).ToList(),
             shipment.ShippedUtc,
             shipment.DeliveredUtc);
@@ -276,7 +279,7 @@ public sealed record ApiShipment(
 /// <summary>
 /// A line in a shipment, or still to ship.
 /// </summary>
-public sealed record ApiShipmentLine(string LineId, string Title, string Sku, int Quantity);
+public sealed record ApiShipmentLine(string LineId, string Title, string Sku, int Quantity, IReadOnlyList<string> SerialNumbers = null);
 
 /// <summary>
 /// What the carrier said about a shipment.
@@ -320,6 +323,12 @@ public sealed class ApiShipmentLineRequest
     public string LineId { get; set; }
 
     public int Quantity { get; set; }
+
+    /// <summary>
+    /// Gets or sets the serial numbers of the units, for a serialized item when serial numbers are tracked; left out,
+    /// the units received first go.
+    /// </summary>
+    public List<string> SerialNumbers { get; set; }
 }
 
 /// <summary>

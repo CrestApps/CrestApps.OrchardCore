@@ -10,7 +10,7 @@
             }
             @if (Model.CanManage)
             {
-                <a class="btn btn-sm btn-primary" asp-area="CrestApps.OrchardCore.Assets" asp-controller="Assets" asp-action="Edit" asp-route-ownerKind="@Model.OwnerKind" asp-route-ownerId="@Model.ContactId">@T["Add an asset"]</a>
+                <a class="btn btn-sm btn-primary" asp-area="CrestApps.OrchardCore.Assets" asp-controller="Assets" asp-action="Edit" asp-route-ownerKind="@Model.OwnerKind" asp-route-ownerId="@Model.ContactId">@T["Add asset"]</a>
             }
         </div>
         @if (Model.Assets.Count == 0)
@@ -28,7 +28,7 @@
                         <span class="badge text-bg-light border">@Model.TypeNames.GetValueOrDefault(asset.AssetTypeId ?? string.Empty)</span>
                         @if (asset.Status != AssetStatus.Active)
                         {
-                            <span class="badge text-bg-light border">@asset.Status</span>
+                            <span class="badge text-bg-light border">@AssetNames.Of(Names, asset.Status)</span>
                         }
                     </a>
                 }

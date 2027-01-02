@@ -253,6 +253,93 @@ public sealed class PurchaseOrderToolTests : IAsyncLifetime
         Assert.Null(await FindAsync(orderId));
     }
 
+    [Fact]
+    public async Task MarkOrdered_WhenAPolicyWantsAnApproval_WaitsForIt()
+    {
+        // Arrange: an approval policy covers the order's total (review 4939673932).
+        var orderId = await CreateDraftAsync(("mug", 10));
+        var approvals = new ApprovingHandler();
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await InvokeAsync(MarkPurchaseOrderOrderedTool.TheName, Build(handlers: approvals), new() { ["purchaseOrderId"] = orderId }));
+
+        // Assert: held for approval, as the page's Mark Ordered button holds it; not ordered.
+        Assert.Equal(1, approvals.Asked);
+        Assert.Equal(PurchaseOrderStatus.PendingApproval, (await FindAsync(orderId)).Status);
+        Assert.Contains("needs approval", result.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SavePurchaseOrder_RaisingAnOrderedOrdersCost_SendsItBackForApproval()
+    {
+        // Arrange: an order ordered at 1.00 a unit, then a policy that wants an approval for its new total.
+        var orderId = await CreateDraftAsync(("mug", 10));
+        await InvokeAsync(SavePurchaseOrderTool.TheName, Build(), new() { ["purchaseOrderId"] = orderId, ["lines"] = Rows($$"""[{ "stockItemId": "mug", "unitCost": 1 }]""") });
+        await InvokeAsync(MarkPurchaseOrderOrderedTool.TheName, Build(), new() { ["purchaseOrderId"] = orderId });
+        var lineId = (await FindAsync(orderId)).Lines[0].LineId;
+
+        // Act
+        await InvokeAsync(SavePurchaseOrderTool.TheName, Build(handlers: new ApprovingHandler()), new() { ["purchaseOrderId"] = orderId, ["lines"] = Rows($$"""[{ "lineId": "{{lineId}}", "unitCost": 1000 }]""") });
+        var waiting = await FindAsync(orderId);
+        var again = await InvokeAsync(SavePurchaseOrderTool.TheName, Build(handlers: new ApprovingHandler()), new() { ["purchaseOrderId"] = orderId, ["lines"] = Rows($$"""[{ "lineId": "{{lineId}}", "unitCost": 5000 }]""") });
+
+        // Assert: it waits for approval again; while it waits, its cost doesn't change.
+        Assert.Equal(PurchaseOrderStatus.PendingApproval, waiting.Status);
+        Assert.Null(waiting.OrderedUtc);
+        Assert.Contains("waiting for approval", again, StringComparison.Ordinal);
+        Assert.Equal(1000m, (await FindAsync(orderId)).Lines[0].UnitCost);
+    }
+
+    [Fact]
+    public async Task CancelAndDelete_TellTheHandlers()
+    {
+        // Arrange: requisition lines and pending approvals are released by the handlers.
+        var canceledId = await CreateDraftAsync(("mug", 2));
+        var deletedId = await CreateDraftAsync(("candle", 2));
+        var handler = new ApprovingHandler(approve: false);
+
+        // Act
+        await InvokeAsync(CancelPurchaseOrderTool.TheName, Build(handlers: handler), new() { ["purchaseOrderId"] = canceledId });
+        await InvokeAsync(DeletePurchaseOrderTool.TheName, Build(handlers: handler), new() { ["purchaseOrderId"] = deletedId });
+
+        // Assert
+        Assert.Equal([canceledId, deletedId], handler.Closed);
+    }
+
+    // Wants an approval for every order, as a policy with no amount range does, and records the orders closed.
+    private sealed class ApprovingHandler : IPurchaseOrderHandler
+    {
+        private readonly bool _approve;
+
+        public ApprovingHandler(bool approve = true)
+        {
+            _approve = approve;
+        }
+
+        public int Asked { get; private set; }
+
+        public List<string> Closed { get; } = [];
+
+        public Task OrderingAsync(PurchaseOrderOrderingContext context, CancellationToken cancellationToken = default)
+        {
+            Asked++;
+
+            if (_approve)
+            {
+                context.RequireApproval();
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task ClosedAsync(PurchaseOrder order, CancellationToken cancellationToken = default)
+        {
+            Closed.Add(order.ItemId);
+
+            return Task.CompletedTask;
+        }
+    }
+
     private async Task<string> CreateDraftAsync(params (string StockItemId, int Quantity)[] lines)
     {
         var arguments = new Dictionary<string, object> { ["supplier"] = "Acme Supplies" };
@@ -308,9 +395,16 @@ public sealed class PurchaseOrderToolTests : IAsyncLifetime
         return await new StockItemStore(session).FindByIdAsync(stockItemId, TestContext.Current.CancellationToken);
     }
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, params IPurchaseOrderHandler[] handlers)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
+
+        foreach (var handler in handlers)
+        {
+            services.AddSingleton(handler);
+        }
+
+        services.AddSingleton(provider => new PurchaseOrderOrdering(provider.GetRequiredService<IPurchaseOrderStore>(), provider.GetServices<IPurchaseOrderHandler>(), provider.GetRequiredService<IClock>()));
 
         services.AddSingleton(Clock());
         services.AddSingleton<ISession>(_ => _store.CreateSession());

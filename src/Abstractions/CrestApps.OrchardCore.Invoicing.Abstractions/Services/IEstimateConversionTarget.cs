@@ -1,12 +1,10 @@
 using CrestApps.OrchardCore.Invoicing.Models;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
-/// A record a section of an accepted estimate can be turned into, besides an invoice, such as an agreement made from the
-/// estimate's recurring services section. Invoicing runs a target once per estimate and section
+/// A record a section of an accepted estimate can be turned into, besides an invoice, such as an order made from the
+/// estimate's section of products. Invoicing runs a target once per estimate and section
 /// (<see cref="IEstimateCommandService.ConvertSectionAsync"/>) and records what it made on the estimate. Modules
 /// register theirs with <c>AddEstimateConversionTarget</c>.
 /// </summary>
@@ -28,7 +26,8 @@ public interface IEstimateConversionTarget
     /// Tells whether a section of an estimate can be turned into the target.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
-    /// <param name="section">The section.</param>
+    /// <param name="section">The section; read <see cref="EstimateSection.IncludedLines"/>, which leaves out the optional
+    /// lines not chosen.</param>
     /// <returns>Whether it can.</returns>
     bool CanConvert(Estimate estimate, EstimateSection section);
 
@@ -37,7 +36,8 @@ public interface IEstimateConversionTarget
     /// returns <see langword="null"/>.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
-    /// <param name="section">The section.</param>
+    /// <param name="section">The section; read <see cref="EstimateSection.IncludedLines"/>, which leaves out the optional
+    /// lines not chosen.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The record made, as <c>Kind:Id</c>, or <see langword="null"/> when nothing was made.</returns>
     Task<string> ConvertAsync(Estimate estimate, EstimateSection section, CancellationToken cancellationToken = default);
@@ -52,26 +52,4 @@ public interface IEstimateConversionTarget
     /// <returns>Why, or <see langword="null"/>.</returns>
     string ExplainRefusal(Estimate estimate, EstimateSection section)
         => null;
-}
-
-/// <summary>
-/// Registers estimate conversion targets.
-/// </summary>
-public static class InvoicingExtensionPointExtensions
-{
-    /// <summary>
-    /// Adds an estimate conversion target.
-    /// </summary>
-    /// <typeparam name="TTarget">The target.</typeparam>
-    /// <param name="services">The services.</param>
-    /// <returns>The services.</returns>
-    public static IServiceCollection AddEstimateConversionTarget<TTarget>(this IServiceCollection services)
-        where TTarget : class, IEstimateConversionTarget
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IEstimateConversionTarget, TTarget>());
-
-        return services;
-    }
 }

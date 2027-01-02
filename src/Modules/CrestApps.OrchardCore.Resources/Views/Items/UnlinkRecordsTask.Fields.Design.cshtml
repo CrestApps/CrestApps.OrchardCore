@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Resources.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<UnlinkRecordsTask>
+
+<header><h4><i class="fa-solid fa-link-slash" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Unlink Records"])</h4></header>
+<p class="hint">@T["Removes the link between two records with a kind, as the person the workflow runs for."]</p>

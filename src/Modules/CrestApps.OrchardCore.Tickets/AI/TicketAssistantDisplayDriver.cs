@@ -1,8 +1,9 @@
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Views;
@@ -12,7 +13,8 @@ namespace CrestApps.OrchardCore.Tickets.AI;
 
 /// <summary>
 /// The ticket page's <b>AI assistant</b> panel, on a desk with an assistant: suggest a reply into the composer, for an
-/// agent who may answer, and triage, for one who may change the ticket.
+/// agent who may answer, and triage, for one who may change the ticket. With AI Suggestions on, the same panel offers its
+/// ticket suggestions instead, which the same assistant answers.
 /// </summary>
 [RequireFeatures(AIFeatureIds.Area)]
 internal sealed class TicketAssistantDisplayDriver : ContentPartDisplayDriver<TicketPart>
@@ -20,12 +22,23 @@ internal sealed class TicketAssistantDisplayDriver : ContentPartDisplayDriver<Ti
     private readonly TicketAssistant _assistant;
     private readonly ITicketAccessService _access;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IAISuggestionService _suggestions;
 
-    public TicketAssistantDisplayDriver(TicketAssistant assistant, ITicketAccessService access, IHttpContextAccessor httpContextAccessor)
+    internal readonly IStringLocalizer S;
+
+    // AI Suggestions is resolved on use: it may be off.
+    public TicketAssistantDisplayDriver(
+        TicketAssistant assistant,
+        ITicketAccessService access,
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<TicketAssistantDisplayDriver> stringLocalizer,
+        IAISuggestionService suggestions = null)
     {
         _assistant = assistant;
         _access = access;
         _httpContextAccessor = httpContextAccessor;
+        _suggestions = suggestions;
+        S = stringLocalizer;
     }
 
     public override async Task<IDisplayResult> DisplayAsync(TicketPart part, BuildPartDisplayContext context)
@@ -35,8 +48,25 @@ internal sealed class TicketAssistantDisplayDriver : ContentPartDisplayDriver<Ti
 
         if (context.DisplayType != TicketsConstants.DisplayTypes.DetailAdmin
             || user is null
-            || part.ClosedUtc.HasValue
             || await _assistant.SettingsAsync(part.ContentItem) is null)
+        {
+            return null;
+        }
+
+        // The panel of AI Suggestions checks what the user may ask for; a closed ticket can still be summarized.
+        if (_suggestions is not null)
+        {
+            return await _access.CanAsync(user, part.ContentItem, TicketOperation.ViewAssigned, cancellationToken)
+                ? Dynamic("AISuggestionsPanel", shape =>
+                {
+                    shape.Properties["SubjectKind"] = TicketsConstants.RecordKind;
+                    shape.Properties["SubjectId"] = part.ContentItem.ContentItemId;
+                    shape.Properties["Title"] = S["AI assistant"].Value;
+                }).Location(TicketsConstants.DisplayTypes.DetailAdmin, "Sidebar:7")
+                : null;
+        }
+
+        if (part.ClosedUtc.HasValue)
         {
             return null;
         }

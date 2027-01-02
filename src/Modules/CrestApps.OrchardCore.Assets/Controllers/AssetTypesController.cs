@@ -21,8 +21,6 @@ namespace CrestApps.OrchardCore.Assets.Controllers;
 /// </summary>
 public sealed class AssetTypesController : Controller
 {
-    private const int BlankRows = 2;
-
     private readonly IAuthorizationService _authorizationService;
     private readonly AssetTypeManager _manager;
     private readonly AssetTypeStore _typeStore;
@@ -125,11 +123,11 @@ public sealed class AssetTypesController : Controller
             Name = item.Name,
             Category = item.Category,
             Description = item.Description,
+            CountsOnAgreements = item.CountsOnAgreements,
             Attributes = [.. item.Attributes.Select(attribute => new AssetAttributeEditModel { Name = attribute.Name, Kind = attribute.Kind })],
             Meters = [.. item.Meters.Select(meter => new MeterEditModel { Name = meter.Name, Unit = meter.Unit, Cumulative = meter.Cumulative })],
         };
 
-        AddBlankRows(model);
         model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(id));
 
         return View(model);
@@ -163,6 +161,7 @@ public sealed class AssetTypesController : Controller
         item.Name = form.Name?.Trim();
         item.Category = form.Category;
         item.Description = string.IsNullOrWhiteSpace(form.Description) ? null : form.Description.Trim();
+        item.CountsOnAgreements = form.CountsOnAgreements;
         item.Attributes = [.. (form.Attributes ?? []).Where(row => !string.IsNullOrWhiteSpace(row.Name)).Select(row => new AssetAttributeDefinition { Name = row.Name, Kind = row.Kind })];
         item.Meters = [.. (form.Meters ?? []).Where(row => !string.IsNullOrWhiteSpace(row.Name)).Select(row => new MeterDefinition { Name = row.Name, Unit = row.Unit, Cumulative = row.Cumulative })];
 
@@ -175,7 +174,6 @@ public sealed class AssetTypesController : Controller
 
         if (!ModelState.IsValid)
         {
-            AddBlankRows(form);
             form.Editor = await _displayManager.BuildEditorAsync(form, _updateModelAccessor.ModelUpdater, isNew);
 
             return View(form);
@@ -227,18 +225,5 @@ public sealed class AssetTypesController : Controller
         await _notifier.SuccessAsync(H["The asset type was deleted."]);
 
         return RedirectToAction(nameof(Index));
-    }
-
-    private static void AddBlankRows(AssetTypeEditViewModel model)
-    {
-        while (model.Attributes.Count(row => string.IsNullOrWhiteSpace(row.Name)) < BlankRows)
-        {
-            model.Attributes.Add(new AssetAttributeEditModel());
-        }
-
-        while (model.Meters.Count(row => string.IsNullOrWhiteSpace(row.Name)) < BlankRows)
-        {
-            model.Meters.Add(new MeterEditModel());
-        }
     }
 }

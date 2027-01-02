@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
 /// The draft editor posts its rows as a plain form: rows keep their ids and the order they were posted in, a removed row
-/// goes, the blank row a document without lines starts with is ignored unless something was typed in it, and the bill-to
+/// goes, a row added in the browser is ignored unless something was typed in it, no blank row is drawn, and the bill-to
 /// is one value naming the party and its kind.
 /// </summary>
 public sealed class InvoiceDraftEditorTests
@@ -54,9 +54,9 @@ public sealed class InvoiceDraftEditorTests
     }
 
     [Fact]
-    public void Build_OffersABlankRowOnlyWhenTheDraftHasNoLines()
+    public void Build_OffersNoBlankRow_EvenWhenTheDraftHasNoLines()
     {
-        // Arrange: lines are added in the browser now, so a draft with lines gets no empty row to fill.
+        // Arrange: lines are added in the browser, so no draft gets an empty row to fill.
         var withLines = new Invoice { Currency = "USD" };
         withLines.Lines.Add(new DocumentLine { Id = "line-1", Name = "Consulting", Quantity = 2m, UnitPrice = 50m });
         var empty = new Invoice { Currency = "USD" };
@@ -69,8 +69,7 @@ public sealed class InvoiceDraftEditorTests
 
         // Assert
         Assert.Equal(["line-1"], first.Lines.Select(line => line.Id));
-        var blank = Assert.Single(second.Lines);
-        Assert.Equal((null, 1m), (blank.Id, blank.Quantity));
+        Assert.Empty(second.Lines);
     }
 
     [Fact]

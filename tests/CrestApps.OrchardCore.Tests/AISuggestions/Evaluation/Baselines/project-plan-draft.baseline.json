@@ -1,0 +1,13 @@
+{
+  "set": "project-plan-draft",
+  "model": "deterministic-fake",
+  "templates": [
+    "projects-plan-draft"
+  ],
+  "recorded": "2026-12-14",
+  "tolerance": 0.05,
+  "scores": {
+    "phaseRecall": 0.92,
+    "taskRecall": 1
+  }
+}

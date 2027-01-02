@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+
+@model ProjectsTaskViewModel
+
+<p class="hint">@T["Moves a project task to a status."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Task" class="ocat-label">@T["Task"]</label>
+    <div class="ocat-end">
+        <input asp-for="Task" class="form-control code" />
+        <span class="hint">@T["Its id or number, such as T-00042. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Status" class="ocat-label">@T["Status"]</label>
+    <div class="ocat-end">
+        <input asp-for="Status" class="form-control code" />
+        <span class="hint">@T["NotStarted, InProgress, Blocked, Completed or Cancelled. Liquid."]</span>
+    </div>
+</div>

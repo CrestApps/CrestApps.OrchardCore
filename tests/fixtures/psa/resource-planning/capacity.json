@@ -1,0 +1,921 @@
+{
+  "schemaVersion": 1,
+  "description": "Capacity per person per day and week from contracts or shift patterns, minus holidays, absences and time off, across time zones and DST weeks; demand against capacity in CapacityCell form; utilization.",
+  "cases": [
+    {
+      "id": "holiday-and-half-day",
+      "description": "Implementation guide 4.2 worked example (verbatim): a 480-minute contract week with a holiday and a 240-minute absence.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-21", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "holidays": ["2026-12-25"], "absences": [{"date": "2026-12-24", "minutes": 240}]},
+      "expected": {"capacityMinutes": 1680}
+    },
+    {
+      "id": "holiday-and-half-day-days",
+      "description": "The worked example with the capacity of every day of the week.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-21", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "holidays": ["2026-12-25"], "absences": [{"date": "2026-12-24", "minutes": 240}]},
+      "expected": {
+        "capacityMinutes": 1680,
+        "days": [
+          {"date": "2026-12-21", "capacityMinutes": 480},
+          {"date": "2026-12-22", "capacityMinutes": 480},
+          {"date": "2026-12-23", "capacityMinutes": 480},
+          {"date": "2026-12-24", "capacityMinutes": 240},
+          {"date": "2026-12-25", "capacityMinutes": 0},
+          {"date": "2026-12-26", "capacityMinutes": 0},
+          {"date": "2026-12-27", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-full-week",
+      "description": "A 480-minute Monday-Friday contract with nothing taken off gives 2,400 minutes.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"]},
+      "expected": {
+        "capacityMinutes": 2400,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 480},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 480},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-four-day-week",
+      "description": "A 600-minute Monday-Thursday contract; Friday has no capacity.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 600, "workDays": ["Mon", "Tue", "Wed", "Thu"]},
+      "expected": {
+        "capacityMinutes": 2400,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 600},
+          {"date": "2026-12-08", "capacityMinutes": 600},
+          {"date": "2026-12-09", "capacityMinutes": 600},
+          {"date": "2026-12-10", "capacityMinutes": 600},
+          {"date": "2026-12-11", "capacityMinutes": 0},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-weekend-holiday-and-absence-no-effect",
+      "description": "A holiday on Saturday and an absence on Sunday take nothing from a Monday-Friday contract.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "holidays": ["2026-12-12"], "absences": [{"date": "2026-12-13", "minutes": 120}, {"date": "2026-12-13"}]},
+      "expected": {
+        "capacityMinutes": 2400,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 480},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 480},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-full-day-absence",
+      "description": "An absence with a date and no minutes or times removes the whole day.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "absences": [{"date": "2026-12-09"}]},
+      "expected": {
+        "capacityMinutes": 1920,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 480},
+          {"date": "2026-12-09", "capacityMinutes": 0},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 480},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-absences-exceed-day",
+      "description": "Partial absences that add up to more than the day leave 0 for that day, never a negative number.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "absences": [{"date": "2026-12-08", "minutes": 300}, {"date": "2026-12-08", "minutes": 300}, {"date": "2026-12-10", "minutes": 0}]},
+      "expected": {
+        "capacityMinutes": 1920,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 0},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 480},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-holiday-and-absence-same-day",
+      "description": "An absence on a holiday removes nothing more.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-21", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "holidays": ["2026-12-25"], "absences": [{"date": "2026-12-25", "minutes": 240}]},
+      "expected": {
+        "capacityMinutes": 1920,
+        "days": [
+          {"date": "2026-12-21", "capacityMinutes": 480},
+          {"date": "2026-12-22", "capacityMinutes": 480},
+          {"date": "2026-12-23", "capacityMinutes": 480},
+          {"date": "2026-12-24", "capacityMinutes": 480},
+          {"date": "2026-12-25", "capacityMinutes": 0},
+          {"date": "2026-12-26", "capacityMinutes": 0},
+          {"date": "2026-12-27", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-time-off-across-weeks",
+      "description": "Approved time off from Thursday to the next Tuesday over a two-week range.",
+      "timeZone": "America/New_York",
+      "input": {"range": {"start": "2026-12-07", "end": "2026-12-20"}, "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "timeOff": [{"start": "2026-12-10", "end": "2026-12-15"}]},
+      "expected": {
+        "capacityMinutes": 2880,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 480},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 0},
+          {"date": "2026-12-11", "capacityMinutes": 0},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0},
+          {"date": "2026-12-14", "capacityMinutes": 0},
+          {"date": "2026-12-15", "capacityMinutes": 0},
+          {"date": "2026-12-16", "capacityMinutes": 480},
+          {"date": "2026-12-17", "capacityMinutes": 480},
+          {"date": "2026-12-18", "capacityMinutes": 480},
+          {"date": "2026-12-19", "capacityMinutes": 0},
+          {"date": "2026-12-20", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-weekly-minutes",
+      "description": "A 2,250-minute (37.5 hour) weekly contract over five work days is 450 minutes a day.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerWeek": 2250, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"]},
+      "expected": {
+        "capacityMinutes": 2250,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 450},
+          {"date": "2026-12-08", "capacityMinutes": 450},
+          {"date": "2026-12-09", "capacityMinutes": 450},
+          {"date": "2026-12-10", "capacityMinutes": 450},
+          {"date": "2026-12-11", "capacityMinutes": 450},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-weekly-minutes-uneven",
+      "description": "2,000 weekly minutes over Wednesday, Friday and Monday (listed out of order) give 667 to Monday and Wednesday and 666 to Friday; a Friday holiday removes Friday's share only.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerWeek": 2000, "workDays": ["Wed", "Fri", "Mon"], "holidays": ["2026-12-11"]},
+      "expected": {
+        "capacityMinutes": 1334,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 667},
+          {"date": "2026-12-08", "capacityMinutes": 0},
+          {"date": "2026-12-09", "capacityMinutes": 667},
+          {"date": "2026-12-10", "capacityMinutes": 0},
+          {"date": "2026-12-11", "capacityMinutes": 0},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-timed-absence",
+      "description": "A timed absence on a contract day removes its overlap with the 09:00 contract block: 13:00-15:30 takes 150 minutes, 08:00-10:00 takes 60.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "absences": [{"start": "2026-12-08T13:00", "end": "2026-12-08T15:30"}, {"start": "2026-12-09T08:00", "end": "2026-12-09T10:00"}]},
+      "expected": {
+        "capacityMinutes": 2190,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 330},
+          {"date": "2026-12-09", "capacityMinutes": 420},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 480},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "contract-timed-absence-multi-day",
+      "description": "A timed absence from Tuesday 15:00 to Thursday 11:00 removes 120, 480 and 120 minutes.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "absences": [{"start": "2026-12-08T15:00", "end": "2026-12-10T11:00"}]},
+      "expected": {
+        "capacityMinutes": 1680,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 360},
+          {"date": "2026-12-09", "capacityMinutes": 0},
+          {"date": "2026-12-10", "capacityMinutes": 360},
+          {"date": "2026-12-11", "capacityMinutes": 480},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "shift-day-with-break",
+      "description": "A Monday-Friday 08:00-16:30 shift with a 30-minute unpaid break gives 480 minutes a day.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "08:00", "end": "16:30", "breakMinutes": 30}]},
+      "expected": {
+        "capacityMinutes": 2400,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 480},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 480},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "shift-split-shift",
+      "description": "Two shifts on the same days (07:00-11:00 and 16:00-20:00) add up; Saturday has only the morning shift.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], "start": "07:00", "end": "11:00"}, {"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "16:00", "end": "20:00"}]},
+      "expected": {
+        "capacityMinutes": 2640,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 480},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 480},
+          {"date": "2026-12-12", "capacityMinutes": 240},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "shift-overnight-attribution",
+      "description": "Overnight 22:00-06:00 shifts count in full on the date they start: the Sunday-night shift before the week is outside it, the last Sunday-night shift is inside it.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "shifts": [{"days": ["Sun", "Mon", "Tue", "Wed", "Thu"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2400,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 480},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 0},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 480}
+        ]
+      }
+    },
+    {
+      "id": "shift-overnight-holidays",
+      "description": "A holiday on the date an overnight shift starts removes it; a holiday on the date it ends does not.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-21", "holidays": ["2026-12-24", "2026-12-26"], "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 1920,
+        "days": [
+          {"date": "2026-12-21", "capacityMinutes": 480},
+          {"date": "2026-12-22", "capacityMinutes": 480},
+          {"date": "2026-12-23", "capacityMinutes": 480},
+          {"date": "2026-12-24", "capacityMinutes": 0},
+          {"date": "2026-12-25", "capacityMinutes": 480},
+          {"date": "2026-12-26", "capacityMinutes": 0},
+          {"date": "2026-12-27", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "shift-dated-explicit",
+      "description": "Explicit dated shifts, one of them overnight with a break and one of them on a Sunday.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "shifts": [{"date": "2026-12-07", "start": "09:00", "end": "17:00"}, {"date": "2026-12-09", "start": "18:00", "end": "02:30", "breakMinutes": 30}, {"date": "2026-12-13", "start": "10:00", "end": "14:00"}]},
+      "expected": {
+        "capacityMinutes": 1200,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 0},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 0},
+          {"date": "2026-12-11", "capacityMinutes": 0},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 240}
+        ]
+      }
+    },
+    {
+      "id": "shift-timed-absence-after-midnight",
+      "description": "A timed absence from 02:00 to 08:00 overlaps the part of Tuesday's overnight shift after midnight (4 hours) and nothing else.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "22:00", "end": "06:00", "breakMinutes": 30}], "absences": [{"start": "2026-12-09T02:00", "end": "2026-12-09T08:00"}]},
+      "expected": {
+        "capacityMinutes": 2010,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 450},
+          {"date": "2026-12-08", "capacityMinutes": 210},
+          {"date": "2026-12-09", "capacityMinutes": 450},
+          {"date": "2026-12-10", "capacityMinutes": 450},
+          {"date": "2026-12-11", "capacityMinutes": 450},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "shift-timed-absences-overlap-each-other",
+      "description": "Overlapping timed absences (10:00-12:00 and 11:00-13:00) count their union once, then a 30-minute partial absence is taken too.",
+      "timeZone": "America/New_York",
+      "input": {
+        "week": "2026-12-07",
+        "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}],
+        "absences": [{"start": "2026-12-08T10:00", "end": "2026-12-08T12:00"}, {"start": "2026-12-08T11:00", "end": "2026-12-08T13:00"}, {"date": "2026-12-08", "minutes": 30}]
+      },
+      "expected": {
+        "capacityMinutes": 2190,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 480},
+          {"date": "2026-12-08", "capacityMinutes": 270},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 480},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "shift-time-off-and-full-day-absence",
+      "description": "Time off and a full-day absence remove the overnight shifts that start on those dates.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "20:00", "end": "04:00"}], "timeOff": [{"start": "2026-12-07", "end": "2026-12-08"}], "absences": [{"date": "2026-12-11"}]},
+      "expected": {
+        "capacityMinutes": 960,
+        "days": [
+          {"date": "2026-12-07", "capacityMinutes": 0},
+          {"date": "2026-12-08", "capacityMinutes": 0},
+          {"date": "2026-12-09", "capacityMinutes": 480},
+          {"date": "2026-12-10", "capacityMinutes": 480},
+          {"date": "2026-12-11", "capacityMinutes": 0},
+          {"date": "2026-12-12", "capacityMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "tz-us-spring-week-new-york",
+      "description": "Week of 2027-03-08 in America/New_York, day shifts plus a Saturday 22:00-06:00 shift: the US switch on Sunday 2027-03-14 shortens the Saturday-night shift to 420 minutes.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2027-03-08", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}, {"days": ["Sat"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2820,
+        "days": [
+          {"date": "2027-03-08", "capacityMinutes": 480},
+          {"date": "2027-03-09", "capacityMinutes": 480},
+          {"date": "2027-03-10", "capacityMinutes": 480},
+          {"date": "2027-03-11", "capacityMinutes": 480},
+          {"date": "2027-03-12", "capacityMinutes": 480},
+          {"date": "2027-03-13", "capacityMinutes": 420},
+          {"date": "2027-03-14", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "tz-us-spring-week-berlin",
+      "description": "Week of 2027-03-08 in Europe/Berlin, day shifts plus a Saturday 22:00-06:00 shift: no switch this week in this zone, so the Saturday-night shift is 480 minutes.",
+      "timeZone": "Europe/Berlin",
+      "input": {"week": "2027-03-08", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}, {"days": ["Sat"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2880,
+        "days": [
+          {"date": "2027-03-08", "capacityMinutes": 480},
+          {"date": "2027-03-09", "capacityMinutes": 480},
+          {"date": "2027-03-10", "capacityMinutes": 480},
+          {"date": "2027-03-11", "capacityMinutes": 480},
+          {"date": "2027-03-12", "capacityMinutes": 480},
+          {"date": "2027-03-13", "capacityMinutes": 480},
+          {"date": "2027-03-14", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "tz-us-spring-week-kolkata",
+      "description": "Week of 2027-03-08 in Asia/Kolkata, day shifts plus a Saturday 22:00-06:00 shift: no switch this week in this zone, so the Saturday-night shift is 480 minutes.",
+      "timeZone": "Asia/Kolkata",
+      "input": {"week": "2027-03-08", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}, {"days": ["Sat"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2880,
+        "days": [
+          {"date": "2027-03-08", "capacityMinutes": 480},
+          {"date": "2027-03-09", "capacityMinutes": 480},
+          {"date": "2027-03-10", "capacityMinutes": 480},
+          {"date": "2027-03-11", "capacityMinutes": 480},
+          {"date": "2027-03-12", "capacityMinutes": 480},
+          {"date": "2027-03-13", "capacityMinutes": 480},
+          {"date": "2027-03-14", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "tz-eu-spring-week-new-york",
+      "description": "Week of 2027-03-22 in America/New_York, day shifts plus a Saturday 22:00-06:00 shift: no switch this week in this zone, so the Saturday-night shift is 480 minutes.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2027-03-22", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}, {"days": ["Sat"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2880,
+        "days": [
+          {"date": "2027-03-22", "capacityMinutes": 480},
+          {"date": "2027-03-23", "capacityMinutes": 480},
+          {"date": "2027-03-24", "capacityMinutes": 480},
+          {"date": "2027-03-25", "capacityMinutes": 480},
+          {"date": "2027-03-26", "capacityMinutes": 480},
+          {"date": "2027-03-27", "capacityMinutes": 480},
+          {"date": "2027-03-28", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "tz-eu-spring-week-berlin",
+      "description": "Week of 2027-03-22 in Europe/Berlin, day shifts plus a Saturday 22:00-06:00 shift: the EU switch on Sunday 2027-03-28 shortens the Saturday-night shift to 420 minutes.",
+      "timeZone": "Europe/Berlin",
+      "input": {"week": "2027-03-22", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}, {"days": ["Sat"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2820,
+        "days": [
+          {"date": "2027-03-22", "capacityMinutes": 480},
+          {"date": "2027-03-23", "capacityMinutes": 480},
+          {"date": "2027-03-24", "capacityMinutes": 480},
+          {"date": "2027-03-25", "capacityMinutes": 480},
+          {"date": "2027-03-26", "capacityMinutes": 480},
+          {"date": "2027-03-27", "capacityMinutes": 420},
+          {"date": "2027-03-28", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "tz-eu-spring-week-kolkata",
+      "description": "Week of 2027-03-22 in Asia/Kolkata, day shifts plus a Saturday 22:00-06:00 shift: no switch this week in this zone, so the Saturday-night shift is 480 minutes.",
+      "timeZone": "Asia/Kolkata",
+      "input": {"week": "2027-03-22", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}, {"days": ["Sat"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2880,
+        "days": [
+          {"date": "2027-03-22", "capacityMinutes": 480},
+          {"date": "2027-03-23", "capacityMinutes": 480},
+          {"date": "2027-03-24", "capacityMinutes": 480},
+          {"date": "2027-03-25", "capacityMinutes": 480},
+          {"date": "2027-03-26", "capacityMinutes": 480},
+          {"date": "2027-03-27", "capacityMinutes": 480},
+          {"date": "2027-03-28", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "dst-us-fall-back-new-york",
+      "description": "Week of 2026-10-26 in New York: the US switch back on Sunday 2026-11-01 lengthens the Saturday-night shift to 540 minutes.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-10-26", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}, {"days": ["Sat"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2940,
+        "days": [
+          {"date": "2026-10-26", "capacityMinutes": 480},
+          {"date": "2026-10-27", "capacityMinutes": 480},
+          {"date": "2026-10-28", "capacityMinutes": 480},
+          {"date": "2026-10-29", "capacityMinutes": 480},
+          {"date": "2026-10-30", "capacityMinutes": 480},
+          {"date": "2026-10-31", "capacityMinutes": 540},
+          {"date": "2026-11-01", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "dst-eu-fall-back-berlin",
+      "description": "Week of 2026-10-19 in Berlin: the EU switch back on Sunday 2026-10-25 lengthens the Saturday-night shift to 540 minutes.",
+      "timeZone": "Europe/Berlin",
+      "input": {"week": "2026-10-19", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}, {"days": ["Sat"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2940,
+        "days": [
+          {"date": "2026-10-19", "capacityMinutes": 480},
+          {"date": "2026-10-20", "capacityMinutes": 480},
+          {"date": "2026-10-21", "capacityMinutes": 480},
+          {"date": "2026-10-22", "capacityMinutes": 480},
+          {"date": "2026-10-23", "capacityMinutes": 480},
+          {"date": "2026-10-24", "capacityMinutes": 540},
+          {"date": "2026-10-25", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "dst-eu-fall-back-week-in-new-york",
+      "description": "The same EU fall-back week in New York has no switch: 480 minutes on Saturday night.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-10-19", "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}, {"days": ["Sat"], "start": "22:00", "end": "06:00"}]},
+      "expected": {
+        "capacityMinutes": 2880,
+        "days": [
+          {"date": "2026-10-19", "capacityMinutes": 480},
+          {"date": "2026-10-20", "capacityMinutes": 480},
+          {"date": "2026-10-21", "capacityMinutes": 480},
+          {"date": "2026-10-22", "capacityMinutes": 480},
+          {"date": "2026-10-23", "capacityMinutes": 480},
+          {"date": "2026-10-24", "capacityMinutes": 480},
+          {"date": "2026-10-25", "capacityMinutes": 0}
+        ]
+      }
+    },
+    {
+      "id": "dst-us-spring-skipped-start",
+      "description": "A Sunday 02:30-10:30 shift on 2027-03-14 in New York starts at a local time that does not exist; it starts at 03:30 daylight time and lasts 420 minutes.",
+      "timeZone": "America/New_York",
+      "input": {"range": {"start": "2027-03-14", "end": "2027-03-14"}, "shifts": [{"date": "2027-03-14", "start": "02:30", "end": "10:30"}]},
+      "expected": {"capacityMinutes": 420, "days": [{"date": "2027-03-14", "capacityMinutes": 420}]}
+    },
+    {
+      "id": "dst-us-fall-ambiguous-start",
+      "description": "A Sunday 01:30-09:30 shift on 2026-11-01 in New York starts at an ambiguous local time; the earlier (daylight) 01:30 is used, so it lasts 540 minutes.",
+      "timeZone": "America/New_York",
+      "input": {"range": {"start": "2026-11-01", "end": "2026-11-01"}, "shifts": [{"date": "2026-11-01", "start": "01:30", "end": "09:30"}]},
+      "expected": {"capacityMinutes": 540, "days": [{"date": "2026-11-01", "capacityMinutes": 540}]}
+    },
+    {
+      "id": "dst-contract-unaffected",
+      "description": "A contract (minutes per day) is not changed by a DST week.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2027-03-08", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sun"]},
+      "expected": {
+        "capacityMinutes": 2880,
+        "days": [
+          {"date": "2027-03-08", "capacityMinutes": 480},
+          {"date": "2027-03-09", "capacityMinutes": 480},
+          {"date": "2027-03-10", "capacityMinutes": 480},
+          {"date": "2027-03-11", "capacityMinutes": 480},
+          {"date": "2027-03-12", "capacityMinutes": 480},
+          {"date": "2027-03-13", "capacityMinutes": 0},
+          {"date": "2027-03-14", "capacityMinutes": 480}
+        ]
+      }
+    },
+    {
+      "id": "demand-hard-and-soft-per-day",
+      "description": "Overlapping hard and soft allocations in minutes per day count on working days only; days where demand exceeds capacity are overallocated.",
+      "timeZone": "America/New_York",
+      "input": {
+        "week": "2026-12-07",
+        "contractMinutesPerDay": 480,
+        "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "allocations": [
+          {"id": "al-a", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-11", "minutesPerDay": 240},
+          {"id": "al-b", "kind": "Soft", "start": "2026-12-09", "end": "2026-12-10", "minutesPerDay": 300},
+          {"id": "al-c", "kind": "Hard", "start": "2026-12-10", "end": "2026-12-13", "minutesPerDay": 120},
+          {"id": "al-d", "kind": "Hard", "start": "2026-12-11", "end": "2026-12-11", "minutesPerDay": 300}
+        ]
+      },
+      "expected": {
+        "capacityMinutes": 2400,
+        "demandMinutes": 2340,
+        "cells": [
+          {"date": "2026-12-07", "capacityMinutes": 480, "demandMinutes": 240},
+          {"date": "2026-12-08", "capacityMinutes": 480, "demandMinutes": 240},
+          {"date": "2026-12-09", "capacityMinutes": 480, "demandMinutes": 540},
+          {"date": "2026-12-10", "capacityMinutes": 480, "demandMinutes": 660},
+          {"date": "2026-12-11", "capacityMinutes": 480, "demandMinutes": 660},
+          {"date": "2026-12-12", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0, "demandMinutes": 0}
+        ],
+        "overallocatedDates": ["2026-12-09", "2026-12-10", "2026-12-11"],
+        "utilizationPercent": "97.50"
+      }
+    },
+    {
+      "id": "demand-hard-only",
+      "description": "The same allocations counting hard allocations only (the hard over-capacity check).",
+      "timeZone": "America/New_York",
+      "input": {
+        "week": "2026-12-07",
+        "contractMinutesPerDay": 480,
+        "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "demandKinds": ["Hard"],
+        "allocations": [
+          {"id": "al-a", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-11", "minutesPerDay": 240},
+          {"id": "al-b", "kind": "Soft", "start": "2026-12-09", "end": "2026-12-10", "minutesPerDay": 300},
+          {"id": "al-c", "kind": "Hard", "start": "2026-12-10", "end": "2026-12-13", "minutesPerDay": 120},
+          {"id": "al-d", "kind": "Hard", "start": "2026-12-11", "end": "2026-12-11", "minutesPerDay": 300}
+        ]
+      },
+      "expected": {
+        "capacityMinutes": 2400,
+        "demandMinutes": 1740,
+        "cells": [
+          {"date": "2026-12-07", "capacityMinutes": 480, "demandMinutes": 240},
+          {"date": "2026-12-08", "capacityMinutes": 480, "demandMinutes": 240},
+          {"date": "2026-12-09", "capacityMinutes": 480, "demandMinutes": 240},
+          {"date": "2026-12-10", "capacityMinutes": 480, "demandMinutes": 360},
+          {"date": "2026-12-11", "capacityMinutes": 480, "demandMinutes": 660},
+          {"date": "2026-12-12", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0, "demandMinutes": 0}
+        ],
+        "overallocatedDates": ["2026-12-11"],
+        "utilizationPercent": "72.50"
+      }
+    },
+    {
+      "id": "demand-soft-only",
+      "description": "The same allocations counting soft allocations only.",
+      "timeZone": "America/New_York",
+      "input": {
+        "week": "2026-12-07",
+        "contractMinutesPerDay": 480,
+        "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "demandKinds": ["Soft"],
+        "allocations": [
+          {"id": "al-a", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-11", "minutesPerDay": 240},
+          {"id": "al-b", "kind": "Soft", "start": "2026-12-09", "end": "2026-12-10", "minutesPerDay": 300},
+          {"id": "al-c", "kind": "Hard", "start": "2026-12-10", "end": "2026-12-13", "minutesPerDay": 120},
+          {"id": "al-d", "kind": "Hard", "start": "2026-12-11", "end": "2026-12-11", "minutesPerDay": 300}
+        ]
+      },
+      "expected": {
+        "capacityMinutes": 2400,
+        "demandMinutes": 600,
+        "cells": [
+          {"date": "2026-12-07", "capacityMinutes": 480, "demandMinutes": 0},
+          {"date": "2026-12-08", "capacityMinutes": 480, "demandMinutes": 0},
+          {"date": "2026-12-09", "capacityMinutes": 480, "demandMinutes": 300},
+          {"date": "2026-12-10", "capacityMinutes": 480, "demandMinutes": 300},
+          {"date": "2026-12-11", "capacityMinutes": 480, "demandMinutes": 0},
+          {"date": "2026-12-12", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0, "demandMinutes": 0}
+        ],
+        "overallocatedDates": [],
+        "utilizationPercent": "25.00"
+      }
+    },
+    {
+      "id": "demand-total-spread-remainder",
+      "description": "Total minutes spread evenly over the working days, the remainder one minute at a time to the earliest days: 1,000 over 3 days is 334, 333, 333; 7 over 5 days is 2, 2, 1, 1, 1.",
+      "timeZone": "America/New_York",
+      "input": {
+        "week": "2026-12-07",
+        "contractMinutesPerDay": 480,
+        "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "allocations": [{"id": "al-1000", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-09", "totalMinutes": 1000}, {"id": "al-7", "kind": "Soft", "start": "2026-12-05", "end": "2026-12-11", "totalMinutes": 7}]
+      },
+      "expected": {
+        "capacityMinutes": 2400,
+        "demandMinutes": 1007,
+        "cells": [
+          {"date": "2026-12-07", "capacityMinutes": 480, "demandMinutes": 336},
+          {"date": "2026-12-08", "capacityMinutes": 480, "demandMinutes": 335},
+          {"date": "2026-12-09", "capacityMinutes": 480, "demandMinutes": 334},
+          {"date": "2026-12-10", "capacityMinutes": 480, "demandMinutes": 1},
+          {"date": "2026-12-11", "capacityMinutes": 480, "demandMinutes": 1},
+          {"date": "2026-12-12", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0, "demandMinutes": 0}
+        ],
+        "overallocatedDates": [],
+        "utilizationPercent": "41.96"
+      }
+    },
+    {
+      "id": "demand-spread-skips-holiday-not-time-off",
+      "description": "Spreading skips the weekend and the holiday but not time off, so time off shows as an overallocated day.",
+      "timeZone": "America/New_York",
+      "input": {
+        "week": "2026-12-21",
+        "contractMinutesPerDay": 480,
+        "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "holidays": ["2026-12-25"],
+        "timeOff": [{"start": "2026-12-23", "end": "2026-12-23"}],
+        "allocations": [{"id": "al-x", "kind": "Hard", "start": "2026-12-21", "end": "2026-12-27", "totalMinutes": 1600}]
+      },
+      "expected": {
+        "capacityMinutes": 1440,
+        "demandMinutes": 1600,
+        "cells": [
+          {"date": "2026-12-21", "capacityMinutes": 480, "demandMinutes": 400},
+          {"date": "2026-12-22", "capacityMinutes": 480, "demandMinutes": 400},
+          {"date": "2026-12-23", "capacityMinutes": 0, "demandMinutes": 400},
+          {"date": "2026-12-24", "capacityMinutes": 480, "demandMinutes": 400},
+          {"date": "2026-12-25", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-26", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-27", "capacityMinutes": 0, "demandMinutes": 0}
+        ],
+        "overallocatedDates": ["2026-12-23"],
+        "utilizationPercent": "111.11"
+      }
+    },
+    {
+      "id": "demand-allocation-wider-than-view",
+      "description": "An allocation is spread over its own range; a view shows only its own days of it.",
+      "timeZone": "America/New_York",
+      "input": {
+        "range": {"start": "2026-12-14", "end": "2026-12-18"},
+        "contractMinutesPerDay": 480,
+        "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "allocations": [{"id": "al-long", "kind": "Hard", "start": "2026-12-10", "end": "2026-12-23", "totalMinutes": 2400}, {"id": "al-month", "kind": "Soft", "start": "2026-12-01", "end": "2026-12-31", "minutesPerDay": 60}]
+      },
+      "expected": {
+        "capacityMinutes": 2400,
+        "demandMinutes": 1500,
+        "cells": [
+          {"date": "2026-12-14", "capacityMinutes": 480, "demandMinutes": 300},
+          {"date": "2026-12-15", "capacityMinutes": 480, "demandMinutes": 300},
+          {"date": "2026-12-16", "capacityMinutes": 480, "demandMinutes": 300},
+          {"date": "2026-12-17", "capacityMinutes": 480, "demandMinutes": 300},
+          {"date": "2026-12-18", "capacityMinutes": 480, "demandMinutes": 300}
+        ],
+        "overallocatedDates": [],
+        "utilizationPercent": "62.50"
+      }
+    },
+    {
+      "id": "demand-released-ignored",
+      "description": "A released allocation adds no demand.",
+      "timeZone": "America/New_York",
+      "input": {
+        "week": "2026-12-07",
+        "contractMinutesPerDay": 480,
+        "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "allocations": [{"id": "al-live", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-11", "minutesPerDay": 120}, {"id": "al-gone", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-11", "minutesPerDay": 480, "status": "Released"}]
+      },
+      "expected": {
+        "capacityMinutes": 2400,
+        "demandMinutes": 600,
+        "cells": [
+          {"date": "2026-12-07", "capacityMinutes": 480, "demandMinutes": 120},
+          {"date": "2026-12-08", "capacityMinutes": 480, "demandMinutes": 120},
+          {"date": "2026-12-09", "capacityMinutes": 480, "demandMinutes": 120},
+          {"date": "2026-12-10", "capacityMinutes": 480, "demandMinutes": 120},
+          {"date": "2026-12-11", "capacityMinutes": 480, "demandMinutes": 120},
+          {"date": "2026-12-12", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0, "demandMinutes": 0}
+        ],
+        "overallocatedDates": [],
+        "utilizationPercent": "25.00"
+      }
+    },
+    {
+      "id": "demand-shift-worker",
+      "description": "For a shift worker the working days are the dates shifts start on (not holidays): 2,000 minutes over Tuesday-Saturday nights minus a Thursday holiday is 500 a night.",
+      "timeZone": "America/New_York",
+      "input": {
+        "week": "2026-12-07",
+        "holidays": ["2026-12-10"],
+        "shifts": [{"days": ["Tue", "Wed", "Thu", "Fri", "Sat"], "start": "22:00", "end": "06:00"}],
+        "allocations": [{"id": "al-nights", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-13", "totalMinutes": 2000}]
+      },
+      "expected": {
+        "capacityMinutes": 1920,
+        "demandMinutes": 2000,
+        "cells": [
+          {"date": "2026-12-07", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-08", "capacityMinutes": 480, "demandMinutes": 500},
+          {"date": "2026-12-09", "capacityMinutes": 480, "demandMinutes": 500},
+          {"date": "2026-12-10", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-11", "capacityMinutes": 480, "demandMinutes": 500},
+          {"date": "2026-12-12", "capacityMinutes": 480, "demandMinutes": 500},
+          {"date": "2026-12-13", "capacityMinutes": 0, "demandMinutes": 0}
+        ],
+        "overallocatedDates": ["2026-12-08", "2026-12-09", "2026-12-11", "2026-12-12"],
+        "utilizationPercent": "104.17"
+      }
+    },
+    {
+      "id": "utilization-midpoint-rounds-away",
+      "description": "Utilization 1,001 / 800 = 125.125% rounds away from zero to 125.13.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 160, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "allocations": [{"id": "al-u", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-11", "totalMinutes": 1001}]},
+      "expected": {
+        "capacityMinutes": 800,
+        "demandMinutes": 1001,
+        "cells": [
+          {"date": "2026-12-07", "capacityMinutes": 160, "demandMinutes": 201},
+          {"date": "2026-12-08", "capacityMinutes": 160, "demandMinutes": 200},
+          {"date": "2026-12-09", "capacityMinutes": 160, "demandMinutes": 200},
+          {"date": "2026-12-10", "capacityMinutes": 160, "demandMinutes": 200},
+          {"date": "2026-12-11", "capacityMinutes": 160, "demandMinutes": 200},
+          {"date": "2026-12-12", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0, "demandMinutes": 0}
+        ],
+        "overallocatedDates": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
+        "utilizationPercent": "125.13"
+      }
+    },
+    {
+      "id": "utilization-zero-capacity",
+      "description": "A week of time off has no capacity: utilization is null and every allocated day is overallocated.",
+      "timeZone": "America/New_York",
+      "input": {
+        "week": "2026-12-07",
+        "contractMinutesPerDay": 480,
+        "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "timeOff": [{"start": "2026-12-07", "end": "2026-12-13"}],
+        "allocations": [{"id": "al-z", "kind": "Soft", "start": "2026-12-07", "end": "2026-12-11", "minutesPerDay": 60}]
+      },
+      "expected": {
+        "capacityMinutes": 0,
+        "demandMinutes": 300,
+        "cells": [
+          {"date": "2026-12-07", "capacityMinutes": 0, "demandMinutes": 60},
+          {"date": "2026-12-08", "capacityMinutes": 0, "demandMinutes": 60},
+          {"date": "2026-12-09", "capacityMinutes": 0, "demandMinutes": 60},
+          {"date": "2026-12-10", "capacityMinutes": 0, "demandMinutes": 60},
+          {"date": "2026-12-11", "capacityMinutes": 0, "demandMinutes": 60},
+          {"date": "2026-12-12", "capacityMinutes": 0, "demandMinutes": 0},
+          {"date": "2026-12-13", "capacityMinutes": 0, "demandMinutes": 0}
+        ],
+        "overallocatedDates": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
+        "utilizationPercent": null
+      }
+    },
+    {
+      "id": "error-negative-contract",
+      "description": "A negative contract is refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": -480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"]},
+      "expected": {"error": "negative-minutes"}
+    },
+    {
+      "id": "error-negative-absence",
+      "description": "An absence with negative minutes is refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "absences": [{"date": "2026-12-08", "minutes": -60}]},
+      "expected": {"error": "negative-minutes"}
+    },
+    {
+      "id": "error-two-capacity-sources",
+      "description": "A contract and shifts together are refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "shifts": [{"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "17:00"}]},
+      "expected": {"error": "capacity-source"}
+    },
+    {
+      "id": "error-overlapping-shifts",
+      "description": "Shifts that overlap in time are refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "shifts": [{"days": ["Mon"], "start": "09:00", "end": "17:00"}, {"days": ["Mon"], "start": "16:00", "end": "20:00"}]},
+      "expected": {"error": "overlapping-shifts"}
+    },
+    {
+      "id": "error-zero-length-shift",
+      "description": "A shift whose end equals its start is refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "shifts": [{"days": ["Mon"], "start": "09:00", "end": "09:00"}]},
+      "expected": {"error": "invalid-shift"}
+    },
+    {
+      "id": "error-break-not-shorter-than-shift",
+      "description": "A break as long as the shift is refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "shifts": [{"days": ["Mon"], "start": "09:00", "end": "10:00", "breakMinutes": 60}]},
+      "expected": {"error": "invalid-shift"}
+    },
+    {
+      "id": "error-allocation-both-amounts",
+      "description": "An allocation with both minutesPerDay and totalMinutes is refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "allocations": [{"id": "al", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-08", "minutesPerDay": 60, "totalMinutes": 120}]},
+      "expected": {"error": "allocation-amount"}
+    },
+    {
+      "id": "error-allocation-zero",
+      "description": "An allocation of 0 minutes is refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "allocations": [{"id": "al", "kind": "Hard", "start": "2026-12-07", "end": "2026-12-08", "minutesPerDay": 0}]},
+      "expected": {"error": "non-positive-allocation"}
+    },
+    {
+      "id": "error-allocation-end-before-start",
+      "description": "An allocation that ends before it starts is refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "allocations": [{"id": "al", "kind": "Hard", "start": "2026-12-09", "end": "2026-12-08", "minutesPerDay": 60}]},
+      "expected": {"error": "end-before-start"}
+    },
+    {
+      "id": "error-total-over-no-working-days",
+      "description": "Total minutes over a range with no working day (a weekend) cannot be spread and are refused.",
+      "timeZone": "America/New_York",
+      "input": {"week": "2026-12-07", "contractMinutesPerDay": 480, "workDays": ["Mon", "Tue", "Wed", "Thu", "Fri"], "allocations": [{"id": "al", "kind": "Hard", "start": "2026-12-12", "end": "2026-12-13", "totalMinutes": 120}]},
+      "expected": {"error": "no-working-days"}
+    }
+  ]
+}

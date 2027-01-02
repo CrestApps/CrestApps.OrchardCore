@@ -13,6 +13,30 @@ namespace CrestApps.OrchardCore.Tickets.Categories;
 internal static class TicketCategoryForm
 {
     /// <summary>
+    /// The choices of the category picker of a customer: only the categories offered to their account (the service
+    /// catalog's audience).
+    /// </summary>
+    /// <param name="accountId">The customer's account, if any.</param>
+    /// <param name="categories">The categories customers may choose, in tree order.</param>
+    /// <param name="leavesOnly">Whether only a category without sub-categories may be chosen.</param>
+    /// <returns>The choices.</returns>
+    public static List<CascadingPickerItem> ItemsFor(string accountId, IEnumerable<TicketCategory> categories, bool leavesOnly)
+        => Items((categories ?? []).Where(category => category.IsOfferedTo(accountId)), leavesOnly);
+
+    /// <summary>
+    /// The choices of the category picker of an agent.
+    /// </summary>
+    /// <param name="categories">The category service, or <see langword="null"/> while its feature is off.</param>
+    /// <param name="ticketType">The ticket type.</param>
+    /// <param name="leavesOnly">Whether only a category without sub-categories may be chosen.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The choices.</returns>
+    public static async Task<List<CascadingPickerItem>> ItemsAsync(ITicketCategoryService categories, string ticketType, bool leavesOnly, CancellationToken cancellationToken)
+        => categories is null || string.IsNullOrEmpty(ticketType)
+            ? []
+            : Items(await categories.ListAsync(ticketType, cancellationToken: cancellationToken), leavesOnly);
+
+    /// <summary>
     /// The choices of the category picker.
     /// </summary>
     /// <param name="categories">The categories offered, in tree order.</param>
@@ -32,8 +56,12 @@ internal static class TicketCategoryForm
                 category.Name,
                 category.ParentId,
                 Selectable: !leavesOnly || !offered.Any(child => child.ParentId == category.Id),
-                Description: category.CustomerDescription))];
+                Description: Describe(category)))];
     }
+
+    // What a customer reads about a category: its description, then its price when the service catalog shows one.
+    private static string Describe(TicketCategory category)
+        => string.Join(" ", new[] { category.CustomerDescription, category.DisplayedPrice }.Where(text => !string.IsNullOrWhiteSpace(text)).Select(text => text.Trim())) is { Length: > 0 } text ? text : null;
 
     /// <summary>
     /// Finds the chosen category among those offered and puts it on the new ticket.

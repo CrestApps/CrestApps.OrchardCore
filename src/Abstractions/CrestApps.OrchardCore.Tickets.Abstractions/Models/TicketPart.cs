@@ -121,6 +121,12 @@ public sealed class TicketPart : ContentPart
     public DateTime? RatingRequestedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the request to rate the ticket had nowhere to go (no address, or no page to rate it on), so the
+    /// requester was never asked and isn't counted among those who didn't answer.
+    /// </summary>
+    public bool RatingRequestNotSent { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the requester's e-mail address is unconfirmed (a guest typed it): e-mails to it carry only
     /// fixed text and the ticket's number, never the subject, name or link the guest's words would fill, so the site
     /// can't be used to send someone else's text to any address.
@@ -234,4 +240,10 @@ public sealed class TicketPart : ContentPart
     /// Gets or sets the agreement with the account the ticket works under, when agreements are on.
     /// </summary>
     public string AgreementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the keys of work done once on the ticket (<see cref="Services.ITicketService.TryMarkOnceAsync"/>),
+    /// such as an escalation step run for a service-level timer or its category's fulfilment.
+    /// </summary>
+    public List<string> RunKeys { get; set; } = [];
 }

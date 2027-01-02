@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Invoicing.Estimates
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SubmitEstimateForApprovalTask>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Submit Estimate for Approval"])
+    </h4>
+</header>

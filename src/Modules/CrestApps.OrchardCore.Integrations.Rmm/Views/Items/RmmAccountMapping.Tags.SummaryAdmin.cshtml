@@ -1,0 +1,4 @@
+@model ShapeViewModel<RmmAccountMappingRow>
+
+<span class="badge ta-badge fw-normal"><i class="fa-solid fa-plug text-secondary me-1" aria-hidden="true"></i>@(Model.Value.ConnectionName ?? T["Removed connection"].Value)</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The organization's id in the tool"]"><i class="fa-solid fa-hashtag text-secondary me-1" aria-hidden="true"></i>@Model.Value.Mapping.ExternalOrganizationId</span>

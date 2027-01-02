@@ -39,8 +39,10 @@ The feature also registers reusable scripts that other modules can require by na
 | --- | --- | --- |
 | `flatpickr` | – | The [Flatpickr](https://flatpickr.js.org/) date/time picker (script and matching `flatpickr` style). |
 | `flatpickr-culture` | `flatpickr` | Exposes `flatpickrCulture.createLocalizedDateConfig` / `createLocalizedDateTimeConfig` helpers that translate .NET culture date/time patterns into Flatpickr configuration. |
-| `list-management-ui` | – | Select-all / row-selection behavior for admin list tables. |
+| `list-management-ui` | – | Select-all / row-selection behavior for admin list tables. A bulk action, or a row button with `data-list-prompt="Action"`, that a modal inside the list's form names in `data-list-action-prompt` (space-separated actions) opens that modal first; its fields post with the form, and its `data-list-action-prompt-ok` button runs the action once they are valid. |
 | `item-selector` | – | A reusable item selector widget (script and style). The style also gives every `bootstrap-select` picker of the page a visible focus ring. |
+| `crestapps-session` | – | Notices that the person's session ended while a page stays open, described below. |
+| `chat-session` | `crestapps-session` | Ties the AI chats on a page to the person's session, described below. |
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
 | `crestapps-repeater` | – | **Add** and **Remove** buttons for the rows of a list edited in a form, described below. |
@@ -61,6 +63,48 @@ A browser checks a form before it posts it. When it refuses a field that is in a
 ```
 
 Add it to a page whose form has required fields or limits on more than one tab. The AI profile editor uses it.
+
+## Fields of a form
+
+`crestapps-browser` also binds these attributes, so a page needs no script of its own for them:
+
+| Attribute | On | What it does |
+| --- | --- | --- |
+| `data-shows` | A `<select>` with an `id` | Shows the elements of the chosen option and hides the others. |
+| `data-shown-by`, `data-shown-for` | The elements | The `id` of the select, and the option values, separated by spaces, that show the element. A hidden field is still posted. |
+| `data-fields-of` | An element outside a form, such as a sidebar card | Its fields belong to the form with this `id`, also those a picker adds later. |
+| `data-technical-name-of` | The input of a technical name | Fills it from the field with this `id` as the person types. Needs the `technical-name-generator` script. |
+
+## Session notice
+
+A page that asks the server for something on its own goes on asking after the person's session ended. The `SessionNotice` view component and the `crestapps-session` script stop it and tell the person:
+
+```html
+@await Component.InvokeAsync("SessionNotice")
+```
+
+Render it on every page whose script repeats a request or keeps a SignalR connection, and depend on the **CrestApps Resources** feature. It is written once per page, and only for a signed-in person. The notice says that the session ended, or that somebody else signed in. It is announced to screen readers, takes its own room above the page's content, and links to the sign-in page on a new tab.
+
+The script exposes `window.crestAppsSession`:
+
+| Member | What it does |
+| --- | --- |
+| `fetch(url, init)` | Sends a request of the page. A refusal (400, 401, 403 or a redirect) is checked with the server; once the session ended, it answers 401 without sending anything. |
+| `check()` | Asks the server whether the session goes on. Call it when a connection drops. |
+| `isEnded()` | Whether the session ended. |
+| `onEnded(handler)`, `onResumed(handler)` | Stop and start what the page repeats. |
+| `followConnection(connection, start)` | Stops a SignalR connection with the session and calls `start` after the person signed in. Also calls it, every 30 seconds until it connects, when the connection closed for good while the session goes on. Returns the function that starts it the first time. |
+| `trackActivity(element, events)` | Counts the person's typing in an element as activity, reported at most every 15 seconds. |
+| `guardForm(form)` | Keeps a form on the page when it is sent after the session ended. |
+| `guardSend(input, button)` | The same for a box whose text a script sends on Enter or a click, such as a chat's. |
+
+Markup does the common cases: `data-session-activity` on an element counts typing in it as activity (or the events it names, such as `data-session-activity="input pointerdown"`), and `data-session-guard` on a form guards it.
+
+The page itself asks once a minute whether the session goes on, every 10 seconds while it gets no answer, every 30 seconds once the session ended, and when the person comes back to the page or the network returns.
+
+The `chat-session` script does all of this for the AI chats on a page. Render it with the notice, for a signed-in person, on a page with a chat.
+
+A script built with the asset pipeline imports `pageSession` from `Assets/js/session/page-session.js` of the Resources module, which also works on a page without the notice.
 
 ## Date range picker
 
@@ -138,7 +182,7 @@ Presets are computed in the browser using the supplied first day of the week; th
 
 ## Repeater
 
-`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. The agreement editor's entitlements, coverage rules, recurring lines and milestones use it. A repeater nested in a row added from a template keeps its own `__KEY__` only if the outer template writes it under another token (such as `__RULEKEY__`), turns it back into `__KEY__` on `crestapps:repeater-added`, then calls `window.crestAppsRepeater.init(row)`.
+`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. Payroll's employer editors, Contact Center's queue and agent entitlement editors, the agreement editor's entitlements, coverage rules, recurring lines and milestones, approval policy stages and their rules, recurring plans' usage charges and tiers, project phases and budget lines, template tasks, task dependencies, staff teams, capacity profile shifts, and the service desk's ticket template child tickets, escalation steps, approval steps, change risk questions and asset type attributes and meters use it. The template of a repeater nested in a row writes `__NESTED_KEY__` where its own rows' keys go: adding the outer row gives `__KEY__` the outer row's key, then hands the nested repeater `__KEY__` for its rows and binds it. No script is needed.
 
 ### Markup contract
 
@@ -148,8 +192,9 @@ Presets are computed in the browser using the supplied first day of the week; th
 | `data-repeater-rows` | A `tbody` or any element | Where the rows live. |
 | `data-repeater-row` | Each row | One item. It carries the hidden `<prefix>.Index` field with the row's key. |
 | `data-repeater-template` | A `<template>` in the section | One blank row, with `__KEY__` wherever the row's key goes. |
-| `data-repeater-add` | A button | Adds a row from the template with a new key and focuses its first field. |
+| `data-repeater-add` | A button | Adds a row from the template with a new key, focuses its first field and starts its pickers. |
 | `data-repeater-remove` | A button in a row | Removes its row. |
+| `data-repeater-max` | Optional, on the section | How many rows the list may have. **Add** is hidden while it has that many. |
 | `data-repeater-table` | Optional | Shown only while there are rows, such as the table around the rows. |
 | `data-repeater-empty` | Optional | Shown only while there are no rows, such as "No rates yet." |
 | `data-repeater-title-source` | Optional select in a row | The text of its chosen option names the row. |
@@ -218,7 +263,7 @@ ASP.NET Core's model binder reads a list from the keys in its `<prefix>.Index` f
 
 ### Script API
 
-- `crestapps:repeater-added` and `crestapps:repeater-removed` bubble from the section after a row is added or removed, with the row in `event.detail.row`. Use the first to set up a new row's widgets, such as a select picker.
+- `crestapps:repeater-added` and `crestapps:repeater-removed` bubble from the section after a row is added or removed, with the row in `event.detail.row`. The pickers of a new row (`select.selectpicker` and the `ItemSelector` component) are already started by then, so an editor adds no script for them; use the event for anything else a new row needs.
 - `window.crestAppsRepeater.init(root)` binds the repeaters in content added to the page later.
 
 ## Signature pad
@@ -293,3 +338,41 @@ element.innerHTML = purify.sanitize(html);
 ```
 
 Never pass a model's answer to an instance of your own: the guard protects only the page's one.
+
+## Record links
+
+A record link is a typed link between two records of any modules: an incident and its problem, a ticket and an asset, a work order and the invoice it produced. The contracts are in `CrestApps.OrchardCore.Abstractions` (`CrestApps.OrchardCore.Records`), the store and the service in `CrestApps.OrchardCore.YesSql.Core` (`AddRecordLinks()`), and this feature owns the table (its own `RecordLinks` collection), so every module that links records shares one set of links.
+
+A module registers the kinds it links with, with the inverse kind the other record reads:
+
+```csharp
+services.AddRecordLinkKind("Problem", "Incident", LocalizationSource.Create("Problem", typeof(Startup)), LocalizationSource.Create("Incident", typeof(Startup)));
+services.AddRecordLinkKind("Related", "Related", LocalizationSource.Create("Related", typeof(Startup)));
+```
+
+`IRecordLinkService` keeps these rules:
+
+| Rule | What it means |
+| --- | --- |
+| One link per pair and kind | Linking A to B as `Problem` twice stores one link; linking B to A as `Incident` is the same link. |
+| The other end reads the inverse kind | `GetLinksAsync(B)` returns A with the kind `Incident` and `IsInverse` set. |
+| The user must see both records | `LinkAsync`, `UnlinkAsync` and `GetLinksAsync` ask each record's `IRecordSource.CanViewAsync`; a link to a record the user may not see is not listed. Record sources that can tell more cheaply than reading summaries override `CanViewAsync` (tickets ask the ticket access service, content items `ViewContent`). |
+| Registered kinds only | A kind nobody registered is refused, as is a link from a record to itself or to a kind without a source. |
+
+`IRecordLinkStore` reads and writes links without permission checks, for migrations, recipes and a module's own copy of its links; `IRecordLinkObserver` (`AddRecordLinkObserver<T>()`) hears about links made and removed through the service.
+
+The `RecordLinks` view component lists a record's links, with their kinds and the other records' titles and pages, for the user:
+
+```cshtml
+@await Component.InvokeAsync("RecordLinks", new { kind = "Ticket", id = Model.TicketId })
+```
+
+| Piece | Name | Requires |
+| --- | --- | --- |
+| Recipe step | `RecordLinks` with a `Links` array of `{ "From": "Kind:Id", "To": "Kind:Id", "Kind": "Problem" }`; unregistered kinds are refused | Recipes |
+| Deployment step | **Record links** (all links) | Deployment; Manage every record link |
+| Data source | **Record links** (`RecordLinks`): from, to, kind, who and when | Data Pipelines; Manage every record link |
+| Workflow events | **Record Link Created**, **Record Link Removed**, filtered by link kind and record kind | Workflows |
+| Workflow tasks | **Link Records**, **Unlink Records** (Liquid `Kind:Id` values, as the person the workflow runs for) | Workflows |
+
+The **Manage every record link** permission (`ManageRecordLinks`) guards the export and the data source, which list links across every module.

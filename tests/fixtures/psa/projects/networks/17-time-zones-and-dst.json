@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "description": "The working calendar is local wall-clock time: DST switches and the zone do not change the local results.",
+  "cases": [
+    {
+      "id": "dst-us-spring-forward",
+      "description": "A chain across the US switch to daylight time on 2027-03-14 keeps 09:00-17:00 local days.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2027-03-11",
+        "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 960, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}]}, {"id": "c", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 240}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2027-03-18T13:00",
+        "tasks": [
+          {"id": "a", "start": "2027-03-11", "finish": "2027-03-12", "startLocal": "2027-03-11T09:00", "finishLocal": "2027-03-12T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2027-03-15", "finish": "2027-03-16", "startLocal": "2027-03-15T09:00", "finishLocal": "2027-03-16T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "c", "start": "2027-03-17", "finish": "2027-03-18", "startLocal": "2027-03-17T13:00", "finishLocal": "2027-03-18T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "dst-eu-spring-forward",
+      "description": "The same chain across the EU switch on 2027-03-28 in Berlin.",
+      "timeZone": "Europe/Berlin",
+      "input": {
+        "projectStart": "2027-03-25",
+        "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 960, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}]}, {"id": "c", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 240}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2027-04-01T13:00",
+        "tasks": [
+          {"id": "a", "start": "2027-03-25", "finish": "2027-03-26", "startLocal": "2027-03-25T09:00", "finishLocal": "2027-03-26T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2027-03-29", "finish": "2027-03-30", "startLocal": "2027-03-29T09:00", "finishLocal": "2027-03-30T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "c", "start": "2027-03-31", "finish": "2027-04-01", "startLocal": "2027-03-31T13:00", "finishLocal": "2027-04-01T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "dst-us-fall-back",
+      "description": "The same chain across the US switch back to standard time on 2026-11-01.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-10-29",
+        "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 960, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}]}, {"id": "c", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 240}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-11-05T13:00",
+        "tasks": [
+          {"id": "a", "start": "2026-10-29", "finish": "2026-10-30", "startLocal": "2026-10-29T09:00", "finishLocal": "2026-10-30T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-11-02", "finish": "2026-11-03", "startLocal": "2026-11-02T09:00", "finishLocal": "2026-11-03T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "c", "start": "2026-11-04", "finish": "2026-11-05", "startLocal": "2026-11-04T13:00", "finishLocal": "2026-11-05T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "zone-kolkata",
+      "description": "The same chain in Asia/Kolkata from 2027-03-11 gives the same local dates and times as New York.",
+      "timeZone": "Asia/Kolkata",
+      "input": {
+        "projectStart": "2027-03-11",
+        "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 960, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}]}, {"id": "c", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 240}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2027-03-18T13:00",
+        "tasks": [
+          {"id": "a", "start": "2027-03-11", "finish": "2027-03-12", "startLocal": "2027-03-11T09:00", "finishLocal": "2027-03-12T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2027-03-15", "finish": "2027-03-16", "startLocal": "2027-03-15T09:00", "finishLocal": "2027-03-16T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "c", "start": "2027-03-17", "finish": "2027-03-18", "startLocal": "2027-03-17T13:00", "finishLocal": "2027-03-18T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

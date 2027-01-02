@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Accounts.Core.Indexes;
+using CrestApps.OrchardCore.Accounts.Core.Services;
 using CrestApps.OrchardCore.Accounts.Deployments;
 using CrestApps.OrchardCore.Accounts.Drivers;
 using CrestApps.OrchardCore.Accounts.Endpoints;
@@ -12,9 +14,11 @@ using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.PageSections;
 using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentTypes.Events;
@@ -46,6 +50,14 @@ public sealed class TeamStartup : StartupBase
             .AddHandler<AccountTeamPartHandler>();
         services.AddPermissionProvider<AccountTeamPermissionProvider>();
 
+        // Notices addressed to "the account manager" or "the account team" go to the users of these staff members.
+        services.TryAddScoped<IAccountTeamResolver, AccountTeamResolver>();
+
+        // "My accounts" of the record families scoped by account (plan 16.2): the accounts a member of staff looks after.
+        services.AddIndexProvider<AccountTeamIndexProvider>();
+        services.TryAddScoped<IAccountScopeService, AccountScopeService>();
+
+        services.AddResumableStep<AccountTeamReindexStep>();
         services.AddDataMigration<AccountTeamMigrations>();
     }
 }

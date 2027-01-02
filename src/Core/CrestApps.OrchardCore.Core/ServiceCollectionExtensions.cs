@@ -1,6 +1,7 @@
 ﻿using CrestApps.Core;
 using CrestApps.Core.Data.YesSql.Services;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.AdminLists;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Core.SourceAccess;
@@ -43,6 +44,19 @@ public static class ServiceCollectionExtensions
     {
         services.TryAddSingleton<SignedTokenService>();
         services.TryAddScoped<SiteUrlGenerator>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds what the pages of an admin list take: <see cref="AdminListShapes"/> for the pager and the filters, and
+    /// <see cref="ModelEditor{TModel}"/> for an editor built by display drivers.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddAdminLists(this IServiceCollection services)
+    {
+        services.TryAddScoped<AdminListShapes>();
+        services.TryAddScoped(typeof(ModelEditor<>));
 
         return services;
     }

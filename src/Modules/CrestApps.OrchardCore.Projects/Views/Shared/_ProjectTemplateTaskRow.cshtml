@@ -1,0 +1,46 @@
+@model ProjectTemplateTaskRowEditor
+@using System.Globalization
+
+@*
+    One task of a template's Tasks card. The card draws the saved rows with it, and the add button's template with the
+    key __KEY__. A task without a title is left out when saved.
+*@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input type="hidden" name="@(name)Id" value="@row.Id" />
+        <input name="@(name)Title" value="@row.Title" class="form-control form-control-sm" aria-label="@T["Title"]" />
+    </td>
+    <td>
+        <select name="@(name)PhaseId" class="form-select form-select-sm" aria-label="@T["Phase"]">
+            <option value="">@T["None"]</option>
+            @foreach (var phase in Model.Editor.Phases)
+            {
+                <option value="@phase.Value" selected="@(phase.Value == row.PhaseId)">@phase.Text</option>
+            }
+        </select>
+    </td>
+    <td>
+        <select name="@(name)WorkRoleId" class="form-select form-select-sm" aria-label="@T["Work role"]">
+            <option value="">@T["Any"]</option>
+            @foreach (var role in Model.Editor.WorkRoles)
+            {
+                <option value="@role.Value" selected="@(role.Value == row.WorkRoleId)">@role.Text</option>
+            }
+        </select>
+    </td>
+    <td><input name="@(name)DurationHours" value="@row.DurationHours.ToString(CultureInfo.InvariantCulture)" type="number" step="0.25" min="0" class="form-control form-control-sm" aria-label="@T["Hours"]" /></td>
+    <td><input name="@(name)EstimateHours" value="@row.EstimateHours.ToString(CultureInfo.InvariantCulture)" type="number" step="0.25" min="0" class="form-control form-control-sm" aria-label="@T["Effort"]" /></td>
+    <td>
+        <input name="@(name)BillingTrigger" value="true" type="checkbox" class="form-check-input" checked="@row.BillingTrigger" aria-label="@T["Bill when achieved"]" title="@T["For a milestone: bill its agreement milestone once achieved."]" />
+        <input name="@(name)BillingTrigger" value="false" type="hidden" />
+    </td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

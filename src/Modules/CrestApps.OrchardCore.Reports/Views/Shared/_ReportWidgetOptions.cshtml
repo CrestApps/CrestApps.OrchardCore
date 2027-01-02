@@ -30,6 +30,17 @@
     </div>
 </div>
 
+@if (Model.RoleOptions.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="Roles" class="ocat-label">@T["Shown to"]</label>
+        <div class="ocat-end">
+            <select asp-for="Roles" asp-items="Model.RoleOptions" class="form-select" multiple size="@Math.Min(8, Model.RoleOptions.Count)"></select>
+            <span class="hint">@T["The roles whose dashboard shows this widget. Leave empty to show it to everyone who may run the report. People who manage the dashboard always see it."]</span>
+        </div>
+    </div>
+}
+
 <div class="ocat-wrapper">
     <label asp-for="Content" class="ocat-label">@T["Show"]</label>
     <div class="ocat-end">

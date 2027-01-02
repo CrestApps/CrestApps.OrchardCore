@@ -1,0 +1,4 @@
+@model ShapeViewModel<TimeApproval>
+
+<a asp-action="Display" asp-controller="TimeApprovals" asp-route-area="@TimeTrackerConstants.Features.Approvals" asp-route-id="@Model.Value.ItemId">@(Model.Value.UserName ?? Model.Value.UserId)</a>
+<span class="text-muted small ms-1">@T["{0} to {1}", Model.Value.PeriodStart.ToString("d", CultureInfo.CurrentCulture), Model.Value.PeriodEnd.ToString("d", CultureInfo.CurrentCulture)]</span>

@@ -1,0 +1,132 @@
+@model ProjectPageViewModel
+
+@{
+    var budget = Model.Budget;
+    var currency = Model.Project.Currency;
+    string Money(decimal amount) => $"{CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(amount, currency)} {currency}".Trim();
+    var categories = new (ProjectCostCategory Category, string Name)[]
+    {
+        (ProjectCostCategory.Labor, T["Labor"].Value),
+        (ProjectCostCategory.Expense, T["Expenses"].Value),
+        (ProjectCostCategory.Material, T["Materials"].Value),
+        (ProjectCostCategory.Other, T["Other"].Value),
+    };
+}
+
+@if (budget is null)
+{
+    <div class="alert alert-info">@T["You may not see this project's money."]</div>
+}
+else
+{
+    var percent = budget.PercentUsed ?? 0;
+    var barClass = percent >= 100 ? "bg-danger" : percent >= Model.Project.BudgetThresholdPercent && Model.Project.BudgetThresholdPercent > 0 ? "bg-warning" : "bg-success";
+
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-body-secondary small">@T["Budget"]</div>
+                <div class="fs-5 fw-semibold">@Money(budget.PlannedAmount)</div>
+                <div class="small text-body-secondary">@T["{0} hours", budget.PlannedHours]</div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-body-secondary small">@T["Actual"]</div>
+                <div class="fs-5 fw-semibold">@Money(budget.ActualAmount)</div>
+                <div class="small text-body-secondary">@T["{0} hours of approved time", Math.Round(budget.ActualMinutes / 60m, 2)]</div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-body-secondary small">@T["Forecast at completion"]</div>
+                <div class="fs-5 fw-semibold">@Money(budget.ForecastAmount)</div>
+                <div class="small text-body-secondary">@T["The actuals and the effort still to do."]</div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-body-secondary small">@T["Budget used"]</div>
+                <div class="fs-5 fw-semibold">@(budget.PercentUsed is { } used ? $"{used}%" : T["No budget"].Value)</div>
+                <div class="progress mt-1" role="progressbar" aria-label="@T["Budget used"]" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar @barClass" style="width: @(Math.Min(100, percent).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+            </div></div>
+        </div>
+    </div>
+
+    @if (budget.ForeignCurrencyCosts > 0)
+    {
+        <div class="alert alert-warning">@T["{0} costs are in another currency than the project's and are left out of the totals.", budget.ForeignCurrencyCosts]</div>
+    }
+
+    <div class="card mb-3">
+        <div class="card-header">@T["Plan and actual by category"]</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Category"]</th>
+                        <th scope="col" class="text-end">@T["Planned"]</th>
+                        <th scope="col" class="text-end">@T["Actual"]</th>
+                        <th scope="col" class="text-end">@T["Remaining"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var (category, name) in categories)
+                    {
+                        var planned = budget.PlannedByCategory.GetValueOrDefault(category);
+                        var actual = budget.ActualByCategory.GetValueOrDefault(category);
+
+                        <tr>
+                            <td>@name</td>
+                            <td class="text-end">@Money(planned)</td>
+                            <td class="text-end">@Money(actual)</td>
+                            <td class="text-end @(actual > planned ? "text-danger" : null)">@Money(planned - actual)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">@T["Budget lines"]</div>
+        @if (Model.Project.BudgetLines is not { Count: > 0 })
+        {
+            <div class="card-body text-body-secondary">@T["The project has no budget yet. Add its lines in the project's editor."]</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">@T["Phase"]</th>
+                            <th scope="col">@T["Category"]</th>
+                            <th scope="col">@T["Description"]</th>
+                            <th scope="col" class="text-end">@T["Hours"]</th>
+                            <th scope="col" class="text-end">@T["Amount"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var line in Model.Project.BudgetLines)
+                        {
+                            <tr>
+                                <td>@(Model.Project.Phases?.FirstOrDefault(phase => phase.Id == line.PhaseId)?.Name ?? T["Whole project"].Value)</td>
+                                <td>@categories.First(item => item.Category == line.Category).Name</td>
+                                <td>
+                                    @line.Description
+                                    @if (!string.IsNullOrEmpty(line.ChangeOrderId))
+                                    {
+                                        <span class="badge ta-badge fw-normal ms-1">@T["Change order"]</span>
+                                    }
+                                </td>
+                                <td class="text-end">@line.Hours</td>
+                                <td class="text-end">@Money(line.Amount)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

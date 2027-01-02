@@ -17,6 +17,30 @@ public interface IWorkOrderPartsService
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>Why it was refused, or <see langword="null"/>.</returns>
     Task<string> UseAsync(WorkOrder workOrder, WorkOrderLine line, decimal quantity, string actor, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records parts used, taking them off the location with the serial numbers of a serialized part, which are linked
+    /// to the work order and its customer.
+    /// </summary>
+    /// <param name="workOrder">The work order.</param>
+    /// <param name="line">The line, with its stock item and location.</param>
+    /// <param name="quantity">How many.</param>
+    /// <param name="serialNumbers">The serial numbers of the units used, or none to take the units received first.</param>
+    /// <param name="actor">Who.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>Why it was refused, or <see langword="null"/>.</returns>
+    Task<string> UseAsync(WorkOrder workOrder, WorkOrderLine line, decimal quantity, IReadOnlyList<string> serialNumbers, string actor, CancellationToken cancellationToken = default)
+        => UseAsync(workOrder, line, quantity, actor, cancellationToken);
+
+    /// <summary>
+    /// Gets the address of the search of the serial numbers in stock for a line, when its part is serialized, for the
+    /// picker of the work order page.
+    /// </summary>
+    /// <param name="line">The line.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The address, or <see langword="null"/> when the part takes no serial numbers.</returns>
+    Task<string> GetSerialNumberSearchUrlAsync(WorkOrderLine line, CancellationToken cancellationToken = default)
+        => Task.FromResult<string>(null);
 }
 
 /// <summary>

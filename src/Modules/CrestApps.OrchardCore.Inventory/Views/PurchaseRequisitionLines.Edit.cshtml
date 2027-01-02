@@ -1,0 +1,168 @@
+@model PurchaseRequisitionEditViewModel
+@using CrestApps.OrchardCore.Products.Core.Services
+@{
+    var requisition = Model.Requisition;
+    var currency = requisition.Currency ?? Model.Currency;
+    var canDeliver = Model.CanManage && !requisition.IsClosed && requisition.Lines.Any(line => line.ReadyToDeliver > 0);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="text-body-secondary">@T.Plural(requisition.Lines.Count, "1 item", "{0} items")</span>
+</div>
+
+@if (requisition.Lines.Count == 0)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <span class="text-muted">@T["No items yet. Find them below by SKU or name, then save."]</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Item"]</th>
+                    <th scope="col" class="text-end">@T["Quantity"]</th>
+                    <th scope="col" class="text-end text-nowrap">@T["Unit cost"]</th>
+                    <th scope="col">@T["Supplier"]</th>
+                    <th scope="col">@T["Purchase order"]</th>
+                    <th scope="col" class="text-end">@T["In"]</th>
+                    <th scope="col" class="text-end">@T["Delivered"]</th>
+                    @if (canDeliver)
+                    {
+                        <th scope="col">@T["Serial numbers to deliver"]</th>
+                    }
+                    @if (Model.CanEdit)
+                    {
+                        <th scope="col" class="text-center">@T["Remove"]</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < requisition.Lines.Count; i++)
+                {
+                    var line = requisition.Lines[i];
+                    var locked = !Model.CanEdit || line.PurchaseOrderId is not null || line.FromStock > 0 || line.Delivered > 0;
+
+                    <tr>
+                        <td>
+                            <input type="hidden" name="Lines[@i].LineId" value="@line.LineId" />
+                            <a asp-controller="InventoryAdmin" asp-action="Item" asp-route-stockItemId="@line.StockItemId">@line.Title</a>
+                            @if (!string.IsNullOrEmpty(line.Sku))
+                            {
+                                <div class="small text-muted">@T["SKU {0}", line.Sku]</div>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (!locked)
+                            {
+                                <input type="number" name="Lines[@i].Quantity" value="@line.Quantity" min="1" class="form-control form-control-sm text-end" aria-label="@T["Quantity of {0}", line.Title]" />
+                            }
+                            else
+                            {
+                                @line.Quantity
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (!locked)
+                            {
+                                <input type="number" name="Lines[@i].UnitCost" value="@line.UnitCost.ToString(System.Globalization.CultureInfo.InvariantCulture)" min="0" step="any" class="form-control form-control-sm text-end" aria-label="@T["Unit cost of {0}", line.Title]" />
+                            }
+                            else
+                            {
+                                @ProductPriceFormatter.Format(line.UnitCost, currency)
+                            }
+                        </td>
+                        <td>
+                            @if (Model.CanManage && Model.CanEdit && line.PurchaseOrderId is null)
+                            {
+                                @if (Model.Suppliers.Count > 0)
+                                {
+                                    <select name="Lines[@i].SupplierAccountId" class="form-select form-select-sm" aria-label="@T["Supplier of {0}", line.Title]">
+                                        <option value="">@T["Choose a supplier"]</option>
+                                        @foreach (var supplier in Model.Suppliers)
+                                        {
+                                            <option value="@supplier.Value" selected="@(supplier.Value == line.SupplierAccountId)">@supplier.Text</option>
+                                        }
+                                    </select>
+                                }
+                                else
+                                {
+                                    <input type="text" name="Lines[@i].Supplier" value="@line.Supplier" class="form-control form-control-sm" maxlength="255" aria-label="@T["Supplier of {0}", line.Title]" />
+                                }
+                            }
+                            else
+                            {
+                                @(line.Supplier ?? T["Not chosen"].Value)
+                            }
+                        </td>
+                        <td>
+                            @if (line.PurchaseOrderId is not null)
+                            {
+                                <a asp-route="PurchaseOrdersEdit" asp-route-purchaseOrderId="@line.PurchaseOrderId">@line.PurchaseOrderNumber</a>
+                            }
+                            else if (line.FromStock >= line.Quantity)
+                            {
+                                <span class="text-body-secondary">@T["From stock"]</span>
+                            }
+                        </td>
+                        <td class="text-end">@Math.Min(line.Quantity, line.FromStock + line.Received)</td>
+                        <td class="text-end">@line.Delivered</td>
+                        @if (canDeliver)
+                        {
+                            <td>
+                                @if (line.ReadyToDeliver > 0)
+                                {
+                                    <textarea name="Lines[@i].SerialNumbers" rows="1" class="form-control form-control-sm" aria-label="@T["Serial numbers of {0} to deliver", line.Title]" placeholder="@T["Serialized items only"]"></textarea>
+                                }
+                            </td>
+                        }
+                        @if (Model.CanEdit)
+                        {
+                            <td class="text-center">
+                                @if (!locked)
+                                {
+                                    <input type="checkbox" name="Lines[@i].Remove" value="true" class="form-check-input" aria-label="@T["Remove {0}", line.Title]" />
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row" colspan="2" class="text-end">@T["Estimated total"]</th>
+                    <th class="text-end text-nowrap">@ProductPriceFormatter.Format(requisition.Total, currency)</th>
+                    <td colspan="@(4 + (canDeliver ? 1 : 0) + (Model.CanEdit ? 1 : 0))"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+}
+
+@if (Model.CanEdit && (requisition.IsDraft || Model.CanManage))
+{
+    <div class="ocat-wrapper">
+        <label class="ocat-label" for="purchase-requisition-add-items">@T["Add items"]</label>
+        <div class="ocat-end">
+            @await Component.InvokeAsync("ItemSelector", new
+            {
+                id = "purchase-requisition-add-items",
+                inputName = "AddStockItemIds",
+                endpoint = Model.SearchEndpoint,
+                initialItemsJson = "[]",
+                multiple = true,
+                enableSearch = true,
+                buttonText = T["Find items to buy"].Value,
+                searchPlaceholder = T["Search by SKU or name"].Value,
+                emptyResultsText = T["No stock items found."].Value,
+                noSelectionText = T["None chosen."].Value,
+                selectedItemsLabel = T["To add"].Value,
+            })
+            <span class="hint">@T["They're added with a quantity of 1, from the product's usual supplier, when you save."]</span>
+        </div>
+    </div>
+}

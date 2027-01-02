@@ -1,0 +1,29 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+
+@model ProjectsTaskViewModel
+
+<p class="hint">@T["Approves a submitted change order, adding its budget line to the project, or rejects it."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="ChangeOrder" class="ocat-label">@T["Change order"]</label>
+    <div class="ocat-end">
+        <input asp-for="ChangeOrder" class="form-control code" />
+        <span class="hint">@T["Its id. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Status" class="ocat-label">@T["Decision"]</label>
+    <div class="ocat-end">
+        <input asp-for="Status" class="form-control code" />
+        <span class="hint">@T["Approved or Rejected. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Note"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["The note kept with the decision. Liquid."]</span>
+    </div>
+</div>

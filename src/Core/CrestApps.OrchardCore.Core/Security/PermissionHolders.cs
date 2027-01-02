@@ -21,12 +21,27 @@ public static class PermissionHolders
     /// <param name="permission">The permission.</param>
     /// <param name="maxUsers">The most users listed.</param>
     /// <returns>The users, or none when the site has no users or roles feature.</returns>
-    public static async Task<IReadOnlyList<IUser>> ListUsersAsync(IServiceProvider serviceProvider, Permission permission, int maxUsers = 100)
+    public static Task<IReadOnlyList<IUser>> ListUsersAsync(IServiceProvider serviceProvider, Permission permission, int maxUsers = 100)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);
+
+        return ListUsersAsync(serviceProvider.GetService<UserManager<IUser>>(), serviceProvider.GetService<IRoleService>(), permission, maxUsers);
+    }
+
+    /// <summary>
+    /// Lists the users of the Administrator role and of every role granted the permission, or a permission that implies
+    /// it, each once. For a class that takes the users and the roles in its constructor, both optional.
+    /// </summary>
+    /// <param name="userManager">The users, or <see langword="null"/> when the Users feature is off.</param>
+    /// <param name="roleService">The roles, or <see langword="null"/> when the Roles feature is off.</param>
+    /// <param name="permission">The permission.</param>
+    /// <param name="maxUsers">The most users listed.</param>
+    /// <returns>The users, or none when the site has no users or roles feature.</returns>
+    public static async Task<IReadOnlyList<IUser>> ListUsersAsync(UserManager<IUser> userManager, IRoleService roleService, Permission permission, int maxUsers = 100)
+    {
         ArgumentNullException.ThrowIfNull(permission);
 
-        if (serviceProvider.GetService<UserManager<IUser>>() is not { } userManager)
+        if (userManager is null)
         {
             return [];
         }
@@ -41,7 +56,7 @@ public static class PermissionHolders
         // Administrators first, so they're listed when there are more users than the most listed.
         var roles = new List<string> { OrchardCoreConstants.Roles.Administrator };
 
-        if (serviceProvider.GetService<IRoleService>() is { } roleService)
+        if (roleService is not null)
         {
             foreach (var role in await roleService.GetRolesAsync())
             {

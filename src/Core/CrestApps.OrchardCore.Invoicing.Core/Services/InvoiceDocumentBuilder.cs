@@ -85,43 +85,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             business.ShipToTitle = S["Ship to"];
         }
 
-        // Dates are dates in the site's time zone, kept as dates: printed as they are.
-        if (document.IssueDate is { } issueDate)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Date"], issueDate.ToString("d", culture ?? CultureInfo.CurrentCulture)));
-        }
-
-        if (invoice?.DueDate is { } dueDate)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Due"], string.IsNullOrEmpty(invoice.PaymentTermName)
-                ? dueDate.ToString("d", culture ?? CultureInfo.CurrentCulture)
-                : S["{0} ({1})", dueDate.ToString("d", culture ?? CultureInfo.CurrentCulture), invoice.PaymentTermName]));
-        }
-
-        if (creditNote is not null)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Credits invoice"], creditNote.InvoiceNumber));
-        }
-
-        if (estimate?.ExpiryDate is { } expiryDate)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Valid until"], expiryDate.ToString("d", culture ?? CultureInfo.CurrentCulture)));
-        }
-
-        if (!string.IsNullOrEmpty(document.PurchaseOrderNumber))
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Purchase order"], document.PurchaseOrderNumber));
-        }
-
-        if (!string.IsNullOrEmpty(document.Reference) && creditNote is null)
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Reference"], document.Reference));
-        }
-
-        if (!string.IsNullOrEmpty(currency))
-        {
-            business.Fields.Add(new BusinessDocumentField(S["Currency"], currency));
-        }
+        AddFields(business, document, culture);
 
         business.Columns =
         [
@@ -132,8 +96,14 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             new BusinessDocumentColumn(_amount, S["Amount"], BusinessDocumentAlignment.End, 16),
         ];
 
+        // An estimate shows the optional lines left out too, for the customer to choose from. One a signature accepts was
+        // fixed when it was sent, so what is signed holds only what is in the offer.
+        var isFixed = estimate?.RequiresSignature == true;
+        var lines = isFixed ? EstimateSections.IncludedLines(estimate) : document.Lines;
+        HashSet<DocumentLine> leftOut = estimate is null ? [] : EstimateSections.LeftOutLines(estimate).ToHashSet();
+
         // An estimate of several titled sections shows what each section comes to, under its last line.
-        var sectionSubtotals = estimate is not null && document.Lines.Count(line => line?.Kind == DocumentLineKind.Section) > 1;
+        var sectionSubtotals = estimate is not null && lines.Count(line => line?.Kind == DocumentLineKind.Section) > 1;
         DocumentLine currentSection = null;
         var sectionLines = 0;
         var sectionAmount = 0m;
@@ -154,7 +124,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             }
         }
 
-        foreach (var line in document.Lines)
+        foreach (var line in lines)
         {
             if (line is null)
             {
@@ -168,7 +138,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
                 sectionLines = 0;
                 sectionAmount = 0m;
             }
-            else if (line.HasAmount)
+            else if (line.HasAmount && !leftOut.Contains(line))
             {
                 sectionLines++;
                 sectionAmount += line.Net;
@@ -178,7 +148,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
 
             if (estimate is not null)
             {
-                DescribeEstimateLine(row, line);
+                DescribeEstimateLine(row, line, isFixed, leftOut.Contains(line));
             }
 
             business.Rows.Add(row);
@@ -239,6 +209,49 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         return business;
     }
 
+    private void AddFields(BusinessDocument business, InvoicingDocument document, CultureInfo culture)
+    {
+        var format = culture ?? CultureInfo.CurrentCulture;
+
+        // Dates are dates in the site's time zone, kept as dates: printed as they are.
+        if (document.IssueDate is { } issueDate)
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Date"], issueDate.ToString("d", format)));
+        }
+
+        if (document is Invoice { DueDate: { } dueDate } invoice)
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Due"], string.IsNullOrEmpty(invoice.PaymentTermName)
+                ? dueDate.ToString("d", format)
+                : S["{0} ({1})", dueDate.ToString("d", format), invoice.PaymentTermName]));
+        }
+
+        if (document is CreditNote creditNote)
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Credits invoice"], creditNote.InvoiceNumber));
+        }
+
+        if (document is Estimate { ExpiryDate: { } expiryDate })
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Valid until"], expiryDate.ToString("d", format)));
+        }
+
+        if (!string.IsNullOrEmpty(document.PurchaseOrderNumber))
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Purchase order"], document.PurchaseOrderNumber));
+        }
+
+        if (!string.IsNullOrEmpty(document.Reference) && document is not CreditNote)
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Reference"], document.Reference));
+        }
+
+        if (!string.IsNullOrEmpty(document.Currency))
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Currency"], document.Currency));
+        }
+    }
+
     private BusinessDocumentRow GetRow(DocumentLine line, Func<decimal, string> money, CultureInfo culture)
     {
         if (line.Kind == DocumentLineKind.Section)
@@ -276,22 +289,37 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         };
     }
 
-    // How a recurring line of an estimate recurs.
-    private void DescribeEstimateLine(BusinessDocumentRow row, DocumentLine line)
+    // What the customer may choose on an estimate, and how a recurring line recurs. Never what it costs the business.
+    private void DescribeEstimateLine(BusinessDocumentRow row, DocumentLine line, bool isFixed, bool isLeftOut)
     {
-        if (line.Kind != DocumentLineKind.Recurring)
+        var notes = new List<string>();
+
+        if (!isFixed && line.EstimateOptions is { Optional: true } options)
+        {
+            notes.Add(line.Kind == DocumentLineKind.Section
+                ? (options.Selected ? S["Optional section, included"].Value : S["Optional section, not included"].Value)
+                : isLeftOut ? S["Optional, not included"].Value : S["Optional, included"].Value);
+        }
+
+        if (line.Kind == DocumentLineKind.Recurring)
+        {
+            var recurrence = line.EstimateOptions?.Recurrence;
+            var every = recurrence?.Frequency switch
+            {
+                EstimateRecurringFrequency.Quarter => S["Billed each quarter"].Value,
+                EstimateRecurringFrequency.Year => S["Billed each year"].Value,
+                _ => S["Billed each month"].Value,
+            };
+
+            notes.Add(recurrence?.TermMonths is > 0 ? S["{0} for {1} months", every, recurrence.TermMonths.Value].Value : every);
+        }
+
+        if (notes.Count == 0)
         {
             return;
         }
 
-        var recurrence = line.EstimateOptions?.Recurrence;
-        var every = recurrence?.Frequency switch
-        {
-            EstimateRecurringFrequency.Quarter => S["Billed each quarter"].Value,
-            EstimateRecurringFrequency.Year => S["Billed each year"].Value,
-            _ => S["Billed each month"].Value,
-        };
-        var text = recurrence?.TermMonths is > 0 ? S["{0} for {1} months", every, recurrence.TermMonths.Value].Value : every;
+        var text = string.Join("; ", notes);
 
         row.Detail = string.IsNullOrWhiteSpace(row.Detail) ? text : $"{row.Detail}\n{text}";
     }

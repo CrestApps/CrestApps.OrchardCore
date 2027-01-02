@@ -6,6 +6,7 @@
         "CrestApps.OrchardCore.ContactCenter.EntryPoints",
         "OrchardCore.SignalR",
         "CrestApps.OrchardCore.Teams",
+        "CrestApps.OrchardCore.Resources",
         "CrestApps.OrchardCore.Outreach"}, Description=@"Adds the human messaging workspace: a customer-centric inbox where each customer's conversations on every enabled channel sit side by side, routing to agents and queues through inbound entry points, routing rules that assign conversations nobody owns to agents (signed-in queue agents, queue members, teams, roles or users, by round robin or fewest open conversations), templates, broadcasts, and its own SignalR hub for real-time messaging. It carries no channel of its own — enable a channel feature such as SMS Messaging Channel to send and receive. Reuses only the shared Contact Center agent-profile services for operator identity (via the dependency-only Agent Services feature) and the inbound entry points, which say where each number's messages go.", Id="CrestApps.OrchardCore.Omnichannel.Messaging", Name="Omnichannel Messaging Workspace")]
 [assembly: OrchardCore.Modules.Manifest.Feature(Category="Contact Center", Dependencies=new string[] {
         "CrestApps.OrchardCore.Omnichannel.Messaging",
@@ -150,6 +151,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Controllers
                     Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.AdminController> logger,
                     Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.AdminController> htmlLocalizer,
                     Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.AdminController> stringLocalizer) { }
+        [CrestApps.OrchardCore.Users.NotUserActivity]
         [OrchardCore.Admin.Admin("messaging/attention", "MessagingAttention")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Attention(bool refresh = false) { }
         [Microsoft.AspNetCore.Mvc.HttpPost]
@@ -157,6 +159,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Controllers
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Claim(string id) { }
         [OrchardCore.Admin.Admin("messaging/conversation/{id}", "MessagingConversation")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Conversation(string id, string show, string channel, bool unread = false, int page = 1, long beforeTicks = 0, string agent = null, string queue = null, string campaign = null, string q = null) { }
+        [CrestApps.OrchardCore.Users.NotUserActivity]
         [OrchardCore.Admin.Admin("messaging/inbox", "MessagingInboxList")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> InboxList(string show, string channel, string selected, bool unread = false, int page = 1, string agent = null, string queue = null, string campaign = null, string q = null) { }
         [OrchardCore.Admin.Admin("messaging", "MessagingIndex")]
@@ -183,6 +186,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Controllers
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SetStatus(string id, CrestApps.OrchardCore.Omnichannel.Messaging.Models.ConversationStatus status) { }
         [OrchardCore.Admin.Admin("messaging/start", "MessagingStart")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Start(string channel, string address) { }
+        [CrestApps.OrchardCore.Users.NotUserActivity]
         [OrchardCore.Admin.Admin("messaging/conversation/{id}/messages", "MessagingConversationMessages")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ThreadMessages(string id, long afterTicks, bool seen = false) { }
         [Microsoft.AspNetCore.Mvc.HttpPost]
@@ -347,6 +351,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Hubs
         System.Threading.Tasks.Task MessageDeliveryUpdated(CrestApps.OrchardCore.Omnichannel.Messaging.Notifications.MessagingDeliveryNotification notification);
         System.Threading.Tasks.Task NewInboundMessage(CrestApps.OrchardCore.Omnichannel.Messaging.Notifications.MessagingInboundNotification notification);
     }
+    [CrestApps.OrchardCore.Users.NotUserActivity]
     [Microsoft.AspNetCore.Authorization.Authorize]
     public sealed class MessagingHub : Microsoft.AspNetCore.SignalR.Hub<CrestApps.OrchardCore.Omnichannel.Messaging.Hubs.IMessagingHubClient>
     {

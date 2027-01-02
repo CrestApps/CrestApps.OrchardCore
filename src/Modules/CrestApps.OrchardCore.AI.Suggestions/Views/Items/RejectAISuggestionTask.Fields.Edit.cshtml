@@ -1,0 +1,15 @@
+@model RejectAISuggestionTaskViewModel
+
+<p class="hint">@T["Rejects a pending AI suggestion."]</p>
+
+<div class="mb-3">
+    <label asp-for="Suggestion" class="form-label">@T["Suggestion"]</label>
+    <input asp-for="Suggestion" class="form-control code" />
+    <span class="hint">@T["The suggestion's id. Liquid."]</span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Reason" class="form-label">@T["Reason"]</label>
+    <input asp-for="Reason" class="form-control code" />
+    <span class="hint">@T["Why it is rejected; kept with the suggestion. Liquid."]</span>
+</div>

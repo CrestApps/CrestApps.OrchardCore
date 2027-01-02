@@ -86,6 +86,16 @@ public sealed class TimeEntryIndex : CatalogItemIndex
     /// Gets or sets the record the time counts against, as <c>Kind:Id</c>, or <see langword="null"/>.
     /// </summary>
     public string ChargedTo { get; set; }
+
+    /// <summary>
+    /// Gets or sets the work role the time is done as, or <see langword="null"/>.
+    /// </summary>
+    public string WorkRoleId { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the entry is in its period's approval, the name of a <see cref="TimeEntryApprovalState"/>.
+    /// </summary>
+    public string ApprovalState { get; set; }
 }
 
 /// <summary>
@@ -124,6 +134,8 @@ public sealed class TimeTrackerIndexProvider : IndexProvider<TimeEntry>
                 Source = entry.Source,
                 SourceRef = entry.SourceRef,
                 ChargedTo = entry.ChargedTo.IsEmpty ? null : entry.ChargedTo.ToString(),
+                WorkRoleId = entry.WorkRoleId,
+                ApprovalState = entry.ApprovalState.ToString(),
             });
     }
 }
@@ -180,6 +192,13 @@ public static class TimeTrackerIndexSchema
 
     private const string ChargedToIndexName = "IDX_TimeEntryIndex_ChargedTo";
 
+    // The longest name of a TimeEntryApprovalState.
+    private const int ApprovalStateLength = 16;
+
+    private const string WorkRoleIndexName = "IDX_TimeEntryIndex_WorkRole";
+
+    private const string ApprovalStateIndexName = "IDX_TimeEntryIndex_Approval";
+
     /// <summary>
     /// Adds what time counts against to a time entry index made before it existed.
     /// </summary>
@@ -196,6 +215,30 @@ public static class TimeTrackerIndexSchema
         await schemaBuilder.AlterIndexTableAsync<TimeEntryIndex>(table => table
             .CreateIndex(ChargedToIndexName, "ChargedTo", "StartUtc"),
             collection: TimeTrackerConstants.CollectionName);
+    }
+
+    /// <summary>
+    /// Adds the work role and the approval state to a time entry index made before they existed.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static async Task AddWorkRoleAndApprovalAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        await schemaBuilder.AlterIndexTableAsync<TimeEntryIndex>(table => table
+            .AddColumn<string>("WorkRoleId", column => column.Nullable().WithLength(26)),
+            collection: TimeTrackerConstants.CollectionName);
+
+        await schemaBuilder.AlterIndexTableAsync<TimeEntryIndex>(table => table
+            .AddColumn<string>("ApprovalState", column => column.Nullable().WithLength(ApprovalStateLength)),
+            collection: TimeTrackerConstants.CollectionName);
+
+        await schemaBuilder.AlterIndexTableAsync<TimeEntryIndex>(table =>
+        {
+            table.CreateIndex(WorkRoleIndexName, "WorkRoleId", "StartUtc");
+            table.CreateIndex(ApprovalStateIndexName, "ApprovalState", "UserId", "StartUtc");
+        }, collection: TimeTrackerConstants.CollectionName);
     }
 
     /// <summary>
@@ -219,7 +262,9 @@ public static class TimeTrackerIndexSchema
             .Column<bool>("IsOpen")
             .Column<string>("Source", column => column.Nullable().WithLength(32))
             .Column<string>("SourceRef", column => column.Nullable().WithLength(64))
-            .Column<string>("ChargedTo", column => column.Nullable().WithLength(ChargedToLength)),
+            .Column<string>("ChargedTo", column => column.Nullable().WithLength(ChargedToLength))
+            .Column<string>("WorkRoleId", column => column.Nullable().WithLength(26))
+            .Column<string>("ApprovalState", column => column.Nullable().WithLength(ApprovalStateLength)),
             collection: collection);
 
         await schemaBuilder.AlterIndexTableAsync<TimeEntryIndex>(table =>
@@ -230,6 +275,8 @@ public static class TimeTrackerIndexSchema
             table.CreateIndex("IDX_TimeEntryIndex_Start", "StartUtc", "EndUtc");
             table.CreateIndex("IDX_TimeEntryIndex_Source", "Source", "SourceRef");
             table.CreateIndex(ChargedToIndexName, "ChargedTo", "StartUtc");
+            table.CreateIndex(WorkRoleIndexName, "WorkRoleId", "StartUtc");
+            table.CreateIndex(ApprovalStateIndexName, "ApprovalState", "UserId", "StartUtc");
         }, collection: collection);
 
         await schemaBuilder.CreateMapIndexTableAsync<TimeCategoryIndex>(table => table

@@ -1,0 +1,31 @@
+@model ShapeViewModel<TimeApprovalDetailViewModel>
+
+@if (Model.Value.History.Count == 0)
+{
+    <p class="hint mb-0">@T["Nothing has happened to this period yet."]</p>
+}
+else
+{
+    <ul class="list-unstyled mb-0">
+        @foreach (var (change, local) in Model.Value.History)
+        {
+            <li class="mb-1">
+                <span class="text-muted small me-2">@local.ToString("g", CultureInfo.CurrentCulture)</span>
+                @(change.Action switch
+                {
+                    TimeApprovalActions.Submitted => T["Submitted by {0}", change.By ?? string.Empty],
+                    TimeApprovalActions.Recalled => T["Recalled by {0}", change.By ?? string.Empty],
+                    TimeApprovalActions.Approved => T["Approved by {0}", change.By ?? string.Empty],
+                    TimeApprovalActions.Rejected => T["Sent back by {0}", change.By ?? string.Empty],
+                    TimeApprovalActions.Posted => T["Posted"],
+                    TimeApprovalActions.Reversed => T["Approved time corrected by {0}", change.By ?? string.Empty],
+                    _ => T["{0} by {1}", change.Action, change.By ?? string.Empty],
+                })
+                @if (!string.IsNullOrEmpty(change.Note))
+                {
+                    <span class="hint d-block">@change.Note</span>
+                }
+            </li>
+        }
+    </ul>
+}

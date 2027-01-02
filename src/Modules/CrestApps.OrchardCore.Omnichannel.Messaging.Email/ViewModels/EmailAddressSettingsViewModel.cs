@@ -77,6 +77,13 @@ public class EmailAddressSettingsViewModel
     public EmailInboundMode InboundMode { get; set; }
 
     /// <summary>
+    /// Gets or sets the provider API sources whose features are on (Microsoft Graph, Gmail), offered as more ways to
+    /// receive mail.
+    /// </summary>
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public IList<EmailInboundMode> PushInboundModes { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the IMAP server host.
     /// </summary>
     public string ImapHost { get; set; }

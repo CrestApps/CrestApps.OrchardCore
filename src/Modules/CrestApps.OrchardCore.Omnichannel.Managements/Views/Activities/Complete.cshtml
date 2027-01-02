@@ -30,6 +30,7 @@
 }
 
 <form method="post" asp-action="Complete" asp-route-id="@activityId" asp-route-returnUrl="@Model.ReturnUrl" enctype="multipart/form-data" class="no-multisubmit"
+      data-session-activity data-session-guard
       data-keep-alive-url="@Url.Action("KeepAlive", "Activities", new { area = "CrestApps.OrchardCore.Omnichannel.Managements", id = activityId })">
     @Html.ValidationSummary()
     @await DisplayAsync(Model)
@@ -51,6 +52,8 @@
     </div>
 </form>
 
+@await Component.InvokeAsync("SessionNotice")
+
 <script at="Foot">
     // A preview record is offered to the agent for a limited time. While this screen is open the agent is still working
     // on it, so the offer is kept with them instead of running out and going to someone else mid-disposition.
@@ -70,7 +73,7 @@
             const body = new FormData();
             body.append('__RequestVerificationToken', token);
 
-            fetch(url, { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            window.crestAppsSession.fetch(url, { method: 'POST', body: body })
                 .then(response => response.ok ? response.json() : null)
                 .then(data => {
                     // Nothing held for this agent any more: stop asking. Completing still says why.

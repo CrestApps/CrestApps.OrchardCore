@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Expenses.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<MileageRateChangedEvent>
+
+<header><h4><i class="fa-solid fa-receipt" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Mileage Rate Changed"])</h4></header>
+<p class="hint">@T["Starts when a mileage rate is added, changed or removed. Input: MileageRateId, Name, EffectiveFrom, RatePerUnit, Unit, Currency and Change."]</p>

@@ -1,0 +1,8 @@
+[
+  {
+    "action": "vite",
+    "name": "adherence-board.js",
+    "source": "Assets/js/adherence-board.js",
+    "dest": "wwwroot/scripts/adherence-board.js"
+  }
+]

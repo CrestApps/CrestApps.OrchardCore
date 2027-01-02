@@ -110,7 +110,7 @@ Importing a view whose query changed, or that is live, drops its stored rows, so
 
 ## Ready-made reports to adapt
 
-These recipes turn on the Report Builder and add reports, in the **Store** report group, that show what a module's built-in reports show, built from its data sources. Open one in the builder, change it, and save your own copy.
+These recipes turn on the Report Builder and add reports, in the **Store** report group unless the table says otherwise, that show what a module's built-in reports show, built from its data sources. Open one in the builder, change it, and save your own copy.
 
 | Recipe | Reports | Module |
 | --- | --- | --- |
@@ -120,3 +120,4 @@ These recipes turn on the Report Builder and add reports, in the **Store** repor
 | **Reports: download reports to adapt** (`DownloadsReportBuilderReports`) | Downloads | [Downloads](../downloads.md#reports-to-adapt) |
 | **Reports: subscription reports to adapt** (`SubscriptionsReportBuilderReports`) | New subscriptions, Expiring subscriptions | [Subscriptions](../subscriptions.md#reports-to-adapt) |
 | **Reports: shipping reports to adapt** (`ShippingReportBuilderReports`) | Shipments by carrier | [Shipping](../shipping.md#reports-to-adapt) |
+| **Reports: access review reports** (`AccessReviewReportBuilderReports`) | User Access Review, Role Permissions Review, Membership Review, in the **Security** group | [Users](../users.md#access-review-reports) |

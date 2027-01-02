@@ -1,0 +1,29 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+
+@model ResourcePlanningTaskViewModel
+
+<p class="hint">@T["Moves an allocation to other dates, keeping its hours and kind."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Allocation" class="ocat-label">@T["Allocation"]</label>
+    <div class="ocat-end">
+        <input asp-for="Allocation" class="form-control code" />
+        <span class="hint">@T["The allocation's id. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="StartDate" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-end">
+        <input asp-for="StartDate" class="form-control code" />
+        <span class="hint">@T["The new first day, yyyy-MM-dd. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="EndDate" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-end">
+        <input asp-for="EndDate" class="form-control code" />
+        <span class="hint">@T["The new last day, yyyy-MM-dd; empty keeps the length. Liquid."]</span>
+    </div>
+</div>

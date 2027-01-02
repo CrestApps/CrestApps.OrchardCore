@@ -1,14 +1,17 @@
 using CrestApps.OrchardCore.Parties;
-using CrestApps.OrchardCore.PublicForms;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Resources.Endpoints;
-using CrestApps.OrchardCore.Resources.PublicForms;
+using CrestApps.OrchardCore.Resources.Migrations;
 using CrestApps.OrchardCore.Resources.Services;
+using CrestApps.OrchardCore.YesSql.Core.Records;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.Data;
+using OrchardCore.Data.Migration;
+using OrchardCore.DisplayManagement;
 using OrchardCore.Modules;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Resources;
 
@@ -20,8 +23,19 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddResourceConfiguration<ResourceManagementOptionsConfiguration>();
+
+        // The filters at the end of an admin list's toolbar, with an alternate per list.
+        services.AddShapeTableProvider<AdminListFiltersShapeTableProvider>();
         services.AddRecordDirectory();
         services.AddPartyDirectory();
+
+        // Typed links between records of any modules: the collection, its index and its table, kept here beside the
+        // record picker so every module that links records shares them.
+        services.Configure<StoreCollectionOptions>(options => options.Collections.Add(RecordLinkConstants.CollectionName));
+        services.AddDataMigration<RecordLinkMigrations>()
+            .AddIndexProvider<RecordLinkIndexProvider>();
+        services.AddRecordLinks();
+        services.AddPermissionProvider<RecordLinkPermissionProvider>();
     }
 
     /// <inheritdoc />
@@ -29,32 +43,6 @@ public sealed class Startup : StartupBase
     {
         routes.AddRecordSearchEndpoint();
         routes.AddPartySearchEndpoint();
-    }
-}
-
-/// <summary>
-/// Makes content items a record kind, so modules can link to them.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Contents)]
-public sealed class ContentsStartup : StartupBase
-{
-    /// <inheritdoc />
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddRecordSource<ContentItemRecordSource>();
-    }
-}
-
-/// <summary>
-/// Makes Orchard Core's ReCaptcha the challenge of every public form (<see cref="IPublicFormChallenge"/>), once its
-/// keys are set.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.ReCaptcha)]
-public sealed class ReCaptchaStartup : StartupBase
-{
-    /// <inheritdoc />
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPublicFormChallenge, ReCaptchaPublicFormChallenge>());
+        routes.AddSessionEndpoints();
     }
 }

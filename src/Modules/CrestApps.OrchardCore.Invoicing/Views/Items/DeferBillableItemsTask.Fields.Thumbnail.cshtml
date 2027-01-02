@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<DeferBillableItemsTask>
+
+<h4 class="card-title"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @T["Defer Billable Items"]</h4>
+<p>@T["Leaves billable items for a later bill, until a day or until they are reopened."]</p>

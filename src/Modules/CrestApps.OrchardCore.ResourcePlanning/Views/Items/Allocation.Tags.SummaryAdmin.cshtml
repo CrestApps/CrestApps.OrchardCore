@@ -1,0 +1,26 @@
+@model ShapeViewModel<AllocationRowViewModel>
+@{
+    var allocation = Model.Value.Allocation;
+}
+
+@if (allocation.Kind == AllocationKind.Hard)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Confirmed"]"><i class="fa-solid fa-lock text-success me-1" aria-hidden="true"></i>@T["Confirmed"]</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" title="@T["Tentative"]"><i class="fa-regular fa-clock text-secondary me-1" aria-hidden="true"></i>@T["Tentative"]</span>
+}
+<span class="badge ta-badge fw-normal" title="@T["Hours"]"><i class="fa-solid fa-hourglass-half text-secondary me-1" aria-hidden="true"></i>@(allocation.MinutesPerDay.HasValue ? T["{0} h a day", CapacityProfileDisplayDriver.Hours(allocation.MinutesPerDay)] : T["{0} h in all", CapacityProfileDisplayDriver.Hours(allocation.TotalMinutes)])</span>
+@if (allocation.Status == AllocationStatus.Released)
+{
+    <span class="badge ta-badge fw-normal" title="@(allocation.ReleaseReason ?? T["Released"].Value)"><i class="fa-solid fa-box-open text-secondary me-1" aria-hidden="true"></i>@T["Released"]</span>
+}
+@if (allocation.Conflict)
+{
+    <span class="badge ta-badge fw-normal" title="@T["The person is over capacity on a day of this allocation."]"><i class="fa-solid fa-triangle-exclamation text-danger me-1" aria-hidden="true"></i>@T["Over capacity"]</span>
+}
+@if (!string.IsNullOrEmpty(allocation.OverrideReason))
+{
+    <span class="badge ta-badge fw-normal" title="@allocation.OverrideReason"><i class="fa-solid fa-user-shield text-warning me-1" aria-hidden="true"></i>@T["Overridden"]</span>
+}

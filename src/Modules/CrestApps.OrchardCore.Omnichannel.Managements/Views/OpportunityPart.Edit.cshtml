@@ -22,6 +22,19 @@
     </div>
 </div>
 
+<div class="ocat-wrapper" asp-validation-class-for="ForecastCategory">
+    <label asp-for="ForecastCategory" class="ocat-label">@T["Forecast category"]</label>
+    <div class="ocat-end">
+        <select asp-for="ForecastCategory" class="form-select">
+            <option value="Pipeline">@T["Pipeline"]</option>
+            <option value="BestCase">@T["Best case"]</option>
+            <option value="Commit">@T["Commit"]</option>
+            <option value="Closed">@T["Closed"]</option>
+        </select>
+        <span class="hint">@T["How sure you are that the deal closes in its period, for the forecast. A closed stage makes it Closed."]</span>
+    </div>
+</div>
+
 <div class="ocat-wrapper" asp-validation-class-for="CampaignId">
     <label asp-for="CampaignId" class="ocat-label">@T["Campaign"]</label>
     <div class="ocat-end">

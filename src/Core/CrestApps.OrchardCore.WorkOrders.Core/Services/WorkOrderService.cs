@@ -1,13 +1,13 @@
-using CrestApps.OrchardCore.Skills.Models;
 using System.Globalization;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Conditions;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
-using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
@@ -44,7 +44,7 @@ public sealed class WorkOrderResult
 /// <summary>
 /// Creates, changes, completes, bills and follows up work orders, keeping their service level timers.
 /// </summary>
-public sealed class WorkOrderService
+public sealed partial class WorkOrderService
 {
     private readonly ISession _session;
     private readonly INumberSequence _numberSequence;
@@ -306,61 +306,6 @@ public sealed class WorkOrderService
     }
 
     /// <summary>
-    /// Records parts used from a product line, taking them off the stock location when Inventory is on.
-    /// </summary>
-    /// <param name="id">The work order.</param>
-    /// <param name="lineId">The line.</param>
-    /// <param name="quantity">How many.</param>
-    /// <param name="locationId">The stock location, such as the van's.</param>
-    /// <param name="actor">Who.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The result.</returns>
-    public async Task<WorkOrderResult> UsePartAsync(string id, string lineId, decimal quantity, string locationId, string actor, CancellationToken cancellationToken = default)
-    {
-        var workOrder = await _store.FindByIdAsync(id, cancellationToken);
-        var line = workOrder?.Lines.FirstOrDefault(item => item.Id == lineId);
-
-        if (line is null)
-        {
-            return WorkOrderResult.Fail(S["The line doesn't exist."]);
-        }
-
-        if (quantity <= 0)
-        {
-            return WorkOrderResult.Fail(S["Enter how many were used."]);
-        }
-
-        if (!WorkOrderStatusRules.IsOpen(workOrder.Status))
-        {
-            return WorkOrderResult.Fail(S["Parts can't be added to a {0} work order.", workOrder.Status.Text().ToLowerInvariant()]);
-        }
-
-        if (line.Kind == WorkOrderLineKind.Product && !string.IsNullOrEmpty(line.StockItemId))
-        {
-            if (string.IsNullOrEmpty(locationId))
-            {
-                return WorkOrderResult.Fail(S["Choose where the parts came from."]);
-            }
-
-            line.LocationId = locationId;
-
-            foreach (var parts in _parts)
-            {
-                if (await parts.UseAsync(workOrder, line, quantity, actor, cancellationToken) is { } refused)
-                {
-                    return WorkOrderResult.Fail(refused);
-                }
-            }
-        }
-
-        line.QuantityUsed += quantity;
-        await NoteAsync(workOrder, actor, S["Used {0} × {1}.", quantity.ToString("0.##", CultureInfo.CurrentCulture), line.Description]);
-        await _store.UpdateAsync(workOrder, cancellationToken);
-
-        return new WorkOrderResult { WorkOrder = workOrder };
-    }
-
-    /// <summary>
     /// Answers a checklist question, checking the answer fits it.
     /// </summary>
     /// <param name="id">The work order.</param>
@@ -575,8 +520,16 @@ public sealed class WorkOrderService
             // The billing with the highest priority bills it: Invoicing's when it is on, else the debt Transactions posts.
             if (amount > 0 && _billing.OrderByDescending(billing => billing.Priority).FirstOrDefault() is { } billing)
             {
-                var billed = await billing.InvoiceAsync(CreateBillingRequest(workOrder, type, amount), cancellationToken);
+                var request = CreateBillingRequest(workOrder, type, amount);
 
+                // A billing may commit the session (Invoicing's does when it issues the invoice), and a commit forgets
+                // the documents the session read: saving this copy afterwards would add a second work order with the
+                // same id. The completion is saved first and the work order read again after the billing.
+                await _store.UpdateAsync(workOrder, cancellationToken);
+
+                var billed = await billing.InvoiceAsync(request, cancellationToken);
+
+                workOrder = await _store.FindByIdAsync(id, cancellationToken) ?? workOrder;
                 workOrder.InvoiceTransactionId = billed?.TransactionId;
                 workOrder.InvoiceId = billed?.InvoiceId;
             }

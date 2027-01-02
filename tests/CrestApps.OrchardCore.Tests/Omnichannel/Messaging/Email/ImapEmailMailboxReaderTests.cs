@@ -296,7 +296,8 @@ public sealed class ImapEmailMailboxReaderTests
                 Mock.Of<IClock>(),
                 new EmailConnectionFailures(new PassThroughStringLocalizer<EmailConnectionFailures>()),
                 NullLogger<ImapEmailMailboxReader>.Instance,
-                new PassThroughStringLocalizer<ImapEmailMailboxReader>());
+                new PassThroughStringLocalizer<ImapEmailMailboxReader>(),
+                []);
         }
 
         public Mock<IMailFolder> Folder { get; } = new();

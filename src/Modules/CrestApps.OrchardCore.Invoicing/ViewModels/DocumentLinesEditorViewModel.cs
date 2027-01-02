@@ -36,7 +36,8 @@ public sealed class DocumentLinesEditorViewModel
     public string TotalLabel { get; init; }
 
     /// <summary>
-    /// Gets what an estimate's lines add to the editor (how recurring lines recur, section conversions), or <see langword="null"/> for other documents.
+    /// Gets what an estimate's lines add to the editor (optional lines, recurring and labor lines, costs, section
+    /// conversions), or <see langword="null"/> for other documents.
     /// </summary>
     public EstimateLinesEditorOptions Quote { get; init; }
 
@@ -119,9 +120,24 @@ public sealed class DocumentLinesEditorViewModel
 public sealed class EstimateLinesEditorOptions
 {
     /// <summary>
+    /// Gets or sets the work roles a labor line can be priced for; empty when Rates is off.
+    /// </summary>
+    public IReadOnlyList<SelectListItem> WorkRoles { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the Time Tracker stages a labor line can be priced for; empty when Time Tracker is off.
+    /// </summary>
+    public IReadOnlyList<SelectListItem> TimeStages { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the records a section can be turned into when the estimate is accepted.
     /// </summary>
     public IReadOnlyList<SelectListItem> ConversionTargets { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the person may see and type what lines cost.
+    /// </summary>
+    public bool CanSeeCost { get; set; }
 }
 
 /// <summary>

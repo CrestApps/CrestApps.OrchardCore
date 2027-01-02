@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
@@ -106,17 +107,22 @@ public sealed class InvoicesAdminController : Controller
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (await GetScopeAsync() is not { } scope)
         {
             return Forbid();
         }
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var billTo = scope.BillToParties();
         var result = await _invoiceManager.PageAsync(pager.Page, pager.PageSize, new InvoiceQuery
         {
             Search = options.Search,
             Status = options.Status,
             Settlement = options.Settlement,
+
+            // A member of staff who sees only the accounts they look after lists only their invoices.
+            BillTo = billTo ?? [],
+            OnlyBillTo = billTo is not null,
         });
 
         var routeData = new RouteData();
@@ -154,7 +160,7 @@ public sealed class InvoicesAdminController : Controller
     [Admin("invoices", "InvoicesIndex")]
     public async Task<IActionResult> IndexFilterPost(InvoicesAdminIndexOptions options, PagerParameters pagerParameters)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewAccountInvoices))
         {
             return Forbid();
         }
@@ -281,16 +287,11 @@ public sealed class InvoicesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Detail(string itemId)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
-        {
-            return Forbid();
-        }
+        var (invoice, refused) = await FindReadableAsync(itemId);
 
-        var invoice = await FindAsync(itemId);
-
-        if (invoice is null)
+        if (refused is not null)
         {
-            return NotFound();
+            return refused;
         }
 
         // Catches up anything the ledger recorded while the invoice was busy, so the page shows what is paid and due now.
@@ -308,16 +309,11 @@ public sealed class InvoicesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Document(string itemId, [FromServices] IInvoiceDocumentBuilder builder)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
-        {
-            return Forbid();
-        }
+        var (invoice, refused) = await FindReadableAsync(itemId);
 
-        var invoice = await FindAsync(itemId);
-
-        if (invoice is null)
+        if (refused is not null)
         {
-            return NotFound();
+            return refused;
         }
 
         return View(new InvoiceDocumentPageViewModel
@@ -334,16 +330,11 @@ public sealed class InvoicesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Pdf(string itemId, [FromServices] IInvoicePdfService pdfService)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
-        {
-            return Forbid();
-        }
+        var (invoice, refused) = await FindReadableAsync(itemId);
 
-        var invoice = await FindAsync(itemId);
-
-        if (invoice is null)
+        if (refused is not null)
         {
-            return NotFound();
+            return refused;
         }
 
         var pdf = await pdfService.GetAsync(invoice, HttpContext.RequestAborted);
@@ -727,6 +718,26 @@ public sealed class InvoicesAdminController : Controller
         => string.IsNullOrWhiteSpace(addresses)
             ? []
             : [.. addresses.Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+    private Task<AccountScope> GetScopeAsync()
+        => HttpContext.RequestServices.GetRequiredService<IInvoiceAccessService>().GetScopeAsync(User, HttpContext.RequestAborted);
+
+    // An invoice the user may read, or why not. A member of staff who sees only the accounts they look after gets no
+    // other account's invoice.
+    private async Task<(Invoice Invoice, IActionResult Refused)> FindReadableAsync(string itemId)
+    {
+        if (await GetScopeAsync() is not { } scope)
+        {
+            return (null, Forbid());
+        }
+
+        if (await FindAsync(itemId) is not { } invoice)
+        {
+            return (null, NotFound());
+        }
+
+        return scope.Includes(invoice) ? (invoice, null) : (null, Forbid());
+    }
 
     private async Task<Invoice> FindAsync(string itemId)
         => string.IsNullOrEmpty(itemId) ? null : await _invoiceManager.FindByIdAsync(itemId);

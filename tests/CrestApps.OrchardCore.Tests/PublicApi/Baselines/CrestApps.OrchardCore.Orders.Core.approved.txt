@@ -197,6 +197,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string ShiftId { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderShipping Shipping { get; set; }
         public CrestApps.OrchardCore.Addresses.Models.Address ShippingAddress { get; set; }
+        public CrestApps.OrchardCore.Records.RecordRef Source { get; set; }
         public string StaffName { get; set; }
         public string StaffUserId { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderStatus Status { get; set; }

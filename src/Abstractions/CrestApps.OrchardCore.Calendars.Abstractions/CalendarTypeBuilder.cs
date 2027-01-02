@@ -137,6 +137,24 @@ public sealed class CalendarTypeBuilder
     }
 
     /// <summary>
+    /// Names the admin page the type's calendars belong to: the calendar page opened on one calendar of the type is
+    /// titled with the calendar's name, with that page in its breadcrumb, as for the change calendar under Changes.
+    /// </summary>
+    /// <param name="name">The page's name, such as Changes.</param>
+    /// <param name="routeName">The page's route name.</param>
+    /// <returns>The builder.</returns>
+    public CalendarTypeBuilder WithParentPage(LocalizationSource name, string routeName)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentException.ThrowIfNullOrEmpty(routeName);
+
+        Descriptor.ParentPageName = name;
+        Descriptor.ParentPageRouteName = routeName;
+
+        return this;
+    }
+
+    /// <summary>
     /// Sets the order the type is listed in.
     /// </summary>
     /// <param name="position">The position.</param>

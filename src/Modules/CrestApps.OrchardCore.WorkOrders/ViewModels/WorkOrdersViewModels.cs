@@ -677,6 +677,11 @@ public class WorkOrderDetailsViewModel
     public bool TracksParts { get; set; }
 
     /// <summary>
+    /// Gets or sets the address of the serial number search of each line whose part is serialized, by line id.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> SerialSearchUrls { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
     /// Gets or sets the amount it would be billed.
     /// </summary>
     public decimal BillableAmount { get; set; }

@@ -17,6 +17,15 @@ public interface IPurchaseOrderStore
     /// </summary>
     Task<IReadOnlyList<string>> ListSuppliersAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Gets the newest purchase orders of a supplier account, newest first.
+    /// </summary>
+    /// <param name="supplierAccountId">The supplier's account.</param>
+    /// <param name="take">How many to return at most.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The purchase orders.</returns>
+    Task<IReadOnlyList<PurchaseOrder>> ListBySupplierAccountAsync(string supplierAccountId, int take, CancellationToken cancellationToken = default);
+
     ValueTask CreateAsync(PurchaseOrder order, CancellationToken cancellationToken = default);
 
     ValueTask UpdateAsync(PurchaseOrder order, CancellationToken cancellationToken = default);
@@ -43,13 +52,69 @@ public sealed class PurchaseOrderStore : DocumentCatalog<PurchaseOrder, Purchase
 {
     private const int SupplierLookback = 200;
 
+    private readonly IEnumerable<IPurchaseOrderObserver> _observers;
+
+    // The status of each order when this store read it, so a save can tell its observers what it was.
+    private readonly Dictionary<string, PurchaseOrderStatus> _readStatuses = new(StringComparer.Ordinal);
+
     public PurchaseOrderStore(ISession session)
+        : this(session, [])
+    {
+    }
+
+    public PurchaseOrderStore(ISession session, IEnumerable<IPurchaseOrderObserver> observers)
         : base(session)
     {
         CollectionName = InventoryConstants.CollectionName;
+        _observers = observers ?? [];
     }
 
     protected override bool CheckConcurrency => true;
+
+    protected override ValueTask LoadingAsync(PurchaseOrder record)
+    {
+        if (!string.IsNullOrEmpty(record?.ItemId))
+        {
+            _readStatuses[record.ItemId] = record.Status;
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    protected override async ValueTask CreatedAsync(PurchaseOrder record, CancellationToken cancellationToken)
+    {
+        _readStatuses[record.ItemId] = record.Status;
+
+        foreach (var observer in _observers)
+        {
+            await observer.CreatedAsync(record, cancellationToken);
+        }
+    }
+
+    protected override async ValueTask SavingAsync(PurchaseOrder record)
+    {
+        // A new order has no document id yet; CreatedAsync tells of it once it is added.
+        if (record.Id == 0)
+        {
+            return;
+        }
+
+        PurchaseOrderStatus? previous = _readStatuses.TryGetValue(record.ItemId, out var status) ? status : null;
+        _readStatuses[record.ItemId] = record.Status;
+
+        foreach (var observer in _observers)
+        {
+            await observer.UpdatedAsync(record, previous);
+        }
+    }
+
+    protected override async ValueTask DeletingAsync(PurchaseOrder model)
+    {
+        foreach (var observer in _observers)
+        {
+            await observer.DeletedAsync(model);
+        }
+    }
 
     public async Task<(int Count, IReadOnlyList<PurchaseOrder> Orders)> PageAsync(PurchaseOrderQuery query, int skip, int take, CancellationToken cancellationToken = default)
     {
@@ -77,6 +142,19 @@ public sealed class PurchaseOrderStore : DocumentCatalog<PurchaseOrder, Purchase
         var page = await orders.OrderByDescending(index => index.CreatedUtc).ThenByDescending(index => index.Id).Skip(skip).Take(take).ListAsync(cancellationToken);
 
         return (count, page.ToArray());
+    }
+
+    public async Task<IReadOnlyList<PurchaseOrder>> ListBySupplierAccountAsync(string supplierAccountId, int take, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(supplierAccountId) || take <= 0)
+        {
+            return [];
+        }
+
+        return [.. await Session.Query<PurchaseOrder, PurchaseOrderIndex>(index => index.SupplierAccountId == supplierAccountId, collection: CollectionName)
+            .OrderByDescending(index => index.CreatedUtc)
+            .Take(take)
+            .ListAsync(cancellationToken)];
     }
 
     public async Task<IReadOnlyList<string>> ListSuppliersAsync(CancellationToken cancellationToken = default)

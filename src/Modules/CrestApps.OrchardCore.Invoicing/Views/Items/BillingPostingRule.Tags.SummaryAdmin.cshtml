@@ -1,0 +1,25 @@
+@model ShapeViewModel<BillingPostingRule>
+
+@{
+    var rule = Model.Value;
+}
+
+@if (!rule.Enabled)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-ban text-secondary me-1" aria-hidden="true"></i>@T["Off"]</span>
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Source"]">
+    <i class="fa-solid fa-inbox text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Source"]</span>
+    @rule.SourceType
+</span>
+@if (rule.MaximumAmount is { } maximum)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Largest amount"]">
+        <i class="fa-solid fa-sack-dollar text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Largest amount"]</span>
+        @maximum.ToString("0.00")
+    </span>
+}
+@if (rule.PostImmediately)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-bolt text-secondary me-1" aria-hidden="true"></i>@T["Posts at once"]</span>
+}

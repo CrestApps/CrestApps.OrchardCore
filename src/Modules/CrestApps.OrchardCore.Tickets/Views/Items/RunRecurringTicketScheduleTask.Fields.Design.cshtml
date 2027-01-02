@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Tickets.Recurring
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RunRecurringTicketScheduleTask>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-play" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Run Recurring Ticket Schedule"])
+    </h4>
+</header>

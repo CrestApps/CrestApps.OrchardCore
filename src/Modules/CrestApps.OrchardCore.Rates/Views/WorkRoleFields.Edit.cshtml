@@ -1,0 +1,33 @@
+@model WorkRoleViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Code">
+    <label asp-for="Code" class="ocat-label ocat-label-required">@T["Code"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Code" class="form-control text-uppercase" maxlength="50" />
+        <span asp-validation-for="Code" class="text-danger"></span>
+        <span class="hint">@T["Short and unique, such as TECH or PM. Imports and recipes find the role by it."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+        <span class="hint">@T["What people in this role do, for the people who choose it."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Active" type="checkbox" class="form-check-input" />
+            <label asp-for="Active" class="form-check-label">@T["In use"]</label>
+            <span class="hint dashed">@T["A role turned off can't be chosen for new work or cards, but still prices the cards and work that have it."]</span>
+        </div>
+    </div>
+</div>

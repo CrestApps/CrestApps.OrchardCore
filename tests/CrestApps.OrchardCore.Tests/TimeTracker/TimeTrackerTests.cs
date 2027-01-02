@@ -259,6 +259,49 @@ public sealed class TimeTrackerTests
     }
 
     [Fact]
+    public async Task TheRecipeStep_AddsAnEntryWhoseDatesArePlainStrings()
+    {
+        // Arrange: a date a recipe works out ([js: ...]) reaches the step as a string value, not as a JSON element.
+        await using var kit = await Kit.CreateAsync();
+        await kit.StageAsync("Work");
+
+        var step = new System.Text.Json.Nodes.JsonObject
+        {
+            ["name"] = TimeTrackerConstants.RecipeStepName,
+            ["Entries"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject
+            {
+                ["userName"] = "ana",
+                ["stage"] = "Work",
+                ["startUtc"] = System.Text.Json.Nodes.JsonValue.Create("2026-11-02T14:00:00Z"),
+                ["endUtc"] = System.Text.Json.Nodes.JsonValue.Create("2026-11-02T15:30:00Z"),
+            }),
+        };
+        var errors = new List<string>();
+
+        // Act
+        await kit.Harness.RunAsync(async services =>
+        {
+            var user = Mock.Of<global::OrchardCore.Users.IUser>();
+            var users = new Mock<Microsoft.AspNetCore.Identity.UserManager<global::OrchardCore.Users.IUser>>(Mock.Of<Microsoft.AspNetCore.Identity.IUserStore<global::OrchardCore.Users.IUser>>(), null, null, null, null, null, null, null, null);
+
+            users.Setup(manager => manager.FindByNameAsync("ana")).ReturnsAsync(user);
+            users.Setup(manager => manager.GetUserIdAsync(user)).ReturnsAsync("ana");
+
+            var recipe = ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.TimeTracker.Recipes.TimeTrackerRecipeStep>(services, users.Object);
+            var context = new global::OrchardCore.Recipes.Models.RecipeExecutionContext { Name = TimeTrackerConstants.RecipeStepName, Step = step };
+
+            await recipe.ExecuteAsync(context);
+            errors.AddRange(context.Errors);
+        });
+
+        // Assert
+        var entries = await kit.Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { UserIds = ["ana"] }), commit: false);
+
+        Assert.Empty(errors);
+        Assert.Equal((_nine, _nine.AddHours(1.5)), (Assert.Single(entries).StartUtc, entries[0].EndUtc.Value));
+    }
+
+    [Fact]
     public async Task Sync_ReplacesOnlyItsOwnEntries_KeepsTheUnchangedOnes_AndWorksAroundOtherTime()
     {
         // Arrange (a manager recorded lunch from 12:00 to 12:30; the clock says work from 9:00 to 13:00)
@@ -593,7 +636,7 @@ public sealed class TimeTrackerTests
         var export = await kit.ReportAsync(_nine.Date, _nine.Date.AddDays(1).AddTicks(-1), mode: ReportRunMode.Export);
 
         var section = Assert.Single(document.Sections);
-        Assert.Equal("Hours by category (America/New_York)", section.Title);
+        Assert.Equal("Hours by category", section.Title);
         Assert.Equal("No time in these days.", section.EmptyMessage);
         Assert.False(export.HasContent);
     }
@@ -618,9 +661,10 @@ public sealed class TimeTrackerTests
         var table = document.Sections.Single(section => section.Rows.Count > 0);
         // Categories at the same position are ordered by name.
         Assert.Equal(["Person", "Break", "Payable", "Total"], table.Columns.Select(column => column.Label));
-        Assert.Equal(["ana", "0:30", "7:30", "8:00"], table.Rows[0].Cells);
+        Assert.Equal(["ana", Hours(0.5m), Hours(7.5m), Hours(8m)], table.Rows[0].Cells);
+        Assert.Equal("Hours by category", table.Title);
         Assert.Equal(ReportRowKind.GrandTotal, table.Rows[^1].Kind);
-        Assert.Equal("8:00", table.Rows[^1].Cells[^1]);
+        Assert.Equal(Hours(8m), table.Rows[^1].Cells[^1]);
     }
 
     [Fact]
@@ -675,9 +719,13 @@ public sealed class TimeTrackerTests
         var monday = await kit.ReportAsync(_nine.Date, _nine.Date.AddDays(1).AddTicks(-1), personTimeZone: TimeZoneInfo.Utc);
         var tuesday = await kit.ReportAsync(_nine.Date.AddDays(1), _nine.Date.AddDays(2).AddTicks(-1), personTimeZone: TimeZoneInfo.Utc);
 
-        Assert.Equal("1:00", monday.Sections.Single(section => section.Rows.Count > 0).Rows[0].Cells[^1]);
+        Assert.Equal(Hours(1m), monday.Sections.Single(section => section.Rows.Count > 0).Rows[0].Cells[^1]);
         Assert.Empty(tuesday.Sections.SelectMany(section => section.Rows));
     }
+
+    // Hours as every time page writes them: a decimal number in the current culture.
+    private static string Hours(decimal hours)
+        => hours.ToString("0.00", CultureInfo.CurrentCulture);
 
     private sealed class Kit : IAsyncDisposable
     {

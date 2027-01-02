@@ -10,6 +10,7 @@ import {
     isAnswerInProgress,
     planMicrophoneLossRecovery,
     planRegistrationSelfHeal,
+    planSessionEndRelease,
     registrationRetryDelay,
     shouldReportRegistrationFailure,
     shouldStartRegistration,
@@ -270,5 +271,20 @@ describe('credentialToReportOnReconnect', () => {
         expect(credentialToReportOnReconnect({ credentialId: null })).toBe('');
         expect(credentialToReportOnReconnect({})).toBe('');
         expect(credentialToReportOnReconnect(null)).toBe('');
+    });
+});
+
+describe('leaving the provider once the session ended', () => {
+    const provider = live => ({ hasLiveCalls: () => live });
+
+    it.each([
+        ['an idle registration', { session: provider(false), liveCall: true }, 'release'],
+        ['a call the provider holds', { session: provider(true), liveCall: false }, 'later'],
+        ['a call on a provider that cannot say', { session: {}, liveCall: true }, 'later'],
+        ['no call on a provider that cannot say', { session: {}, liveCall: false }, 'release'],
+        ['a registration still being made', { registering: true }, 'after-registration'],
+        ['no registration', {}, 'none'],
+    ])('for %s', (_, state, expected) => {
+        expect(planSessionEndRelease(state)).toBe(expected);
     });
 });

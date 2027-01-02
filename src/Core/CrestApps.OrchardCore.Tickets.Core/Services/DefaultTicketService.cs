@@ -9,7 +9,6 @@ using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Teams.Services;
-using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline;
@@ -23,7 +22,6 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
-using YesSql;
 using YesSql.Services;
 using ISession = YesSql.ISession;
 
@@ -131,6 +129,16 @@ public sealed partial class DefaultTicketService : ITicketService
     public static RecordRef SubjectOf(string ticketId)
         => new(TicketsConstants.RecordKind, ticketId);
 
+    /// <summary>
+    /// Returns the channel a message of a ticket is shown with on its timeline: the one it came in or went out on, such
+    /// as Email or Portal, and none for what was written on the admin pages (<see cref="TicketsConstants.Channels.Agent"/>),
+    /// as the timeline does for the admin. A requester's message an agent entered then shows its author, not "Agent".
+    /// </summary>
+    /// <param name="channel">The channel of the ticket or the reply.</param>
+    /// <returns>The channel of the timeline entry.</returns>
+    internal static string EntryChannel(string channel)
+        => string.Equals(channel, TicketsConstants.Channels.Agent, StringComparison.OrdinalIgnoreCase) ? null : channel;
+
     /// <inheritdoc/>
     public async Task<TicketResult> CreateAsync(TicketCreateRequest request, CancellationToken cancellationToken = default)
     {
@@ -149,21 +157,7 @@ public sealed partial class DefaultTicketService : ITicketService
 
         var settings = partDefinition.GetSettings<TicketPartSettings>();
         var desks = await _desks.GetAllAsync(cancellationToken);
-        TicketCategory category = null;
-
-        if (!string.IsNullOrWhiteSpace(request.CategoryId))
-        {
-            category = await CategoryAsync(contentType, request.CategoryId.Trim(), cancellationToken);
-
-            if (category is null)
-            {
-                errors.Add(S["The category isn't one of this ticket type's."]);
-            }
-            else if (settings.CategoryLeavesOnly && category.HasChildren)
-            {
-                errors.Add(S["Choose a more specific category than {0}.", category.Name]);
-            }
-        }
+        var category = await ChosenCategoryAsync(request, contentType, settings, errors, cancellationToken);
 
         var deskId = ChooseDesk(request, category, settings, desks, contentType);
         var desk = string.IsNullOrEmpty(deskId)
@@ -282,7 +276,7 @@ public sealed partial class DefaultTicketService : ITicketService
                 AuthorName = request.RequesterContact?.Name ?? request.RequesterContact?.Email,
                 Body = request.Body?.Trim(),
                 AttachmentIds = [.. request.AttachmentIds],
-                Channel = request.Channel,
+                Channel = EntryChannel(request.Channel),
                 CreatedUtc = now,
             }, cancellationToken);
 
@@ -368,20 +362,6 @@ public sealed partial class DefaultTicketService : ITicketService
         var ticket = await _contentManager.GetAsync(ticketId, VersionOptions.Latest);
 
         return ticket?.Has<TicketPart>() == true ? ticket : null;
-    }
-
-    /// <inheritdoc/>
-    public async Task<ContentItem> FindByNumberAsync(string number)
-    {
-        if (string.IsNullOrWhiteSpace(number))
-        {
-            return null;
-        }
-
-        var trimmed = number.Trim();
-        var index = await _session.QueryIndex<TicketIndex>(item => item.Number == trimmed).FirstOrDefaultAsync();
-
-        return index is null ? null : await GetAsync(index.ContentItemId);
     }
 
     /// <inheritdoc/>
@@ -512,7 +492,7 @@ public sealed partial class DefaultTicketService : ITicketService
                 AuthorName = reply.AuthorName,
                 Body = reply.Body?.Trim(),
                 AttachmentIds = [.. reply.AttachmentIds],
-                Channel = reply.Channel,
+                Channel = EntryChannel(reply.Channel),
                 CreatedUtc = now,
             };
 
@@ -715,169 +695,6 @@ public sealed partial class DefaultTicketService : ITicketService
 
             return new TicketResult { Ticket = target };
         }, cancellationToken);
-    }
-
-    /// <inheritdoc/>
-    public Task<TicketResult> LinkAsync(string ticketId, RecordRef record, string kind, TicketActor actor = null, CancellationToken cancellationToken = default)
-    {
-        if (record.IsEmpty || (record.Kind == TicketsConstants.RecordKind && record.Id == ticketId))
-        {
-            return Task.FromResult(Refuse(S["Choose a record to link."]));
-        }
-
-        return WithLockAsync(ticketId, actor, async ticket =>
-        {
-            var part = ticket.GetOrCreate<TicketPart>();
-            var existing = part.Links.FirstOrDefault(link => link.Record == record);
-            var changes = new List<TimelineFieldChange>();
-
-            if (string.IsNullOrEmpty(kind))
-            {
-                if (existing is null)
-                {
-                    return new TicketResult { Ticket = ticket };
-                }
-
-                part.Links.Remove(existing);
-                changes.Add(new TimelineFieldChange { Field = S["Link"], Key = TicketChangeKeys.Link, From = record.ToString(), FromValue = record.ToString() });
-            }
-            else if (existing is null)
-            {
-                part.Links.Add(new TicketLink { Record = record, Kind = kind });
-                changes.Add(new TimelineFieldChange { Field = S["Link"], Key = TicketChangeKeys.Link, To = $"{kind}: {record}", ToValue = record.ToString() });
-            }
-            else if (existing.Kind != kind)
-            {
-                changes.Add(new TimelineFieldChange { Field = S["Link"], Key = TicketChangeKeys.Link, From = $"{existing.Kind}: {record}", To = $"{kind}: {record}", FromValue = record.ToString(), ToValue = record.ToString() });
-                existing.Kind = kind;
-            }
-            else
-            {
-                return new TicketResult { Ticket = ticket };
-            }
-
-            await SaveAsync(ticket, part, cancellationToken);
-            await AddEventAsync(ticket.ContentItemId, actor ?? TicketActor.Site, null, changes, cancellationToken);
-            Enqueue(observer => observer.UpdatedAsync(ticket, changes, cancellationToken));
-
-            return new TicketResult { Ticket = ticket };
-        }, cancellationToken);
-    }
-
-    /// <inheritdoc/>
-    public async Task<(IReadOnlyList<ContentItem> Tickets, int Total)> ListAsync(TicketScopedQuery query, CancellationToken cancellationToken = default)
-    {
-        if (query?.Query is null)
-        {
-            return ([], 0);
-        }
-
-        var filter = query.Query;
-        var userId = string.IsNullOrEmpty(query.UserId) ? "\u0000" : query.UserId;
-
-        var tickets = _session.Query<ContentItem, TicketIndex>(TicketScopeFilter.ToPredicate(query));
-
-        if (!string.IsNullOrWhiteSpace(filter.Search))
-        {
-            var search = filter.Search.Trim();
-            tickets = tickets.Where(index => index.Number == search || index.Subject.Contains(search));
-        }
-
-        if (filter.DeskIds.Count > 0)
-        {
-            var desks = filter.DeskIds.ToArray();
-            tickets = tickets.Where(index => index.DeskId.IsIn(desks));
-        }
-
-        if (filter.Categories.Count > 0)
-        {
-            var categories = filter.Categories.ToArray();
-            tickets = tickets.Where(index => index.StatusCategory.IsIn(categories));
-        }
-
-        if (filter.StatusIds.Count > 0)
-        {
-            var statuses = filter.StatusIds.ToArray();
-            tickets = tickets.Where(index => index.StatusId.IsIn(statuses));
-        }
-
-        if (filter.PriorityIds.Count > 0)
-        {
-            var priorities = filter.PriorityIds.ToArray();
-            tickets = tickets.Where(index => index.PriorityId.IsIn(priorities));
-        }
-
-        if (filter.TeamIds.Count > 0)
-        {
-            var teamIds = filter.TeamIds.ToArray();
-            tickets = tickets.Where(index => index.TeamId.IsIn(teamIds));
-        }
-
-        if (filter.ContentTypes.Count > 0)
-        {
-            var types = filter.ContentTypes.ToArray();
-            tickets = tickets.Where(index => index.ContentType.IsIn(types));
-        }
-
-        if (string.Equals(filter.Assignee, TicketAssignees.Unassigned, StringComparison.OrdinalIgnoreCase))
-        {
-            tickets = tickets.Where(index => index.AssigneeId == null);
-        }
-        else if (!string.IsNullOrEmpty(filter.Assignee))
-        {
-            var assignee = string.Equals(filter.Assignee, TicketAssignees.Me, StringComparison.OrdinalIgnoreCase) ? userId : filter.Assignee;
-            tickets = tickets.Where(index => index.AssigneeId == assignee);
-        }
-
-        if (!string.IsNullOrEmpty(filter.Requester))
-        {
-            var requester = filter.Requester;
-            tickets = tickets.Where(index => index.Requester == requester);
-        }
-
-        if (!string.IsNullOrEmpty(filter.AccountId))
-        {
-            var accountId = filter.AccountId;
-            tickets = tickets.Where(index => index.AccountId == accountId);
-        }
-
-        // A category and the categories below it: their paths hold its id.
-        if (!string.IsNullOrEmpty(filter.CategoryId))
-        {
-            var segment = $"/{filter.CategoryId}/";
-            tickets = tickets.Where(index => index.CategoryPath.Contains(segment));
-        }
-
-        if (filter.SolvedBeforeUtc is { } solvedBefore)
-        {
-            tickets = tickets.Where(index => index.SolvedUtc != null && index.SolvedUtc < solvedBefore);
-        }
-
-        if (filter.DueWithin is { } within)
-        {
-            var dueBy = _clock.UtcNow.Add(within);
-            tickets = tickets.Where(index => index.NextDueUtc != null && index.NextDueUtc <= dueBy);
-        }
-
-        var total = await tickets.CountAsync(cancellationToken);
-
-        // Every sort ends on the index row's id, so rows with equal values keep one order and a page never repeats or skips
-        // a ticket. Due time sorts on a column that is never null (tickets with nothing due last), as SQL Server can't order
-        // by a test for null.
-        tickets = filter.Sort switch
-        {
-            TicketSort.Created => tickets.OrderByDescending(index => index.CreatedUtc).ThenByDescending(index => index.Id),
-            TicketSort.Due => tickets.OrderBy(index => index.DueSortUtc).ThenBy(index => index.Id),
-            TicketSort.Priority => tickets.OrderByDescending(index => index.PriorityRank).ThenByDescending(index => index.ModifiedUtc).ThenByDescending(index => index.Id),
-            _ => tickets.OrderByDescending(index => index.ModifiedUtc).ThenByDescending(index => index.Id),
-        };
-
-        var page = await tickets
-            .Skip(Math.Max(filter.Skip, 0))
-            .Take(Math.Clamp(filter.Take, 1, 500))
-            .ListAsync(cancellationToken);
-
-        return ([.. page], total);
     }
 
     private Task<List<string>> ApplyAsync(ContentItem ticket, TicketPart part, TicketUpdate update, List<TimelineFieldChange> changes, CancellationToken cancellationToken)
@@ -1335,11 +1152,12 @@ public sealed partial class DefaultTicketService : ITicketService
         }, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<TicketResult> RecordRatingRequestAsync(string ticketId, CancellationToken cancellationToken = default)
+    public Task<TicketResult> RecordRatingRequestAsync(string ticketId, bool isSent, CancellationToken cancellationToken = default)
         => WithLockAsync(ticketId, async ticket =>
         {
             var part = ticket.GetOrCreate<TicketPart>();
             part.RatingRequestedUtc = _clock.UtcNow;
+            part.RatingRequestNotSent = !isSent;
             await SaveAsync(ticket, part, cancellationToken);
 
             return new TicketResult { Ticket = ticket };
@@ -1535,6 +1353,12 @@ public sealed partial class DefaultTicketService : ITicketService
                 Enqueue(observer => observer.ApprovalRequestedAsync(ticket, next, cancellationToken));
             }
 
+            if (approval.State is TicketApprovalState.Approved or TicketApprovalState.Rejected)
+            {
+                var decided = approval.State;
+                Enqueue(observer => observer.ApprovalDecidedAsync(ticket, decided, cancellationToken));
+            }
+
             return new TicketResult { Ticket = ticket };
         }, cancellationToken);
     }
@@ -1620,6 +1444,34 @@ public sealed partial class DefaultTicketService : ITicketService
         }, cancellationToken);
 
     /// <inheritdoc/>
+    public async Task<bool> TryMarkOnceAsync(string ticketId, string key, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+
+        var marked = false;
+        var result = await WithLockAsync(ticketId, null, async ticket =>
+        {
+            var part = ticket.GetOrCreate<TicketPart>();
+
+            part.RunKeys ??= [];
+
+            if (part.RunKeys.Contains(key, StringComparer.Ordinal))
+            {
+                return new TicketResult { Ticket = ticket };
+            }
+
+            part.RunKeys.Add(key);
+            ticket.Apply(part);
+            await _contentManager.UpdateAsync(ticket);
+            marked = true;
+
+            return new TicketResult { Ticket = ticket };
+        }, cancellationToken);
+
+        return result.Succeeded && marked;
+    }
+
+    /// <inheritdoc/>
     public Task<TicketResult> EditAsync(string ticketId, Func<ContentItem, Task<bool>> edit, TicketActor actor = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(edit);
@@ -1695,7 +1547,7 @@ public sealed partial class DefaultTicketService : ITicketService
 
                 if (!locked)
                 {
-                    return Refuse(S["Someone else is changing the ticket; try again."]);
+                    return new TicketResult { Errors = [S["Someone else is changing the ticket; try again."].Value], IsBusy = true };
                 }
 
                 lockers.Add(locker);
@@ -1871,6 +1723,33 @@ public sealed partial class DefaultTicketService : ITicketService
         var typeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(contentType);
 
         return typeDefinition?.Parts.FirstOrDefault(part => part.PartDefinition.Name == TicketsConstants.PartName)?.GetSettings<TicketPartSettings>() ?? new TicketPartSettings();
+    }
+
+    // The category a new ticket asks for, with why it is refused added to the errors; null when it asks for none.
+    private async Task<TicketCategory> ChosenCategoryAsync(TicketCreateRequest request, string contentType, TicketPartSettings settings, List<string> errors, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.CategoryId))
+        {
+            return null;
+        }
+
+        var category = await CategoryAsync(contentType, request.CategoryId.Trim(), cancellationToken);
+
+        if (category is null)
+        {
+            errors.Add(S["The category isn't one of this ticket type's."]);
+        }
+        else if (settings.CategoryLeavesOnly && category.HasChildren)
+        {
+            errors.Add(S["Choose a more specific category than {0}.", category.Name]);
+        }
+        else if (request.Channel is TicketsConstants.Channels.Portal or TicketsConstants.Channels.WebForm && !category.IsOfferedTo(request.AccountId))
+        {
+            // A category offered to some accounts only is refused to a customer of another one, whatever was posted.
+            errors.Add(S["This category isn't offered to your account."]);
+        }
+
+        return category;
     }
 
     private Task<TicketCategory> CategoryAsync(string contentType, string categoryId, CancellationToken cancellationToken)

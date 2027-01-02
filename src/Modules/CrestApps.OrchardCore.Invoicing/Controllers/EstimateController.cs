@@ -16,7 +16,8 @@ namespace CrestApps.OrchardCore.Invoicing.Controllers;
 
 /// <summary>
 /// The public page of an estimate, opened by its signed link: the customer reads it, downloads its PDF, and accepts or
-/// declines it while it is valid. No sign-in is needed.
+/// declines it while it is valid, choosing its optional lines. No sign-in is needed. The page is built from
+/// <see cref="EstimatePublicCopy"/>, so no cost, margin or staff note reaches its template, a theme's own included.
 /// </summary>
 [Feature(InvoicingConstants.Features.Estimates)]
 [RateLimitGroup(InvoicingConstants.EstimatePublicRateLimitGroup)]
@@ -74,7 +75,7 @@ public sealed class EstimateController : Controller
 
         return View(new EstimatePublicViewModel
         {
-            Estimate = estimate,
+            Estimate = EstimatePublicCopy.ForCustomer(estimate),
             Document = document,
             DocumentSha256 = AssentHashing.Sha256(EstimateAcceptanceText.Write(estimate, document)),
             Token = token,
@@ -103,17 +104,48 @@ public sealed class EstimateController : Controller
     }
 
     /// <summary>
-    /// Accepts the estimate, with the name the customer typed.
+    /// Records the optional lines and sections the customer chose, and shows the estimate with its totals for them.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Accept(string token, string name, string shown)
+    public async Task<IActionResult> Choose(string token, string[] selected)
     {
         var estimate = await FindAsync(token);
 
         if (estimate is null)
         {
             return NotFound();
+        }
+
+        var result = await _commands.ChooseOptionsAsync(estimate.ItemId, selected ?? [], await GetTodayAsync(), HttpContext.RequestAborted);
+
+        await NotifyAsync(result, H["The totals are worked out for the options you chose."]);
+
+        return RedirectToRoute(InvoicingConstants.RouteNames.EstimateView, new { token });
+    }
+
+    /// <summary>
+    /// Accepts the estimate, with the name the customer typed. Options changed since the page was shown are saved first, and
+    /// the estimate is shown again with their totals: only what the customer read is accepted.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Accept(string token, string name, string shown, string[] selected)
+    {
+        var estimate = await FindAsync(token);
+
+        if (estimate is null)
+        {
+            return NotFound();
+        }
+
+        if (HasOtherChoices(estimate, selected))
+        {
+            var chosen = await _commands.ChooseOptionsAsync(estimate.ItemId, selected ?? [], await GetTodayAsync(), HttpContext.RequestAborted);
+
+            await NotifyAsync(chosen, H["You changed the options. Check the totals below, then accept the estimate."]);
+
+            return RedirectToRoute(InvoicingConstants.RouteNames.EstimateView, new { token });
         }
 
         var result = await _commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
@@ -165,6 +197,14 @@ public sealed class EstimateController : Controller
         return RedirectToRoute(InvoicingConstants.RouteNames.EstimateView, new { token });
     }
 
+    // Whether the options ticked on the page differ from the saved ones. What an estimate that waits for a signature, or was
+    // answered already, offers is fixed: the command service says so.
+    private static bool HasOtherChoices(Estimate estimate, string[] selected)
+        => estimate.Status == EstimateStatus.Sent &&
+            !estimate.RequiresSignature &&
+            estimate.Lines.Any(line => line?.EstimateOptions is { Optional: true } options &&
+                options.Selected != (selected?.Contains(line.Id, StringComparer.Ordinal) == true));
+
     private async Task NotifyAsync(EstimateCommandResult result, LocalizedHtmlString success)
     {
         if (result.Succeeded)
@@ -180,10 +220,25 @@ public sealed class EstimateController : Controller
         }
     }
 
-    // One place, so the evidence of an acceptance keeps the very statement the page shows. An estimate without terms shows
-    // none.
+    private static bool HasOtherOptions(Estimate estimate, string[] selected)
+        => estimate.Lines.Any(line => line.EstimateOptions is { Optional: true } options && options.Selected != selected.Contains(line.Id, StringComparer.Ordinal));
+
+    // One place, so the evidence of an acceptance keeps the very statement the page shows.
     private string GetAcceptanceStatement(Estimate estimate)
-        => string.IsNullOrWhiteSpace(estimate.Terms) ? null : H["By accepting, you agree to the terms printed on the estimate."].Value;
+    {
+        var hasTerms = !string.IsNullOrWhiteSpace(estimate.Terms);
+
+        if (estimate.Lines.Any(line => line.EstimateOptions?.Optional == true))
+        {
+            return hasTerms
+                ? H["I accept this estimate, with the options chosen above, and its terms, and sign it with my name."].Value
+                : H["I accept this estimate, with the options chosen above, and sign it with my name."].Value;
+        }
+
+        return hasTerms
+            ? H["I accept this estimate and its terms, and sign it with my name."].Value
+            : H["I accept this estimate and sign it with my name."].Value;
+    }
 
     private async Task<Estimate> FindAsync(string token)
     {

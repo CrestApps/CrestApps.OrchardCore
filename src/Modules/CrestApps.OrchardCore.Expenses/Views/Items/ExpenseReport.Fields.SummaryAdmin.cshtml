@@ -1,0 +1,4 @@
+@model ShapeViewModel<ExpenseReport>
+
+<a asp-controller="ExpenseReports" asp-action="Report" asp-route-id="@Model.Value.ItemId">@Model.Value.Number</a>
+<span class="ms-1">@Model.Value.Title</span>

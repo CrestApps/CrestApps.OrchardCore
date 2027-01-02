@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Tickets.Escalations
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TicketEscalationChainCreatedEvent>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-stairs" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Escalation Chain Created"])
+    </h4>
+</header>
+<p class="hint">@T["Starts when an escalation chain is created. Input: ChainId, Name, DeskId and Enabled."]</p>

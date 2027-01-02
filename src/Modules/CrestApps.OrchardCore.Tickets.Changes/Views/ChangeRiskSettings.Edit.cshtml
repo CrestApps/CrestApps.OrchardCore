@@ -1,0 +1,90 @@
+@using CrestApps.OrchardCore.Tickets.Changes.Drivers
+@model ChangeRiskSettingsViewModel
+@{
+    var questionsPrefix = Html.NameFor(m => m.Questions).ToString();
+    var weightsPrefix = Html.NameFor(m => m.Weights).ToString();
+    var questionTemplate = new ChangeRiskQuestionRowEditor(questionsPrefix, "__KEY__", new ChangeRiskQuestionRow());
+    var weightTemplate = new ChangeRiskWeightRowEditor(weightsPrefix, "__KEY__", new ChangeRiskWeightRow());
+}
+
+<p class="hint">@T["Every change answers these questions when it is written. Each answer below adds its points; the total sets the change's risk when it is submitted, and approval policies of the 'Change' type are chosen by the type and the risk."]</p>
+
+<h3 class="h6">@T["Questions"]</h3>
+<div class="mb-3" data-repeater>
+    <div class="table-responsive position-relative" data-repeater-table hidden="@(Model.Questions.Count == 0)">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Key"]</th>
+                    <th scope="col">@T["Question"]</th>
+                    <th scope="col">@T["Answers, separated by commas"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Questions.Count; i++)
+                {
+                    <partial name="_ChangeRiskQuestionRow" model="new ChangeRiskQuestionRowEditor(questionsPrefix, i.ToString(CultureInfo.InvariantCulture), Model.Questions[i])" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty hidden="@(Model.Questions.Count > 0)">@T["No questions yet."]</p>
+
+    <template data-repeater-template>
+        <partial name="_ChangeRiskQuestionRow" model="questionTemplate" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add question"]</button>
+</div>
+
+<h3 class="h6">@T["Points"]</h3>
+<div class="mb-3" data-repeater>
+    <div class="table-responsive position-relative" data-repeater-table hidden="@(Model.Weights.Count == 0)">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Question key"]</th>
+                    <th scope="col">@T["Answer"]</th>
+                    <th scope="col">@T["Points"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Weights.Count; i++)
+                {
+                    <partial name="_ChangeRiskWeightRow" model="new ChangeRiskWeightRowEditor(weightsPrefix, i.ToString(CultureInfo.InvariantCulture), Model.Weights[i])" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty hidden="@(Model.Weights.Count > 0)">@T["No points yet."]</p>
+
+    <template data-repeater-template>
+        <partial name="_ChangeRiskWeightRow" model="weightTemplate" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add points"]</button>
+</div>
+@if (Model.KeptWeights > 0)
+{
+    <p class="hint">@T.Plural(Model.KeptWeights, "1 rule of several answers, set by a recipe, is kept as it is.", "{0} rules of several answers, set by a recipe, are kept as they are.")</p>
+}
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="MediumFrom" class="ocat-label">@T["Medium risk from"]</label>
+    <div class="ocat-limited"><input asp-for="MediumFrom" type="number" min="0" class="form-control" /></div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="HighFrom">
+    <label asp-for="HighFrom" class="ocat-label">@T["High risk from"]</label>
+    <div class="ocat-limited">
+        <input asp-for="HighFrom" type="number" min="0" class="form-control" />
+        <span asp-validation-for="HighFrom" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="CriticalFrom" class="ocat-label">@T["Critical risk from"]</label>
+    <div class="ocat-limited"><input asp-for="CriticalFrom" type="number" min="0" class="form-control" /></div>
+</div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

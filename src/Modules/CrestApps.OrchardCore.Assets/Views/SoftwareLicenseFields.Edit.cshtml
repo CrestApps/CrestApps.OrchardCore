@@ -1,0 +1,56 @@
+@using CrestApps.OrchardCore.Assets.Software
+@model SoftwareLicenseEditViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Product">
+    <label asp-for="Product" class="ocat-label ocat-label-required">@T["Product"]</label>
+    <div class="ocat-end">
+        <input asp-for="Product" class="form-control" />
+        <span asp-validation-for="Product" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Version" class="ocat-label">@T["Version or edition"]</label>
+    <div class="ocat-end">
+        <input asp-for="Version" class="form-control" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Publisher" class="ocat-label">@T["Publisher"]</label>
+    <div class="ocat-end">
+        <input asp-for="Publisher" class="form-control" />
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Number" class="ocat-label">@T["License number"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Number" class="form-control" placeholder="@T["Given when saved"]" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Reference" class="ocat-label">@T["Order or contract"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reference" class="form-control" />
+        <span class="hint">@T["Where the license was bought. Never enter the license key here."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Seats">
+    <label asp-for="Seats" class="ocat-label">@T["Seats"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Seats" type="number" min="0" class="form-control" />
+        <span asp-validation-for="Seats" class="text-danger"></span>
+        <span class="hint">@T["How many installations it allows; 0 for no limit."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="ExpiresOn" class="ocat-label">@T["Valid until"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ExpiresOn" type="date" class="form-control" />
+        <span class="hint">@T["Empty for a license that doesn't expire. A notice goes out once before it expires."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Notes" class="ocat-label">@T["Notes"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Notes" rows="3" class="form-control"></textarea>
+    </div>
+</div>

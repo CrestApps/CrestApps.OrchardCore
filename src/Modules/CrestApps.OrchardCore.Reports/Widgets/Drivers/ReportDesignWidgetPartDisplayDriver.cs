@@ -103,6 +103,8 @@ public sealed class ReportDesignWidgetPartDisplayDriver : ContentPartDisplayDriv
             model.Content = part.Show;
             model.MaxRows = part.MaxRows;
             model.CacheMinutes = part.CacheMinutes;
+            model.Roles = part.Roles ?? [];
+            model.RoleOptions = ReportWidgetAudience.Options(await ReportWidgetAudience.GetRoleNamesAsync(_httpContextAccessor.HttpContext.RequestServices), model.Roles);
             model.Periods = ReportWidgetChoices.Periods(S);
             model.Contents = ReportWidgetChoices.Contents(S);
             model.Sources = await BuildSourcesAsync();
@@ -133,6 +135,7 @@ public sealed class ReportDesignWidgetPartDisplayDriver : ContentPartDisplayDriv
         part.Show = model.Content;
         part.MaxRows = Math.Clamp(model.MaxRows, 0, ReportWidgetChoices.MaxRows);
         part.CacheMinutes = Math.Clamp(model.CacheMinutes, 0, ReportWidgetChoices.MaxCacheMinutes);
+        part.Roles = ReportWidgetAudience.Clean(model.Roles, await ReportWidgetAudience.GetRoleNamesAsync(_httpContextAccessor.HttpContext.RequestServices));
 
         return await EditAsync(part, context);
     }

@@ -43,3 +43,15 @@
         <span class="hint">@T["How much of a target may pass before a warning is raised."]</span>
     </div>
 </div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="AttainmentGoalPercent">
+    <label asp-for="AttainmentGoalPercent" class="ocat-label">@T["Attainment goal"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="AttainmentGoalPercent" type="number" min="1" max="100" class="form-control" />
+            <span class="input-group-text">%</span>
+        </div>
+        <span asp-validation-for="AttainmentGoalPercent" class="text-danger"></span>
+        <span class="hint">@T["The share of completed targets the policy aims to meet. Attainment reports show it beside what was met. Leave it empty for no goal."]</span>
+    </div>
+</div>

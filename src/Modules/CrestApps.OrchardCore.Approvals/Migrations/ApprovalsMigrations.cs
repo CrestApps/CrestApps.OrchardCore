@@ -43,4 +43,15 @@ internal sealed class ApprovalsMigrations : DataMigration
 
         return 1;
     }
+
+    /// <summary>
+    /// Adds the index of approval delegations.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom1Async()
+    {
+        await ApprovalDelegationIndexSchema.CreateAsync(SchemaBuilder);
+
+        return 2;
+    }
 }

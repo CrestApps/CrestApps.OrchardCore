@@ -1,0 +1,26 @@
+@model AccountRollUpViewModel
+@using CrestApps.OrchardCore.Accounts.ViewModels
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h6 mb-2">@T["Child accounts"] <span class="badge text-bg-secondary fw-normal">@Model.Children.Count</span></h2>
+        <div class="list-group list-group-flush">
+            @foreach (var child in Model.Children)
+            {
+                <div class="list-group-item px-0">
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <a class="fw-semibold me-auto" asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Display" asp-route-contentItemId="@child.AccountId">@child.Name</a>
+                        @if (child.Health.Score is { } score)
+                        {
+                            <span class="badge @AccountHealthViewModel.ColorOf(score)" title="@T["Health"]">@score</span>
+                        }
+                    </div>
+                    @if (child.Health.Signals.Count > 0)
+                    {
+                        <div class="small text-muted">@string.Join(" · ", child.Health.Signals.Select(signal => signal.Reason))</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

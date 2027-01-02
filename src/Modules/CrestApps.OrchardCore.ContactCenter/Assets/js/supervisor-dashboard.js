@@ -10,6 +10,7 @@ import {
     filterSupervisorAgents,
     normalizeAgentBoardFilters,
 } from './shared/agent-board-filters.js';
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 import { presenceLabel } from './shared/agent-presence.js';
 import { supervisorPhoneCallSummary, supervisorStaleWorkSummary } from './shared/supervisor-actions.js';
 import { createSupervisorInterventions } from './supervisor-interventions.js';
@@ -646,7 +647,7 @@ import { createSupervisorInterventions } from './supervisor-interventions.js';
                 return Promise.resolve();
             }
 
-            return fetch(config.dispatchUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            return pageSession().fetch(config.dispatchUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
                 .then(function (response) { return response.ok ? response.json() : null; })
                 .then(renderDispatch)
                 .catch(function () { });
@@ -730,7 +731,7 @@ import { createSupervisorInterventions } from './supervisor-interventions.js';
         }
 
         function refresh() {
-            return fetch(config.stateUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            return pageSession().fetch(config.stateUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
                 .then(function (response) { return response.ok ? response.json() : null; })
                 .then(function (state) {
                     if (state) {
@@ -797,6 +798,9 @@ import { createSupervisorInterventions } from './supervisor-interventions.js';
                 onError: function () {
                     setConnectionStatus('disconnected', 'Disconnected. Live updates are paused.', 'is-disconnected');
                 },
+                onSessionEnded: function () {
+                    setConnectionStatus('signedOut', 'Signed out. Live updates are paused.', 'is-disconnected');
+                },
                 onSnapshot: refresh,
                 onPresenceChanged: refresh,
                 onOfferReceived: refresh,
@@ -820,6 +824,10 @@ import { createSupervisorInterventions } from './supervisor-interventions.js';
         }
 
         refreshDispatch();
+        pageSession().onResumed(function () {
+            refresh();
+            refreshDispatch();
+        });
         window.setInterval(refreshDispatch, DISPATCH_REFRESH_INTERVAL_MS);
         window.setInterval(updateIdleTimes, 1000);
     }

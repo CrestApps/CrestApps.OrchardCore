@@ -9,7 +9,7 @@ A help desk for Orchard Core. Tickets are content items of any ticket type (a co
 
 What it adds:
 
-- **Tickets** list on the admin list (saved views, search, filters, bulk actions), the ticket page with its thread and composer, **New ticket** on behalf of a requester, merge and links.
+- **Tickets** list on the admin list (saved views, search, filters, bulk actions), the ticket page with its thread and composer (one **Save** for the details, properties and planning), **New ticket** on behalf of a requester, merge and links.
 - **Boards**: tickets as cards in columns of one or more statuses; dragging a card sets the ticket's status through the ticket service. Boards are limited to desks, teams or ticket types, shared with everybody or a team or kept personal, and show only the tickets the viewer may see.
 - **Configuration > Tickets**: desks, statuses, priorities, shared views and the requester e-mails.
 - Permissions over all desks and for each desk, with a view scope of all tickets, my teams' tickets or my assigned tickets.

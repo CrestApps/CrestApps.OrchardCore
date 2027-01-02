@@ -49,6 +49,7 @@ namespace CrestApps.OrchardCore.Accounts
     public static class AccountsPermissions
     {
         public static readonly OrchardCore.Security.Permissions.Permission ManageAccountMembers;
+        public static readonly OrchardCore.Security.Permissions.Permission ManageAccountSettings;
         public static readonly OrchardCore.Security.Permissions.Permission ManageAccountTeams;
     }
     [OrchardCore.Modules.RequireFeatures(new string[] {
@@ -277,6 +278,25 @@ namespace CrestApps.OrchardCore.Accounts.ViewModels
         public AccountEmailDomainsPartViewModel() { }
         public string Domains { get; set; }
     }
+    public class AccountHealthSettingsViewModel
+    {
+        public AccountHealthSettingsViewModel() { }
+        public System.Collections.Generic.List<CrestApps.OrchardCore.Accounts.ViewModels.AccountHealthWeightViewModel> Weights { get; set; }
+    }
+    public class AccountHealthViewModel
+    {
+        public AccountHealthViewModel() { }
+        public CrestApps.OrchardCore.Accounts.Models.AccountHealth Health { get; set; }
+        public static string ColorOf(int? score) { }
+    }
+    public class AccountHealthWeightViewModel
+    {
+        public AccountHealthWeightViewModel() { }
+        public string Key { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string Name { get; set; }
+        public int Weight { get; set; }
+    }
     public class AccountInvitationViewModel
     {
         public AccountInvitationViewModel() { }
@@ -333,6 +353,10 @@ namespace CrestApps.OrchardCore.Accounts.ViewModels
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public string AccountDisplayText { get; set; }
         public bool Rendered { get; set; }
+    }
+    public class AccountRollUpViewModel
+    {
+        public AccountRollUpViewModel() { }
     }
     public class AccountTeamEditViewModel
     {

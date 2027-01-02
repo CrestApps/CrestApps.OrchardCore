@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.BusinessDocuments;
-using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
@@ -15,7 +14,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
-using OrchardCore.Admin;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
@@ -54,9 +52,11 @@ public sealed class EstimatesStartup : StartupBase
             .AddRecipeExecutionStep<EstimatesStep>()
             .AddDisplayDriver<Estimate, EstimateDisplayDriver>()
             .AddDisplayDriver<EstimateEditViewModel, EstimateEditDisplayDriver>()
+            .AddSiteDisplayDriver<EstimateApprovalSettingsDisplayDriver>()
             .AddNavigationProvider<EstimatesAdminMenu>()
             .AddNavigationProvider<EstimatesAccountMenu>()
             .AddScoped<EstimateConversionTargetNames>()
+            .AddScoped<EstimateEditorChoices>()
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.Estimate, _kindTitle)
             .AddCommerceEmailKind(
                 InvoicingConstants.EmailKinds.EstimateSent,
@@ -88,6 +88,12 @@ public sealed class EstimatesStartup : StartupBase
             defaults: new { controller = "Estimate", action = "Accept" });
 
         routes.MapAreaControllerRoute(
+            name: InvoicingConstants.RouteNames.EstimateView + "Choose",
+            areaName: InvoicingConstants.Features.Area,
+            pattern: "estimates/view/{token}/choose",
+            defaults: new { controller = "Estimate", action = "Choose" });
+
+        routes.MapAreaControllerRoute(
             name: InvoicingConstants.RouteNames.EstimateView + "Decline",
             areaName: InvoicingConstants.Features.Area,
             pattern: "estimates/view/{token}/decline",
@@ -96,8 +102,8 @@ public sealed class EstimatesStartup : StartupBase
 }
 
 /// <summary>
-/// Holds each visitor to a number of calls a minute to the public estimate page and its accept and decline endpoints, when
-/// Orchard Core's Rate Limits feature is on: the page answers to a signed link, which a visitor could
+/// Holds each visitor to a number of calls a minute to the public estimate page and its accept, decline and option
+/// endpoints, when Orchard Core's Rate Limits feature is on: the page answers to a signed link, which a visitor could
 /// otherwise try again and again.
 /// </summary>
 [Feature(InvoicingConstants.Features.Estimates)]
@@ -169,7 +175,7 @@ public sealed class EstimatesAdminMenu : AdminNavigationProvider
                 .Add(S["Estimates"], S["Estimates"].PrefixPosition("4.1"), estimates => estimates
                     .Id("estimates")
                     .Action("Index", "EstimatesAdmin", _routeValues)
-                    .Permission(InvoicingPermissions.ViewInvoices)
+                    .Permission(InvoicingPermissions.ViewEstimates)
                     .LocalNav()));
 
         return ValueTask.CompletedTask;

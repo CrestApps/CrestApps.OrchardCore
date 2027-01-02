@@ -282,7 +282,7 @@ public sealed class ProposalJourneyTests
                 estimate.Put(new ProposalConversion { RequestedUtc = DateTime.UtcNow, NextAttemptUtc = DateTime.UtcNow.AddDays(1), WaitsForClient = true });
             }
 
-            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, new InvoicingSettings(), issueDate: null, TestContext.Current.CancellationToken);
+            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), [], estimate, new InvoicingSettings(), issueDate: null, TestContext.Current.CancellationToken);
             await manager.CreateAsync(estimate, TestContext.Current.CancellationToken);
 
             return estimate.ItemId;

@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TimeApprovalRejectedEvent>
+
+<header><h4><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Time Approval Rejected"])</h4></header>
+<p class="hint">@T["Starts when a person's period of time is sent back."]</p>

@@ -82,7 +82,8 @@ public sealed class TicketProblemTests
         var byTask = await kit.RunAsync(services => new TicketProblemCascade(
             services.GetRequiredService<ISession>(),
             services.GetRequiredService<ITicketService>(),
-            [new TicketProblemObserver(services, NullLogger<TicketProblemObserver>.Instance, RecipeRoundTrip.Localizer<TicketProblemObserver>())]).RunAsync(TestContext.Current.CancellationToken));
+            [new TicketProblemObserver(services, NullLogger<TicketProblemObserver>.Instance, RecipeRoundTrip.Localizer<TicketProblemObserver>())],
+            links: services.GetRequiredService<TicketLinkReader>()).RunAsync(TestContext.Current.CancellationToken));
         var entries = await kit.EntriesAsync(incidents[0]);
 
         // Assert

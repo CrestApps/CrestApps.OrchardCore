@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <RootNamespace>$(MSBuildProjectName)</RootNamespace>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <Title>CrestApps OrchardCore Accounting Sync - Xero</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Connects Accounting Sync to Xero: issued invoices and credit notes are created there once, with their customers
+      and items, prepaid revenue is released with journals, and payments recorded there come back to their invoices
+      through signed webhooks. Credentials are a Data Connection and secrets; every call goes through the egress guard.
+    </Description>
+    <PackageTags>$(PackageTags) OrchardCoreCMS AccountingSync Accounting Xero</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Module.Targets" />
+    <PackageReference Include="OrchardCore.Settings.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.AccountingSync.Abstractions\CrestApps.OrchardCore.AccountingSync.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.AccountingSync.Core\CrestApps.OrchardCore.AccountingSync.Core.csproj" />
+    <!-- Enabling this feature also enables Accounting Sync and the HTTP API connector its credentials are kept in. -->
+    <ProjectReference Include="..\CrestApps.OrchardCore.AccountingSync\CrestApps.OrchardCore.AccountingSync.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.DataConnectors\CrestApps.OrchardCore.DataConnectors.csproj" PrivateAssets="none" />
+  </ItemGroup>
+
+</Project>

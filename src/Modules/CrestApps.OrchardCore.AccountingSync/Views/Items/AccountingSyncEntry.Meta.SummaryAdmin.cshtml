@@ -1,0 +1,14 @@
+@model AccountingSyncEntryRowViewModel
+
+@if (Model.Created is { } created)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Queued"]"><i class="fa-regular fa-clock text-secondary me-1" aria-hidden="true"></i>@created.ToString("g")</span>
+}
+@if (Model.Completed is { } completed)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Done"]"><i class="fa-solid fa-flag-checkered text-secondary me-1" aria-hidden="true"></i>@completed.ToString("g")</span>
+}
+else if (Model.NextAttempt is { } next)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Next try"]"><i class="fa-solid fa-forward text-secondary me-1" aria-hidden="true"></i>@next.ToString("g")</span>
+}

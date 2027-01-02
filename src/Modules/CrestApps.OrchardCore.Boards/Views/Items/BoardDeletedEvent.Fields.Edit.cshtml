@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Boards.Workflows
+
+@model BoardEventViewModel
+
+<p class="hint">@T["Starts when a board is deleted. Input: BoardId, BoardName, Source, OwnerId and SharedWithTeamId."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="Source" class="ocat-label">@T["Source"]</label>
+    <div class="ocat-end">
+        <input asp-for="Source" class="form-control code" />
+        <span class="hint">@T["Only boards of this source, such as Ticket; empty for every source."]</span>
+    </div>
+</div>

@@ -13,27 +13,42 @@
                         <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="col-auto">
-                    @if (!Model.CanCreate)
-                    {
-                    }
-                    else if (Model.Options.Types.Count > 1)
-                    {
+                @* One button opens every way to start a ticket, so the search keeps its room on a narrow screen. *@
+                @if (Model.CanCreate && Model.Options.Types.Count <= 1 && !Model.CanCreateFromTemplate)
+                {
+                    <div class="col-auto">
+                        <a asp-action="Create" class="btn btn-secondary create">@T["New ticket"]</a>
+                    </div>
+                }
+                else if (Model.CanCreate || Model.CanCreateFromTemplate)
+                {
+                    <div class="col-auto">
                         <div class="dropdown">
                             <button type="button" class="btn btn-secondary create dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["New ticket"]</button>
                             <ul class="dropdown-menu dropdown-menu-end">
-                                @foreach (var type in Model.Options.Types)
+                                @if (Model.CanCreate && Model.Options.Types.Count > 1)
                                 {
-                                    <li><a class="dropdown-item" asp-action="Create" asp-route-contentType="@type.Value">@type.Text</a></li>
+                                    @foreach (var type in Model.Options.Types)
+                                    {
+                                        <li><a class="dropdown-item" asp-action="Create" asp-route-contentType="@type.Value">@type.Text</a></li>
+                                    }
+                                }
+                                else if (Model.CanCreate)
+                                {
+                                    <li><a class="dropdown-item" asp-action="Create">@T["Blank ticket"]</a></li>
+                                }
+                                @if (Model.CanCreateFromTemplate)
+                                {
+                                    @if (Model.CanCreate)
+                                    {
+                                        <li><hr class="dropdown-divider" /></li>
+                                    }
+                                    <li><a class="dropdown-item" asp-action="Choose" asp-controller="TicketTemplates">@T["From a template"]</a></li>
                                 }
                             </ul>
                         </div>
-                    }
-                    else
-                    {
-                        <a asp-action="Create" class="btn btn-secondary create">@T["New ticket"]</a>
-                    }
-                </div>
+                    </div>
+                }
             </div>
         </div>
     </div>

@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.Telephony.Indexes;
 using CrestApps.OrchardCore.Telephony.Migrations;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -137,6 +138,9 @@ public sealed class Startup : StartupBase
         services.AddScoped<ITelephonyInteractionStore, DefaultTelephonyInteractionStore>();
         services.AddScoped<ITelephonyInteractionSynchronizationService, TelephonyInteractionSynchronizationService>();
         services.AddScoped<ClientRecordedCallRecorder>();
+
+        // Somebody on a call isn't idle, so the session policy doesn't sign them out of it.
+        services.AddScoped<ISessionActivitySource, CallSessionActivitySource>();
 
         // Internal extension registry: the provider-neutral system of record that maps a dialed extension
         // number to an on-platform user. Providers translate the resolved user into their own live endpoint.

@@ -1,0 +1,54 @@
+@model CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitEditViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+@{
+    var unit = Model.Unit;
+    var received = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(unit.ReceivedUtc, DateTimeKind.Utc))).DateTime;
+}
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Item"]</span>
+    <div class="ocat-end">
+        <a asp-controller="InventoryAdmin" asp-action="Item" asp-route-stockItemId="@unit.StockItemId">@unit.Title</a>
+        @if (!string.IsNullOrEmpty(unit.Sku))
+        {
+            <span class="text-muted small">@T["SKU {0}", unit.Sku]</span>
+        }
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Received"]</span>
+    <div class="ocat-end">
+        @T["{0:g} at {1}", received, Model.LocationName]
+        @if (!string.IsNullOrEmpty(unit.PurchaseOrderId))
+        {
+            <span>· <a asp-route="PurchaseOrdersEdit" asp-route-purchaseOrderId="@unit.PurchaseOrderId">@unit.PurchaseOrderNumber</a></span>
+        }
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["In stock"]</span>
+    <div class="ocat-end">@T["{0} of {1}", unit.Remaining, unit.Quantity]</div>
+</div>
+@if (!string.IsNullOrEmpty(Model.AssetUrl))
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Asset"]</span>
+        <div class="ocat-end"><a href="@Model.AssetUrl">@T["Open the asset it became"]</a></div>
+    </div>
+}
+@if (unit.Kind == StockTracking.Lot)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="ExpiresOn" class="ocat-label">@T["Use by"]</label>
+        <div class="ocat-limited">
+            <input asp-for="ExpiresOn" type="date" class="form-control" asp-format="{0:yyyy-MM-dd}" disabled="@(!Model.CanManage)" />
+            <span class="hint">@T["Optional. The last day the lot may be used."]</span>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper">
+    <label asp-for="Note" class="ocat-label">@T["Note"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Note" rows="2" class="form-control" maxlength="2000" disabled="@(!Model.CanManage)"></textarea>
+    </div>
+</div>

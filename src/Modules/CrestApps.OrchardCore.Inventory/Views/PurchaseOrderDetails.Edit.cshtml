@@ -5,6 +5,19 @@
     var readOnly = order is not null && (!Model.CanManage || order.Status is PurchaseOrderStatus.Received or PurchaseOrderStatus.Canceled);
 }
 
+@if (Model.SupplierAccounts.Count > 0 || !string.IsNullOrEmpty(Model.SupplierAccountId))
+{
+    <div class="ocat-wrapper" asp-validation-class-for="SupplierAccountId">
+        <label asp-for="SupplierAccountId" class="ocat-label">@T["Supplier account"]</label>
+        <div class="ocat-end">
+            <select asp-for="SupplierAccountId" asp-items="Model.SupplierAccounts" class="form-select" disabled="@readOnly">
+                <option value="">@T["None: type the supplier's name below"]</option>
+            </select>
+            <span asp-validation-for="SupplierAccountId"></span>
+            <span class="hint">@T["An account marked as a supplier on its 'Supplier' tab. Its name, order e-mail and lead time fill in the purchase order when it's saved."]</span>
+        </div>
+    </div>
+}
 <div class="ocat-wrapper" asp-validation-class-for="Supplier">
     <label asp-for="Supplier" class="ocat-label ocat-label-required">@T["Supplier"]</label>
     <div class="ocat-end">

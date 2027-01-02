@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.SignalR.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
@@ -21,6 +22,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Hubs;
 /// connect passively: they join the same groups but never count as the workspace being open.
 /// </summary>
 [Authorize]
+[NotUserActivity]
 public sealed class MessagingHub : Hub<IMessagingHubClient>
 {
     /// <summary>

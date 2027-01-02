@@ -69,6 +69,16 @@ public class ReportWidgetOptionsViewModel
     public int CacheMinutes { get; set; }
 
     /// <summary>
+    /// Gets or sets the roles that see the widget; empty means everyone who may run its report.
+    /// </summary>
+    public string[] Roles { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the roles to choose from.
+    /// </summary>
+    public IList<SelectListItem> RoleOptions { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the periods to choose from.
     /// </summary>
     public IList<SelectListItem> Periods { get; set; } = [];

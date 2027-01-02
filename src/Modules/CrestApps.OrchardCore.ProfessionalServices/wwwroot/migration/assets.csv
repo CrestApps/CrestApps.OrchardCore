@@ -1,0 +1,4 @@
+ExternalId,Name,AssetType,Account,SerialNumber,Manufacturer,Model,Status,InstallDate,WarrantyEnd,WarrantyProvider
+CI-1001,CONTOSO-FW01,Network device,Contoso Ltd.,FW8812345,Contoso Networks,FW-200,Active,2025-03-10,2028-03-09,Contoso Networks
+CI-1002,CONTOSO-SRV01,Server,Contoso Ltd.,SRV55501,Fabrikam Systems,R450,Active,2024-11-02,2027-11-01,Fabrikam Systems
+CI-1003,FABRIKAM-WS014,Workstation,Fabrikam Inc.,WS0014,Fabrikam Systems,Desk 7,Active,2026-02-14,2029-02-13,Fabrikam Systems

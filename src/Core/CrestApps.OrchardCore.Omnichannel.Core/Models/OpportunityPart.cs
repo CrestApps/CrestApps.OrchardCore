@@ -70,6 +70,12 @@ public sealed class OpportunityPart : ContentPart
     public string ConvertedFromLeadItemId { get; set; }
 
     /// <summary>
+    /// Gets or sets how sure the owner is that the deal closes in its period, for the sales forecast. A closed stage
+    /// makes it <see cref="OpportunityForecastCategory.Closed"/>.
+    /// </summary>
+    public OpportunityForecastCategory ForecastCategory { get; set; }
+
+    /// <summary>
     /// Gets or sets the identifier of the estimate whose amounts the opportunity shows: its accepted quote, else its
     /// newest open one. Kept by Invoicing Estimates.
     /// </summary>

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "description": "Holidays remove whole working days from durations and lags.",
+  "cases": [
+    {
+      "id": "holidays-chain",
+      "description": "An FS chain through the Christmas and New Year holidays, with a lag that spans a holiday.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-21",
+        "holidays": ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"],
+        "tasks": [
+          {"id": "a", "minutes": 1440},
+          {"id": "b", "minutes": 960, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 240}]},
+          {"id": "c", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 480}]},
+          {"id": "d", "minutes": 300, "dependsOn": [{"task": "a", "type": "SS", "lagMinutes": 0}]}
+        ]
+      },
+      "expected": {
+        "projectFinishLocal": "2027-01-05T13:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-21", "finish": "2026-12-23", "startLocal": "2026-12-21T09:00", "finishLocal": "2026-12-23T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-28", "finish": "2026-12-30", "startLocal": "2026-12-28T13:00", "finishLocal": "2026-12-30T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "c", "start": "2027-01-04", "finish": "2027-01-05", "startLocal": "2027-01-04T13:00", "finishLocal": "2027-01-05T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "d", "start": "2026-12-21", "finish": "2026-12-21", "startLocal": "2026-12-21T09:00", "finishLocal": "2026-12-21T14:00", "totalSlackMinutes": 3300, "critical": false, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "holiday-on-project-start",
+      "description": "A project that starts on a holiday starts at the next working minute after the holidays and the weekend.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-24", "holidays": ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"], "tasks": [{"id": "a", "minutes": 720}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}]}]},
+      "expected": {
+        "projectFinishLocal": "2026-12-30T13:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-28", "finish": "2026-12-29", "startLocal": "2026-12-28T09:00", "finishLocal": "2026-12-29T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-29", "finish": "2026-12-30", "startLocal": "2026-12-29T13:00", "finishLocal": "2026-12-30T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

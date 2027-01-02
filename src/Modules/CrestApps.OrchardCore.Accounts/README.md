@@ -30,6 +30,8 @@ Enabling a feature of this module enables the features it depends on:
 - `IAccountContactFinder` (CrestApps.OrchardCore.Accounts.Abstractions): Finds one of an account's contacts by email.
 - `IAccountContentTypeProvider` (CrestApps.OrchardCore.Accounts.Abstractions): Answers which content types are account types and which can belong to an account.
 - `IAccountMemberService` (CrestApps.OrchardCore.Accounts.Abstractions): Finds the account a user signs in for.
+- `IAccountHealthSignalProvider` (CrestApps.OrchardCore.Accounts.Abstractions): Adds a signal, a score from 0 to 100 with its reason, to the health of an account. `IAccountHealthService` combines them.
+- `IAccountTeamResolver` (CrestApps.OrchardCore.Accounts.Abstractions): Turns an account's owner or team into user ids, for notices to the account manager.
 
 ## Documentation
 

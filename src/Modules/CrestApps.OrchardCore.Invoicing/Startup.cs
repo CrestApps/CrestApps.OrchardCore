@@ -31,6 +31,7 @@ using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -82,6 +83,7 @@ public sealed class Startup : StartupBase
             .AddIndexNumberReading()
             .AddDataMigration<InvoicingMigrations>()
             .AddPermissionProvider<InvoicingPermissionProvider>()
+            .AddScoped<IInvoiceAccessService, InvoiceAccessService>()
             .AddSiteDisplayDriver<InvoicingSettingsDisplayDriver>()
             .AddNavigationProvider<InvoicingSettingsAdminMenu>()
             .AddNavigationProvider<InvoicesAdminMenu>()
@@ -222,7 +224,7 @@ public sealed class WebhooksStartup : StartupBase
 }
 
 /// <summary>
-/// Exposes invoices, their lines and taxes, and credit notes as a data source for reports and data pipelines.
+/// Exposes invoices, their lines, taxes and payments, and credit notes as a data source for reports and data pipelines.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
 public sealed class DataSourcesStartup : StartupBase
@@ -235,6 +237,7 @@ public sealed class DataSourcesStartup : StartupBase
             .AddScoped<IInvoicingReportDataSet, InvoicesReportDataSet>()
             .AddScoped<IInvoicingReportDataSet, InvoiceLinesReportDataSet>()
             .AddScoped<IInvoicingReportDataSet, InvoiceTaxesReportDataSet>()
+            .AddScoped<IInvoicingReportDataSet, InvoicePaymentsReportDataSet>()
             .AddScoped<IInvoicingReportDataSet, CreditNotesReportDataSet>();
     }
 }
@@ -310,6 +313,9 @@ public sealed class AccountsStartup : StartupBase
     {
         services.AddPageSection(AccountPageTabs.PageName, AccountPageTabs.Invoices, _sectionTitle, "fa-solid fa-file-invoice-dollar", AccountPageTabs.GetPosition(AccountPageTabs.Invoices));
         services.AddScoped<IContentDisplayDriver, AccountInvoicesDisplayDriver>();
+
+        // The account's overdue invoices count toward its health.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Accounts.Services.IAccountHealthSignalProvider, InvoiceAccountHealthSignalProvider>());
     }
 }
 

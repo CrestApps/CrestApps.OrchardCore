@@ -293,6 +293,7 @@ public sealed class StaleAgentWorkServiceTests
         var call = Assert.Single(harness.Calls);
         Assert.Equal(CallOutcome.Failed, call.Outcome);
         Assert.Equal(_now, call.EndedUtc);
+        Assert.True(call.EndIsUnknown);
         Assert.Equal(1800, call.DurationSeconds);
         harness.Healing.Verify(service => service.HealForResetAsync("agent-1", It.IsAny<CancellationToken>()), Times.Once);
         Assert.Equal(QueueItemStatus.Waiting, harness.QueueItems.Single().Status);

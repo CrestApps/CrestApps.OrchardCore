@@ -482,3 +482,6 @@ src/docs/.cache-loader/
 # Local Stripe/checkout browser-test scratch (not part of the shipped product).
 .playwright-cli/
 .octest/
+
+# Professional services golden fixtures are test data, not coverage reports.
+!tests/fixtures/psa/**/coverage*.json

@@ -7,8 +7,8 @@
 }
 
 <div class="card mb-3">
+    <h2 class="card-header fs-6 fw-normal">@T["Agreement"]</h2>
     <div class="card-body">
-        <h2 class="h6">@T["Agreement"]</h2>
         <p class="small mb-1"><a asp-area="CrestApps.OrchardCore.Agreements" asp-controller="Agreements" asp-action="Edit" asp-route-id="@Model.Agreement.ItemId">@Model.Agreement.Number @Model.Agreement.Name</a></p>
         @if (balance is not null)
         {

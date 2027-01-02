@@ -40,8 +40,9 @@ internal sealed class TicketDesksRecipeStepSchema : RecipeStepSchemaBase
                                 .Properties(
                                     ("Impact", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Low", "Medium", "High").Description("The impact.")),
                                     ("Urgency", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Low", "Medium", "High").Description("The urgency.")),
-                                    ("PriorityId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The priority a ticket with this impact and urgency gets.")))
-                                .Required("Impact", "Urgency", "PriorityId")).Description("The priority of a ticket for each impact and urgency.")),
+                                    ("PriorityId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The priority a ticket with this impact and urgency gets.")),
+                                    ("PriorityName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The priority's name, instead of its id, such as Urgent.")))
+                                .Required("Impact", "Urgency")).Description("The priority of a ticket for each impact and urgency.")),
                             ("NotifyRequester", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether requesters are e-mailed.")),
                             ("NotifyAssignee", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether assignees are told.")),
                             ("CreatedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When it was created, in UTC.")),

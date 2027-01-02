@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<MilestoneAchievedEvent>
+
+<header><h4><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Milestone Achieved"])</h4></header>
+<p class="hint">@T["Starts once when a milestone is achieved. Input: ProjectId, TaskId, Number, Title, AchievedUtc and BillingTrigger."]</p>

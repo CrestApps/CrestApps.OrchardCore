@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
@@ -64,6 +65,7 @@ internal static class FieldEndpoints
         group.MapPost("pings", (Delegate)PingsAsync).WithSummary("Keeps the caller's positions while they work, when they agreed.");
     }
 
+    [NotUserActivity]
     internal static async Task<IResult> PackAsync(HttpContext httpContext)
     {
         var (worker, denied) = await WorkerAsync(httpContext);
@@ -94,6 +96,11 @@ internal static class FieldEndpoints
             return Results.BadRequest();
         }
 
+        if (IsAnothersOutbox(request.WorkerId, worker))
+        {
+            return Results.Conflict();
+        }
+
         var services = httpContext.RequestServices;
         var results = await services.GetRequiredService<IFieldSyncService>().ApplyAsync(worker.ItemId, request.Commands, httpContext.User.Identity?.Name ?? worker.DisplayName, httpContext.RequestAborted);
 
@@ -118,6 +125,11 @@ internal static class FieldEndpoints
             return Results.BadRequest();
         }
 
+        if (IsAnothersOutbox(request.WorkerId, worker))
+        {
+            return Results.Conflict();
+        }
+
         var services = httpContext.RequestServices;
         var consent = await services.GetRequiredService<IWorkerLocationService>().SetConsentAsync(worker.ItemId, request.Given, httpContext.RequestAborted);
 
@@ -126,6 +138,7 @@ internal static class FieldEndpoints
         return Results.Json(new { consented = consent.NoticeVersion is not null, noticeVersion = consent.NoticeVersion }, JsonOptions);
     }
 
+    [NotUserActivity]
     internal static async Task<IResult> PingsAsync(HttpContext httpContext)
     {
         var (worker, denied) = await WorkerAsync(httpContext);
@@ -142,6 +155,11 @@ internal static class FieldEndpoints
             return Results.BadRequest();
         }
 
+        if (IsAnothersOutbox(request.WorkerId, worker))
+        {
+            return Results.Conflict();
+        }
+
         var services = httpContext.RequestServices;
         var result = await services.GetRequiredService<IWorkerLocationService>().RecordAsync(worker.ItemId, request.Pings, httpContext.RequestAborted);
 
@@ -151,6 +169,7 @@ internal static class FieldEndpoints
     }
 
     // The page asks for a token before each sync, so a page kept offline overnight still sends a fresh one.
+    [NotUserActivity]
     internal static IResult Token(HttpContext httpContext)
     {
         var tokens = httpContext.RequestServices.GetRequiredService<IAntiforgery>().GetAndStoreTokens(httpContext);
@@ -171,6 +190,11 @@ internal static class FieldEndpoints
 
         return await next(context);
     }
+
+    // A page kept open names the technician it was made for. When someone else signed in on the device since, its changes
+    // and positions are not theirs: they are refused, and stay on the device for the technician who made them.
+    private static bool IsAnothersOutbox(string workerId, StaffMember caller)
+        => !string.IsNullOrEmpty(workerId) && !string.Equals(workerId, caller.ItemId, StringComparison.Ordinal);
 
     private static async Task<(StaffMember Worker, IResult Denied)> WorkerAsync(HttpContext httpContext)
     {
@@ -206,6 +230,8 @@ internal static class FieldEndpoints
 /// </summary>
 internal sealed class FieldSyncRequest
 {
+    public string WorkerId { get; set; }
+
     public List<FieldCommand> Commands { get; set; }
 }
 
@@ -214,6 +240,8 @@ internal sealed class FieldSyncRequest
 /// </summary>
 internal sealed class FieldConsentRequest
 {
+    public string WorkerId { get; set; }
+
     public bool Given { get; set; }
 }
 
@@ -222,5 +250,7 @@ internal sealed class FieldConsentRequest
 /// </summary>
 internal sealed class FieldPingsRequest
 {
+    public string WorkerId { get; set; }
+
     public List<LocationPingInput> Pings { get; set; }
 }

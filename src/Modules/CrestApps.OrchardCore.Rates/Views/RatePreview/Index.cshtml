@@ -1,0 +1,154 @@
+@model RatePreviewViewModel
+@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Rates.Services
+
+@{
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Money(RateAmount amount) => amount is null ? null : CurrencyScale.FormatForDisplay(amount.Amount, amount.Currency, culture);
+    var result = Model.Result;
+}
+
+<zone Name="Title">
+    <breadcrumb name="RatesPreview" title="@T["Rate preview"]">
+        <breadcrumb-item id="RateCards" action="Index" controller="RateCards" area="CrestApps.OrchardCore.Rates" permission="@RatesPermissions.ViewBillRates.Name">@T["Rate cards"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="get" asp-action="Index" class="card mb-3">
+    <div class="card-body">
+        <p class="hint">@T["See what an hour of work is billed on a day, and which card decides it. Rate cards in force that day count: drafts and retired cards don't."]</p>
+        <div class="row g-2 align-items-end">
+            <div class="col-sm-6 col-lg-2">
+                <label asp-for="Date" class="form-label">@T["Day"]</label>
+                <input asp-for="Date" type="date" class="form-control" required />
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label asp-for="WorkRoleId" class="form-label">@T["Work role"]</label>
+                <select asp-for="WorkRoleId" asp-items="Model.WorkRoles" class="form-select"><option value="">@T["None"]</option></select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label asp-for="StageId" class="form-label">@T["Stage"]</label>
+                <select asp-for="StageId" asp-items="Model.Stages" class="form-select"><option value="">@T["None"]</option></select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label asp-for="AccountId" class="form-label">@T["Account"]</label>
+                @if (!string.IsNullOrEmpty(Model.AccountSearchUrl))
+                {
+                    @await Component.InvokeAsync("ItemSelector", new
+                    {
+                        id = Html.IdFor(m => m.AccountId).ToString(),
+                        inputName = Html.NameFor(m => m.AccountId).ToString(),
+                        endpoint = Model.AccountSearchUrl,
+                        initialItemsJson = string.IsNullOrEmpty(Model.AccountId) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountName, selected = true } }),
+                        multiple = false,
+                        enableSearch = true,
+                        buttonText = T["None"].Value,
+                        searchPlaceholder = T["Search accounts"].Value,
+                        emptyResultsText = T["No accounts found."].Value,
+                        noSelectionText = T["None"].Value,
+                        selectedItemsLabel = T["Account"].Value,
+                        availableItemsLabel = T["Accounts"].Value,
+                        smallButton = false,
+                    })
+                }
+                else
+                {
+                    <select asp-for="AccountId" asp-items="Model.Accounts" class="form-select"><option value="">@T["None"]</option></select>
+                }
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label asp-for="Currency" class="form-label">@T["Currency"]</label>
+                @if (Model.Currencies is { Count: > 0 })
+                {
+                    <select asp-for="Currency" asp-items="Model.Currencies" class="form-select"><option value="">@T["The card's own"]</option></select>
+                }
+                else
+                {
+                    <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" />
+                }
+            </div>
+            @if (Model.CanViewCost)
+            {
+                <div class="col-sm-6 col-lg-2">
+                    <label asp-for="StaffMemberId" class="form-label">@T["Person"]</label>
+                    @await Component.InvokeAsync("StaffPicker", new
+                    {
+                        name = Html.NameFor(m => m.StaffMemberId).ToString(),
+                        selectedValues = string.IsNullOrEmpty(Model.StaffMemberId) ? Array.Empty<string>() : new[] { Model.StaffMemberId },
+                        multiple = false,
+                        buttonText = T["None"].Value,
+                    })
+                </div>
+            }
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">@T["Preview"]</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (result is not null)
+{
+    <div class="card">
+        <div class="card-body">
+            @if (!result.Succeeded)
+            {
+                <p class="text-danger mb-0">
+                    @switch (result.Error)
+                    {
+                        case RatesConstants.Errors.NoExchangeRate:
+                            @T["No exchange rate converts the rate to the currency asked for on {0}. Add the rate under 'Exchange rates'.", result.WorkDate.ToString("d", culture)]
+                            break;
+                        case RatesConstants.Errors.CurrencyRequired:
+                            @T["A scope has cards in more than one currency on {0}. Choose a currency.", result.WorkDate.ToString("d", culture)]
+                            break;
+                        default:
+                            @T["No rate card in force on {0} prices this work. Add a line or a default rate to a card.", result.WorkDate.ToString("d", culture)]
+                            break;
+                    }
+                </p>
+            }
+            else
+            {
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">@T["Bill rate"]</dt>
+                    <dd class="col-sm-9">
+                        <span class="fw-semibold">@Money(result.BillRate)</span>
+                        @if (!result.Billable)
+                        {
+                            <span class="badge ta-badge fw-normal ms-1">@T["The stage isn't billed"]</span>
+                        }
+                    </dd>
+                    <dt class="col-sm-3">@T["Decided by"]</dt>
+                    <dd class="col-sm-9">
+                        @if (result.SourceCardId is not null)
+                        {
+                            <a asp-controller="RateCards" asp-action="Edit" asp-route-id="@result.SourceCardId">@Model.SourceCardName</a>
+                        }
+                        else
+                        {
+                            <span class="text-muted">@T["No card"]</span>
+                        }
+                    </dd>
+                    @if (result.Multiplier is { } multiplier)
+                    {
+                        <dt class="col-sm-3">@T["Multiplier"]</dt>
+                        <dd class="col-sm-9">@T["× {0} of the role's rate on {1}", multiplier.ToString("0.####", culture), Model.BaseCardName ?? "-"]</dd>
+                    }
+                    @if (result.ExchangeRate is { } rate)
+                    {
+                        <dt class="col-sm-3">@T["Converted"]</dt>
+                        <dd class="col-sm-9">@T["{0} at {1}", Money(result.Unconverted), rate.ToString("0.######", culture)]</dd>
+                    }
+                    <dt class="col-sm-3">@T["Day"]</dt>
+                    <dd class="col-sm-9">@result.WorkDate.ToString("D", culture)</dd>
+                    @if (Model.CanViewCost && !string.IsNullOrEmpty(Model.StaffMemberId))
+                    {
+                        <dt class="col-sm-3">@T["Cost of the hour"]</dt>
+                        <dd class="col-sm-9">@(Money(result.CostRate) ?? T["No pay rate on this day"].Value)</dd>
+                    }
+                </dl>
+            }
+        </div>
+    </div>
+}

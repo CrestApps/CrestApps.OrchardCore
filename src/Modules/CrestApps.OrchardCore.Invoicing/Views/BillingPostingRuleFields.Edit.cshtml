@@ -1,0 +1,47 @@
+@model BillingPostingRuleViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SourceType">
+    <label asp-for="SourceType" class="ocat-label ocat-label-required">@T["Source"]</label>
+    <div class="ocat-limited">
+        <select asp-for="SourceType" asp-items="Model.Sources" class="form-select" required></select>
+        <span class="hint">@T["The waiting billable items of this source are approved without a reviewer."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaximumAmount">
+    <label asp-for="MaximumAmount" class="ocat-label">@T["Largest amount"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaximumAmount" type="number" step="0.01" min="0" class="form-control" />
+        <span class="hint">@T["A larger item waits for a reviewer. Leave it empty for no limit."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="PostImmediately" type="checkbox" class="form-check-input" />
+            <label asp-for="PostImmediately" class="form-check-label">@T["Post at once"]</label>
+            <span class="hint dashed">@T["Puts the items the rule approves on draft invoices at once, rather than at the next posting."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Enabled" type="checkbox" class="form-check-input" />
+            <label asp-for="Enabled" class="form-check-label">@T["On"]</label>
+            <span class="hint dashed">@T["A rule turned off doesn't run."]</span>
+        </div>
+    </div>
+</div>
