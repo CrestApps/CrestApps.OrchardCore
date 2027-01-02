@@ -149,7 +149,16 @@ public sealed class TaxBanditsStatementSender
 
                 foreach (var attempt in attempts.DistinctBy(attempt => attempt.SubmissionId))
                 {
-                    earlier.AddRange((await _client.GetStatusAsync(keys, formName, attempt, cancellationToken)).ListStatements(state).Where(statement => statement.ProfileId is not null && statement.RecordId is not null));
+                    var status = await _client.GetStatusAsync(keys, formName, attempt, cancellationToken);
+
+                    // Without knowing which forms the agency has, sending them again could file them twice. Only an id that
+                    // TaxBandits doesn't know has none.
+                    if (status.StatusCode != HttpStatusCode.NotFound && (status.Body is null || (int)status.StatusCode >= 300))
+                    {
+                        return Failed(held, [S["TaxBandits did not say what became of the forms sent before (status {0}), so nothing was sent to the agency. Try again later.", (int)status.StatusCode]]);
+                    }
+
+                    earlier.AddRange(status.ListStatements(state).Where(statement => statement.ProfileId is not null && statement.RecordId is not null));
                     last = attempt == held ? earlier.Count : last;
                 }
 

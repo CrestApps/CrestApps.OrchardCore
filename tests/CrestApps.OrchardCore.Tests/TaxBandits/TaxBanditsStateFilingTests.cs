@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
@@ -102,6 +103,36 @@ public sealed class TaxBanditsStateFilingTests
         Assert.Equal([2, 1, 1], handler.CallsTo(Create).Select(call => call.Body["ReturnData"].AsArray().Count));
         Assert.All(handler.CallsTo(Create).Skip(1), call => Assert.Equal(people[1], (string)call.Body["ReturnData"][0]["SequenceId"]));
         Assert.Empty(handler.CallsTo("v1.7.3/FormW2/Update"));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, "")]
+    [InlineData(HttpStatusCode.BadRequest, """{ "StatusCode": 400, "Errors": null }""")]
+    [InlineData(HttpStatusCode.OK, "<html></html>")]
+    public async Task FormsSentBefore_AreNotSentAgain_WhenTaxBanditsDoesNotSayWhatBecameOfThem(HttpStatusCode status, string body)
+    {
+        // Arrange: the agency has Ira's form already.
+        var handler = Handler();
+        await using var harness = await TaxBanditsEFileTransportTests.CreateHarnessAsync(handler);
+        var (filingId, people) = await PrepareAsync(harness, WestVirginia(), bothInState: true);
+
+        handler
+            .Answer(Create, Answer((people[0], "rec-1", "CREATED", null), (people[1], "rec-2", "CREATED", null)))
+            .Answer(Status, Answer((people[0], "rec-1", "ACCEPTED", null), (people[1], "rec-2", "REJECTED", "STATE ACC NUMBER")))
+            .Answer(Status, body, status);
+
+        // Act
+        var first = await TaxBanditsEFileTransportTests.SubmitAsync(harness, filingId);
+
+        await TaxBanditsEFileTransportTests.CheckAsync(harness, first.Submission.ItemId);
+
+        var second = await TaxBanditsEFileTransportTests.SubmitAsync(harness, filingId);
+
+        // Assert
+        Assert.Equal((EFileSubmissionStatus.Failed, first.Submission.ExternalId), (second.Submission.Status, second.Submission.ExternalId));
+        Assert.Contains(second.Submission.Messages, message => message.Contains("nothing was sent", StringComparison.Ordinal));
+        Assert.Single(handler.CallsTo(Create));
+        Assert.Single(handler.CallsTo(Transmit));
     }
 
     [Fact]

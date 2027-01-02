@@ -81,6 +81,7 @@ public sealed class PayrollFilingEFileTargetProvider : IEFileTargetProvider
             Id = filing.ItemId,
             DisplayText = $"{(form is null ? filing.Form : _localizerFactory.Localize(form.DisplayName).Value)} {filing.Period} ({employer?.Name})",
             JurisdictionId = form?.Jurisdiction,
+            IsPrivate = true,
             Form = filing.Form,
             NotFileableReason = filing.Status != PayrollFilingStatus.Draft
                 ? S["The form is filed already."]

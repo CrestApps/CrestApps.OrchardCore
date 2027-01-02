@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.TaxBandits.Models;
 using CrestApps.OrchardCore.TaxBandits.Services;
 using CrestApps.OrchardCore.TaxBandits.ViewModels;
 using CrestApps.OrchardCore.Taxation.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.Admin;
 
@@ -34,6 +35,7 @@ public sealed class TaxBanditsStateCopiesController : Controller
     /// </summary>
     /// <param name="id">The filing with the forms.</param>
     /// <param name="state">The state's two letters.</param>
+    [ConfirmPassword]
     [Admin("payroll/filings/{id}/state-copies/{state}", "TaxBanditsStateCopies")]
     public async Task<IActionResult> Details(string id, string state)
     {

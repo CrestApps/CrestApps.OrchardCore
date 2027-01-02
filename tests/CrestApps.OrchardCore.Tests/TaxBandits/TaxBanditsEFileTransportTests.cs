@@ -48,6 +48,26 @@ public sealed class TaxBanditsEFileTransportTests
     private static readonly ClaimsPrincipal _filer = CalendarTestHarness.User("filer", PayrollPermissions.ManagePayrollFilings.Name);
 
     [Fact]
+    public async Task AToken_IsUsedOnlyWithTheKeysThatGotIt()
+    {
+        var handler = Handler();
+        await using var harness = await CreateHarnessAsync(handler);
+
+        await harness.RunAsync(async services =>
+        {
+            var client = services.GetRequiredService<TaxBanditsClient>();
+            var keys = new TaxBanditsKeys(IsTest: true, "other-id", "secret-1", "user-1");
+
+            await client.SignInAsync(keys);
+            await client.SignInAsync(keys);
+            await client.SignInAsync(keys with { ClientSecret = "secret-2" });
+            await client.SignInAsync(keys with { UserToken = "user-2" });
+        });
+
+        Assert.Equal(3, handler.CallsTo(SignIn).Count());
+    }
+
+    [Fact]
     public async Task AReturn_IsSentAndAccepted_AndTheFilingIsFiledWithTheAgencysNumber()
     {
         // Arrange

@@ -3,6 +3,10 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Payroll.Controllers;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.TaxBandits.Controllers;
+using CrestApps.OrchardCore.Taxation.Controllers;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.AspNetCore.DataProtection;
@@ -214,7 +218,49 @@ public sealed class PayPrivacyTests
             Assert.All(payRuns.Where(method => method.Name == action), method => Assert.True(method.IsDefined(typeof(ConfirmPasswordAttribute)), action));
         }
 
+        // A state's copies list what each person earned there.
+        Assert.True(typeof(TaxBanditsStateCopiesController).GetMethod("Details").IsDefined(typeof(ConfirmPasswordAttribute)));
+
         Assert.All(payRuns.Where(method => method.Name == "Index"), method => Assert.False(method.IsDefined(typeof(ConfirmPasswordAttribute))));
+    }
+
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, true)]
+    public async Task TheFileOfAnElectronicFiling_AsksForThePassword_WhenItIsOfPeoplesPay(bool isPrivate, bool confirmed, bool downloads)
+    {
+        // Arrange
+        var submission = new EFileSubmission { ItemId = "sub", TargetType = "Forms", TargetId = "1", Content = Convert.ToBase64String("{}"u8), FileName = "forms.json" };
+        var target = new EFileTarget { Type = "Forms", Id = "1", IsPrivate = isPrivate };
+        var submissions = new Mock<IEFileSubmissionManager>();
+        var eFiling = new Mock<IEFilingService>();
+        var provider = new Mock<IEFileTargetProvider>();
+
+        submissions.Setup(manager => manager.FindByIdAsync("sub", It.IsAny<CancellationToken>())).ReturnsAsync(submission);
+        eFiling.Setup(service => service.FindTargetAsync("Forms", "1", It.IsAny<CancellationToken>())).ReturnsAsync(target);
+        provider.SetupGet(item => item.TargetType).Returns("Forms");
+        provider.Setup(item => item.CanFileAsync(It.IsAny<ClaimsPrincipal>(), target)).ReturnsAsync(true);
+
+        var controller = new EFilingController(eFiling.Object, submissions.Object, [provider.Object], null, null, null, null, null, null, null)
+        {
+            ControllerContext = new ControllerContext { HttpContext = Executing(new FakeConfirmation { Confirmed = confirmed }, HttpMethods.Get, "/Admin/taxation/e-filing/sub/download", string.Empty).HttpContext },
+        };
+
+        // Act
+        var result = await controller.Download("sub");
+
+        // Assert
+        if (downloads)
+        {
+            Assert.Equal("forms.json", Assert.IsType<FileContentResult>(result).FileDownloadName);
+        }
+        else
+        {
+            Assert.Equal("/confirm?returnUrl=/Admin/taxation/e-filing/sub/download", Assert.IsType<RedirectResult>(result).Url);
+        }
+
+        Assert.Equal(isPrivate && confirmed ? "no-store" : string.Empty, controller.Response.Headers.CacheControl.ToString());
     }
 
     [Fact]

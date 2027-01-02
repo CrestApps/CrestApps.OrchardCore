@@ -87,6 +87,7 @@ internal sealed class TaxBanditsStateCopiesTargetProvider : IEFileTargetProvider
                 _ => S["Corrections of Forms W-2 for {0} {1} ({2})", _state, filing.Period, employer?.Name],
             },
             JurisdictionId = $"US-{_state}",
+            IsPrivate = true,
             Form = filing.Form,
             NotFileableReason = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime) <= last
                 ? S["The period ends on {0}: send the copies once it is over.", last.ToString("d", CultureInfo.CurrentCulture)]

@@ -62,9 +62,9 @@ Of Forms W-2:
 - The retirement plan box is checked when box 12 has an amount of such a plan: code D, E, F, H, S, AA or BB. A section 457(b) plan (G or EE) doesn't count. The boxes for statutory employees and third-party sick pay are never checked.
 - A filing with an amount in box 11 isn't sent, because TaxBandits has two fields for it and its documentation describes them the other way around than it names them. Use the Social Security Administration's own file, which takes both kinds of plan.
 
-When sending gets no clear answer, the submission counts as sent and is asked about later, so a return is never sent twice. If TaxBandits says an hour or more later that it never sent it, the submission fails and can be filed again.
+When sending gets no clear answer, the submission counts as sent and is asked about later, so a return is never sent twice. Forms sent before aren't sent again until TaxBandits says what became of them. If TaxBandits says an hour or more later that it never sent it, the submission fails and can be filed again.
 
-Test submissions go to the sandbox only, with the sandbox's keys. A test that is accepted leaves the filing a draft.
+Test submissions go to the sandbox only, with the sandbox's keys. A test that is accepted leaves the filing a draft, and a test that is never answered doesn't keep the filing from being sent for real.
 
 The last digits of the employer's identification number choose the sandbox's answer, which comes a minute or two after the return is sent: `200` accepts Form 941, `201` Form 940, `202` Form 943, `203` Form 944 and `204` Form 945, and `303` or `306` rejects any of them. For Forms 1099-NEC, `200` accepts, `400` rejects and `414` accepts with errors. For Forms W-2, `200` accepts, and `400` and `404` reject. Use a made-up employer for it. TaxBandits lists every number under [Form status simulation](https://developer.taxbandits.com/docs/Simulation/FormStatusSimulation).
 

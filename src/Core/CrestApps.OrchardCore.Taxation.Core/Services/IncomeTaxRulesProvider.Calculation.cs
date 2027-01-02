@@ -484,13 +484,16 @@ public sealed partial class IncomeTaxRulesProvider
         // The state (or city) a person lives in takes what is left after the one they worked in, on the same wages.
         if (rule.ResidentCredit == IncomeTaxResidentCredit.Difference)
         {
-            tax -= Math.Min(Math.Max(0, tax) * (rule.ResidentCreditMaximumShare ?? 100m) / 100m, others.Where(line => IsCredited(rule, line, request)).Sum(line => line.Amount));
+            var credited = others.Where(line => IsCredited(rule, line, request)).ToList();
+            var most = Math.Max(0, tax) * ShareWorkedIn(credited, request) * (rule.ResidentCreditMaximumShare ?? 100m) / 100m;
+
+            tax -= Math.Min(most, credited.Sum(line => line.Amount));
         }
 
         // A tax the law counts toward this one, never to less than nothing.
-        if (rule.CreditedTaxCodes is { Count: > 0 } credited)
+        if (rule.CreditedTaxCodes is { Count: > 0 } codes)
         {
-            tax -= Math.Min(Math.Max(0, tax), others.Where(line => line.Payer == IncomeTaxPayer.Employee && credited.Contains(line.TaxCode, StringComparer.OrdinalIgnoreCase)).Sum(line => line.Amount));
+            tax -= Math.Min(Math.Max(0, tax), others.Where(line => line.Payer == IncomeTaxPayer.Employee && codes.Contains(line.TaxCode, StringComparer.OrdinalIgnoreCase)).Sum(line => line.Amount));
         }
 
         // What the person asked for on top is theirs whatever the credit is.
