@@ -27,17 +27,9 @@ public sealed partial class DefaultPayRunService
 
         var result = new PayRunResult();
 
-        if (await YearClosedAsync(run.EmployerId, run.PayDate, cancellationToken))
+        if (await FindProcessProblemAsync(run, cancellationToken) is { } problem)
         {
-            result.Errors.Add(S["The employer's year {0} is closed: reopen it at year end first.", run.PayDate.Year]);
-
-            return result;
-        }
-
-        // Processing is also allowed again: the run's lock means a run left processing was stopped half-way.
-        if (run.Status is not (PayRunStatus.Approved or PayRunStatus.PartiallyPaid or PayRunStatus.Failed or PayRunStatus.Processing))
-        {
-            result.Errors.Add(S["Only an approved pay run is processed, or one that was partly paid to pay what is left."]);
+            result.Errors.Add(problem);
 
             return result;
         }
@@ -65,24 +57,14 @@ public sealed partial class DefaultPayRunService
                 return result;
             }
 
-            if (run.Status == PayRunStatus.Approved && await InputsChangedAsync(run, cancellationToken))
+            if (await FindCalculationProblemAsync(run, cancellationToken) is { } outdated)
             {
-                result.Errors.Add(S["The inputs changed since the pay run was calculated: calculate it again, and have it approved again."]);
+                result.Errors.Add(outdated);
 
                 return result;
             }
 
             var runId = run.ItemId;
-
-            var stale = await ListStaleAsync(run, cancellationToken);
-
-            if (stale.Count > 0)
-            {
-                result.Errors.Add(S["Calculate the run again: {0} had another pay statement finalized after it was calculated.", string.Join(", ", stale)]);
-
-                return result;
-            }
-
             var employer = await _employers.FindByIdAsync(run.EmployerId, cancellationToken);
             var methods = PaymentMethods();
             var numbers = _services.GetRequiredService<INumberSequence>();
@@ -141,11 +123,9 @@ public sealed partial class DefaultPayRunService
                         continue;
                     }
 
-                    var problem = await PayAndSaveAsync(methods, statementId, index, employer, cancellationToken);
-
-                    if (problem is not null)
+                    if (await PayAndSaveAsync(methods, statementId, index, employer, cancellationToken) is { } unpaid)
                     {
-                        result.Errors.Add(S["{0}: {1}", statement.Snapshot?.EmployeeName ?? statement.StaffMemberId, problem]);
+                        result.Errors.Add(S["{0}: {1}", statement.Snapshot?.EmployeeName ?? statement.StaffMemberId, unpaid]);
                     }
                 }
             }
@@ -241,13 +221,6 @@ public sealed partial class DefaultPayRunService
 
         var result = new PayRunResult();
 
-        if (statement.Status is not (PayStatementStatus.Final or PayStatementStatus.Paid) || statement.VoidOf is not null)
-        {
-            result.Errors.Add(S["Only a final pay statement can be voided."]);
-
-            return result;
-        }
-
         if (string.IsNullOrWhiteSpace(reason))
         {
             result.Errors.Add(S["Say why the statement is voided."]);
@@ -255,16 +228,9 @@ public sealed partial class DefaultPayRunService
             return result;
         }
 
-        if (await _runs.FindByIdAsync(statement.RunId, cancellationToken) is { Type: PayRunType.Historical })
+        if (await FindVoidProblemAsync(statement, cancellationToken) is { } problem)
         {
-            result.Errors.Add(S["A statement imported as history can't be voided or paid again."]);
-
-            return result;
-        }
-
-        if (await YearClosedAsync(statement.EmployerId, statement.PayDate, cancellationToken))
-        {
-            result.Errors.Add(S["The employer's year {0} is closed: its wage statements are prepared. Correct the pay in a new run and amend the wage statement instead.", statement.PayDate.Year]);
+            result.Errors.Add(problem);
 
             return result;
         }
@@ -329,8 +295,11 @@ public sealed partial class DefaultPayRunService
             statement.ModifiedUtc = _clock.UtcNow;
             await _statements.UpdateAsync(statement, cancellationToken);
 
+            PayRunStatus? runStatus = null;
+
             if (await _runs.FindByIdAsync(statement.RunId, cancellationToken) is { } run)
             {
+                runStatus = run.Status;
                 run.Totals = Totals(await OpenStatementsAsync(run, cancellationToken));
                 await _runs.UpdateAsync(run, cancellationToken: cancellationToken);
             }
@@ -375,6 +344,7 @@ public sealed partial class DefaultPayRunService
             }
 
             result.Statement = created;
+            await SettleRunAsync(voided.RunId, runStatus, user, cancellationToken);
             await Committer().CommitAsync(cancellationToken);
         }
 
@@ -383,24 +353,17 @@ public sealed partial class DefaultPayRunService
 
     /// <inheritdoc />
     public Task<PayRunResult> ReissuePaymentAsync(PayStatement statement, int index, ClaimsPrincipal user, string reason, CancellationToken cancellationToken = default)
-        => ReissueAsync(statement, index, reason, null, cancellationToken);
+        => ReissueAsync(statement, index, user, reason, null, cancellationToken);
 
     /// <inheritdoc />
     public Task<PayRunResult> ReissuePaymentAsync(PayStatement statement, int index, ClaimsPrincipal user, string reason, NetPayMethod method, CancellationToken cancellationToken = default)
-        => ReissueAsync(statement, index, reason, method, cancellationToken);
+        => ReissueAsync(statement, index, user, reason, method, cancellationToken);
 
-    private async Task<PayRunResult> ReissueAsync(PayStatement statement, int index, string reason, NetPayMethod? method, CancellationToken cancellationToken)
+    private async Task<PayRunResult> ReissueAsync(PayStatement statement, int index, ClaimsPrincipal user, string reason, NetPayMethod? method, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(statement);
 
         var result = new PayRunResult();
-
-        if (statement.Status is not (PayStatementStatus.Final or PayStatementStatus.Paid) || statement.VoidOf is not null || index < 0 || index >= statement.Payments.Count)
-        {
-            result.Errors.Add(S["Only a payment of a final pay statement can be reissued."]);
-
-            return result;
-        }
 
         if (string.IsNullOrWhiteSpace(reason))
         {
@@ -409,9 +372,9 @@ public sealed partial class DefaultPayRunService
             return result;
         }
 
-        if (await _runs.FindByIdAsync(statement.RunId, cancellationToken) is { Type: PayRunType.Historical })
+        if (await FindReissueProblemAsync(statement, index, cancellationToken) is { } refused)
         {
-            result.Errors.Add(S["A statement imported as history can't be voided or paid again."]);
+            result.Errors.Add(refused);
 
             return result;
         }
@@ -429,8 +392,14 @@ public sealed partial class DefaultPayRunService
         {
             statement = await _statements.FindByIdAsync(statement.ItemId, cancellationToken) ?? statement;
 
-            if (statement.Status is not (PayStatementStatus.Final or PayStatementStatus.Paid) || statement.VoidOf is not null || index >= statement.Payments.Count
-                || (await StoredStatementAsync(statement.ItemId, cancellationToken))?.Status is not (null or PayStatementStatus.Final or PayStatementStatus.Paid))
+            if (await FindReissueProblemAsync(statement, index, cancellationToken) is { } changed)
+            {
+                result.Errors.Add(changed);
+
+                return result;
+            }
+
+            if ((await StoredStatementAsync(statement.ItemId, cancellationToken))?.Status is not (null or PayStatementStatus.Final or PayStatementStatus.Paid))
             {
                 result.Errors.Add(S["Only a payment of a final pay statement can be reissued."]);
 
@@ -456,21 +425,26 @@ public sealed partial class DefaultPayRunService
 
             stopped.Payments[index].ReferenceId = null;
             stopped.Payments[index].Reference = null;
+            stopped.Payments[index].Problem = null;
             stopped.Payments[index].Attempt++;
 
             if (method is { } chosen)
             {
                 stopped.Payments[index].Method = chosen;
             }
+
             stopped.Status = PayStatementStatus.Final;
             stopped.ModifiedUtc = _clock.UtcNow;
             await _statements.UpdateAsync(stopped, cancellationToken);
+
+            var runStatus = await ReopenRunAsync(stopped.RunId, cancellationToken);
 
             if (await PayAndSaveAsync(methods, statementId, index, employer, cancellationToken) is { } problem)
             {
                 result.Errors.Add(problem);
             }
 
+            await SettleRunAsync(stopped.RunId, runStatus, user, cancellationToken);
             await Committer().CommitAsync(cancellationToken);
         }
 
@@ -525,6 +499,17 @@ public sealed partial class DefaultPayRunService
         }
         else
         {
+            // Why an earlier try failed is forgotten before this one: when the site stops between the payment and the note of
+            // it, the payment must not look like one that failed, which could be paid anew.
+            if (payment.Problem is not null)
+            {
+                payment.Problem = null;
+                await _statements.UpdateAsync(statement, cancellationToken);
+                await Committer().CommitAsync(cancellationToken);
+                statement = await _statements.FindByIdAsync(statementId, cancellationToken);
+                payment = statement.Payments[index];
+            }
+
             var profile = await _profiles.FindByIdAsync(statement.ProfileId, cancellationToken);
 
             outcome = await payer.PayAsync(new PayStatementPaymentContext { Statement = statement, Payment = payment, Index = index, Profile = profile, Employer = employer }, cancellationToken);

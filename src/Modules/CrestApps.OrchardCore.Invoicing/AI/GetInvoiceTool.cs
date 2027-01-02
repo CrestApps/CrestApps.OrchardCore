@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Invoicing.AI.Batches;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -77,6 +78,9 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
         var replacedBy = string.IsNullOrEmpty(invoice.ReplacedById) ? null : await manager.FindByIdAsync(invoice.ReplacedById, cancellationToken);
         var related = string.IsNullOrEmpty(invoice.RelatedInvoiceId) ? null : await manager.FindByIdAsync(invoice.RelatedInvoiceId, cancellationToken);
 
+        var parts = invoice.Status == InvoiceStatus.Open ? InvoiceAging.OwedByDay(invoice, today) : [];
+        var hold = invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m ? await ReminderHolds.FindAsync(services, invoice, cancellationToken) : null;
+        var credit = invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m ? await ReminderHolds.GetCreditAsync(services, invoice, cancellationToken) : 0m;
         var lines = invoice.Lines ?? [];
         var history = invoice.History ?? [];
         var historyItems = new List<object>();
@@ -161,10 +165,15 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
                 status = ToCamel(note.Status.ToString()),
                 total = note.Totals?.Total ?? 0m,
             }),
+            owedParts = parts.Count > 1 || invoice.Schedule is { Count: > 0 }
+                ? parts.Select(part => new { dueDate = Date(part.Due), amount = part.Amount, daysLate = Math.Max(0, today.DayNumber - part.Due.DayNumber) })
+                : null,
             hasPaymentSchedule = invoice.Schedule is { Count: > 0 } || !string.IsNullOrEmpty(invoice.InstallmentPlanId),
             autoCharge = invoice.AutoCharge,
             lateFeesExempt = invoice.LateFeesExempt,
             remindersPaused = invoice.RemindersPaused,
+            noReminderBecause = hold,
+            customerCredit = credit > 0m ? credit : (decimal?)null,
             transactionId = invoice.TransactionId,
 
             // Still owed until it clears, but nobody should pay it again or be chased for it meanwhile.

@@ -156,6 +156,32 @@ public interface IPayRunService
     Task<PayRunResult> ReissuePaymentAsync(PayStatement statement, int index, ClaimsPrincipal user, string reason, NetPayMethod method, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Says why <see cref="ProcessAsync"/> would refuse a run now, without changing anything.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The reasons, or none when the run can be processed.</returns>
+    Task<PayRunResult> CheckProcessAsync(PayRun run, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says why <see cref="VoidStatementAsync"/> would refuse a statement now, without changing anything.
+    /// </summary>
+    /// <param name="statement">The statement.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The reasons, or none when the statement can be voided.</returns>
+    Task<PayRunResult> CheckVoidAsync(PayStatement statement, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says why a payment of a statement can't be paid again now, without changing anything. Whether the old payment can
+    /// still be stopped is only known when it is tried.
+    /// </summary>
+    /// <param name="statement">The statement.</param>
+    /// <param name="index">The payment's place.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The reasons, or none when it can be tried.</returns>
+    Task<PayRunResult> CheckReissueAsync(PayStatement statement, int index, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the draft statements of a run (or its final ones, once processed).
     /// </summary>
     /// <param name="run">The run.</param>

@@ -62,7 +62,7 @@ internal sealed class InvoiceCallDescriber : IAIToolCallDescriber
             IssueInvoiceTool.TheName => await DescribeIssueAsync(arguments, invoice),
             DecideInvoiceApprovalTool.TheName => DescribeDecision(arguments, invoice),
             DeleteDraftInvoiceTool.TheName => DescribeDelete(invoice),
-            SendInvoiceReminderTool.ToolName => DescribeReminder(invoice),
+            SendInvoiceReminderTool.ToolName => await DescribeReminderAsync(arguments, invoice, cancellationToken),
             VoidInvoiceTool.TheName or WriteOffInvoiceTool.TheName or RecordInvoicePaymentTool.TheName => await DescribeMoneyAsync(toolName, arguments, invoice, cancellationToken),
             _ => null,
         };
@@ -79,12 +79,15 @@ internal sealed class InvoiceCallDescriber : IAIToolCallDescriber
         var totals = string.Join(", ", batch.Lines.GroupBy(line => line.Currency).Select(group => AIToolCallText.Money(group.Sum(line => line.Amount), group.Key)));
         string sentence = batch.Action switch
         {
+            InvoiceBatchAction.Remind when batch.SendAnyway => S.Plural(batch.Lines.Count, "E-mail a reminder of 1 invoice, which owes {1}, even if reminders are paused or a credit covers it.", "E-mail reminders of {0} invoices, which owe {1} in all, even if reminders are paused or a credit covers them.", totals),
             InvoiceBatchAction.Remind => S.Plural(batch.Lines.Count, "E-mail a reminder of 1 invoice, which owes {1}.", "E-mail reminders of {0} invoices, which owe {1} in all.", totals),
             InvoiceBatchAction.Issue => S.Plural(batch.Lines.Count, "Issue 1 draft invoice of {1}. It is owed from then on, and it is not e-mailed.", "Issue {0} draft invoices of {1} in all. They are owed from then on, and they are not e-mailed.", totals),
             _ => S.Plural(batch.Lines.Count, "Issue 1 draft invoice of {1} and e-mail it to its customer. It is owed from then on.", "Issue {0} draft invoices of {1} in all and e-mail them to their customers. They are owed from then on.", totals),
         };
 
-        return AIToolCallText.WithItems(sentence, batch.Lines.Select(line => string.Join(", ", new[] { line.Number, line.Customer, line.Recipients, AIToolCallText.Money(line.Amount, line.Currency) }.Where(part => part is not null))));
+        return AIToolCallText.WithItems(sentence, batch.Lines.Select(line => (
+            string.Join(", ", new[] { line.Number, line.Customer, line.Recipients }.Where(part => part is not null)),
+            AIToolCallText.Money(line.Amount, line.Currency))));
     }
 
     private async Task<string> DescribeIssueAsync(AIFunctionArguments arguments, Invoice invoice)
@@ -143,16 +146,28 @@ internal sealed class InvoiceCallDescriber : IAIToolCallDescriber
             ? S["Delete the draft invoice for {0} of {1}. This can't be undone.", InvoiceCallText.Customer(invoice.BillTo), TotalOf(invoice)]
             : NotInState(invoice, S["only a draft can be deleted"]);
 
-    private string DescribeReminder(Invoice invoice)
+    private async Task<string> DescribeReminderAsync(AIFunctionArguments arguments, Invoice invoice, CancellationToken cancellationToken)
     {
         if (invoice.Status != InvoiceStatus.Open || invoice.AmountDue <= 0m)
         {
             return S["This will be refused: nothing is owed on invoice {0} now.", NameOf(invoice)];
         }
 
-        return InvoiceCallText.Recipients(invoice.BillTo) is { } recipients
-            ? S["E-mail {0} at {1} a reminder of invoice {2}, which still owes {3}.", InvoiceCallText.Customer(invoice.BillTo), recipients, NameOf(invoice), AIToolCallText.Money(invoice.AmountDue, invoice.Currency)]
-            : S["This will be refused: {0} has no e-mail address to send a reminder of invoice {1} to.", InvoiceCallText.Customer(invoice.BillTo), NameOf(invoice)];
+        if (InvoiceCallText.Recipients(invoice.BillTo) is not { } recipients)
+        {
+            return S["This will be refused: {0} has no e-mail address to send a reminder of invoice {1} to.", InvoiceCallText.Customer(invoice.BillTo), NameOf(invoice)];
+        }
+
+        var isHeld = await ReminderHolds.FindAsync(arguments.Services, invoice, cancellationToken) is not null;
+
+        if (isHeld && !(AIModuleTools.TryReadBool(arguments, ReminderHolds.SendAnywayArgument, out var sendAnyway) && sendAnyway == true))
+        {
+            return S["This will be refused: reminders of invoice {0} are paused, or a credit covers it.", NameOf(invoice)];
+        }
+
+        return isHeld
+            ? S["E-mail {0} at {1} a reminder of invoice {2}, which still owes {3}, although reminders are paused or a credit covers it.", InvoiceCallText.Customer(invoice.BillTo), recipients, NameOf(invoice), AIToolCallText.Money(invoice.AmountDue, invoice.Currency)]
+            : S["E-mail {0} at {1} a reminder of invoice {2}, which still owes {3}.", InvoiceCallText.Customer(invoice.BillTo), recipients, NameOf(invoice), AIToolCallText.Money(invoice.AmountDue, invoice.Currency)];
     }
 
     private async Task<string> DescribeMoneyAsync(string toolName, AIFunctionArguments arguments, Invoice invoice, CancellationToken cancellationToken)

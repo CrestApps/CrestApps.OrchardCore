@@ -65,7 +65,7 @@ public sealed class Startup : StartupBase
 
         // Accounts are parties: pickers and lists in any module (asset owners, work orders) find and name them.
         services.AddPartySource<AccountPartySource>(PartyKinds.Account, LocalizationSource.Create<Startup>("Account"), AccountSearchAuthorizationHandler.SearchAccounts);
-        services.AddScoped<IAuthorizationHandler, AccountSearchAuthorizationHandler>();
+        services.AddListableContentTypesAuthorizationHandler<AccountSearchAuthorizationHandler>();
 
         // An account is billed under its name at its billing location; modules that keep more about it add their own
         // billing profile source after this one.

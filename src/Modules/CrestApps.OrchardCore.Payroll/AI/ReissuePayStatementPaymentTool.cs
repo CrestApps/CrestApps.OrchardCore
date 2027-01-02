@@ -103,6 +103,7 @@ internal sealed class ReissuePayStatementPaymentTool : PayRunAIToolBase
 
         var number = statement.Number;
         var attempt = statement.Payments[index].Attempt;
+        var wentOut = !string.IsNullOrEmpty(statement.Payments[index].ReferenceId);
         var service = services.GetRequiredService<IPayRunService>();
         var result = byCheck == true
             ? await service.ReissuePaymentAsync(statement, index, user, reason, NetPayMethod.Check, cancellationToken)
@@ -120,9 +121,13 @@ internal sealed class ReissuePayStatementPaymentTool : PayRunAIToolBase
 
         return JsonSerializer.Serialize(new
         {
-            result = result.Succeeded
-                ? "The payment was stopped and paid again."
-                : "The payment was stopped, and could not be paid again, for the reasons in problems. Fix them, then call this tool again.",
+            result = (result.Succeeded, wentOut) switch
+            {
+                (true, true) => "The payment was stopped and paid again.",
+                (true, false) => "The payment that had not gone out is paid now.",
+                (false, true) => "The payment was stopped, and could not be paid again, for the reasons in problems. Fix them, then call this tool again.",
+                _ => "The payment still could not be made, for the reasons in problems. Fix them, then call this tool again.",
+            },
             statement = number,
             person = statement.Snapshot?.EmployeeName,
             currency = statement.Currency,

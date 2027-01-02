@@ -71,14 +71,29 @@ public static class AIToolCallText
     }
 
     /// <summary>
-    /// Adds the records a call is about to the sentence that sums it up, one after the other. When they don't
-    /// all fit on the card, each is cut to an equal part of the room, so that a long one never hides the others. When there are
-    /// too many for that, the last are left out and the list ends with an ellipsis, so the sentence has to say how many there are.
+    /// Adds the records a call is about to the sentence that sums it up (see
+    /// <see cref="WithItems(string, IEnumerable{ValueTuple{string, string}})"/>).
     /// </summary>
     /// <param name="sentence">The sentence, such as <c>E-mail 3 reminders</c>.</param>
     /// <param name="items">What to say about each record.</param>
     /// <returns>The sentence and the list.</returns>
     public static string WithItems(string sentence, IEnumerable<string> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+
+        return WithItems(sentence, items.Select(item => (item, (string)null)));
+    }
+
+    /// <summary>
+    /// Adds the records a call is about to the sentence that sums it up, one after the other. When they don't
+    /// all fit on the card, the text of each is cut to an equal part of the room, so that a long one never hides the
+    /// others. When there are too many for that, the last are left out and the list ends with an ellipsis, so the sentence has
+    /// to say how many there are.
+    /// </summary>
+    /// <param name="sentence">The sentence, such as <c>E-mail 3 reminders</c>.</param>
+    /// <param name="items">What to say about each record: a text that may be cut, and what is never cut, such as its amount.</param>
+    /// <returns>The sentence and the list.</returns>
+    public static string WithItems(string sentence, IEnumerable<(string Text, string Amount)> items)
     {
         ArgumentNullException.ThrowIfNull(sentence);
         ArgumentNullException.ThrowIfNull(items);
@@ -86,25 +101,23 @@ public static class AIToolCallText
         const string separator = " • ";
         const string more = " …";
 
-        var lines = items.ToArray();
+        var lines = items.Select(item => (item.Text, Amount: string.IsNullOrEmpty(item.Amount) ? string.Empty : ", " + item.Amount)).ToArray();
         var text = new StringBuilder(sentence);
         var room = ToolApprovalRequests.MaxSummaryLength - sentence.Length;
 
         // Every item is named before any is told in full: when they don't fit, each is cut to an equal part of the room.
         var longest = int.MaxValue;
 
-        if (lines.Sum(line => separator.Length + line.Length) > room)
+        if (lines.Sum(line => separator.Length + line.Text.Length + line.Amount.Length) > room)
         {
             var part = ((room - more.Length) / lines.Length) - separator.Length;
 
-            longest = part >= MinItemLength ? part : MaxItemLength;
+            longest = part - lines.Max(line => line.Amount.Length) >= MinItemLength ? part : MaxItemLength;
         }
 
-        foreach (var line in lines)
+        foreach (var (name, amount) in lines)
         {
-            var item = line.Length <= longest
-                ? line
-                : string.Concat(line.AsSpan(0, longest - 1).TrimEnd(), "…");
+            var item = (longest == int.MaxValue ? name : Cut(name, Math.Max(MinItemLength, longest - amount.Length))) + amount;
 
             if (text.Length + separator.Length + item.Length + more.Length > ToolApprovalRequests.MaxSummaryLength + (longest == int.MaxValue ? more.Length : 0))
             {
@@ -115,5 +128,20 @@ public static class AIToolCallText
         }
 
         return text.ToString();
+    }
+
+    private static string Cut(string text, int length)
+    {
+        if (text.Length <= length)
+        {
+            return text;
+        }
+
+        // Never half of a character that takes two, such as an emoji.
+        var end = char.IsHighSurrogate(text[length - 2])
+            ? length - 2
+            : length - 1;
+
+        return string.Concat(text.AsSpan(0, end).TrimEnd(), "…");
     }
 }

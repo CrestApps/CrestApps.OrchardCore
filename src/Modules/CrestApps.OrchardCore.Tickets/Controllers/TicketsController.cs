@@ -317,6 +317,9 @@ public sealed class TicketsController : Controller
     [Admin("tickets/new/{contentType?}", "TicketsCreate")]
     public async Task<IActionResult> Create(string contentType = null, string requester = null, string accountId = null, string conversation = null)
     {
+        // The form would name the requester, so one the user may not choose is left out.
+        requester = await MayChooseRequesterAsync(requester) ? requester : null;
+
         var model = new TicketCreateViewModel { ContentType = contentType, Requester = requester, AccountId = accountId };
 
         // The type is chosen once, before the form: the form is that type's, and it can't change there.
@@ -358,7 +361,7 @@ public sealed class TicketsController : Controller
             model.ConversationId = seed.ConversationId;
             model.Body = seed.Body;
 
-            if (!seed.Requester.IsEmpty)
+            if (!seed.Requester.IsEmpty && await MayChooseRequesterAsync(seed.Requester.ToString()))
             {
                 model.Requester = seed.Requester.ToString();
             }
@@ -438,22 +441,10 @@ public sealed class TicketsController : Controller
             return View(model);
         }
 
+        // The driver of the form refused a requester the user may not choose.
         if (!PartyRef.TryParse(model.Requester, out var requester))
         {
             requester = default;
-        }
-
-        // A requester is only taken from a kind of party the user may search (as the party picker allows), so a posted id
-        // can't be used to read someone's contact details; an account only if the user may view it.
-        if (!requester.IsEmpty
-            && !(_serviceProvider.GetService<IOptions<PartySourceOptions>>()?.Value.Kinds.TryGetValue(requester.Kind, out var descriptor) == true
-                && descriptor.SearchPermission is not null
-                && await _authorizationService.AuthorizeAsync(User, descriptor.SearchPermission)
-                && (_parties.GetSource(requester.Kind) is not { } source || await source.CanFindAsync(requester.Id, User, cancellationToken))))
-        {
-            ModelState.AddModelError(nameof(model.Requester), S["You may not choose that requester."]);
-
-            return View(model);
         }
 
         if (!string.IsNullOrEmpty(model.AccountId)
@@ -1426,6 +1417,9 @@ public sealed class TicketsController : Controller
         model.RequestEditor = await _createDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true, TicketCreateEditDisplayDriver.RequestGroup, string.Empty);
         model.MessageEditor = await _createDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true, TicketCreateEditDisplayDriver.MessageGroup, string.Empty);
     }
+
+    private async Task<bool> MayChooseRequesterAsync(string requester)
+        => !PartyRef.TryParse(requester, out var party) || await _serviceProvider.GetRequiredService<TicketRequesterAccess>().MayChooseAsync(User, party, HttpContext.RequestAborted);
 
     private async Task<bool> PrepareCreateAsync(TicketCreateViewModel model)
     {

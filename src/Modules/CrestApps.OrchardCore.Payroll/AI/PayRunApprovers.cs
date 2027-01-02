@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Users;
@@ -12,7 +13,8 @@ namespace CrestApps.OrchardCore.Payroll.AI;
 /// </summary>
 internal static class PayRunApprovers
 {
-    private const int MaxNames = 5;
+    // One more than a sentence shows, so that it can say that there are others.
+    private const int MaxNames = AIToolCallText.MaxNames;
 
     /// <summary>
     /// Lists who may decide the approval a pay run waits for.
@@ -35,7 +37,7 @@ internal static class PayRunApprovers
         var displayNames = services.GetService<IDisplayNameProvider>();
         var names = new List<string>();
 
-        foreach (var userId in (await approvals.GetApproverUserIdsAsync(request, cancellationToken)).Take(MaxNames))
+        foreach (var userId in (await approvals.GetApproverUserIdsAsync(request, cancellationToken)).Take(MaxNames + 1))
         {
             if (await users.FindByIdAsync(userId) is { } user)
             {

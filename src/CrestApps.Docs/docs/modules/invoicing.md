@@ -294,10 +294,10 @@ With the AI feature on, `InvoicingAIToolsStartup` registers the tools below, amo
 
 | Tool | Permission | What it does |
 | --- | --- | --- |
-| `findInvoices` | View invoices | Invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) and words of the number, customer or reference in any order, newest first (up to 25): number, customer, total, still due, dates, overdue. |
+| `findInvoices` | View invoices | Invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) and words of the number, customer or reference in any order, newest first, a page at a time (up to 25), and at least `minDaysLate` days late when asked: number, customer, total, still due, dates, overdue. |
 | `summarizeReceivables` | View invoices | What open invoices still owe per currency: total, overdue, aging (not due, 1–30, 31–60, 61–90, over 90 days) and the five customers who owe most, from up to 1,000 open invoices (`partial` says when there were more). |
 | `draftInvoice` | Create invoices and change drafts | A draft from a customer (a party, or a name and e-mail), currency, reference and lines of description, quantity and unit price, worked out like any draft; it never issues, and returns the draft's id, total and admin link. |
-| `sendInvoiceReminder` | Create invoices and change drafts | E-mails the customer a reminder of an open invoice that still owes something (the kind `invoice-reminder`), with its PDF and pay link (`IInvoiceSender` with `IsReminder`), found by number or id. |
+| `sendInvoiceReminder` | Create invoices and change drafts | E-mails the customer a reminder of an open invoice that still owes something (the kind `invoice-reminder`), with its PDF and pay link (`IInvoiceSender` with `IsReminder`), found by number or id. Not while the reminders of the invoice, its debt or its customer are paused, or while a credit covers it, unless `sendAnyway` is true. |
 
 They also change, delete and revise drafts, ask for and deduct deposits, put unbilled time and charges on a draft, charge late fees, and add, start, run, pause and cancel recurring plans. `previewRecurringPlan` gives the token that starting, resuming and running a plan need. [AI tools](../ai/tools.md#invoicing-tools) lists them all with the permission of each.
 

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Api;
@@ -47,7 +46,7 @@ internal sealed class IssueGiftCardTool : GiftCardAIToolBase
         },
         "expires": {
           "type": "string",
-          "description": "When the card expires, as a date (yyyy-MM-dd) or date and time in the site's time zone. Left out, it never expires."
+          "description": "The last day the card can be used (yyyy-MM-dd), or the date and time it expires (yyyy-MM-ddTHH:mm), in the site's time zone. Left out, it never expires."
         },
         "recipientName": {
           "type": "string",
@@ -108,12 +107,14 @@ internal sealed class IssueGiftCardTool : GiftCardAIToolBase
 
         if (ReadString(arguments, "expires") is { } expires)
         {
-            if (!DateTime.TryParse(expires, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
+            var (isValid, utc) = await LocalTimeArguments.ReadDeadlineAsync(services.GetRequiredService<ILocalClock>(), expires);
+
+            if (!isValid)
             {
-                return "Nothing was issued: expires must be a date (yyyy-MM-dd) or a date and time.";
+                return "Nothing was issued: expires must be a date (yyyy-MM-dd) or a date and time (yyyy-MM-ddTHH:mm).";
             }
 
-            expiresUtc = await services.GetRequiredService<ILocalClock>().ToUtcLenientAsync(DateTime.SpecifyKind(local, DateTimeKind.Unspecified));
+            expiresUtc = utc;
         }
 
         var recipientEmail = ReadString(arguments, "recipientEmail");

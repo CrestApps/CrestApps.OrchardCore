@@ -32,7 +32,7 @@ internal sealed class SubmitPayRunTool : PayRunAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc/>
-    public override string Description => "Sends a calculated pay run with no blocker for approval. Someone else approves it on the pay run's page, and it pays nobody until it is processed there.";
+    public override string Description => "Sends a calculated pay run with no blocker for approval. Someone else approves it on the pay run's page, and it pays nobody until it is processed after that.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _schema;

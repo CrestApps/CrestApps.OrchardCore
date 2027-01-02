@@ -249,6 +249,16 @@ public sealed class ReturnAndGiftCardToolTests
     }
 
     [Fact]
+    public async Task UpdateGiftCard_KeepsTheCardUsable_ThroughItsLastDay()
+    {
+        // Act
+        await InvokeAsync(UpdateGiftCardTool.TheName, Build(), new() { ["giftCardId"] = "card-1", ["expires"] = "2026-12-31" });
+
+        // Assert
+        Assert.Equal(new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc), _card.ExpiresUtc);
+    }
+
+    [Fact]
     public async Task UpdateGiftCard_LeavesTheCardUnchanged_WhenAnArgumentIsWrong()
     {
         // Act

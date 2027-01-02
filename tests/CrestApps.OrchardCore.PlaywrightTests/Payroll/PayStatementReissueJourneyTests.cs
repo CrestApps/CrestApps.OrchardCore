@@ -59,12 +59,12 @@ public sealed class PayStatementReissueJourneyTests
         await page.ScreenshotAsync("pay-statement-payment-not-made");
         PageAssert.NoFindings("pay-statement-payment-not-made", page, await page.CheckAccessibilityAsync(), await page.CheckUxAsync());
         await page.Page.GetByLabel("Why it is paid again", new() { Exact = true }).FillAsync("The printer works again");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Reissue", Exact = true }).ClickAsync();
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Pay again", Exact = true }).ClickAsync();
 
         // Assert: it was tried again; this site has no feature that pays by check, and the page says which one to turn on.
         await Assertions.Expect(page.Page.GetByText("Turn on 'Paychecks' to pay by check.").First).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.GetByText("The printer is out.")).ToHaveCountAsync(0);
-        await Assertions.Expect(page.Page.GetByRole(AriaRole.Button, new() { Name = "Reissue", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.GetByRole(AriaRole.Button, new() { Name = "Pay again", Exact = true })).ToBeVisibleAsync();
     }
 
     private Task<string> AddStatementAsync(TestTenant tenant)

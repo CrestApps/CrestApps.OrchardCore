@@ -124,6 +124,63 @@ public sealed class PayRunPaymentToolsTests
     }
 
     [Fact]
+    public async Task PayingTheLastFailedPaymentAgain_FinishesTheRun()
+    {
+        // Arrange
+        var checks = new SwitchablePaymentMethod();
+        var observer = new PayRunProcessingTests.RecordingRunObserver();
+        var (harness, setup, number) = await FailedAsync(checks, services => services.AddSingleton<IPayRunObserver>(observer));
+        await using var _ = harness;
+
+        observer.Changes.Clear();
+        checks.Works = true;
+
+        // Act
+        var card = await SayAsync(harness, ReissuePayStatementPaymentTool.ToolName, ("statement", number), ("reason", "The printer works again"));
+        var paid = JsonElement.Parse(await CallAsync(harness, new ReissuePayStatementPaymentTool(), ("statement", number), ("reason", "The printer works again")));
+
+        var run = JsonElement.Parse(await CallAsync(harness, new GetPayRunTool(), ("run", setup.RunNumber)));
+
+        // Assert
+        Assert.Equal($"Pay the $1,500.80 USD of Lee Park on pay statement {number} by check. It did not go out before. Reason: The printer works again", card);
+        Assert.Equal("The payment that had not gone out is paid now.", paid.GetProperty("result").GetString());
+        Assert.Equal("Paid", run.GetProperty("run").GetProperty("status").GetString());
+        Assert.Equal(PayRunChangeKind.Paid, Assert.Single(observer.Changes).Kind);
+        Assert.Equal(1, checks.Paid);
+    }
+
+    [Fact]
+    public async Task APaymentThatWentOutJustBeforeTheSiteStopped_IsNotPaidAnew()
+    {
+        // Arrange: it failed once, and the second time the site stops before it writes down that the payment went out.
+        var checks = new SwitchablePaymentMethod();
+        var (harness, setup, number) = await FailedAsync(checks);
+        await using var _ = harness;
+
+        checks.Works = true;
+        checks.StopsAfterPaying = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CallAsync(harness, new ProcessPayRunTool(), ("run", setup.RunNumber)));
+        checks.StopsAfterPaying = false;
+
+        // Act
+        var card = await SayAsync(harness, ReissuePayStatementPaymentTool.ToolName, ("statement", number), ("reason", "It failed"));
+        var anew = await CallAsync(harness, new ReissuePayStatementPaymentTool(), ("statement", number), ("reason", "It failed"));
+        var onThePage = await harness.RunAsync(async services =>
+        {
+            var service = services.GetRequiredService<IPayRunService>();
+            var statement = Assert.Single(await service.ListStatementsAsync(await services.GetRequiredService<IPayRunManager>().FindByIdAsync(setup.RunId)));
+
+            return await service.ReissuePaymentAsync(statement, 0, _manager, "It failed");
+        });
+
+        // Assert
+        Assert.StartsWith("This will be refused:", card, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was paid again: that payment was not made yet", anew, StringComparison.Ordinal);
+        Assert.StartsWith("That payment was not made yet", Assert.Single(onThePage.Errors), StringComparison.Ordinal);
+        Assert.Equal(1, checks.Paid);
+    }
+
+    [Fact]
     public async Task ACalculatedRun_IsCancelled_AndPaysNobody()
     {
         // Arrange
@@ -246,6 +303,23 @@ public sealed class PayRunPaymentToolsTests
         return (harness, setup, context);
     }
 
+    private static async Task<(CalendarTestHarness Harness, PayRunTests.Setup Setup, string Statement)> FailedAsync(SwitchablePaymentMethod checks, Action<IServiceCollection> configure = null)
+    {
+        var harness = await CreateAsync(services =>
+        {
+            services.AddSingleton<IPayStatementPaymentMethod>(checks);
+            configure?.Invoke(services);
+        });
+        var setup = await PayRunTests.SetUpAsync(harness);
+
+        await PayRunProcessingTests.ApproveAsync(harness, setup);
+        await CallAsync(harness, new ProcessPayRunTool(), ("run", setup.RunNumber));
+
+        var run = JsonElement.Parse(await CallAsync(harness, new GetPayRunTool(), ("run", setup.RunNumber)));
+
+        return (harness, setup, Assert.Single(run.GetProperty("people").EnumerateArray()).GetProperty("statement").GetString());
+    }
+
     private static Task<CalendarTestHarness> CreateAsync(Action<IServiceCollection> configure = null)
         => PayRunTests.CreateHarnessAsync(services =>
         {
@@ -282,6 +356,8 @@ public sealed class PayRunPaymentToolsTests
     {
         public bool Works { get; set; }
 
+        public bool StopsAfterPaying { get; set; }
+
         public int Paid { get; private set; }
 
         public NetPayMethod Method => NetPayMethod.Check;
@@ -293,6 +369,12 @@ public sealed class PayRunPaymentToolsTests
             if (Works)
             {
                 Paid++;
+
+                if (StopsAfterPaying)
+                {
+                    throw new InvalidOperationException("The site stopped.");
+                }
+
                 result.ReferenceId = "check-1";
                 result.Reference = "Check 1";
             }

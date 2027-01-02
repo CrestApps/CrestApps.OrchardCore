@@ -87,7 +87,7 @@ internal sealed class SaveCouponTool : CouponAIToolBase
         },
         "ends": {
           "type": "string",
-          "description": "When it stops, in the site's time zone, as yyyy-MM-ddTHH:mm (a date alone means 00:00 that day, so give 23:59 to include the day), or 'none' to clear."
+          "description": "When it stops, in the site's time zone, as yyyy-MM-ddTHH:mm (a date alone means the end of that day), or 'none' to clear."
         },
         "maxUses": {
           "type": "integer",
@@ -405,8 +405,8 @@ internal sealed class SaveCouponTool : CouponAIToolBase
 
         // The editor takes the dates in the site's time zone and keeps them in UTC.
         var localClock = services.GetRequiredService<ILocalClock>();
-        var (startsGiven, startsUtc, startsError) = await ReadLocalDateAsync(arguments, "starts", localClock);
-        var (endsGiven, endsUtc, endsError) = await ReadLocalDateAsync(arguments, "ends", localClock);
+        var (startsGiven, startsUtc, startsError) = await ReadLocalDateAsync(arguments, "starts", isEnd: false, localClock);
+        var (endsGiven, endsUtc, endsError) = await ReadLocalDateAsync(arguments, "ends", isEnd: true, localClock);
 
         if ((startsError ?? endsError) is { } dateError)
         {
@@ -427,7 +427,7 @@ internal sealed class SaveCouponTool : CouponAIToolBase
     }
 
     // A date and time in the site's time zone, converted to UTC as the editor converts it; 'none' clears it.
-    private static async Task<(bool Given, DateTime? Utc, string Error)> ReadLocalDateAsync(AIFunctionArguments arguments, string name, ILocalClock localClock)
+    private static async Task<(bool Given, DateTime? Utc, string Error)> ReadLocalDateAsync(AIFunctionArguments arguments, string name, bool isEnd, ILocalClock localClock)
     {
         if (ReadString(arguments, name) is not { } text)
         {
@@ -442,6 +442,12 @@ internal sealed class SaveCouponTool : CouponAIToolBase
         if (!DateTime.TryParseExact(text, _dateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
         {
             return (false, null, $"Nothing was saved: write {name} as yyyy-MM-ddTHH:mm in the site's time zone, or 'none' to clear it.");
+        }
+
+        // A coupon that ends on a day can still be used on that day.
+        if (isEnd && text.Length == "yyyy-MM-dd".Length)
+        {
+            local = local.AddDays(1).AddSeconds(-1);
         }
 
         return (true, await localClock.ToUtcLenientAsync(DateTime.SpecifyKind(local, DateTimeKind.Unspecified)), null);

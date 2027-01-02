@@ -48,6 +48,7 @@ public sealed class AIAgentStartup : StartupBase
                 - decideInvoiceApproval is only for invoices waiting for approval: find them with findInvoices and the status pendingApproval.
                 - sendInvoiceReminder emails one open invoice again with its pay link.
                 - For more than one reminder, or more than one draft to issue, call prepareInvoiceBatch: it lists them all, and sendInvoiceReminder or issueInvoice then does the whole list with its previewToken after one question. Tell what was left out and why.
+                - No reminder goes to a customer whose reminders are paused, or whose credit covers the invoice. Tell the user the reason, and use sendAnyway only when they still want it after that. Read each staffNote of the list first: leave out an invoice it says not to chase, such as one in dispute, and say so.
                 """;
 
             agent.AddTools(

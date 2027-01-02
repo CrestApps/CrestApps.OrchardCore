@@ -47,6 +47,35 @@ public sealed class AIToolCallTextTests
         Assert.EndsWith("…", text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(10)]
+    [InlineData(50)]
+    public void AmountsAreNeverCut(int count)
+    {
+        // Arrange
+        var invoices = Enumerable.Range(1, count).Select(number => ($"INV-{number:0000}, Northwind Traders of Georgetown, accounts.payable@northwind.example.com", "$1,284.00 USD"));
+
+        // Act
+        var text = AIToolCallText.WithItems($"E-mail {count} reminders.", invoices);
+
+        // Assert
+        var items = text.TrimEnd(' ', '…').Split(" • ")[1..];
+
+        Assert.InRange(text.Length, 400, ToolApprovalRequests.MaxSummaryLength);
+        Assert.InRange(items.Length, 9, 10);
+        Assert.All(items, item => Assert.EndsWith("…, $1,284.00 USD", item, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ACut_NeverLeavesHalfACharacter()
+    {
+        // Act
+        var text = AIToolCallText.WithItems("Send public replies on 3 tickets.", Enumerable.Range(0, 3).Select(number => new string('x', number) + string.Concat(Enumerable.Repeat("😀", 200))));
+
+        // Assert
+        Assert.DoesNotContain(text.EnumerateRunes(), rune => rune == System.Text.Rune.ReplacementChar);
+    }
+
     [Fact]
     public void AList_ShowsEveryRecordThatFits_AndNeverHalfOfOne()
     {

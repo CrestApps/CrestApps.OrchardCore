@@ -5,4 +5,5 @@ namespace CrestApps.OrchardCore.Invoicing.AI.Batches;
 /// </summary>
 /// <param name="Action">What is done to each invoice.</param>
 /// <param name="Lines">The invoices.</param>
-internal sealed record InvoiceBatch(InvoiceBatchAction Action, IReadOnlyList<InvoiceBatchLine> Lines);
+/// <param name="SendAnyway">Whether reminders go out although they are paused or a credit covers the invoice.</param>
+internal sealed record InvoiceBatch(InvoiceBatchAction Action, IReadOnlyList<InvoiceBatchLine> Lines, bool SendAnyway = false);

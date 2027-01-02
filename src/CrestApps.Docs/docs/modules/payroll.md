@@ -299,7 +299,8 @@ A run added without a title is named by `PayRunTitleHandler` from its type, peri
 
 <YouTube video="payroll-process-and-pay" title="Video of processing a run" start={86} end={143} />
 - `VoidStatementAsync(statement, user, reason)` stops the payments that have not gone out (`IPayStatementPaymentMethod.VoidAsync`), creates a numbered reversing statement (`VoidOf`) with the opposite lines, so the accumulators cancel, moves the pay items back, releases the source inputs, marks the original Voided (`VoidedBy`) and updates the run's totals.
-- `ReissuePaymentAsync(statement, index, user, reason)` stops a payment and pays it again; `PayStatementPayment.Attempt` goes up, and is part of the idempotency key of the new disbursement.
+- `ReissuePaymentAsync(statement, index, user, reason)` stops a payment and pays it again; `PayStatementPayment.Attempt` goes up, and is part of the idempotency key of the new disbursement. A payment that was never made, or that the site may have made just before it stopped, is not reissued: processing the run tries the same payment again, which can't pay it twice. The run is Paid once its last payment is made this way, and PartiallyPaid while one it stopped is not.
+- `CheckProcessAsync`, `CheckVoidAsync` and `CheckReissueAsync` say why one of these would be refused now, and change nothing.
 
 Payment methods light up with Banking's features (see [Banking](./banking.md)); Payroll has no payment feature of its own, they are startups of the Payroll feature:
 
@@ -477,7 +478,7 @@ The **Payroll AI Tools** feature (`CrestApps.OrchardCore.Payroll.AI`, depends on
 | Cancel a pay run | `cancelPayRun` | **Cancel**, `PreparePayRuns` | Cancels a run that was not processed. |
 | Remove a pay run input | `deletePayRunInput` | The inputs of a run, `PreparePayRuns` | Removes one input, by the id `getPayRun` shows, and calculates the run again for the person. Nobody removes their own, unless the settings allow it. |
 | Void a pay statement | `voidPayStatement` | **Void** on the statement page, `VoidPayStatements` | Voids a final statement, by its number, with a reason. |
-| Pay a payment again | `reissuePayStatementPayment` | **Reissue** on the statement page, `VoidPayStatements` | Stops one payment, by its number in `getPayStatement`, and pays it again, by check when asked. |
+| Pay a payment again | `reissuePayStatementPayment` | **Pay again** on the statement page, `VoidPayStatements` | Stops one payment, by its number in `getPayStatement`, and pays it again, by check when asked. |
 | Preview a person's pay | `previewPay` | **Preview the next pay**, `ViewPayProfiles` | What one person would be paid for the period of a day (`PayPreviewService`), without what a run adds. |
 
 Every permission is checked for the employer of the run or the profile. No tool approves a run: that stays on its page, for someone who did not prepare it. `processPayRun`, `cancelPayRun`, `deletePayRunInput`, `voidPayStatement` and `reissuePayStatementPayment` ask in the chat first, and the question names the run or statement, the person and the amounts (`PayRunCallDescriber`). No tool returns a tax id or a bank account number.

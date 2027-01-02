@@ -57,7 +57,9 @@ internal sealed class PayRunCallDescriber : IAIToolCallDescriber
                 return S["This will be refused: there is no such pay statement."];
             }
 
-            return toolName == VoidPayStatementTool.ToolName ? DescribeVoid(arguments, statement) : DescribeReissue(arguments, statement);
+            return toolName == VoidPayStatementTool.ToolName
+                ? await DescribeVoidAsync(arguments, statement, cancellationToken)
+                : await DescribeReissueAsync(arguments, statement, cancellationToken);
         }
 
         if (await PayRunAIToolBase.FindRunAsync(arguments, arguments.Services, cancellationToken) is not { } run)
@@ -90,6 +92,11 @@ internal sealed class PayRunCallDescriber : IAIToolCallDescriber
             return run.IsOpen
                 ? S["This will be refused: pay run {0} is not approved yet.", run.Number]
                 : S["This will be refused: pay run {0} was paid or cancelled already.", run.Number];
+        }
+
+        if (Problem(await _runs.CheckProcessAsync(run, cancellationToken)) is { } problem)
+        {
+            return problem;
         }
 
         var employer = await _names.EmployerAsync(run.EmployerId);
@@ -176,11 +183,16 @@ internal sealed class PayRunCallDescriber : IAIToolCallDescriber
             : S["Remove {0} for {1} from pay run {2}.", what, person, run.Number];
     }
 
-    private string DescribeVoid(AIFunctionArguments arguments, PayStatement statement)
+    private async Task<string> DescribeVoidAsync(AIFunctionArguments arguments, PayStatement statement, CancellationToken cancellationToken)
     {
         if (statement.Status is not (PayStatementStatus.Final or PayStatementStatus.Paid) || statement.VoidOf is not null)
         {
             return S["This will be refused: pay statement {0} is not final, or was voided already.", statement.Number];
+        }
+
+        if (Problem(await _runs.CheckVoidAsync(statement, cancellationToken)) is { } problem)
+        {
+            return problem;
         }
 
         return PayrollAIToolBase.Read(arguments, "reason") is { } reason
@@ -188,7 +200,7 @@ internal sealed class PayRunCallDescriber : IAIToolCallDescriber
             : S["This will be refused: no reason is given for the void."];
     }
 
-    private string DescribeReissue(AIFunctionArguments arguments, PayStatement statement)
+    private async Task<string> DescribeReissueAsync(AIFunctionArguments arguments, PayStatement statement, CancellationToken cancellationToken)
     {
         if (statement.Status is not (PayStatementStatus.Final or PayStatementStatus.Paid) || statement.VoidOf is not null)
         {
@@ -207,19 +219,32 @@ internal sealed class PayRunCallDescriber : IAIToolCallDescriber
             return S["This will be refused: no payment of pay statement {0} that can be paid again is named.", statement.Number];
         }
 
+        if (Problem(await _runs.CheckReissueAsync(statement, index, cancellationToken)) is { } problem)
+        {
+            return problem;
+        }
+
         var payment = statement.Payments[index];
         var amount = AIToolCallText.Money(payment.Amount, statement.Currency);
         var isCheck = payment.Method == NetPayMethod.Check;
         var byCheck = isCheck || bool.TryParse(PayrollAIToolBase.Read(arguments, "byCheck"), out var asked) && asked;
-        string sentence = (isCheck, byCheck) switch
+        var person = statement.Snapshot?.EmployeeName;
+        // A payment that failed never went out, so there is nothing to stop.
+        string sentence = (string.IsNullOrEmpty(payment.ReferenceId), isCheck, byCheck) switch
         {
-            (true, _) => S["Stop the check of {0} to {1} on pay statement {2}, and pay it again by check.", amount, statement.Snapshot?.EmployeeName, statement.Number],
-            (_, true) => S["Stop the deposit of {0} to {1} on pay statement {2}, and pay it again by check.", amount, statement.Snapshot?.EmployeeName, statement.Number],
-            _ => S["Stop the deposit of {0} to {1} on pay statement {2}, and deposit it again.", amount, statement.Snapshot?.EmployeeName, statement.Number],
+            (true, _, true) => S["Pay the {0} of {1} on pay statement {2} by check. It did not go out before.", amount, person, statement.Number],
+            (true, _, _) => S["Deposit the {0} of {1} on pay statement {2}, or pay it by check when the bank account can't be paid any more. It did not go out before.", amount, person, statement.Number],
+            (_, true, _) => S["Stop the check of {0} to {1} on pay statement {2}, and pay it again by check.", amount, person, statement.Number],
+            (_, _, true) => S["Stop the deposit of {0} to {1} on pay statement {2}, and pay it again by check.", amount, person, statement.Number],
+            _ => S["Stop the deposit of {0} to {1} on pay statement {2}, and deposit it again, or pay it by check when the bank account can't be paid any more.", amount, person, statement.Number],
         };
 
         return sentence + " " + S["Reason: {0}", reason];
     }
+
+    // The service says in its own words what it would refuse, so the card and the answer never differ.
+    private string Problem(PayRunResult check)
+        => check.Succeeded ? null : S["This will be refused: {0}", string.Join(" ", check.Errors)].Value;
 
     private static string Day(DateOnly day)
         => day.ToString("d", CultureInfo.CurrentCulture);

@@ -138,14 +138,16 @@ public sealed class TicketsControllerTests
         kit.Grant(TicketsPermissions.ForDesk(TicketOperation.Reply, support));
 
         // Act
-        var result = await kit.Controller.Create(accountId: "acme", requester: "User:dana");
+        var result = await kit.Controller.Create(accountId: "acme", requester: "Contact:anna");
+        var hidden = await kit.Controller.Create(accountId: "acme", requester: "Contact:supplier");
 
         // Assert: the type is chosen once, before the form, and the account and requester come along.
         var view = Assert.IsType<ViewResult>(result);
         Assert.Equal("ChooseType", view.ViewName);
         var model = Assert.IsType<TicketTypeChoiceViewModel>(view.Model);
         Assert.Equal(["IT request", "Ticket"], model.Types.Select(type => type.Text));
-        Assert.Equal(("acme", "User:dana"), (model.AccountId, model.Requester));
+        Assert.Equal(("acme", "Contact:anna"), (model.AccountId, model.Requester));
+        Assert.Null(Assert.IsType<TicketTypeChoiceViewModel>(Assert.IsType<ViewResult>(hidden).Model).Requester);
     }
 
     [Fact]
@@ -358,6 +360,7 @@ public sealed class TicketsControllerTests
             configure?.Invoke(serviceCollection);
             var services = serviceCollection
                 .AddSingleton(fieldStates.Object)
+                .AddSingleton(TicketRequesterAccessTests.Access(true))
                 .AddSingleton(new global::CrestApps.OrchardCore.Tickets.Services.TicketUploads([], Microsoft.Extensions.Options.Options.Create(new global::CrestApps.OrchardCore.Attachments.Models.AttachmentOptions()), Doubles.RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.Tickets.Services.TicketUploads>()))
                 .BuildServiceProvider();
             var httpContext = new DefaultHttpContext { User = CalendarTestHarness.User("ben"), RequestServices = services };

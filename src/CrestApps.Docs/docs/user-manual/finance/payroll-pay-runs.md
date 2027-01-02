@@ -107,11 +107,11 @@ Each person whose staff record has a user is told their statement is ready, by t
 
 <YouTube video="payroll-pay-statements" title="Video of the pay stub" start={142} end={170} />
 
-## Void or reissue
+## Void a statement or pay again
 
 A final statement never changes. On its page, someone who voids pay statements for the employer can:
 
-- **Reissue** a payment, such as a lost check: say why, and the old check is voided (or the deposit cancelled if it was not sent to the bank yet) and a new one is made;
+- **Pay again**: for a payment that was lost or could not be made, such as a lost check. Say why, and the old check is voided (or the deposit cancelled if it was not sent to the bank yet) and a new one is made;
 - **Void** the statement: say why, and a reversing statement with the opposite amounts cancels it in the year's totals, its pay items go back, its time clock hours can be paid again and its checks and deposits are stopped where they have not gone out. Pay what is owed in a new run.
 
 <YouTube video="payroll-process-and-pay" title="Video of reissuing a payment" start={205} end={233} />

@@ -95,7 +95,7 @@ public sealed class Startup : StartupBase
         // Contacts are parties: pickers and lists in any module (asset owners, ticket requesters) find and name them.
         services.TryAddScoped<IOmnichannelContactTypeProvider, ContentDefinitionOmnichannelContactTypeProvider>();
         services.AddPartySource<ContactPartySource>(PartyKinds.Contact, LocalizationSource.Create<Startup>("Contact"), ContactSearchAuthorizationHandler.SearchContacts);
-        services.AddScoped<IAuthorizationHandler, ContactSearchAuthorizationHandler>();
+        services.AddListableContentTypesAuthorizationHandler<ContactSearchAuthorizationHandler>();
         services.AddScoped<IContentHandler, OmnichannelContactTimeZoneHandler>();
         services.AddScoped<IContentHandler, OmnichannelContactMethodIdsHandler>();
 

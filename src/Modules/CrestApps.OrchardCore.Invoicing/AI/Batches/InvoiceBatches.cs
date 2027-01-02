@@ -121,7 +121,7 @@ internal static class InvoiceBatches
 
         foreach (var line in batch.Lines)
         {
-            var (result, left) = await ActAsync(services, batch.Action, line, cancellationToken);
+            var (result, left) = await ActAsync(services, batch, line, cancellationToken);
 
             if (result is not null)
             {
@@ -160,7 +160,7 @@ internal static class InvoiceBatches
     }
 
     // Each invoice is a unit of work of its own: one that is refused discards only its own work.
-    private static async Task<(object Result, string LeftOut)> ActAsync(IServiceProvider services, InvoiceBatchAction action, InvoiceBatchLine line, CancellationToken cancellationToken)
+    private static async Task<(object Result, string LeftOut)> ActAsync(IServiceProvider services, InvoiceBatch batch, InvoiceBatchLine line, CancellationToken cancellationToken)
     {
         try
         {
@@ -171,7 +171,7 @@ internal static class InvoiceBatches
                     return (null, "it was deleted");
                 }
 
-                var (now, problem) = await CheckAsync(scoped, action, invoice);
+                var (now, problem) = await CheckAsync(scoped, batch.Action, invoice);
 
                 if (now is null)
                 {
@@ -183,9 +183,15 @@ internal static class InvoiceBatches
                     return (null, "it changed since the list was shown");
                 }
 
-                return action == InvoiceBatchAction.Remind
+                if (batch.Action == InvoiceBatchAction.Remind && !batch.SendAnyway &&
+                    await ReminderHolds.FindAsync(scoped, invoice, cancellationToken) is { } hold)
+                {
+                    return (null, hold);
+                }
+
+                return batch.Action == InvoiceBatchAction.Remind
                     ? await RemindAsync(scoped, line, cancellationToken)
-                    : await IssueAsync(scoped, action, line, cancellationToken);
+                    : await IssueAsync(scoped, batch.Action, line, cancellationToken);
             });
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

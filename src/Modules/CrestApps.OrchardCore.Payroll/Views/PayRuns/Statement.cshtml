@@ -82,7 +82,7 @@
                         </span>
                         <span>@Money(payment.Amount)</span>
                     </div>
-                    @if (!string.IsNullOrEmpty(payment.Problem))
+                    @if (final && !string.IsNullOrEmpty(payment.Problem))
                     {
                         <div class="text-danger small mt-1">@payment.Problem</div>
                     }
@@ -90,7 +90,7 @@
                     {
                         <form asp-action="ReissuePayment" asp-route-id="@statement.ItemId" asp-route-index="@index" method="post" class="row g-2 mt-1">
                             <div class="col-12 col-md-6">
-                                <input name="reason" class="form-control form-control-sm" placeholder="@T["Why it is paid again, such as a lost check"]" aria-label="@T["Why it is paid again"]" required />
+                                <input name="reason" class="form-control form-control-sm" placeholder="@(string.IsNullOrEmpty(payment.ReferenceId) ? T["Why it is paid again, such as a corrected bank account"] : T["Why it is paid again, such as a lost check"])" aria-label="@T["Why it is paid again"]" required />
                             </div>
                             @if (payment.Method == NetPayMethod.BankAccount)
                             {
@@ -102,7 +102,7 @@
                                 </div>
                             }
                             <div class="col-12 col-md-auto">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">@T["Reissue"]</button>
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">@T["Pay again"]</button>
                             </div>
                         </form>
                     }

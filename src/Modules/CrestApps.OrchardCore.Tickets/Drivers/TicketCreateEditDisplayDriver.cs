@@ -1,8 +1,12 @@
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.ViewModels;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Tickets.Drivers;
 
@@ -28,14 +32,24 @@ internal sealed class TicketCreateEditDisplayDriver : DisplayDriver<TicketCreate
     /// </summary>
     public const string MessageGroup = "TicketMessage";
 
+    private readonly TicketRequesterAccess _requesterAccess;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketCreateEditDisplayDriver"/> class.
     /// </summary>
+    /// <param name="requesterAccess">Says whom the user may open a ticket for.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TicketCreateEditDisplayDriver(IStringLocalizer<TicketCreateEditDisplayDriver> stringLocalizer)
+    public TicketCreateEditDisplayDriver(
+        TicketRequesterAccess requesterAccess,
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<TicketCreateEditDisplayDriver> stringLocalizer)
     {
+        _requesterAccess = requesterAccess;
+        _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
 
@@ -63,6 +77,15 @@ internal sealed class TicketCreateEditDisplayDriver : DisplayDriver<TicketCreate
         if (context.GroupId == RequestGroup)
         {
             await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.Requester, m => m.RequesterName, m => m.RequesterEmail, m => m.CategoryId, m => m.DeskId, m => m.PriorityId);
+
+            var httpContext = _httpContextAccessor.HttpContext;
+
+            // Checked before the form is built again, which would show the name.
+            if (PartyRef.TryParse(model.Requester, out var requester) && !await _requesterAccess.MayChooseAsync(httpContext.User, requester, httpContext.RequestAborted))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Requester), S["You may not choose that requester."]);
+                model.Requester = null;
+            }
         }
         else if (context.GroupId == MessageGroup)
         {
