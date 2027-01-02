@@ -107,7 +107,7 @@ What to expect:
 
 - **It goes on by itself after turning features on.** The tools of a new feature are there after the next change it asks you about. It asks you to write "continue" only when an agent still misses a tool, such as when the profile doesn't ask for approval.
 - **It makes drafts unless you ask for a live site.** The home page and the menu need published pages, so it asks before it publishes.
-- **It keeps private what you didn't say is public.** An e-mail address you only give for the messages of a form is not shown to visitors. Say so when it should be, such as "show hello@example.com in the footer".
+- **It keeps private what you didn't say is public.** An e-mail address you only give for the messages of a form is not shown to visitors. Say so when it should be, such as "show hello@example.com in the footer". When your sentence leaves it open, such as "a page with a form and our email hello@example.com", the address is shown, and the AI tells you so.
 - **It can't see.** It reads the markup of the pages, not their colors or pictures. Look at the site before you publish the design.
 - Its agents need the permissions of the person in the chat, and most of what they do asks for approval. Give the profile to administrators only.
 

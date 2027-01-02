@@ -63,6 +63,45 @@ public sealed class WrittenDetailsTests
     [InlineData("For bookings, e-mail admin@example.com", false)]
     [InlineData("Visitors can send a message to admin@example.com", false)]
     [InlineData("Fill in the form or write to admin@example.com", false)]
+    [InlineData("Send the messages to admin@example.com", true)]
+    [InlineData("Messages should reach me at admin@example.com.", true)]
+    [InlineData("We need a contact form, and it should go to admin@example.com", true)]
+    [InlineData("Visitors can book online, and the form messages go to admin@example.com", true)]
+    [InlineData("Form submissions are sent straight to my inbox at admin@example.com", true)]
+    [InlineData("The form should e-mail me at admin@example.com", true)]
+    [InlineData("Form recipient: admin@example.com", true)]
+    [InlineData("admin@example.com should get the messages of the contact form", true)]
+    [InlineData("Notify admin@example.com of new messages", true)]
+    [InlineData("Contact form messages go to admin@example.com, and never show it to visitors", true)]
+    [InlineData("Never publish admin@example.com on the site", true)]
+    [InlineData("The contact form in the footer goes to admin@example.com, and the site is for visitors", true)]
+    [InlineData("We need a Contact page with our address, phone 503-555-0134, email admin@example.com and a contact form", false)]
+    [InlineData("Our contact details are 48 Maple Street and admin@example.com, and please add a form", false)]
+    [InlineData("The Contact page needs a form and our email address admin@example.com", false)]
+    [InlineData("Use admin@example.com for the contact form and on the contact page", false)]
+    [InlineData("Add a contact form and say that people can reach us at admin@example.com", false)]
+    [InlineData("A page with a form that goes live next week, and our email is admin@example.com", false)]
+    [InlineData("Put the form next to our email admin@example.com", false)]
+    [InlineData("Send your messages to admin@example.com", false)]
+    [InlineData("Contact form messages go to admin@example.com, which is shown in the footer too", false)]
+    [InlineData("Enquiries: admin@example.com", false)]
+    [InlineData("Get in touch through the form or at admin@example.com", false)]
+    [InlineData("Messages that customers send go to admin@example.com", true)]
+    [InlineData("When someone fills in the form, send it to admin@example.com", true)]
+    [InlineData("All enquiries from the website should come to admin@example.com", true)]
+    [InlineData("Please forward contact form entries to admin@example.com", true)]
+    [InlineData("The contact form e-mails admin@example.com", true)]
+    [InlineData("I want to receive the form messages at admin@example.com", true)]
+    [InlineData("Add a contact form with name, email and message that goes to admin@example.com", true)]
+    [InlineData("Le formulaire de contact est envoyé à admin@example.com", true)]
+    [InlineData("Put admin@example.com above the form", false)]
+    [InlineData("The footer should show admin@example.com and a link to the contact form", false)]
+    [InlineData("We take bookings by phone or at admin@example.com", false)]
+    [InlineData("Guests send booking requests to admin@example.com", false)]
+    [InlineData("Add a contact form, our hours and admin@example.com", false)]
+    [InlineData("For bookings e-mail admin@example.com", false)]
+    [InlineData("Get in touch: admin@example.com, or use the form", false)]
+    [InlineData("Show a message that says welcome and our email admin@example.com", false)]
     public void AnAddressForTheMessagesOfAForm_IsNotForVisitors(string text, bool isPrivate)
     {
         // Act
@@ -74,6 +113,27 @@ public sealed class WrittenDetailsTests
         Assert.Equal(isPrivate ? ["admin@example.com"] : [], emails);
         Assert.Equal(isPrivate ? "admin@example.com" : null, WrittenDetails.FindEmail("Write to ADMIN@example.com, please", emails));
         Assert.Null(WrittenDetails.FindEmail("Write to other-admin@example.com", emails));
+    }
+
+    [Theory]
+    [InlineData("The Contact page needs a form and our email address hello@example.com", true)]
+    [InlineData("Use hello@example.com for the contact form and on the contact page", true)]
+    [InlineData("Write to hello@example.com", false)]
+    [InlineData("Visitors can send a message to hello@example.com", false)]
+    [InlineData("The form and hello@example.com go on the contact page. Write to hello@example.com", false)]
+    [InlineData("Contact form messages go to hello@example.com", false)]
+    public void AnAddressNextToAForm_IsShownAndSaid(string text, bool isUnclear)
+        => Assert.Equal(isUnclear ? ["hello@example.com"] : [], WrittenDetails.FindUnclearEmails([text]));
+
+    [Fact]
+    public void TwoAddressesInASentence_AreReadOnTheirOwn()
+    {
+        // Arrange
+        string[] texts = ["Our e-mail is hello@example.com and the form messages go to admin@example.com"];
+
+        // Act and assert
+        Assert.Contains("email", WrittenDetails.FindContactDetails(texts).Keys);
+        Assert.Equal(["admin@example.com"], WrittenDetails.FindPrivateEmails(texts));
     }
 
     [Fact]

@@ -262,7 +262,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
     {
         if (WrittenDetails.FindEmail(page.Text, privateEmails) is { } email)
         {
-            yield return $"Visitors read {email}, which the user gave only for the messages of a form. Take it out of the page, and of the values of the design. The form works without it on the page.";
+            yield return $"Visitors read {email}, which the user gave only for the messages of a form. Take it out of the page, and of the values of the design. The form works without it on the page. Tell the user that it was taken out, in case visitors should have it.";
         }
 
         // A template made for the type can draw what the item itself doesn't have.

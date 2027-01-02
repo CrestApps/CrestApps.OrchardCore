@@ -18,11 +18,13 @@ internal sealed class StarterDesignDetails
     private readonly IReadOnlyList<ThemeStarterDesignPrice> _prices;
 
     private readonly IReadOnlyCollection<string> _privateEmails;
+    private readonly IReadOnlyCollection<string> _unclearEmails;
 
-    private StarterDesignDetails(ThemeStarterDesign design, Dictionary<string, string> written, IReadOnlyCollection<string> privateEmails, IReadOnlyList<ThemeStarterDesignPrice> prices, string sign)
+    private StarterDesignDetails(ThemeStarterDesign design, Dictionary<string, string> written, IReadOnlyCollection<string> privateEmails, IReadOnlyCollection<string> unclearEmails, IReadOnlyList<ThemeStarterDesignPrice> prices, string sign)
     {
         _written = written;
         _privateEmails = privateEmails;
+        _unclearEmails = unclearEmails;
         _prices = prices;
         Sign = sign;
         Contact = design.Parameters.Where(parameter => parameter.MustBeAnswered).Select(parameter => parameter.Name).ToArray();
@@ -54,7 +56,7 @@ internal sealed class StarterDesignDetails
         var messages = await ChatUserWords.ReadAsync(services);
         IReadOnlyList<ThemeStarterDesignPrice> prices = design.Parameters.Exists(parameter => parameter.Name == PriceSign) ? await manager.ListPricesAsync() : [];
 
-        return new StarterDesignDetails(design, WrittenDetails.FindContactDetails(messages), WrittenDetails.FindPrivateEmails(messages), prices, WrittenDetails.FindPriceSign(messages, prices));
+        return new StarterDesignDetails(design, WrittenDetails.FindContactDetails(messages), WrittenDetails.FindPrivateEmails(messages), WrittenDetails.FindUnclearEmails(messages), prices, WrittenDetails.FindPriceSign(messages, prices));
     }
 
     /// <summary>
@@ -70,8 +72,20 @@ internal sealed class StarterDesignDetails
     /// <param name="values">The values of the design.</param>
     /// <returns>The name of each value, with the address.</returns>
     public IReadOnlyList<(string Name, string Email)> FindPrivate(IReadOnlyDictionary<string, string> values)
+        => FindEmails(values, _privateEmails);
+
+    /// <summary>
+    /// Says which address visitors see that the person may have meant for the messages of a form only.
+    /// </summary>
+    /// <param name="values">The values of the design.</param>
+    /// <returns>A sentence for each.</returns>
+    public IEnumerable<string> DescribeUnclear(IReadOnlyDictionary<string, string> values)
+        => FindEmails(values, _unclearEmails)
+            .Select(value => $"Visitors see {value.Email} ({value.Name}). The user wrote it in a sentence about a form or messages, so tell the user that the site shows it, in case it is only for the messages.");
+
+    private static IReadOnlyList<(string Name, string Email)> FindEmails(IReadOnlyDictionary<string, string> values, IReadOnlyCollection<string> emails)
         => [.. (values ?? new Dictionary<string, string>())
-            .Select(value => (Name: value.Key, Email: WrittenDetails.FindEmail(value.Value, _privateEmails)))
+            .Select(value => (Name: value.Key, Email: WrittenDetails.FindEmail(value.Value, emails)))
             .Where(value => value.Email is not null)];
 
     /// <summary>
@@ -83,7 +97,7 @@ internal sealed class StarterDesignDetails
     public IReadOnlyList<string> FindProblems(IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<string, string> pages = null)
     {
         var problems = FindPrivate(values)
-            .Select(value => $"{value.Name} shows {value.Email} to every visitor, and the user gave that address only for the messages of a form. Call {ApplyStarterDesignTool.TheName} with {value.Name} without it, such as an empty text. When visitors should have it, the user says so.")
+            .Select(value => $"{value.Name} shows {value.Email} to every visitor, and the user gave that address only for the messages of a form. Call {ApplyStarterDesignTool.TheName} with {value.Name} without it, such as an empty text, and tell the user that it was left out. When visitors should have it, the user says so.")
             .ToList();
 
         foreach (var name in Contact.Where(name => IsEmpty(values, name)))

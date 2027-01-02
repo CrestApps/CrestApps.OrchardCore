@@ -119,7 +119,7 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
 
             if (details.FindPrivate(new Dictionary<string, string>(request.Settings.Values)) is [var (name, email), ..])
             {
-                return $"Nothing was changed. {name} has {email}, which the user gave only for the messages of a form, and every visitor would see it. Call again with {name} without it: an empty text when it has nothing else. When visitors should have this address, the user has to say so.";
+                return $"Nothing was changed. {name} has {email}, which the user gave only for the messages of a form, and every visitor would see it. Call again with {name} without it: an empty text when it has nothing else, and tell the user that the address was left out. When visitors should have it, the user has to say so.";
             }
 
             if (await FindMissingAsync(details, manager, request, known, leftOut ?? []) is { } missing)
@@ -162,7 +162,11 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
                 : $"The profile '{profile.Name}' has the design '{plan.Design.DisplayName}', and the user sees it while browsing the site. Visitors see it once the profile is published.",
             changed = plan.Changes.Select(change => change.Name),
             toFix = problems.Count == 0 ? null : problems,
-            notes = isSignOfUser ? [$"{StarterDesignDetails.PriceSign} is {details.Sign}, as the user wrote the prices.", .. result.Warnings] : result.Warnings,
+            notes = (string[])[
+                .. isSignOfUser ? [$"{StarterDesignDetails.PriceSign} is {details.Sign}, as the user wrote the prices."] : Array.Empty<string>(),
+                .. details.DescribeUnclear(plan.Settings.Values),
+                .. result.Warnings,
+            ],
             changedByHand = plan.InTheWay.Count == 0 || request.ReplaceExisting is not null ? null : "To put what was changed by hand back as the design makes it, call again with existingItems replace.",
             plan.Settings.Sections,
             emptyValues = empty.Length == 0 ? null : empty,

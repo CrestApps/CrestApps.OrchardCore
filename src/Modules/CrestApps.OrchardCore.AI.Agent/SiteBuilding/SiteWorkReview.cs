@@ -33,12 +33,16 @@ internal sealed class SiteWorkReview
     private readonly ILookup<ContentTypeDefinition, ContentItem> _items;
     private readonly ThemeProfile _profile;
     private readonly string _homeContentItemId;
+    private readonly Lazy<string> _content;
 
     private SiteWorkReview(IEnumerable<(ContentTypeDefinition Definition, ContentItem Item)> items, ThemeProfile profile, string homeContentItemId)
     {
         _items = items.ToLookup(item => item.Definition, item => item.Item);
         _profile = profile;
         _homeContentItemId = homeContentItemId;
+
+        // An item has its own ID outside of its content, so a match is always another one that names it.
+        _content = new Lazy<string>(() => string.Join('\n', _items.SelectMany(type => type).Select(item => ((JsonObject)item.Content).ToJsonString())));
     }
 
     /// <summary>
@@ -186,7 +190,7 @@ internal sealed class SiteWorkReview
 
     // A page can show an item by its ID, such as one that a content picker field holds.
     private bool IsPicked(ContentItem contentItem)
-        => _items.SelectMany(type => type).Any(item => item != contentItem && ((JsonObject)item.Content).ToJsonString().Contains(contentItem.ContentItemId, StringComparison.Ordinal));
+        => _content.Value.Contains(contentItem.ContentItemId, StringComparison.Ordinal);
 
     private bool IsShownByDesign(string contentType)
         => _profile?.StarterDesign?.Settings?.Sections?.Exists(section => string.Equals(section.ContentType, contentType, StringComparison.OrdinalIgnoreCase)) == true ||
