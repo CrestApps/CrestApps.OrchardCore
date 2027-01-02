@@ -74,7 +74,8 @@ public sealed class MySitesController : Controller
     public async Task<IActionResult> Index(
         PagerParameters pagerParameters,
         [FromServices] IOptions<PagerOptions> pagerOptions,
-        [FromServices] IShapeFactory shapeFactory)
+        [FromServices] IShapeFactory shapeFactory,
+        [FromServices] SoldSiteStates states)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageOwnSubscriptions))
         {
@@ -92,12 +93,19 @@ public sealed class MySitesController : Controller
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var page = jobs.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray();
 
+        var sites = new List<CustomerSite>(page.Length);
+
+        foreach (var job in page)
+        {
+            sites.Add(new CustomerSite(job, await states.IsSuspendedAsync(job, HttpContext.RequestAborted)));
+        }
+
         return View(new TenantProvisioningListViewModel
         {
             Jobs = page,
             List = new AdminListContext<CustomerSite>
             {
-                Source = page.Select(job => new CustomerSite(job)).ToArray(),
+                Source = sites,
                 Pager = await shapeFactory.PagerAsync(pager, jobs.Length, new RouteData()),
             },
         });

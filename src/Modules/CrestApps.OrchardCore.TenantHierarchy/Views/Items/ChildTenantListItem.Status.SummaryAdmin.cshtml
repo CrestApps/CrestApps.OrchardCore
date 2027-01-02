@@ -33,7 +33,7 @@
                 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["State"]"><i class="fa-solid fa-check text-success" aria-hidden="true"></i> @T["Running"]</span>
                 break;
             case ChildTenantRuntimeState.Suspended:
-                <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["State"]"><i class="fa-solid fa-pause text-warning" aria-hidden="true"></i> @T["Suspended"]</span>
+                <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["State"]"><i class="fa-solid fa-pause text-warning" aria-hidden="true"></i> @(item.Info.Suspension?.IsMaintenance == true ? T["Maintenance"] : T["Suspended"])</span>
                 break;
             case ChildTenantRuntimeState.ChangedByPlatform:
                 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The platform administrator removed this {0} or moved it to another owner.", item.Labels.ChildLower]"><i class="fa-solid fa-triangle-exclamation text-warning" aria-hidden="true"></i> @T["Changed by platform"]</span>

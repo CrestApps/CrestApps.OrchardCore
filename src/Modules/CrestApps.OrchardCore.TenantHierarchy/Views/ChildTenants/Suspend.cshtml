@@ -43,6 +43,20 @@
                 <span class="hint">@T["Optional. People who manage the {0} see it in the list and in the activity log.", labels.ChildrenLower]</span>
             </div>
         </div>
+
+        @if (!canHold)
+        {
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Maintenance"]</span>
+                <div class="ocat-end">
+                    <div class="form-check">
+                        <input asp-for="IsMaintenance" type="checkbox" class="form-check-input" />
+                        <label asp-for="IsMaintenance" class="form-check-label">@T["It is down for maintenance"]</label>
+                        <span class="hint dashed">@T["Visitors read that it is back soon. Otherwise they read only that it is not available right now. They never see the reason."]</span>
+                    </div>
+                </div>
+            </div>
+        }
     }
 
     <div class="action-bar-bottom">

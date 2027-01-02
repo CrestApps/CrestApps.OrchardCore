@@ -3,4 +3,4 @@
 @model ShapeViewModel<CustomerSite>
 
 @* Plain text: a site has no page of its own here; a ready site is opened with the Open button. *@
-@(string.IsNullOrEmpty(Model.Value.Job.TenantTitle) ? Model.Value.Job.SiteName : Model.Value.Job.TenantTitle)
+@Model.Value.Job.SiteTitle

@@ -27,7 +27,7 @@ How people use the screens is described in the User Manual: [Child tenants](../u
 
 <YouTube video="tenant-hierarchy" title="Video of setting up the tenant hierarchy: AddTenantHierarchy in Program.cs, the TenantHierarchy section of appsettings.json, and a provisioner for another database server" start={477} end={520} />
 
-The module needs host-level services that run in every tenant: the scope guard, the feature guard, the egress guard, the cookie hardening, the parent removal guard, the Fetch Metadata guard and the unavailable-address guard. Register them in `Program.cs`:
+The module needs host-level services that run in every tenant: the scope guard, the feature guard, the egress guard, the cookie hardening, the parent removal guard, the Fetch Metadata guard and the pages for addresses that are not available. Register them in `Program.cs`:
 
 ```csharp
 builder.Services
@@ -222,7 +222,24 @@ The Parent feature depends on `OrchardCore.AuditTrail` and records every life-cy
 
 ### Unavailable addresses
 
-When the Default tenant has no host name, Orchard Core sends it every request that no running tenant claims. Without a guard, the address of a suspended or removed child, or any address under a parent's host, would show the platform site and its sign-in page. In the Default tenant, a middleware answers such a request with `404` and a short "This site is not available" page instead. It matches the hosts of every parent and child tenant, with or without a port, and every host under a parent's host. A host of an ordinary tenant is left alone.
+A tenant that is suspended or not set up yet serves no pages. Orchard Core answers its address with nothing, or, when the Default tenant has no host name, with the platform site and its sign-in page. So the host answers the addresses of a hierarchy itself (`UnavailableAddressMiddleware`), ahead of every tenant:
+
+| The tenant of the address | What its visitors read | Status |
+| --- | --- | --- |
+| Suspended | **This site is not available right now** | `503` |
+| Suspended with **It is down for maintenance** | **This site is down for maintenance** | `503` |
+| Not set up yet | **This site is being set up**; the page loads again by itself | `503` |
+| Removed, or never there under a parent's host | **This site is not available** | `404` |
+
+It matches the hosts of every parent and child tenant, with or without a port, and every host under a parent's host. A host of an ordinary tenant, and one nobody has, are left alone. The pages follow the reader's light or dark setting, are in the language they prefer of the ones the Default tenant supports, and are never cached or indexed. They never say why a site is suspended.
+
+The page of a suspended child asks **Do you run this site?** and links to `/site-owner/{entryId}` in its parent. After signing in, the person the child belongs to is sent to what brings it back, such as the payment that is overdue, or is told to contact the parent when a person suspended it. Everybody else reads only that the site doesn't belong to their account. A module that gives its records child tenants says who that person is, and which page they need, with an `IChildTenantOwnerPageProvider`:
+
+```csharp
+services.AddScoped<IChildTenantOwnerPageProvider, SubscriptionSiteOwnerPageProvider>();
+```
+
+`FindAsync(owner, user)` returns `null` for a record of another module or of another user. [Subscriptions](subscriptions.md#selling-child-tenants-from-a-parent-tenant) registers one for the sites it sells.
 
 ## Isolation between parents
 
@@ -482,7 +499,7 @@ An invoice that is due today counts as overdue in this query. The site then stay
 
 - Give every tenant its own host name, never a path prefix: `{firm}.platform.com` for parents and `{business}.{firm}.platform.com` for children. This needs wildcard DNS, a certificate for `*.platform.com` and one for `*.{firm}.platform.com` per parent.
 - Serve every tenant over HTTPS, so the `__Host-` cookies work.
-- Give the Default tenant its own host name too, such as `platform.com`. Then no unknown host reaches it at all; the unavailable-address guard covers the case where it has none.
+- Give the Default tenant its own host name too, such as `platform.com`. Then no unknown host reaches it at all; the [pages for unavailable addresses](#unavailable-addresses) cover the case where it has none.
 - Register the platform domain in the private section of the Public Suffix List, so one parent's children cannot set cookies for another parent or make same-site requests to it.
 - With several nodes, use `OrchardCore.Tenants.Distributed`, a shared shell settings store (the shells database or Azure Blob) and a shared data protection key ring.
 - Background tasks run only for tenants that have served a request since the process started.
@@ -506,4 +523,4 @@ An invoice that is due today counts as overdue in this query. The site then stay
 | A child's setup fails | The application log has the error. A database strategy needs a pool whose login can create databases, schemas and logins. Fix it, then click **Retry**. |
 | A child shows **Setup failed**, but **Retry** and **Discard** are missing | Its site exists, so neither may remove it. Choose **Manage** → **Suspend**, then **Resume** to finish the setup, or **Remove** to delete the site. |
 | Users are signed out when a request reaches another node | The nodes do not share a data protection key ring or the shell settings. See [Deployment](#deployment). |
-| The address of a suspended child shows the platform's sign-in page | The application runs without `AddTenantHierarchy()`, so the unavailable-address guard is not installed. |
+| The address of a suspended child shows the platform's sign-in page | The application runs without `AddTenantHierarchy()`, so the host doesn't answer for it. |

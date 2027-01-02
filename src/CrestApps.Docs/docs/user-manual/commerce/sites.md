@@ -92,6 +92,7 @@ Two buyers can't pay for the same address at the same time. The second one is to
 | **Being created** | The site is paid for and is being set up. |
 | **Retrying** | The last attempt failed and another one is scheduled. Nothing for the customer to do. |
 | **Ready** | The site exists. Click **Open** to go to it and sign in with the administrator account entered at checkout. |
+| **Suspended** | The site is not running, because its subscription isn't paid or has ended, or because you suspended it. **See subscription** opens the customer's subscriptions, where an overdue payment can be paid. |
 | **Needs help** | The site could not be set up. The page says *We could not finish setting this site up. Please contact support.* |
 
 Each row also shows the **Site name** and when it was **Bought**. While a site is still being created, the page notes that a new site usually takes a minute or two to appear; reload the page to see its progress.
@@ -215,6 +216,10 @@ Nothing is deleted when a site is suspended.
 <YouTube video="selling-sites" title="Video of the statuses and what happens when the subscription ends" start={241} end={301} />
 
 A sold site runs for as long as its subscription is current, including the period the customer already paid for after cancelling and the grace period after a failed payment. When the subscription is no longer current, the site is **disabled**: it stops serving visitors, but nothing is deleted. If the subscription becomes current again, for example when the customer pays a late renewal, the site is enabled again exactly as it was.
+
+The customer gets an e-mail that says their site is suspended and, when a payment is overdue, a link to pay it. Write its text under **Settings** → **Commerce** → **Emails**, kind **Site suspended**.
+
+When your store sells sites from a [parent site](#sell-sites-from-a-parent-site), the address of a suspended site shows visitors **This site is not available right now**, without a reason. Its customer follows **Sign in to see what you can do** on that page, pays what is overdue and gets an **Open your site** button. When you suspended the site yourself, they are asked to contact you.
 
 A site you disabled yourself under **Tenants** stays off whatever the customer pays, until you enable it. The same goes for every site that was disabled before the upgrade to 3.0.0, including those disabled for a lapsed subscription: when such a customer pays, enable their site under **Tenants**.
 

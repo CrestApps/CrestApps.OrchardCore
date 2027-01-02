@@ -2,10 +2,13 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.TenantHierarchy.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
+using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Subscriptions.Services;
 
@@ -114,10 +117,31 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
             return;
         }
 
-        if (!await _children.SetStateAsync(child, state == TenantState.Running))
+        var changed = await _children.SetStateAsync(child, state == TenantState.Running);
+
+        if (changed && state == TenantState.Disabled && child.State == ChildTenantRuntimeState.Running)
+        {
+            TellSubscriber(context, job);
+        }
+
+        if (!changed)
         {
             _logger.LogWarning("The site '{TenantName}' stays suspended although subscription '{SubscriptionId}' is current, because a person suspended it.", tenantName, context.Subscription?.ItemId);
         }
+    }
+
+    // After the change is saved, so nobody is told of one that was not.
+    private static void TellSubscriber(SubscriptionEntitlementContext context, TenantProvisioningJob job)
+    {
+        if (ShellScope.Current is null || context.Subscription is null)
+        {
+            return;
+        }
+
+        var subscriptionId = context.Subscription.ItemId;
+        var jobId = job.ItemId;
+
+        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<SoldSiteSuspendedNotice>().SendAsync(subscriptionId, jobId));
     }
 
     private async Task ForgetUnsavedStateAsync(string tenantName)
@@ -232,6 +256,7 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
         if (state == TenantState.Disabled)
         {
             await SuspendAsync(settings);
+            TellSubscriber(context, job);
         }
         else
         {

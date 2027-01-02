@@ -80,7 +80,8 @@ public interface ITenantHierarchyBroker
     /// Disables a child tenant of the current parent tenant.
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
-    Task<TenantHierarchyResult> SuspendChildAsync(string entryId);
+    /// <param name="isMaintenance">Whether its visitors are told that it is down for maintenance and back soon.</param>
+    Task<TenantHierarchyResult> SuspendChildAsync(string entryId, bool isMaintenance = false);
 
     /// <summary>
     /// Enables a suspended child tenant of the current parent tenant, and finishes its setup when that was interrupted. It

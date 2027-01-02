@@ -433,8 +433,8 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             });
         broker.Setup(value => value.UpdateChildSettingsAsync(It.IsAny<string>()))
             .ReturnsAsync((string id) => Record($"update:{id}"));
-        broker.Setup(value => value.SuspendChildAsync(It.IsAny<string>()))
-            .ReturnsAsync((string id) => ThrowingSuspensions.Contains(id)
+        broker.Setup(value => value.SuspendChildAsync(It.IsAny<string>(), It.IsAny<bool>()))
+            .ReturnsAsync((string id, bool _) => ThrowingSuspensions.Contains(id)
                 ? throw new InvalidOperationException("The settings could not be saved.")
                 : ChangeState(id, "suspend", ChildTenantRuntimeState.Running, ChildTenantRuntimeState.Suspended));
         broker.Setup(value => value.ResumeChildAsync(It.IsAny<string>()))

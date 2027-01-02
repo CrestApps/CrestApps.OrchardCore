@@ -300,10 +300,10 @@ public sealed partial class TenantHierarchyBroker : ITenantHierarchyBroker
     }
 
     /// <inheritdoc/>
-    public Task<TenantHierarchyResult> SuspendChildAsync(string entryId)
-        => TenantHierarchyTelemetry.MeasureChildOperationAsync(TenantHierarchyTelemetry.OperationSuspend, entryId, () => SuspendChildCoreAsync(entryId));
+    public Task<TenantHierarchyResult> SuspendChildAsync(string entryId, bool isMaintenance = false)
+        => TenantHierarchyTelemetry.MeasureChildOperationAsync(TenantHierarchyTelemetry.OperationSuspend, entryId, () => SuspendChildCoreAsync(entryId, isMaintenance));
 
-    private async Task<TenantHierarchyResult> SuspendChildCoreAsync(string entryId)
+    private async Task<TenantHierarchyResult> SuspendChildCoreAsync(string entryId, bool isMaintenance)
     {
         EnsureParent();
 
@@ -318,6 +318,8 @@ public sealed partial class TenantHierarchyBroker : ITenantHierarchyBroker
         {
             return TenantHierarchyResult.Failure(S["Only a running {0} can be suspended.", GetChildLabel()]);
         }
+
+        child[TenantHierarchyConstants.SettingsKeys.Maintenance] = isMaintenance ? bool.TrueString : null;
 
         await RunForAsync(child.Name, () => _shellHost.UpdateShellSettingsAsync(child.AsDisabled()));
 
@@ -358,6 +360,9 @@ public sealed partial class TenantHierarchyBroker : ITenantHierarchyBroker
             await store.SaveChangesAsync();
         }
 
+        var maintenance = child[TenantHierarchyConstants.SettingsKeys.Maintenance];
+        child[TenantHierarchyConstants.SettingsKeys.Maintenance] = null;
+
         await RunForAsync(child.Name, () => _shellHost.UpdateShellSettingsAsync(child.AsRunning()));
 
         if (!isUnfinished)
@@ -377,6 +382,7 @@ public sealed partial class TenantHierarchyBroker : ITenantHierarchyBroker
 
         if (child?.IsRunning() == true)
         {
+            child[TenantHierarchyConstants.SettingsKeys.Maintenance] = maintenance;
             await RunForAsync(tenantName, () => _shellHost.UpdateShellSettingsAsync(child.AsDisabled()));
 
             if (entry.Suspension is { } suspension && string.Equals(suspension.SettingsVersionId, suspendedVersionId, StringComparison.Ordinal))

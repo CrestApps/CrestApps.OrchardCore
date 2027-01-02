@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http;
@@ -29,7 +30,7 @@ public static class TenantHierarchyOrchardCoreBuilderExtensions
     /// <summary>
     /// Installs the tenant hierarchy guards in every tenant: the <see cref="IShellHost"/> scope guard, the feature
     /// guard, the egress guard, the <c>__Host-</c> cookie names, the parent removal guard, the Fetch Metadata guard and
-    /// the guard that keeps the Default tenant from answering for a hierarchy tenant that is not running.
+    /// the pages the host shows for a hierarchy tenant that is not running.
     /// Each guard reads the tenant's own shell settings and does nothing unless the tenant is part of a hierarchy.
     /// Call it from <c>Program.cs</c>, inside <c>AddOrchardCms(builder =&gt; builder.AddTenantHierarchy())</c>.
     /// </summary>
@@ -56,6 +57,7 @@ public static class TenantHierarchyOrchardCoreBuilderExtensions
 
         DecorateShellHost(services);
 
+        services.AddTransient<IStartupFilter, UnavailableAddressStartupFilter>();
         services.AddSingleton<IShellRemovingHandler, ParentRemovalHostHandler>();
         services.AddSingleton<IChildTenantDatabaseProvisioner, SqliteChildDatabaseProvisioner>();
         services.AddSingleton<IChildTenantDatabaseProvisioner, TablePrefixChildDatabaseProvisioner>();
@@ -79,6 +81,8 @@ public static class TenantHierarchyOrchardCoreBuilderExtensions
             order: int.MaxValue);
 
         builder.Configure(app => app.UseMiddleware<ParentFetchMetadataMiddleware>(), FetchMetadataMiddlewareOrder);
+
+        // The first request after a start can reach the Default tenant before the host-level one knows the tenants.
         builder.Configure(app => app.UseMiddleware<UnavailableAddressMiddleware>(), FetchMetadataMiddlewareOrder);
 
         return builder;

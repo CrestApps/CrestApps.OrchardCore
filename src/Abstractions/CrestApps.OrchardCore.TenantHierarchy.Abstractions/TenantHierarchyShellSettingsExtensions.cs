@@ -134,6 +134,17 @@ public static class TenantHierarchyShellSettingsExtensions
     }
 
     /// <summary>
+    /// Returns whether a tenant was taken offline for maintenance.
+    /// </summary>
+    /// <param name="settings">The shell settings of the tenant.</param>
+    public static bool IsInMaintenance(this ShellSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        return bool.TryParse(settings[TenantHierarchyConstants.SettingsKeys.Maintenance], out var isMaintenance) && isMaintenance;
+    }
+
+    /// <summary>
     /// Reads the policy of a parent tenant. Missing values keep their defaults.
     /// </summary>
     /// <param name="settings">The shell settings of the parent tenant.</param>

@@ -5,6 +5,9 @@
 @* A customer is told where their site stands in their own words, not with the job's stored status. *@
 @switch (Model.Value.Job.Status)
 {
+    case TenantProvisioningStatus.Succeeded when Model.Value.IsSuspended:
+        <span class="badge text-bg-warning">@T["Suspended"]</span>
+        break;
     case TenantProvisioningStatus.Succeeded:
         <span class="badge text-bg-success">@T["Ready"]</span>
         break;

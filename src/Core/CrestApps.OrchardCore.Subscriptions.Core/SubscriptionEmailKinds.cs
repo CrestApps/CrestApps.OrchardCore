@@ -19,4 +19,9 @@ public static class SubscriptionEmailKinds
     /// A free trial is ending.
     /// </summary>
     public const string TrialEnding = "subscription-trial-ending";
+
+    /// <summary>
+    /// The site that was bought with a subscription was suspended.
+    /// </summary>
+    public const string SiteSuspended = "subscription-site-suspended";
 }

@@ -36,7 +36,7 @@ public sealed class SoldSiteConfirmationDisplayDriver : DisplayDriver<CheckoutFl
 
         return Initialize<SoldSiteConfirmationViewModel>("SoldSiteConfirmation", model =>
         {
-            model.SiteTitle = string.IsNullOrEmpty(job.TenantTitle) ? job.SiteName : job.TenantTitle;
+            model.SiteTitle = job.SiteTitle;
             model.IsReady = job.Status == TenantProvisioningStatus.Succeeded;
             model.IsAwaitingPayment = job.Status == TenantProvisioningStatus.AwaitingPayment;
             model.InvitedEmail = job.InvitesAdministrator ? job.AdminEmail : null;

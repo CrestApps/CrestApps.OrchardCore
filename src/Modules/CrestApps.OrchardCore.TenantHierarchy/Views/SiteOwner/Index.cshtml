@@ -1,0 +1,27 @@
+@model SiteOwnerViewModel
+
+@{
+    var title = Model.Name is null ? T["Site not found"] : Model.SiteUrl is null ? T["{0} is paused", Model.Name] : T["{0} is running", Model.Name];
+}
+
+<zone Name="Title">
+    <breadcrumb name="SiteOwner" title="@title" />
+</zone>
+
+<div class="container my-5" style="max-width: 540px">
+    <h1 class="h3 mb-3 text-break">@title</h1>
+    @if (Model.Name is null)
+    {
+        <p>@T["This site doesn't belong to the account you are signed in with. Sign in with the account it was bought with, or contact {0}.", Model.SiteName]</p>
+    }
+    else if (Model.SiteUrl is not null)
+    {
+        <p>@T["The site works again."]</p>
+        <p class="mb-0"><a class="btn btn-primary" href="@Model.SiteUrl">@T["Open the site"]</a></p>
+    }
+    else
+    {
+        <p>@T["Nobody can open it at the moment. Nothing on it is deleted. Contact {0} to start it again.", Model.SiteName]</p>
+        <p class="mb-0"><a class="btn btn-secondary" href="@Model.DetailsUrl">@T["See your account"]</a></p>
+    }
+</div>

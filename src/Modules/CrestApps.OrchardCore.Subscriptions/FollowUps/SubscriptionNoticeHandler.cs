@@ -1,10 +1,5 @@
 using System.Globalization;
-using System.Net;
-using CrestApps.OrchardCore.Commerce.Emails;
-using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Currencies;
-using CrestApps.OrchardCore.Customers.Models;
-using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.FollowUps.Models;
 using CrestApps.OrchardCore.FollowUps.Services;
 using CrestApps.OrchardCore.Subscriptions.Core;
@@ -23,36 +18,22 @@ namespace CrestApps.OrchardCore.Subscriptions.FollowUps;
 internal sealed class SubscriptionNoticeHandler : IFollowUpKindHandler
 {
     private readonly ISubscriptionManager _subscriptions;
-    private readonly SubscriptionPaymentPages _pages;
-    private readonly SubscriptionCardService _cards;
-    private readonly ICustomerContactResolver _contacts;
-    private readonly ICommerceEmailSender _email;
-    private readonly SiteUrlGenerator _urls;
+    private readonly SubscriptionNoticeSender _sender;
     private readonly SubscriptionDisplayText _displayText;
-    private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+
     internal readonly IStringLocalizer S;
 
     public SubscriptionNoticeHandler(
         ISubscriptionManager subscriptions,
-        SubscriptionPaymentPages pages,
-        SubscriptionCardService cards,
-        ICustomerContactResolver contacts,
-        ICommerceEmailSender email,
-        SiteUrlGenerator urls,
+        SubscriptionNoticeSender sender,
         SubscriptionDisplayText displayText,
-        ILocalClock localClock,
         IClock clock,
         IStringLocalizer<SubscriptionNoticeHandler> stringLocalizer)
     {
         _subscriptions = subscriptions;
-        _pages = pages;
-        _cards = cards;
-        _contacts = contacts;
-        _email = email;
-        _urls = urls;
+        _sender = sender;
         _displayText = displayText;
-        _localClock = localClock;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -69,48 +50,15 @@ internal sealed class SubscriptionNoticeHandler : IFollowUpKindHandler
             return FollowUpStepResult.Stop(reason);
         }
 
-        var guest = subscription.OwnerKind == CustomerOwnerKind.Guest;
-        var owner = guest ? CustomerOwner.ForGuest(subscription.OwnerId) : CustomerOwner.ForUser(subscription.OwnerId);
-        var contact = await _contacts.ResolveAsync(
-            owner,
-            guest ? new CustomerContact { DisplayName = subscription.GuestContactName, Email = subscription.GuestContactEmail } : null,
-            cancellationToken);
+        var result = await _sender.SendAsync(subscription, EmailKindOf(kind), notice => BuildText(kind, notice), cancellationToken);
 
-        if (string.IsNullOrEmpty(contact?.Email))
+        return result switch
         {
-            return FollowUpStepResult.Stop(S["The subscriber has no e-mail address."]);
-        }
-
-        if (!_email.CanSend)
-        {
-            return FollowUpStepResult.Skipped(S["E-mail isn't set up."]);
-        }
-
-        var payUrl = await _pages.FindUrlAsync(subscription, cancellationToken);
-        var notice = new SubscriptionNotice
-        {
-            Subscription = subscription,
-            SubscriberName = contact.DisplayName,
-            PayUrl = payUrl,
-            AccountUrl = guest ? null : await _urls.GetUrlAsync(SubscriptionRouteNames.AccountSubscriptions, null),
-            ChangesCard = payUrl is not null && _cards.CanChange(subscription),
-            GraceEnds = await ToLocalAsync(subscription.GraceEndsUtc),
-            TrialEnds = await ToLocalAsync(subscription.TrialEndsUtc),
+            SubscriptionNoticeResult.Sent => FollowUpStepResult.Sent(),
+            SubscriptionNoticeResult.NoAddress => FollowUpStepResult.Stop(S["The subscriber has no e-mail address."]),
+            SubscriptionNoticeResult.MailIsOff => FollowUpStepResult.Skipped(S["E-mail isn't set up."]),
+            _ => FollowUpStepResult.Retry(S["The e-mail could not be sent."]),
         };
-
-        var sent = await _email.SendAsync(
-            new CommerceEmail
-            {
-                Kind = EmailKindOf(kind),
-                To = contact.Email,
-                Culture = subscription.Culture,
-                Reference = subscription.ItemId,
-                Models = new Dictionary<string, object>(StringComparer.Ordinal) { ["Subscription"] = subscription },
-            },
-            _ => Task.FromResult(BuildContent(kind, notice)),
-            cancellationToken);
-
-        return sent ? FollowUpStepResult.Sent() : FollowUpStepResult.Retry(S["The e-mail could not be sent."]);
     }
 
     private string FindReasonToStop(string kind, Subscription subscription)
@@ -141,7 +89,7 @@ internal sealed class SubscriptionNoticeHandler : IFollowUpKindHandler
         };
 
     // Called in the culture of the e-mail, so every text and date is written in the subscriber's language.
-    private CommerceEmailContent BuildContent(string kind, SubscriptionNotice notice)
+    private SubscriptionNoticeText BuildText(string kind, SubscriptionNotice notice)
     {
         var subscription = notice.Subscription;
         var title = subscription.Title;
@@ -156,28 +104,15 @@ internal sealed class SubscriptionNoticeHandler : IFollowUpKindHandler
             _ => (S["Your payment for {0} is overdue", title].Value, UnpaidLines(notice, title, amount, graceEnds)),
         };
 
-        string[] greeting = [string.IsNullOrEmpty(notice.SubscriberName) ? S["Hello,"] : S["Hello {0},", notice.SubscriberName]];
-        string[] text = [.. greeting, .. lines];
         var (url, label) = kind == SubscriptionFollowUpKinds.TrialEnding
             ? (notice.ChangesCard ? notice.PayUrl : notice.AccountUrl, notice.ChangesCard ? S["Change your card"].Value : S["See your subscriptions"].Value)
             : (notice.PayUrl ?? notice.AccountUrl, notice.PayUrl is null ? S["See your subscriptions"].Value : S["Pay {0}", amount].Value);
 
-        return new CommerceEmailContent
+        return new SubscriptionNoticeText(subject, [.. lines], url, label, new Dictionary<string, string>
         {
-            Subject = subject,
-            Text = string.Join("\n\n", url is null ? text : [.. text, url]),
-            Html = string.Concat(text.Select(line => $"<p>{WebUtility.HtmlEncode(line)}</p>")) +
-                (url is null ? null : $"<p><a href=\"{WebUtility.HtmlEncode(url)}\">{WebUtility.HtmlEncode(label)}</a></p>"),
-            Values = new Dictionary<string, string>
-            {
-                ["SubscriberName"] = notice.SubscriberName,
-                ["Amount"] = amount,
-                ["PayUrl"] = notice.PayUrl,
-                ["AccountUrl"] = notice.AccountUrl,
-                ["GraceEnds"] = graceEnds,
-                ["TrialEnds"] = trialEnds,
-            },
-        };
+            ["GraceEnds"] = graceEnds,
+            ["TrialEnds"] = trialEnds,
+        });
     }
 
     private IEnumerable<string> UnpaidLines(SubscriptionNotice notice, string title, string amount, string graceEnds)
@@ -226,24 +161,4 @@ internal sealed class SubscriptionNoticeHandler : IFollowUpKindHandler
 
     private static string Format(DateTime? date)
         => date?.ToString("D", CultureInfo.CurrentCulture);
-
-    private async Task<DateTime?> ToLocalAsync(DateTime? utc)
-        => utc is { } value ? (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(value, DateTimeKind.Utc))).DateTime : null;
-
-    private sealed class SubscriptionNotice
-    {
-        public Subscription Subscription { get; init; }
-
-        public string SubscriberName { get; init; }
-
-        public string PayUrl { get; init; }
-
-        public string AccountUrl { get; init; }
-
-        public bool ChangesCard { get; init; }
-
-        public DateTime? GraceEnds { get; init; }
-
-        public DateTime? TrialEnds { get; init; }
-    }
 }

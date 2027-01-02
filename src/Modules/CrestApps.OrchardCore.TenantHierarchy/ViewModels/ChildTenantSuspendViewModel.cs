@@ -15,6 +15,11 @@ public class ChildTenantSuspendViewModel
     public string Reason { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the child tenant is down for maintenance, which its visitors are told.
+    /// </summary>
+    public bool IsMaintenance { get; set; }
+
+    /// <summary>
     /// Gets or sets the child tenant.
     /// </summary>
     [BindNever]

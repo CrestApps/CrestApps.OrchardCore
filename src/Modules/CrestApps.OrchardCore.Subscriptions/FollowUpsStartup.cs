@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Timeline;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
@@ -26,6 +27,7 @@ public sealed class FollowUpsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCustomersCore();
+        services.TryAddScoped<SubscriptionNoticeSender>();
         services.AddScoped<ISubscriptionLifecycleHandler, SubscriptionFollowUpScheduler>();
         services.AddTimelineAccessProvider<SubscriptionTimelineAccess>();
         services.AddDisplayDriver<SubscriptionAgreement, SubscriptionFollowUpsDisplayDriver>();

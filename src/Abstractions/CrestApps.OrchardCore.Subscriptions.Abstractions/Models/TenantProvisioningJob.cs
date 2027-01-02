@@ -68,6 +68,13 @@ public sealed class TenantProvisioningJob : CatalogItem, ITimestampedModel
         => string.IsNullOrEmpty(RequestedName) ? TenantName : RequestedName;
 
     /// <summary>
+    /// Gets what the site is called where its buyer reads about it: its title, or else <see cref="SiteName"/>.
+    /// </summary>
+    [JsonIgnore]
+    public string SiteTitle
+        => string.IsNullOrEmpty(TenantTitle) ? SiteName : TenantTitle;
+
+    /// <summary>
     /// Gets or sets the administrator user name created during setup.
     /// </summary>
     public string AdminUsername { get; set; }

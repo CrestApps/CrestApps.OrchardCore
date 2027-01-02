@@ -160,6 +160,11 @@ public static class TenantHierarchyConstants
         public const string SuspendedWithParent = "TenantHierarchy:SuspendedWithParent";
 
         /// <summary>
+        /// Set to <c>true</c> on a tenant that is offline for maintenance, whose visitors are told that it is back soon.
+        /// </summary>
+        public const string Maintenance = "TenantHierarchy:Maintenance";
+
+        /// <summary>
         /// The section of a tenant configuration that lists the features that are always enabled.
         /// </summary>
         public const string Features = "Features";
@@ -265,6 +270,11 @@ public static class TenantHierarchyConstants
         /// The page of a child tenant where its first administrator sets a password.
         /// </summary>
         public const string SiteAdministrator = "site-administrator/{token}";
+
+        /// <summary>
+        /// The page of a parent tenant where the people who run a child tenant that is offline see what to do.
+        /// </summary>
+        public const string SiteOwner = "site-owner/{entryId}";
 
         /// <summary>
         /// The child endpoint that ends the delegated access session.

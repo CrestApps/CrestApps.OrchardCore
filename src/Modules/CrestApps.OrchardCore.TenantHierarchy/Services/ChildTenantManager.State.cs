@@ -147,10 +147,10 @@ public sealed partial class ChildTenantManager
     /// </summary>
     /// <param name="entryId">The registry entry identifier.</param>
     /// <param name="reason">Why it is suspended, or <see langword="null"/>.</param>
-    public Task<TenantHierarchyResult> SuspendAsync(string entryId, string reason = null)
-        => WithChildAsync(entryId, info => SuspendLockedAsync(info, reason), finishSetup: false);
+    public Task<TenantHierarchyResult> SuspendAsync(string entryId, string reason = null, bool isMaintenance = false)
+        => WithChildAsync(entryId, info => SuspendLockedAsync(info, reason, isMaintenance), finishSetup: false);
 
-    private async Task<TenantHierarchyResult> SuspendLockedAsync(ChildTenantInfo info, string reason)
+    private async Task<TenantHierarchyResult> SuspendLockedAsync(ChildTenantInfo info, string reason, bool isMaintenance = false)
     {
         // A site that runs although its setup was not finished can be suspended: nobody works on it, because its lock is held.
         var isUnfinished = info.Entry.Status == ChildTenantStatus.Provisioning && info.State == ChildTenantRuntimeState.Running;
@@ -161,7 +161,7 @@ public sealed partial class ChildTenantManager
         }
 
         var entryId = info.Entry.EntryId;
-        var result = await _broker.SuspendChildAsync(entryId);
+        var result = await _broker.SuspendChildAsync(entryId, isMaintenance);
 
         if (!result.Succeeded || await _broker.GetChildAsync(entryId) is not { } suspended)
         {
@@ -176,6 +176,7 @@ public sealed partial class ChildTenantManager
             IsByAutomation = _actor is not null && string.IsNullOrEmpty(_actor.UserId),
             ByName = GetActor().UserName,
             Reason = ChildTenantSuspension.NormalizeReason(reason),
+            IsMaintenance = isMaintenance,
             SuspendedUtc = _clock.UtcNow,
             SettingsVersionId = suspended.SettingsVersionId,
         };

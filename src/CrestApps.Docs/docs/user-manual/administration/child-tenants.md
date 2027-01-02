@@ -103,7 +103,7 @@ Open **Child tenants** → **All child tenants**, click **Manage** next to the c
 | **Access** | Rules for this child tenant only. See [Decide who may open child tenants](#decide-who-may-open-child-tenants). |
 | **Activity** | Everything that happened to this child tenant, in the Audit Trail. |
 | **Reload** | Restarts the child tenant, for example after a change that has not shown up yet. |
-| **Suspend** | Closes the child tenant to everybody until you **Resume** it. Its address then shows that the site is not available. You can type a reason, which your team sees in the list. |
+| **Suspend** | Closes the child tenant to everybody until you **Resume** it. Its address then shows that the site is not available right now, and links the person who runs it to your site. Tick **It is down for maintenance** to say that it is back soon instead. You can type a reason, which only your team sees, in the list. |
 | **Keep suspended** | Only for a child tenant that a workflow suspended. It stays suspended until a person resumes it, also when the workflow would resume it, for example after a payment. |
 | **Remove** | Only for a suspended child tenant. See below. |
 
@@ -235,5 +235,5 @@ Your platform may host many organizations, each with its own child tenants. They
 | **You cannot open this** | You have no access rule for the child tenant, it is suspended, or it is not one of yours. Ask the person who manages access in your organization. |
 | **Two-factor sign-in required** | Your organization requires it before you open a child tenant. Sign out of your own site, and sign in again with two-factor authentication. |
 | You are signed out of a child tenant | Your session ended: you were idle too long, it reached its maximum length, you signed out of your own site, or your access rule changed. Open the child tenant again from your site. |
-| A child tenant's address shows **This site is not available** | The child tenant is suspended or removed. Resume or restore it, or check the address. |
+| A child tenant's address shows **This site is not available right now** or **This site is not available** | The child tenant is suspended, or was removed. Resume or restore it, or check the address. |
 | **Changed by platform** | Your platform administrator moved the child tenant to another organization, or made it an ordinary tenant. Click **Remove from list** to clear it. |

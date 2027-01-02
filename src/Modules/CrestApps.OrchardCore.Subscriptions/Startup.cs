@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Core;
+using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Products.Core.Listing;
@@ -28,6 +29,7 @@ using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.Tasks;
 using CrestApps.OrchardCore.Subscriptions.Workflows.Drivers;
 using CrestApps.OrchardCore.TenantHierarchy;
+using CrestApps.OrchardCore.TenantHierarchy.Services;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
@@ -280,6 +282,8 @@ public sealed class TenantProvisioningStartup : StartupBase
         // The services that read setup recipes and create a site.
         services.AddSetup();
         services.AddScoped<SoldChildTenants>();
+        services.AddScoped<SoldSiteStates>();
+        services.AddDisplayDriver<SubscriptionAgreement, SoldSiteLinkDisplayDriver>();
 
         if (_isParent)
         {
@@ -287,6 +291,7 @@ public sealed class TenantProvisioningStartup : StartupBase
                 .UseDisplayDriver<ChildTenantOnboardingPartDisplayDriver>();
             services.AddScoped<ITenantFeatureProfileCatalog, ChildTenantFeatureProfileCatalog>();
             services.AddDisplayDriver<CheckoutFlow, ChildTenantStepDisplayDriver>();
+            services.AddScoped<IChildTenantOwnerPageProvider, SubscriptionSiteOwnerPageProvider>();
         }
         else
         {
@@ -331,6 +336,13 @@ public sealed class TenantProvisioningStartup : StartupBase
         // A site that keeps serving after the customer stops paying costs the owner money indefinitely, so
         // the site's state follows the subscription's.
         services.AddScoped<ISubscriptionEntitlementApplier, TenantSubscriptionEntitlementApplier>();
+
+        // The subscriber is told by e-mail when that suspends their site.
+        services.AddCustomersCore();
+        services.TryAddScoped<SubscriptionNoticeSender>();
+        services.AddScoped<SoldSiteSuspendedNotice>();
+        services.AddCommerceEmailSender()
+            .AddCommerceEmailKind(SubscriptionEmailKinds.SiteSuspended, LocalizationSource.Create<TenantProvisioningStartup>("Site suspended"), LocalizationSource.Create<TenantProvisioningStartup>("{{ Subscription }}: the subscription, such as {{ Subscription.Title }}; {{ SubscriberName }}, {{ SiteName }}, {{ SiteUrl }}, {{ Amount }}, {{ PayUrl }} and {{ AccountUrl }}."));
 
         services.AddSingleton<IBackgroundTask, TenantProvisioningBackgroundTask>();
         services.AddNavigationProvider<TenantProvisioningAdminMenu>();

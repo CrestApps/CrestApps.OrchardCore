@@ -45,6 +45,12 @@ public static class SubscriptionConstants
     public const string AgreementDetailDisplayType = "DetailAdmin";
 
     /// <summary>
+    /// The display type of an agreement on a page its subscriber reads, such as the page where they change its card. A
+    /// feature adds what belongs there with a display driver of <c>SubscriptionAgreement</c> in the <c>Content</c> zone.
+    /// </summary>
+    public const string AgreementCustomerDisplayType = "Customer";
+
+    /// <summary>
     /// The YesSql collection the durable tenant provisioning jobs are stored in.
     /// </summary>
     public const string TenantProvisioningCollectionName = "TenantProvisioning";

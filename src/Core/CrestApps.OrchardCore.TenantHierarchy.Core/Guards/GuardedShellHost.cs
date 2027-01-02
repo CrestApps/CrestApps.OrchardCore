@@ -40,6 +40,11 @@ public sealed class GuardedShellHost : IShellHost, IDisposable, IAsyncDisposable
     /// </summary>
     internal IShellHost Inner => _inner;
 
+    /// <summary>
+    /// Gets a value indicating whether the tenants were loaded.
+    /// </summary>
+    internal bool IsInitialized { get; private set; }
+
     /// <inheritdoc/>
     public ShellsEvent LoadingAsync
     {
@@ -69,8 +74,11 @@ public sealed class GuardedShellHost : IShellHost, IDisposable, IAsyncDisposable
     }
 
     /// <inheritdoc/>
-    public Task InitializeAsync()
-        => _inner.InitializeAsync();
+    public async Task InitializeAsync()
+    {
+        await _inner.InitializeAsync();
+        IsInitialized = true;
+    }
 
     /// <inheritdoc/>
     public Task<ShellContext> GetOrCreateShellContextAsync(ShellSettings settings)

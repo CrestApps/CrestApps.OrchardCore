@@ -44,6 +44,12 @@ else if (result is not null)
     <div class="alert alert-success" role="alert">@T["Your new card is saved. It is used from the next payment on."]</div>
 }
 
+@if (result?.Payment is not null)
+{
+    @* After paying, the way back to what was bought comes first. *@
+    <div class="mb-3">@await DisplayAsync(Model.Additions)</div>
+}
+
 <div class="card">
     <div class="card-body">
         <div class="text-body-secondary small">@(Model.IsPaymentDue ? T["Amount due"] : T["Price"])</div>
@@ -90,5 +96,10 @@ else if (result is not null)
         }
     </div>
 </div>
+
+@if (result?.Payment is null)
+{
+    @await DisplayAsync(Model.Additions)
+}
 
 <script asp-name="crestapps-browser" at="Foot"></script>

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Subscriptions.Controllers;
@@ -19,18 +20,26 @@ public sealed class SubscriptionCardController : Controller
 {
     private readonly SubscriptionCardService _cards;
     private readonly IShapeFactory _shapeFactory;
+    private readonly IDisplayManager<SubscriptionAgreement> _displayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SubscriptionCardController"/> class.
     /// </summary>
     /// <param name="cards">Changes the card of a subscription.</param>
+    /// <param name="displayManager">Builds what other features add to the page.</param>
+    /// <param name="updateModelAccessor">Gives the display drivers the model updater.</param>
     /// <param name="shapeFactory">Builds the page a theme can override.</param>
     public SubscriptionCardController(
         SubscriptionCardService cards,
-        IShapeFactory shapeFactory)
+        IShapeFactory shapeFactory,
+        IDisplayManager<SubscriptionAgreement> displayManager,
+        IUpdateModelAccessor updateModelAccessor)
     {
         _cards = cards;
         _shapeFactory = shapeFactory;
+        _displayManager = displayManager;
+        _updateModelAccessor = updateModelAccessor;
     }
 
     /// <summary>
@@ -99,6 +108,8 @@ public sealed class SubscriptionCardController : Controller
         // A payment taken just now changed the stored subscription.
         var current = result?.Payment is null ? subscription : await _cards.FindAsync(token, HttpContext.RequestAborted) ?? subscription;
 
+        var additions = await _displayManager.BuildDisplayAsync(new SubscriptionAgreement(current), _updateModelAccessor.ModelUpdater, SubscriptionConstants.AgreementCustomerDisplayType);
+
         return View(nameof(Index), await _shapeFactory.CreateAsync<SubscriptionCardViewModel>("SubscriptionCard", model =>
         {
             model.Token = token;
@@ -106,6 +117,7 @@ public sealed class SubscriptionCardController : Controller
             model.Result = result;
             model.CanChange = _cards.CanChange(current);
             model.IsPaymentDue = SubscriptionCardService.IsPaymentDue(current);
+            model.Additions = additions;
         }));
     }
 

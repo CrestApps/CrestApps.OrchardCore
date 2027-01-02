@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Subscriptions.ViewModels;
 
@@ -32,4 +33,9 @@ public class SubscriptionCardViewModel
     /// Gets or sets what the payment provider answered, or <see langword="null"/> before the subscriber changed anything.
     /// </summary>
     public RecurringPaymentMethodResult Result { get; set; }
+
+    /// <summary>
+    /// Gets or sets what other features add, such as the way to the site that was bought with the subscription.
+    /// </summary>
+    public IShape Additions { get; set; }
 }
