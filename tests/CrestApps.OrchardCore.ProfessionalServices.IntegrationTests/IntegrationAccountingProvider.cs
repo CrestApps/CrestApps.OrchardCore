@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using CrestApps.OrchardCore.AccountingSync;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
+using CrestApps.OrchardCore.Testing;
 using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.ProfessionalServices.IntegrationTests;
@@ -45,8 +46,8 @@ internal sealed class IntegrationAccountingProvider : IAccountingProvider
 
     public async Task<AccountingCallResult> CreateDocumentAsync(AccountingDocument document, CancellationToken cancellationToken = default)
     {
-        // A slow package, so racing workers overlap.
-        await Task.Delay(20, cancellationToken);
+        // Workers that send the same document at once overlap here, as they would in a slow package.
+        await _tenantBooks.Races.GetOrAdd(document.IdempotencyKey, _ => new RaceWindow(2, TimeSpan.FromMilliseconds(20))).ArriveAsync(cancellationToken);
 
         var id = _tenantBooks.Documents.GetOrAdd(document.IdempotencyKey, key => "ext-" + key);
 
@@ -64,6 +65,8 @@ internal sealed class IntegrationAccountingProvider : IAccountingProvider
 
     internal sealed class Books
     {
+        public ConcurrentDictionary<string, RaceWindow> Races { get; } = new(StringComparer.Ordinal);
+
         public ConcurrentDictionary<string, string> Documents { get; } = new(StringComparer.Ordinal);
 
         public ConcurrentDictionary<string, AccountingPayment> Payments { get; } = new(StringComparer.Ordinal);

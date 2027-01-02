@@ -1006,7 +1006,7 @@ public sealed class TicketEmailIntakeTests
         public Task<bool> IsAccountMemberAsync(string accountId, string userId, CancellationToken cancellationToken = default)
             => Task.FromResult(Members.Contains((accountId, userId)));
 
-        public Task<TicketEmailUser> FindUserAsync(string email)
+        public Task<TicketEmailUser> FindUserAsync(string email, CancellationToken cancellationToken = default)
             => Task.FromResult(Users.TryGetValue(email, out var userId) ? new TicketEmailUser(userId, !Unconfirmed.Contains(userId), !Blocked.Contains(userId)) : null);
 
         public Task<bool> CanReplyAsync(string userId, ContentItem ticket, CancellationToken cancellationToken = default)

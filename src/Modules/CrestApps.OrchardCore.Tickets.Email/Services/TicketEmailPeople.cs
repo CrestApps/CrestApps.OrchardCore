@@ -23,8 +23,9 @@ public interface ITicketEmailPeople
     /// Finds the user with an e-mail address.
     /// </summary>
     /// <param name="email">The address, in its canonical form.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The user, or <see langword="null"/>.</returns>
-    Task<TicketEmailUser> FindUserAsync(string email);
+    Task<TicketEmailUser> FindUserAsync(string email, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Determines whether a user may reply on a ticket, which makes them one of its agents.
@@ -90,7 +91,7 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
     }
 
     /// <inheritdoc/>
-    public async Task<TicketEmailUser> FindUserAsync(string email)
+    public async Task<TicketEmailUser> FindUserAsync(string email, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(email) || _services.GetService<UserManager<IUser>>() is not { } users)
         {
@@ -167,7 +168,7 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
             return new PartyRef(PartyKinds.Contact, contactId);
         }
 
-        return await FindUserAsync(email) is { IsConfirmed: true } user && await IsAccountMemberAsync(accountId, user.UserId, cancellationToken)
+        return await FindUserAsync(email, cancellationToken) is { IsConfirmed: true } user && await IsAccountMemberAsync(accountId, user.UserId, cancellationToken)
             ? new PartyRef(PartyKinds.User, user.UserId)
             : null;
     }

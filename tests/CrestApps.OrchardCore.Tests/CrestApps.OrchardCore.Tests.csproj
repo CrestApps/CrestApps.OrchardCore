@@ -353,6 +353,7 @@
     and BenchmarkDotNet.
   -->
   <ItemGroup>
+    <Compile Include="..\CrestApps.OrchardCore.Testing\RaceWindow.cs" Link="Testing\RaceWindow.cs" />
     <Compile Include="..\CrestApps.OrchardCore.Benchmarks\ProfessionalServices\ReferenceData\*.cs" Link="ProfessionalServices\ReferenceData\%(Filename)%(Extension)" />
   </ItemGroup>
 

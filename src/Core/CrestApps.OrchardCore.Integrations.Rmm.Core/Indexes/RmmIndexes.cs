@@ -215,23 +215,6 @@ public static class RmmIndexing
         => string.IsNullOrEmpty(value) || value.Length <= length ? value : value[..length];
 
     /// <summary>
-    /// Adds the alert list's search columns (the title and the device's name) to the alert index of a site made before
-    /// they were indexed.
-    /// </summary>
-    /// <param name="schemaBuilder">The schema builder.</param>
-    /// <returns>A task.</returns>
-    public static async Task AddAlertSearchColumnsAsync(ISchemaBuilder schemaBuilder)
-    {
-        ArgumentNullException.ThrowIfNull(schemaBuilder);
-
-        await schemaBuilder.AlterIndexTableAsync<RmmAlertIndex>(table =>
-        {
-            table.AddColumn<string>("Title", column => column.Nullable().WithLength(NameLength));
-            table.AddColumn<string>("DeviceName", column => column.Nullable().WithLength(NameLength));
-        }, collection: RmmConstants.CollectionName);
-    }
-
-    /// <summary>
     /// Creates the index tables.
     /// </summary>
     /// <param name="schemaBuilder">The schema builder.</param>

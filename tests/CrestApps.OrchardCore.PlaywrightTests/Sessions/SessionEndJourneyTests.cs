@@ -89,13 +89,7 @@ public sealed class SessionEndJourneyTests
         // Assert: they are no longer offered calls, the notice covers nothing, and what they typed is still there.
         await Assertions.Expect(presence).ToHaveTextAsync("Offline");
         await WaitForOnlineAsync(tenant, false);
-        var agent = await FindAgentAsync(tenant);
-
-        for (var attempt = 0; attempt < 20 && agent.PresenceStatus != AgentPresenceStatus.Offline; attempt++)
-        {
-            await Task.Delay(500, TestContext.Current.CancellationToken);
-            agent = await FindAgentAsync(tenant);
-        }
+        var agent = await Eventually.ReadAsync(() => FindAgentAsync(tenant), found => found.PresenceStatus == AgentPresenceStatus.Offline, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(AgentPresenceStatus.Offline, agent.PresenceStatus);
         Assert.Equal([queueId], agent.QueueIds);
@@ -641,23 +635,16 @@ public sealed class SessionEndJourneyTests
 
     private async Task WaitForOnlineAsync(TestTenant tenant, bool expected)
     {
-        var online = !expected;
-
-        for (var attempt = 0; attempt < 60 && online != expected; attempt++)
-        {
-            online = await _site.Host.InTenantAsync(tenant.Name, async services =>
+        var online = await Eventually.ReadAsync(
+            () => _site.Host.InTenantAsync(tenant.Name, async services =>
             {
                 var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(TestSiteLogin.UserName);
                 var userId = await services.GetRequiredService<UserManager<IUser>>().GetUserIdAsync(user);
 
                 return (await services.GetRequiredService<IAgentSessionService>().BuildSnapshotAsync(userId, TestContext.Current.CancellationToken)).IsOnline;
-            });
-
-            if (online != expected)
-            {
-                await Task.Delay(500, TestContext.Current.CancellationToken);
-            }
-        }
+            }),
+            isOnline => isOnline == expected,
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, online);
     }

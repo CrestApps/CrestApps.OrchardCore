@@ -135,15 +135,15 @@ public sealed class DefaultBoardService : IBoardService
     }
 
     /// <inheritdoc/>
-    public async Task<bool> CanCreateAsync(ClaimsPrincipal user, string sourceKind)
+    public async Task<bool> CanCreateAsync(ClaimsPrincipal user, string sourceKind, CancellationToken cancellationToken = default)
         => GetSource(sourceKind) is { } source && await _authorizationService.AuthorizeAsync(user, source.ManageOwnPermission);
 
     /// <inheritdoc/>
-    public async Task<bool> CanShareAsync(ClaimsPrincipal user, string sourceKind)
+    public async Task<bool> CanShareAsync(ClaimsPrincipal user, string sourceKind, CancellationToken cancellationToken = default)
         => GetSource(sourceKind) is { } source && await _authorizationService.AuthorizeAsync(user, source.ManageSharedPermission);
 
     /// <inheritdoc/>
-    public async Task<bool> CanManageAsync(ClaimsPrincipal user, Board board)
+    public async Task<bool> CanManageAsync(ClaimsPrincipal user, Board board, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(board);

@@ -59,7 +59,7 @@ public sealed class ProfessionalServicesKpiSnapshotTakenEventDisplayDriver : Act
 /// </summary>
 internal sealed class ProfessionalServicesKpiSnapshotWorkflowObserver : IProfessionalServicesKpiSnapshotObserver
 {
-    public Task SnapshotTakenAsync(ProfessionalServicesKpiSnapshot snapshot)
+    public Task SnapshotTakenAsync(ProfessionalServicesKpiSnapshot snapshot, CancellationToken cancellationToken = default)
     {
         var input = new Dictionary<string, object>(StringComparer.Ordinal)
         {

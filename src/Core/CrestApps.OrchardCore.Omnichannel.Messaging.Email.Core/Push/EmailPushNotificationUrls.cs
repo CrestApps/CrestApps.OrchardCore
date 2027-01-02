@@ -15,8 +15,9 @@ public interface IEmailPushNotificationUrls
     /// <param name="route">The endpoint's route, relative to the tenant.</param>
     /// <param name="withKey">Whether the address carries the site's inbound webhook key, for providers that cannot sign
     /// their calls any other way the site can check.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The address, or <see langword="null"/> when the site has no base URL (or no webhook key, when asked).</returns>
-    Task<string> GetUrlAsync(string route, bool withKey);
+    Task<string> GetUrlAsync(string route, bool withKey, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -40,7 +41,7 @@ public sealed class EmailPushNotificationUrls : IEmailPushNotificationUrls
     }
 
     /// <inheritdoc/>
-    public async Task<string> GetUrlAsync(string route, bool withKey)
+    public async Task<string> GetUrlAsync(string route, bool withKey, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(route);
 

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Integrations.Rmm.Core.Indexes;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using CrestApps.OrchardCore.Integrations.Rmm.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -327,8 +328,11 @@ internal sealed class FakeRmmProvider : IRmmProvider
 
     public List<RmmDeviceInfo> Devices { get; } = [];
 
-    /// <summary>How long listing the devices takes, as a slow tool would.</summary>
-    public TimeSpan ListDelay { get; set; }
+    /// <summary>Where the syncs that list the devices at once wait for each other, as they do with a slow tool.</summary>
+    public RaceWindow Listing { get; set; }
+
+    /// <summary>What listing the devices fails with, when the tool is down.</summary>
+    public Exception ListFailure { get; set; }
 
     public string Name => ProviderName;
 
@@ -343,9 +347,14 @@ internal sealed class FakeRmmProvider : IRmmProvider
 
     public async Task<IReadOnlyList<RmmDeviceInfo>> ListDevicesAsync(DataConnectorContext connection, CancellationToken cancellationToken = default)
     {
-        if (ListDelay > TimeSpan.Zero)
+        if (ListFailure is not null)
         {
-            await Task.Delay(ListDelay, cancellationToken);
+            throw ListFailure;
+        }
+
+        if (Listing is not null)
+        {
+            await Listing.ArriveAsync(cancellationToken);
         }
 
         return [.. Devices];

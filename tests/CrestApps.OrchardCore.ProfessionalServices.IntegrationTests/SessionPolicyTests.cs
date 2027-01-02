@@ -210,12 +210,7 @@ public sealed partial class SessionPolicyTests
         // Assert: the agent whose session ended is offline to routing and can't connect again; the other goes on.
         Assert.True(page.CountsAsActivity);
 
-        for (var attempt = 0; attempt < 50 && await IsOnlineAsync(tenant, idleId); attempt++)
-        {
-            await Task.Delay(100, TestContext.Current.CancellationToken);
-        }
-
-        Assert.False(await IsOnlineAsync(tenant, idleId));
+        Assert.False(await Eventually.ReadAsync(() => IsOnlineAsync(tenant, idleId), isOnline => !isOnline, cancellationToken: TestContext.Current.CancellationToken));
         await Assert.ThrowsAnyAsync<Exception>(() => idle.StartAsync(TestContext.Current.CancellationToken));
         Assert.Equal(HubConnectionState.Connected, active.State);
         await active.InvokeAsync("Heartbeat", TestContext.Current.CancellationToken);
@@ -302,12 +297,7 @@ public sealed partial class SessionPolicyTests
         // Act
         using var idle = await SendAsync(tenant, HttpMethod.Get, "/Admin", now.AddMinutes(-10), now.AddMinutes(-31), "agent");
 
-        for (var attempt = 0; attempt < 50 && await IsOnlineAsync(tenant, userId); attempt++)
-        {
-            await Task.Delay(100, TestContext.Current.CancellationToken);
-        }
-
-        var isOnline = await IsOnlineAsync(tenant, userId);
+        var isOnline = await Eventually.ReadAsync(() => IsOnlineAsync(tenant, userId), online => !online, cancellationToken: TestContext.Current.CancellationToken);
         var atTheEnd = await FindAgentAsync(tenant, userId);
 
         // Assert: out of routing, offline with no phone credentials, and still in the queue.
@@ -399,6 +389,7 @@ public sealed partial class SessionPolicyTests
         await using var onCall = await ConnectAgentAsync(tenant, "talking", lastSeen.AddMinutes(-10), lastSeen, HttpTransportType.WebSockets);
         await using var idle = await ConnectAgentAsync(tenant, "idle", lastSeen.AddMinutes(-10), lastSeen, HttpTransportType.WebSockets);
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var onCallClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         idle.Closed += _ =>
         {
@@ -407,11 +398,18 @@ public sealed partial class SessionPolicyTests
             return Task.CompletedTask;
         };
 
+        onCall.Closed += _ =>
+        {
+            onCallClosed.TrySetResult();
+
+            return Task.CompletedTask;
+        };
+
         // Act
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
-        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert: the call's connection is not closed in the seconds after.
+        await Assert.ThrowsAsync<TimeoutException>(() => onCallClosed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         Assert.Equal(HubConnectionState.Connected, onCall.State);
         await onCall.InvokeAsync("Heartbeat", TestContext.Current.CancellationToken);
         Assert.True(await IsOnlineAsync(tenant, onCallId));

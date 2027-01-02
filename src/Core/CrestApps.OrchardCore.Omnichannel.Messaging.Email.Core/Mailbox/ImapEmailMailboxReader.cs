@@ -162,7 +162,6 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
             state.LastError = ex switch
             {
                 AuthenticationException => S["The mail server refused the sign-in. Check the user name and password (or app password) on the address."],
-                EmailOAuthSignInException => S["The OAuth sign-in of the address did not give an access token: {0}", ex.Message],
                 _ => DescribeFailure(ex),
             };
 

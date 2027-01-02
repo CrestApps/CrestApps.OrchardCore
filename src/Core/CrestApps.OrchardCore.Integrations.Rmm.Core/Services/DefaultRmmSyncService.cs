@@ -158,7 +158,7 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
         {
             _logger.LogWarning(exception, "The devices of RMM connection {Connection} could not be listed.", connection.ItemId);
 
-            return new RmmSyncResult([], 0, S["The RMM tool could not be reached: {0}", exception.Message]);
+            return new RmmSyncResult([], 0, S["The RMM tool could not be reached, or it did not answer as expected. Check the connection's address and credentials; the details are in the site's log."]);
         }
 
         var now = _clock.UtcNow;

@@ -1,6 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Projects;
 using CrestApps.OrchardCore.YesSql.Core.Locking;
@@ -65,6 +66,7 @@ public sealed class LockedChangesTests
         // Arrange
         await using var kit = await ProjectsKit.CreateAsync(services => services.RemoveAll<IDistributedLock>().AddSingleton<IDistributedLock, KeyedDistributedLock>());
         var project = await kit.AddProjectAsync(project => project.BudgetThresholdPercent = 0);
+        var everyoneChanged = new RaceWindow(10, TimeSpan.FromMilliseconds(200));
 
         // Act: ten units of work each add one to the project's threshold, under the project's lock, and keep their unit
         // of work open a moment after the change, as a request does.
@@ -90,7 +92,8 @@ public sealed class LockedChangesTests
                 },
                 TestContext.Current.CancellationToken);
 
-            await Task.Delay(50, TestContext.Current.CancellationToken);
+            // The request goes on after the change, as the others make theirs.
+            await everyoneChanged.ArriveAsync(TestContext.Current.CancellationToken);
 
             return changed.Locked;
         }), TestContext.Current.CancellationToken)));

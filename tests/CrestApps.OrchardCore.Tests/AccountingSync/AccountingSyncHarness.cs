@@ -450,8 +450,9 @@ internal sealed class FakeLedger
     {
         Interlocked.Increment(ref _calls);
 
-        // A little time between the read and the write, as a database round trip would take.
-        await Task.Delay(5, cancellationToken);
+        // Others run between the read and the write, as they do during a database round trip.
+        cancellationToken.ThrowIfCancellationRequested();
+        await Task.Yield();
 
         var transaction = _transactions[transactionId];
         var applied = Math.Min(request.Amount, Owed ?? request.Amount);

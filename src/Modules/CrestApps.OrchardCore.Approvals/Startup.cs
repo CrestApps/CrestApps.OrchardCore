@@ -44,6 +44,7 @@ public sealed class Startup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddInvariantNumberInputs();
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ApprovalsConstants.CollectionName));
         services.AddDataMigration<ApprovalsFeatureDependenciesMigrations>();
         services.AddDataMigration<ApprovalsMigrations>()

@@ -203,11 +203,11 @@ internal sealed class PurchaseRequisitionRecordSource : IRecordSource
     public LocalizationSource DisplayName => _displayName;
 
     public async Task<bool> CanSearchAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
-        => await _access.ApplyScopeAsync(user) is not null;
+        => await _access.ApplyScopeAsync(user, cancellationToken) is not null;
 
     public async Task<IReadOnlyList<RecordSummary>> SearchAsync(RecordSearch search, CancellationToken cancellationToken = default)
     {
-        if (await _access.ApplyScopeAsync(search?.User ?? _httpContextAccessor.HttpContext?.User) is not { } scope)
+        if (await _access.ApplyScopeAsync(search?.User ?? _httpContextAccessor.HttpContext?.User, cancellationToken) is not { } scope)
         {
             return [];
         }
@@ -229,7 +229,7 @@ internal sealed class PurchaseRequisitionRecordSource : IRecordSource
     {
         var wanted = (ids ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray();
 
-        if (wanted.Length == 0 || await _access.ApplyScopeAsync(_httpContextAccessor.HttpContext?.User) is not { } scope)
+        if (wanted.Length == 0 || await _access.ApplyScopeAsync(_httpContextAccessor.HttpContext?.User, cancellationToken) is not { } scope)
         {
             return new Dictionary<string, RecordSummary>(StringComparer.Ordinal);
         }

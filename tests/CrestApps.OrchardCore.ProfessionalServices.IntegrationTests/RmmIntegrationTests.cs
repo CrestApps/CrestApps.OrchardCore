@@ -188,20 +188,13 @@ public sealed class RmmIntegrationTests
     // The webhook is acted on after the answer is sent, so the test waits for the alert record.
     private async Task<RmmAlert> WaitForAsync(TestTenant tenant, Func<RmmAlert, bool> condition)
     {
-        for (var attempt = 0; attempt < 100; attempt++)
-        {
-            var alert = await _host.InTenantAsync(tenant, async services =>
-                (await services.GetRequiredService<ICatalog<RmmAlert>>().GetAllAsync(TestContext.Current.CancellationToken)).SingleOrDefault());
+        var alert = await Eventually.ReadAsync(
+            () => _host.InTenantAsync(tenant, async services =>
+                (await services.GetRequiredService<ICatalog<RmmAlert>>().GetAllAsync(TestContext.Current.CancellationToken)).SingleOrDefault()),
+            found => found is not null && condition(found),
+            cancellationToken: TestContext.Current.CancellationToken);
 
-            if (alert is not null && condition(alert))
-            {
-                return alert;
-            }
-
-            await Task.Delay(100, TestContext.Current.CancellationToken);
-        }
-
-        throw new TimeoutException("The RMM alert was not handled in time.");
+        return alert is not null && condition(alert) ? alert : throw new TimeoutException("The RMM alert was not handled in time.");
     }
 
     private Task<int> RmmTicketCountAsync(TestTenant tenant)

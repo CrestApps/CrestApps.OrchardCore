@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.BackgroundTasks;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Dashboard;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Drivers;
 using CrestApps.OrchardCore.ProfessionalServices.Analytics.Indexes;
@@ -44,6 +45,7 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddInvariantNumberInputs();
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ProfessionalServicesAnalyticsConstants.CollectionName));
         services.AddPermissionProvider<ProfessionalServicesAnalyticsPermissionProvider>();
         services.AddScoped<ProfessionalServicesKpiDataLoader>();

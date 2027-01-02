@@ -4,6 +4,7 @@ using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.OAuth;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -276,7 +277,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
     /// </summary>
     /// <returns>The verifier.</returns>
     public static string NewCodeVerifier()
-        => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(48));
+        => SecretTokens.Create(48);
 
     private async Task DisableAsync(string addressId, EmailMailboxSyncState state, string reason, CancellationToken cancellationToken)
     {

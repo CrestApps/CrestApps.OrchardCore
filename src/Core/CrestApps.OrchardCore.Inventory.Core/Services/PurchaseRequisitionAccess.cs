@@ -18,24 +18,27 @@ public interface IPurchaseRequisitionAccessService
     /// </summary>
     /// <param name="user">The user.</param>
     /// <param name="requisition">The requisition.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Whether the user may see it.</returns>
-    Task<bool> CanViewAsync(ClaimsPrincipal user, PurchaseRequisition requisition);
+    Task<bool> CanViewAsync(ClaimsPrincipal user, PurchaseRequisition requisition, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Tells whether a user may change a requisition: purchasing any open one, the person who asked their own draft.
     /// </summary>
     /// <param name="user">The user.</param>
     /// <param name="requisition">The requisition.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Whether the user may change it.</returns>
-    Task<bool> CanEditAsync(ClaimsPrincipal user, PurchaseRequisition requisition);
+    Task<bool> CanEditAsync(ClaimsPrincipal user, PurchaseRequisition requisition, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gives the requisitions a user may see, as a scope <see cref="PurchaseRequisitionScopeFilter"/> turns into a
     /// query filter.
     /// </summary>
     /// <param name="user">The user.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The scope, or <see langword="null"/> when the user may see none.</returns>
-    Task<PurchaseRequisitionScope> ApplyScopeAsync(ClaimsPrincipal user);
+    Task<PurchaseRequisitionScope> ApplyScopeAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -82,19 +85,19 @@ public sealed class PurchaseRequisitionAccessService : IPurchaseRequisitionAcces
         _authorizationService = authorizationService;
     }
 
-    public async Task<bool> CanViewAsync(ClaimsPrincipal user, PurchaseRequisition requisition)
+    public async Task<bool> CanViewAsync(ClaimsPrincipal user, PurchaseRequisition requisition, CancellationToken cancellationToken = default)
     {
         if (user is null || requisition is null)
         {
             return false;
         }
 
-        var scope = await ApplyScopeAsync(user);
+        var scope = await ApplyScopeAsync(user, cancellationToken);
 
         return scope is not null && (scope.All || string.Equals(requisition.OwnerId, scope.OwnerId, StringComparison.Ordinal));
     }
 
-    public async Task<bool> CanEditAsync(ClaimsPrincipal user, PurchaseRequisition requisition)
+    public async Task<bool> CanEditAsync(ClaimsPrincipal user, PurchaseRequisition requisition, CancellationToken cancellationToken = default)
     {
         if (user is null || requisition is null || requisition.IsClosed)
         {
@@ -111,7 +114,7 @@ public sealed class PurchaseRequisitionAccessService : IPurchaseRequisitionAcces
             string.Equals(requisition.OwnerId, UserIdOf(user), StringComparison.Ordinal);
     }
 
-    public async Task<PurchaseRequisitionScope> ApplyScopeAsync(ClaimsPrincipal user)
+    public async Task<PurchaseRequisitionScope> ApplyScopeAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
         if (user is null)
         {

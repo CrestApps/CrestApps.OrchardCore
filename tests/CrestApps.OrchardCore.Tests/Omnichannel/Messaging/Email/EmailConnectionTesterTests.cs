@@ -68,6 +68,18 @@ public sealed class EmailConnectionTesterTests
         Assert.Equal(UnreachableMessage, Failures.Describe(new IOException("The handshake failed.")));
     }
 
+    [Theory]
+    [InlineData(true, "The address's sign-in with its email provider no longer works. Sign in again on the address.")]
+    [InlineData(false, "The address's email provider did not give access just now. If this keeps happening, sign in again on the address; the details are in the site's log.")]
+    public void Describe_AnOAuthSignInThatGaveNoToken_SaysWhatToDoAndNeverTheProvidersWords(bool isDisabled, string expected)
+    {
+        // Act
+        var error = Failures.Describe(new EmailOAuthSignInException("AADSTS70008: tenant 4f1c") { IsDisabled = isDisabled });
+
+        // Assert
+        Assert.Equal(expected, error);
+    }
+
     [Fact]
     public void Describe_IsTranslatedUnderItsOwnClass()
     {

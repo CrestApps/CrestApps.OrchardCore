@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Email.Models;
@@ -126,21 +127,8 @@ public sealed class TicketMailbox
     /// <returns>It.</returns>
     public static async Task<T> WaitForAsync<T>(Func<Task<T>> probe)
         where T : class
-    {
-        var until = DateTime.UtcNow.Add(_wait);
-
-        while (DateTime.UtcNow < until)
-        {
-            if (await probe() is { } value)
-            {
-                return value;
-            }
-
-            await Task.Delay(500);
-        }
-
-        throw new TimeoutException("The e-mail was not processed in time.");
-    }
+        => await Eventually.ReadAsync(probe, found => found is not null, _wait, TimeSpan.FromMilliseconds(500))
+            ?? throw new TimeoutException("The e-mail was not processed in time.");
 
     /// <summary>
     /// Answers the ticket a page shows, as an agent does.

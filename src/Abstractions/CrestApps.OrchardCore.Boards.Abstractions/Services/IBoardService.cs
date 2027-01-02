@@ -46,16 +46,18 @@ public interface IBoardService
     /// </summary>
     /// <param name="user">The user.</param>
     /// <param name="sourceKind">The source.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Whether they may.</returns>
-    Task<bool> CanCreateAsync(ClaimsPrincipal user, string sourceKind);
+    Task<bool> CanCreateAsync(ClaimsPrincipal user, string sourceKind, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns whether the user may share boards of a source with everybody or a team.
     /// </summary>
     /// <param name="user">The user.</param>
     /// <param name="sourceKind">The source.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Whether they may.</returns>
-    Task<bool> CanShareAsync(ClaimsPrincipal user, string sourceKind);
+    Task<bool> CanShareAsync(ClaimsPrincipal user, string sourceKind, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns whether the user may arrange or delete a board: a shared board needs the source's shared permission,
@@ -63,8 +65,9 @@ public interface IBoardService
     /// </summary>
     /// <param name="user">The user.</param>
     /// <param name="board">The board.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Whether they may.</returns>
-    Task<bool> CanManageAsync(ClaimsPrincipal user, Board board);
+    Task<bool> CanManageAsync(ClaimsPrincipal user, Board board, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Loads the cards of each column, as the user may see them, one source query per column.

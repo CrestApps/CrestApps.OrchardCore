@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.ProfessionalServices.Analytics.Services;
 /// </summary>
 internal interface IProfessionalServicesKpiSnapshotObserver
 {
-    Task SnapshotTakenAsync(ProfessionalServicesKpiSnapshot snapshot);
+    Task SnapshotTakenAsync(ProfessionalServicesKpiSnapshot snapshot, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -105,7 +105,7 @@ internal sealed class ProfessionalServicesKpiSnapshotService
 
         foreach (var observer in _serviceProvider.GetServices<IProfessionalServicesKpiSnapshotObserver>())
         {
-            await observer.SnapshotTakenAsync(snapshot);
+            await observer.SnapshotTakenAsync(snapshot, cancellationToken);
         }
 
         return snapshot;

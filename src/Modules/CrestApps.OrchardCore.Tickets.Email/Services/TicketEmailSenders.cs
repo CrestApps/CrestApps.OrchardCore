@@ -39,7 +39,7 @@ public sealed class TicketEmailSenders
         }
 
         var part = ticket.GetOrCreate<TicketPart>();
-        var user = await _people.FindUserAsync(address);
+        var user = await _people.FindUserAsync(address, cancellationToken);
         var userParty = user is null ? default : new PartyRef(PartyKinds.User, user.UserId);
         var mayReply = user is not null && await _people.CanReplyAsync(user.UserId, ticket, cancellationToken);
         var contactParty = await _people.FindContactIdAsync(address, cancellationToken) is { Length: > 0 } contactId

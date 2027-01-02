@@ -101,7 +101,7 @@ internal sealed class EmailPushSourceKit
     public static IEmailPushNotificationUrls Urls(string baseUrl)
     {
         var urls = new Mock<IEmailPushNotificationUrls>();
-        urls.Setup(value => value.GetUrlAsync(It.IsAny<string>(), It.IsAny<bool>()))
+        urls.Setup(value => value.GetUrlAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string route, bool withKey) => baseUrl is null ? null : $"{baseUrl}/{route}{(withKey ? "?key=site-key" : string.Empty)}");
 
         return urls.Object;

@@ -462,7 +462,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             return (default, true);
         }
 
-        if (await _people.FindUserAsync(sender) is { IsConfirmed: true } user)
+        if (await _people.FindUserAsync(sender, cancellationToken) is { IsConfirmed: true } user)
         {
             return (new PartyRef(PartyKinds.User, user.UserId), false);
         }

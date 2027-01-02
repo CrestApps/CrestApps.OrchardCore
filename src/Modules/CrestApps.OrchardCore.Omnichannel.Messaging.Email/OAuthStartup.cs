@@ -28,7 +28,7 @@ public sealed class OAuthStartup : StartupBase
         // The sign-in in progress travels in a signed, short-lived token.
         services.AddSignedLinks();
         services.AddOAuthRefreshTokens();
-        services.AddHttpClient(EmailOAuthTokenService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.AddEgressGuardedHttpClient(EmailOAuthTokenService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<IEmailOAuthProvider, MicrosoftEmailOAuthProvider>();
         services.AddScoped<IEmailOAuthProvider, GoogleEmailOAuthProvider>();
         services.AddScoped<IEmailOAuthAppCredentialsSource, DataConnectionEmailOAuthAppCredentialsSource>();

@@ -21,7 +21,7 @@ public sealed class GmailStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddHttpClient(GmailInboundSource.GmailHttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
+        services.AddEgressGuardedHttpClient(GmailInboundSource.GmailHttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
         services.TryAddScoped<IEmailPushNotificationUrls, EmailPushNotificationUrls>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IEmailInboundSource, GmailInboundSource>());
         services.AddScoped<GmailPushNotifications>();

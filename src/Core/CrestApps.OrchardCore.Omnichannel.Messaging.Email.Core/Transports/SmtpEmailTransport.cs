@@ -126,7 +126,7 @@ public sealed class SmtpEmailTransport : IEmailTransport
             // message names no token.
             _logger.LogWarning("The address's OAuth sign-in gave no access token for the SMTP server {Host}: {Reason}", server.Host.SanitizeLogValue(), ex.Message);
 
-            return MessageDispatchResult.Failed(S["The OAuth sign-in of the address did not give an access token: {0}", ex.Message]);
+            return MessageDispatchResult.Failed(_connectionFailures.Describe(ex));
         }
         catch (SmtpCommandException ex)
         {

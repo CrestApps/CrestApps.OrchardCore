@@ -109,6 +109,7 @@ public sealed class ResourcePlanningWorkflowTests
         var tenant = await _host.CreateTenantAsync(ResourcePlanningConstants.Features.ResourcePlanning);
         var (staffMemberId, _) = await TechnicianAsync(tenant);
         var (_, start) = await RoleDemandAsync(tenant);
+        var bothBooked = new RaceWindow(2, TimeSpan.FromMilliseconds(500));
 
         // Act
         var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(planner => Task.Run(() => _host.InTenantAsync(tenant, async services =>
@@ -123,7 +124,8 @@ public sealed class ResourcePlanningWorkflowTests
                 Notes = $"Planner {planner}",
             }, await AdministratorAsync(services), TestContext.Current.CancellationToken);
 
-            await Task.Delay(500, TestContext.Current.CancellationToken);
+            // The booking is not stored before its request ends, so the other planner gets time to book too.
+            await bothBooked.ArriveAsync(TestContext.Current.CancellationToken);
 
             return booked;
         }), TestContext.Current.CancellationToken)));

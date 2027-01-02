@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Integrations.Rmm;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using CrestApps.OrchardCore.Integrations.Rmm.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Integrations.Rmm;
@@ -97,7 +98,7 @@ public sealed class RmmSyncTests
         await using var harness = await RmmTestHarness.CreateAsync();
         await harness.AddConnectionAsync();
         await harness.MapAsync("org-1", "acc-1");
-        harness.Provider.ListDelay = TimeSpan.FromMilliseconds(200);
+        harness.Provider.Listing = new RaceWindow(2, TimeSpan.FromMilliseconds(200));
         harness.Provider.Devices.AddRange(
         [
             new RmmDeviceInfo { ExternalId = "dev-1", ExternalOrganizationId = "org-1", Name = "PC-1" },
@@ -191,6 +192,23 @@ public sealed class RmmSyncTests
         var unmapped = assets.Single(asset => asset.Name == "Unknown");
         Assert.Null(unmapped.OwnerKind);
         Assert.Null(unmapped.OwnerId);
+    }
+
+    [Fact]
+    public async Task Sync_WhenTheToolFails_NeverShowsTheToolsOwnWords()
+    {
+        // Arrange
+        await using var harness = await RmmTestHarness.CreateAsync();
+        await harness.AddConnectionAsync();
+        harness.Provider.ListFailure = new HttpRequestException("Connection refused (10.0.0.5:8443)");
+
+        // Act
+        var result = await harness.SyncAsync();
+
+        // Assert: the message can't be used to learn which hosts answer on the site's network; the log has it.
+        Assert.False(result.Succeeded);
+        Assert.StartsWith("The RMM tool could not be reached", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("10.0.0.5", result.Error, StringComparison.Ordinal);
     }
 
     [Fact]

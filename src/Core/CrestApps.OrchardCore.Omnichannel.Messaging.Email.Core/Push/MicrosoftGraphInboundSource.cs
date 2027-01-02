@@ -204,7 +204,7 @@ public sealed class MicrosoftGraphInboundSource : EmailPushSourceBase, IEmailInb
         }
 
         // Graph only notifies a public HTTPS address; without one the mailbox is read on a schedule only.
-        var notificationUrl = await _notificationUrls.GetUrlAsync(NotificationsRoute, withKey: false);
+        var notificationUrl = await _notificationUrls.GetUrlAsync(NotificationsRoute, withKey: false, cancellationToken);
 
         if (string.IsNullOrEmpty(notificationUrl) || !notificationUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
