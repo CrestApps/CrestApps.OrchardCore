@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -85,7 +86,14 @@ internal sealed class TicketPolicy : AIToolRecordPolicy<ContentItem>
 
         if (context.ToolName == AddTicketReplyTool.TheName)
         {
-            var isInternal = context.Arguments.TryGetFirstString("internal", out var text) && bool.TryParse(text, out var flag) && flag;
+            // Read as the tool reads it, so the permission checked is for what the call does. The tool adds nothing when
+            // it can't read the value, and says so to anyone who may view the ticket.
+            if (!AIModuleTools.TryReadBool(context.Arguments, "internal", out var flag))
+            {
+                return operations;
+            }
+
+            var isInternal = flag == true;
 
             operations.Add(isInternal ? TicketOperation.Note : TicketOperation.Reply);
 
