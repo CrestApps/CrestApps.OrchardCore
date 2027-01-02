@@ -34,4 +34,9 @@ internal static class MoodleTargetKinds
     /// An enrollment.
     /// </summary>
     public const string Enrollment = "Enrollment";
+
+    /// <summary>
+    /// A grade scale.
+    /// </summary>
+    public const string GradeScale = "GradeScale";
 }

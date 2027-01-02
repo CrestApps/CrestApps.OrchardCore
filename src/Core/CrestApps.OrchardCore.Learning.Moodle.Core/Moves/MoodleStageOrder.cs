@@ -36,6 +36,21 @@ public static class MoodleStageOrder
     public const int Courses = 500;
 
     /// <summary>
+    /// What is graded in the courses.
+    /// </summary>
+    public const int GradeItems = 520;
+
+    /// <summary>
+    /// How the courses are graded.
+    /// </summary>
+    public const int Gradebooks = 530;
+
+    /// <summary>
+    /// The letters courses give for grades.
+    /// </summary>
+    public const int GradeScales = 540;
+
+    /// <summary>
     /// The course staff.
     /// </summary>
     public const int CourseStaff = 600;

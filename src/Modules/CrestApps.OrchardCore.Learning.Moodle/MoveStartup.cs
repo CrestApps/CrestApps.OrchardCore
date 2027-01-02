@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Drivers;
 using CrestApps.OrchardCore.Learning.Moodle.Migrations;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Courses;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Grades;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Learners;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.People;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Roles;
@@ -59,5 +60,6 @@ public sealed class MoveStartup : StartupBase
         services.AddMoodleCourses();
         services.AddMoodleRoles();
         services.AddMoodleLearners();
+        services.AddMoodleGrades();
     }
 }

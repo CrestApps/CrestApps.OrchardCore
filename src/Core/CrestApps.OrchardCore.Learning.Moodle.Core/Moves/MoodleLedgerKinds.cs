@@ -24,4 +24,14 @@ public static class MoodleLedgerKinds
     /// The site roles of people who teach, which their place on the staff of a course needs.
     /// </summary>
     public const string StaffSiteRoles = "staff_site_roles";
+
+    /// <summary>
+    /// How a course is graded.
+    /// </summary>
+    public const string Gradebooks = "course_gradebook";
+
+    /// <summary>
+    /// What makes the grades of a course differ here.
+    /// </summary>
+    public const string GradingNotes = "course_grading_notes";
 }

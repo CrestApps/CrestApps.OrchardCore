@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Grades;
 using CrestApps.OrchardCore.Records;
 using OrchardCore.ContentManagement;
 
@@ -135,8 +136,20 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
         plan.GroupId = plan.Record.Id;
 
         // An activity that is hidden in Moodle stays a draft.
-        plan.State = (IReadOnlyList<string>)[.. activities.Where(activity => activity.Value is not null && !(infos.GetValueOrDefault(activity.Key)?.IsHidden ?? false)).Select(activity => activity.Value)];
+        plan.State = (IReadOnlyList<string>)
+        [
+            .. activities.Where(activity => activity.Value is not null && !(infos.GetValueOrDefault(activity.Key)?.IsHidden ?? false)).Select(activity => activity.Value),
+            .. await GetManualItemsAsync(context, plan.Record.Id, cancellationToken),
+        ];
         plan.Settle(course.Published ? ImportOutcome.Unchanged : ImportOutcome.Created);
+    }
+
+    // The coursework made of grades without an activity.
+    private static async Task<IEnumerable<string>> GetManualItemsAsync(MoodleCarryContext context, string courseId, CancellationToken cancellationToken)
+    {
+        var books = await MoodleGradeBooks.GetAsync(context.Source);
+
+        return (await context.FindTargetsAsync(MoodleTables.GradeItems, books.GetItems(courseId).Where(item => item.IsManual).Select(item => item.Id), cancellationToken)).Values.Select(target => target.Id);
     }
 
     // What each activity of the course became, or null for one that did not come along.

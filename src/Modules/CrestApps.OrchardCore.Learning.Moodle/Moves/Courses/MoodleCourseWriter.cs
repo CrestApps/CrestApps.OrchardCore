@@ -37,24 +37,24 @@ internal sealed class MoodleCourseWriter
         }
 
         var before = MoodleCourseItems.GetVersion(latest);
-        var isPublished = latest.Published;
-        var draft = await _contentManager.GetAsync(courseId, VersionOptions.DraftRequired);
-
-        change(draft);
-        await _contentManager.UpdateAsync(draft);
-
-        if (isPublished)
-        {
-            await _contentManager.PublishAsync(draft);
-        }
-        else
-        {
-            await _contentManager.SaveDraftAsync(draft);
-        }
+        var draft = await ChangeAsync(latest, change);
 
         await context.AcceptVersionAsync(MoodleTables.Courses, moodleId, before, MoodleCourseItems.GetVersion(draft), cancellationToken);
 
         return true;
+    }
+
+    /// <summary>
+    /// Changes an item of a course. A published item stays published, and a draft stays a draft.
+    /// </summary>
+    /// <param name="itemId">The item.</param>
+    /// <param name="change">Changes it.</param>
+    public async Task ChangeItemAsync(string itemId, Action<ContentItem> change)
+    {
+        if (await _contentManager.GetAsync(itemId, VersionOptions.Latest) is { } latest)
+        {
+            await ChangeAsync(latest, change);
+        }
     }
 
     /// <summary>
@@ -71,5 +71,25 @@ internal sealed class MoodleCourseWriter
 
         await _contentManager.PublishAsync(course);
         await context.AcceptVersionAsync(MoodleTables.Courses, moodleId, before, MoodleCourseItems.GetVersion(course), cancellationToken);
+    }
+
+    private async Task<ContentItem> ChangeAsync(ContentItem latest, Action<ContentItem> change)
+    {
+        var isPublished = latest.Published;
+        var draft = await _contentManager.GetAsync(latest.ContentItemId, VersionOptions.DraftRequired);
+
+        change(draft);
+        await _contentManager.UpdateAsync(draft);
+
+        if (isPublished)
+        {
+            await _contentManager.PublishAsync(draft);
+        }
+        else
+        {
+            await _contentManager.SaveDraftAsync(draft);
+        }
+
+        return draft;
     }
 }

@@ -44,6 +44,11 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleTables.Enrolments => S["Enrollments"],
             MoodleTables.CourseModuleCompletions => S["Completed activities"],
             MoodleTables.CourseCompletions => S["Completed courses"],
+            MoodleTables.GradeItems => S["Graded items"],
+            MoodleTables.Grades => S["Grades"],
+            MoodleTables.GradeLetters => S["Grade letters"],
+            MoodleLedgerKinds.Gradebooks => S["Course grading"],
+            MoodleLedgerKinds.GradingNotes => S["Notes on course grading"],
             _ => null,
         };
 
@@ -89,6 +94,26 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleReasons.TeachesCourse => S["The person teaches the course in Moodle, so they are not among its learners here."],
             MoodleReasons.StartsLater => S["The enrolment begins on {0}. It is suspended until then, so resume it on that day.", Value(reason, 0)],
             MoodleReasons.ActivityNotBrought => S["The activity it is about did not come along."],
+            MoodleReasons.PartOfActivity => S["It is the score of an activity, which has it here."],
+            MoodleReasons.NotGraded => S["Nothing was graded."],
+            MoodleReasons.CategoryTotal => S["It is the total of a group of grades. The gradebook here works it out from the scores."],
+            MoodleReasons.CategoryOverridden => S["It is the total of a group of grades that a teacher set by hand. The gradebook here works totals out from the scores."],
+            MoodleReasons.GradeItemNotBrought => S["The item it is a score for has no activity and was left out. The final grade still has it."],
+            MoodleReasons.SecondGrade => S["It is a second grade for the same activity, or one for an outcome. An activity here has one score."],
+            MoodleReasons.ScoreOverridden => S["A teacher set it by hand in Moodle. It came over as they set it."],
+            MoodleReasons.ScoreExcluded => S["Moodle leaves it out of the totals for this person. Here it counts when the course grade is worked out again."],
+            MoodleReasons.GradedHere => S["Somebody already set weights or grade categories for the course here. They were kept."],
+            MoodleReasons.GradesDiffer => S["{0} people would get another course grade from the same scores here, by up to {1} percentage points. Their grades from Moodle stay until somebody in the course gets a new result.", Value(reason, 0), Value(reason, 1)],
+            MoodleReasons.GradeMedian => S["Moodle takes the median of {0}. Here it is the mean.", GradeGroup(reason)],
+            MoodleReasons.GradeLowest => S["Moodle takes the lowest grade of {0}. Here it is the mean.", GradeGroup(reason)],
+            MoodleReasons.GradeHighest => S["Moodle takes the highest grade of {0}. Here it is the mean.", GradeGroup(reason)],
+            MoodleReasons.GradeMode => S["Moodle takes the most frequent grade of {0}. Here it is the mean.", GradeGroup(reason)],
+            MoodleReasons.GradeDropped => S["Moodle leaves the lowest grades of {0} out. Here that works only for one group of grades with no group inside, so they all count.", GradeGroup(reason)],
+            MoodleReasons.GradeExtraCredit => S["'{0}' is extra credit in Moodle. Here it has the weight 0, so it adds nothing.", Value(reason, 0)],
+            MoodleReasons.GradeFormula => S["A formula works out the grade of '{0}' in Moodle. Here it is worked out from the scores.", Value(reason, 0)],
+            MoodleReasons.GradeItemMissing => S["'{0}' counts in Moodle and did not come along, so it does not count here.", Value(reason, 0)],
+            MoodleReasons.GradeMissing => S["{0} people have no score yet for something that counts. Moodle leaves it out until it is graded. Here it counts as 0.", Value(reason, 0)],
+            MoodleReasons.GradeOverridden => S["{0} people have a course grade that a teacher set by hand.", Value(reason, 0)],
             MoodleReasons.NotImported or MoodleReasons.NeedsAttention => new LocalizedString(reason.Code, Value(reason, 0) ?? string.Empty),
             _ => null,
         };
@@ -136,6 +161,10 @@ public sealed class MoodleLedgerText : IImportLedgerText
             _ => S["That can't be done with the run as it stands now."],
         };
     }
+
+    // The name of a group of grades, or the course itself.
+    private LocalizedString GradeGroup(ImportReason reason)
+        => Value(reason, 0) is { Length: > 0 } name ? S["the group '{0}'", name] : S["the course"];
 
     private static string Value(ImportReason reason, int index)
         => reason.Values?.ElementAtOrDefault(index);

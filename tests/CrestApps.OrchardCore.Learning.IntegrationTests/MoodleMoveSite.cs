@@ -7,12 +7,15 @@ using CrestApps.OrchardCore.Learning.Moodle.Core;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Learning.Moodle;
+using CrestApps.OrchardCore.Tests.Learning.Moodle.Moves;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Lists.Models;
 using OrchardCore.Users;
 using YesSql;
 
@@ -146,6 +149,52 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
     }
 
     /// <summary>
+    /// Adds courses as a run leaves them: drafts the ledger knows, each with one link that is the activity "{id}1".
+    /// </summary>
+    public Task<Dictionary<string, string>> AddCoursesAsync(StubRecordSource source, params string[] ids)
+        => RunAsync(async services =>
+        {
+            var contents = services.GetRequiredService<IContentManager>();
+            var courses = new Dictionary<string, string>(StringComparer.Ordinal);
+            var results = new List<ImportLedgerResult>();
+
+            foreach (var id in ids)
+            {
+                var course = await contents.NewAsync(LearningConstants.ContentTypes.Course);
+                var item = await contents.NewAsync(LearningConstants.ContentTypes.LinkLesson);
+                item.DisplayText = "Link " + id;
+                item.Alter<ContainedPart>(part =>
+                {
+                    part.ListContentItemId = course.ContentItemId;
+                    part.ListContentType = course.ContentType;
+                });
+                item.Alter<CourseItemPart>(part => part.Gradable = true);
+                await contents.CreateAsync(item, VersionOptions.Draft);
+
+                course.DisplayText = "Course " + id;
+                course.Alter<CourseOutlinePart>(part => part.Sections = [new CourseSection { Id = "s", Title = "Section", Items = [new CourseOutlineItem { ContentItemId = item.ContentItemId }] }]);
+                await contents.CreateAsync(course, VersionOptions.Draft);
+
+                courses[id] = course.ContentItemId;
+                results.Add(ToResult(source, MoodleTables.Courses, id, course.ContentItemId));
+                results.Add(ToResult(source, MoodleTables.CourseModules, id + "1", item.ContentItemId));
+            }
+
+            await services.GetRequiredService<IImportLedger>().RecordAsync(new ImportRun { ItemId = "courses", SourceSystem = source.SiteKey }, results);
+            await services.GetRequiredService<ISession>().SaveChangesAsync();
+
+            return courses;
+        });
+
+    private static ImportLedgerResult ToResult(StubRecordSource source, string kind, string id, string contentItemId)
+        => new()
+        {
+            Key = new ExternalRecordKey(source.SiteKey, kind, id),
+            Target = new RecordRef(RecordKinds.ContentItem, contentItemId),
+            Outcome = ImportOutcome.Created,
+        };
+
+    /// <summary>
     /// Gives every enrollment of the site with its progress, as
     /// "course person: status completed percent grade | grants | item=state completed score".
     /// </summary>
@@ -162,7 +211,7 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
             {
                 var items = new List<string>();
 
-                foreach (var item in progress[enrollment.ItemId].Items)
+                foreach (var item in progress.GetValueOrDefault(enrollment.ItemId)?.Items ?? [])
                 {
                     items.Add(FormattableString.Invariant($"{(await contents.GetAsync(item.ContentItemId, VersionOptions.Latest)).DisplayText}={item.State} {item.CompletedUtc:s} {item.Score}").TrimEnd());
                 }

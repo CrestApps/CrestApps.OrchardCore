@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Tests.Learning.Moodle;
 /// </summary>
 internal static class MoodleLabAnswers
 {
-    private static readonly Lazy<JsonObject> _answers = new(() => (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "moodle-lab", "expected.json"))));
+    private static readonly Lazy<JsonObject> _answers = new(() => (JsonObject)JsonNode.Parse(File.ReadAllText(MoodleLabBackups.ExpectedPath)));
 
     /// <summary>
     /// The rows of a list as lines of the columns asked for, sorted.

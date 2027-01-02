@@ -46,7 +46,7 @@ public sealed class MoodleRoleMoveTests
         var source = CreateSource();
         await AddRolesAsync(site);
         await site.RunAsync(services => MoodleCarrying.CarryAsync(services, MoodleTables.Users, source));
-        var courses = await AddCoursesAsync(site, source, "20", "21", "22");
+        var courses = await site.AddCoursesAsync(source, "20", "21", "22");
 
         // Act
         var dry = await CarryAsync(site, source, isDryRun: true);
@@ -135,7 +135,7 @@ public sealed class MoodleRoleMoveTests
         var source = CreateSource();
         await AddRolesAsync(site);
         await site.RunAsync(services => MoodleCarrying.CarryAsync(services, MoodleTables.Users, source));
-        var courses = await AddCoursesAsync(site, source, "22");
+        var courses = await site.AddCoursesAsync(source, "22");
         await CarryAsync(site, source, only: ["1", "6"]);
 
         // Act: the answers change, then somebody takes the new role away.
@@ -211,33 +211,6 @@ public sealed class MoodleRoleMoveTests
             });
 
             return true;
-        });
-
-    // The courses as a run leaves them: drafts the ledger knows.
-    private static Task<Dictionary<string, string>> AddCoursesAsync(MoodleMoveSite site, StubRecordSource source, params string[] ids)
-        => site.RunAsync(async services =>
-        {
-            var contents = services.GetRequiredService<IContentManager>();
-            var courses = new Dictionary<string, string>(StringComparer.Ordinal);
-
-            foreach (var id in ids)
-            {
-                var course = await contents.NewAsync(LearningConstants.ContentTypes.Course);
-                course.DisplayText = "Course " + id;
-                await contents.CreateAsync(course, VersionOptions.Draft);
-                courses[id] = course.ContentItemId;
-            }
-
-            var run = new ImportRun { ItemId = "courses", SourceSystem = source.SiteKey };
-            await services.GetRequiredService<IImportLedger>().RecordAsync(run, [.. courses.Select(course => new ImportLedgerResult
-            {
-                Key = new ExternalRecordKey(source.SiteKey, MoodleTables.Courses, course.Key),
-                Target = new RecordRef(RecordKinds.ContentItem, course.Value),
-                Outcome = ImportOutcome.Created,
-            })]);
-            await services.GetRequiredService<ISession>().SaveChangesAsync();
-
-            return courses;
         });
 
     private static Task<List<string>> GetStaffAsync(MoodleMoveSite site, string courseId)

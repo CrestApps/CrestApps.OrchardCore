@@ -189,4 +189,104 @@ public static class MoodleReasons
     /// The role is on a category without courses.
     /// </summary>
     public const string NoCourses = "NoCourses";
+
+    /// <summary>
+    /// The item is part of an activity, which has the score here.
+    /// </summary>
+    public const string PartOfActivity = "PartOfActivity";
+
+    /// <summary>
+    /// Nothing was graded.
+    /// </summary>
+    public const string NotGraded = "NotGraded";
+
+    /// <summary>
+    /// The total of a category, which is worked out here.
+    /// </summary>
+    public const string CategoryTotal = "CategoryTotal";
+
+    /// <summary>
+    /// The total of a category that a teacher set by hand.
+    /// </summary>
+    public const string CategoryOverridden = "CategoryOverridden";
+
+    /// <summary>
+    /// The item without an activity was left out.
+    /// </summary>
+    public const string GradeItemNotBrought = "GradeItemNotBrought";
+
+    /// <summary>
+    /// The activity has a second grade, and an item here has one.
+    /// </summary>
+    public const string SecondGrade = "SecondGrade";
+
+    /// <summary>
+    /// A teacher set the score by hand.
+    /// </summary>
+    public const string ScoreOverridden = "ScoreOverridden";
+
+    /// <summary>
+    /// The score does not count in Moodle.
+    /// </summary>
+    public const string ScoreExcluded = "ScoreExcluded";
+
+    /// <summary>
+    /// The course was graded in its own way here before the move.
+    /// </summary>
+    public const string GradedHere = "GradedHere";
+
+    /// <summary>
+    /// This site works out other grades from the same scores.
+    /// </summary>
+    public const string GradesDiffer = "GradesDiffer";
+
+    /// <summary>
+    /// The category gives the median.
+    /// </summary>
+    public const string GradeMedian = "GradeMedian";
+
+    /// <summary>
+    /// The category gives the lowest grade.
+    /// </summary>
+    public const string GradeLowest = "GradeLowest";
+
+    /// <summary>
+    /// The category gives the highest grade.
+    /// </summary>
+    public const string GradeHighest = "GradeHighest";
+
+    /// <summary>
+    /// The category gives the most frequent grade.
+    /// </summary>
+    public const string GradeMode = "GradeMode";
+
+    /// <summary>
+    /// Lowest grades are left out where that is not possible here.
+    /// </summary>
+    public const string GradeDropped = "GradeDropped";
+
+    /// <summary>
+    /// An item is extra credit.
+    /// </summary>
+    public const string GradeExtraCredit = "GradeExtraCredit";
+
+    /// <summary>
+    /// A formula gives the grade.
+    /// </summary>
+    public const string GradeFormula = "GradeFormula";
+
+    /// <summary>
+    /// An item that counts was not brought.
+    /// </summary>
+    public const string GradeItemMissing = "GradeItemMissing";
+
+    /// <summary>
+    /// Scores are missing, which counts as 0 here.
+    /// </summary>
+    public const string GradeMissing = "GradeMissing";
+
+    /// <summary>
+    /// The course grade was set by hand.
+    /// </summary>
+    public const string GradeOverridden = "GradeOverridden";
 }

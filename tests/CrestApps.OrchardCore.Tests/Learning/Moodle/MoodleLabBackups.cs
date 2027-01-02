@@ -13,6 +13,11 @@ internal static class MoodleLabBackups
     public static TheoryData<string> Versions { get; } = new("4.1", "4.5", "5.3");
 
     /// <summary>
+    /// The file with what the lab put into Moodle.
+    /// </summary>
+    public static string ExpectedPath { get; } = Path.Combine(AppContext.BaseDirectory, "moodle-lab", "expected.json");
+
+    /// <summary>
     /// The path of a backup.
     /// </summary>
     public static string PathOf(string version, string course)

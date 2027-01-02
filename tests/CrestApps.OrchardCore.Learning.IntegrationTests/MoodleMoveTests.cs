@@ -51,9 +51,6 @@ public sealed class MoodleMoveTests
         Assert.True(course.Published);
         Assert.Equal(["Hidden page"], items.Where(item => !item.Published).Select(item => item.DisplayText));
         Assert.Equal(12, items.Count + 2);
-
-        foreach (var line in MoodleMoveSite.Describe(first, MoodleTables.Enrolments, MoodleTables.CourseModuleCompletions, MoodleTables.CourseCompletions)) { TestContext.Current.TestOutputHelper.WriteLine(line); }
-        foreach (var line in await site.DescribeLearnersAsync()) { TestContext.Current.TestOutputHelper.WriteLine(line); }
     }
 
     [Fact]
