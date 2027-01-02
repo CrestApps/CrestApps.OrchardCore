@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Outreach.Models
+@model ShapeViewModel<MoodleInvitationRow>
+
+@switch (Model.Value.Wave.Status)
+{
+    case OutreachRunStatus.Queued:
+        <span class="badge text-bg-secondary">@T["Planned"]</span>
+        break;
+    case OutreachRunStatus.Running:
+        <span class="badge text-bg-primary">@T["Being sent"]</span>
+        break;
+    case OutreachRunStatus.Completed:
+        <span class="badge text-bg-success">@T["Sent"]</span>
+        break;
+    case OutreachRunStatus.Canceled:
+        <span class="badge text-bg-secondary">@T["Stopped"]</span>
+        break;
+    case OutreachRunStatus.Failed:
+        <span class="badge text-bg-danger">@T["Failed"]</span>
+        break;
+}

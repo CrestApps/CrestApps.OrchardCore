@@ -41,6 +41,7 @@ public static class MoodleMoveServiceCollectionExtensions
         services.AddSingleton<MoodlePackagePreparer>();
         services.AddSingleton<MoodleSourceWorkspaces>();
         services.AddScoped<MoodleSourceGuard>();
+        services.AddScoped<MoodlePeppers>();
         services.AddScoped<MoodleSourceCleaner>();
         services.AddScoped<MoodleCourseBackups>();
         services.AddScoped<IMoodlePackageService, MoodlePackageService>();

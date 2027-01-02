@@ -38,6 +38,12 @@ public sealed class MoodleSource : CatalogItem
     public IList<MoodleSourcePackage> Packages { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the peppers of the Moodle site, each protected by the keys of this site: secrets Moodle added to the
+    /// passwords before it hashed them. They go with the packages.
+    /// </summary>
+    public IList<string> ProtectedPeppers { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets when the backups and packages were deleted because nobody used them any more, in UTC.
     /// </summary>
     public DateTime? FilesDeletedUtc { get; set; }

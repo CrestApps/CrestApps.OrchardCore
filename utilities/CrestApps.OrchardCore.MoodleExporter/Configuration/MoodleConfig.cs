@@ -17,6 +17,11 @@ internal sealed partial class MoodleConfig
     public IReadOnlyCollection<string> Computed => _computed;
 
     /// <summary>
+    /// Gets whether Moodle adds a secret to the passwords before it hashes them. The secret itself is never read.
+    /// </summary>
+    public bool HasPeppers { get; private init; }
+
+    /// <summary>
     /// Reads a file.
     /// </summary>
     /// <param name="php">The text of the file.</param>
@@ -25,8 +30,8 @@ internal sealed partial class MoodleConfig
     {
         ArgumentNullException.ThrowIfNull(php);
 
-        var config = new MoodleConfig();
         var code = RemoveComments(php);
+        var config = new MoodleConfig { HasPeppers = Peppers().IsMatch(code) };
 
         foreach (Match match in Assignment().Matches(code))
         {
@@ -134,6 +139,9 @@ internal sealed partial class MoodleConfig
 
     [GeneratedRegex("""['"](?<name>\w+)['"]\s*=>\s*(?<value>(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[^,'"\)\]])*)""", RegexOptions.Singleline)]
     private static partial Regex Option();
+
+    [GeneratedRegex(@"\$CFG->passwordpeppers\s*(\[[^\]]*\]\s*)?=(?![=>])")]
+    private static partial Regex Peppers();
 
     [GeneratedRegex(@"^(-?[0-9]+(\.[0-9]+)?|true|false|null)\z", RegexOptions.IgnoreCase)]
     private static partial Regex Plain();

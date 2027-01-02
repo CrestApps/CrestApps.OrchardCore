@@ -1,6 +1,8 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Playwright;
+using CrestApps.OrchardCore.Users;
 using static Microsoft.Playwright.Assertions;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Learning;
@@ -24,10 +26,10 @@ public sealed class MoodlePackageUploadJourneyTests
     [MemberData(nameof(Viewports))]
     public async Task APackage_IsUploaded_AlsoWhenTheConnectionBreaks(string viewportName)
     {
-        await using var journey = await MoodleJourney.StartAsync(_site, viewportName);
+        await using var journey = await MoodleJourney.StartAsync(_site, viewportName, UsersConstants.Feature.LegacyPasswords);
         var page = journey.Page.Page;
         var folder = Path.Combine(AppContext.BaseDirectory, "moodle-lab", "site-packages", "5.3");
-        var manifest = Directory.GetFiles(folder, "*.moodle.json").Single();
+        var manifest = CopyWithPasswords(Directory.GetFiles(folder, "*.moodle.json").Single());
         var volume = Directory.GetFiles(folder, "*.moodle.vol").Single();
         var ranges = new List<string>();
 
@@ -89,7 +91,14 @@ public sealed class MoodlePackageUploadJourneyTests
         await page.GetByText("Add a newer package").ClickAsync();
         await journey.CheckAsync("moodle-package-ready");
 
-        // Act 3: a dry run reads it.
+        // Act 3: the passwords of a Moodle with a pepper can be checked only with it.
+        await page.GetByText("Moodle adds a pepper to its passwords").ClickAsync();
+        await page.GetByLabel("Pepper", new() { Exact = true }).FillAsync("LAB-pepper#1");
+        await journey.ClickAsync("Add pepper");
+        await Expect(page.GetByText("1 pepper is saved.")).ToBeVisibleAsync();
+        await journey.CheckAsync("moodle-package-pepper");
+
+        // Act 4: a dry run reads it.
         await journey.ClickAsync("Start dry run");
         await journey.WaitForRunAsync();
         await Expect(page.Locator("[data-moodle-run-state]")).ToContainTextAsync("Nothing was written");
@@ -97,5 +106,17 @@ public sealed class MoodlePackageUploadJourneyTests
         await journey.CheckAsync("moodle-package-moves");
 
         Task UploadAsync() => page.Locator("form[data-moodle-package-upload] button[type=submit]").First.ClickAsync();
+    }
+
+    // The package of the lab was made without passwords. What the page shows of them is told by the manifest.
+    private static string CopyWithPasswords(string manifest)
+    {
+        var content = JsonNode.Parse(File.ReadAllText(manifest)).AsObject();
+        var path = Path.Combine(Directory.CreateTempSubdirectory("moodle-package").FullName, Path.GetFileName(manifest));
+
+        content["hasPasswords"] = true;
+        File.WriteAllText(path, content.ToJsonString());
+
+        return path;
     }
 }

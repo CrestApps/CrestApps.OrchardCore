@@ -151,6 +151,14 @@ internal sealed class MoodleUserWriter
         ]);
     }
 
+    /// <summary>
+    /// Gets the language a user has chosen.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <returns>The culture, or <see langword="null"/>.</returns>
+    public static string GetCulture(User user)
+        => GetSection(user, CultureSection, "Culture");
+
     private static string GetField(User user, string field)
     {
         if (field == MoodleProfileTarget.Phone)

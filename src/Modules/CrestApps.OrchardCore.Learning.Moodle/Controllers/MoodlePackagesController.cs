@@ -197,6 +197,67 @@ public sealed class MoodlePackagesController : Controller
     }
 
     /// <summary>
+    /// Adds a pepper of the Moodle site, which its passwords can't be checked without.
+    /// </summary>
+    /// <param name="id">The move.</param>
+    /// <param name="pepper">The pepper.</param>
+    /// <param name="peppers">The peppers.</param>
+    /// <returns>The page of the move.</returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Admin("learning/moodle/{id}/peppers", "LearningMoodlePackagesAddPepper")]
+    public async Task<IActionResult> AddPepper(string id, string pepper, [FromServices] MoodlePeppers peppers)
+    {
+        if (!await AuthorizeAsync())
+        {
+            return Forbid();
+        }
+
+        if (string.IsNullOrEmpty(pepper))
+        {
+            await _notifier.ErrorAsync(H["Enter the pepper."]);
+        }
+        else if (await peppers.AddAsync(id, pepper, HttpContext.RequestAborted) is { Succeeded: false } refused)
+        {
+            await NotifyAsync(refused);
+        }
+        else
+        {
+            await _notifier.SuccessAsync(H["The pepper is kept encrypted, and deleted with the package. Nobody can see it again."]);
+        }
+
+        return ToMove(id);
+    }
+
+    /// <summary>
+    /// Deletes the peppers.
+    /// </summary>
+    /// <param name="id">The move.</param>
+    /// <param name="peppers">The peppers.</param>
+    /// <returns>The page of the move.</returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Admin("learning/moodle/{id}/peppers/delete", "LearningMoodlePackagesDeletePeppers")]
+    public async Task<IActionResult> DeletePeppers(string id, [FromServices] MoodlePeppers peppers)
+    {
+        if (!await AuthorizeAsync())
+        {
+            return Forbid();
+        }
+
+        if (await peppers.DeleteAsync(id, HttpContext.RequestAborted) is { Succeeded: false } refused)
+        {
+            await NotifyAsync(refused);
+        }
+        else
+        {
+            await _notifier.SuccessAsync(H["The peppers were deleted."]);
+        }
+
+        return ToMove(id);
+    }
+
+    /// <summary>
     /// Removes a package.
     /// </summary>
     /// <param name="id">The move.</param>

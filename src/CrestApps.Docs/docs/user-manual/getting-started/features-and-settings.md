@@ -119,6 +119,7 @@ Find the feature by the name shown in **Tools** → **Features**. The [feature r
 | **Time Zones** | Friendly time zone names. | [Time zones](../administration/time-zones.md) |
 | **CrestApps Theme** (under **Design** → **Themes**) | The look of the public site, with color schemes and your logo. Set it up with the **Schemes** and **Settings** buttons on its card. | [Site theme](../administration/site-theme.md) |
 | **Email Code Sign In** | Sign in with a code sent by email instead of a password. | [Users](../administration/users.md) |
+| **Passwords from another system** | People moved here from Moodle sign in with the password they had there. | [Moving from Moodle](../learning/move-from-moodle.md#passwords) |
 | **Wizard** | Ask visitors for information one step at a time, and let them resume. | [Wizard](../../modules/wizard.md) |
 | **CrestApps Recipes** | Descriptions for recipes, and a JSON editor that suggests steps and checks a pasted recipe. | [CrestApps Recipes](../../modules/recipes.md) |
 | **Tenant Hierarchy Platform**, **Parent Tenant**, **Child Tenant** | A parent tenant that creates, manages and opens its own child tenants. | [Child tenants](../administration/child-tenants.md) |

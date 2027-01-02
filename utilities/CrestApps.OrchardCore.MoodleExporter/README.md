@@ -55,7 +55,7 @@ Use `linux-arm64` or `win-x64` for other machines.
 | `--active-since 2024-01-31` | People who haven't been on the site since, and their records. What they wrote in forums, wikis, glossaries and databases stays, without their name, because others replied to it. |
 | `--no-files` | What people handed in, attached or uploaded. The files of the courses themselves stay in their backups. |
 
-Passwords are left out unless you add `--passwords`, which needs `--encrypt`. Never exported are the keys of courses and groups, the secrets of outside tools, the evidence files of competencies, and who wrote an anonymous reply to a feedback form. The front page is not a course, so its activities stay behind.
+Passwords are left out unless you add `--passwords`, which needs `--encrypt`. Only their hashes are exported, so nobody can read them. When `config.php` has `$CFG->passwordpeppers`, the exporter says so and leaves the peppers out: enter them on the page of the move. Never exported are the keys of courses and groups, the secrets of outside tools, the evidence files of competencies, and who wrote an anonymous reply to a feedback form. The front page is not a course, so its activities stay behind.
 
 Activities, courses, files and columns the exporter could not read are named at the end, and the exit code is then 2.
 

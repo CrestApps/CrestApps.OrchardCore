@@ -16,6 +16,16 @@ internal static class MoodlePeopleAnswers
     public const string UserName = "people:username";
 
     /// <summary>
+    /// Whether people keep their password.
+    /// </summary>
+    public const string Password = "people:password";
+
+    /// <summary>
+    /// The password of Moodle works until the first sign-in here replaces it.
+    /// </summary>
+    public const string Keep = "keep";
+
+    /// <summary>
     /// Their records go to the user here only when that user proved to have the email.
     /// </summary>
     public const string Confirmed = "confirmed";

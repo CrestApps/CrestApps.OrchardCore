@@ -18,6 +18,7 @@ internal sealed class MoodlePeopleCarrier : IMoodleRecordCarrier
 {
     private readonly MoodleUserDirectory _directory;
     private readonly MoodleUserWriter _writer;
+    private readonly MoodlePasswords _passwords;
     private readonly UserManager<IUser> _users;
 
     /// <summary>
@@ -25,14 +26,17 @@ internal sealed class MoodlePeopleCarrier : IMoodleRecordCarrier
     /// </summary>
     /// <param name="directory">Finds the users here.</param>
     /// <param name="writer">Writes the users.</param>
+    /// <param name="passwords">Carries the passwords.</param>
     /// <param name="users">The users.</param>
     public MoodlePeopleCarrier(
         MoodleUserDirectory directory,
         MoodleUserWriter writer,
+        MoodlePasswords passwords,
         UserManager<IUser> users)
     {
         _directory = directory;
         _writer = writer;
+        _passwords = passwords;
         _users = users;
     }
 
@@ -185,6 +189,12 @@ internal sealed class MoodlePeopleCarrier : IMoodleRecordCarrier
             plan.TargetVersion = user is null ? null : MoodleUserWriter.GetVersion(user);
             plan.Compare(entry, plan.TargetVersion);
 
+            if (plan.Outcome == ImportOutcome.Unchanged && await _passwords.IsDueAsync(context, person, user))
+            {
+                // The ledger knows nothing of passwords, so a new one in Moodle is found by looking at the user.
+                plan.Settle(ImportOutcome.Updated);
+            }
+
             if (plan.Outcome == ImportOutcome.Updated && same.Any(other => other.UserId != user.UserId))
             {
                 plan.Settle(ImportOutcome.Conflict, MoodleReasons.EmailTakenHere);
@@ -257,18 +267,20 @@ internal sealed class MoodlePeopleCarrier : IMoodleRecordCarrier
                 ? record.Get("email")
                 : record.Get("username");
 
-            // The user has no password: the person sets one with the link to reset it, or signs in another way.
+            // Without the password of Moodle the person sets one with the link to reset it, or signs in another way.
             user = new User
             {
                 UserId = UniqueId.GenerateId().ToLowerInvariant(),
                 UserName = await _directory.GetFreeUserNameAsync(wanted),
             };
             await _writer.ApplyAsync(user, work.Values, context, work.Person, cancellationToken);
+            await _passwords.ApplyAsync(context, work.Person, user);
             result = await _users.CreateAsync(user);
         }
         else
         {
             await _writer.ApplyAsync(user, work.Values, context, work.Person, cancellationToken);
+            await _passwords.ApplyAsync(context, work.Person, user);
             result = await _users.UpdateAsync(user);
         }
 

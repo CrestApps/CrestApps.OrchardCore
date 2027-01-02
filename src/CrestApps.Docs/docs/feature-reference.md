@@ -444,6 +444,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Users.Avatars` | User Avatar | [Users](modules/users.md) |
 | `CrestApps.OrchardCore.Users.Audiences` | User Audiences | [Users](modules/users.md#user-audiences) |
 | `CrestApps.OrchardCore.Users.Cohorts` | Cohorts | [Users](modules/users.md#cohorts) |
+| `CrestApps.OrchardCore.Users.LegacyPasswords` | Passwords from another system | [Users](modules/users.md#passwords-from-another-system) |
 
 ## Multi-Tenancy
 

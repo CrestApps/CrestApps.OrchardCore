@@ -54,6 +54,11 @@ public class MoodleMoveViewModel
     public MoodleComparisonViewModel Comparison { get; set; }
 
     /// <summary>
+    /// Gets or sets the waves of invitations to the people it brought.
+    /// </summary>
+    public AdminListContext Invitations { get; set; }
+
+    /// <summary>
     /// Gets or sets the packages of the whole site.
     /// </summary>
     public AdminListContext Packages { get; set; }
@@ -72,6 +77,11 @@ public class MoodleMoveViewModel
     /// Gets or sets what the package a run would read has.
     /// </summary>
     public MoodlePackageContentsViewModel PackageContents { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the site can keep the passwords a package has.
+    /// </summary>
+    public bool CanKeepPasswords { get; set; }
 
     /// <summary>
     /// Gets or sets the packages in the folder of the server that the move doesn't have.

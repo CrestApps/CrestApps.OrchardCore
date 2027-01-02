@@ -142,6 +142,24 @@
                 <a class="btn btn-secondary" role="button" asp-controller="MoodleRuns" asp-action="Compare" asp-route-id="@source.ItemId" data-url-af="UnsafeUrl">@(Model.Comparison is null ? T["Compare with Moodle"] : T["Compare again"])</a>
             }
         </section>
+
+        <section class="mb-4" aria-labelledby="moodle-invitations-title">
+            <h2 class="h5" id="moodle-invitations-title">@T["5. Invitations"]</h2>
+            <p>@T["The move told nobody about their new account. When this site is ready, email the people how to sign in."]</p>
+            <admin-list name="LearningMoodleInvitations" context="Model.Invitations"
+                        show-select-all="false"
+                        empty-message="@T["<strong>Nobody is invited yet.</strong>"]">
+                <admin-list-list item-css-class="list-group-item" />
+                <admin-list-grid>
+                    <admin-list-column name="Name" position="20" title="@T["Subject"]" />
+                    <admin-list-column name="Status" position="30" title="@T["Status"]" width="auto" />
+                    <admin-list-column name="Counts" position="40" title="@T["People"]" />
+                    <admin-list-column name="Start" position="50" title="@T["Start"]" width="auto" />
+                    <admin-list-column type="Actions" title="@T["Actions"]" />
+                </admin-list-grid>
+            </admin-list>
+            <a class="btn btn-secondary mt-3" asp-controller="MoodleInvitations" asp-action="Create" asp-route-id="@source.ItemId">@T["Invite people"]</a>
+        </section>
     }
 }
 

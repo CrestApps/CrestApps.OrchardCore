@@ -6,6 +6,8 @@ using CrestApps.OrchardCore.Learning.Assessments;
 using CrestApps.OrchardCore.Learning.Coursework;
 using CrestApps.OrchardCore.Learning.Moodle;
 using CrestApps.OrchardCore.Learning.Packages;
+using CrestApps.OrchardCore.Outreach;
+using CrestApps.OrchardCore.Users;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -33,7 +35,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = MoodleConstants.MoveFeature,
     Name = "Move from Moodle",
-    Description = "Moves a Moodle site here from course backups made with people: the people, their roles, the course categories and courses, the enrolments, completions and grades, and the quiz attempts, answers, package attempts, submitted work, certificates, badges, competencies and learning plans, each with its dates. What has no place here goes to the Moodle archive. A dry run tells first what would happen, every record gets an outcome in a report, and nobody is told of anything while it runs.",
+    Description = "Moves a Moodle site here from course backups made with people: the people, their roles, the course categories and courses, the enrolments, completions and grades, and the quiz attempts, answers, package attempts, submitted work, certificates, badges, competencies and learning plans, each with its dates. What has no place here goes to the Moodle archive. A dry run tells first what would happen, every record gets an outcome in a report, and nobody is told of anything while it runs. Afterwards it invites the people by email to sign in.",
     Category = "Learning",
     Dependencies =
     [
@@ -41,6 +43,8 @@ using OrchardCore.Modules.Manifest;
         MoodleConstants.ArchiveFeature,
         CourseworkConstants.Feature,
         ImportLedgerConstants.Feature,
+        OutreachConstants.Feature,
+        UsersConstants.Feature.Area,
     ]
 )]
 

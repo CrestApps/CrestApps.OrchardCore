@@ -269,6 +269,27 @@ A followed confirmation link (`IUserEventHandler.ConfirmedAsync`) records the ad
 
 A password reset from the emailed link proves the address of an account whose sign-ins are paused, so it removes the external logins and passkeys nobody proved are the owner's (`EmailOwnershipPasswordResetEvents`). A notice on Orchard Core's `ResetPasswordConfirmation` page names what was removed. An account whose only second factor is a passkey keeps it (`PasskeySecondFactor`), and its sign-ins stay paused. A reset of any other account, and one an administrator makes, removes nothing.
 
+## Passwords from another system
+
+| | |
+| --- | --- |
+| **Feature Name** | Passwords from another system |
+| **Feature ID** | `CrestApps.OrchardCore.Users.LegacyPasswords` |
+
+Lets people who were brought from another system sign in once with the password they had there. An importer gives the hash of the other system to `ILegacyPasswordService.Carry(userId, hash, peppers)` and keeps the result as the `PasswordHash` of the user. `LegacyPasswordHasher` decorates `IPasswordHasher<IUser>`: it checks such a password with the `ILegacyPasswordVerifier` that knows the hash, and answers that it has to be hashed again, so Identity replaces it with its own at the first sign-in. Lockout, two-factor authentication and every other rule of the login apply as they do for any password.
+
+- **Formats:** bcrypt (`$2a$`, `$2b$`, `$2y$`, a cost of at most 14) and SHA-512 crypt (`$6$`, at most 200,000 rounds), with or without peppers. Register an `ILegacyPasswordVerifier` for another one. A hash no verifier knows is not carried.
+- **What is kept:** the hash and the peppers, protected with the keys of the site and bound to the user, so a user export or a copy of the database has nothing that can be tried out elsewhere. Without the feature such a password is wrong, and the person resets it.
+- **Lifetime:** a password nobody used within 90 days is deleted by a daily task (`CrestApps:Users:LegacyPasswords:Lifetime`), and stops working then whether the task ran or not.
+
+```json
+{ "OrchardCore": { "CrestApps": { "Users": { "LegacyPasswords": { "Lifetime": "90.00:00:00" } } } } }
+```
+
+## Links to the sign-in pages
+
+`ISignInLinks` (Users.Abstractions) gives the addresses of the login page, the page to choose a new password and the page that emails a code, on the site's base URL, for an email. Each is `null` when the site doesn't offer the page or it wouldn't let the person in, such as with **Disable local login** on.
+
 ## User pictures for other modules
 
 `IUserAvatarProvider` gives the address of a user's picture. The User Avatars feature registers one, and the user search (`IUserSearchService`) fills `UserSearchResult.AvatarUrl` from it, so modules show faces (for example the staff organization chart) without knowing where pictures are kept.

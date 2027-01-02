@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.ContentTransfer.Services;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Invitations;
 using CrestApps.OrchardCore.Learning.Moodle.Services;
 using CrestApps.OrchardCore.Learning.Moodle.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -148,7 +149,12 @@ public sealed class MoodleMovesController : Controller
     /// <returns>The page.</returns>
     [HttpGet]
     [Admin("learning/moodle/{id}", "LearningMoodleMovesDetails")]
-    public async Task<IActionResult> Details(string id, [FromServices] MoodleMovePages pages, [FromServices] MoodlePackagePages packages, [FromServices] MoodleSourceCleaner cleaner)
+    public async Task<IActionResult> Details(
+        string id,
+        [FromServices] MoodleMovePages pages,
+        [FromServices] MoodlePackagePages packages,
+        [FromServices] MoodleSourceCleaner cleaner,
+        [FromServices] MoodleInvitationService invitations)
     {
         if (!await AuthorizeAsync())
         {
@@ -164,6 +170,13 @@ public sealed class MoodleMovesController : Controller
         model.Upload = CreateUpload(source.ItemId);
         model.DeletionUtc = await cleaner.GetDeletionTimeAsync(source, HttpContext.RequestAborted);
         await packages.AddAsync(model, HttpContext.RequestAborted);
+
+        if (model.CanCompare)
+        {
+            var waves = await invitations.GetWavesAsync(source, HttpContext.RequestAborted);
+
+            model.Invitations = new AdminListContext<MoodleInvitationRow> { Source = [.. waves.Select(wave => new MoodleInvitationRow { SourceId = source.ItemId, Wave = wave })] };
+        }
 
         return View(model);
     }
@@ -206,17 +219,19 @@ public sealed class MoodleMovesController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Admin("learning/moodle/{id}/delete", "LearningMoodleMovesDelete")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(string id, [FromServices] MoodleInvitationService invitations)
     {
         if (!await AuthorizeAsync())
         {
             return Forbid();
         }
 
+        var source = await _sources.FindByIdAsync(id, HttpContext.RequestAborted);
         var result = await _service.DeleteAsync(id, HttpContext.RequestAborted);
 
         if (result.Succeeded)
         {
+            await invitations.StopAllAsync(source, HttpContext.RequestAborted);
             await _notifier.SuccessAsync(H["The uploaded files were deleted. What was carried from them stays."]);
         }
         else

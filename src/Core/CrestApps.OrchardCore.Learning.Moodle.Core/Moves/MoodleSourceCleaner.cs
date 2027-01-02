@@ -134,6 +134,7 @@ public sealed class MoodleSourceCleaner
 
         source.Packages.Clear();
         source.Files.Clear();
+        source.ProtectedPeppers.Clear();
         source.FilesDeletedUtc = _clock.UtcNow;
 
         await _guard.SaveAsync(source, CancellationToken.None);

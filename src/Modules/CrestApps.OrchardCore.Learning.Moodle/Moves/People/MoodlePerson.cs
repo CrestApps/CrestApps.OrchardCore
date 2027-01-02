@@ -35,6 +35,12 @@ internal sealed record MoodlePerson(MoodleRecord Record, string EmailKey)
     public bool IsUsable => !IsGuest && !IsDeleted && EmailKey is not null;
 
     /// <summary>
+    /// Gets whether Moodle itself checks the password of the person. With any other way to sign in, such as LDAP, Moodle
+    /// has none, or an old one that no longer counts.
+    /// </summary>
+    public bool HasMoodlePassword => Record.Get("auth") is "manual" or "email" && !string.IsNullOrEmpty(Record.Get("password"));
+
+    /// <summary>
     /// Gets the first and last name.
     /// </summary>
     public string FullName => $"{Record.Get("firstname")} {Record.Get("lastname")}".Trim();

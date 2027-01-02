@@ -13,6 +13,18 @@
             "Users": {
               "type": "object",
               "properties": {
+                "LegacyPasswords": {
+                  "type": "object",
+                  "description": "Sign-in with the password of another system.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "Lifetime": {
+                      "type": "string",
+                      "default": "90.00:00:00",
+                      "description": "How long a person can sign in for the first time with the password of the other system, as a time span such as 90.00:00:00. Then it is deleted."
+                    }
+                  }
+                },
                 "EmailSignIn": {
                   "type": "object",
                   "description": "E-mail code sign-in.",

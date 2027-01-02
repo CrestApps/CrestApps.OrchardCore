@@ -26,6 +26,11 @@ internal sealed class ExportSource
     public string WwwRoot { get; private init; }
 
     /// <summary>
+    /// Gets whether the passwords can't be checked without a secret of <c>config.php</c>.
+    /// </summary>
+    public bool HasPeppers { get; private init; }
+
+    /// <summary>
     /// Finds out where everything is.
     /// </summary>
     /// <param name="options">The options.</param>
@@ -70,6 +75,7 @@ internal sealed class ExportSource
             Database = database,
             Files = new MoodleFileStore(files),
             WwwRoot = Find("--url", "wwwroot", "the address of the site (https://…)").TrimEnd('/'),
+            HasPeppers = config.HasPeppers,
         };
 
         string Find(string option, string setting, string what)

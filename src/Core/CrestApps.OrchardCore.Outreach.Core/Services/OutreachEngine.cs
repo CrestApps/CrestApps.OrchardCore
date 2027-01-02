@@ -61,6 +61,7 @@ public sealed class OutreachEngine : IOutreachEngine
             RunId = run.ItemId,
             Sequence = run.BatchesCompleted + 1,
             Cursor = run.Cursor,
+            NextAttemptUtc = run.NotBeforeUtc ?? now,
             CreatedUtc = now,
         }, cancellationToken);
 
@@ -99,4 +100,8 @@ public sealed class OutreachEngine : IOutreachEngine
 
         return true;
     }
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<OutreachRun>> GetRunsAsync(string ownerType, string ownerId, int count, CancellationToken cancellationToken = default)
+        => _runStore.GetByOwnerAsync(ownerType, ownerId, count, cancellationToken);
 }

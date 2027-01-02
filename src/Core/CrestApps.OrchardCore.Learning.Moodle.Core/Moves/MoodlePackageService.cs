@@ -185,6 +185,12 @@ public sealed class MoodlePackageService : IMoodlePackageService
                 }
 
                 source.Packages.Remove(package);
+
+                if (!source.Packages.Any(other => other.HasPasswords))
+                {
+                    source.ProtectedPeppers.Clear();
+                }
+
                 await _guard.SaveAsync(source, cancellationToken);
                 await _files.DeleteAsync(package);
                 _workspaces.Remove(sourceId);

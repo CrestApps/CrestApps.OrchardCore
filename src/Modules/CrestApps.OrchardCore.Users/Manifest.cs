@@ -84,6 +84,18 @@ using OrchardCore.Modules.Manifest;
 )]
 
 [assembly: Feature(
+    Name = "Passwords from another system",
+    Category = "Users",
+    Description = "Lets people who were moved here from another system, such as Moodle, sign in with the password they had there. Their first sign-in replaces it with a password of this site. Passwords nobody used are deleted after 90 days.",
+    Id = UsersConstants.Feature.LegacyPasswords,
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Users,
+        UsersConstants.Feature.Area,
+    ]
+)]
+
+[assembly: Feature(
     Name = "My Account",
     Category = "Users",
     Description = "The \"my account\" area on the site (/account): a home page, a menu and a page frame that other modules add their pages to, such as orders or tickets.",

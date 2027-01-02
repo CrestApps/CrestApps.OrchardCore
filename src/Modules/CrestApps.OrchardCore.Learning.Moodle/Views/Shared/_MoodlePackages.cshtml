@@ -106,6 +106,46 @@
     </div>
 }
 
+@if (contents is not null && source.GetPackage() is { HasPasswords: true })
+{
+    <div class="card mt-3">
+        <h3 class="card-header h6">@T["Passwords"]</h3>
+        <div class="card-body">
+            @if (!Model.CanKeepPasswords)
+            {
+                <p class="mb-0">@T["The package has the passwords of the people, in a form nobody can read. To let people sign in with them, turn on the feature 'Passwords from another system' first. Otherwise everybody sets a new password."]</p>
+            }
+            else
+            {
+                <p>@T["The package has the passwords of the people, in a form nobody can read. The questions ask whether people keep them."]</p>
+                <details open="@(source.ProtectedPeppers.Count > 0)">
+                    <summary>@T["Moodle adds a pepper to its passwords"]</summary>
+                    <p class="mt-2">@T["When '$CFG->passwordpeppers' is in the config.php of Moodle, passwords can only be checked with the values it has. Add each of them, before you start the run."]</p>
+                    @if (source.ProtectedPeppers.Count > 0)
+                    {
+                        <p>@T.Plural(source.ProtectedPeppers.Count, "1 pepper is saved.", "{0} peppers are saved.")</p>
+                    }
+                    @if (!Model.IsInUse)
+                    {
+                        <form asp-controller="MoodlePackages" asp-action="AddPepper" asp-route-id="@source.ItemId" method="post">
+                            <div class="mb-3">
+                                <label class="form-label" for="moodle-pepper">@T["Pepper"]</label>
+                                <input type="password" id="moodle-pepper" name="pepper" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" required aria-describedby="moodle-pepper-hint" />
+                                <span class="hint" id="moodle-pepper-hint">@T["Only the text between the quotes."]</span>
+                            </div>
+                            <button type="submit" class="btn btn-secondary">@T["Add pepper"]</button>
+                            @if (source.ProtectedPeppers.Count > 0)
+                            {
+                                <button type="submit" class="btn btn-outline-danger" asp-controller="MoodlePackages" asp-action="DeletePeppers" asp-route-id="@source.ItemId" formnovalidate>@T["Delete the saved ones"]</button>
+                            }
+                        </form>
+                    }
+                </details>
+            }
+        </div>
+    </div>
+}
+
 @if (!Model.IsInUse)
 {
     <details class="mt-3">

@@ -1,0 +1,36 @@
+@using CrestApps.OrchardCore.Learning.Moodle.Invitations
+@model MoodleInvitationFieldsViewModel
+
+<div class="ocat-wrapper">
+    <span class="ocat-label" id="moodle-invitation-audience">@T["Who gets it"]</span>
+    <div class="ocat-end" role="radiogroup" aria-labelledby="moodle-invitation-audience">
+        <div class="form-check">
+            <input asp-for="Audience" type="radio" class="form-check-input" value="@MoodleInvitationAudience.NotInvited" id="@Html.IdFor(m => m.Audience)_NotInvited" />
+            <label class="form-check-label" for="@Html.IdFor(m => m.Audience)_NotInvited">@T["Everybody the move brought who got no invitation yet"]</label>
+        </div>
+        <div class="form-check">
+            <input asp-for="Audience" type="radio" class="form-check-input" value="@MoodleInvitationAudience.NoPassword" id="@Html.IdFor(m => m.Audience)_NoPassword" />
+            <label class="form-check-label" for="@Html.IdFor(m => m.Audience)_NoPassword">@T["A reminder for everybody the move brought who still has no password of their own here"]</label>
+        </div>
+        <span asp-validation-for="Audience" class="text-danger"></span>
+        <span class="hint">@T["People who had an account here before the move, and disabled accounts, get nothing."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Start">
+    <label asp-for="Start" class="ocat-label">@T["Start"]</label>
+    <div class="ocat-end">
+        <input asp-for="Start" type="datetime-local" class="form-control" />
+        <span asp-validation-for="Start" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty to start now."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="PerHour">
+    <label asp-for="PerHour" class="ocat-label ocat-label-required">@T["People an hour"]</label>
+    <div class="ocat-end">
+        <input asp-for="PerHour" type="number" min="1" max="@MoodleInvitationConstants.MaximumPerHour" class="form-control" required />
+        <span asp-validation-for="PerHour" class="text-danger"></span>
+        <span class="hint">@T["The emails go out at this pace at most. Mail providers limit how much a site may send, and not everybody asks for help in the same hour."]</span>
+    </div>
+</div>

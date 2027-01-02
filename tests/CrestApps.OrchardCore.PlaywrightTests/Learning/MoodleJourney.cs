@@ -18,14 +18,17 @@ internal sealed class MoodleJourney : IAsyncDisposable
 {
     private const float RunTimeout = 90_000;
 
-    private MoodleJourney(SitePage page)
+    private MoodleJourney(SitePage page, TestTenant tenant)
     {
         Page = page;
+        Tenant = tenant;
     }
 
     public SitePage Page { get; }
 
-    public static async Task<MoodleJourney> StartAsync(SiteFixture site, string viewportName)
+    public TestTenant Tenant { get; }
+
+    public static async Task<MoodleJourney> StartAsync(SiteFixture site, string viewportName, params string[] features)
     {
         if (site.SkipReason is not null || site.Host is null)
         {
@@ -34,16 +37,19 @@ internal sealed class MoodleJourney : IAsyncDisposable
 
         var tenant = await site.Host.CreateTenantAsync(
             OrchardTestHost.BlankRecipe,
-            MoodleConstants.MoveFeature,
-            LearningConstants.Features.CourseCategories,
-            LearningConstants.Features.Cohorts,
-            "CrestApps.OrchardCore.Learning.Assessments.Gradebook",
-            CourseworkConstants.Feature,
-            UsersConstants.Feature.Cohorts);
+            [
+                MoodleConstants.MoveFeature,
+                LearningConstants.Features.CourseCategories,
+                LearningConstants.Features.Cohorts,
+                "CrestApps.OrchardCore.Learning.Assessments.Gradebook",
+                CourseworkConstants.Feature,
+                UsersConstants.Feature.Cohorts,
+                .. features,
+            ]);
         var page = await site.OpenAsync(tenant.BaseAddress, Viewport.Named(viewportName));
         await page.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
 
-        return new MoodleJourney(page);
+        return new MoodleJourney(page, tenant);
     }
 
     public ValueTask DisposeAsync()

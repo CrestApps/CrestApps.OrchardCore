@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.ContentTransfer.Services;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Learning.Moodle.ViewModels;
+using CrestApps.OrchardCore.Users.LegacyPasswords;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -27,6 +28,7 @@ public sealed class MoodlePackagePages
     private readonly IContentTransferChunkFileUploadService _uploads;
     private readonly ContentImportOptions _options;
     private readonly MoodleLedgerText _text;
+    private readonly ILegacyPasswordService _passwords;
 
     private readonly IStringLocalizer S;
 
@@ -40,6 +42,7 @@ public sealed class MoodlePackagePages
     /// <param name="options">The limits of an upload.</param>
     /// <param name="text">Says why something was refused.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="passwords">Keeps passwords of other systems, when that feature is on.</param>
     public MoodlePackagePages(
         IMoodlePackageService packages,
         MoodleServerPackages serverPackages,
@@ -47,7 +50,8 @@ public sealed class MoodlePackagePages
         IContentTransferChunkFileUploadService uploads,
         IOptions<ContentImportOptions> options,
         MoodleLedgerText text,
-        IStringLocalizer<MoodlePackagePages> stringLocalizer)
+        IStringLocalizer<MoodlePackagePages> stringLocalizer,
+        ILegacyPasswordService passwords = null)
     {
         _packages = packages;
         _serverPackages = serverPackages;
@@ -55,6 +59,7 @@ public sealed class MoodlePackagePages
         _uploads = uploads;
         _options = options.Value;
         _text = text;
+        _passwords = passwords;
         S = stringLocalizer;
     }
 
@@ -119,6 +124,7 @@ public sealed class MoodlePackagePages
         {
             model.PackageState = await GetStateAsync(source, cancellationToken);
             model.PackageContents = await GetContentsAsync(current, cancellationToken);
+            model.CanKeepPasswords = _passwords is not null;
         }
     }
 

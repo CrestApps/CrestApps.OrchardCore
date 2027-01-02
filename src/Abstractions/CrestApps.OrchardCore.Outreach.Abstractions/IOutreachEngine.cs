@@ -37,4 +37,14 @@ public interface IOutreachEngine
     /// <returns><see langword="true"/> when the run was stopped; <see langword="false"/> when it had already ended (with
     /// nothing held) or does not exist.</returns>
     Task<bool> CancelAsync(string runId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the runs of a record, the newest first.
+    /// </summary>
+    /// <param name="ownerType">The kind of record, as <see cref="OutreachRun.OwnerType"/> keeps it.</param>
+    /// <param name="ownerId">The id of the record.</param>
+    /// <param name="count">The most runs to return.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The runs.</returns>
+    Task<IReadOnlyList<OutreachRun>> GetRunsAsync(string ownerType, string ownerId, int count, CancellationToken cancellationToken = default);
 }

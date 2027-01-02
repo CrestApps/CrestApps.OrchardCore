@@ -7,6 +7,19 @@ namespace CrestApps.OrchardCore.Tests.Learning.Moodle.SitePackages;
 
 public sealed class MoodleExporterConfigurationTests
 {
+    [Theory]
+    [InlineData("$CFG->passwordpeppers = [1 => '#GV]NLie|x$H9[$rW%94bXZvJHa%z'];", true)]
+    [InlineData("$CFG->passwordpeppers[2] = 'another';", true)]
+    [InlineData("// $CFG->passwordpeppers = [1 => 'x'];", false)]
+    [InlineData("$CFG->dbhost = 'localhost';", false)]
+    public void Peppers_AreNoticed_AndNotRead(string php, bool expected)
+    {
+        var config = MoodleConfig.Read("<?php\n" + php);
+
+        Assert.Equal(expected, config.HasPeppers);
+        Assert.Null(config.Get("passwordpeppers"));
+    }
+
     [Fact]
     public void PlainValues_AreReadFromConfig()
     {

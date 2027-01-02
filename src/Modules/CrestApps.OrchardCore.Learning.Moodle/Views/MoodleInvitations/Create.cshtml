@@ -1,0 +1,41 @@
+@model MoodleInvitationViewModel
+
+@{
+    var source = Model.Source;
+    var state = Model.State;
+}
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleInvitationsCreate" title="@T["Invite people"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" route-id="@source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@(source.Title is null ? T["Move"] : T["{0}", source.Title])</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (!state.CanSendEmail)
+{
+    <div class="alert alert-danger">@T["This site can't send email yet. Turn on an email feature under 'Tools', 'Features', and set it up."]</div>
+}
+else if (state.Links.SignIn is null)
+{
+    <div class="alert alert-danger">@T["The emails need the address of this site for their links. Enter the 'Base url' under 'Settings', 'General'."]</div>
+}
+@if (state.CarriedPasswords > 0)
+{
+    <div class="alert alert-info">@T.Plural(state.CarriedPasswords, "1 person can sign in with the password they had in Moodle. The email tells them so.", "{0} people can sign in with the password they had in Moodle. The email tells them so.")</div>
+}
+@if (state.CanSendEmail && state.Links.SignIn is not null && !state.HasWayWithoutPassword)
+{
+    <div class="alert alert-warning">@T["Somebody without a password finds no way in. Turn on the feature 'Users Reset Password' and allow it in its settings, or turn on 'Sign in with an email code'."]</div>
+}
+
+<form asp-action="Create" asp-route-id="@source.ItemId" method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit" disabled="@(!state.IsReady)">@T["Send invitations"]</button>
+        <button class="btn btn-secondary" type="submit" name="isTest" value="true" disabled="@(!state.IsReady)">@T["Send a test to me"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-controller="MoodleMoves" asp-action="Details" asp-route-id="@source.ItemId">@T["Cancel"]</a>
+    </div>
+</form>

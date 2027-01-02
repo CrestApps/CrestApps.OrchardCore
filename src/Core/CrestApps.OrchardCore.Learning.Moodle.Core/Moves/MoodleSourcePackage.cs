@@ -49,6 +49,11 @@ public sealed class MoodleSourcePackage
     public bool IsEncrypted { get; set; }
 
     /// <summary>
+    /// Gets or sets whether it has the hashes of the passwords.
+    /// </summary>
+    public bool HasPasswords { get; set; }
+
+    /// <summary>
     /// Gets or sets its passphrase, protected with the keys of the site.
     /// </summary>
     public string ProtectedPassphrase { get; set; }
@@ -81,6 +86,7 @@ public sealed class MoodleSourcePackage
             CourseCount = manifest.Courses.Count(course => course.Size > 0),
             BasedOn = [.. manifest.BasedOn],
             IsEncrypted = manifest.Encryption is not null,
+            HasPasswords = manifest.HasPasswords,
             Volumes = [.. manifest.Volumes.Select(volume => new MoodleSourceVolume { Name = volume.Name, Size = volume.Size, Hash = volume.Sha256 })],
         };
     }

@@ -151,6 +151,11 @@ internal sealed class ExportRunner
 
         _console.Write(_options.Has("--passwords") ? "  The hashes of the passwords go along." : "  No passwords.");
 
+        if (_options.Has("--passwords") && _source.HasPeppers)
+        {
+            _console.Write("  config.php has peppers ($CFG->passwordpeppers), which are not exported. Enter them on the page of the move, or nobody can sign in with the old password.");
+        }
+
         if (_options.ActiveSinceUtc is { } since)
         {
             _console.Write($"  Without the people who haven't been on the site since {since:yyyy-MM-dd}.");

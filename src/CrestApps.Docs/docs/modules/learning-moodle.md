@@ -176,6 +176,12 @@ A comparison is a run of its own (`ComparisonImporter`, always a dry run) whose 
 
 It reads with the answers of the last run and is refused when the backups changed since. An accepted difference (`MoodleAcceptance`) covers the exact values it was accepted for. The signature (`MoodleSignOff`) keeps the counts, the accepted groups and the SHA-256 of each backup, so the document stays as it was signed.
 
+### Passwords and invitations
+
+With the feature [**Passwords from another system**](users.md#passwords-from-another-system) on and a package that has the password hashes (`--passwords` of the exporter), the **People** questions ask whether people keep their password; nobody does by default. `MoodlePasswords` gives each hash to `ILegacyPasswordService.Carry` with the peppers of the move (`MoodlePeppers`, encrypted, at most five, deleted with the last package that has passwords). A later run writes the password again only when it changed in Moodle and the person has not signed in here. The ledger and its source hash know nothing of passwords.
+
+**Invite people** sends waves through [Outreach](outreach.md): `MoodleInvitationAudienceSource` walks over the users with a `MoodleAccountMark` of the site, `MoodleInvitationRenderer` writes the email in the person's language with the links of `ISignInLinks`, and `MoodleInvitationSender` keeps a `MoodleInvitationMark` on the user before it sends, so an interrupted batch never sends twice. A wave has a start (`OutreachRun.NotBeforeUtc`) and a pace (`PageSize` with `BatchInterval`), at most 1,200 people an hour, and one wave of a move runs at a time. It needs an email feature and the site's base URL.
+
 ### Personal data
 
 The names in the reports and the values of a comparison are personal data. `MoodlePersonalDataContributor` exports them, and on an erasure request empties them and deletes accepted differences. Uploaded backups can't be edited: the result of the request warns while backups of the person's Moodle site are still there. The request finds a person through their user here. Somebody who was left out of the move has none: their name leaves the reports of dry runs and comparisons after the retention time of the import ledger, and stays in the report of a run.

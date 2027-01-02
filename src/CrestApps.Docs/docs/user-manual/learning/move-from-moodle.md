@@ -22,7 +22,7 @@ To bring only the content of a few courses, without people, use [Moving courses 
 
 - Turn on the features for what your courses use: **Learning Coursework** for assignments, **Learning Surveys** for feedback and choices, **Learning Gradebook** for weights and grade letters, and **Cohorts** if you want to keep groups of people. The page asks about activities the site has no place for.
 - Start on a copy of your site or a new one if you can. You can move again on the live site with the same answers.
-- Nobody is told anything while a run works: no emails, text messages, notifications or workflows. People get no password either; tell them when you are ready, and let them use **Forgot your password?**.
+- Nobody is told anything while a run works: no emails, text messages, notifications or workflows. When you are ready, you [invite them](#7-invite-the-people) yourself.
 
 ## 1. Get the data out of Moodle
 
@@ -64,13 +64,23 @@ If your administrator put the package in a folder of the server, it is listed un
 
 When people went on working in Moodle, have another package made and select **Add a newer package** on the page of the move. Runs read the newest one. Keep the earlier one: a later package has only the files that are new, and takes the rest from it.
 
+### Passwords
+
+A package can have the passwords of the people in the form Moodle keeps them in, which nobody can read. They are in it only when the person who made it chose so. To let people sign in with the password they had:
+
+1. Ask an administrator to turn on the feature **Passwords from another system**.
+2. Ask who runs the Moodle server whether `$CFG->passwordpeppers` is in its `config.php`. If it is, open **Moodle adds a pepper to its passwords** under **Passwords** on the page of the move, and add each value.
+3. Under **People** in the questions, choose that people keep their password.
+
+After the first sign-in the password is kept the way your site keeps all its passwords. What nobody used within 90 days is deleted, and the person sets a new password. Passwords that Moodle didn't check itself, such as those of a company directory, and those of very old Moodle sites never come over.
+
 ## 3. Answer the questions
 
 Select **Answer the questions**. The page asks only what your backups raise, and suggests an answer where there is a safe one:
 
 | Card | What it asks |
 | --- | --- |
-| **People** | What happens to people who have a user here already, which user names new users get, and what to do with several Moodle accounts that share one email. |
+| **People** | What happens to people who have a user here already, which user names new users get, what to do with several Moodle accounts that share one email, and whether people keep their password. |
 | **Profile fields** | Which field of your users takes each profile field of Moodle. |
 | **Roles** | What each Moodle role becomes: a course staff role, a role on the site, or nothing. An answer that gives power over the site asks you to confirm it. |
 | **Cohorts and groups** | Whether groups of courses become cohorts, and what happens to cohorts of the same name. |
@@ -96,7 +106,7 @@ A run can be repeated, with the same or newer backups. It recognizes what it bro
 
 | In Moodle | On your site |
 | --- | --- |
-| People | Users with their name, email, language, time zone, picture and the profile fields you chose. No passwords. |
+| People | Users with their name, email, language, time zone, picture and the profile fields you chose. Their password too, if the package has it and you chose so. |
 | Roles | Course staff and site roles, as you answered. |
 | Courses and categories | As [Moving courses from Moodle](moodle-import.md#what-becomes-what) describes. |
 | Enrolments | Enrollments with their own dates and state. |
@@ -146,6 +156,19 @@ Two things are not compared: pictures of people, and what was added here that Mo
 
 After a new run or new backups, compare again: an older comparison can't be signed any more.
 
+## 7. Invite the people
+
+Nobody knows yet that they have an account. When the site is ready for them, select **Invite people** under **Invitations** on the page of the move.
+
+1. Write a subject and a message. Below your message, the email tells each person their user name and how they sign in, with a button: with their password from Moodle, by choosing a password, or with a code by email, whatever your site offers them. It is in the person's own language where the site has it; your message is sent as you wrote it.
+2. Choose who gets it: everybody who got no invitation yet, or, as a reminder, everybody who still has no password of their own.
+3. Choose when it starts, and how many **people an hour** get it. Mail providers limit how much a site may send, and your help desk will thank you for a slow start.
+4. Select **Send a test to me** and read it. Then select **Send invitations**.
+
+The page of the move shows how many were sent, how many people have no email address, and how many emails were refused. **Stop** ends it; at most the emails that are going out at that moment still arrive. Who was left out gets theirs with the next invitation, and nobody gets the first one twice. People who had an account here before the move, and accounts that are turned off, get nothing.
+
+The page says what is missing before you can send: an email service, the address of the site, or a way in for people without a password.
+
 ## Delete the uploaded files
 
 Packages and backups hold the personal data of everybody in them. They are kept encrypted, and the site deletes them by itself 30 days after the last run read them; the page says on which day. Once the move is signed off, **Delete** removes them at once. What came over, the reports and the signed document stay.
@@ -166,4 +189,6 @@ When somebody asks to be forgotten, their name and values are removed from the r
 | A person is missing | Look for them in the report. Without a valid email in Moodle nobody gets a user here. |
 | **Another run has not ended yet** | Open it and wait, or cancel it. |
 | A file is missing in the comparison | The media library does not take files of that kind or size. Ask your administrator to allow it, then do the run again. |
+| **Somebody without a password finds no way in** | Ask your administrator to turn on **Users Reset Password** and allow it in its settings, or to turn on **Sign in with an email code**. |
+| Somebody can't sign in with their password from Moodle | They can use **Forgot your password?**. If nobody can, a pepper is missing: add it and do the run again. |
 | Course grades would differ | The grades from Moodle stay as they are. The report says for which courses the site would work out another grade once somebody gets a new result. |

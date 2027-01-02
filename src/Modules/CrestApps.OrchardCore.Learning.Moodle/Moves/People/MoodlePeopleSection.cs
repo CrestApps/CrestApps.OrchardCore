@@ -13,6 +13,7 @@ namespace CrestApps.OrchardCore.Learning.Moodle.Moves.People;
 internal sealed class MoodlePeopleSection : IMoodleMappingSection
 {
     private readonly MoodleUserDirectory _directory;
+    private readonly MoodlePasswords _passwords;
 
     internal readonly IStringLocalizer S;
 
@@ -20,10 +21,15 @@ internal sealed class MoodlePeopleSection : IMoodleMappingSection
     /// Initializes a new instance of the <see cref="MoodlePeopleSection"/> class.
     /// </summary>
     /// <param name="directory">Finds the users here.</param>
+    /// <param name="passwords">Carries the passwords.</param>
     /// <param name="stringLocalizer">The localizer.</param>
-    public MoodlePeopleSection(MoodleUserDirectory directory, IStringLocalizer<MoodlePeopleSection> stringLocalizer)
+    public MoodlePeopleSection(
+        MoodleUserDirectory directory,
+        MoodlePasswords passwords,
+        IStringLocalizer<MoodlePeopleSection> stringLocalizer)
     {
         _directory = directory;
+        _passwords = passwords;
         S = stringLocalizer;
     }
 
@@ -36,7 +42,7 @@ internal sealed class MoodlePeopleSection : IMoodleMappingSection
 
     /// <inheritdoc />
     public LocalizedString Description
-        => S["Everybody gets a user here with their name, email, language and time zone, and no password. Nobody is told until you tell them. A course backup does not say who was suspended, so look at those people afterwards."];
+        => S["Everybody gets a user here with their name, email, language and time zone. Nobody is told until you tell them. A course backup does not say who was suspended, so look at those people afterwards."];
 
     /// <inheritdoc />
     public int Order => 100;
@@ -87,6 +93,25 @@ internal sealed class MoodlePeopleSection : IMoodleMappingSection
             ],
             Suggestion = MoodlePeopleAnswers.MoodleName,
         });
+
+        var withPassword = usable.Count(_passwords.CanCarry);
+
+        if (withPassword > 0)
+        {
+            questions.Add(new MoodleMappingQuestion(MoodlePeopleAnswers.Password, S["Passwords"])
+            {
+                Detail = withPassword == usable.Count
+                    ? S["Moodle's passwords can't be read by anybody, but they can be checked here at the first sign-in. That replaces them, and those nobody used are deleted after some time."]
+                    : S["Moodle's passwords can't be read by anybody, but they can be checked here at the first sign-in. That replaces them, and those nobody used are deleted after some time. The other {0} people sign in to Moodle another way or have a password this site can't check, so they set a new one.", usable.Count - withPassword],
+                Count = withPassword,
+                Options =
+                [
+                    new MoodleMappingOption(MoodlePeopleAnswers.None, S["Leave them in Moodle: everybody sets a new password"]),
+                    new MoodleMappingOption(MoodlePeopleAnswers.Keep, S["People keep the password they have in Moodle"]),
+                ],
+                Suggestion = MoodlePeopleAnswers.None,
+            });
+        }
 
         foreach (var (email, accounts) in people.Shared.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {

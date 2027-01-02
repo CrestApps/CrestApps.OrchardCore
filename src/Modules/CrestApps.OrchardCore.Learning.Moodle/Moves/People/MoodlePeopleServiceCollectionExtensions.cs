@@ -20,6 +20,7 @@ internal static class MoodlePeopleServiceCollectionExtensions
         services.AddScoped<MoodleUserDirectory>();
         services.AddScoped<MoodleProfileTargets>();
         services.AddScoped<MoodleUserWriter>();
+        services.AddScoped<MoodlePasswords>();
         services.AddMoodleMappingSection<MoodlePeopleSection>();
         services.AddMoodleMappingSection<MoodleProfileSection>();
         services.AddMoodleRecordCarrier<MoodlePeopleCarrier>();

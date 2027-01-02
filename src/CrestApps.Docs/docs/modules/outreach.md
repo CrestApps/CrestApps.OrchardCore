@@ -11,7 +11,7 @@ description: "The bulk-send engine behind broadcasts and campaigns: paged audien
 | **Abstractions** | `CrestApps.OrchardCore.Outreach.Abstractions` |
 | **Category** | Communication |
 | **Depends on** | Nothing. `OrchardCore.Email`, when enabled, adds the e-mail sender; Business Hours, when enabled, gives runs their sending hours |
-| **Used by** | [Messaging broadcasts](../omnichannel/messaging-workspace.md#broadcasts-and-templates), [Marketing campaigns](marketing.md#campaigns) |
+| **Used by** | [Messaging broadcasts](../omnichannel/messaging-workspace.md#broadcasts-and-templates), [Marketing campaigns](marketing.md#campaigns), [invitations after a move from Moodle](learning-moodle.md#passwords-and-invitations) |
 
 Every bulk send in the solution goes through one engine instead of each module looping over its own recipient list.
 A module describes a send as an **outreach run** and plugs in what is specific to it; the engine pages the audience,
@@ -28,12 +28,14 @@ applies the policies, sends, retries and keeps count.
 | How it is sent | `Sender`, `Channel`, `SenderAddress`, `ActorId` | An `IOutreachChannelSender` (`Email`, `Messaging`, …) |
 | What is sent | `Template` (`Subject`, `Body`, `IsHtml`), `Renderer` | An `IOutreachTemplateRenderer`; without one the template is sent as it is (`Text`) |
 | When it may send | `SendingHoursScheduleId` | A Business Hours schedule, for senders that observe quiet hours |
+| When it starts, and how fast | `NotBeforeUtc`, `BatchInterval` | The module, for a planned send and for a sender without sending limits of its own: a batch of `PageSize` recipients each `BatchInterval` at most |
 | Whose consent it needs | `ConsentChannel`, `ConsentContactKind`, `ConsentPurpose` | The consent channel (`Email`, `SMS`, …), the kind of person recipients are (`Customer`, `Contact`), and why the run contacts them (`Marketing`, or empty for every purpose) |
 | How far it got | `Status`, `Cursor`, `BatchesCompleted`, `Sent`, `Queued`, `Skipped`, `Failed` | The engine |
 
 `IOutreachEngine.StartAsync(run)` stores the run and queues its first batch in the caller's unit of work, so starting a
 run is atomic with the change that asked for it. A run may start with counters and a cursor, which carries over
 progress made before it existed. `CancelAsync(runId)` stops a run; batches still queued end without sending.
+`GetRunsAsync(ownerType, ownerId, count)` lists the runs of a record, the newest first.
 
 ## How a run is sent
 
