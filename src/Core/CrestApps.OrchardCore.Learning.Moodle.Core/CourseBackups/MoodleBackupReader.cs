@@ -368,6 +368,7 @@ public static class MoodleBackupReader
             foreach (var match in plugin.Element("matches")?.Elements("match") ?? [])
             {
                 question.Matches.Add((Value(match, "questiontext"), Value(match, "answertext")));
+                question.MatchIds.Add(match.Attribute("id")?.Value);
             }
 
             foreach (var record in plugin.Element("numerical_records")?.Elements("numerical_record") ?? [])
@@ -543,6 +544,11 @@ public static class MoodleBackupReader
                 foreach (var value in record.Elements().Where(child => !child.HasElements && child.Value != NullValue))
                 {
                     values[value.Name.LocalName] = value.Value;
+                }
+
+                if (record.Attribute("id")?.Value is { } id)
+                {
+                    values.TryAdd("id", id);
                 }
 
                 list.Add(values);

@@ -11,6 +11,7 @@ public static class MoodleSurveys
 {
     private const string PresentationSeparator = ">>>>>";
     private const string RatedSeparator = "####";
+    private const string LayoutSeparator = "<<<<<";
 
     /// <summary>
     /// Reads a feedback.
@@ -42,16 +43,22 @@ public static class MoodleSurveys
                 case "multichoice" or "multichoicerated":
                     var separator = presentation.IndexOf(PresentationSeparator, StringComparison.Ordinal);
                     var kind = separator > 0 && presentation[0] == 'c' ? MoodleSurveyQuestionKind.MultipleChoice : MoodleSurveyQuestionKind.SingleChoice;
-                    var options = (separator >= 0 ? presentation[(separator + PresentationSeparator.Length)..] : presentation)
+                    var texts = separator >= 0 ? presentation[(separator + PresentationSeparator.Length)..] : presentation;
+                    var layout = texts.IndexOf(LayoutSeparator, StringComparison.Ordinal);
+                    var options = (layout >= 0 ? texts[..layout] : texts)
                         .Split('|')
                         .Select(option => option.Contains(RatedSeparator, StringComparison.Ordinal) ? option[(option.IndexOf(RatedSeparator, StringComparison.Ordinal) + RatedSeparator.Length)..] : option)
-                        .Select(MoodleQuestionMapper.Plain)
-                        .Where(option => option.Length > 0)
+                        .Select((option, index) => (Text: MoodleQuestionMapper.Plain(option), Source: (index + 1).ToString(CultureInfo.InvariantCulture)))
+                        .Where(option => option.Text.Length > 0)
                         .ToList();
 
                     if (options.Count > 0)
                     {
-                        survey.Questions.Add(new MoodleSurveyQuestion(text, kind, options, required));
+                        survey.Questions.Add(new MoodleSurveyQuestion(text, kind, [.. options.Select(option => option.Text)], required)
+                        {
+                            SourceId = Value(item, "id"),
+                            OptionSources = [.. options.Select(option => option.Source)],
+                        });
                     }
 
                     break;
@@ -61,13 +68,14 @@ public static class MoodleSurveys
 
                     survey.Questions.Add(new MoodleSurveyQuestion(text, MoodleSurveyQuestionKind.Number, [], required)
                     {
+                        SourceId = Value(item, "id"),
                         Min = Number(range[0]),
                         Max = range.Length > 1 ? Number(range[1]) : null,
                     });
                     break;
 
                 case "textarea" or "textfield":
-                    survey.Questions.Add(new MoodleSurveyQuestion(text, MoodleSurveyQuestionKind.Text, [], required));
+                    survey.Questions.Add(new MoodleSurveyQuestion(text, MoodleSurveyQuestionKind.Text, [], required) { SourceId = Value(item, "id") });
                     break;
 
                 case "label" or "info" or "pagebreak":
@@ -94,8 +102,8 @@ public static class MoodleSurveys
         var question = MoodleQuestionMapper.Plain(choice.Get("intro"));
         var survey = new MoodleSurvey
         {
-            // Moodle: publish 0 shows the totals without names.
-            Anonymous = choice.Get("publish") != "1",
+            // Moodle's "anonymous results" only hides the names from other learners, who never see them here.
+            // Teachers always read who chose what.
             AllowChangeAnswer = choice.Get("allowupdate") == "1",
             CloseUtc = Time(choice.Get("timeclose")),
             Results = choice.Get("showresults") switch
@@ -107,16 +115,40 @@ public static class MoodleSurveys
             },
         };
 
-        var options = choice.RecordsOf("option").Select(option => MoodleQuestionMapper.Plain(Value(option, "text"))).Where(option => option.Length > 0).ToList();
+        var options = choice.RecordsOf("option")
+            .Select(option => (Text: MoodleQuestionMapper.Plain(Value(option, "text")), Source: Value(option, "id")))
+            .Where(option => option.Text.Length > 0)
+            .ToList();
 
         survey.Questions.Add(new MoodleSurveyQuestion(
             string.IsNullOrEmpty(question) ? choice.Name : question,
             choice.Get("allowmultiple") == "1" ? MoodleSurveyQuestionKind.MultipleChoice : MoodleSurveyQuestionKind.SingleChoice,
-            options,
-            true));
+            [.. options.Select(option => option.Text)],
+            true)
+        {
+            OptionSources = [.. options.Select(option => option.Source)],
+        });
 
         return survey;
     }
+
+    /// <summary>
+    /// Gets the id of a question of the survey a feedback or a choice becomes. It is the same each time the course is
+    /// imported, so the answers stay with it.
+    /// </summary>
+    /// <param name="index">The place of the question in <see cref="MoodleSurvey.Questions"/>, from 0.</param>
+    /// <returns>The id.</returns>
+    public static string GetQuestionId(int index)
+        => "moodle-q" + (index + 1).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Gets the id of a choice of such a question.
+    /// </summary>
+    /// <param name="index">The place of the question, from 0.</param>
+    /// <param name="option">The place of the option, from 0.</param>
+    /// <returns>The id.</returns>
+    public static string GetChoiceId(int index, int option)
+        => GetQuestionId(index) + "-c" + (option + 1).ToString(CultureInfo.InvariantCulture);
 
     private static string Value(IDictionary<string, string> record, string name)
         => record.TryGetValue(name, out var value) ? value : null;

@@ -54,7 +54,7 @@ public sealed class FileSizeRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskTelephonyProviderBase.cs"] = 1348,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Providers/EnterpriseInteractionReportProvider.cs"] = 1148,
         ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ImportFilesBackgroundTask.cs"] = 1552, // raised for main's #1343 when PR #1319 merged main; lowered in review 4; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Controllers/AdminController.cs"] = 1627, // lowered in round 5 of PR #1319, raised for main's #1392 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Controllers/AdminController.cs"] = 1613,
         ["src/Modules/CrestApps.OrchardCore.DncRegistry/Services/DefaultLocalDncListManager.cs"] = 1259,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Controllers/ActivitiesController.cs"] = 2239,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Reports/EnterpriseActivityReportProvider.cs"] = 891,
@@ -118,8 +118,8 @@ public sealed class FileSizeRatchetTests
         // baselined when PR #1319 merged main; remove as it is paid down.
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Invitations/SurveyInvitationService.cs"] = 1691, // raised for main's #1628 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Qti/QtiItemParser.cs"] = 1244,
-        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyMaintenanceService.cs"] = 1011,
-        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResponseService.cs"] = 2328,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyMaintenanceService.cs"] = 987,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResponseService.cs"] = 2325,
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Services/SurveyDefinitionValidator.cs"] = 1089,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/QuestionBanksController.cs"] = 805,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyResponsesController.cs"] = 829,

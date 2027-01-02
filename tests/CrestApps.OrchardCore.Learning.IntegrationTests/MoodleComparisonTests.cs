@@ -47,7 +47,7 @@ public sealed class MoodleComparisonTests
         // The media library takes no text files as the site stands, so the run said so and the comparison says it again.
         Assert.Equal(["course_modules A file: Missing", $"files {TextFile}: Missing"], DescribeOpen(found));
         Assert.All(
-            new[] { MoodleTables.Users, MoodleTables.GroupMembers, MoodleTables.Courses, MoodleTables.CourseModules, MoodleTables.Files, MoodleTables.Enrolments, MoodleTables.CourseModuleCompletions, MoodleTables.CourseCompletions, MoodleTables.Grades },
+            new[] { MoodleTables.Users, MoodleTables.GroupMembers, MoodleTables.Courses, MoodleTables.CourseModules, MoodleTables.Files, MoodleTables.Enrolments, MoodleTables.CourseModuleCompletions, MoodleTables.CourseCompletions, MoodleTables.Grades, MoodleTables.QuizAttempts, MoodleTables.QuizGrades, MoodleTables.FeedbackCompletions, MoodleTables.ChoiceAnswers },
             kind => Assert.Contains(found, entry => entry.SourceKind == kind && entry.Outcome == ImportOutcome.Unchanged));
     }
 

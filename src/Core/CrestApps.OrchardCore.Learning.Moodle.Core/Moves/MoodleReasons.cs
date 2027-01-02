@@ -291,6 +291,36 @@ public static class MoodleReasons
     public const string GradeOverridden = "GradeOverridden";
 
     /// <summary>
+    /// The attempt is one of a teacher who looked at the quiz.
+    /// </summary>
+    public const string Preview = "Preview";
+
+    /// <summary>
+    /// The attempt was made ready by Moodle and never begun.
+    /// </summary>
+    public const string NotBegun = "NotBegun";
+
+    /// <summary>
+    /// The quiz or survey has no question here, so nothing can belong to it.
+    /// </summary>
+    public const string NoQuestions = "NoQuestions";
+
+    /// <summary>
+    /// The answers are kept as readable text only.
+    /// </summary>
+    public const string AnswersAsText = "AnswersAsText";
+
+    /// <summary>
+    /// The attempt was not finished, and nobody can go on with it here.
+    /// </summary>
+    public const string NotFinished = "NotFinished";
+
+    /// <summary>
+    /// The answers are anonymous. The value is how many there are.
+    /// </summary>
+    public const string Anonymous = "Anonymous";
+
+    /// <summary>
     /// Nothing here takes this kind of record. The value is the kind.
     /// </summary>
     public const string KindNotMoved = "KindNotMoved";

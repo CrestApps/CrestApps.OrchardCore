@@ -114,6 +114,7 @@ def read_backup(path):
     for name, content in read_members(path):
         file = name.rsplit("/", 1)[-1]
         root = ElementTree.fromstring(content)
+        hidden = 0
 
         if root.tag == "activity" and file == root[0].tag + ".xml":
             settings = root[0]
@@ -136,6 +137,10 @@ def read_backup(path):
                 # An activity whose kind the move has no reader for keeps its people in Moodle, and its course module says so.
                 if parts is not None and element.tag not in parts:
                     unknown[(file, element.tag)] += 1
+            elif table == "feedback_completed" and "1" in (settings.findtext("anonymous"), element.findtext("anonymous_response")):
+                # The report may count an anonymous answer, and never say which one it is.
+                hidden += 1
+                records.append((table, f"anonymous:{root.attrib['moduleid']}:{hidden}"))
             else:
                 records.append((table, element.attrib["id"]))
 

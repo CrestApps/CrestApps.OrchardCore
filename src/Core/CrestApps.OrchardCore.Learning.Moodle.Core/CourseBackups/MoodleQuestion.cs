@@ -38,6 +38,11 @@ public sealed class MoodleQuestion
     /// <summary>Gets or sets the pairs of a matching question; an empty question text marks a distractor.</summary>
     public IList<(string Question, string Answer)> Matches { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the ids of <see cref="Matches"/>, in the same order. The attempts of a quiz name a pair by its id.
+    /// </summary>
+    public IList<string> MatchIds { get; set; } = [];
+
     /// <summary>Gets or sets the tolerance of each numerical answer, by answer id.</summary>
     public IDictionary<string, decimal> Tolerances { get; set; } = new Dictionary<string, decimal>(StringComparer.Ordinal);
 

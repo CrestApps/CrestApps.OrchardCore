@@ -18,4 +18,15 @@ public sealed record MoodleSurveyQuestion(string Text, MoodleSurveyQuestionKind 
     /// Gets the largest number a number question takes, or <see langword="null"/>.
     /// </summary>
     public decimal? Max { get; init; }
+
+    /// <summary>
+    /// Gets the id of the question in Moodle, or <see langword="null"/> for the one question of a choice.
+    /// </summary>
+    public string SourceId { get; init; }
+
+    /// <summary>
+    /// Gets what an answer in Moodle has for each of <see cref="Options"/>, in the same order: the place of the option in
+    /// a feedback, its id in a choice.
+    /// </summary>
+    public IReadOnlyList<string> OptionSources { get; init; } = [];
 }

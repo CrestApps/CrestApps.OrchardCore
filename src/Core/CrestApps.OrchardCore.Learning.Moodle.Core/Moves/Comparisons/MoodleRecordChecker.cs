@@ -34,13 +34,21 @@ public abstract class MoodleRecordChecker : IMoodleRecordChecker
     /// <inheritdoc/>
     public virtual int BatchSize => 0;
 
+    /// <inheritdoc />
+    public virtual IAsyncEnumerable<MoodleRecord> ReadAsync(MoodleCarryContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return context.Source.ReadAsync(Kind, cancellationToken);
+    }
+
     /// <inheritdoc/>
     public async Task<IReadOnlyList<MoodleCarryPlan>> PlanAsync(MoodleCarryContext context, IReadOnlyList<MoodleRecord> records, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(records);
 
-        var entries = await context.FindAsync(Kind, records.Select(record => record.Id), cancellationToken);
+        var entries = await FindEntriesAsync(context, records, cancellationToken);
         var people = await context.FindAsync(MoodleTables.Users, records.Select(record => record.Get("userid")), cancellationToken);
         var timeZone = await _localClock.GetLocalTimeZoneAsync();
         var plans = new List<MoodleCarryPlan>();
@@ -68,6 +76,16 @@ public abstract class MoodleRecordChecker : IMoodleRecordChecker
 
         return plans;
     }
+
+    /// <summary>
+    /// Finds what the records became. The ledger says it, unless the kind has no entries of its own.
+    /// </summary>
+    /// <param name="context">The run.</param>
+    /// <param name="records">The records.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>An entry for each record that is known, by its id.</returns>
+    protected virtual Task<IReadOnlyDictionary<string, ImportLedgerEntry>> FindEntriesAsync(MoodleCarryContext context, IReadOnlyList<MoodleRecord> records, CancellationToken cancellationToken)
+        => context.FindAsync(Kind, records.Select(record => record.Id), cancellationToken);
 
     /// <summary>
     /// Compares the records a run brought, and settles the plan of each.

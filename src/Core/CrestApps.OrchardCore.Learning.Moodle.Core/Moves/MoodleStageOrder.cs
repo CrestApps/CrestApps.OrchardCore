@@ -71,6 +71,11 @@ public static class MoodleStageOrder
     public const int Attempts = 900;
 
     /// <summary>
+    /// The score of a quiz from all its attempts, after the attempts.
+    /// </summary>
+    public const int QuizGrades = 950;
+
+    /// <summary>
     /// The grades.
     /// </summary>
     public const int Grades = 1000;

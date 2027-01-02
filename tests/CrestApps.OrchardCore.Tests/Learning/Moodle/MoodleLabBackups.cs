@@ -1,3 +1,6 @@
+using System.Formats.Tar;
+using System.IO.Compression;
+using System.Text;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
 
 namespace CrestApps.OrchardCore.Tests.Learning.Moodle;
@@ -49,5 +52,41 @@ internal static class MoodleLabBackups
         Assert.True(result.Succeeded, result.Error + " " + result.ErrorDetail);
 
         return result.Backup;
+    }
+
+    /// <summary>
+    /// Copies a backup with one of its files changed, for what the lab doesn't have.
+    /// </summary>
+    public static async Task<Stream> ChangeAsync(string version, string course, string fileName, Func<string, string> change)
+    {
+        var copy = new MemoryStream();
+        var hasChanged = false;
+
+        await using (var file = File.OpenRead(PathOf(version, course)))
+        await using (var unzipped = new GZipStream(file, CompressionMode.Decompress))
+        await using (var reader = new TarReader(unzipped))
+        await using (var zipped = new GZipStream(copy, CompressionLevel.Fastest, leaveOpen: true))
+        await using (var writer = new TarWriter(zipped, TarEntryFormat.Ustar))
+        {
+            while (await reader.GetNextEntryAsync(copyData: true, TestContext.Current.CancellationToken) is { } entry)
+            {
+                if (entry.Name == fileName)
+                {
+                    using var text = new StreamReader(entry.DataStream);
+                    var before = await text.ReadToEndAsync(TestContext.Current.CancellationToken);
+                    var after = change(before);
+
+                    hasChanged = before != after;
+                    entry.DataStream = new MemoryStream(Encoding.UTF8.GetBytes(after));
+                }
+
+                await writer.WriteEntryAsync(entry, TestContext.Current.CancellationToken);
+            }
+        }
+
+        Assert.True(hasChanged, fileName + " was not changed.");
+        copy.Position = 0;
+
+        return copy;
     }
 }

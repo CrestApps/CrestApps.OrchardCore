@@ -39,4 +39,24 @@ internal static class MoodleTargetKinds
     /// A grade scale.
     /// </summary>
     public const string GradeScale = "GradeScale";
+
+    /// <summary>
+    /// The response to a quiz or a survey.
+    /// </summary>
+    public const string SurveyResponse = "SurveyResponse";
+
+    /// <summary>
+    /// A survey, for answers of which nobody may know which response they became.
+    /// </summary>
+    public const string Survey = "Survey";
+
+    /// <summary>
+    /// What a learner did in a course package.
+    /// </summary>
+    public const string PackageState = "LearningPackageState";
+
+    /// <summary>
+    /// Work a learner handed in.
+    /// </summary>
+    public const string Submission = "LearningSubmission";
 }

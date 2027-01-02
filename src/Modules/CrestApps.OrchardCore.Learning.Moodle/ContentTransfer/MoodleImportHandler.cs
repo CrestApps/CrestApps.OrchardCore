@@ -639,7 +639,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
             // Stable ids, so importing the backup again keeps the answers given.
             var mapped = new SurveyQuestion
             {
-                Id = "moodle-q" + number,
+                Id = MoodleSurveys.GetQuestionId(index),
                 Name = "q_" + number,
                 Title = Shorten(question.Text, 500),
                 Required = question.Required,
@@ -661,7 +661,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
             {
                 mapped.Choices = [.. question.Options.Select((option, position) => new SurveyChoice
                 {
-                    Id = "moodle-q" + number + "-c" + (position + 1).ToString(CultureInfo.InvariantCulture),
+                    Id = MoodleSurveys.GetChoiceId(index, position),
                     Value = (position + 1).ToString(CultureInfo.InvariantCulture),
                     Text = Shorten(option, 200),
                 })];
@@ -670,10 +670,10 @@ internal sealed class MoodleImportHandler : IContentImportHandler
             page.Questions.Add(mapped);
         }
 
-        var target = await OwnedSurveyAsync(item, SurveyKinds.Survey, () => item.TryGet<CourseSurveyPart>(out var part) ? part.SurveyId : null, id => item.Alter<CourseSurveyPart>(part => part.SurveyId = id));
+        var target = await OwnedSurveyAsync(item, activity.Name, SurveyKinds.Survey, () => item.TryGet<CourseSurveyPart>(out var part) ? part.SurveyId : null, id => item.Alter<CourseSurveyPart>(part => part.SurveyId = id));
         var definition = target.Draft ?? new SurveyDefinition();
 
-        definition.Title = item.DisplayText;
+        definition.Title = activity.Name;
         definition.Pages = [page];
         definition.Navigation.AllowEditAfterSubmit = survey.AllowChangeAnswer;
         definition.Review.ResultsVisibility = survey.Results switch
@@ -764,10 +764,10 @@ internal sealed class MoodleImportHandler : IContentImportHandler
         }
 
         var item = context.ContentItem;
-        var target = await OwnedSurveyAsync(item, SurveyKinds.Quiz, () => item.TryGet<QuizPart>(out var part) ? part.SurveyId : null, id => item.Alter<QuizPart>(part => part.SurveyId = id));
+        var target = await OwnedSurveyAsync(item, activity.Name, SurveyKinds.Quiz, () => item.TryGet<QuizPart>(out var part) ? part.SurveyId : null, id => item.Alter<QuizPart>(part => part.SurveyId = id));
         var definition = target.Draft ?? new SurveyDefinition();
 
-        definition.Title = item.DisplayText;
+        definition.Title = activity.Name;
         definition.Pages = [page];
         definition.Scoring.Enabled = true;
         definition.Scoring.PassMarkPercent = MoodleCompletion.QuizPassMark(activity);
@@ -812,7 +812,7 @@ internal sealed class MoodleImportHandler : IContentImportHandler
     }
 
     // The survey the item owns, created when the item has none yet.
-    private async Task<Survey> OwnedSurveyAsync(ContentItem item, string kind, Func<string> readId, Action<string> writeId)
+    private async Task<Survey> OwnedSurveyAsync(ContentItem item, string title, string kind, Func<string> readId, Action<string> writeId)
     {
         var surveyId = readId();
         var survey = string.IsNullOrEmpty(surveyId) ? null : await _surveyManager.FindByIdAsync(surveyId);
@@ -822,6 +822,9 @@ internal sealed class MoodleImportHandler : IContentImportHandler
             survey = await _learningSurveys.CreateOwnedSurveyAsync(item, kind, null);
             writeId(survey.ItemId);
         }
+
+        // The item gets its display text only when it is saved.
+        survey.Title = title;
 
         return survey;
     }

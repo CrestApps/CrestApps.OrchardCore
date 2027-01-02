@@ -69,4 +69,19 @@ public static class MoodleComparedFields
     /// What is in a file, by the hash Moodle keeps of it.
     /// </summary>
     public const string File = nameof(File);
+
+    /// <summary>
+    /// What a person answered.
+    /// </summary>
+    public const string Answers = nameof(Answers);
+
+    /// <summary>
+    /// How many anonymous answers there are.
+    /// </summary>
+    public const string Count = nameof(Count);
+
+    /// <summary>
+    /// How often each anonymous answer was given.
+    /// </summary>
+    public const string Totals = nameof(Totals);
 }

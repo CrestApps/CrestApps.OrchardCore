@@ -96,15 +96,21 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
     /// <summary>
     /// Makes a source with courses of the lab.
     /// </summary>
-    public async Task<MoodleSource> AddSourceAsync(string version, params string[] courses)
+    public Task<MoodleSource> AddSourceAsync(string version, params string[] courses)
+        => AddSourceAsync([.. courses.Select(course => (course, (Stream)File.OpenRead(MoodleLabBackups.PathOf(version, course))))]);
+
+    /// <summary>
+    /// Makes a source with backups.
+    /// </summary>
+    public async Task<MoodleSource> AddSourceAsync(params (string Name, Stream Backup)[] backups)
     {
         var source = await RunAsync(services => services.GetRequiredService<IMoodleSourceService>().CreateAsync(null, AdminId, TestContext.Current.CancellationToken));
 
-        foreach (var course in courses)
+        foreach (var (course, backup) in backups)
         {
             var added = await RunAsync(async services =>
             {
-                await using var stream = File.OpenRead(MoodleLabBackups.PathOf(version, course));
+                await using var stream = backup;
 
                 return await services.GetRequiredService<IMoodleSourceService>().AddFileAsync(source.ItemId, course + ".mbz", stream, TestContext.Current.CancellationToken);
             });

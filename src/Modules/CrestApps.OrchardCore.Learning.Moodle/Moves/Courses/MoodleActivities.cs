@@ -19,7 +19,7 @@ internal static class MoodleActivities
 
             await foreach (var module in source.ReadAsync(MoodleTables.CourseModules))
             {
-                activities.TryAdd(module.Id, new MoodleActivityInfo(module.Get("course"), module.Get("modulename"), module.Get("visible") == "0"));
+                activities.TryAdd(module.Id, new MoodleActivityInfo(module.Get("course"), module.Get("modulename"), module.Get("name"), module.Get("visible") == "0"));
             }
 
             return activities;

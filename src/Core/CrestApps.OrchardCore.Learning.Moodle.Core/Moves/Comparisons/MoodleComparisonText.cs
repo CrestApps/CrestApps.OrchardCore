@@ -118,6 +118,9 @@ public sealed class MoodleComparisonText : IImportLedgerText
             MoodleComparedFields.Grade => S["Course grade"],
             MoodleComparedFields.Score => S["Score"],
             MoodleComparedFields.File => S["Content of the file"],
+            MoodleComparedFields.Answers => S["Answers"],
+            MoodleComparedFields.Count => S["Number of anonymous answers"],
+            MoodleComparedFields.Totals => S["Number of each answer"],
             _ => field,
         };
 
@@ -139,6 +142,7 @@ public sealed class MoodleComparisonText : IImportLedgerText
                 MoodleComparedValues.Completed => S["completed"],
                 MoodleComparedValues.Failed => S["failed"],
                 MoodleComparedValues.InProgress => S["in progress"],
+                MoodleComparedValues.NotFinished => S["not finished"],
                 _ => value,
             },
             _ => value,

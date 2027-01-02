@@ -29,4 +29,9 @@ public static class MoodleComparedValues
     /// The person began the activity.
     /// </summary>
     public const string InProgress = nameof(InProgress);
+
+    /// <summary>
+    /// It was begun and not finished.
+    /// </summary>
+    public const string NotFinished = nameof(NotFinished);
 }

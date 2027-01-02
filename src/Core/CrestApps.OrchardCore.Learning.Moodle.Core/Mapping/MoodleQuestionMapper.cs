@@ -296,6 +296,34 @@ public static partial class MoodleQuestionMapper
         return WhiteSpacePattern().Replace(text, " ").Trim();
     }
 
+    /// <summary>
+    /// Gets the plain text of Moodle HTML with a line for each paragraph, for a text that people read as they wrote it.
+    /// </summary>
+    /// <param name="html">The HTML.</param>
+    /// <returns>The text.</returns>
+    public static string Lines(string html)
+    {
+        if (string.IsNullOrEmpty(html))
+        {
+            return string.Empty;
+        }
+
+        var lines = BlockPattern().Replace(html, "\n")
+            .Split('\n')
+            .Select(line => WhiteSpacePattern().Replace(WebUtility.HtmlDecode(TagPattern().Replace(line, string.Empty)), " ").Trim())
+            .Where(line => line.Length > 0);
+
+        return string.Join('\n', lines);
+    }
+
+    /// <summary>
+    /// Gets what belongs in the blanks of a text, in the order of the text.
+    /// </summary>
+    /// <param name="question">The question.</param>
+    /// <returns>For each blank the place of the right choice among the answers, from 0.</returns>
+    internal static IReadOnlyList<int> GetBlanks(MoodleQuestion question)
+        => [.. BlankPattern().Matches(Plain(question.Text)).Select(match => int.Parse(match.Groups["n"].Value, CultureInfo.InvariantCulture) - 1)];
+
     [GeneratedRegex(@"\[\[(?<n>\d+)\]\]")]
     private static partial Regex BlankPattern();
 

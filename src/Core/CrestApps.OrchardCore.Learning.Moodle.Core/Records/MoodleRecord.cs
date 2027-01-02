@@ -41,6 +41,12 @@ public sealed class MoodleRecord
     public IReadOnlyDictionary<string, string> Values { get; }
 
     /// <summary>
+    /// Gets the rows of other tables that belong to this one, such as the questions of a quiz attempt. Only a stage that
+    /// reads rows together has them.
+    /// </summary>
+    public IReadOnlyList<MoodleRecord> Children { get; init; } = [];
+
+    /// <summary>
     /// Gets a value.
     /// </summary>
     /// <param name="column">The column.</param>
@@ -79,4 +85,20 @@ public sealed class MoodleRecord
     /// <returns>The time in UTC, or <see langword="null"/>.</returns>
     public DateTime? GetTimeUtc(string column)
         => GetNumber(column) is > 0 and <= 253_402_300_799 and var seconds ? DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime : null;
+
+    /// <summary>
+    /// Gets the rows of one table that belong to this row.
+    /// </summary>
+    /// <param name="table">The table, one of <see cref="MoodleTables"/>.</param>
+    /// <returns>The rows, in the order they were read.</returns>
+    public IEnumerable<MoodleRecord> ChildrenOf(string table)
+        => Children.Where(child => child.Table == table);
+
+    /// <summary>
+    /// Makes a copy of the row that has the rows of other tables with it.
+    /// </summary>
+    /// <param name="children">The rows that belong to this one.</param>
+    /// <returns>The copy.</returns>
+    public MoodleRecord With(IReadOnlyList<MoodleRecord> children)
+        => new(Table, Id, Values) { Children = children };
 }

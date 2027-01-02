@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
+using CrestApps.OrchardCore.Learning.Moodle.Moves.Attempts;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Grades;
 using CrestApps.OrchardCore.Records;
 using OrchardCore.ContentManagement;
@@ -17,16 +18,22 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
 
     private readonly IContentManager _contentManager;
     private readonly MoodleCourseWriter _courses;
+    private readonly MoodleSurveyItems _surveys;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MoodleCoursePublisher"/> class.
     /// </summary>
     /// <param name="contentManager">The content manager.</param>
     /// <param name="courses">Changes courses.</param>
-    public MoodleCoursePublisher(IContentManager contentManager, MoodleCourseWriter courses)
+    /// <param name="surveys">The quizzes and surveys.</param>
+    public MoodleCoursePublisher(
+        IContentManager contentManager,
+        MoodleCourseWriter courses,
+        MoodleSurveyItems surveys)
     {
         _contentManager = contentManager;
         _courses = courses;
+        _surveys = surveys;
     }
 
     /// <inheritdoc />
@@ -77,6 +84,12 @@ internal sealed class MoodleCoursePublisher : IMoodleRecordCarrier
             // The items first, so nobody sees a course with items that are not there yet.
             foreach (var itemId in (IReadOnlyList<string>)plan.State)
             {
+                if (await _surveys.FindAsync(itemId, cancellationToken) is { } survey)
+                {
+                    // Nobody can answer a quiz or a survey that has no published questions.
+                    await _surveys.PublishAsync(survey, context.Run.UserId, withChanges: false, cancellationToken);
+                }
+
                 if (await _contentManager.GetAsync(itemId, VersionOptions.Latest) is { Published: false } item)
                 {
                     await _contentManager.PublishAsync(item);
