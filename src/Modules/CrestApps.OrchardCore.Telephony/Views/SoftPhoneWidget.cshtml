@@ -1,8 +1,11 @@
 @using System.Text.Json
+@using CrestApps.OrchardCore.OutboundRules
 @using CrestApps.OrchardCore.Telephony
 @using CrestApps.OrchardCore.Telephony.Hubs
 @using CrestApps.OrchardCore.Telephony.Models
+@using Microsoft.AspNetCore.Authorization
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject IAuthorizationService AuthorizationService
 @{
     var hubUrl = Html.SignalRHubUrl<TelephonyHub>();
     var accentColor = Model.AccentColor as string ?? "#2f6fed";
@@ -51,6 +54,11 @@
 
     var antiForgeryToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
 
+    // Only someone who may set a refusal of the outbound rules aside is asked whether to.
+    var overrideUrl = await AuthorizationService.AuthorizeAsync(User, OutboundRulesPermissions.OverrideOutboundRules)
+        ? Url.RouteUrl(OutboundRulesConstants.OverrideRouteName)
+        : null;
+
     // The voicemail media endpoint is owned by the Contact Center module. Resolving its route by name keeps the
     // soft phone decoupled from that module: when Contact Center is not enabled the route does not resolve, the
     // template is null, and voicemail playback stays disabled.
@@ -85,6 +93,7 @@
         ["registrationConfigUrl"] = registrationConfigUrl ?? string.Empty,
         ["voiceIsolationAssetsUrl"] = voiceIsolationAssetsUrl ?? string.Empty,
         ["transferService"] = transferService,
+        ["overrideUrl"] = overrideUrl ?? string.Empty,
         ["voicemailPlaybackEnabled"] = !string.IsNullOrEmpty(voicemailMediaUrlTemplate),
         ["voicemailMediaUrlTemplate"] = voicemailMediaUrlTemplate ?? string.Empty,
         ["voicemailDeleteEnabled"] = !string.IsNullOrEmpty(voicemailDeleteUrlTemplate),
@@ -317,6 +326,12 @@
             ["diagCollecting"] = T["Collecting..."].Value,
             ["phoneUnreachable"] = T["Your phone could not be reached, so the call was not placed."].Value,
             ["tryAgain"] = T["Try again"].Value,
+            ["overrideRefusal"] = T["Call anyway"].Value,
+            ["overrideTitle"] = T["Place this call anyway?"].Value,
+            ["overrideHint"] = T["Your name and reason are kept with this call."].Value,
+            ["overrideReason"] = T["Reason"].Value,
+            ["overrideReasonRequired"] = T["Say why the call is right all the same."].Value,
+            ["overrideFailed"] = T["The refusal couldn't be set aside. Try again."].Value,
             ["echoTestBusy"] = T["End the current call before running the audio test."].Value,
             ["numberNotInService"] = T["The number you dialed is not in service."].Value,
             ["echoTestRunning"] = T["Running audio test..."].Value,

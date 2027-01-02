@@ -40,6 +40,7 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         services.TryAddScoped<OutboundAttemptReporter>();
         services.TryAddScoped<IOutboundAttemptReporter>(provider => provider.GetRequiredService<OutboundAttemptReporter>());
         services.TryAddScoped<IOutboundObligationReporter>(provider => provider.GetRequiredService<OutboundAttemptReporter>());
+        services.TryAddScoped<OutboundOverrides>();
         services.TryAddScoped<OutboundLegs>();
         services.TryAddScoped<OutboundTransfers>();
         services.TryAddScoped<OutboundTexts>();

@@ -20,4 +20,10 @@ public static class OutboundRulesConstants
     /// screens.
     /// </summary>
     public const string FeatureId = "CrestApps.OrchardCore.OutboundRules";
+
+    /// <summary>
+    /// The route a phone sends the reason to when its user sets a refusal aside. It takes the form fields
+    /// <c>decisionId</c> and <c>reason</c>.
+    /// </summary>
+    public const string OverrideRouteName = "OutboundRulesOverride";
 }

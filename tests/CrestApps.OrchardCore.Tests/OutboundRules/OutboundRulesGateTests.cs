@@ -364,7 +364,7 @@ public sealed class OutboundRulesGateTests
         {
             record.Overrides = [.. refused.Results
                 .Where(result => result.Outcome != OutboundOutcome.Allowed)
-                .Select(result => new OutboundOverride { RuleId = result.RuleId, Reason = "They asked me to call.", UserId = "user", ExpiresUtc = site.NowUtc.AddMinutes(10) })];
+                .Select(result => new OutboundOverride { RuleId = result.RuleId, Destination = Destination, Reason = "They asked me to call.", UserId = "user", ExpiresUtc = site.NowUtc.AddMinutes(10) })];
 
             return true;
         }, cancellationToken);

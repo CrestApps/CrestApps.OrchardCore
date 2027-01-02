@@ -1305,6 +1305,13 @@
         border-radius: 0.5rem;
         background-color: #f8d7da;
         color: #58151c;
+
+        // One that is filled in (see soft-phone/refusal-override.js): its field and messages need the page's own colors.
+        &--form {
+            border-color: var(--bs-danger-border-subtle, #f1aeb5);
+            background-color: var(--bs-body-bg, #fff);
+            color: var(--bs-body-color, #212529);
+        }
     }
 
     &__confirm-text {

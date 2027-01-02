@@ -4096,6 +4096,126 @@
 			(options.focusCancel ? cancel : confirm).focus();
 		});
 	}
+	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/refusal-override.js
+	var MAXIMUM_REASON_LENGTH = 500;
+	function readOverridableRefusal(result, url) {
+		var reasons = result && Array.isArray(result.overridableReasons) ? result.overridableReasons.filter(Boolean) : [];
+		return url && result && result.succeeded === false && result.decisionId && reasons.length ? {
+			decisionId: result.decisionId,
+			reasons
+		} : null;
+	}
+	function sendOverride(options) {
+		var body = new URLSearchParams();
+		var headers = {
+			"Content-Type": "application/x-www-form-urlencoded",
+			Accept: "application/json"
+		};
+		body.set("decisionId", options.decisionId);
+		body.set("reason", options.reason);
+		if (options.antiForgeryToken) headers.RequestVerificationToken = options.antiForgeryToken;
+		return (options.fetch || fetch)(options.url, {
+			method: "POST",
+			headers,
+			body: body.toString(),
+			credentials: "same-origin",
+			redirect: "manual"
+		}).then(function(response) {
+			if (response.status >= 200 && response.status < 300) return null;
+			return Promise.resolve(typeof response.json === "function" ? response.json() : null).catch(function() {
+				return null;
+			}).then(function(problem) {
+				return problem && problem.detail || options.failedText;
+			});
+		}, function() {
+			return options.failedText;
+		});
+	}
+	function askForOverride(host, options) {
+		if (!host || !host.ownerDocument) return Promise.resolve(false);
+		var doc = host.ownerDocument;
+		var id = "telephony-override-" + Date.now();
+		var bar = doc.createElement("form");
+		function add(parent, tag, className, text) {
+			var element = doc.createElement(tag);
+			element.className = className;
+			if (text) element.textContent = text;
+			parent.appendChild(element);
+			return element;
+		}
+		bar.className = "telephony-soft-phone__confirm telephony-soft-phone__confirm--form";
+		bar.noValidate = true;
+		bar.setAttribute("data-telephony-override", "");
+		bar.setAttribute("role", "dialog");
+		bar.setAttribute("aria-labelledby", id + "-title");
+		add(bar, "p", "telephony-soft-phone__confirm-text fw-semibold mb-1", options.title).id = id + "-title";
+		var list = add(bar, "ul", "small mb-2 ps-3", "");
+		options.reasons.forEach(function(reason) {
+			add(list, "li", "", reason);
+		});
+		var label = add(bar, "label", "form-label small mb-1", options.reasonLabel);
+		var field = add(bar, "textarea", "form-control form-control-sm", "");
+		var error = add(bar, "div", "invalid-feedback", "");
+		var hint = add(bar, "div", "form-text small mb-2", options.hint);
+		label.htmlFor = field.id = id + "-reason";
+		field.rows = 2;
+		field.maxLength = MAXIMUM_REASON_LENGTH;
+		field.required = true;
+		error.id = id + "-error";
+		error.setAttribute("role", "alert");
+		hint.id = id + "-hint";
+		field.setAttribute("aria-describedby", hint.id + " " + error.id);
+		var actions = add(bar, "div", "telephony-soft-phone__confirm-actions", "");
+		var cancel = add(actions, "button", "btn btn-sm btn-outline-secondary", options.cancelLabel);
+		var confirm = add(actions, "button", "btn btn-sm btn-danger", options.confirmLabel);
+		cancel.type = "button";
+		cancel.setAttribute("data-telephony-override-cancel", "");
+		confirm.type = "submit";
+		confirm.setAttribute("data-telephony-override-accept", "");
+		function showProblem(message) {
+			error.textContent = message || "";
+			field.classList.toggle("is-invalid", !!message);
+		}
+		return new Promise(function(resolve) {
+			function finish(answer) {
+				bar.remove();
+				resolve(answer);
+			}
+			cancel.addEventListener("click", function() {
+				finish(false);
+			});
+			bar.addEventListener("keydown", function(event) {
+				event.stopPropagation();
+				if (event.key === "Escape") {
+					event.preventDefault();
+					finish(false);
+				}
+			});
+			bar.addEventListener("submit", function(event) {
+				event.preventDefault();
+				var reason = field.value.trim();
+				if (!reason) {
+					showProblem(options.reasonRequired);
+					field.focus();
+					return;
+				}
+				showProblem(null);
+				confirm.disabled = true;
+				options.send(reason).then(function(problem) {
+					if (!problem) {
+						finish(true);
+						return;
+					}
+					confirm.disabled = false;
+					showProblem(problem);
+					field.focus();
+				});
+			});
+			if (options.before && options.before.parentNode === host) host.insertBefore(bar, options.before);
+			else host.appendChild(bar);
+			field.focus();
+		});
+	}
 	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/audio-test.js
 	var AUDIO_TEST_MEASURE_MS = 6e3;
 	function createAudioTest(options) {
@@ -7612,9 +7732,10 @@
 					return null;
 				});
 			}
-			function placeCall(number, isExtension) {
+			function placeCall(number, isExtension, requestKey) {
 				if (pendingDial) return Promise.resolve(null);
 				beginPendingDial(number);
+				var key = requestKey || newRequestKey();
 				addingCall = null;
 				keypadOpen = false;
 				render();
@@ -7623,7 +7744,38 @@
 						clearPendingDial();
 						render();
 					}
+					offerOverride(result);
 					return result;
+				}
+				function offerOverride(result) {
+					var refusal = readOverridableRefusal(result, config.overrideUrl);
+					if (!refusal) return;
+					showError(result.error, {
+						label: strings.overrideRefusal || "Call anyway",
+						run: function() {
+							askForOverride(dom.panel, {
+								title: strings.overrideTitle || "Place this call anyway?",
+								hint: strings.overrideHint || "Your name and reason are kept with this call.",
+								reasonLabel: strings.overrideReason || "Reason",
+								reasonRequired: strings.overrideReasonRequired || "Say why the call is right all the same.",
+								confirmLabel: strings.overrideRefusal || "Call anyway",
+								cancelLabel: strings.cancel || "Cancel",
+								reasons: refusal.reasons,
+								before: dom.body,
+								send: function(reason) {
+									return sendOverride({
+										url: config.overrideUrl,
+										antiForgeryToken: config.antiForgeryToken,
+										decisionId: refusal.decisionId,
+										reason,
+										failedText: strings.overrideFailed || "The refusal couldn't be set aside. Try again."
+									});
+								}
+							}).then(function(isSetAside) {
+								if (isSetAside) placeCall(number, isExtension, key);
+							});
+						}
+					});
 				}
 				function failDial(error) {
 					clearPendingDial();
@@ -7663,7 +7815,10 @@
 						bridgedDial: has(CAPABILITIES.BridgedDial),
 						session,
 						credentialId
-					}) === "bridge" ? placeBridgedCall(dialRequest(number, { credentialId })) : invoke("Dial", dialRequest(number)).then(settleDial);
+					}) === "bridge" ? placeBridgedCall(dialRequest(number, {
+						credentialId,
+						requestKey: key
+					})) : invoke("Dial", dialRequest(number, { requestKey: key })).then(settleDial);
 				}).catch(failDial);
 			}
 			function currentBrowserController() {

@@ -3,10 +3,13 @@ using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.OutboundRules.ContentTransfer;
 using CrestApps.OrchardCore.OutboundRules.Core.Indexes;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Endpoints;
 using CrestApps.OrchardCore.OutboundRules.Migrations;
 using CrestApps.OrchardCore.OutboundRules.Services;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.YesSql.Core.Retention;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Data;
@@ -53,4 +56,8 @@ public sealed class Startup : StartupBase
         services.AddPersonalDataContributor<OutboundDecisionPersonalDataContributor>();
         services.AddPermissionProvider<OutboundRulesPermissionsProvider>();
     }
+
+    /// <inheritdoc/>
+    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
+        => routes.AddOutboundOverrideEndpoint();
 }

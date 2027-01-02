@@ -186,6 +186,12 @@ public sealed class OutboundDecisionRecord
         DestinationHash = destinationHash;
         Permit = null;
         ProviderReference = null;
+
+        foreach (var item in Overrides)
+        {
+            item.Destination = default;
+        }
+
         Request = Request with
         {
             Destination = default,

@@ -24,10 +24,10 @@ public static class OutboundRulesPermissions
         [ManageOutboundRules]);
 
     /// <summary>
-    /// Lets a user place one refused call or text anyway, with a reason, when the rule allows an override.
+    /// Lets a user place one refused call of their own anyway, with a reason, when the rule allows an override.
     /// </summary>
     public static readonly Permission OverrideOutboundRules = new(
         "OverrideOutboundRules",
-        LocalizationSource.Create("Override a refused outbound call or text", typeof(OutboundRulesPermissions)),
+        LocalizationSource.Create("Override a refused outbound call", typeof(OutboundRulesPermissions)),
         isSecurityCritical: true);
 }

@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.PhoneNumbers;
+
 namespace CrestApps.OrchardCore.OutboundRules.Core.Models;
 
 /// <summary>
@@ -9,6 +11,11 @@ public sealed class OutboundOverride
     /// Gets or sets the rule whose refusal was set aside.
     /// </summary>
     public string RuleId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number it is for.
+    /// </summary>
+    public PhoneNumber Destination { get; set; }
 
     /// <summary>
     /// Gets or sets why.

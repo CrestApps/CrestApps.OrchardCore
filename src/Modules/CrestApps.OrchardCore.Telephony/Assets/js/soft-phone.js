@@ -139,6 +139,7 @@ import {
     BRIDGED_DIAL_LEG_CAPABILITY,
     dialRequest,
     isPhoneUnreachable,
+    newRequestKey,
     planKeypadDial,
     sharedMicrophoneEnabled,
 } from './soft-phone/keypad-dial.js';
@@ -252,6 +253,7 @@ import {
 } from './soft-phone/bridged-transfer.js';
 import { enhancePhoneInput, readPhoneInput } from './soft-phone/phone-input.js';
 import { showInAppConfirm } from './soft-phone/in-app-confirm.js';
+import { askForOverride, readOverridableRefusal, sendOverride } from './soft-phone/refusal-override.js';
 import { createAudioTest } from './soft-phone/audio-test.js';
 
 import {
@@ -5745,7 +5747,8 @@ import {
 
         // Places an outbound call. The server places every one, because it asks the outbound rules first: this browser
         // never dials a number itself.
-        function placeCall(number, isExtension) {
+        //   requestKey - given when the same request is sent again, so that the server knows it as the same call
+        function placeCall(number, isExtension, requestKey) {
             // A second click on the same button is the same call.
             if (pendingDial) {
                 return Promise.resolve(null);
@@ -5756,6 +5759,9 @@ import {
             // call state (the server's first CallStateChanged) takes over as soon as it arrives, and a failure clears it
             // right away.
             beginPendingDial(number);
+
+            var key = requestKey || newRequestKey();
+
             // The number to add has been dialed: the phone is back to its calls.
             addingCall = null;
             keypadOpen = false;
@@ -5771,7 +5777,47 @@ import {
                     render();
                 }
 
+                offerOverride(result);
+
                 return result;
+            }
+
+            // The rules refused the call, and this person may set that aside for this one call, with a reason.
+            function offerOverride(result) {
+                var refusal = readOverridableRefusal(result, config.overrideUrl);
+
+                if (!refusal) {
+                    return;
+                }
+
+                showError(result.error, {
+                    label: strings.overrideRefusal || 'Call anyway',
+                    run: function () {
+                        askForOverride(dom.panel, {
+                            title: strings.overrideTitle || 'Place this call anyway?',
+                            hint: strings.overrideHint || 'Your name and reason are kept with this call.',
+                            reasonLabel: strings.overrideReason || 'Reason',
+                            reasonRequired: strings.overrideReasonRequired || 'Say why the call is right all the same.',
+                            confirmLabel: strings.overrideRefusal || 'Call anyway',
+                            cancelLabel: strings.cancel || 'Cancel',
+                            reasons: refusal.reasons,
+                            before: dom.body,
+                            send: function (reason) {
+                                return sendOverride({
+                                    url: config.overrideUrl,
+                                    antiForgeryToken: config.antiForgeryToken,
+                                    decisionId: refusal.decisionId,
+                                    reason: reason,
+                                    failedText: strings.overrideFailed || "The refusal couldn't be set aside. Try again."
+                                });
+                            }
+                        }).then(function (isSetAside) {
+                            if (isSetAside) {
+                                placeCall(number, isExtension, key);
+                            }
+                        });
+                    }
+                });
             }
 
             function failDial(error) {
@@ -5845,8 +5891,8 @@ import {
                 });
 
                 return route === 'bridge'
-                    ? placeBridgedCall(dialRequest(number, { credentialId: credentialId }))
-                    : invoke('Dial', dialRequest(number)).then(settleDial);
+                    ? placeBridgedCall(dialRequest(number, { credentialId: credentialId, requestKey: key }))
+                    : invoke('Dial', dialRequest(number, { requestKey: key })).then(settleDial);
             }).catch(failDial);
         }
 

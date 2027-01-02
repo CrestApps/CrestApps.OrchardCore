@@ -378,7 +378,9 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
         var results = decision.Results
             .Select(result => result.Overridable &&
                 result.Outcome != OutboundOutcome.Allowed &&
-                overrides.Any(item => item.ExpiresUtc > nowUtc && string.Equals(item.RuleId, result.RuleId, StringComparison.Ordinal))
+                overrides.Any(item => item.ExpiresUtc > nowUtc &&
+                    item.Destination == request.Destination &&
+                    string.Equals(item.RuleId, result.RuleId, StringComparison.Ordinal))
                     ? result with { Overridden = true }
                     : result)
             .ToArray();

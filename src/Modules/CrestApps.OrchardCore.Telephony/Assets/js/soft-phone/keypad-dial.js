@@ -55,7 +55,8 @@ export function isPhoneUnreachable(result) {
     return !!(result && result.succeeded === false && result.errorCode === BRIDGE_UNAVAILABLE);
 }
 
-function newRequestKey() {
+// A key for one request.
+export function newRequestKey() {
     // Only missing where the page isn't served securely.
     return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()

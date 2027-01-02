@@ -1080,6 +1080,11 @@
   background-color: #f8d7da;
   color: #58151c;
 }
+.telephony-soft-phone__confirm--form {
+  border-color: var(--bs-danger-border-subtle, #f1aeb5);
+  background-color: var(--bs-body-bg, #fff);
+  color: var(--bs-body-color, #212529);
+}
 .telephony-soft-phone__confirm-text {
   margin: 0 0 0.45rem;
   font-size: 0.8rem;

@@ -28,6 +28,17 @@ public sealed class TelephonyResult
     public string ErrorCode { get; init; }
 
     /// <summary>
+    /// Gets the decision of the outbound rules that refused the call, when they did.
+    /// </summary>
+    public string DecisionId { get; init; }
+
+    /// <summary>
+    /// Gets what was refused, in words for the user, when a user with the permission may set all of it aside. It is empty
+    /// when at least one refusal is final.
+    /// </summary>
+    public IReadOnlyList<string> OverridableReasons { get; init; } = [];
+
+    /// <summary>
     /// Gets the call affected by the operation, when applicable.
     /// </summary>
     public TelephonyCall Call { get; init; }

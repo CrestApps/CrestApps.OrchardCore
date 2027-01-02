@@ -626,9 +626,18 @@ public sealed class DefaultTelephonyService : ITelephonyService
 
         if (!confirmation.IsAllowed)
         {
-            return TelephonyResult.Failed(
-                await _decisionDescriber.DescribeAsync(confirmation.Decision, cancellationToken),
-                TelephonyConstants.ErrorCodes.NotAllowed);
+            return new TelephonyResult
+            {
+                Error = await _decisionDescriber.DescribeAsync(confirmation.Decision, cancellationToken),
+                ErrorCode = TelephonyConstants.ErrorCodes.NotAllowed,
+                DecisionId = confirmation.Decision.DecisionId,
+                OverridableReasons =
+                [
+                    .. confirmation.Decision.OverridableResults
+                        .Select(result => _decisionDescriber.DescribeReason(result.ReasonCode))
+                        .Distinct(StringComparer.Ordinal),
+                ],
+            };
         }
 
         allowed(confirmation.ToLeg(role), callerId);

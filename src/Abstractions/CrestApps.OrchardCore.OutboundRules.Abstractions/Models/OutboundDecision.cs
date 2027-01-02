@@ -86,4 +86,18 @@ public sealed record OutboundDecision
         => Outcome == OutboundOutcome.Allowed
             ? OutboundReasonCodes.Passed
             : DecidingResult?.ReasonCode ?? OutboundReasonCodes.GateUnavailable;
+
+    /// <summary>
+    /// Gets the refusals a person with the right permission may set aside. It is empty when at least one refusal is
+    /// final, because setting the others aside would change nothing.
+    /// </summary>
+    public IReadOnlyList<OutboundRuleResult> OverridableResults
+    {
+        get
+        {
+            OutboundRuleResult[] blocking = [.. Results.Where(result => result.Enforced && !result.Overridden && result.Outcome != OutboundOutcome.Allowed)];
+
+            return blocking.All(result => result.Overridable) ? blocking : [];
+        }
+    }
 }
