@@ -187,7 +187,7 @@ public static class AIModuleTools
     /// </summary>
     /// <param name="arguments">The arguments of the tool invocation.</param>
     /// <param name="key">The name of the argument.</param>
-    /// <param name="value">The value, or <see langword="null"/> when the argument is missing or null.</param>
+    /// <param name="value">The value, or <see langword="null"/> when the argument is missing, null or empty text.</param>
     /// <returns><see langword="false"/> when the argument is given but is not true or false.</returns>
     public static bool TryReadBool(AIFunctionArguments arguments, string key, out bool? value)
     {
@@ -195,7 +195,7 @@ public static class AIModuleTools
 
         value = null;
 
-        if (!arguments.TryGetFirst(key, out _) || arguments.TryGetFirst(key, out value))
+        if (!arguments.TryGetFirst(key, out _) || arguments.TryGetFirst(key, out value) || IsBlankText(arguments, key))
         {
             return true;
         }
@@ -215,7 +215,7 @@ public static class AIModuleTools
     /// </summary>
     /// <param name="arguments">The arguments of the tool invocation.</param>
     /// <param name="key">The name of the argument.</param>
-    /// <param name="value">The number, or <see langword="null"/> when the argument is missing or null.</param>
+    /// <param name="value">The number, or <see langword="null"/> when the argument is missing, null or empty text.</param>
     /// <returns><see langword="false"/> when the argument is given but is not a whole number.</returns>
     public static bool TryReadInt(AIFunctionArguments arguments, string key, out int? value)
     {
@@ -223,7 +223,7 @@ public static class AIModuleTools
 
         value = null;
 
-        if (!arguments.TryGetFirst(key, out _) || arguments.TryGetFirst(key, out value))
+        if (!arguments.TryGetFirst(key, out _) || arguments.TryGetFirst(key, out value) || IsBlankText(arguments, key))
         {
             return true;
         }
@@ -237,6 +237,44 @@ public static class AIModuleTools
 
         return false;
     }
+
+    /// <summary>
+    /// Reads an optional number argument, such as an amount. A model sends it as a JSON value or as text; both are accepted.
+    /// </summary>
+    /// <param name="arguments">The arguments of the tool invocation.</param>
+    /// <param name="key">The name of the argument.</param>
+    /// <param name="value">The number, or <see langword="null"/> when the argument is missing, null or empty text.</param>
+    /// <returns><see langword="false"/> when the argument is given but is not a number.</returns>
+    public static bool TryReadDecimal(AIFunctionArguments arguments, string key, out decimal? value)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        value = null;
+
+        if (!arguments.TryGetFirst(key, out _) || arguments.TryGetFirst(key, out value) || IsBlankText(arguments, key))
+        {
+            return true;
+        }
+
+        // No thousands separators: "1,5" is one and a half in many countries, never 15.
+        if (!arguments.TryGetFirstString(key, out var text) || !decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var parsed))
+        {
+            return false;
+        }
+
+        value = parsed;
+
+        return true;
+    }
+
+    // A model that has nothing to give sends empty text.
+    private static bool IsBlankText(AIFunctionArguments arguments, string key)
+        => arguments.GetValueOrDefault(key) switch
+        {
+            string text => string.IsNullOrWhiteSpace(text),
+            JsonElement { ValueKind: JsonValueKind.String } element => string.IsNullOrWhiteSpace(element.GetString()),
+            _ => false,
+        };
 
     /// <summary>
     /// Gets the first argument of a call that the tool doesn't declare: a misspelled argument must not be passed over,

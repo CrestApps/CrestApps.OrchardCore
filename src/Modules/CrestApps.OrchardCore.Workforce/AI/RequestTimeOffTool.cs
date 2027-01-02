@@ -65,32 +65,14 @@ public sealed class RequestTimeOffTool : WorkforceAIToolBase
             return "Your account isn't linked to a worker, so you can't ask for time off.";
         }
 
-        var typeName = Read(arguments, "typeName");
         var types = (await services.GetRequiredService<ITimeOffTypeManager>().ListEnabledAsync(cancellationToken)).Where(type => type.VisibleToWorkers).ToList();
-        var type = types.FirstOrDefault(item => WorkforceNames.Normalize(item.Name) == WorkforceNames.Normalize(typeName));
+        var (input, type, error) = TimeOffRequestArguments.Read(arguments, worker.ItemId, types);
 
-        if (type is null)
+        if (error is not null)
         {
-            return $"There is no time-off type called '{typeName}'. The types are: {string.Join(", ", types.Select(item => item.Name))}.";
+            return error;
         }
 
-        var start = ReadDate(arguments, "startDate");
-
-        if (!start.HasValue)
-        {
-            return "Give the first day as yyyy-MM-dd.";
-        }
-
-        var input = new TimeOffRequestInput
-        {
-            WorkerId = worker.ItemId,
-            TypeId = type.ItemId,
-            StartDate = start.Value,
-            EndDate = ReadDate(arguments, "endDate") ?? start.Value,
-            StartTime = TimeOnly.TryParse(Read(arguments, "startTime"), System.Globalization.CultureInfo.InvariantCulture, out var startTime) ? startTime : null,
-            EndTime = TimeOnly.TryParse(Read(arguments, "endTime"), System.Globalization.CultureInfo.InvariantCulture, out var endTime) ? endTime : null,
-            Reason = Read(arguments, "reason"),
-        };
         var result = await services.GetRequiredService<ITimeOffRequestService>().SubmitAsync(input, user.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)

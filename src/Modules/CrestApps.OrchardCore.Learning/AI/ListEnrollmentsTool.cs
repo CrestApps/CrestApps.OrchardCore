@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
+using CrestApps.OrchardCore.Staff.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -147,7 +148,7 @@ internal sealed class ListEnrollmentsTool : LearningAIToolBase
 
         if (AIModuleTools.ReadString(arguments, "person") is { } personText)
         {
-            var (person, problem) = await services.GetRequiredService<LearnerUserLookup>().FindPersonAsync(personText, caller, cancellationToken);
+            var (person, problem) = await services.GetRequiredService<PersonLookup>().FindPersonAsync(personText, caller, cancellationToken);
 
             if (person is null)
             {

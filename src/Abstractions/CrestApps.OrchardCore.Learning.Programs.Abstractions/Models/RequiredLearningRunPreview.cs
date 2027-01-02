@@ -29,4 +29,9 @@ public sealed class RequiredLearningRunPreview
     /// Gets or sets the people it was required of before who are not enrolled, and whom the run would try to enroll.
     /// </summary>
     public IReadOnlyList<RequiredLearningRunPerson> ToStart { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the people it was required of before who are enrolled but were never told, and whom the run tells.
+    /// </summary>
+    public IReadOnlyList<RequiredLearningRunPerson> ToTell { get; set; } = [];
 }

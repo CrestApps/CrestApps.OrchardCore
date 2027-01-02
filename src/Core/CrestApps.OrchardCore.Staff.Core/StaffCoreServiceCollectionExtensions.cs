@@ -58,6 +58,21 @@ public static class StaffCoreServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers <see cref="PersonLookup"/>, which finds users by the words people use for them. It works with Staff off,
+    /// and is safe to call more than once.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddPersonLookup(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddScoped<PersonLookup>();
+
+        return services;
+    }
+
+    /// <summary>
     /// Makes a staff member and their user one skill holder, so skills given to either count for both, and describes
     /// staff members to Skills (names, and the staff scope for changing their skills). Call it when Skills is on.
     /// </summary>

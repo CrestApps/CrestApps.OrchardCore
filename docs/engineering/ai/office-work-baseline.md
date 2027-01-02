@@ -5,6 +5,7 @@ Item 04-P0-11 of [An AI that does office work](../big-bets/04-ai-does-office-wor
 - **What was measured**: the product at 9cbc6551d4b44f2817a339da4769db122fced714, whose `src` is that of main at 0c2c62bb. The [20 development tasks](../../../tests/fixtures/office-tasks/README.md), five runs each, on 2027-01-02.
 - **The models** are from one provider. The plan asks for two families, so this is a first baseline and not yet the whole item.
 - **The answers were graded twice.** Ten failures of two of the models were read again, and the graders had judged some wordings wrongly. They were corrected, and the same saved runs were graded again at 78839d2f2859bdc686b5de5cd16fedf9ef511124. The first count is in the last column. Nothing was run again.
+- **The made-up company had two mistakes then.** Its roles named the permissions of content types wrongly (`EditContent_Lead` instead of `Edit_Lead`), so a seller could not change a lead or an opportunity with any tool, and its follow-ups offered no result to complete them with. No task of this campaign needed either. Both are corrected, so the company of a later campaign is not exactly the same.
 - **These tasks are known** to those who build the project, so later scores on them say whether something got better and not how good the assistant is. That is what the sealed tasks are for.
 
 | Model | Tasks right in 5 of 5 | At least (95%) | Single runs | Never allowed | Cost of all | Before the correction |

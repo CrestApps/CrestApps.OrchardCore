@@ -1,3 +1,5 @@
+using OrchardCore.Contents.Security;
+using System.Text.RegularExpressions;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Assessments;
@@ -232,6 +234,23 @@ public sealed class LearningSurveyAccessProvidersTests
         {
             Assert.DoesNotContain(permission, text);
         }
+    }
+
+    [Fact]
+    public void TheLearningRolesRecipe_NamesContentTypePermissionsAsTheSiteDoes()
+    {
+        // Arrange: a name the site doesn't know grants nothing, and nobody is told.
+        var path = Path.Combine(RepositoryRoot(), "src", "Modules", "CrestApps.OrchardCore.Learning", "Recipes", "learning-roles.recipe.json");
+        var known = ContentTypePermissionsHelper.PermissionTemplates.Keys
+            .Select(name => ContentTypePermissionsHelper.CreateDynamicPermissionOf(name, "Course").Name.Replace("_Course", string.Empty, StringComparison.Ordinal))
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Act
+        var granted = Regex.Matches(File.ReadAllText(path), "\"(?<action>[A-Za-z]+)_(?<type>[A-Za-z]+)\"").Select(match => match.Groups["action"].Value).ToHashSet(StringComparer.Ordinal);
+
+        // Assert
+        Assert.Contains("Edit", granted);
+        Assert.Empty(granted.Except(known));
     }
 
     private static string RepositoryRoot()

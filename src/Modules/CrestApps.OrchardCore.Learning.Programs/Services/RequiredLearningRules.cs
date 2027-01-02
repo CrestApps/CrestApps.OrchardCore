@@ -65,7 +65,9 @@ public sealed class RequiredLearningRules
 
         foreach (var userName in (input.UserNames ?? string.Empty).Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var userId = await _users.FindUserIdAsync(userName);
+            // A user who was deleted since is shown by the id the rule keeps, and stays until somebody takes it out.
+            var userId = await _users.FindUserIdAsync(userName)
+                ?? rule.UserIds.FirstOrDefault(id => string.Equals(id, userName, StringComparison.Ordinal));
 
             if (userId is null)
             {

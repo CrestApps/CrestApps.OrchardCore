@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Learning.Core.Services;
+using CrestApps.OrchardCore.Staff.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.Security.Permissions;
 
@@ -13,7 +14,7 @@ namespace CrestApps.OrchardCore.Learning.AI.Access;
 /// </summary>
 internal sealed class LearnerRecordPolicy : AIToolPermissionPolicy
 {
-    private readonly LearnerUserLookup _users;
+    private readonly PersonLookup _users;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LearnerRecordPolicy"/> class.
@@ -22,7 +23,7 @@ internal sealed class LearnerRecordPolicy : AIToolPermissionPolicy
     /// <param name="users">Finds the person a call names.</param>
     public LearnerRecordPolicy(
         IAuthorizationService authorizationService,
-        LearnerUserLookup users)
+        PersonLookup users)
         : base(authorizationService)
     {
         _users = users;
@@ -51,7 +52,7 @@ internal sealed class LearnerRecordPolicy : AIToolPermissionPolicy
         // The same words whether the person exists or not, so nobody learns who has an account.
         return !string.IsNullOrEmpty(userId)
             && await AuthorizationService.AuthorizeAsync(context.User, LearningPermissions.AccessLearning)
-            && (LearnerUserLookup.IsCaller(reference) || (await _users.FindPersonAsync(reference, context.User, cancellationToken)).Person?.UserId == userId)
+            && (PersonLookup.IsCaller(reference) || (await _users.FindPersonAsync(reference, context.User, cancellationToken)).Person?.UserId == userId)
             ? AIToolAccessDecision.Allow()
             : AIToolAccessDecision.Refuse("The current user may see only their own learner record. Course staff see the enrollments of their courses with listEnrollments.");
     }

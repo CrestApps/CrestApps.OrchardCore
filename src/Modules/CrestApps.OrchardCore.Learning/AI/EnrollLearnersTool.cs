@@ -5,6 +5,8 @@ using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
+using CrestApps.OrchardCore.Staff.Core.Services;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.AI;
@@ -102,7 +104,7 @@ internal sealed class EnrollLearnersTool : LearningAIToolBase
 
         foreach (var text in people)
         {
-            var (person, unknown) = await services.GetRequiredService<LearnerUserLookup>().FindPersonAsync(text, caller, cancellationToken);
+            var (person, unknown) = await services.GetRequiredService<PersonLookup>().FindPersonAsync(text, caller, cancellationToken);
 
             if (person is null)
             {
@@ -114,7 +116,7 @@ internal sealed class EnrollLearnersTool : LearningAIToolBase
             }
         }
 
-        if (AIModuleTools.ReadString(arguments, "team") is { } team && await AddTeamAsync(services, team, learners, cancellationToken) is { } teamProblem)
+        if (AIModuleTools.ReadString(arguments, "team") is { } team && await AddTeamAsync(services, team, learners, failed, cancellationToken) is { } teamProblem)
         {
             return Refuse(teamProblem);
         }
@@ -241,7 +243,7 @@ internal sealed class EnrollLearnersTool : LearningAIToolBase
     }
 
     // Adds the people who are in a team, or a team under it, today. Returns why it can't, or null.
-    private static async Task<string> AddTeamAsync(IServiceProvider services, string reference, Dictionary<string, UserSearchResult> learners, CancellationToken cancellationToken)
+    private static async Task<string> AddTeamAsync(IServiceProvider services, string reference, Dictionary<string, UserSearchResult> learners, List<object> failed, CancellationToken cancellationToken)
     {
         if (services.GetService<ITeamManager>() is not { } teams || services.GetService<ITeamMembershipService>() is not { } memberships)
         {
@@ -264,18 +266,40 @@ internal sealed class EnrollLearnersTool : LearningAIToolBase
         }
 
         var today = DateOnly.FromDateTime((await services.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
-        var userIds = (await memberships.GetMembersAsync(found[0].ItemId, includeSubTeams: true, today, cancellationToken))
+        var members = await memberships.GetMembersAsync(found[0].ItemId, includeSubTeams: true, today, cancellationToken);
+        var userIds = members
             .Select(member => member.UserId)
             .Where(userId => !string.IsNullOrEmpty(userId) && !learners.ContainsKey(userId))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        foreach (var member in await services.GetRequiredService<LearnerUserLookup>().GetPeopleAsync(userIds, cancellationToken))
+        foreach (var member in await services.GetRequiredService<PersonLookup>().GetPeopleAsync(userIds, cancellationToken))
         {
             learners[member.UserId] = member;
         }
 
-        return learners.Count == 0 ? $"nobody in the team '{found[0].Name}' has a user account." : null;
+        if (learners.Count == 0)
+        {
+            return $"nobody in the team '{found[0].Name}' has a user account.";
+        }
+
+        // Who can't sign in can't take a course: the user is told, so the team isn't taken for complete.
+        var withoutAccount = members
+            .Where(member => string.IsNullOrEmpty(member.UserId) && !string.IsNullOrEmpty(member.StaffMemberId))
+            .Select(member => member.StaffMemberId)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        if (withoutAccount.Length > 0)
+        {
+            var names = services.GetService<IStaffDirectory>() is { } staffDirectory
+                ? await staffDirectory.GetNamesAsync(withoutAccount, cancellationToken)
+                : new Dictionary<string, string>();
+
+            failed.AddRange(withoutAccount.Select(id => new { person = names.GetValueOrDefault(id, id), reason = "They are in the team and have no user account." }));
+        }
+
+        return null;
     }
 
     private static string NameOf(UserSearchResult person)

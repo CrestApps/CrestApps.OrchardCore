@@ -28,7 +28,9 @@ internal sealed class RequiredLearningBackgroundTask : IBackgroundTask
 
         foreach (var requirement in await service.ListAsync(cancellationToken))
         {
-            if (!requirement.Enabled || requirement.LastRunUtc is { } last && clock.UtcNow - last < _runEvery)
+            // A rule changed since its last run isn't due in hours: what it says now applies at the next pass.
+            if (!requirement.Enabled
+                || requirement.LastRunUtc is { } last && clock.UtcNow - last < _runEvery && !(requirement.ModifiedUtc > last))
             {
                 continue;
             }

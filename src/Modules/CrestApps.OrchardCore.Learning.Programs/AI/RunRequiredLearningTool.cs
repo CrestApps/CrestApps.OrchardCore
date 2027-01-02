@@ -39,7 +39,7 @@ internal sealed class RunRequiredLearningTool : SignedInAITool
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Applies a required-training rule now: enrolls the people it newly covers and tells them, and releases those who left the group. Call previewRequiredLearning first, show the user who is affected, and pass its previewToken. The site applies every enabled rule within the hour anyway, so run one only when the user doesn't want to wait.";
+    public override string Description => "Applies a required-training rule now: enrolls the people it newly covers and tells them, and releases those who left the group. Call previewRequiredLearning first, show the user who is affected, and pass its previewToken. The site applies a new or changed rule within the hour and every enabled rule about once a day, so run one only when the user doesn't want to wait.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _schema;

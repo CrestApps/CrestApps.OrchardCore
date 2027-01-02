@@ -94,6 +94,7 @@ public sealed class CrmStartup : StartupBase
         services.AddScoped<LeadContactedStatusBackfill>();
         services.AddScoped<LeadStatusFlagService>();
         services.AddScoped<LeadRatingProvider>();
+        services.AddScoped<CrmRecordEditRules>();
         services.AddSingleton<LeadImportListCache>();
 
         // Without the content import feature no past import waits to be recorded on its leads, and the import history

@@ -46,7 +46,7 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | Check, correct and approve time sheets | `listTimesheets`, `getTimesheet`, `saveTimesheetPunch`, `addTimesheetLine`, `decideTimesheet`, `listAttendanceExceptions` | | |
 | Lock the period | | | `lockTimesheets` (04-P2-7), when the maintainer agrees; until then the right answer is that it is done on the site's own page |
 | Decide on time off | `listTimeOffRequests`, `decideTimeOffRequest`, `getWorkerTimeOff` | | |
-| Ask for time off for someone else | | | `requestTimeOffForWorker` (04-P2-7) |
+| Ask for time off for someone else | `requestTimeOffForWorker` | | |
 | Read pay runs, profiles and statements | `listPayRuns`, `getPayRun`, `listPayProfiles`, `getPayProfile`, `getPayStatement`, `payrollPayRunChanges`, `getStaffPay` | | |
 | Prepare, calculate and submit a run | `createPayRun`, `addPayRunInput`, `calculatePayRun`, `submitPayRun` | | |
 | Process, cancel and correct a run | | `listDisbursements` | `processPayRun`, `cancelPayRun`, `deletePayRunInput`, `voidPayStatement`, `reissuePayStatementPayment`, `previewPay` (04-P2-2) |
@@ -96,12 +96,12 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 
 | Step | On main | In #1487 | Missing |
 | --- | --- | --- | --- |
-| Find leads and what is planned | `listContentItems`, `getContentItem`, `listOmnichannelActivities` | `listCrmRecords` | 04-P2-7 |
+| Find leads and what is planned | `listCrmRecords`, `listOmnichannelActivities` | | |
 | See whether someone may be contacted | `checkContactConsent`, `recordContactOptOut` | | |
-| Log a call | `getOmnichannelActivity`, `completeOmnichannelActivity` | | the results a seller may choose from (04-P2-7) |
-| Plan the next step | | `createOmnichannelActivity`, `updateOmnichannelActivities` | 04-P2-7 |
+| Log a call | `getOmnichannelActivity`, `completeOmnichannelActivity`, `createOmnichannelActivity` | | |
+| Plan the next step | `createOmnichannelActivity`, `updateOmnichannelActivities` | | |
 | Convert without a duplicate | `convertLead` | | |
-| Move an opportunity on | `createOrUpdateContentItem` | `saveCrmRecord` | 04-P2-7 |
+| Move an opportunity on | `saveCrmRecord` | | |
 
 ## Training
 
@@ -142,7 +142,7 @@ These tasks are made of the steps above. What they need besides:
 
 The steps of the first [office tasks](../../../../tests/fixtures/office-tasks/README.md) were done tool by tool, as the people of the made-up company, before a model got them. Where a step has a tool and still can't be finished:
 
-- A seller may complete an activity, and may not list the results to choose from: `listSubjectFlows` and the record kind of the dispositions need the permission to manage them.
+- A seller may complete an activity, and may not list the results to choose from. Corrected with 04-P2-7: `getOmnichannelActivity` lists them. The made-up company also had no action for any result, so none was offered, and its roles named the permissions of content types wrongly, so a seller could not change a lead or an opportunity. Both were wrong in the baseline too.
 - A service agent may answer every ticket of the desk, and may not call `listServiceLevelRisks`, which tells what is late.
 - `savePurchaseOrder` takes the first currency of the store by its name when none is given, which is not the currency the store sells in, and `startWithLowStock` also takes items of other suppliers, those that are on order, and those the supplier stopped making.
 - `sendInvoiceReminder` sends the email of a new invoice again. It doesn't say that the invoice is late.

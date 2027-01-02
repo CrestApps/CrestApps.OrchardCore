@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Learning.Programs.AI;
 using CrestApps.OrchardCore.Learning.Programs.Core;
 using CrestApps.OrchardCore.Learning.Programs.Models;
+using CrestApps.OrchardCore.Staff.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
@@ -33,9 +34,11 @@ public sealed class AIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddPersonLookup();
+
         services.AddAIRecordKind<LearningRequirement>(LearningRequirementRecordKind.Name, kind => kind
             .WithTitle(S["Required learning rule"])
-            .WithDescription(S["a rule that requires a course, a learning path, a certification path or a held certificate of a user audience or of named people, with a due date, reminders and escalation to the manager; TargetId takes the title or the id, UserNames takes user names separated by commas, and DueDate is yyyy-MM-dd with the due rule FixedDate. The site applies an enabled rule within the hour: it enrolls the people it covers and tells them, so save one turned off when the user only wants to prepare it. Deleting a rule deletes its people's states and exemptions, and keeps the enrollments"])
+            .WithDescription(S["a rule that requires a course, a learning path, a certification path or a held certificate of a user audience or of named people, with a due date, reminders and escalation to the manager; TargetId takes the title or the id, UserNames takes user names separated by commas, and DueDate is yyyy-MM-dd with the due rule FixedDate. The site applies a new or changed rule that is enabled within the hour, and then about once a day: it enrolls the people it covers and tells them, so save one turned off when the user only wants to prepare it. Deleting a rule deletes its people's states and exemptions, and keeps the enrollments"])
             .WithPermission(LearningProgramsPermissions.ManageRequiredLearning)
             .FindUsing(LearningRequirementRecordKind.FindAsync)
             .ListUsing(LearningRequirementRecordKind.ListAsync)

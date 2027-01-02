@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Programs.Models;
 using CrestApps.OrchardCore.Learning.Programs.Services;
+using CrestApps.OrchardCore.Staff.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -86,7 +87,7 @@ internal sealed class ListRequiredLearningPeopleTool : SignedInAITool
 
         if (AIModuleTools.ReadString(arguments, "person") is { } personText)
         {
-            var (person, problem) = await services.GetRequiredService<LearnerUserLookup>().FindPersonAsync(personText, caller, cancellationToken);
+            var (person, problem) = await services.GetRequiredService<PersonLookup>().FindPersonAsync(personText, caller, cancellationToken);
 
             if (person is null)
             {

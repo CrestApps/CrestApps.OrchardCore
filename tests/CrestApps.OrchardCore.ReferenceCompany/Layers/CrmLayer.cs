@@ -53,6 +53,18 @@ internal sealed class CrmLayer : ReferenceLayer
             },
             new JsonObject
             {
+                // A subject offers the outcomes it has an action for. Without any, nobody could complete a follow-up.
+                ["name"] = "OmnichannelSubjectAction",
+                ["SubjectActions"] = ReferenceSeedContext.Array(_outcomes.Select(outcome => new JsonObject
+                {
+                    ["ItemId"] = ReferenceId.For("subject-action", outcome),
+                    ["Source"] = OmnichannelConstants.ActionTypes.Finish,
+                    ["SubjectContentType"] = SubjectType,
+                    ["DispositionId"] = ReferenceId.For("disposition", outcome),
+                })),
+            },
+            new JsonObject
+            {
                 ["name"] = "LocalDncLists",
                 ["Lists"] = new JsonArray(new JsonObject
                 {

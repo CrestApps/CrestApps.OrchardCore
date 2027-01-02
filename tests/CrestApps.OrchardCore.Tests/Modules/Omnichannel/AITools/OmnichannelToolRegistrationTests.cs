@@ -21,6 +21,8 @@ public sealed class OmnichannelToolRegistrationTests
         (ListOmnichannelActivitiesTool.TheName, false),
         (GetOmnichannelActivityTool.TheName, false),
         (CompleteOmnichannelActivityTool.TheName, false),
+        (CreateOmnichannelActivityTool.TheName, true),
+        (UpdateOmnichannelActivitiesTool.TheName, false),
         (PurgeOmnichannelActivitiesTool.TheName, true),
         (ListActivityBatchesTool.TheName, false),
         (SaveActivityBatchTool.TheName, false),

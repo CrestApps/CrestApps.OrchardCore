@@ -47,6 +47,25 @@ public sealed class AIModuleToolsArgumentTests
     }
 
     [Theory]
+    [InlineData("14900", true, "14900")]
+    [InlineData("12.50", true, "12.50")]
+    [InlineData("\"12.50\"", true, "12.50")]
+    [InlineData("\"\"", true, null)]
+    [InlineData("null", true, null)]
+    [InlineData("\"1,5\"", false, null)]
+    [InlineData("\"much\"", false, null)]
+    [InlineData("true", false, null)]
+    public void TryReadDecimal_ReadsJsonValuesAndText(string json, bool read, string expected)
+    {
+        // Arrange
+        var arguments = new AIFunctionArguments { ["amount"] = JsonSerializer.Deserialize<JsonElement>(json) };
+
+        // Act & Assert
+        Assert.Equal(read, AIModuleTools.TryReadDecimal(arguments, "amount", out var value));
+        Assert.Equal(expected, value?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
     [InlineData("""["ana", " ben ", "", "Ana"]""", true, "ana|ben")]
     [InlineData("""[12, "ben"]""", true, "12|ben")]
     [InlineData("\"ana, ben\"", true, "ana|ben")]

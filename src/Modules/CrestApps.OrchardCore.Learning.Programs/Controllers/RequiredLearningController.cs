@@ -206,7 +206,7 @@ public sealed class RequiredLearningController : Controller
                         return RedirectToAction(nameof(Index));
                     }
 
-                    await _notifier.SuccessAsync(H["The rule has been saved and run: it covers {0} people, {1} newly.", result.Covered, result.Added]);
+                    await _notifier.SuccessAsync(H.Plural(result.Covered, "The rule has been saved and run: it covers 1 person, {1} newly.", "The rule has been saved and run: it covers {0} people, {1} newly.", result.Added));
 
                     return RedirectToAction(nameof(People), new { id = rule.ItemId });
                 }
@@ -268,7 +268,7 @@ public sealed class RequiredLearningController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        await _notifier.SuccessAsync(H["The rule covers {0} people: {1} newly required, {2} no longer required, {3} states changed.", result.Covered, result.Added, result.Removed, result.Changed]);
+        await _notifier.SuccessAsync(H.Plural(result.Covered, "The rule covers 1 person: {1} newly required, {2} no longer required, {3} states changed.", "The rule covers {0} people: {1} newly required, {2} no longer required, {3} states changed.", result.Added, result.Removed, result.Changed));
 
         return RedirectToAction(nameof(People), new { id });
     }

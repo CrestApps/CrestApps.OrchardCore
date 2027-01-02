@@ -61,6 +61,8 @@ public sealed class LocalTimeArgumentsTests
     [InlineData(" ", true, null)]
     [InlineData(null, true, null)]
     [InlineData("next Friday", false, null)]
+    [InlineData("9999-12-31", false, null)]
+    [InlineData("9999-12-31T23:59", false, null)]
     public async Task ReadDeadline_TakesADayAsItsEnd(string text, bool isValid, string expected)
     {
         // Act

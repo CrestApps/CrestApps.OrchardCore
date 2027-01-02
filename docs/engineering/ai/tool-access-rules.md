@@ -126,6 +126,7 @@
 | `createAITestCaseFromConversation` | AI.Agent | Write | Permission `ManageAIQuality` |
 | `createCalendarEvent` | Calendars | External | Permission `AccessCalendars` |
 | `createInstallmentPlan` | Subscriptions | Write | Permission `ManageInstallmentPlans` |
+| `createOmnichannelActivity` | Omnichannel.Managements | External | Policy `OmnichannelActivityEditPolicy` |
 | `createOrUpdateContentItem` | AI.Agent | Write | Policy `SaveContentItemPolicy` |
 | `createOrUpdateWorkflow` | AI.Agent | Security | Policy `ImportWorkflowPolicy` |
 | `createPayRun` | Payroll | Write | Policy `CreatePayRunPolicy` |
@@ -493,6 +494,7 @@
 | `listContentTransferTypes` | ContentTransfer | Read | Policy `ListContentTransferTypesPolicy` |
 | `listContentTypesDefinitions` | AI.Agent | Read | Permission `ViewContentTypes` |
 | `listCoupons` | Checkout | Read | Permission `ManageCoupons` |
+| `listCrmRecords` | Omnichannel.Managements | Read | Policy `ListCrmRecordsPolicy` |
 | `listCustomers` | Customers | Read | Permission `ViewCustomers` |
 | `listDataConnectionResources` | DataConnectors | Read | Permission `ManageConnectedDataSets` |
 | `listDataConnections` | DataConnectors | Read | Permission `ManageDataConnections` |
@@ -686,6 +688,7 @@
 | `remove_user_memory` | CrestApps.Core.AI | - | Anyone |
 | `remove_word_content` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `requestInvoiceDeposit` | Invoicing | Write | Permission `ManageInvoices` |
+| `requestTimeOffForWorker` | Workforce | Write | Policy `TeamTimeOffPolicy` |
 | `rerunWorkflowInstances` | AI.Agent | Destructive | Policy `RerunWorkflowInstancesPolicy` |
 | `resendOrderConfirmation` | Orders | External | Permission `ManageOrders` |
 | `resetCalendarFeedAddress` | Calendars | Security | Permission `AccessCalendars` |
@@ -749,6 +752,7 @@
 | `saveContentPartField` | AI.Agent | Security | Permission `EditContentTypes` |
 | `saveContentTypePart` | AI.Agent | Security | Permission `EditContentTypes` |
 | `saveCoupon` | Checkout | Write | Permission `ManageCoupons` |
+| `saveCrmRecord` | Omnichannel.Managements | Write | Policy `SaveCrmRecordPolicy` |
 | `saveCustomer` | Customers | Write | Permission `ManageCustomers` |
 | `saveCustomerAddress` | Customers | Write | Permission `ManageCustomers` |
 | `saveDataConnection` | DataConnectors | External | Permission `ManageDataConnections` |
@@ -899,6 +903,7 @@
 | `updateDraftInvoice` | Invoicing | Write | Permission `ManageInvoices` |
 | `updateGiftCard` | Orders | Write | Permission `ManageGiftCards` |
 | `updateMessagingConversation` | Omnichannel.Messaging | Write | Policy `MessagingConversationPolicy` |
+| `updateOmnichannelActivities` | Omnichannel.Managements | Write | Policy `OmnichannelActivityEditPolicy` |
 | `updateOrderReturnStatus` | Orders | External | Permission `ManageOrders` |
 | `updateProductPricing` | Products | Write | Policy `EditProductPolicy` |
 | `updateSearchOptimization` | Seo | Write | Policy `EditSeoContentItemPolicy` |

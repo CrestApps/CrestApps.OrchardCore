@@ -30,6 +30,8 @@ public sealed class ManagementToolRegistrationTests
         (CancelAIActivityTool.TheName, false, typeof(ManagementAIToolsStartup)),
         (SaveOmnichannelAddressTool.TheName, true, typeof(ChannelEndpointsAIToolsStartup)),
         (ConvertLeadTool.TheName, false, typeof(CrmAIToolsStartup)),
+        (ListCrmRecordsTool.TheName, false, typeof(CrmAIToolsStartup)),
+        (SaveCrmRecordTool.TheName, false, typeof(CrmAIToolsStartup)),
     ];
 
     public static TheoryData<string, bool> Tools

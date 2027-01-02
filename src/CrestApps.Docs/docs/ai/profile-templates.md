@@ -101,7 +101,7 @@ It does the work through the agents the features bring, listed in `AgentNames`, 
 | --- | --- |
 | Billing and payments | `invoicing-agent`, `billing-agent` (estimates, recurring invoices, deposits and late fees), `transactions-agent`, `payments-agent`, `subscriptions-agent` |
 | Orders, products and stock | `orders-agent`, `fulfillment-agent`, `bookings-agent`, `catalog-agent`, `inventory-agent` |
-| Customers | `customer-agent`, `account-agent`, `crm-agent`, `customer-service-agent` (tickets and the messaging inbox) |
+| Customers | `customer-agent`, `account-agent`, `sales-agent` (leads, opportunities, contacts and follow-ups), `customer-service-agent` (tickets and the messaging inbox) |
 | Appointments and field work | `calendar-agent`, `work-orders-agent` |
 | People and time | `workforce-scheduling-agent`, `workforce-requests-agent`, `time-and-attendance-agent`, `staff-agent`, `skills-agent`, `learning-admin-agent` (training), `payroll-agent` |
 | Reports | `reports-agent` |

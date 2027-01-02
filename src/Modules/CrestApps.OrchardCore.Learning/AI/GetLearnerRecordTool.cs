@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
+using CrestApps.OrchardCore.Staff.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -47,7 +48,7 @@ internal sealed class GetLearnerRecordTool : LearningAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        var (person, problem) = await services.GetRequiredService<LearnerUserLookup>().FindPersonAsync(AIModuleTools.ReadString(arguments, "person"), caller, cancellationToken);
+        var (person, problem) = await services.GetRequiredService<PersonLookup>().FindPersonAsync(AIModuleTools.ReadString(arguments, "person"), caller, cancellationToken);
 
         if (person is null)
         {

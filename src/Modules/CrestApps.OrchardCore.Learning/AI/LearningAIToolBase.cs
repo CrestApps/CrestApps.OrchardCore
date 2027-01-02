@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
+using CrestApps.OrchardCore.Staff.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 
@@ -28,7 +29,7 @@ internal abstract class LearningAIToolBase : SignedInAITool
         var clock = services.GetRequiredService<ILocalClock>();
         var now = services.GetRequiredService<IClock>().UtcNow;
         var courses = services.GetRequiredService<ICourseStructureService>();
-        var people = (await services.GetRequiredService<LearnerUserLookup>().GetPeopleAsync(enrollments.Select(enrollment => enrollment.UserId))).ToDictionary(person => person.UserId, StringComparer.Ordinal);
+        var people = (await services.GetRequiredService<PersonLookup>().GetPeopleAsync(enrollments.Select(enrollment => enrollment.UserId))).ToDictionary(person => person.UserId, StringComparer.Ordinal);
         var titles = new Dictionary<string, string>(StringComparer.Ordinal);
         var described = new List<object>();
 

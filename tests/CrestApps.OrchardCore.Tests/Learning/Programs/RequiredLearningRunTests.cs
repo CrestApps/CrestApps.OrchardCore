@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Learning.Programs;
 using CrestApps.OrchardCore.Learning.Programs.Models;
+using CrestApps.OrchardCore.Learning.Programs.Core.Services;
 using CrestApps.OrchardCore.Learning.Programs.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -122,6 +123,108 @@ public sealed class RequiredLearningRunTests
         Assert.Equal(preview.Problem, run.Problem);
         Assert.Equal((0, 0, 0, 0), (run.Covered, run.Added, run.Removed, run.Changed));
         Assert.Equal(RequiredLearningState.Required, people["ana"].State);
+    }
+
+    [Fact]
+    public async Task WhoHasToDoItAgain_AfterTheRulesDate_GetsTimeForIt()
+    {
+        // Arrange: Ana left the group, the rule's date passed, and she is back.
+        var h = await ProgramsHarness.CreateAsync();
+        var rule = Rule();
+
+        rule.DueRule = RequiredLearningDueRule.FixedDate;
+        rule.DueDate = DateOnly.FromDateTime(h.Clock.UtcNow).AddDays(5);
+        h.Audiences["field"] = ["ana", "ben"];
+
+        var id = await SaveAsync(h, rule);
+
+        await RunAsync(h, id);
+        h.Audiences["field"] = ["ben"];
+        await RunAsync(h, id);
+        h.Audiences["field"] = ["ana", "ben"];
+        h.Clock.UtcNow = h.Clock.UtcNow.AddDays(20);
+
+        // Act
+        var preview = await PreviewAsync(h, id);
+
+        await RunAsync(h, id);
+
+        var people = await PeopleAsync(h, id);
+
+        // Assert
+        var expected = h.Clock.UtcNow.Date.AddDays(rule.DueDays + 1).AddSeconds(-1);
+
+        Assert.Equal([("ana", expected)], preview.Required.Select(person => (person.UserId, person.DueUtc.Value)));
+        Assert.Equal(expected, people["ana"].DueUtc);
+        Assert.Equal(RequiredLearningState.Required, people["ana"].State);
+    }
+
+    [Fact]
+    public async Task WhoAnEarlierRunDidNotTell_IsShown_AndToldOnce()
+    {
+        // Arrange: a run enrolled Ana and stopped before it told her.
+        var h = await ProgramsHarness.CreateAsync();
+
+        h.Audiences["field"] = ["ana"];
+
+        var id = await SaveAsync(h, Rule());
+
+        await RunAsync(h, id);
+        await h.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<RequiredLearningAssignmentStore>();
+            var assignment = (await store.ListByRequirementAsync(id)).Single();
+
+            assignment.RequiredNotifiedUtc = null;
+            await store.UpdateAsync(assignment);
+        });
+        h.Observer.Events.Clear();
+
+        // Act
+        var preview = await PreviewAsync(h, id);
+
+        await RunAsync(h, id);
+
+        var again = await PreviewAsync(h, id);
+
+        // Assert
+        Assert.Equal(["ana"], preview.ToTell.Select(person => person.UserId));
+        Assert.Empty(preview.ToStart);
+        Assert.Equal(["required:ana"], h.Observer.Events);
+        Assert.Empty(again.ToTell);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AChangedRule_IsAppliedAtTheNextPass(bool isChanged)
+    {
+        // Arrange
+        var h = await ProgramsHarness.CreateAsync();
+
+        h.Audiences["field"] = ["ana"];
+
+        var id = await SaveAsync(h, Rule());
+
+        await RunAsync(h, id);
+        h.Audiences["field"] = ["ana", "ben"];
+        h.Clock.UtcNow = h.Clock.UtcNow.AddHours(1);
+
+        if (isChanged)
+        {
+            await h.RunAsync(async services =>
+            {
+                var service = services.GetRequiredService<IRequiredLearningService>();
+
+                return await service.SaveAsync(await service.FindByIdAsync(id));
+            });
+        }
+
+        // Act
+        await h.RunAsync(services => new RequiredLearningBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(isChanged, (await PeopleAsync(h, id)).ContainsKey("ben"));
     }
 
     private static LearningRequirement Rule() => new()

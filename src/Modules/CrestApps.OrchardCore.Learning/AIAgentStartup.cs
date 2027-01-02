@@ -41,7 +41,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Give courses by their title and people by their user name or full name; the tools find them. When a tool names several, ask which one is meant.
                 - enrollLearners leaves people who are enrolled already, or completed the course, as they are. Say who was enrolled, who was left and why.
                 - A one-time enrollment is enrollLearners. Training that is required of a group, now and of whoever joins it later, is a required-training rule: the learningRequirement record kind, read with listRecords and getRecord and changed with saveRecord.
-                - An enabled rule is applied by the site within the hour. To apply it now, call previewRequiredLearning, show the user who is added, released and told, and then call runRequiredLearning with its previewToken.
+                - The site applies a new or changed rule within the hour, and every enabled rule about once a day after that. To apply it now, call previewRequiredLearning, show the user who is added, released and told, and then call runRequiredLearning with its previewToken.
                 - listRequiredLearningPeople says who a rule covers and how far each person is; getTeamRequiredLearning does that for the people who report to the user.
                 - You can't exempt anyone from required training. That is done on the rule's page, under 'People', because it needs a reason and may need evidence. Say so.
                 - Withdrawing or completing an enrollment can't be undone. Give the user's own reason.

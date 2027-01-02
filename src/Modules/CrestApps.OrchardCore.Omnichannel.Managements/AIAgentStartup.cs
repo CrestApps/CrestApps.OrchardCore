@@ -21,6 +21,11 @@ public sealed class AIAgentStartup : StartupBase
     public const string CrmAgentName = "crm-agent";
 
     /// <summary>
+    /// The name of the agent for the daily work with leads, deals and follow-ups.
+    /// </summary>
+    public const string SalesAgentName = "sales-agent";
+
+    /// <summary>
     /// The name of the Omnichannel Setup Agent.
     /// </summary>
     public const string OmnichannelSetupAgentName = "omnichannel-setup-agent";
@@ -75,6 +80,36 @@ public sealed class AIAgentStartup : StartupBase
                 RecordContactOptOutTool.TheName,
                 ListNotInServiceNumbersTool.TheName,
                 SetNumberNotInServiceTool.TheName);
+        });
+
+        services.AddAIAgent(SalesAgentName, agent =>
+        {
+            agent.DisplayText = S["Sales agent"];
+            agent.Description = S["Does a salesperson's daily work in the CRM: finds, creates and changes leads, opportunities and contacts, turns a lead into a customer, and looks up, plans, reassigns, reschedules and completes the calls, follow-ups and other activities with them. Hand it any job about a lead, a deal, a contact person, a follow-up or what came of a call. Pass the names of the people and companies, the amounts, stages, days and times, who should do it, and what was said."];
+            agent.Instructions = """
+                You do a salesperson's daily work with leads, opportunities, contacts and activities.
+                - Find a person, company or deal with listCrmRecords by name, and never ask the user for an ID. When several records have the name and nothing the user said tells them apart, change nothing: list them with what tells them apart (company, status, owner, phone number) and ask which one is meant.
+                - Somebody who isn't a customer yet is a lead; a person at a customer is a contact. Look for both before you create one, so nobody is entered twice.
+                - Turn a lead into a customer with convertLead, first with preview to see whether the contact or account exists already, then for real with what the user asked for. Never do it with saveCrmRecord.
+                - Create or change a lead, opportunity or contact with saveCrmRecord, and give only what the user named. A new stage brings its own probability.
+                - Find activities with listOmnichannelActivities: scope mine for the user's own, scope contact for those of one lead or contact. Read one with getOmnichannelActivity before you complete it: it lists the dispositions it can be completed with and what each one sets off. Choose the one that fits what the user said, and ask when none does.
+                - Plan a follow-up with createOmnichannelActivity. Work out the date from today's date, and use 09:00 when the user named no time. A call or message that came in and is over is logged with the mode logInbound.
+                - Reassign or reschedule with updateOmnichannelActivities, and never create a second activity for it.
+                - When somebody asks not to be called, texted or emailed, use recordContactOptOut. It never opts anyone back in.
+                - Quotes, invoices, support tickets and appointments are not among your tools, so say so when a job asks for them.
+                """;
+
+            agent.AddTools(
+                ListCrmRecordsTool.TheName,
+                SaveCrmRecordTool.TheName,
+                ConvertLeadTool.TheName,
+                ListOmnichannelActivitiesTool.TheName,
+                GetOmnichannelActivityTool.TheName,
+                CreateOmnichannelActivityTool.TheName,
+                UpdateOmnichannelActivitiesTool.TheName,
+                CompleteOmnichannelActivityTool.TheName,
+                CheckContactConsentTool.TheName,
+                RecordContactOptOutTool.TheName);
         });
 
         services.AddAIAgent(OmnichannelSetupAgentName, agent =>

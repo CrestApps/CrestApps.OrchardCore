@@ -12,6 +12,9 @@ namespace CrestApps.OrchardCore.Learning.Programs.Core.Services;
 /// </content>
 public sealed partial class DefaultRequiredLearningService
 {
+    // For a rule that has no number of days of its own.
+    private const int DaysToDoAgain = 30;
+
     /// <inheritdoc/>
     public async Task<RequiredLearningRunPreview> PreviewRunAsync(string requirementId, CancellationToken cancellationToken = default)
     {
@@ -26,6 +29,7 @@ public sealed partial class DefaultRequiredLearningService
         var plan = await PlanAsync(requirement, target, _clock.UtcNow, cancellationToken);
         var required = new List<RequiredLearningRunPerson>();
         var toStart = new List<RequiredLearningRunPerson>();
+        var toTell = new List<RequiredLearningRunPerson>();
 
         foreach (var addition in plan.Additions)
         {
@@ -40,6 +44,11 @@ public sealed partial class DefaultRequiredLearningService
             {
                 toStart.Add(person);
             }
+            else if (person.Standing == RequiredLearningRunStanding.Assigned && assignment.RequiredNotifiedUtc is null)
+            {
+                // An earlier run stopped before it told them, so this one does.
+                toTell.Add(person);
+            }
         }
 
         return new RequiredLearningRunPreview
@@ -48,6 +57,7 @@ public sealed partial class DefaultRequiredLearningService
             Required = required,
             Released = plan.Released.Select(assignment => assignment.UserId).ToArray(),
             ToStart = toStart,
+            ToTell = toTell,
         };
     }
 
@@ -169,7 +179,16 @@ public sealed partial class DefaultRequiredLearningService
                 || assignment.State == RequiredLearningState.NotRequired
                 || await HasLapsedAsync(requirement, target, assignment, cancellationToken))
             {
-                additions.Add(new RunAddition(userId, assignment, await DueAsync(requirement, userId, now, cancellationToken)));
+                var due = await DueAsync(requirement, userId, now, cancellationToken);
+
+                // The date the rule gives may be from the first time. Who has to do it again gets time for it, instead
+                // of being overdue, and reported to the manager, on the day they are told.
+                if (assignment is not null && due < now)
+                {
+                    due = await EndOfDayAsync((await LocalDayAsync(now)).AddDays(requirement.DueDays > 0 ? requirement.DueDays : DaysToDoAgain));
+                }
+
+                additions.Add(new RunAddition(userId, assignment, due));
             }
             else
             {
@@ -321,9 +340,12 @@ public sealed partial class DefaultRequiredLearningService
             return null;
         }
 
-        // Due at the last second of the day in the site's time zone; enrollments keep due dates to the second.
-        return await _localClock.ConvertToUtcAsync(day.ToDateTime(new TimeOnly(23, 59, 59), DateTimeKind.Unspecified));
+        return await EndOfDayAsync(day);
     }
+
+    // Due at the last second of the day in the site's time zone; enrollments keep due dates to the second.
+    private Task<DateTime> EndOfDayAsync(DateOnly day)
+        => _localClock.ConvertToUtcAsync(day.ToDateTime(new TimeOnly(23, 59, 59), DateTimeKind.Unspecified));
 
     private sealed record RunAddition(string UserId, RequiredLearningAssignment Assignment, DateTime? DueUtc);
 

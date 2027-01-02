@@ -38,6 +38,7 @@ public sealed class WorkforceToolAccessTests
     public static TheoryData<string, string> Permissions => new()
     {
         { ListTimeOffRequestsTool.ToolName, WorkforcePermissions.ApproveTimeOff.Name },
+        { RequestTimeOffForWorkerTool.ToolName, WorkforcePermissions.ApproveTimeOff.Name },
         { DecideTimeOffRequestTool.ToolName, WorkforcePermissions.ApproveTimeOff.Name },
         { AdjustTimeOffBalanceTool.ToolName, WorkforcePermissions.AdjustTimeOffBalances.Name },
         { ListTimesheetsTool.ToolName, WorkforcePermissions.ApproveTimesheets.Name },
@@ -109,6 +110,7 @@ public sealed class WorkforceToolAccessTests
     public static TheoryData<string> WorkerTools => new()
     {
         GetWorkerTimeOffTool.ToolName,
+        RequestTimeOffForWorkerTool.ToolName,
         AdjustTimeOffBalanceTool.ToolName,
         GetWorkerTimeClockTool.ToolName,
         GetTimesheetTool.ToolName,

@@ -8,8 +8,8 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Workforce.AI.Access;
 
 /// <summary>
-/// Checks who may work with the time off of the teams they manage, as the time-off pages do: deciding requests needs the
-/// permission to approve time off, changing a balance the one to adjust balances, and reading a worker's balances either one.
+/// Checks who may work with the time off of the teams they manage, as the time-off pages do: deciding requests and
+/// asking for a worker needs the permission to approve time off, changing a balance the one to adjust balances, and reading a worker's balances either one.
 /// </summary>
 internal sealed class TeamTimeOffPolicy : ManagedTeamsPolicy
 {
@@ -58,7 +58,7 @@ internal sealed class TeamTimeOffPolicy : ManagedTeamsPolicy
             ListTimeOffRequestsTool.ToolName => await NamesOwnTeamAndWorkerAsync(context, scope, cancellationToken),
             DecideTimeOffRequestTool.ToolName => await NamesOwnRecordsAsync(context, "requestIds", scope,
                 async id => (await context.Services.GetRequiredService<ITimeOffRequestService>().FindAsync(id, cancellationToken))?.TeamId),
-            GetWorkerTimeOffTool.ToolName or AdjustTimeOffBalanceTool.ToolName => await NamesOwnWorkerAsync(context, context.Arguments, cancellationToken),
+            GetWorkerTimeOffTool.ToolName or AdjustTimeOffBalanceTool.ToolName or RequestTimeOffForWorkerTool.ToolName => await NamesOwnWorkerAsync(context, context.Arguments, cancellationToken),
             _ => false,
         };
     }

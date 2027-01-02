@@ -34,6 +34,7 @@ public sealed class WorkforceTimeOffAdminAIToolTests
     internal static readonly (string Name, bool RequiresApproval)[] NewTools =
     [
         (ListTimeOffRequestsTool.ToolName, false),
+        (RequestTimeOffForWorkerTool.ToolName, false),
         (DecideTimeOffRequestTool.ToolName, true),
         (GetWorkerTimeOffTool.ToolName, false),
         (AdjustTimeOffBalanceTool.ToolName, true),
@@ -92,6 +93,59 @@ public sealed class WorkforceTimeOffAdminAIToolTests
         var item = Assert.Single(JsonElement.Parse(result).GetProperty("items").EnumerateArray());
 
         Assert.Equal("Ana", item.GetProperty("worker").GetString());
+    }
+
+    [Fact]
+    public async Task RequestTimeOffForWorker_ChecksFirst_ThenAsksOnce()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var manager = await AddManagerAsync(harness, setup.East);
+        var arguments = new Dictionary<string, object> { ["workerName"] = "Ana", ["typeName"] = "vacation", ["startDate"] = "2026-11-10", ["endDate"] = "2026-11-11", ["reason"] = "Flu" };
+
+        // Act
+        var check = JsonElement.Parse(await InvokeAsync(harness, RequestTimeOffForWorkerTool.ToolName, manager, new(arguments) { ["checkOnly"] = true }));
+        var afterCheck = JsonElement.Parse(await InvokeAsync(harness, ListTimeOffRequestsTool.ToolName, manager, new()));
+        var asked = JsonElement.Parse(await InvokeAsync(harness, RequestTimeOffForWorkerTool.ToolName, manager, arguments));
+        var again = await InvokeAsync(harness, RequestTimeOffForWorkerTool.ToolName, manager, arguments);
+
+        // Assert
+        var request = await TimeOffKit.FindAsync(harness, asked.GetProperty("id").GetString());
+
+        Assert.False(check.GetProperty("asked").GetBoolean());
+        Assert.Equal(2, check.GetProperty("days").GetArrayLength());
+        Assert.Equal(request.Amount, check.GetProperty("amount").GetDecimal());
+        Assert.Equal("Pending", check.GetProperty("outcome").GetString());
+        Assert.Equal(0, afterCheck.GetProperty("total").GetInt32());
+        Assert.Equal("Pending", asked.GetProperty("status").GetString());
+        Assert.Equal(setup.Ana.ItemId, request.WorkerId);
+        Assert.Equal("Flu", request.Reason);
+        Assert.Equal(_tuesday, request.StartDate);
+        Assert.StartsWith("The time off wasn't asked for:", again, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("typeName", "Holiday", "There is no time-off type called 'Holiday'")]
+    [InlineData("startDate", "next Monday", "Give the first day as yyyy-MM-dd")]
+    [InlineData("endDate", "Friday", "Give the last day as yyyy-MM-dd")]
+    [InlineData("startTime", "1pm", "For part of a day, give both startTime and endTime")]
+    [InlineData("startTime", "13:00", "For part of a day, give both startTime and endTime")]
+    [InlineData("checkOnly", "maybe", "checkOnly is true or false")]
+    public async Task RequestTimeOffForWorker_RefusesWhatItCannotRead(string name, string value, string expected)
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var manager = await AddManagerAsync(harness, setup.East);
+
+        // Act
+        var result = await InvokeAsync(harness, RequestTimeOffForWorkerTool.ToolName, manager, new() { ["workerName"] = "Ana", ["typeName"] = "Vacation", ["startDate"] = "2026-11-10", [name] = value });
+        var list = JsonElement.Parse(await InvokeAsync(harness, ListTimeOffRequestsTool.ToolName, manager, new()));
+
+        // Assert
+        Assert.Contains(expected, result, StringComparison.Ordinal);
+        Assert.Equal(0, list.GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -259,14 +313,14 @@ public sealed class WorkforceTimeOffAdminAIToolTests
     }
 
     [Fact]
-    public void NewStartup_RegistersFiveToolsWithTwoApprovals_OnTheTimeOffFeature_AndLeavesTheExistingToolsAlone()
+    public void NewStartup_RegistersSixTools_OnTheTimeOffFeature_AndLeavesTheExistingToolsAlone()
     {
         var tools = GetTools(typeof(TimeOffAdminAIToolsStartup));
         var existing = GetTools(typeof(TimeOffAIToolsStartup));
         var required = typeof(TimeOffAdminAIToolsStartup).GetCustomAttributes(typeof(RequireFeaturesAttribute), inherit: false).Cast<RequireFeaturesAttribute>().Single();
         var feature = typeof(TimeOffAdminAIToolsStartup).GetCustomAttributes(typeof(FeatureAttribute), inherit: false).Cast<FeatureAttribute>().Single();
 
-        Assert.Equal(5, tools.Count);
+        Assert.Equal(6, tools.Count);
         Assert.Equal(2, tools.Values.Count(tool => tool.RequiresApproval));
         Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(WorkforceConstants.Features.TimeOff, feature.FeatureName);
@@ -282,6 +336,7 @@ public sealed class WorkforceTimeOffAdminAIToolTests
             GetWorkerTimeOffTool.ToolName => new GetWorkerTimeOffTool(),
             AdjustTimeOffBalanceTool.ToolName => new AdjustTimeOffBalanceTool(),
             AssignTimeOffPolicyTool.ToolName => new AssignTimeOffPolicyTool(),
+            RequestTimeOffForWorkerTool.ToolName => new RequestTimeOffForWorkerTool(),
             _ => throw new ArgumentOutOfRangeException(nameof(toolName), toolName, "Unknown tool."),
         };
 

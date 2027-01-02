@@ -466,7 +466,7 @@ public sealed class ActivitiesController : Controller
     }
 
     private static bool IsConvertedLead(ContentItem contact)
-        => contact.TryGet<LeadPart>(out var leadPart) && leadPart.IsConverted;
+        => OmnichannelActivityCreationService.IsConvertedLead(contact);
 
     private async Task<PageResult<OmnichannelActivity>> PageAccountActivitiesAsync(string[] contactIds, bool completed, Pager pager)
     {
@@ -803,50 +803,9 @@ public sealed class ActivitiesController : Controller
             : null;
     }
 
-    private async Task<OmnichannelActivity> BuildInboundActivityAsync(ContentItem contact, string subjectContentType)
-    {
-        var now = _clock.UtcNow;
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var username = User.Identity?.Name;
-
-        var activity = await _omnichannelActivityManager.NewAsync();
-
-        activity.ContactContentItemId = contact.ContentItemId;
-        activity.ContactContentType = contact.ContentType;
-        activity.ContactResolutionStatus = ContactResolutionStatus.Resolved;
-        activity.Source = ActivitySources.Inbound;
-        activity.Status = ActivityStatus.NotStated;
-        activity.InteractionType = ActivityInteractionType.Manual;
-        activity.CreatedById = userId;
-        activity.CreatedByUsername = username;
-        activity.CreatedUtc = now;
-        activity.AssignedToId = userId;
-        activity.AssignedToUsername = username;
-        activity.AssignedToUtc = now;
-        activity.ScheduledUtc = now;
-
-        if (!string.IsNullOrEmpty(subjectContentType))
-        {
-            activity.SubjectContentType = subjectContentType;
-
-            var flowSettings = await _subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(subjectContentType);
-
-            if (flowSettings is not null)
-            {
-                activity.CampaignId = flowSettings.CampaignId;
-                activity.Channel = flowSettings.Channel;
-                activity.InteractionType = flowSettings.InteractionType;
-                activity.ChannelEndpointId = flowSettings.ChannelEndpointId;
-
-                if (!string.IsNullOrEmpty(flowSettings.Channel))
-                {
-                    activity.PreferredDestination = OmnichannelHelper.GetPreferredDestenation(contact, _contactMethods.Get(contact), flowSettings.Channel);
-                }
-            }
-        }
-
-        return activity;
-    }
+    private Task<OmnichannelActivity> BuildInboundActivityAsync(ContentItem contact, string subjectContentType)
+        => HttpContext.RequestServices.GetRequiredService<OmnichannelActivityCreationService>()
+            .BuildInboundAsync(contact, subjectContentType, User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name);
 
     /// <summary>
     /// Performs the edit operation.

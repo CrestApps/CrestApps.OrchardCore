@@ -171,7 +171,7 @@ public sealed class ActivityToolTests
         Assert.True(json.GetProperty("ranByAISession").GetBoolean());
         Assert.DoesNotContain("+15551234567", result);
         Assert.DoesNotContain("session-secret", result);
-        Assert.DoesNotContain("Call before noon.", result);
+        Assert.Equal("Call before noon.", json.GetProperty("instructions").GetString());
     }
 
     [Fact]

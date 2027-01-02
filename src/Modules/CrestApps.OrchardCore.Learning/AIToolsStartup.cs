@@ -1,7 +1,8 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
-using CrestApps.OrchardCore.Learning.AI;
 using CrestApps.OrchardCore.Learning.AI.Access;
+using CrestApps.OrchardCore.Learning.AI;
+using CrestApps.OrchardCore.Staff.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -29,6 +30,7 @@ public sealed class AIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddPersonLookup();
         services.AddScoped<LearningAIRecords>();
 
         services.AddCoreAITool<ListEnrollmentsTool>(ListEnrollmentsTool.TheName)

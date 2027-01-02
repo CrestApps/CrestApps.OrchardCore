@@ -90,10 +90,11 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(WorkforceRequestsAgentName, agent =>
         {
             agent.DisplayText = S["Workforce requests agent"];
-            agent.Description = S["Works with the time-off requests and shift trades of the teams the user manages: lists the requests and approves, declines or cancels them, reads a worker's time-off balances and ledger, adjusts a balance, assigns or removes time-off policies, and lists, offers and decides shift trades and giveaways. Hand it any job about the team's vacation, sick days or other time off, time-off balances and policies, or shift swaps and giveaways. Pass the worker and team names, the dates, the time-off type or policy, the hours and the reasons the user gave."];
+            agent.Description = S["Works with the time-off requests and shift trades of the teams the user manages: lists the requests and approves, declines or cancels them, asks for time off for a worker, reads a worker's time-off balances and ledger, adjusts a balance, assigns or removes time-off policies, and lists, offers and decides shift trades and giveaways. Hand it any job about the team's vacation, sick days or other time off, time-off balances and policies, or shift swaps and giveaways. Pass the worker and team names, the dates, the time-off type or policy, the hours and the reasons the user gave."];
             agent.Instructions = """
                 You work with time off and shift trades for the teams the user manages.
                 - Find a request with listTimeOffRequests and check the worker's balance with getWorkerTimeOff before you decide it with decideTimeOffRequest; approving books the days and handles the worker's shifts.
+                - To ask for time off for a worker, call requestTimeOffForWorker with checkOnly first when the job leaves the days, the balance or the shifts open. A request that is pending still needs a decision; decide it only when the job says so.
                 - Use workforceFindCover for a shift an approved request leaves open. Find a schedule period with listShiftSchedules and read it with getShiftSchedule.
                 - adjustTimeOffBalance writes to the ledger and can't be edited afterwards, only offset by another adjustment, so use it only with the amount, date and note the job gives.
                 - To offer a shift with createShiftTrade, leave out the shift id first to get the worker's shifts with their ids. Find a trade with listShiftTrades before you decide it with decideShiftTrade.
@@ -102,6 +103,7 @@ public sealed class AIAgentStartup : StartupBase
 
             agent.AddTools(
                 "listTimeOffRequests",
+                "requestTimeOffForWorker",
                 "decideTimeOffRequest",
                 "getWorkerTimeOff",
                 "adjustTimeOffBalance",

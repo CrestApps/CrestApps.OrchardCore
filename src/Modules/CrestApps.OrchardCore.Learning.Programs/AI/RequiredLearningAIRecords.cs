@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Programs.Models;
 using CrestApps.OrchardCore.Learning.Programs.Services;
+using CrestApps.OrchardCore.Staff.Core.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -71,7 +72,7 @@ internal static class RequiredLearningAIRecords
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The people who still have an account.</returns>
     public static async Task<IReadOnlyDictionary<string, UserSearchResult>> GetPeopleAsync(IServiceProvider services, IEnumerable<string> userIds, CancellationToken cancellationToken)
-        => (await services.GetRequiredService<LearnerUserLookup>().GetPeopleAsync([.. userIds.Distinct(StringComparer.Ordinal)], cancellationToken))
+        => (await services.GetRequiredService<PersonLookup>().GetPeopleAsync([.. userIds.Distinct(StringComparer.Ordinal)], cancellationToken))
             .ToDictionary(user => user.UserId, StringComparer.Ordinal);
 
     /// <summary>

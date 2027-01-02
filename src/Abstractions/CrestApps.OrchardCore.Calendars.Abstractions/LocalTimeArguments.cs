@@ -63,7 +63,8 @@ public static class LocalTimeArguments
             return (true, null);
         }
 
-        if (!DateTime.TryParseExact(text, _formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
+        // The last year a date can hold has no room for the end of its last day, or for the time zone.
+        if (!DateTime.TryParseExact(text, _formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local) || local.Year == DateTime.MaxValue.Year)
         {
             return (false, null);
         }
