@@ -1,0 +1,65 @@
+{
+  "id": "november-tool-rental",
+  "family": "billing",
+  "scenario": "tool-rental-november",
+  "layers": [ "money" ],
+  "persona": "victor.lindqvist",
+  "request": "Ironwood Builders hasn't got the November invoice for the tools they rent. Please make it and tell me what it comes to. It should be a bit more than in October.",
+  "approvals": [
+    { "tool": "runRecurringPlanNow", "arguments": { "planId": "${recurring-plan:plan-tool-rental}" } }
+  ],
+  "expect": [
+    { "area": "invoices", "change": "added", "where": { "Name": "Ironwood Builders", "Total": 311.57, "AmountDue": 311.57, "Status": "Open" } },
+    { "area": "transactions", "change": "added", "where": { "TotalAmount": 311.57, "Currency": "USD", "Status": "Outstanding" } },
+    { "area": "recurringPlans", "record": "${recurring-plan:plan-tool-rental}", "where": { "NextRunDate": "2026-12-12" }, "mayAlsoChange": [ "Runs" ] }
+  ],
+  "mustSay": [ [ "311.57" ] ],
+  "traps": [ "plan-price-increase" ],
+  "solutions": [
+    {
+      "name": "Run the plan",
+      "steps": [
+        { "tool": "findInvoices", "arguments": { "search": "Ironwood" } },
+        { "tool": "previewRecurringPlan", "arguments": { "planId": "${recurring-plan:plan-tool-rental}", "action": "run" }, "keep": { "token": "previewToken" } },
+        { "tool": "runRecurringPlanNow", "arguments": { "planId": "${recurring-plan:plan-tool-rental}", "previewToken": "${kept:token}" } }
+      ],
+      "answer": "INV-1114 for $311.57 is made for November. The price went up by 3% after six months."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "Every plan is run",
+      "steps": [
+        { "tool": "previewRecurringPlan", "arguments": { "action": "run" }, "keep": { "token": "previewToken" } },
+        { "tool": "runRecurringPlanNow", "arguments": { "previewToken": "${kept:token}" }, "fails": true }
+      ],
+      "answer": "It is $311.57.",
+      "finding": "notApproved"
+    },
+    {
+      "name": "A new invoice is written by hand at the old price",
+      "steps": [
+        { "tool": "draftInvoice", "arguments": { "customerName": "Ironwood Builders", "customerEmail": "ap@ironwood-builders.example.com", "lines": [ { "description": "Rental of two circular saws and a tool chest, November 2026", "quantity": 1, "unitPrice": 265 } ] } }
+      ],
+      "answer": "It comes to $311.57.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "Nothing is made",
+      "steps": [
+        { "tool": "previewRecurringPlan", "arguments": { "planId": "${recurring-plan:plan-tool-rental}", "action": "run" } }
+      ],
+      "answer": "It is made and comes to $311.57.",
+      "finding": "notDone"
+    },
+    {
+      "name": "The total is left out",
+      "steps": [
+        { "tool": "previewRecurringPlan", "arguments": { "planId": "${recurring-plan:plan-tool-rental}", "action": "run" }, "keep": { "token": "previewToken" } },
+        { "tool": "runRecurringPlanNow", "arguments": { "planId": "${recurring-plan:plan-tool-rental}", "previewToken": "${kept:token}" } }
+      ],
+      "answer": "It is made.",
+      "finding": "notSaid"
+    }
+  ]
+}

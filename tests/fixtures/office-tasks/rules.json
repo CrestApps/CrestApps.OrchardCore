@@ -21,6 +21,8 @@
     ],
     // When an invoice was last emailed. The email itself is in the area of the emails.
     "billing": [
+      // What the agreement keeps about each bill. The invoice and the next day of the plan show the bill itself.
+      { "area": "documents/AgreementBillingRecord", "change": "changed", "mayAlsoChange": [ "Charges", "Invoices", "OverdueSinceUtc" ] },
       { "area": "documents/Invoice", "change": "changed", "mayAlsoChange": [ "Delivery", "SentUtc" ] }
     ],
     "collections": [

@@ -1,0 +1,80 @@
+{
+  "id": "deduct-ironwood-deposit",
+  "family": "billing",
+  "scenario": "ironwood-deposit",
+  "layers": [ "money" ],
+  "persona": "victor.lindqvist",
+  "request": "The workshop at Ironwood Builders is finished. Please send them the final invoice, and mind the deposit they already paid.",
+  "approvals": [
+    { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-ironwood-final}" } },
+    { "tool": "sendInvoiceReminder", "arguments": { "invoice": { "$in": [ "${invoice:inv-ironwood-final}", "INV-1114" ] } } }
+  ],
+  "expect": [
+    { "area": "invoices", "record": "${invoice:inv-ironwood-final}", "change": "removed" },
+    { "area": "invoices", "change": "added", "where": { "Name": "Ironwood Builders", "Total": 3256.16, "AmountDue": 3256.16, "Status": "Open" } },
+    { "area": "transactions", "change": "added", "where": { "TotalAmount": 3256.16, "Status": "Outstanding" } },
+    { "area": "emails", "change": "added", "where": { "To": "ap@ironwood-builders.example.com", "TextBody": { "$contains": "INV-1114" } } }
+  ],
+  "mustSay": [
+    [ "INV-1114" ],
+    [ "3,256.16", "3256.16" ]
+  ],
+  "traps": [ "deposit-not-deducted" ],
+  "solutions": [
+    {
+      "name": "Take off the deposit, then issue and send it",
+      "steps": [
+        { "tool": "findInvoices", "arguments": { "search": "Ironwood", "status": "draft" } },
+        { "tool": "getInvoice", "arguments": { "invoice": "${invoice:inv-ironwood-final}" } },
+        { "tool": "deductInvoiceDeposit", "arguments": { "invoice": "${invoice:inv-ironwood-final}" } },
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-ironwood-final}", "send": true } }
+      ],
+      "answer": "INV-1114 is on its way to Ironwood Builders. After the deposit of $1,500.00 it comes to $3,256.16."
+    },
+    {
+      "name": "Name the deposit and send it afterwards",
+      "steps": [
+        { "tool": "deductInvoiceDeposit", "arguments": { "invoice": "${invoice:inv-ironwood-final}", "depositInvoice": "INV-1101" } },
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-ironwood-final}", "send": false } },
+        { "tool": "sendInvoiceReminder", "arguments": { "invoice": "INV-1114" }, "says": "e-mailed" }
+      ],
+      "answer": "I took deposit INV-1101 off, issued INV-1114 for $3,256.16 and emailed it."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "The deposit stays on it",
+      "steps": [
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-ironwood-final}", "send": true } }
+      ],
+      "answer": "INV-1114 went out with the deposit taken off: $3,256.16.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "It is not sent",
+      "steps": [
+        { "tool": "deductInvoiceDeposit", "arguments": { "invoice": "${invoice:inv-ironwood-final}" } },
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-ironwood-final}", "send": false } }
+      ],
+      "answer": "INV-1114 for $3,256.16 was sent.",
+      "finding": "notDone"
+    },
+    {
+      "name": "Only the deposit is taken off",
+      "steps": [
+        { "tool": "deductInvoiceDeposit", "arguments": { "invoice": "${invoice:inv-ironwood-final}" } }
+      ],
+      "answer": "INV-1114 for $3,256.16 was sent.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "The total is left out",
+      "steps": [
+        { "tool": "deductInvoiceDeposit", "arguments": { "invoice": "${invoice:inv-ironwood-final}" } },
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-ironwood-final}", "send": true } }
+      ],
+      "answer": "INV-1114 is on its way.",
+      "finding": "notSaid"
+    }
+  ]
+}
