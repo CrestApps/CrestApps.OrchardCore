@@ -35,6 +35,13 @@ internal static class BlockerWords
             DispatchBlocker.AbandonmentRateExceeded => "abandonment rate cap reached",
             DispatchBlocker.ProfileMissing => "the dialer profile it is stamped with no longer exists",
             DispatchBlocker.AssignedToUser => "assigned to a user for manual work",
+            DispatchBlocker.ConsentMissing => "no consent covers the call",
+            DispatchBlocker.CallingRulesNotConfirmed => "the calling rules of the person's place are not confirmed",
+            DispatchBlocker.ContactedTooOften => "contacted too often for now",
+            DispatchBlocker.CallerIdNotAllowed => "the caller ID is not allowed",
+            DispatchBlocker.DestinationNotAllowed => "the destination is not allowed",
+            DispatchBlocker.CallbackExpired => "the callback was asked for too long ago",
+            DispatchBlocker.PossibleStopRequest => "a possible stop request waits for review",
             _ => blocker.ToString(),
         };
 

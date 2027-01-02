@@ -79,7 +79,7 @@ public sealed class RegistryFilesController : Controller
         }
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var (files, count) = await _files.ListAsync(pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
+        var (files, count) = await _files.PageAsync(pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
         var copies = new List<RegistryCopy>();
 
         foreach (var country in _countries)

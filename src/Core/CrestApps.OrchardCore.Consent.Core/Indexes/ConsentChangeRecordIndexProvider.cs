@@ -10,9 +10,12 @@ public sealed class ConsentChangeRecordIndexProvider : IndexProvider<ConsentChan
 {
     /// <inheritdoc/>
     public override void Describe(DescribeContext<ConsentChangeRecord> context)
-        => context.For<ConsentChangeRecordIndex>().Map(record => new ConsentChangeRecordIndex
-        {
-            Address = record.Notice.Address,
-            HonoredUtc = record.Notice.HonoredUtc,
-        });
+        => context.For<ConsentChangeRecordIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
+            .Map(record => new ConsentChangeRecordIndex
+            {
+                Address = record.Notice.Address,
+                HonoredUtc = record.Notice.HonoredUtc,
+            });
 }

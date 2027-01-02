@@ -1,4 +1,5 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Logging;
@@ -26,7 +27,7 @@ namespace CrestApps.OrchardCore.Telnyx.Services;
 /// </remarks>
 public sealed partial class TelnyxTelephonyProvider
 {
-    private async Task<TelephonyResult> RingBlindTransferAsync(TransferRequest request, string destination, BridgedDial bridge, CancellationToken cancellationToken)
+    private async Task<TelephonyResult> RingBlindTransferAsync(TransferRequest request, OutboundLeg destination, BridgedDial bridge, CancellationToken cancellationToken)
     {
         var leg = await _transfers.RingAsync(destination, new TelnyxOutboundBridgeState
         {
@@ -56,7 +57,7 @@ public sealed partial class TelnyxTelephonyProvider
         return TelephonyResult.Success(ConsultCall(bridge.AgentLegId, leg, CallState.OnHold, TelephonyConstants.ConsultStatuses.Ringing, isOnHold: true));
     }
 
-    private async Task<TelephonyResult> StartConsultAsync(TransferRequest request, string destination, BridgedDial bridge, CancellationToken cancellationToken)
+    private async Task<TelephonyResult> StartConsultAsync(TransferRequest request, OutboundLeg destination, BridgedDial bridge, CancellationToken cancellationToken)
     {
         var userId = ReadRequestMetadata(request, TelephonyConstants.RequestMetadata.SoftPhoneUserId);
         var (agentEndpoint, reason) = await ResolveConsultSoftPhoneAsync(
@@ -79,12 +80,13 @@ public sealed partial class TelnyxTelephonyProvider
         var originate = new TelnyxOriginateRequest
         {
             ConnectionId = _options.ConnectionId,
-            To = agentEndpoint,
+            Leg = OutboundLeg.Internal(agentEndpoint),
             From = callerId,
             ClientState = new TelnyxOutboundBridgeState
             {
                 Intent = TelnyxOutboundBridgeState.AgentLegIntent,
-                Destination = destination,
+                Destination = destination.Endpoint,
+                AttemptKey = destination.Permit?.AttemptKey,
                 CallerId = callerId,
                 CallerDisplayName = ReadRequestMetadata(request, TelephonyConstants.RequestMetadata.SoftPhoneUserDisplayName),
                 ConsultOfCallControlId = bridge.AgentLegId,

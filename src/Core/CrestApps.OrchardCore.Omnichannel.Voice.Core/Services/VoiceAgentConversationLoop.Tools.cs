@@ -85,7 +85,7 @@ public sealed partial class VoiceAgentConversationLoop
 
         if (activity is not null && activity.TryGet<AILiveCall>(out var liveCall) && !string.IsNullOrEmpty(liveCall.ProviderCallId))
         {
-            media = _mediaResolver.Get(liveCall.ProviderName) ?? _mediaResolver.GetDefault();
+            media = _outboundCalls.GetMedia(liveCall.ProviderName);
             providerCallId = liveCall.ProviderCallId;
 
             // Chosen now, on this request's own thread: the filler is spoken while a tool may be using the session.

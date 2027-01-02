@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.OutboundRules;
+
 namespace CrestApps.OrchardCore.Asterisk.Models;
 
 /// <summary>
@@ -6,9 +8,10 @@ namespace CrestApps.OrchardCore.Asterisk.Models;
 internal sealed class AsteriskAriOriginateRequest
 {
     /// <summary>
-    /// Gets or sets the Asterisk endpoint to originate.
+    /// Gets or sets the leg to reach: a number with its permit from the outbound rules, which the endpoint template turns
+    /// into an endpoint, or the endpoint of somebody's own phone.
     /// </summary>
-    public string Endpoint { get; set; }
+    public OutboundLeg Leg { get; set; }
 
     /// <summary>
     /// Gets or sets the caller id to present to the endpoint.

@@ -113,6 +113,7 @@ public sealed class Startup : StartupBase
         // The destination safety policy. Contact Center Voice decorates it with the approved-catalog rules; the
         // default here refuses emergency and premium destinations for every telephony consumer.
         services.TryAddScoped<IDialDestinationPolicy, DefaultDialDestinationPolicy>();
+        services.AddTelephonyOutboundRules();
 
         // What an agent may transfer to. Contact Center Voice replaces this with a policy that accepts only
         // curated destinations, so the soft phone transfer field stops accepting a raw number there.

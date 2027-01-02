@@ -62,6 +62,8 @@
     <ProjectReference Include="../CrestApps.OrchardCore.Webhooks/CrestApps.OrchardCore.Webhooks.csproj" PrivateAssets="none" />
     <ProjectReference Include="../CrestApps.OrchardCore.Omnichannel.Managements/CrestApps.OrchardCore.Omnichannel.Managements.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/CrestApps.OrchardCore.Omnichannel.Voice.Core.csproj" />
+    <ProjectReference Include="../../Core/CrestApps.OrchardCore.OutboundRules.Core/CrestApps.OrchardCore.OutboundRules.Core.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.OutboundRules/CrestApps.OrchardCore.OutboundRules.csproj" PrivateAssets="none" />
   </ItemGroup>
 
 </Project>

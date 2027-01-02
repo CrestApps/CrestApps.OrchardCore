@@ -1,14 +1,16 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using CrestApps.OrchardCore.Telephony.Services;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
-using YesSql;
 using ProviderVoiceEvent = CrestApps.OrchardCore.Telephony.Models.ProviderVoiceEvent;
 using VoiceCallState = CrestApps.OrchardCore.Telephony.Models.VoiceCallState;
+using YesSql;
 
 namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 
@@ -49,7 +51,7 @@ public sealed class IvrExternalTransferService : IIvrExternalTransferService
     private readonly ISiteService _siteService;
     private readonly IDialDestinationPolicy _destinationPolicy;
     private readonly IEnumerable<IContactCenterOwnNumberSource> _ownNumberSources;
-    private readonly IContactCenterVoiceProviderResolver _voiceProviderResolver;
+    private readonly ContactCenterTransferLegs _transferLegs;
     private readonly IInteractionManager _interactionManager;
     private readonly IContactCenterWorkStateService _workStateService;
     private readonly IContactCenterActivityWriter _activityWriter;
@@ -66,7 +68,7 @@ public sealed class IvrExternalTransferService : IIvrExternalTransferService
         ISiteService siteService,
         IDialDestinationPolicy destinationPolicy,
         IEnumerable<IContactCenterOwnNumberSource> ownNumberSources,
-        IContactCenterVoiceProviderResolver voiceProviderResolver,
+        ContactCenterTransferLegs transferLegs,
         IInteractionManager interactionManager,
         IContactCenterWorkStateService workStateService,
         IContactCenterActivityWriter activityWriter,
@@ -79,7 +81,7 @@ public sealed class IvrExternalTransferService : IIvrExternalTransferService
         _siteService = siteService;
         _destinationPolicy = destinationPolicy;
         _ownNumberSources = ownNumberSources ?? [];
-        _voiceProviderResolver = voiceProviderResolver;
+        _transferLegs = transferLegs;
         _interactionManager = interactionManager;
         _workStateService = workStateService;
         _activityWriter = activityWriter;
@@ -107,7 +109,7 @@ public sealed class IvrExternalTransferService : IIvrExternalTransferService
             return false;
         }
 
-        var provider = _voiceProviderResolver.Get(interaction.ProviderName);
+        var provider = _transferLegs.GetProvider(interaction.ProviderName);
 
         if (provider is not IContactCenterVoiceTransferProvider transferProvider ||
             !provider.Capabilities.HasFlag(ContactCenterVoiceProviderCapabilities.CallTransfer) ||
@@ -120,6 +122,32 @@ public sealed class IvrExternalTransferService : IIvrExternalTransferService
             return false;
         }
 
+        var callerId = ReadServiceAddress(interaction);
+        var permission = await _transferLegs.AuthorizeAsync(
+            provider,
+            new OutboundTransferContact
+            {
+                SourceKey = ContactCenterOutboundSources.MenuTransfer,
+                Target = destination.E164Address,
+                CallerId = callerId,
+                ConversationId = interaction.ProviderInteractionId,
+                SubjectKind = nameof(Interaction),
+                SubjectId = interaction.ItemId,
+            },
+            cancellationToken);
+
+        // The menu goes on with what it does when the transfer fails, so the caller is never left alone.
+        if (!permission.IsAllowed)
+        {
+            _logger.LogWarning(
+                "The entry-point menu's transfer of interaction '{InteractionId}' to external destination '{DestinationId}' is not allowed: {Reason}.",
+                interaction.ItemId.SanitizeLogValue(),
+                destination.Id.SanitizeLogValue(),
+                permission.ReasonCode);
+
+            return false;
+        }
+
         var reportsOutcome = provider.Capabilities.HasFlag(ContactCenterVoiceProviderCapabilities.TransferOutcomeReporting);
         var request = new ContactCenterVoiceTransferRequest
         {
@@ -128,7 +156,8 @@ public sealed class IvrExternalTransferService : IIvrExternalTransferService
             TransferType = InteractionTransferType.Blind,
             TargetType = InteractionTransferTargetType.External,
             Target = destination.E164Address,
-            CallerId = ReadServiceAddress(interaction),
+            CallerId = callerId,
+            Leg = permission.Leg,
         };
 
         if (reportsOutcome)

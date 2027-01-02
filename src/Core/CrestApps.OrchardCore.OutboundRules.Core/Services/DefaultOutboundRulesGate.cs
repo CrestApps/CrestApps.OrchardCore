@@ -25,7 +25,9 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
     private readonly IOutboundRuleSetProvider _ruleSets;
     private readonly OutboundRuleEvaluator _evaluator;
     private readonly OutboundFactCollector _collector;
+    private readonly OutboundRulesSettingsReader _settings;
     private readonly IOutboundDecisionStore _store;
+    private readonly IEnumerable<IOutboundRefusalObserver> _refusalObservers;
     private readonly IDistributedLock _distributedLock;
     private readonly IClock _clock;
     private readonly TimeProvider _timeProvider;
@@ -39,7 +41,9 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
     /// <param name="ruleSets">Gives the rules in force.</param>
     /// <param name="evaluator">Judges a contact.</param>
     /// <param name="collector">Collects the facts.</param>
+    /// <param name="settings">Reads the site's settings.</param>
     /// <param name="store">Keeps the decisions.</param>
+    /// <param name="refusalObservers">Are told when a contact is refused.</param>
     /// <param name="distributedLock">The lock that makes the contacts to one number take turns.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="timeProvider">The time provider, which limits how long a decision takes.</param>
@@ -50,7 +54,9 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
         IOutboundRuleSetProvider ruleSets,
         OutboundRuleEvaluator evaluator,
         OutboundFactCollector collector,
+        OutboundRulesSettingsReader settings,
         IOutboundDecisionStore store,
+        IEnumerable<IOutboundRefusalObserver> refusalObservers,
         IDistributedLock distributedLock,
         IClock clock,
         TimeProvider timeProvider,
@@ -61,7 +67,9 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
         _ruleSets = ruleSets;
         _evaluator = evaluator;
         _collector = collector;
+        _settings = settings;
         _store = store;
+        _refusalObservers = refusalObservers;
         _distributedLock = distributedLock;
         _clock = clock;
         _timeProvider = timeProvider;
@@ -103,6 +111,8 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
                     return true;
                 },
                 token);
+
+            await NotifyRefusedAsync(judged, token);
 
             return judged.Decision with { DecisionId = record.ItemId };
         }, cancellationToken);
@@ -252,6 +262,11 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
 
             var decision = judged.Decision with { DecisionId = record.ItemId };
 
+            if (known is null || !IsSameAnswer(known, judged))
+            {
+                await NotifyRefusedAsync(judged, token);
+            }
+
             if (permitState is not null)
             {
                 permit = new OutboundPermit(
@@ -278,6 +293,26 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
         };
     }
 
+    private async Task NotifyRefusedAsync(Judged judged, CancellationToken cancellationToken)
+    {
+        if (judged.Decision.IsAllowed)
+        {
+            return;
+        }
+
+        foreach (var observer in _refusalObservers)
+        {
+            try
+            {
+                await observer.RefusedAsync(judged.Request, judged.Decision, cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogError(exception, "'{Observer}' failed on a refused contact. The contact stays refused.", observer.GetType().Name);
+            }
+        }
+    }
+
     private async Task<Judged> JudgeAsync(
         OutboundContactRequest request,
         OutboundOverride[] overrides,
@@ -296,7 +331,7 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
                 CreateRefusal(request.AttemptKey, request.Purpose, OutboundReasonCodes.SourceNotRegistered, request.SourceKey));
         }
 
-        request = Complete(request, source);
+        request = await CompleteAsync(request, source);
 
         if (!string.Equals(request.Channel, source.Channel, StringComparison.OrdinalIgnoreCase) || !source.Permits(request.Purpose))
         {
@@ -359,14 +394,27 @@ public sealed class DefaultOutboundRulesGate : IOutboundRulesGate
         }
     }
 
-    private static OutboundContactRequest Complete(OutboundContactRequest request, OutboundSource source)
-        => request with
+    private async Task<OutboundContactRequest> CompleteAsync(OutboundContactRequest request, OutboundSource source)
+    {
+        if (string.IsNullOrEmpty(request.Purpose) && source.UsesHandDialedPurpose)
+        {
+            var settings = await _settings.GetAsync();
+
+            request = request with
+            {
+                Purpose = settings.HandDialedPurpose,
+                PurposeClaimedBy = settings.HandDialedPurposeClaimedBy,
+            };
+        }
+
+        return request with
         {
             SourceKey = source.Key,
             Channel = string.IsNullOrEmpty(request.Channel) ? source.Channel : request.Channel,
             Purpose = OutboundPurposes.Normalize(string.IsNullOrEmpty(request.Purpose) ? source.DefaultPurpose : request.Purpose),
             Technology = request.Technology == OutboundTechnology.None ? source.Technology : request.Technology,
         };
+    }
 
     private OutboundPermitState CreatePermitState(OutboundDecision decision)
     {

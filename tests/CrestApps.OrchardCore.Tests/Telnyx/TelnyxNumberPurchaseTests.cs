@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Telnyx;
 using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -143,5 +144,6 @@ public sealed class TelnyxNumberPurchaseTests
                 ApiKey = "test-api-key",
             }),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 }

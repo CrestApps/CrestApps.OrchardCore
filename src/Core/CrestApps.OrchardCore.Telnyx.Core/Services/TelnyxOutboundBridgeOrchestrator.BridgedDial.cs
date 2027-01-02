@@ -1,4 +1,5 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Logging;
 
@@ -18,10 +19,31 @@ public sealed partial class TelnyxOutboundBridgeOrchestrator
 {
     private async Task ConnectAgentLegAsync(string agentLegCallControlId, TelnyxOutboundBridgeState state, CancellationToken cancellationToken)
     {
+        // Asked again now that the number is really called: the agent took a while to answer, and the permit of the dial
+        // has ended or the hours may have.
+        if (!OutboundLeg.TryInternal(state.Destination, out var destination))
+        {
+            var role = state.IsConsultAgentLeg ? OutboundLegRoles.Transfer : OutboundLegRoles.Destination;
+            var confirmation = await _apiClient.ConfirmLegAsync(state.AttemptKey, state.CallerId, role, cancellationToken: cancellationToken);
+
+            // The number is being called already: the answer of the agent's phone was reported twice.
+            if (confirmation.Decision.ReasonCode == OutboundReasonCodes.AttemptAlreadyUsed)
+            {
+                return;
+            }
+
+            destination = confirmation.ToLeg(role);
+        }
+
         // A consult with a colleague rings them on a transfer leg, which their phone follows as its own call.
-        var destinationLegCallControlId = state.IsConsultAgentLeg && !string.IsNullOrWhiteSpace(state.TargetUserId)
-            ? await RingConsultTargetAsync(agentLegCallControlId, state, cancellationToken)
-            : await DialDestinationAsync(agentLegCallControlId, state, cancellationToken);
+        string destinationLegCallControlId = null;
+
+        if (destination is not null)
+        {
+            destinationLegCallControlId = state.IsConsultAgentLeg && !string.IsNullOrWhiteSpace(state.TargetUserId)
+                ? await RingConsultTargetAsync(destination, agentLegCallControlId, state, cancellationToken)
+                : await DialDestinationAsync(destination, agentLegCallControlId, state, cancellationToken);
+        }
 
         // An internal extension call is joined through a conference and keeps its own rules, but its agent leg still
         // names the colleague's leg: a merge moves the colleague, not the agent, into the conference it makes.

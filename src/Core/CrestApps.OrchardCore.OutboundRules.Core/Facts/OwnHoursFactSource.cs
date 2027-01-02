@@ -43,7 +43,7 @@ public sealed class OwnHoursFactSource : IOutboundFactSource
 
         if (!string.Equals(context.Request.HoursScheduleId, settings.CallingScheduleId, StringComparison.Ordinal))
         {
-            await AddAsync(context.Request.HoursScheduleId, atPersonsPlace: false);
+            await AddAsync(context.Request.HoursScheduleId, context.Request.HoursScheduleAtPersonsPlace);
         }
 
         return

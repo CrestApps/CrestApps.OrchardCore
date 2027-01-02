@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.OutboundRules;
+
 namespace CrestApps.OrchardCore.ContactCenter.Models;
 
 /// <summary>
@@ -41,4 +44,10 @@ public sealed class ContactCenterVoiceTransferRequest
     /// Gets or sets provider-specific metadata.
     /// </summary>
     public IDictionary<string, string> Metadata { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets or sets the leg to reach: the number with its permit from the outbound rules, or an internal endpoint.
+    /// </summary>
+    [JsonIgnore]
+    public OutboundLeg Leg { get; set; }
 }

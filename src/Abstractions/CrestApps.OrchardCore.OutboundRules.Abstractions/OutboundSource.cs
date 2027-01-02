@@ -26,6 +26,12 @@ public sealed class OutboundSource
     public string Key { get; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether a person dials the number, so a contact that names no purpose has the one the
+    /// site chose for hand-dialed calls.
+    /// </summary>
+    public bool UsesHandDialedPurpose { get; set; }
+
+    /// <summary>
     /// Gets or sets the name people read.
     /// </summary>
     public LocalizedString DisplayName { get; set; }

@@ -1,5 +1,6 @@
 using System.Net;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -93,5 +94,6 @@ public sealed class TelnyxNumbersTests
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.com/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(new TelnyxOptions { ApiBaseUrl = "https://api.telnyx.com/v2/", ApiKey = "test-api-key", ConnectionId = "conn-1" }),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 }

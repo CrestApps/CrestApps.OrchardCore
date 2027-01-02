@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Tests.Doubles;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using CrestApps.OrchardCore.Asterisk.Services;
@@ -6,7 +5,10 @@ using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CrestApps.OrchardCore.Tests.Telephony;
 
@@ -308,10 +310,12 @@ public sealed class TelephonyProviderCapabilityContractTests
     private static DefaultTelephonyService CreateService(ITelephonyProvider provider)
         => new(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
     private static Task<TelephonyResult> InvokeAsync(DefaultTelephonyService service, string operation)
     {

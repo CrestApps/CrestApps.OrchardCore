@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -103,7 +104,7 @@ public sealed class TelnyxApiClientTests
         var result = await client.OriginateAsync(
             new TelnyxOriginateRequest
             {
-                To = "+16502530001",
+                Leg = TestOutbound.LegTo("+16502530001", "+16502530000"),
                 From = "+16502530000",
                 ConnectionId = "conn-1",
             },
@@ -198,7 +199,7 @@ public sealed class TelnyxApiClientTests
 
         // Act
         var result = await client.OriginateAsync(
-            new TelnyxOriginateRequest { To = "+16502530001", From = "+16502530000", ConnectionId = "conn-1" },
+            new TelnyxOriginateRequest { Leg = TestOutbound.LegTo("+16502530001", "+16502530000"), From = "+16502530000", ConnectionId = "conn-1" },
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -232,7 +233,7 @@ public sealed class TelnyxApiClientTests
         await client.SpeakAsync("ctrl-1", "hello", "female", "en-US", cancellationToken: TestContext.Current.CancellationToken);
         await client.PlaybackAsync("ctrl-1", "https://example.com/hold.mp3", cancellationToken: TestContext.Current.CancellationToken);
         await client.GatherAsync("ctrl-1", "Press 1", "1", cancellationToken: TestContext.Current.CancellationToken);
-        await client.TransferAsync("ctrl-1", "+16502530002", cancellationToken: TestContext.Current.CancellationToken);
+        await client.TransferAsync("ctrl-1", TestOutbound.LegTo("+16502530002"), cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal("/v2/calls/ctrl-1/actions/speak", handler.Requests[0].Path);
@@ -325,6 +326,7 @@ public sealed class TelnyxApiClientTests
             httpClient,
             new TestOptionsMonitor<TelnyxOptions>(options.Value),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
     }
 

@@ -1,4 +1,5 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Logging;
@@ -89,17 +90,17 @@ public sealed class TelnyxTransferCommands
     /// <summary>
     /// Rings a transfer's destination on a leg of its own, and records it in the colleague's history when it rings one.
     /// </summary>
-    /// <param name="destination">The colleague's SIP address, or the number.</param>
+    /// <param name="leg">The leg to ring: a number with its permit, or a colleague's own phone.</param>
     /// <param name="state">The transfer leg's state (<see cref="TelnyxOutboundBridgeState.TransferLegIntent"/>).</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The new leg, or <see langword="null"/> when Telnyx refused it.</returns>
-    public async Task<string> RingAsync(string destination, TelnyxOutboundBridgeState state, CancellationToken cancellationToken)
+    public async Task<string> RingAsync(OutboundLeg leg, TelnyxOutboundBridgeState state, CancellationToken cancellationToken)
     {
-        var toBrowser = destination.StartsWith("sip:", StringComparison.OrdinalIgnoreCase);
+        var toBrowser = leg.IsInternal;
         var originate = new TelnyxOriginateRequest
         {
             ConnectionId = _options.ConnectionId,
-            To = destination,
+            Leg = leg,
             From = _options.DefaultOutboundCallerId,
             ClientState = state.ToClientStateJson(),
             TimeoutSeconds = RingTimeoutSeconds,

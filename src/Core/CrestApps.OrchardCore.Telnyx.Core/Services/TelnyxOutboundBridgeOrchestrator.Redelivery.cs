@@ -1,4 +1,5 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using Microsoft.Extensions.Logging;
 
@@ -92,7 +93,7 @@ public sealed partial class TelnyxOutboundBridgeOrchestrator
 
         callerState.Destination = redelivery.Endpoint;
 
-        var destinationLegCallControlId = await DialDestinationAsync(state.PeerCallControlId, callerState, cancellationToken, redelivered: true);
+        var destinationLegCallControlId = await DialDestinationAsync(OutboundLeg.Internal(redelivery.Endpoint), state.PeerCallControlId, callerState, cancellationToken, redelivered: true);
 
         if (string.IsNullOrWhiteSpace(destinationLegCallControlId))
         {
@@ -129,7 +130,7 @@ public sealed partial class TelnyxOutboundBridgeOrchestrator
         var originate = new TelnyxOriginateRequest
         {
             ConnectionId = _options.ConnectionId,
-            To = redelivery.Endpoint,
+            Leg = OutboundLeg.Internal(redelivery.Endpoint),
             From = _options.DefaultOutboundCallerId,
             ClientState = state.AsRedelivered().ToClientStateJson(),
         };

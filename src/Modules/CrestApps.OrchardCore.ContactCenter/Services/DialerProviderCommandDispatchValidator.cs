@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
@@ -99,6 +100,8 @@ public sealed class DialerProviderCommandDispatchValidator : IProviderCommandDis
             // This runs after the dial attempt was recorded but before it reaches the provider, so the
             // maximum-attempts gate must not count the in-flight attempt against the limit.
             AttemptAlreadyCounted = true,
+            CallerId = ReadCallerId(command),
+            AgentIsWaiting = !string.IsNullOrWhiteSpace(command.ReservationId),
         }, cancellationToken);
 
         if (!eligibility.IsEligible)
@@ -114,6 +117,11 @@ public sealed class DialerProviderCommandDispatchValidator : IProviderCommandDis
 
         return eligibility.IsEligible;
     }
+
+    private static string ReadCallerId(ProviderCommand command)
+        => string.IsNullOrWhiteSpace(command.RequestPayload)
+            ? null
+            : JsonSerializer.Deserialize<ContactCenterDialRequest>(command.RequestPayload)?.CallerId;
 
     // A dial placed for an agent may reach the provider well after it was recorded: a node that is shutting down defers
     // it, and the next node sends it. By then the agent may have been let go -- their session expired across the restart,

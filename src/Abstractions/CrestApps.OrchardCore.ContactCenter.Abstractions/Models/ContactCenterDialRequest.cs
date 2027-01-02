@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.OutboundRules;
+
 namespace CrestApps.OrchardCore.ContactCenter.Models;
 
 /// <summary>
@@ -51,7 +54,19 @@ public sealed class ContactCenterDialRequest
     public string CallerId { get; set; }
 
     /// <summary>
+    /// Gets or sets the key the outbound rules know the attempt by, which the call is confirmed under just before the
+    /// provider places it.
+    /// </summary>
+    public string AttemptKey { get; set; }
+
+    /// <summary>
     /// Gets or sets provider-specific metadata for the dial request.
     /// </summary>
     public IDictionary<string, string> Metadata { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets or sets the leg to reach: the customer's number with its permit from the outbound rules, or an internal endpoint.
+    /// </summary>
+    [JsonIgnore]
+    public OutboundLeg Leg { get; set; }
 }

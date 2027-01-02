@@ -1,5 +1,6 @@
 using System.Net;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 
 namespace CrestApps.OrchardCore.Tests.Telephony;
@@ -54,7 +55,7 @@ public sealed class TelnyxContactCenterDialOutcomeTests
         var provider = TelnyxContactCenterProviderFactory.Create(handler, telephony: telephony);
 
         return await provider.DialAsync(
-            new ContactCenterDialRequest { Destination = "+17025550101", CallerId = "+17785550000", Metadata = new Dictionary<string, string>() },
+            new ContactCenterDialRequest { Destination = "+17025550101", CallerId = "+17785550000", Leg = TestOutbound.LegTo("+17025550101", "+17785550000"), Metadata = new Dictionary<string, string>() },
             TestContext.Current.CancellationToken);
     }
 }

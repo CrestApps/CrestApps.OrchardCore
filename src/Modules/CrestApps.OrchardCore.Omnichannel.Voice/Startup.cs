@@ -36,6 +36,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IVoiceAgentConversationLoop>(serviceProvider => serviceProvider.GetRequiredService<VoiceAgentConversationLoop>());
         services.TryAddScoped<StopRequestIntake>();
         services.AddScoped<IAutomatedVoiceCallObserver, SpokenStopRequestObserver>();
+        services.AddScoped<IAutomatedVoiceCallObserver, OutboundCallEndObserver>();
+        services.AddScoped<VoiceAgentOutboundCalls>();
         services.AddScoped<IRealtimeCallCompletionRunner, RealtimeCallCompletionRunner>();
         services.AddSingleton<ITurnBasedSilenceWatchdog, TurnBasedSilenceWatchdog>();
         services.AddSingleton<ITurnBasedCallerKeys, TurnBasedCallerKeys>();

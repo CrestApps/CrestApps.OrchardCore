@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
@@ -93,6 +94,7 @@ public sealed class TelnyxCallStateLookupTests
             httpClient,
             new TestOptionsMonitor<TelnyxOptions>(options),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
         var optionsMonitor = new Mock<IOptionsMonitor<TelnyxOptions>>();

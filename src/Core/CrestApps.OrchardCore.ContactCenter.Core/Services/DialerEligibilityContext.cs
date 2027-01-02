@@ -27,4 +27,19 @@ public sealed class DialerEligibilityContext
     /// start and so counts the attempt about to be made.
     /// </summary>
     public bool AttemptAlreadyCounted { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number the person will see, or <see langword="null"/> when it isn't known yet.
+    /// </summary>
+    public string CallerId { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether an agent is already held for the person who answers.
+    /// </summary>
+    public bool AgentIsWaiting { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the answer only explains what would happen, so nothing is stored about it.
+    /// </summary>
+    public bool IsPreview { get; set; }
 }

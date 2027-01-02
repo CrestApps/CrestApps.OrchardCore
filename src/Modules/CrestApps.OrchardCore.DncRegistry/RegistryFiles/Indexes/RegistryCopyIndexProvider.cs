@@ -18,8 +18,11 @@ public sealed class RegistryCopyIndexProvider : IndexProvider<RegistryCopy>
 
     /// <inheritdoc/>
     public override void Describe(DescribeContext<RegistryCopy> context)
-        => context.For<RegistryCopyIndex>().Map(copy => new RegistryCopyIndex
-        {
-            Country = copy.Country,
-        });
+        => context.For<RegistryCopyIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
+            .Map(copy => new RegistryCopyIndex
+            {
+                Country = copy.Country,
+            });
 }

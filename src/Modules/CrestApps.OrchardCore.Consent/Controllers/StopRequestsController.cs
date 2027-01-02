@@ -73,7 +73,7 @@ public sealed class StopRequestsController : Controller
         }
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var (requests, count) = await _requests.ListAsync(state, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
+        var (requests, count) = await _requests.PageAsync(state, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
         var routeData = new RouteData();
 
         if (state != StopRequestState.Open)

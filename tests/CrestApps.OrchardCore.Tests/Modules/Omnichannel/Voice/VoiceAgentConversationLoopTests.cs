@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Capabilities;
@@ -19,13 +19,15 @@ using CrestApps.OrchardCore.Omnichannel.Voice.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Services;
 using CrestApps.OrchardCore.Omnichannel.Voice.Tools;
 using CrestApps.OrchardCore.Telephony.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
+using HttpContextAccessor = Microsoft.AspNetCore.Http.HttpContextAccessor;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
-using HttpContextAccessor = Microsoft.AspNetCore.Http.HttpContextAccessor;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.Voice;
 
@@ -1387,7 +1389,7 @@ public sealed partial class VoiceAgentConversationLoopTests
         /// written, so only what the loop actually saved is seen by the next webhook. Otherwise every read returns
         /// <see cref="Activity"/> itself, which makes any change to any copy visible everywhere.
         /// </param>
-        public LoopHarness(bool useRealTurns = false, bool storesCopies = false)
+        public LoopHarness(bool useRealTurns = false, bool storesCopies = false, TestOutbound outbound = null)
         {
             Activity = new OmnichannelActivity
             {
@@ -1531,7 +1533,11 @@ public sealed partial class VoiceAgentConversationLoopTests
                 FlowSettingsService.Object,
                 [HandoffService.Object],
                 // Two providers, so the loop has to resolve by name rather than fall back to the only one there is.
-                new VoiceAgentMediaProviderResolver([Media, new FakeVoiceAgentMediaProvider("OtherFake")]),
+                new VoiceAgentOutboundCalls(
+                    new VoiceAgentMediaProviderResolver([Media, new FakeVoiceAgentMediaProvider("OtherFake")]),
+                    (outbound ?? TestOutbound.Allowing).Transfers,
+                    TestOutbound.Allowing.Reporter,
+                    Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult(Mock.Of<ISite>(site => site.SiteName == "Acme")))),
                 Realtime,
                 SilenceWatchdog,
                 new CallerKeypad(CallerKeys, SecureKeypadCaptures),

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Asterisk.Services;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
@@ -194,6 +195,7 @@ public sealed class InboundCallerIdSanitizationTests
                 new HttpClient { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
                 options,
                 new TelnyxApiRetryPolicy(TimeSpan.Zero),
+                TestOutbound.Allowing.Legs,
                 NullLogger<TelnyxApiClient>.Instance),
             new TelnyxHangUpAfterSpeechRegistry(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
             Clock(),

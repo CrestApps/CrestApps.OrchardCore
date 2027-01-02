@@ -51,6 +51,11 @@ public sealed class CallbackRequest : CatalogItem, IModifiedUtcAwareModel
     public DateTime RequestedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets where the person asked for the call, such as the id of the call they were on.
+    /// </summary>
+    public string AskedIn { get; set; }
+
+    /// <summary>
     /// Gets or sets the UTC time the callback becomes due.
     /// </summary>
     public DateTime ScheduledUtc { get; set; }

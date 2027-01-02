@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using CrestApps.OrchardCore.Asterisk;
 using CrestApps.OrchardCore.Asterisk.Models;
@@ -75,6 +76,7 @@ public sealed class AsteriskAriClientAddChannelTests
             options,
             shellSettings,
             gate,
+            TestOutbound.Allowing.Legs,
             NullLogger<AsteriskAriClient>.Instance);
     }
 }

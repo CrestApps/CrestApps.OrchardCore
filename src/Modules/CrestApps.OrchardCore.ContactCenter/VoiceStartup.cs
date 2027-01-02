@@ -59,6 +59,8 @@ public sealed class VoiceStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        AddCallObservers(services);
+
         services
             .AddOptions<ProviderWebhookIngressOptions>()
             .Bind(_shellConfiguration.GetSection("CrestApps:ContactCenter:WebhookIngress"))
@@ -136,15 +138,8 @@ public sealed class VoiceStartup : StartupBase
             // here because it is the Contact Center that owns queues; the voice module resolves it optionally and
             // runs without it.
             .AddScoped<IQueuedCallerAbandonmentHandler, QueuedCallerAbandonmentHandler>()
-
-            // Lets the automated voice module report an automated call's answer, answerer and ending into the audit
-            // log, and the soft phone report an agent's extension and browser calls, neither knowing the log exists.
-            .AddScoped<IAutomatedVoiceCallObserver, ContactCenterAutomatedVoiceCallObserver>()
-            .AddScoped<ITelephonyCallObserver, ContactCenterTelephonyCallObserver>()
-            // Holds the agent places from the soft phone, which a provider holding in the browser never reports.
-            .AddScoped<IAgentCallHoldRecorder, AgentCallHoldRecorder>()
-            .AddScoped<ITelephonyCallHoldObserver, ContactCenterTelephonyCallHoldObserver>()
             .AddSingleton<IProviderWebhookIngressLimiter, ProviderWebhookIngressLimiter>()
+            .AddContactCenterTransferRules()
             .AddScoped<IContactCenterTransferService, ContactCenterTransferService>()
             .AddScoped<IContactCenterMonitoringService, ContactCenterMonitoringService>()
             // What a supervisor's own leg reports, and the supervisors a call still had when it ended.
@@ -236,6 +231,16 @@ public sealed class VoiceStartup : StartupBase
             .AddVoiceOfferEndpoints();
     }
 
+
+    private static void AddCallObservers(IServiceCollection services)
+        => services
+            // Lets the automated voice module report an automated call's answer, answerer and ending into the audit
+            // log, and the soft phone report an agent's extension and browser calls, neither knowing the log exists.
+            .AddScoped<IAutomatedVoiceCallObserver, ContactCenterAutomatedVoiceCallObserver>()
+            .AddScoped<ITelephonyCallObserver, ContactCenterTelephonyCallObserver>()
+            // Holds the agent places from the soft phone, which a provider holding in the browser never reports.
+            .AddScoped<IAgentCallHoldRecorder, AgentCallHoldRecorder>()
+            .AddScoped<ITelephonyCallHoldObserver, ContactCenterTelephonyCallHoldObserver>();
 }
 
 /// <summary>

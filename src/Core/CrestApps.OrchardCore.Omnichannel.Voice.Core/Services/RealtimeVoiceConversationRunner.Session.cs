@@ -99,15 +99,19 @@ public sealed partial class RealtimeVoiceConversationRunner
         orchestration.SystemMessageBuilder.AppendLine();
         orchestration.SystemMessageBuilder.AppendLine(VoiceCallGuidance.WhoYouAreCalling(call?.ContactName));
 
-        // The tenant's notice that the call is recorded, ahead of the guidance about the opening it belongs to.
-        var recordingDisclosure = VoiceCallGuidance.RecordingDisclosure(call?.RecordingDisclosure);
+        // What the person has to be told first, ahead of the guidance about the opening it belongs to: that the call is
+        // recorded, and for an outbound call that an artificial voice speaks.
+        var isRecordingNotice = call?.OpeningNotice is null || call.OpeningNotice == call.RecordingDisclosure;
+        var openingNotice = isRecordingNotice
+            ? VoiceCallGuidance.RecordingDisclosure(call?.RecordingDisclosure)
+            : VoiceCallGuidance.OpeningNotice(call.OpeningNotice);
 
-        if (recordingDisclosure is not null)
+        if (openingNotice is not null)
         {
             orchestration.SystemMessageBuilder.AppendLine();
-            orchestration.SystemMessageBuilder.AppendLine(VoiceCallGuidance.RecordingDisclosureHeading);
+            orchestration.SystemMessageBuilder.AppendLine(isRecordingNotice ? VoiceCallGuidance.RecordingDisclosureHeading : VoiceCallGuidance.OpeningNoticeHeading);
             orchestration.SystemMessageBuilder.AppendLine();
-            orchestration.SystemMessageBuilder.AppendLine(recordingDisclosure);
+            orchestration.SystemMessageBuilder.AppendLine(openingNotice);
         }
 
         // Being talked over cuts the model's own line back to what the caller heard, so an interrupted opening is
@@ -276,7 +280,7 @@ public sealed partial class RealtimeVoiceConversationRunner
     /// </remarks>
     private async Task AskForTheGreetingAsync(IRealtimeConversation conversation, RealtimeVoiceConversationContext context, CancellationToken cancellationToken)
     {
-        var opening = VoiceCallGuidance.OpeningWithDisclosure(context?.RecordingDisclosure);
+        var opening = VoiceCallGuidance.OpeningWithDisclosure(context?.OpeningNotice ?? context?.RecordingDisclosure);
 
         // A disclosure is heard to the end: see the Opening partial.
         Volatile.Write(ref _protectOpening, opening is null ? 0 : 1);

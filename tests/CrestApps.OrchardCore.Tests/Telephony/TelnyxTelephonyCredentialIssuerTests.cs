@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
@@ -212,6 +213,7 @@ public sealed class TelnyxTelephonyCredentialIssuerTests
                 httpClient,
                 new TestOptionsMonitor<TelnyxOptions>(options),
                 new TelnyxApiRetryPolicy(TimeSpan.Zero),
+                TestOutbound.Allowing.Legs,
                 NullLogger<TelnyxApiClient>.Instance);
 
             Issuer = new TelnyxTelephonyCredentialIssuer(

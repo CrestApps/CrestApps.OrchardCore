@@ -79,6 +79,13 @@ internal static class DialerDecisionLabels
         options.Add(Option(DialerSuppressionReason.AbandonmentRateExceeded, suppression, S));
         options.Add(Option(DialerSuppressionReason.ComplianceScreeningUnavailable, suppression, S));
         options.Add(Option(DialerSuppressionReason.NumberNotInService, suppression, S));
+        options.Add(Option(DialerSuppressionReason.ConsentMissing, suppression, S));
+        options.Add(Option(DialerSuppressionReason.CallingRulesNotConfirmed, suppression, S));
+        options.Add(Option(DialerSuppressionReason.ContactedTooOften, suppression, S));
+        options.Add(Option(DialerSuppressionReason.CallerIdNotAllowed, suppression, S));
+        options.Add(Option(DialerSuppressionReason.DestinationNotAllowed, suppression, S));
+        options.Add(Option(DialerSuppressionReason.CallbackExpired, suppression, S));
+        options.Add(Option(DialerSuppressionReason.PossibleStopRequest, suppression, S));
 
         return options;
     }
@@ -101,6 +108,13 @@ internal static class DialerDecisionLabels
             DialerSuppressionReason.AbandonmentRateExceeded => S["Abandonment rate cap reached"].Value,
             DialerSuppressionReason.ComplianceScreeningUnavailable => S["Compliance check unavailable"].Value,
             DialerSuppressionReason.NumberNotInService => S["Number not in service"].Value,
+            DialerSuppressionReason.ConsentMissing => S["No consent for this call"].Value,
+            DialerSuppressionReason.CallingRulesNotConfirmed => S["Calling rules not confirmed for the place"].Value,
+            DialerSuppressionReason.ContactedTooOften => S["Contacted too often"].Value,
+            DialerSuppressionReason.CallerIdNotAllowed => S["Caller ID not allowed"].Value,
+            DialerSuppressionReason.DestinationNotAllowed => S["Destination not allowed"].Value,
+            DialerSuppressionReason.CallbackExpired => S["Callback asked for too long ago"].Value,
+            DialerSuppressionReason.PossibleStopRequest => S["Possible stop request to review"].Value,
             _ => reason.ToString(),
         };
 }

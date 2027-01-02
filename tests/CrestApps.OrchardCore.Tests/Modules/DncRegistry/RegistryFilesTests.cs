@@ -182,7 +182,7 @@ public sealed class RegistryFilesTests : IAsyncLifetime
         => UseAsync(manager => manager.ProcessAsync(TestContext.Current.CancellationToken));
 
     private async Task<RegistryFile> GetAsync(string id)
-        => (await UseAsync(manager => manager.ListAsync(0, 50))).Files.Single(file => file.ItemId == id);
+        => (await UseAsync(manager => manager.PageAsync(0, 50))).Files.Single(file => file.ItemId == id);
 
     private async Task<RegistryFileStatus[]> StatusesAsync(params string[] ids)
         => [(await GetAsync(ids[0])).Status, (await GetAsync(ids[1])).Status];

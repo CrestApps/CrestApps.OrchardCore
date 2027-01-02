@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 #nullable enable annotations
 
 using CrestApps.OrchardCore.ContactCenter;
@@ -267,6 +268,7 @@ public sealed class ContactCenterBridgedLegHangupTests
                 new HttpClient(new RefusingHttpMessageHandler()) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
                 new TestOptionsMonitor<TelnyxOptions>(new TelnyxOptions { ApiBaseUrl = "https://api.telnyx.test/v2/", ApiKey = "KEY" }),
                 new TelnyxApiRetryPolicy(TimeSpan.Zero),
+                TestOutbound.Allowing.Legs,
                 NullLogger<TelnyxApiClient>.Instance),
             NullLogger<TelnyxOutboundBridgeOrchestrator>.Instance,
             monitor.Object,

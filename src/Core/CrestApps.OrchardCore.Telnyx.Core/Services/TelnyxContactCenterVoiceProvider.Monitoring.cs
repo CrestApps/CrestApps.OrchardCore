@@ -2,6 +2,7 @@ using System.Diagnostics;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Logging;
 
@@ -87,7 +88,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
 
         var supervisorEndpoint = await _agentEndpointResolver.ResolveAsync(request.SupervisorId.Trim(), cancellationToken);
 
-        if (string.IsNullOrWhiteSpace(supervisorEndpoint))
+        if (!OutboundLeg.TryInternal(supervisorEndpoint, out var supervisorLeg))
         {
             return Failure("supervisor_endpoint_missing", "Open your soft phone first: the call is played to you through it.");
         }
@@ -101,7 +102,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
         var originate = new TelnyxOriginateRequest
         {
             ConnectionId = _options.ConnectionId,
-            To = supervisorEndpoint,
+            Leg = supervisorLeg,
             From = _options.DefaultOutboundCallerId,
             TimeoutSeconds = SupervisorLegTimeoutSeconds,
             ClientState = new TelnyxOutboundBridgeState
@@ -264,7 +265,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
             ? null
             : await _agentEndpointResolver.ResolveAsync(request.SupervisorId.Trim(), cancellationToken);
 
-        if (string.IsNullOrEmpty(token) || string.IsNullOrWhiteSpace(endpoint))
+        if (string.IsNullOrEmpty(token) || !OutboundLeg.TryInternal(endpoint, out var phone))
         {
             _logger.LogWarning(
                 "The supervisor's mode on call '{CustomerLegId}' could not be changed: the engagement's token or the phone's address is unknown.",
@@ -276,7 +277,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
         var originate = new TelnyxOriginateRequest
         {
             ConnectionId = _options.ConnectionId,
-            To = endpoint,
+            Leg = phone,
             From = _options.DefaultOutboundCallerId,
             TimeoutSeconds = SupervisorLegTimeoutSeconds,
             ClientState = new TelnyxOutboundBridgeState
@@ -489,7 +490,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
             ? null
             : await _agentEndpointResolver.ResolveAsync(request.SupervisorId.Trim(), cancellationToken);
 
-        if (string.IsNullOrEmpty(token) || string.IsNullOrWhiteSpace(endpoint))
+        if (string.IsNullOrEmpty(token) || !OutboundLeg.TryInternal(endpoint, out var phone))
         {
             _logger.LogWarning(
                 "A takeover of call '{CustomerLegId}' could not ring the supervisor's phone: the engagement's token or the phone's address is unknown.",
@@ -501,7 +502,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
         var originate = new TelnyxOriginateRequest
         {
             ConnectionId = _options.ConnectionId,
-            To = endpoint,
+            Leg = phone,
             From = _options.DefaultOutboundCallerId,
             TimeoutSeconds = SupervisorLegTimeoutSeconds,
             ClientState = new TelnyxOutboundBridgeState

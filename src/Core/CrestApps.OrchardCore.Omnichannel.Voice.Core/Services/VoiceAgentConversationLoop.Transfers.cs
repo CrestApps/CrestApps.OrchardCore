@@ -34,8 +34,8 @@ public sealed partial class VoiceAgentConversationLoop
     /// <param name="activity">The call's activity.</param>
     /// <param name="request">The transfer.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see langword="true"/> when a side call is ringing; <see langword="false"/> when the caller should be
-    /// transferred cold instead.</returns>
+    /// <returns><see langword="true"/> when a side call is ringing, or the number may not be called and the caller is back
+    /// with the AI; <see langword="false"/> when the caller should be transferred cold instead.</returns>
     private async Task<bool> StartAttendedTransferAsync(
         VoiceAgentEvent voiceEvent,
         IVoiceAgentMediaProvider media,
@@ -43,6 +43,15 @@ public sealed partial class VoiceAgentConversationLoop
         AITakeOverRequest request,
         CancellationToken cancellationToken)
     {
+        var permission = await _outboundCalls.AuthorizeTransferAsync(media, activity, request, voiceEvent.ProviderCallId, isSideCall: true, cancellationToken);
+
+        if (!permission.IsAllowed)
+        {
+            await RefuseTransferAsync(voiceEvent, media, activity, request, permission.ReasonCode, cancellationToken);
+
+            return true;
+        }
+
         // The AI listens to nothing while the caller holds.
         await media.StopTranscriptionAsync(voiceEvent.ProviderCallId, cancellationToken);
 
@@ -50,7 +59,7 @@ public sealed partial class VoiceAgentConversationLoop
         {
             ProviderCallId = voiceEvent.ProviderCallId,
             ActivityId = activity.ItemId,
-            PhoneNumber = request.TargetPhoneNumber,
+            Leg = permission.Leg,
             CallerId = request.ShowCallerNumber ? activity.PreferredDestination : null,
             RingTimeoutSeconds = request.RingTimeoutSeconds > 0 ? request.RingTimeoutSeconds : 30,
         }, cancellationToken);
@@ -253,6 +262,35 @@ public sealed partial class VoiceAgentConversationLoop
                 activity.ItemId.SanitizeLogValue(),
                 transfer.Mode);
         }
+    }
+
+    /// <summary>
+    /// Keeps the caller with the AI when the outbound rules don't allow the number to be called now.
+    /// </summary>
+    private async Task RefuseTransferAsync(
+        VoiceAgentEvent voiceEvent,
+        IVoiceAgentMediaProvider media,
+        OmnichannelActivity activity,
+        AITakeOverRequest request,
+        string reasonCode,
+        CancellationToken cancellationToken)
+    {
+        _logger.LogWarning(
+            "AI voice activity '{ActivityId}' can't be transferred to the number: {Reason}.",
+            activity.ItemId.SanitizeLogValue(),
+            reasonCode);
+
+        await ReturnToAIAsync(
+            media,
+            voiceEvent.ProviderCallId,
+            activity,
+            new AIAttendedTransfer
+            {
+                PhoneNumber = request.TargetPhoneNumber,
+                Mode = request.TransferMode,
+            },
+            "that number can't be called at the moment",
+            cancellationToken);
     }
 
     /// <summary>

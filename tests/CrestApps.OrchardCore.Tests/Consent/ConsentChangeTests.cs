@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Consent.Core.Indexes;
 using CrestApps.OrchardCore.Consent.Core.Models;
+using CrestApps.OrchardCore.Consent.Core.Services;
 using CrestApps.OrchardCore.Consent.StopRequests;
 using Microsoft.Extensions.DependencyInjection;
 using YesSql;
@@ -19,7 +20,7 @@ public sealed class ConsentChangeTests
     {
         // Arrange
         var first = new Observer();
-        await using var site = await ConsentChangeSite.CreateAsync(services => services.AddSingleton<IConsentChangeObserver>(first));
+        await using var site = await ConsentChangeSite.CreateAsync(services => services.AddSingleton<IConsentChangeObserver>(first).AddSingleton(new ConsentChangeObserverDescriptor(typeof(Observer).FullName)));
         var said = site.NowUtc.AddDays(-2);
 
         // Act
@@ -49,7 +50,7 @@ public sealed class ConsentChangeTests
     {
         // Arrange
         var observer = new Observer { Failures = 1 };
-        await using var site = await ConsentChangeSite.CreateAsync(services => services.AddSingleton<IConsentChangeObserver>(observer));
+        await using var site = await ConsentChangeSite.CreateAsync(services => services.AddSingleton<IConsentChangeObserver>(observer).AddSingleton(new ConsentChangeObserverDescriptor(typeof(Observer).FullName)));
         await site.UseAsync(services => services.GetRequiredService<IConsentService>().RecordAsync(
             ConsentChannels.Phone,
             Number,

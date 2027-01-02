@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using System.Text;
 using CrestApps.OrchardCore.ContactCenter;
@@ -210,6 +211,7 @@ public sealed class TelnyxVoicemailOverCallRecordingTests
             httpClient,
             new TestOptionsMonitor<TelnyxOptions>(CreateOptions()),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
     }
 }

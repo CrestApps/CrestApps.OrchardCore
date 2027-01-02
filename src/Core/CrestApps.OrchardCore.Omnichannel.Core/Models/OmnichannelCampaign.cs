@@ -128,6 +128,22 @@ public sealed class OmnichannelCampaign : CatalogItem, IDisplayTextAwareModel, I
     public bool AllowAIToUpdateSubject { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets what the campaign's calls and texts are for, as one of the consent purposes. Empty means marketing,
+    /// which has the strictest rules.
+    /// </summary>
+    public string ContactPurpose { get; set; }
+
+    /// <summary>
+    /// Gets or sets who said that the campaign's calls and texts are for something else than marketing.
+    /// </summary>
+    public string ContactPurposeSetBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets when that was said.
+    /// </summary>
+    public DateTime? ContactPurposeSetUtc { get; set; }
+
+    /// <summary>
     /// Creates a copy of the current campaign.
     /// </summary>
     public OmnichannelCampaign Clone()
@@ -158,6 +174,9 @@ public sealed class OmnichannelCampaign : CatalogItem, IDisplayTextAwareModel, I
             OwnerId = OwnerId,
             AllowAIToUpdateContact = AllowAIToUpdateContact,
             AllowAIToUpdateSubject = AllowAIToUpdateSubject,
+            ContactPurpose = ContactPurpose,
+            ContactPurposeSetBy = ContactPurposeSetBy,
+            ContactPurposeSetUtc = ContactPurposeSetUtc,
             // Everything a driver stores with Put lives here; a clone without it drops those settings on every save.
             Properties = Properties is null
                 ? null

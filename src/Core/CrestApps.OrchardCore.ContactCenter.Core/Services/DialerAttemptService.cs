@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Core.Telemetry;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -199,6 +200,7 @@ public sealed class DialerAttemptService : IDialerAttemptService
         {
             Profile = profile,
             Activity = activity,
+            AgentIsWaiting = true,
         }, cancellationToken);
 
         // Only a record that can never be dialed is closed before it is offered. One that is merely not callable yet
@@ -250,10 +252,14 @@ public sealed class DialerAttemptService : IDialerAttemptService
             _logger.LogDebug("Checking whether activity '{ActivityItemId}' may be dialed.", reservation.ActivityItemId.SanitizeLogValue());
         }
 
+        var agent = await _agentManager.FindByIdAsync(reservation.AgentId, cancellationToken);
+        var callerId = await ResolveCallerIdAsync(profile, agent, activity, cancellationToken);
         var eligibility = await _eligibilityService.EvaluateAsync(new DialerEligibilityContext
         {
             Profile = profile,
             Activity = activity,
+            CallerId = callerId,
+            AgentIsWaiting = true,
         }, cancellationToken);
 
         if (!eligibility.IsEligible)
@@ -262,8 +268,6 @@ public sealed class DialerAttemptService : IDialerAttemptService
 
             return DialerAttemptResult.Suppressed(eligibility);
         }
-
-        var agent = await _agentManager.FindByIdAsync(reservation.AgentId, cancellationToken);
 
         if (agent is null || string.IsNullOrWhiteSpace(agent.UserId))
         {
@@ -300,7 +304,7 @@ public sealed class DialerAttemptService : IDialerAttemptService
                 reservation.QueueId,
                 agent,
                 acceptedReservation.ItemId,
-                await ResolveCallerIdAsync(profile, agent, activity, cancellationToken),
+                callerId,
                 cancellationToken);
         }
         catch
@@ -347,10 +351,12 @@ public sealed class DialerAttemptService : IDialerAttemptService
             return false;
         }
 
+        var callerId = await ResolveCallerIdAsync(profile, agent: null, activity, cancellationToken);
         var eligibility = await _eligibilityService.EvaluateAsync(new DialerEligibilityContext
         {
             Profile = profile,
             Activity = activity,
+            CallerId = callerId,
         }, cancellationToken);
 
         if (!eligibility.IsEligible)
@@ -389,7 +395,7 @@ public sealed class DialerAttemptService : IDialerAttemptService
             current.QueueId,
             agent: null,
             reservationId: null,
-            await ResolveCallerIdAsync(profile, agent: null, activity, cancellationToken),
+            callerId,
             cancellationToken);
 
         return true;
@@ -459,6 +465,7 @@ public sealed class DialerAttemptService : IDialerAttemptService
         // again starts at the attempt after the one it follows); only a further call of the same activity is a
         // new attempt. Counting every call as one made a three-attempt profile stop after two calls.
         var attemptNumber = 1;
+        var dialNumber = 1;
 
         await _workStateService.MutateAsync(
             activity.ItemId,
@@ -467,10 +474,14 @@ public sealed class DialerAttemptService : IDialerAttemptService
                 attemptNumber = ContactCenterWorkState.NextAttemptNumber(workState, activity.Attempts);
                 workState.Attempts = attemptNumber;
                 workState.DialCount++;
+                dialNumber = workState.DialCount;
             },
             cancellationToken);
 
-        DialerCallMetadata.StampDial(interaction, profile, attemptNumber, DialerAttemptLimit.Resolve(activity, profile));
+        // The outbound rules decided about this call under the same key, and confirm it under the key at dispatch.
+        request.AttemptKey = DialerAttemptKeys.Get(activity.ItemId, dialNumber);
+
+        DialerCallMetadata.StampDial(interaction, profile, attemptNumber, DialerAttemptLimit.Resolve(activity, profile), activity.CampaignId);
         DialerCallMetadata.StampReservation(interaction, reservationId);
 
         if (agent is null)
@@ -624,8 +635,32 @@ public sealed class DialerAttemptService : IDialerAttemptService
 
             await RemoveFromQueueAsync(queueItem, cancellationToken);
         }
+        else
+        {
+            await HoldUntilAsync(activity, eligibility, cancellationToken);
+        }
 
         await PublishSuppressedAsync(profile, activity, eligibility, queueItem.QueueId, agentId: null, cancellationToken);
+    }
+
+    // A record that may be called later waits for that time, or every pacing cycle would ask the rules about it again.
+    private async Task HoldUntilAsync(OmnichannelActivity activity, DialerEligibilityResult eligibility, CancellationToken cancellationToken)
+    {
+        if (eligibility.NotBeforeUtc is not DateTime notBeforeUtc || notBeforeUtc <= _clock.UtcNow)
+        {
+            return;
+        }
+
+        await _activityWriter.ScheduleUpdateAsync(
+            activity.ItemId,
+            held =>
+            {
+                if (held.ScheduledUtc < notBeforeUtc)
+                {
+                    held.ScheduledUtc = notBeforeUtc;
+                }
+            },
+            cancellationToken);
     }
 
     private async Task RemoveFromQueueAsync(QueueItem queueItem, CancellationToken cancellationToken)
@@ -685,6 +720,10 @@ public sealed class DialerAttemptService : IDialerAttemptService
                     }
                 },
                 cancellationToken);
+        }
+        else
+        {
+            await HoldUntilAsync(activity, eligibility, cancellationToken);
         }
 
         await _compensationService.CompensateAsync(reservation, removeFromQueue: status.HasValue, cancellationToken);
@@ -746,6 +785,8 @@ public sealed class DialerAttemptService : IDialerAttemptService
             DialerSuppressionReason.DoNotCall => ActivityStatus.Cancelled,
             DialerSuppressionReason.NationalDoNotCallRegistry => ActivityStatus.Cancelled,
             DialerSuppressionReason.NumberNotInService => ActivityStatus.Cancelled,
+            DialerSuppressionReason.DestinationNotAllowed => ActivityStatus.Cancelled,
+            DialerSuppressionReason.CallbackExpired => ActivityStatus.Cancelled,
             _ => null,
         };
     }

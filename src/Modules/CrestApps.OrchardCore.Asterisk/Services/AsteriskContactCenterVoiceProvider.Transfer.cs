@@ -2,6 +2,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Asterisk.Services;
@@ -83,7 +84,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
 
         var destinationEndpoint = await ResolveLiveSoftphoneEndpointAsync(targetUserId, cancellationToken);
 
-        if (string.IsNullOrWhiteSpace(destinationEndpoint))
+        if (!OutboundLeg.TryInternal(destinationEndpoint, out var destinationLeg))
         {
             return Failure("transfer_target_offline", "The destination agent has no live Asterisk softphone registration to transfer the call to.");
         }
@@ -138,7 +139,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
 
             var originateRequest = new AsteriskAriOriginateRequest
             {
-                Endpoint = destinationEndpoint,
+                Leg = destinationLeg,
                 CallerId = callerChannelId,
                 ChannelId = newAgentChannelId,
                 AppArgs = [AsteriskConstants.OriginationMarkerVariableName, request.InteractionId, "agent"],

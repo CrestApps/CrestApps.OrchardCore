@@ -61,7 +61,7 @@ public sealed class AsteriskContactCenterVoiceProviderConnectSuccessTests
         Assert.Equal(_now, bindingStore.CreatedBinding.CreatedUtc);
         Assert.NotNull(ariClient.OriginateRequest);
         Assert.Equal(_agentChannelId, ariClient.OriginateRequest.ChannelId);
-        Assert.Equal("PJSIP/agent1", ariClient.OriginateRequest.Endpoint);
+        Assert.Equal("PJSIP/agent1", ariClient.OriginateRequest.Leg.Endpoint);
         Assert.Equal("caller-1", ariClient.OriginateRequest.CallerId);
         Assert.Contains(ariClient.AddedChannels, call => call.ChannelId == "caller-1");
         Assert.Contains(ariClient.AddedChannels, call => call.ChannelId == _agentChannelId);
@@ -111,7 +111,7 @@ public sealed class AsteriskContactCenterVoiceProviderConnectSuccessTests
         Assert.True(result.Succeeded);
         Assert.Equal("agent-user-1", leaseStore.LastListLiveUserId);
         Assert.NotNull(ariClient.OriginateRequest);
-        Assert.Equal("PJSIP/agentauth-new", ariClient.OriginateRequest.Endpoint);
+        Assert.Equal("PJSIP/agentauth-new", ariClient.OriginateRequest.Leg.Endpoint);
     }
 
     [Fact]

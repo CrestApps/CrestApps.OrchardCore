@@ -4,6 +4,7 @@ using System.Text.Json;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Localization;
@@ -23,7 +24,8 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
     IContactCenterVoiceCallControlProvider,
     IContactCenterVoiceAgentPreDialProvider,
     IContactCenterVoiceTransferProvider,
-    IContactCenterVoiceRecordingProvider
+    IContactCenterVoiceRecordingProvider,
+    IDefaultCallerIdProvider
 {
     private readonly ITelephonyProviderResolver _telephonyResolver;
     private readonly IContactCenterFeatureWorkManager _workManager;
@@ -115,6 +117,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
         {
             To = request.Destination,
             From = request.CallerId,
+            Leg = request.Leg,
             Metadata = request.Metadata,
         }, cancellationToken);
 
@@ -188,6 +191,11 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
             return Failure("agent_endpoint_missing", "The selected agent has no live Telnyx soft-phone registration to connect the caller to.");
         }
 
+        if (!OutboundLeg.TryInternal(agentEndpoint, out var agentLeg))
+        {
+            return Failure("agent_endpoint_not_allowed", "The agent is rung on their own phone in the browser; a telephone number needs a permit of its own.");
+        }
+
         try
         {
             var callerCallControlId = request.ProviderCallId.Trim();
@@ -207,43 +215,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
                 ? null
                 : _apiClient.AnswerAsync(callerCallControlId, cancellationToken: cancellationToken);
 
-            // Originate the agent leg to the agent's registered browser SIP endpoint. The browser auto-answers
-            // the invite; when its call.answered webhook arrives, the outbound-bridge orchestration bridges it
-            // to the caller leg carried in client_state. Bridging is deferred to then because Telnyx requires
-            // both legs to be answered first.
-            var ringUserId = string.IsNullOrWhiteSpace(request.AgentUserId) ? null : request.AgentUserId.Trim();
-            var standbyReservationId = string.IsNullOrWhiteSpace(request.StandbyReservationId) ? null : request.StandbyReservationId.Trim();
-            var originate = new TelnyxOriginateRequest
-            {
-                ConnectionId = _options.ConnectionId,
-                To = agentEndpoint,
-                From = _options.DefaultOutboundCallerId,
-                ClientState = new TelnyxOutboundBridgeState
-                {
-                    Intent = TelnyxOutboundBridgeState.ContactCenterAgentLegIntent,
-                    PeerCallControlId = callerCallControlId,
-
-                    // Named so a leg refused as unavailable can ring the agent again where their phone moved to.
-                    RingUserId = ringUserId,
-
-                    // Kept so a leg rung again carries the same standby tag as the first.
-                    ReservationId = standbyReservationId,
-                }.ToClientStateJson(),
-
-                // Telnyx accepts a ring window of five seconds to ten minutes.
-                TimeoutSeconds = request.AgentLegTimeoutSeconds > 0 ? Math.Clamp(request.AgentLegTimeoutSeconds, 5, 600) : null,
-            };
-
-            // An agent claimed for an answered over-dialed call is not offered it: their phone, standing by for the
-            // campaign, answers a leg tagged with the claim and their own user at once, rather than waiting for the
-            // platform's push about the claim, which can arrive after the invite.
-            var standbyHeaders = TelnyxStandbyAnswerHeaders.Create(standbyReservationId, ringUserId);
-
-            if (standbyHeaders is not null)
-            {
-                originate.AdditionalFields["custom_headers"] = standbyHeaders;
-            }
-
+            var originate = CreateAgentLegRequest(request, agentLeg, callerCallControlId);
             var originateTask = _apiClient.OriginateAsync(originate, cancellationToken);
 
             var answerResult = answerTask is null ? null : await answerTask;
@@ -324,6 +296,12 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
             return Failure("transfer_invalid", "A call id and destination are required to transfer the call.");
         }
 
+        // A number comes with the leg the outbound rules allowed; anything else is an address of the platform's own.
+        if (request.Leg is not OutboundLeg leg && !OutboundLeg.TryInternal(request.Target, out leg))
+        {
+            return Failure("transfer_not_allowed", "The outbound rules didn't allow a transfer to this number.");
+        }
+
         if (!_options.IsConfigured)
         {
             return Failure("provider_unavailable", "The Telnyx telephony provider is not configured.");
@@ -342,7 +320,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
 
             var result = await _apiClient.TransferAsync(
                 request.ProviderCallId.Trim(),
-                request.Target,
+                leg,
                 string.IsNullOrWhiteSpace(request.CallerId) ? _options.DefaultOutboundCallerId : request.CallerId.Trim(),
                 cancellationToken: cancellationToken,
                 targetLegClientState: targetLegState);
@@ -375,6 +353,10 @@ public sealed partial class TelnyxContactCenterVoiceProvider :
             return Failure("transfer_failed", "The Telnyx call could not be transferred.");
         }
     }
+
+    /// <inheritdoc/>
+    public ValueTask<string> GetDefaultCallerIdAsync(CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(_options.DefaultOutboundCallerId);
 
     private async Task<string> ResolveAgentEndpointAsync(ContactCenterConnectRequest request, CancellationToken cancellationToken)
     {

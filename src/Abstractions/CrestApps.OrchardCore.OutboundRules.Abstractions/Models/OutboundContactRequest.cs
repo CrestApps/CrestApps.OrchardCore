@@ -97,6 +97,11 @@ public sealed record OutboundContactRequest
     public string HoursScheduleId { get; init; }
 
     /// <summary>
+    /// Gets whether the hours of that schedule are read at the person's place instead of in the schedule's own time zone.
+    /// </summary>
+    public bool HoursScheduleAtPersonsPlace { get; init; }
+
+    /// <summary>
     /// Gets the request for a callback the contact answers, which
     /// <see cref="ConsentPurposes.RequestedCallback"/> needs as evidence.
     /// </summary>

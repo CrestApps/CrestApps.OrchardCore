@@ -68,6 +68,8 @@
     <ProjectReference Include="../CrestApps.OrchardCore.Accounts/CrestApps.OrchardCore.Accounts.csproj" PrivateAssets="none" />
     <ProjectReference Include="../CrestApps.OrchardCore.ContentFields/CrestApps.OrchardCore.ContentFields.csproj" PrivateAssets="none" />
     <ProjectReference Include="../CrestApps.OrchardCore.Users/CrestApps.OrchardCore.Users.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../Core/CrestApps.OrchardCore.OutboundRules.Core/CrestApps.OrchardCore.OutboundRules.Core.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.OutboundRules/CrestApps.OrchardCore.OutboundRules.csproj" PrivateAssets="none" />
   </ItemGroup>
 
 </Project>

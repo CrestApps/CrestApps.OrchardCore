@@ -54,6 +54,7 @@
     -->
     <ProjectReference Include="../CrestApps.OrchardCore.Telephony/CrestApps.OrchardCore.Telephony.csproj" PrivateAssets="none" />
     <ProjectReference Include="../CrestApps.OrchardCore.Omnichannel.Voice/CrestApps.OrchardCore.Omnichannel.Voice.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../Core/CrestApps.OrchardCore.OutboundRules.Core/CrestApps.OrchardCore.OutboundRules.Core.csproj" />
   </ItemGroup>
 
 </Project>

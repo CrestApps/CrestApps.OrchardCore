@@ -74,22 +74,7 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AutomatedActivitiesProcessorBackgroundTask>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ActivityDialerProfileIndexBackfillBackgroundTask>());
 
-        // The one registration of the opt-out resolver. It lives in this feature, beside the contact phone index it
-        // reads, and every consumer (the loader, the dialer and manual screener, SMS automation, the messaging
-        // workspace) depends on this feature, so all of them answer "may we reach them?" the same way.
-        services.AddScoped<IContactOptOutResolver, ContactOptOutResolver>();
-
-        // The consent service answers "may we reach them?" for every channel; the contacts' flags and the address
-        // opt-outs are its CRM source.
-        services.AddConsentSource<ContactPreferencesConsentSource>();
-
-        // The load editor and the automated sends take the business-hours gate as a plain dependency, and the
-        // contract is declared here, in Omnichannel, so it is registered here too. It reads the shared business hours:
-        // with no schedule source every moment is open, and a feature that keeps calendars (the Contact Center business
-        // hours) adds a source. It used to be registered by the Contact Center feature only, so a tenant without
-        // Contact Center could not open Load Activities.
-        services.AddOpenHours();
-        services.TryAddScoped<IBusinessHoursGate, OpenHoursBusinessHoursGate>();
+        AddContactRules(services);
 
         // Which content types are contacts and which are leads, for channels that match callers and search
         // contacts without the administration screens. Whichever feature registers it first provides it.
@@ -293,5 +278,28 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
     {
         routes.AddSubjectDispositionActionsEndpoint();
+    }
+    // What decides whether, and when, a contact may be reached.
+    private static void AddContactRules(IServiceCollection services)
+    {
+        // The one registration of the opt-out resolver. It lives in this feature, beside the contact phone index it
+        // reads, and every consumer (the loader, the dialer and manual screener, SMS automation, the messaging
+        // workspace) depends on this feature, so all of them answer "may we reach them?" the same way.
+        services.AddScoped<IContactOptOutResolver, ContactOptOutResolver>();
+
+        // The consent service answers "may we reach them?" for every channel; the contacts' flags and the address
+        // opt-outs are its CRM source.
+        services.AddConsentSource<ContactPreferencesConsentSource>();
+
+        // What the CRM tells the outbound rules: where a contact is, and the other numbers of the same person.
+        services.AddOmnichannelOutboundRules();
+
+        // The load editor and the automated sends take the business-hours gate as a plain dependency, and the
+        // contract is declared here, in Omnichannel, so it is registered here too. It reads the shared business hours:
+        // with no schedule source every moment is open, and a feature that keeps calendars (the Contact Center business
+        // hours) adds a source. It used to be registered by the Contact Center feature only, so a tenant without
+        // Contact Center could not open Load Activities.
+        services.AddOpenHours();
+        services.TryAddScoped<IBusinessHoursGate, OpenHoursBusinessHoursGate>();
     }
 }

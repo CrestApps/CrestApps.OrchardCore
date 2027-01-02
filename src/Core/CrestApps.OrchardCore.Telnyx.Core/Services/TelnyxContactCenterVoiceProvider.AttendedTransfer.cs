@@ -1,6 +1,7 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Telnyx.Services;
@@ -49,9 +50,9 @@ public sealed partial class TelnyxContactCenterVoiceProvider : IContactCenterVoi
             return Failure("consult_invalid", "A consult needs the customer's call, the agent's leg and a consult id.");
         }
 
-        var (destination, isInternal) = await ResolveConsultDestinationAsync(request, cancellationToken);
+        var destination = await ResolveConsultDestinationAsync(request, cancellationToken);
 
-        if (string.IsNullOrEmpty(destination))
+        if (destination is null)
         {
             return Failure("consult_destination_missing", "The consult destination cannot be reached: the agent has no live soft-phone registration, or no number was given.");
         }
@@ -106,7 +107,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider : IContactCenterVoi
         var originate = new TelnyxOriginateRequest
         {
             ConnectionId = _options.ConnectionId,
-            To = destination,
+            Leg = destination,
             From = _options.DefaultOutboundCallerId,
             TimeoutSeconds = ConsultRingTimeoutSeconds,
             ClientState = new TelnyxOutboundBridgeState
@@ -122,7 +123,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider : IContactCenterVoi
 
         // An outside number is terminated through the outbound voice profile; a colleague's browser must not be, or
         // Telnyx routes the leg to the PSTN and it never reaches the registered credential.
-        if (!isInternal && !string.IsNullOrWhiteSpace(_options.OutboundVoiceProfileId))
+        if (!destination.IsInternal && !string.IsNullOrWhiteSpace(_options.OutboundVoiceProfileId))
         {
             originate.AdditionalFields["outbound_voice_profile_id"] = _options.OutboundVoiceProfileId;
         }
@@ -274,7 +275,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider : IContactCenterVoi
     public static string ConsultConferenceName(string consultId)
         => $"cc-consult-{consultId}";
 
-    private async Task<(string Destination, bool IsInternal)> ResolveConsultDestinationAsync(
+    private async Task<OutboundLeg> ResolveConsultDestinationAsync(
         ContactCenterVoiceAttendedTransferRequest request,
         CancellationToken cancellationToken)
     {
@@ -283,10 +284,11 @@ public sealed partial class TelnyxContactCenterVoiceProvider : IContactCenterVoi
         if (!string.IsNullOrEmpty(agentUserId))
         {
             // The same resolver every agent dial uses: the credential the browser is actually registered on.
-            return (await _agentEndpointResolver.ResolveAsync(agentUserId, cancellationToken), true);
+            return OutboundLeg.TryInternal(await _agentEndpointResolver.ResolveAsync(agentUserId, cancellationToken), out var agentLeg) ? agentLeg : null;
         }
 
-        return (Read(request, "targetAddress"), false);
+        // A number comes with the leg the outbound rules allowed.
+        return request.Leg;
     }
 
     private async Task<string> FindConsultConferenceAsync(ContactCenterVoiceAttendedTransferRequest request, CancellationToken cancellationToken)

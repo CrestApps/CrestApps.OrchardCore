@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.OutboundRules;
+
 namespace CrestApps.OrchardCore.Telephony.Models;
 
 /// <summary>
@@ -16,9 +18,9 @@ public sealed class VoiceAgentSideCallRequest
     public string ActivityId { get; set; }
 
     /// <summary>
-    /// Gets or sets the number to ring, in E.164 form.
+    /// Gets or sets the leg to reach: the number with its permit from the outbound rules.
     /// </summary>
-    public string PhoneNumber { get; set; }
+    public OutboundLeg Leg { get; set; }
 
     /// <summary>
     /// Gets or sets the number shown to the person rung, or <see langword="null"/> for the provider's default.

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
@@ -341,6 +342,7 @@ public sealed class TelnyxIvrProviderTests
                 ApiKey = "test-api-key",
             }),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
         var provisioning = new Mock<IVoiceMediaProvisioningService>();

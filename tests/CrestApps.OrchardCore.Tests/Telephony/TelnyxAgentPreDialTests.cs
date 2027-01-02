@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telnyx;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -460,6 +461,7 @@ public sealed class TelnyxAgentPreDialTests
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(CreateOptions()),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
     private static IOptionsMonitor<TelnyxOptions> CreateMonitor()

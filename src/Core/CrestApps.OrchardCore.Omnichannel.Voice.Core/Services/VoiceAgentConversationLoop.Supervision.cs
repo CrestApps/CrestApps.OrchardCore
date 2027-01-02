@@ -61,7 +61,7 @@ public sealed partial class VoiceAgentConversationLoop
     /// <returns><see langword="true"/> when the caller was handed over.</returns>
     internal async Task<bool> TakeOverTurnBasedCallAsync(OmnichannelActivity activity, AILiveCall liveCall, CancellationToken cancellationToken)
     {
-        var media = _mediaResolver.Get(liveCall.ProviderName) ?? _mediaResolver.GetDefault();
+        var media = _outboundCalls.GetMedia(liveCall.ProviderName);
 
         if (media is null)
         {
@@ -222,7 +222,7 @@ public sealed partial class VoiceAgentConversationLoop
             return;
         }
 
-        var media = _mediaResolver.Get(voiceEvent.ProviderName) ?? _mediaResolver.GetDefault();
+        var media = _outboundCalls.GetMedia(voiceEvent.ProviderName);
 
         if (media is not null)
         {
@@ -251,7 +251,7 @@ public sealed partial class VoiceAgentConversationLoop
     /// <param name="cancellationToken">The cancellation token.</param>
     internal Task OnCallerKeysAsync(VoiceAgentEvent firstKey, string digits, CancellationToken cancellationToken)
     {
-        var media = _mediaResolver.Get(firstKey.ProviderName) ?? _mediaResolver.GetDefault();
+        var media = _outboundCalls.GetMedia(firstKey.ProviderName);
 
         if (media is null || string.IsNullOrEmpty(digits))
         {
@@ -298,7 +298,16 @@ public sealed partial class VoiceAgentConversationLoop
             return;
         }
 
-        if (!await media.TransferAsync(voiceEvent.ProviderCallId, phoneNumber, cancellationToken))
+        var permission = await _outboundCalls.AuthorizeTransferAsync(media, activity, request, voiceEvent.ProviderCallId, isSideCall: false, cancellationToken);
+
+        if (!permission.IsAllowed)
+        {
+            await RefuseTransferAsync(voiceEvent, media, activity, request, permission.ReasonCode, cancellationToken);
+
+            return;
+        }
+
+        if (!await media.TransferAsync(voiceEvent.ProviderCallId, permission.Leg, cancellationToken))
         {
             _logger.LogWarning(
                 "AI voice activity '{ActivityId}' could not be transferred to a phone number; the call is ended.",

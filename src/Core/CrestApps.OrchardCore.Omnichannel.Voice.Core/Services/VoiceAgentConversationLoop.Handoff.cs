@@ -273,7 +273,7 @@ public sealed partial class VoiceAgentConversationLoop
                 completion.ActivityId.SanitizeLogValue());
         }
 
-        var media = _mediaResolver.Get(completion.ProviderName) ?? _mediaResolver.GetDefault();
+        var media = _outboundCalls.GetMedia(completion.ProviderName);
 
         if (media is null)
         {

@@ -6,7 +6,10 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.AspNetCore.WebUtilities;
@@ -17,7 +20,7 @@ using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Asterisk.Services;
 
-internal abstract class AsteriskTelephonyProviderBase :
+internal abstract partial class AsteriskTelephonyProviderBase :
     ITelephonyProvider,
     ITelephonyCallControlProvider,
     ITelephonyInboundCallProvider,
@@ -30,10 +33,12 @@ internal abstract class AsteriskTelephonyProviderBase :
     ITelephonySoftPhoneCredentialsProvider,
     ITelephonyAudioProvider,
     ITelephonyCallStateProvider,
-    ITelephonyDirectoryProvider
+    ITelephonyDirectoryProvider,
+    IDefaultCallerIdProvider
 {
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IClock _clock;
+    private readonly OutboundLegs _outboundLegs;
     private readonly Redactor _addressRedactor;
     private readonly ILogger _logger;
 
@@ -41,11 +46,13 @@ internal abstract class AsteriskTelephonyProviderBase :
         IHttpClientFactory httpClientFactory,
         IClock clock,
         IRedactorProvider redactorProvider,
+        OutboundLegs outboundLegs,
         ILogger logger,
         IStringLocalizer stringLocalizer)
     {
         _httpClientFactory = httpClientFactory;
         _clock = clock;
+        _outboundLegs = outboundLegs;
         _addressRedactor = redactorProvider.GetRedactor(LogDataClassifications.AddressSet);
         _logger = logger;
         S = stringLocalizer;
@@ -76,6 +83,12 @@ internal abstract class AsteriskTelephonyProviderBase :
             return TelephonyResult.Failed(S["A destination phone number or endpoint is required to place a call."].Value);
         }
 
+        if (request.Leg is null)
+        {
+            // Nothing above asked the outbound rules, so there is no permit to call with.
+            return TelephonyResult.Failed(S["The call isn't placed, because the outbound rules weren't asked about it."].Value, TelephonyConstants.ErrorCodes.NotAllowed);
+        }
+
         var settings = await GetResolvedSettingsAsync(cancellationToken);
 
         if (!IsConfigured(settings))
@@ -83,7 +96,7 @@ internal abstract class AsteriskTelephonyProviderBase :
             return NotConfigured();
         }
 
-        var endpoint = AsteriskSettingsUtilities.ResolveEndpoint(settings.EndpointTemplate, request.To);
+        var endpoint = AsteriskSettingsUtilities.ResolveEndpoint(settings.EndpointTemplate, request.Leg.Endpoint);
 
         if (string.IsNullOrWhiteSpace(endpoint))
         {
@@ -129,7 +142,14 @@ internal abstract class AsteriskTelephonyProviderBase :
             // inbound contact-center call.
             originateVariables[AsteriskConstants.OriginationMarkerVariableName] = AsteriskAriConstants.OriginationMarkerValue;
 
+            if (await _outboundLegs.TryUseAsync(request.Leg, ConsentChannels.Phone, callerId, cancellationToken) is not null)
+            {
+                return TelephonyResult.Failed(S["The outbound rules' permit for this call ended before it was placed. Try again."].Value, TelephonyConstants.ErrorCodes.NotAllowed);
+            }
+
             using var response = await SendAsync(settings, HttpMethod.Post, "channels", query, originateVariables, cancellationToken);
+
+            await _outboundLegs.ReportAsync(request.Leg, GetAttemptState(response), cancellationToken: cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -454,43 +474,10 @@ internal abstract class AsteriskTelephonyProviderBase :
             S["A call ID is required to unmute the call."].Value,
             cancellationToken);
 
-    public async Task<TelephonyResult> TransferAsync(TransferRequest request, CancellationToken cancellationToken = default)
-    {
-        if (request is null || string.IsNullOrWhiteSpace(request.CallId) || string.IsNullOrWhiteSpace(request.To))
-        {
-            return TelephonyResult.Failed(S["A call ID and destination are required to transfer the call."].Value);
-        }
-
-        var settings = await GetResolvedSettingsAsync(cancellationToken);
-
-        if (!IsConfigured(settings))
-        {
-            return NotConfigured();
-        }
-
-        var endpoint = AsteriskSettingsUtilities.ResolveEndpoint(settings.EndpointTemplate, request.To);
-
-        if (!AsteriskSettingsUtilities.TryGetImmediateConnectionRoute(endpoint, out var extension, out var context))
-        {
-            return TelephonyResult.Failed(S["Blind transfers require a Local endpoint template such as Local/{number}@default."].Value);
-        }
-
-        return await ExecuteCallActionAsync(
-            request.CallId,
-            HttpMethod.Post,
-            "channels/{callId}/continue",
-            new Dictionary<string, string>
-            {
-                ["context"] = context,
-                ["extension"] = extension,
-                ["priority"] = "1",
-            },
-            null,
-            () => BuildCall(request.CallId, CallState.Disconnected),
-            S["The call could not be transferred."].Value,
-            S["A call ID is required to transfer the call."].Value,
-            cancellationToken);
-    }
+    private static OutboundAttemptState GetAttemptState(HttpResponseMessage response)
+        => response.IsSuccessStatusCode
+            ? OutboundAttemptState.Accepted
+            : TelephonyProviderResponse.IsAmbiguousStatusCode(response.StatusCode) ? OutboundAttemptState.Unknown : OutboundAttemptState.NotAccepted;
 
     public async Task<TelephonyResult> MergeAsync(MergeRequest request, CancellationToken cancellationToken = default)
     {

@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Omnichannel.Voice.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Services;
 using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -29,7 +30,7 @@ public sealed class TelnyxAnsweringMachineDetectionTests
         var client = CreateClient(handler, detection);
 
         // Act
-        await client.OriginateAsync("+15551230000", "+15559870000", AiVoiceState(), TestContext.Current.CancellationToken);
+        await client.OriginateAsync(TestOutbound.LegTo("+15551230000", "+15559870000"), "+15559870000", AiVoiceState(), TestContext.Current.CancellationToken);
 
         // Assert
         var request = Assert.Single(handler.Requests);
@@ -44,7 +45,7 @@ public sealed class TelnyxAnsweringMachineDetectionTests
         var client = CreateClient(handler, TelnyxAnsweringMachineDetection.Disabled);
 
         // Act
-        await client.OriginateAsync("+15551230000", "+15559870000", AiVoiceState(), TestContext.Current.CancellationToken);
+        await client.OriginateAsync(TestOutbound.LegTo("+15551230000", "+15559870000"), "+15559870000", AiVoiceState(), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.DoesNotContain("answering_machine_detection", Assert.Single(handler.Requests).Body, StringComparison.Ordinal);
@@ -152,6 +153,7 @@ public sealed class TelnyxAnsweringMachineDetectionTests
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.com/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(options),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
         var monitor = new Mock<IOptionsMonitor<TelnyxOptions>>();

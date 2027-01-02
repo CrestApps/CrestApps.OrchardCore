@@ -4,6 +4,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -260,6 +261,7 @@ public sealed class TelnyxMergeExtensionCallTests
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.com/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(options),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
     internal static TelnyxTelephonyProvider CreateProvider(RecordingHttpMessageHandler handler)

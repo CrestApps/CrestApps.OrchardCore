@@ -20,6 +20,7 @@ using CrestApps.OrchardCore.Omnichannel.Voice;
 using CrestApps.OrchardCore.Omnichannel.Voice.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Services;
 using CrestApps.OrchardCore.Telephony.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Json;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.Voice;
@@ -759,7 +761,11 @@ public sealed class VoiceCallConclusionWiringTests
                 profileManager.Object,
                 flowSettingsService.Object,
                 [],
-                Mock.Of<IVoiceAgentMediaProviderResolver>(),
+                new VoiceAgentOutboundCalls(
+                    Mock.Of<IVoiceAgentMediaProviderResolver>(),
+                    TestOutbound.Allowing.Transfers,
+                    TestOutbound.Allowing.Reporter,
+                    Mock.Of<ISiteService>()),
                 Mock.Of<IRealtimeVoiceConversationRunner>(),
                 Mock.Of<ITurnBasedSilenceWatchdog>(),
                 new CallerKeypad(Mock.Of<ITurnBasedCallerKeys>(), Mock.Of<ISecureKeypadCaptureStore>()),

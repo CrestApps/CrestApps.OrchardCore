@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Users;
@@ -22,6 +23,9 @@ using OrchardCore.Modules.Manifest;
     [
         OrchardCoreFeatureIds.Users,
         OrchardCoreFeatureIds.SignalR,
+
+        // Every call to a number passes the outbound rules.
+        OutboundRulesConstants.FeatureId,
 
         // The extension editor picks its user with the searchable user picker (CrestApps Users), which renders through
         // the item selector (CrestApps Resources), rather than loading every user into a list.

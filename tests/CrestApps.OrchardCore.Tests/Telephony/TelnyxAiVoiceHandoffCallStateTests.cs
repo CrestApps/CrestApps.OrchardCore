@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
@@ -224,6 +225,7 @@ public sealed class TelnyxAiVoiceHandoffCallStateTests
                     new HttpClient(new RefusingHttpMessageHandler()) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
                     new TestOptionsMonitor<TelnyxOptions>(new TelnyxOptions { ApiBaseUrl = "https://api.telnyx.test/v2/", ApiKey = "KEY" }),
                     new TelnyxApiRetryPolicy(TimeSpan.Zero),
+                    TestOutbound.Allowing.Legs,
                     NullLogger<TelnyxApiClient>.Instance),
                 NullLogger<TelnyxOutboundBridgeOrchestrator>.Instance,
                 monitor.Object,
@@ -244,6 +246,7 @@ public sealed class TelnyxAiVoiceHandoffCallStateTests
                     new HttpClient(new RefusingHttpMessageHandler()) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
                     new TestOptionsMonitor<TelnyxOptions>(new TelnyxOptions { ApiBaseUrl = "https://api.telnyx.test/v2/", ApiKey = "KEY" }),
                     new TelnyxApiRetryPolicy(TimeSpan.Zero),
+                    TestOutbound.Allowing.Legs,
                     NullLogger<TelnyxApiClient>.Instance),
                 new TelnyxHangUpAfterSpeechRegistry(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
                 clock.Object,

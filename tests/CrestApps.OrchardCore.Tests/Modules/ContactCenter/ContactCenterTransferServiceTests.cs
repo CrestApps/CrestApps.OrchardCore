@@ -1,16 +1,18 @@
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
-using YesSql;
 using ProviderVoiceEvent = CrestApps.OrchardCore.Telephony.Models.ProviderVoiceEvent;
 using VoiceCallState = CrestApps.OrchardCore.Telephony.Models.VoiceCallState;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter;
 
@@ -304,7 +306,7 @@ public sealed class ContactCenterTransferServiceTests
 
             Service = new ContactCenterTransferService(
                 interactionManager.Object,
-                resolver.Object,
+                new ContactCenterTransferLegs(resolver.Object, TestOutbound.Allowing.Transfers),
                 authorization,
                 destinationResolver ?? new FakeTransferDestinationResolver(),
                 Router.Object,

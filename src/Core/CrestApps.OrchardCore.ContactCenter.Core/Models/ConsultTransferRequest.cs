@@ -18,6 +18,16 @@ public sealed class ConsultTransferRequest
     public string InitiatedByAgentId { get; set; }
 
     /// <summary>
+    /// Gets or sets the user who consults.
+    /// </summary>
+    public string InitiatedByUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the destination may not be rung, set when the consult isn't started for that reason.
+    /// </summary>
+    public string RefusalReason { get; set; }
+
+    /// <summary>
     /// Gets or sets the kind of destination being consulted.
     /// </summary>
     public InteractionTransferTargetType TargetType { get; set; }

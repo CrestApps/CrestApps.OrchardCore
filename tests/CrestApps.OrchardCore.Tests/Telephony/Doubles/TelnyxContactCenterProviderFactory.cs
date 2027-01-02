@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Telephony;
@@ -44,6 +45,7 @@ internal static class TelnyxContactCenterProviderFactory
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(options),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
         var telephonyResolver = new Mock<ITelephonyProviderResolver>();
@@ -81,6 +83,7 @@ internal static class TelnyxContactCenterProviderFactory
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(options),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
         return new TelnyxQueueTreatmentProvider(

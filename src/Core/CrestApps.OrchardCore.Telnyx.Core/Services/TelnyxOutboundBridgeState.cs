@@ -221,6 +221,13 @@ public sealed class TelnyxOutboundBridgeState
     public string Destination { get; set; }
 
     /// <summary>
+    /// Gets or sets the attempt the outbound rules decided, when <see cref="Destination"/> is a telephone number. They are
+    /// asked again under it before the number is called.
+    /// </summary>
+    [JsonPropertyName("ak")]
+    public string AttemptKey { get; set; }
+
+    /// <summary>
     /// Gets or sets the caller id to present to the destination (agent-leg state only).
     /// </summary>
     [JsonPropertyName("f")]

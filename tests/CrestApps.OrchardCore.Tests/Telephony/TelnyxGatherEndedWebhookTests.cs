@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Telephony.Core.Services;
 using CrestApps.OrchardCore.Telnyx;
@@ -141,6 +142,7 @@ public sealed class TelnyxGatherEndedWebhookTests
                     new HttpClient(new RecordingHttpMessageHandler()) { BaseAddress = new Uri("https://api.telnyx.com/v2/") },
                     new TestOptionsMonitor<TelnyxOptions>(new TelnyxOptions { ApiBaseUrl = "https://api.telnyx.com/v2/", ApiKey = "KEY" }),
                     new TelnyxApiRetryPolicy(TimeSpan.Zero),
+                    TestOutbound.Allowing.Legs,
                     NullLogger<TelnyxApiClient>.Instance),
                 new TelnyxHangUpAfterSpeechRegistry(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
                 new Mock<IClock>().Object,

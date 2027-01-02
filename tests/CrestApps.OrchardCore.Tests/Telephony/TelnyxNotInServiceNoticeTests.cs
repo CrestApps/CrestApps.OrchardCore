@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -227,6 +228,7 @@ public sealed class TelnyxNotInServiceNoticeTests
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(options),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
         return new TelnyxOutboundBridgeOrchestrator(

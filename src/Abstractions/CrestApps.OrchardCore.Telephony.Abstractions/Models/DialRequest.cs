@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.OutboundRules;
+
 namespace CrestApps.OrchardCore.Telephony.Models;
 
 /// <summary>
@@ -28,4 +31,11 @@ public sealed class DialRequest
     /// Gets or sets an optional collection of provider-specific metadata associated with the call.
     /// </summary>
     public IDictionary<string, string> Metadata { get; set; }
+
+    /// <summary>
+    /// Gets or sets the leg to reach: the number with its permit from the outbound rules, or an internal endpoint. The
+    /// server sets it after the outbound rules allowed the call; a client can't send it.
+    /// </summary>
+    [JsonIgnore]
+    public OutboundLeg Leg { get; set; }
 }

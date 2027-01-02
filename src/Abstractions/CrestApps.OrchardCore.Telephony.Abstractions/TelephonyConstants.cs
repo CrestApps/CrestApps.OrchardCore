@@ -72,6 +72,11 @@ public static class TelephonyConstants
         /// says so and offers the merge again once they pick up.
         /// </summary>
         public const string NotAnswered = "not-answered";
+
+        /// <summary>
+        /// The outbound rules don't allow the call. The result's error says why and from when it can be made.
+        /// </summary>
+        public const string NotAllowed = "not-allowed";
     }
 
     /// <summary>

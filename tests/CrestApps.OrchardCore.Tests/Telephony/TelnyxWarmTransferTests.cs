@@ -5,10 +5,12 @@ using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telnyx;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -273,6 +275,11 @@ public sealed class TelnyxWarmTransferTests
             },
         };
 
+        if (metadata.TryGetValue("targetAddress", out var address) && address.StartsWith('+'))
+        {
+            request.Leg = TestOutbound.LegTo(address, CreateOptions().DefaultOutboundCallerId, OutboundLegRoles.Transfer);
+        }
+
         foreach (var entry in metadata)
         {
             request.Metadata[entry.Key] = entry.Value;
@@ -330,6 +337,7 @@ public sealed class TelnyxWarmTransferTests
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(CreateOptions(outboundVoiceProfileId)),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
     private static IOptionsMonitor<TelnyxOptions> CreateMonitor(string outboundVoiceProfileId = null)

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using System.Security.Claims;
 using System.Text;
@@ -306,7 +307,7 @@ public sealed class SecretSettingsEditorTests
         {
             var handler = new StubHttpMessageHandler(HttpStatusCode.OK, """{ "id": "call-1" }""");
             var gate = new AsteriskAriApplicationGate(new AsteriskAriApplicationOwnershipRegistry(NullLogger<AsteriskAriApplicationOwnershipRegistry>.Instance), new ShellSettings { Name = "Default" });
-            var provider = new AsteriskTelephonyProvider(SiteService, Services, new StubHttpClientFactory(handler), gate, new StubClock(), RedactorProviderFactory.Create(), NullLogger<AsteriskTelephonyProvider>.Instance, new PassThroughStringLocalizer<AsteriskTelephonyProvider>());
+            var provider = new AsteriskTelephonyProvider(SiteService, Services, new StubHttpClientFactory(handler), gate, new StubClock(), RedactorProviderFactory.Create(), TestOutbound.Allowing.Legs, NullLogger<AsteriskTelephonyProvider>.Instance, new PassThroughStringLocalizer<AsteriskTelephonyProvider>());
 
             await provider.DialAsync(new DialRequest { To = "+15551234567" }, TestContext.Current.CancellationToken);
 

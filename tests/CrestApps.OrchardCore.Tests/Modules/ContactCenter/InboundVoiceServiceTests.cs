@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -97,6 +98,7 @@ public sealed partial class InboundVoiceServiceTests
             new ContactCenterDialRequest
             {
                 Destination = "+15551234567",
+                AttemptKey = TestOutbound.Attempt("+15551234567"),
             },
             "provider",
             TestContext.Current.CancellationToken);
@@ -1570,7 +1572,9 @@ public sealed partial class InboundVoiceServiceTests
                 VoiceProviderResolver.Object,
                 inboundProcessor,
                 offerService,
-                workManager);
+                workManager,
+                TestOutbound.Allowing.Legs,
+                TestOutbound.Allowing.Describer);
         }
     }
 }

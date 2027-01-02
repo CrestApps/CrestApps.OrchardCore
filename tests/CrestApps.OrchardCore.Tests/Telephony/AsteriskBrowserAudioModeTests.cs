@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Asterisk;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
@@ -71,6 +72,7 @@ public sealed class AsteriskBrowserAudioModeTests
             Mock.Of<IAsteriskAriApplicationGate>(),
             Mock.Of<IClock>(),
             RedactorProviderFactory.Create(),
+            TestOutbound.Allowing.Legs,
             NullLogger<AsteriskTelephonyProvider>.Instance,
             new PassThroughStringLocalizer<AsteriskTelephonyProvider>());
     }

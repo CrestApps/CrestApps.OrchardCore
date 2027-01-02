@@ -340,6 +340,15 @@ public sealed class DialerDispatchDiagnosticsService : IDialerDispatchDiagnostic
 
             if (hold.Blocker != DispatchBlocker.DialableNow)
             {
+                // The dialer schedules a record the outbound rules hold back for when they will allow it. The rule says
+                // more than "scheduled for later" does.
+                if (hold.Blocker == DispatchBlocker.ScheduledForLater &&
+                    suppression is not null &&
+                    ToBlocker(suppression.Reason) is { } held)
+                {
+                    return (held, hold.DueUtc);
+                }
+
                 return hold;
             }
         }
@@ -375,6 +384,13 @@ public sealed class DialerDispatchDiagnosticsService : IDialerDispatchDiagnostic
             DialerSuppressionReason.AbandonmentRateExceeded => DispatchBlocker.AbandonmentRateExceeded,
             DialerSuppressionReason.ComplianceScreeningUnavailable => DispatchBlocker.ComplianceScreeningUnavailable,
             DialerSuppressionReason.NumberNotInService => DispatchBlocker.NumberNotInService,
+            DialerSuppressionReason.ConsentMissing => DispatchBlocker.ConsentMissing,
+            DialerSuppressionReason.CallingRulesNotConfirmed => DispatchBlocker.CallingRulesNotConfirmed,
+            DialerSuppressionReason.ContactedTooOften => DispatchBlocker.ContactedTooOften,
+            DialerSuppressionReason.CallerIdNotAllowed => DispatchBlocker.CallerIdNotAllowed,
+            DialerSuppressionReason.DestinationNotAllowed => DispatchBlocker.DestinationNotAllowed,
+            DialerSuppressionReason.CallbackExpired => DispatchBlocker.CallbackExpired,
+            DialerSuppressionReason.PossibleStopRequest => DispatchBlocker.PossibleStopRequest,
             _ => null,
         };
 

@@ -3,6 +3,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Localization;
@@ -21,7 +22,8 @@ internal sealed partial class AsteriskContactCenterVoiceProvider :
     IContactCenterVoiceMonitoringProvider,
     IContactCenterVoiceTransferProvider,
     IContactCenterVoiceConferenceProvider,
-    IContactCenterVoiceAttendedTransferProvider
+    IContactCenterVoiceAttendedTransferProvider,
+    IDefaultCallerIdProvider
 {
     private readonly ITelephonyProviderResolver _telephonyResolver;
     private readonly IContactCenterFeatureWorkManager _workManager;
@@ -105,14 +107,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider :
             return Failure("feature_quiescing", "The Asterisk Contact Center voice provider is temporarily unavailable.");
         }
 
-        var providerName = AsteriskConstants.ProviderTechnicalName;
-        var provider = await _telephonyResolver.GetAsync(providerName);
-
-        if (provider is null)
-        {
-            providerName = AsteriskConstants.DefaultProviderTechnicalName;
-            provider = await _telephonyResolver.GetAsync(providerName);
-        }
+        var provider = await GetTelephonyProviderAsync();
 
         if (provider is null)
         {
@@ -131,6 +126,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider :
         {
             To = request.Destination,
             From = request.CallerId,
+            Leg = request.Leg,
             Metadata = request.Metadata,
         }, cancellationToken);
 
@@ -191,7 +187,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider :
 
         var agentEndpoint = await ResolveAgentEndpointAsync(request, cancellationToken);
 
-        if (string.IsNullOrWhiteSpace(agentEndpoint))
+        if (!OutboundLeg.TryInternal(agentEndpoint, out var agentLeg))
         {
             return Failure("agent_endpoint_missing", "The selected agent has no live Asterisk softphone registration to connect the caller to.");
         }
@@ -244,7 +240,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider :
 
             var originateRequest = new AsteriskAriOriginateRequest
             {
-                Endpoint = agentEndpoint,
+                Leg = agentLeg,
                 CallerId = callerChannelId,
                 ChannelId = agentChannelId,
                 AppArgs = [AsteriskConstants.OriginationMarkerVariableName, request.InteractionId ?? string.Empty, "agent"],

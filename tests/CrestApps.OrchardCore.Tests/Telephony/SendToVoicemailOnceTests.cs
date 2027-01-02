@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Telephony.Core.Services;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -121,12 +122,13 @@ public sealed class SendToVoicemailOnceTests
     private static DefaultTelephonyService CreateService(ITelephonyProvider provider, ITelephonyVoicemailSendGuard guard)
         => new(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
             new PassThroughStringLocalizer<DefaultTelephonyService>(),
-            guard,
-            NullLogger<DefaultTelephonyService>.Instance);
+            NullLogger<DefaultTelephonyService>.Instance,
+            guard);
 
     /// <summary>
     /// A voicemail provider that counts the calls it is asked to send to voicemail and holds each one until released.

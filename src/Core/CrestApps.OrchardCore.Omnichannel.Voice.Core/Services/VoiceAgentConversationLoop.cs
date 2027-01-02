@@ -73,7 +73,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
     private readonly IAIProfileManager _profileManager;
     private readonly ISubjectFlowSettingsService _subjectFlowSettingsService;
     private readonly IEnumerable<IOmnichannelHandoffService> _handoffServices;
-    private readonly IVoiceAgentMediaProviderResolver _mediaResolver;
+    private readonly VoiceAgentOutboundCalls _outboundCalls;
     private readonly IRealtimeVoiceConversationRunner _realtimeRunner;
     private readonly ITurnBasedSilenceWatchdog _silenceWatchdog;
     private readonly CallerKeypad _keypad;
@@ -113,7 +113,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         IAIProfileManager profileManager,
         ISubjectFlowSettingsService subjectFlowSettingsService,
         IEnumerable<IOmnichannelHandoffService> handoffServices,
-        IVoiceAgentMediaProviderResolver mediaResolver,
+        VoiceAgentOutboundCalls outboundCalls,
         IRealtimeVoiceConversationRunner realtimeRunner,
         ITurnBasedSilenceWatchdog silenceWatchdog,
         CallerKeypad keypad,
@@ -151,7 +151,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         _profileManager = profileManager;
         _subjectFlowSettingsService = subjectFlowSettingsService;
         _handoffServices = handoffServices;
-        _mediaResolver = mediaResolver;
+        _outboundCalls = outboundCalls;
         _realtimeRunner = realtimeRunner;
         _silenceWatchdog = silenceWatchdog;
         _keypad = keypad;
@@ -183,7 +183,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
 
         // A call whose provider has no automated-voice media cannot be spoken to at all. Stopping here leaves the
         // call to the provider's own handling rather than running a conversation nobody can hear.
-        var media = _mediaResolver.Get(voiceEvent.ProviderName) ?? _mediaResolver.GetDefault();
+        var media = _outboundCalls.GetMedia(voiceEvent.ProviderName);
 
         if (media is null)
         {
@@ -280,6 +280,10 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
 
         // Whatever else the assistant says, a tenant that tells callers they are recorded has it say so first.
         var recordingDisclosure = await ResolveRecordingDisclosureAsync(cancellationToken);
+
+        // Together with what the law asks an artificial voice to say, which comes before everything else.
+        var speech = await GetCallSpeechAsync(media, activity, cancellationToken);
+        var openingNotice = await _outboundCalls.GetOpeningNoticeAsync(activity, speech.PersonaLanguage, recordingDisclosure);
 
         // A profile whose model can hold a live conversation takes the call as a speech-to-speech session instead
         // of the transcribe-complete-synthesize loop below. That loop cannot begin a reply until the caller has
@@ -390,6 +394,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
 
                     // A live session writes its own opening, so it is told to give the disclosure word for word.
                     RecordingDisclosure = recordingDisclosure,
+                    OpeningNotice = openingNotice,
 
                     // Talk time, silence and interruptions, measured from the session's own audio.
                     Meter = meter,
@@ -421,9 +426,9 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
 
                 // The session was only told to give the disclosure, so what it actually said is checked. A call the
                 // session never held goes to the turn-based loop below, which gives it itself.
-                if (sessionHeldTheCall && !string.IsNullOrWhiteSpace(recordingDisclosure))
+                if (sessionHeldTheCall && !string.IsNullOrWhiteSpace(openingNotice))
                 {
-                    await VerifyRealtimeRecordingDisclosureAsync(voiceEvent, session.SessionId, recordingDisclosure);
+                    await VerifyRealtimeOpeningAsync(voiceEvent, activity, session.SessionId, openingNotice, recordingDisclosure);
                 }
 
                 // Nothing is watching for the provider's report any more.
@@ -436,30 +441,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
             }
         }
 
-        _sessionTracker.BeginTurnBased(activity.ItemId, voiceEvent.OccurredUtc ?? _clock.UtcNow);
-
-        var greeting = await RenderInitialPromptAsync(activity, profile, session, cancellationToken);
-
-        if (string.IsNullOrWhiteSpace(greeting))
-        {
-            greeting = S["Hi there, do you have a quick minute?"].Value;
-        }
-
-        // Spoken by the platform as part of the opening line, so it is said word for word and before anything else.
-        // Stored with the greeting, so the model knows the caller has already been told.
-        if (!string.IsNullOrWhiteSpace(recordingDisclosure))
-        {
-            greeting = recordingDisclosure + " " + greeting.Trim();
-        }
-
-        await StorePromptAsync(session, ChatRole.Assistant, greeting, cancellationToken);
-        var spoken = await SpeakAsync(media, voiceEvent.ProviderCallId, activity, greeting, cancellationToken);
-
-        // The platform says the disclosure itself here, so the provider accepting the line is what gives it.
-        if (!string.IsNullOrWhiteSpace(recordingDisclosure))
-        {
-            await ObserveRecordingDisclosureAsync(voiceEvent, recordingDisclosure, spoken ? null : greeting, spoken, _clock.UtcNow);
-        }
+        await StartTurnBasedCallAsync(voiceEvent, media, activity, (profile, session), openingNotice, recordingDisclosure, cancellationToken);
     }
 
     /// <summary>

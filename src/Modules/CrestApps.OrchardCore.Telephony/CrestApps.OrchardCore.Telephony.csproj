@@ -51,4 +51,10 @@
     <ProjectReference Include="../../Core/CrestApps.OrchardCore.YesSql.Core/CrestApps.OrchardCore.YesSql.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!--
+      Telephony depends on the Outbound Rules feature. PrivateAssets is none so the package of that module comes along.
+    -->
+    <ProjectReference Include="../CrestApps.OrchardCore.OutboundRules/CrestApps.OrchardCore.OutboundRules.csproj" PrivateAssets="none" />
+  </ItemGroup>
 </Project>

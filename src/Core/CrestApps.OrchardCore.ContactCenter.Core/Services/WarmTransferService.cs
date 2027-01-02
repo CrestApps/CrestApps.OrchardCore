@@ -150,19 +150,22 @@ public sealed class WarmTransferService : IWarmTransferService
             await _monitoringService.ForceDisengageAllAsync(interaction.ItemId, "consult", CancellationToken.None);
         }
 
-        var consult = await _consults.StartAsync(new ConsultTransferRequest
+        var consultRequest = new ConsultTransferRequest
         {
             CallSessionId = authorization.CallSession.ItemId,
             InitiatedByAgentId = authorization.AgentId,
+            InitiatedByUserId = request.UserId,
             TargetType = destination.TargetType,
             TargetId = destination.ResolvedTarget,
             TargetAddress = targetAddress,
             Metadata = metadata,
-        }, cancellationToken);
+        };
+
+        var consult = await _consults.StartAsync(consultRequest, cancellationToken);
 
         if (consult is null)
         {
-            return WarmTransferResult.Failure("The consult could not be started. The caller is still with you.");
+            return WarmTransferResult.Failure(consultRequest.RefusalReason ?? "The consult could not be started. The caller is still with you.");
         }
 
         InteractionTransferHistory.Open(interaction, authorization.AgentId, destination.TargetType, destination.ResolvedTarget, consult.StartedUtc, InteractionTransferHistory.Consulting);

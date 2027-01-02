@@ -27,6 +27,16 @@ public static class DialerCallMetadata
     public const string AttemptNumberKey = "dialer_attempt_number";
 
     /// <summary>
+    /// The metadata key of the campaign the record belonged to when it was dialed.
+    /// </summary>
+    public const string CampaignIdKey = "dialer_campaign_id";
+
+    /// <summary>
+    /// The detail of a live-answer or abandoned event that names the campaign.
+    /// </summary>
+    public const string CampaignIdDetail = "campaignId";
+
+    /// <summary>
     /// The key of the most attempts the dialer profile allowed when the call was placed.
     /// </summary>
     public const string MaxAttemptsKey = "dialer_max_attempts";
@@ -161,7 +171,7 @@ public static class DialerCallMetadata
     /// <param name="profile">The dialer profile placing the call.</param>
     /// <param name="attemptNumber">The attempt number of the call, counted from one.</param>
     /// <param name="maxAttempts">The most attempts allowed for the record, or <see langword="null"/> for the profile's.</param>
-    public static void StampDial(Interaction interaction, DialerProfile profile, int attemptNumber, int? maxAttempts = null)
+    public static void StampDial(Interaction interaction, DialerProfile profile, int attemptNumber, int? maxAttempts = null, string campaignId = null)
     {
         ArgumentNullException.ThrowIfNull(interaction);
         ArgumentNullException.ThrowIfNull(profile);
@@ -169,7 +179,21 @@ public static class DialerCallMetadata
         interaction.TechnicalMetadata[DialerProfileIdKey] = profile.ItemId;
         interaction.TechnicalMetadata[AttemptNumberKey] = attemptNumber.ToString(CultureInfo.InvariantCulture);
         interaction.TechnicalMetadata[MaxAttemptsKey] = (maxAttempts ?? profile.MaxAttempts).ToString(CultureInfo.InvariantCulture);
+
+        if (!string.IsNullOrEmpty(campaignId))
+        {
+            interaction.TechnicalMetadata[CampaignIdKey] = campaignId;
+        }
     }
+
+    /// <summary>
+    /// Gets the campaign the record belonged to when it was dialed, or <see langword="null"/>.
+    /// </summary>
+    /// <param name="interaction">The interaction.</param>
+    public static string GetCampaignId(Interaction interaction)
+        => interaction?.TechnicalMetadata is not null && interaction.TechnicalMetadata.TryGetValue(CampaignIdKey, out var value)
+            ? value?.ToString()
+            : null;
 
     /// <summary>
     /// Whether the interaction is an outbound call a campaign dialer profile placed (preview or paced). A queued

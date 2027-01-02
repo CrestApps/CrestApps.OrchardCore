@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Logging;
@@ -76,6 +77,7 @@ public sealed partial class TelnyxTelephonyProvider
         var bridgeRequest = new DialRequest
         {
             To = targetEndpoint,
+            Leg = OutboundLeg.Internal(targetEndpoint),
             From = callerId,
             Metadata = request.Metadata,
         };
@@ -133,7 +135,6 @@ public sealed partial class TelnyxTelephonyProvider
         var body = new Dictionary<string, object>
         {
             ["connection_id"] = _options.ConnectionId,
-            ["to"] = targetEndpoint,
             ["client_state"] = new TelnyxOutboundBridgeState
             {
                 Intent = TelnyxOutboundBridgeState.ConferenceExtensionLegIntent,
@@ -149,7 +150,10 @@ public sealed partial class TelnyxTelephonyProvider
 
         try
         {
-            var originate = new TelnyxOriginateRequest();
+            var originate = new TelnyxOriginateRequest
+            {
+                Leg = OutboundLeg.Internal(targetEndpoint),
+            };
 
             // The body is already in the provider's own shape, so it is carried through rather than unpacked
             // into named fields and packed again.

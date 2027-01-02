@@ -4,7 +4,9 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Asterisk;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
@@ -67,7 +69,7 @@ internal sealed class AriRestContractHarness
     {
         return new AsteriskAriOriginateRequest
         {
-            Endpoint = "PJSIP/5551000",
+            Leg = OutboundLeg.Internal("PJSIP/agent-1000"),
             CallerId = "+15550001",
             ChannelId = "1699887600.42",
             App = "crestapps-telephony",
@@ -111,6 +113,7 @@ internal sealed class AriRestContractHarness
             options,
             shellSettings,
             gate,
+            TestOutbound.Allowing.Legs,
             NullLogger<AsteriskAriClient>.Instance);
     }
 

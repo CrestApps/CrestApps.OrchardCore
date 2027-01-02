@@ -39,7 +39,7 @@ public interface IConsentGrantService
     /// </summary>
     /// <param name="query">Which.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    Task<ConsentGrantPage> ListAsync(ConsentGrantQuery query, CancellationToken cancellationToken = default);
+    Task<ConsentGrantPage> PageAsync(ConsentGrantQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Withdraws a consent, and returns whether it counted until now.

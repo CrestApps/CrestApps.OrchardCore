@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using System.Text.Json;
 using CrestApps.OrchardCore.Telnyx.Models;
@@ -156,7 +157,7 @@ public sealed class TelnyxNoiseSuppressionServiceTests
         {
             BaseAddress = new Uri("https://api.telnyx.com/v2/"),
         };
-        var apiClient = new TelnyxApiClient(httpClient, monitor, new TelnyxApiRetryPolicy(TimeSpan.Zero), NullLogger<TelnyxApiClient>.Instance);
+        var apiClient = new TelnyxApiClient(httpClient, monitor, new TelnyxApiRetryPolicy(TimeSpan.Zero), TestOutbound.Allowing.Legs, NullLogger<TelnyxApiClient>.Instance);
 
         return new TelnyxNoiseSuppressionService(apiClient, monitor, NullLogger<TelnyxNoiseSuppressionService>.Instance);
     }

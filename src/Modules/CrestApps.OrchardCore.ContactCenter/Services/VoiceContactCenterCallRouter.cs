@@ -1,6 +1,10 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Services;
+using CrestApps.OrchardCore.Telephony;
 
 namespace CrestApps.OrchardCore.ContactCenter.Services;
 
@@ -16,6 +20,8 @@ public sealed class VoiceContactCenterCallRouter : IVoiceContactCenterCallRouter
     private readonly IInboundVoiceCallProcessor _inboundProcessor;
     private readonly IVoiceQueueOfferService _offerService;
     private readonly IContactCenterFeatureWorkManager _workManager;
+    private readonly OutboundLegs _outboundLegs;
+    private readonly IOutboundDecisionDescriber _decisionDescriber;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VoiceContactCenterCallRouter"/> class.
@@ -24,16 +30,22 @@ public sealed class VoiceContactCenterCallRouter : IVoiceContactCenterCallRouter
     /// <param name="inboundProcessor">The processor that routes inbound voice events into Contact Center work.</param>
     /// <param name="offerService">The offer service used to reserve and offer queued calls to available agents.</param>
     /// <param name="workManager">The feature work manager used to reject outbound routing while Voice is quiescing.</param>
+    /// <param name="outboundLegs">Confirms a call just before the provider places it.</param>
+    /// <param name="decisionDescriber">Describes why a call is not made.</param>
     public VoiceContactCenterCallRouter(
         IContactCenterVoiceProviderResolver voiceProviderResolver,
         IInboundVoiceCallProcessor inboundProcessor,
         IVoiceQueueOfferService offerService,
-        IContactCenterFeatureWorkManager workManager)
+        IContactCenterFeatureWorkManager workManager,
+        OutboundLegs outboundLegs,
+        IOutboundDecisionDescriber decisionDescriber)
     {
         _voiceProviderResolver = voiceProviderResolver;
         _inboundProcessor = inboundProcessor;
         _offerService = offerService;
         _workManager = workManager;
+        _outboundLegs = outboundLegs;
+        _decisionDescriber = decisionDescriber;
     }
 
     /// <inheritdoc/>
@@ -107,6 +119,27 @@ public sealed class VoiceContactCenterCallRouter : IVoiceContactCenterCallRouter
         {
             return Failure("dialing_not_supported", "The Contact Center voice provider does not support outbound dialing.");
         }
+
+        if (string.IsNullOrWhiteSpace(request.CallerId) && provider is IDefaultCallerIdProvider defaults)
+        {
+            request.CallerId = await defaults.GetDefaultCallerIdAsync(cancellationToken);
+        }
+
+        // The rules decided when the record was chosen. A stop, a full limit or the end of the lawful hours since then
+        // still prevents the call here, at the last moment before the provider.
+        var confirmation = await _outboundLegs.ConfirmAsync(request.AttemptKey, request.CallerId, cancellationToken: cancellationToken);
+
+        if (!confirmation.IsAllowed)
+        {
+            var failure = Failure("dial_not_allowed", await _decisionDescriber.DescribeAsync(confirmation.Decision, cancellationToken));
+
+            // The provider was asked for this call before, and nobody knows here what became of it.
+            failure.OutcomeUnknown = confirmation.Decision.ReasonCode == OutboundReasonCodes.AttemptAlreadyUsed;
+
+            return failure;
+        }
+
+        request.Leg = confirmation.ToLeg();
 
         var result = await callControlProvider.DialAsync(request, cancellationToken);
 

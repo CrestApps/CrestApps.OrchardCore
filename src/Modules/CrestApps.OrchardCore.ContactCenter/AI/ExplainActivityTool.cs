@@ -114,7 +114,7 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
 
             try
             {
-                var result = await eligibilityService.EvaluateAsync(new DialerEligibilityContext { Profile = profile, Activity = activity }, cancellationToken);
+                var result = await eligibilityService.EvaluateAsync(new DialerEligibilityContext { Profile = profile, Activity = activity, IsPreview = true }, cancellationToken);
                 var resolved = string.IsNullOrEmpty(storedDestination) && !string.IsNullOrEmpty(activity.PreferredDestination);
 
                 eligibility = new ActivityEligibility(

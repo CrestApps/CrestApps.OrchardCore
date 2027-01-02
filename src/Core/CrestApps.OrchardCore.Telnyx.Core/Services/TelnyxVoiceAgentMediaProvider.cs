@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
 using Microsoft.Extensions.Options;
@@ -8,7 +10,7 @@ namespace CrestApps.OrchardCore.Telnyx.Services;
 /// Carries an automated voice conversation over Telnyx. Everything provider-specific about automated voice is
 /// here; the conversation loop itself knows none of it.
 /// </summary>
-public sealed class TelnyxVoiceAgentMediaProvider : IVoiceAgentMediaProvider
+public sealed class TelnyxVoiceAgentMediaProvider : IVoiceAgentMediaProvider, IDefaultCallerIdProvider
 {
     private readonly TelnyxApiClient _apiClient;
     private readonly IOptionsMonitor<TelnyxOptions> _options;
@@ -33,6 +35,10 @@ public sealed class TelnyxVoiceAgentMediaProvider : IVoiceAgentMediaProvider
     /// an automated call sound robotic. The account must support this voice for the speak command.
     /// </remarks>
     public string DefaultVoice => "AWS.Polly.Joanna-Neural";
+
+    /// <inheritdoc/>
+    public ValueTask<string> GetDefaultCallerIdAsync(CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(_options.CurrentValue.DefaultOutboundCallerId);
 
     /// <inheritdoc/>
     public async Task<bool> SpeakAsync(
@@ -159,14 +165,14 @@ public sealed class TelnyxVoiceAgentMediaProvider : IVoiceAgentMediaProvider
     }
 
     /// <inheritdoc/>
-    public async Task<bool> TransferAsync(string providerCallId, string phoneNumber, CancellationToken cancellationToken = default)
+    public async Task<bool> TransferAsync(string providerCallId, OutboundLeg leg, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(providerCallId) || string.IsNullOrWhiteSpace(phoneNumber))
+        if (string.IsNullOrWhiteSpace(providerCallId) || leg is null)
         {
             return false;
         }
 
-        var result = await _apiClient.TransferAsync(providerCallId, phoneNumber.Trim(), cancellationToken: cancellationToken);
+        var result = await _apiClient.TransferAsync(providerCallId, leg, cancellationToken: cancellationToken);
 
         return result.Succeeded;
     }
@@ -178,7 +184,7 @@ public sealed class TelnyxVoiceAgentMediaProvider : IVoiceAgentMediaProvider
 
         var options = _options.CurrentValue;
 
-        if (!options.IsConfigured || string.IsNullOrWhiteSpace(request.PhoneNumber) || string.IsNullOrWhiteSpace(request.ProviderCallId))
+        if (!options.IsConfigured || request.Leg is null || string.IsNullOrWhiteSpace(request.ProviderCallId))
         {
             return null;
         }
@@ -186,7 +192,7 @@ public sealed class TelnyxVoiceAgentMediaProvider : IVoiceAgentMediaProvider
         var originate = new TelnyxOriginateRequest
         {
             ConnectionId = options.ConnectionId,
-            To = request.PhoneNumber.Trim(),
+            Leg = request.Leg,
             From = string.IsNullOrWhiteSpace(request.CallerId) ? options.DefaultOutboundCallerId : request.CallerId.Trim(),
             TimeoutSeconds = request.RingTimeoutSeconds > 0 ? request.RingTimeoutSeconds : 30,
             ClientState = new TelnyxOutboundBridgeState
@@ -194,7 +200,7 @@ public sealed class TelnyxVoiceAgentMediaProvider : IVoiceAgentMediaProvider
                 Intent = TelnyxOutboundBridgeState.AiTransferLegIntent,
                 ActivityId = request.ActivityId,
                 PeerCallControlId = request.ProviderCallId,
-                Destination = request.PhoneNumber.Trim(),
+                Destination = request.Leg.Endpoint,
             }.ToClientStateJson(),
         };
 

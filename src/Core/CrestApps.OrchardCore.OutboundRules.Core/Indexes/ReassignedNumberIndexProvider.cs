@@ -21,6 +21,8 @@ public sealed class ReassignedNumberIndexProvider : IndexProvider<ReassignedNumb
     {
         context
             .For<ReassignedNumberIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(record => new ReassignedNumberIndex
             {
                 Number = record.Number,

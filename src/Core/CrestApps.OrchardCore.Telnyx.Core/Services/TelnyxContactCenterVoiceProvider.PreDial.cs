@@ -1,5 +1,6 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Logging;
@@ -51,7 +52,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider
                     cancellationToken)
             : request.AgentEndpoint.Trim();
 
-        if (string.IsNullOrWhiteSpace(agentEndpoint))
+        if (!OutboundLeg.TryInternal(agentEndpoint, out var agentLeg))
         {
             return Failure("agent_endpoint_unsupported", "The agent has no live Telnyx soft-phone registration that can hold an offer's leg.");
         }
@@ -60,7 +61,7 @@ public sealed partial class TelnyxContactCenterVoiceProvider
         var originate = new TelnyxOriginateRequest
         {
             ConnectionId = _options.ConnectionId,
-            To = agentEndpoint,
+            Leg = agentLeg,
             From = _options.DefaultOutboundCallerId,
             ClientState = new TelnyxOutboundBridgeState
             {

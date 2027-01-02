@@ -59,4 +59,39 @@ public enum DialerSuppressionReason
     /// a number lookup reported it, or somebody marked it. Dialing it again cannot reach anybody.
     /// </summary>
     NumberNotInService,
+
+    /// <summary>
+    /// No stored consent covers the call, or the one there is ended, or the number belongs to somebody else now.
+    /// </summary>
+    ConsentMissing,
+
+    /// <summary>
+    /// The calling rules of the person's place are missing, out of date or not confirmed by the site.
+    /// </summary>
+    CallingRulesNotConfirmed,
+
+    /// <summary>
+    /// The person was contacted as often as the law or the site allows for now.
+    /// </summary>
+    ContactedTooOften,
+
+    /// <summary>
+    /// The number the person would see is not one the site may show.
+    /// </summary>
+    CallerIdNotAllowed,
+
+    /// <summary>
+    /// The site does not allow calls to this destination.
+    /// </summary>
+    DestinationNotAllowed,
+
+    /// <summary>
+    /// The person asked for the call too long ago, or for another number, so it is no longer a call they asked for.
+    /// </summary>
+    CallbackExpired,
+
+    /// <summary>
+    /// The person may have asked not to be contacted again, and nobody has looked at it yet.
+    /// </summary>
+    PossibleStopRequest,
 }

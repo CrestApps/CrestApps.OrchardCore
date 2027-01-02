@@ -71,6 +71,19 @@ public sealed class OutboundLeg
     }
 
     /// <summary>
+    /// Makes the leg of an internal endpoint, when it is one.
+    /// </summary>
+    /// <param name="endpoint">The endpoint, such as the SIP address of somebody's own phone.</param>
+    /// <param name="leg">The leg.</param>
+    /// <returns>Whether the endpoint is internal; one that reaches a telephone number, or none at all, isn't.</returns>
+    public static bool TryInternal(string endpoint, out OutboundLeg leg)
+    {
+        leg = string.IsNullOrWhiteSpace(endpoint) || ReachesTelephoneNumber(endpoint) ? null : Internal(endpoint);
+
+        return leg is not null;
+    }
+
+    /// <summary>
     /// Returns whether an endpoint reaches a telephone number: a number in any notation, a <c>tel:</c> address, or a
     /// SIP address whose user is one. An emergency code counts as one too.
     /// </summary>

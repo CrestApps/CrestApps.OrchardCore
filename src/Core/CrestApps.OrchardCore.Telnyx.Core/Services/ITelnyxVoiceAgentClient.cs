@@ -1,4 +1,6 @@
-﻿namespace CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.OutboundRules;
+
+namespace CrestApps.OrchardCore.Telnyx.Services;
 
 /// <summary>
 /// Places the outbound call an automated voice conversation runs on.
@@ -13,10 +15,10 @@ public interface ITelnyxVoiceAgentClient
     /// <summary>
     /// Originates an outbound call for the automated voice agent and returns the new leg's call-control id.
     /// </summary>
-    /// <param name="to">The destination address (the customer's phone number).</param>
+    /// <param name="leg">The number to call, with its permit from the outbound rules.</param>
     /// <param name="from">The caller id to present, or <see langword="null"/> to use the configured default.</param>
     /// <param name="clientState">The AI-voice client state Telnyx echoes back on every event for the leg.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The originated call's call-control id, or <see langword="null"/> when origination failed.</returns>
-    Task<string> OriginateAsync(string to, string from, TelnyxOutboundBridgeState clientState, CancellationToken cancellationToken = default);
+    Task<string> OriginateAsync(OutboundLeg leg, string from, TelnyxOutboundBridgeState clientState, CancellationToken cancellationToken = default);
 }

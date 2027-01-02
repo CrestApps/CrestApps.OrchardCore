@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using System.Text.Json;
 using CrestApps.OrchardCore.Telnyx.Services;
@@ -60,6 +61,7 @@ public sealed class TelnyxInboundAIVoiceAnswererTests
             httpClient,
             new TestOptionsMonitor<TelnyxOptions>(options),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
     }
 }

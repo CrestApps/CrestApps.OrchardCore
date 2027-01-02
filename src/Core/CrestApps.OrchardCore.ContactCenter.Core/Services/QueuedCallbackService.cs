@@ -68,6 +68,7 @@ public sealed class QueuedCallbackService : IQueuedCallbackService
                 // The place in line is when the caller arrived, not when they pressed the key. Stamping "now"
                 // would send someone who had already waited eight minutes to the back of the queue.
                 RequestedUtc = item.QueueEnteredUtc,
+                AskedIn = item.ActivityItemId,
                 ScheduledUtc = now,
                 Notes = "Requested from the queue, keeping the caller's place in line.",
             },

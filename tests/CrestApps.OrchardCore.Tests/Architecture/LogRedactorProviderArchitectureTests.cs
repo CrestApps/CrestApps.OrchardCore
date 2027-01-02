@@ -26,7 +26,7 @@ public sealed partial class LogRedactorProviderArchitectureTests
             {
                 asked++;
 
-                if (parameter.Groups["attribute"].Value != Key && !source.Contains("abstract class ", StringComparison.Ordinal))
+                if (parameter.Groups["attribute"].Value != Key && !AbstractClass().IsMatch(source))
                 {
                     withoutKey.Add(file.RelativePath);
                 }
@@ -40,4 +40,7 @@ public sealed partial class LogRedactorProviderArchitectureTests
 
     [GeneratedRegex(@"(?<attribute>\[[^\]\r\n]*\])?\s*\bIRedactorProvider\s+\w+\s*[,)]")]
     private static partial Regex RedactorProviderParameter();
+
+    [GeneratedRegex(@"\babstract (?:partial )?class ")]
+    private static partial Regex AbstractClass();
 }

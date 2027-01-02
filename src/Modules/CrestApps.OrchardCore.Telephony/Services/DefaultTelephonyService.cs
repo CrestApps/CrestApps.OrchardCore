@@ -1,9 +1,14 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Models;
+using CrestApps.OrchardCore.OutboundRules.Services;
+using CrestApps.OrchardCore.PhoneNumbers;
 using CrestApps.OrchardCore.Telephony.Core.Services;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Telemetry;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore;
 
 namespace CrestApps.OrchardCore.Telephony.Services;
 
@@ -13,10 +18,13 @@ namespace CrestApps.OrchardCore.Telephony.Services;
 /// </summary>
 public sealed class DefaultTelephonyService : ITelephonyService
 {
+    private const int MaximumRequestKeyLength = 64;
+
     private readonly ITelephonyProviderResolver _resolver;
-    private readonly IOutboundCallScreeningService _screeningService;
     private readonly ITelephonyExtensionResolver _extensionResolver;
     private readonly IDialDestinationPolicy _destinationPolicy;
+    private readonly IOutboundRulesGate _outboundRulesGate;
+    private readonly IOutboundDecisionDescriber _decisionDescriber;
     private readonly ITelephonyVoicemailSendGuard _voicemailSendGuard;
     private readonly ILogger _logger;
 
@@ -25,48 +33,32 @@ public sealed class DefaultTelephonyService : ITelephonyService
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultTelephonyService"/> class.
     /// </summary>
-    /// <param name="resolver">The provider resolver.</param>
-    /// <param name="screeningService">The outbound origination screening gate.</param>
-    /// <param name="extensionResolver">The internal extension resolver.</param>
-    /// <param name="destinationPolicy">The safety policy deciding which destinations may be reached.</param>
+    /// <param name="resolver">The telephony provider resolver used to obtain the configured provider.</param>
+    /// <param name="extensionResolver">The resolver that maps an internal extension to an on-platform user.</param>
+    /// <param name="destinationPolicy">The policy that refuses emergency, premium, and non-dialable destinations.</param>
+    /// <param name="outboundRulesGate">The gate every call to a number passes.</param>
+    /// <param name="decisionDescriber">Says why a call isn't allowed.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="voicemailSendGuard">The guard that sends each call to voicemail once.</param>
     public DefaultTelephonyService(
         ITelephonyProviderResolver resolver,
-        IOutboundCallScreeningService screeningService,
         ITelephonyExtensionResolver extensionResolver,
         IDialDestinationPolicy destinationPolicy,
-        IStringLocalizer<DefaultTelephonyService> stringLocalizer)
+        IOutboundRulesGate outboundRulesGate,
+        IOutboundDecisionDescriber decisionDescriber,
+        IStringLocalizer<DefaultTelephonyService> stringLocalizer,
+        ILogger<DefaultTelephonyService> logger,
+        ITelephonyVoicemailSendGuard voicemailSendGuard = null)
     {
         _resolver = resolver;
-        _screeningService = screeningService;
         _extensionResolver = extensionResolver;
         _destinationPolicy = destinationPolicy;
-        S = stringLocalizer;
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="DefaultTelephonyService"/> class that sends each call to voicemail
-    /// once, however many requests ask for it.
-    /// </summary>
-    /// <param name="resolver">The provider resolver.</param>
-    /// <param name="screeningService">The outbound origination screening gate.</param>
-    /// <param name="extensionResolver">The internal extension resolver.</param>
-    /// <param name="destinationPolicy">The safety policy deciding which destinations may be reached.</param>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    /// <param name="voicemailSendGuard">The guard that lets a call be sent to voicemail once.</param>
-    /// <param name="logger">The logger.</param>
-    public DefaultTelephonyService(
-        ITelephonyProviderResolver resolver,
-        IOutboundCallScreeningService screeningService,
-        ITelephonyExtensionResolver extensionResolver,
-        IDialDestinationPolicy destinationPolicy,
-        IStringLocalizer<DefaultTelephonyService> stringLocalizer,
-        ITelephonyVoicemailSendGuard voicemailSendGuard,
-        ILogger<DefaultTelephonyService> logger)
-        : this(resolver, screeningService, extensionResolver, destinationPolicy, stringLocalizer)
-    {
+        _outboundRulesGate = outboundRulesGate;
+        _decisionDescriber = decisionDescriber;
         _voicemailSendGuard = voicemailSendGuard;
         _logger = logger;
+        S = stringLocalizer;
     }
 
     /// <inheritdoc/>
@@ -88,31 +80,15 @@ public sealed class DefaultTelephonyService : ITelephonyService
             return TelephonyResult.Failed(decision.Reason);
         }
 
-        // Every origination passes the shared compliance gate before it can reach a provider, so a soft-phone
-        // dial cannot bypass the do-not-call and calling-window rules that a compliance module contributes.
-        var screening = await _screeningService.ScreenAsync(
-            new OutboundCallScreeningContext
-            {
-                Request = request,
-                Origin = OutboundCallOrigin.SoftPhone,
-            },
-            cancellationToken);
-
-        // The code a screener denies with is a stable machine-readable value, such as DoNotCall; never the number.
-        TelephonyTelemetry.RecordDialScreening(
-            TelephonyTelemetry.ScreeningStageCompliance,
-            allowed: screening?.IsAllowed == true,
-            screening is null ? "no_decision" : screening.Reason);
-
-        if (screening is null || !screening.IsAllowed)
-        {
-            return TelephonyResult.Failed(
-                screening?.Description ?? S["This call cannot be placed because it did not pass outbound compliance screening."].Value);
-        }
-
+        // The rules are asked once the provider is known, because they judge the number the person will see too.
         return await InvokeAsync<ITelephonyCallControlProvider>(
             TelephonyCapabilities.Dial,
-            (provider, token) => provider.DialAsync(request, token),
+            async (provider, token) =>
+            {
+                var refusal = await AuthorizeDialAsync(request, provider, token);
+
+                return refusal ?? await provider.DialAsync(request, token);
+            },
             cancellationToken);
     }
 
@@ -206,13 +182,23 @@ public sealed class DefaultTelephonyService : ITelephonyService
         {
             return InvokeAsync<ITelephonyAttendedTransferProvider>(
                 TelephonyCapabilities.AttendedTransfer,
-                (provider, token) => provider.StartAttendedTransferAsync(request, token),
+                async (provider, token) =>
+                {
+                    var refusal = await AuthorizeTransferAsync(request, provider, token);
+
+                    return refusal ?? await provider.StartAttendedTransferAsync(request, token);
+                },
                 cancellationToken);
         }
 
         return InvokeAsync<ITelephonyTransferProvider>(
             TelephonyCapabilities.Transfer,
-            (provider, token) => provider.TransferAsync(request, token),
+            async (provider, token) =>
+            {
+                var refusal = await AuthorizeTransferAsync(request, provider, token);
+
+                return refusal ?? await provider.TransferAsync(request, token);
+            },
             cancellationToken);
     }
 
@@ -279,7 +265,7 @@ public sealed class DefaultTelephonyService : ITelephonyService
         // on its way to voicemail would answer and greet them again, so it is told the call is there instead.
         if (!await _voicemailSendGuard.TryClaimAsync(callId, cancellationToken))
         {
-            if (_logger?.IsEnabled(LogLevel.Information) == true)
+            if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation(
                     "Call {CallId} is already being sent to voicemail; the repeated request was not sent to the provider.",
@@ -497,6 +483,135 @@ public sealed class DefaultTelephonyService : ITelephonyService
 
         return await operation(contract, cancellationToken);
     }
+
+    // Asks the outbound rules for the call and puts the leg they allow on the request. Returns the refusal, or null.
+    private Task<TelephonyResult> AuthorizeDialAsync(DialRequest request, object provider, CancellationToken cancellationToken)
+    {
+        request.Leg = null;
+
+        // A short code the site allows, such as the one for its voicemail, is a service of the site's own switch.
+        if (!PhoneNumber.TryFromE164(request.To?.Trim(), out var destination))
+        {
+            return Task.FromResult(ReachInternally(request.To, leg => request.Leg = leg));
+        }
+
+        var userId = Read(request.Metadata, TelephonyConstants.RequestMetadata.SoftPhoneUserId);
+
+        // The key of the phone's request makes a double click one attempt.
+        var key = Read(request.Metadata, TelephonyConstants.RequestMetadata.IdempotencyKey);
+
+        if (key is null || key.Length > MaximumRequestKeyLength)
+        {
+            key = IdGenerator.GenerateId();
+        }
+
+        return AuthorizeAsync(
+            new OutboundContactRequest
+            {
+                SourceKey = TelephonyOutboundSources.SoftPhone,
+                Destination = destination,
+                ActorUserId = userId,
+                AttemptKey = $"soft-phone:{userId}:{key}",
+            },
+            request.From,
+            OutboundLegRoles.Destination,
+            provider,
+            (leg, callerId) =>
+            {
+                request.Leg = leg;
+                request.From = callerId;
+            },
+            cancellationToken);
+    }
+
+    private Task<TelephonyResult> AuthorizeTransferAsync(TransferRequest request, object provider, CancellationToken cancellationToken)
+    {
+        request.Leg = null;
+
+        // The provider reaches a colleague on the phone they are signed in to.
+        if (request.IsExtension)
+        {
+            return Task.FromResult<TelephonyResult>(null);
+        }
+
+        if (!PhoneNumber.TryFromE164(request.To?.Trim(), out var destination))
+        {
+            return Task.FromResult(ReachInternally(request.To, leg => request.Leg = leg));
+        }
+
+        return AuthorizeAsync(
+            new OutboundContactRequest
+            {
+                SourceKey = TelephonyOutboundSources.SoftPhoneTransfer,
+                Destination = destination,
+                ConversationId = request.CallId,
+                ActorUserId = Read(request.Metadata, TelephonyConstants.RequestMetadata.SoftPhoneUserId),
+                AttemptKey = $"soft-phone-transfer:{IdGenerator.GenerateId()}",
+            },
+            callerId: null,
+            OutboundLegRoles.Transfer,
+            provider,
+            (leg, _) => request.Leg = leg,
+            cancellationToken);
+    }
+
+    private async Task<TelephonyResult> AuthorizeAsync(
+        OutboundContactRequest request,
+        string callerId,
+        string role,
+        object provider,
+        Action<OutboundLeg, string> allowed,
+        CancellationToken cancellationToken)
+    {
+        // The rules judge the number the person will see, which is the provider's own when the call names none.
+        if (string.IsNullOrWhiteSpace(callerId) && provider is IDefaultCallerIdProvider defaults)
+        {
+            callerId = await defaults.GetDefaultCallerIdAsync(cancellationToken);
+        }
+
+        if (PhoneNumber.TryFromE164(callerId?.Trim(), out var shown))
+        {
+            request = request with { CallerId = shown };
+        }
+
+        var confirmation = await _outboundRulesGate.AuthorizeAsync(request, new OutboundConfirmOptions
+        {
+            LegRole = role,
+        }, cancellationToken);
+
+        TelephonyTelemetry.RecordDialScreening(
+            TelephonyTelemetry.ScreeningStageOutboundRules,
+            confirmation.IsAllowed,
+            confirmation.Decision.ReasonCode);
+
+        if (!confirmation.IsAllowed)
+        {
+            return TelephonyResult.Failed(
+                await _decisionDescriber.DescribeAsync(confirmation.Decision, cancellationToken),
+                TelephonyConstants.ErrorCodes.NotAllowed);
+        }
+
+        allowed(confirmation.ToLeg(role), callerId);
+
+        return null;
+    }
+
+    private TelephonyResult ReachInternally(string endpoint, Action<OutboundLeg> allowed)
+    {
+        if (string.IsNullOrWhiteSpace(endpoint) || OutboundLeg.ReachesTelephoneNumber(endpoint))
+        {
+            return TelephonyResult.Failed(
+                S["Enter the number with its country code, for example +15551234567."].Value,
+                TelephonyConstants.ErrorCodes.NotAllowed);
+        }
+
+        allowed(OutboundLeg.Internal(endpoint));
+
+        return null;
+    }
+
+    private static string Read(IDictionary<string, string> metadata, string key)
+        => metadata is not null && metadata.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
 
     private static bool IsOwnExtension(ExtensionResolution resolution, string userId)
         => !string.IsNullOrWhiteSpace(userId) && string.Equals(resolution.UserId, userId.Trim(), StringComparison.Ordinal);

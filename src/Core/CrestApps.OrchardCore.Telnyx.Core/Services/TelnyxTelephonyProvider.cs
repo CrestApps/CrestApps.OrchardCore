@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Localization;
@@ -35,7 +36,8 @@ public sealed partial class TelnyxTelephonyProvider :
     ITelephonyExtensionDialProvider,
     ITelephonyAudioProvider,
     ITelephonySoftPhoneCredentialsProvider,
-    ITelephonyCallStateProvider
+    ITelephonyCallStateProvider,
+    IDefaultCallerIdProvider
 {
     // The ring times Telnyx accepts for timeout_secs on a dial.
     private const int TelnyxMinimumRingTimeoutSeconds = 5;
@@ -153,6 +155,12 @@ public sealed partial class TelnyxTelephonyProvider :
             return NotConfigured();
         }
 
+        if (request.Leg is null)
+        {
+            // Nothing above asked the outbound rules, so there is no permit to call with.
+            return TelephonyResult.Failed(S["The call isn't placed, because the outbound rules weren't asked about it."].Value, TelephonyConstants.ErrorCodes.NotAllowed);
+        }
+
         var callerId = string.IsNullOrWhiteSpace(request.From) ? _options.DefaultOutboundCallerId : request.From;
 
         // A number dialed on the soft phone's keypad, which names the credential the phone is registered on: ring that
@@ -175,63 +183,16 @@ public sealed partial class TelnyxTelephonyProvider :
             return await DialBrowserBridgeAsync(request, callerId, agentEndpoint, cancellationToken);
         }
 
-        var body = new Dictionary<string, object>
-        {
-            ["connection_id"] = _options.ConnectionId,
-            ["to"] = request.To,
-        };
-
-        if (!string.IsNullOrWhiteSpace(callerId))
-        {
-            body["from"] = callerId;
-        }
-
-        if (!string.IsNullOrWhiteSpace(_options.OutboundVoiceProfileId))
-        {
-            body["outbound_voice_profile_id"] = _options.OutboundVoiceProfileId;
-        }
-
-        // A dialer call screened for answering machines: Telnyx reports who answered in its own event a few seconds
-        // after the answer, and the agent is connected only when that says a person did.
-        if (AnsweringMachineDetectionMode(request.Metadata) is { } detection)
-        {
-            body["answering_machine_detection"] = detection;
-
-            // The person who answers hears silence while Telnyx listens. Bounded, a call it is still unsure about
-            // ends in not_sure, which connects the agent, rather than in up to thirty seconds of dead air.
-            if (AnsweringMachineDetectionTimeoutMilliseconds(request.Metadata) is { } analysisMilliseconds)
-            {
-                body["answering_machine_detection_config"] = new Dictionary<string, object>(StringComparer.Ordinal)
-                {
-                    ["total_analysis_time_millis"] = analysisMilliseconds,
-                };
-            }
-        }
-
-        // A dialer call says how long it rings before it is given up; without it Telnyx rings for its own default.
-        if (RingTimeoutSeconds(request.Metadata) is { } ringTimeoutSeconds)
-        {
-            body["timeout_secs"] = ringTimeoutSeconds;
-        }
-
-        // Telnyx de-duplicates a repeated command by its command_id, so an idempotency key supplied by the
-        // caller becomes the command id: a retried outbound POST after a lost response is then rejected as a
-        // duplicate instead of placing a second call.
-        if (request.Metadata?.TryGetValue(
-            TelephonyConstants.RequestMetadata.IdempotencyKey,
-            out var idempotencyKey) == true &&
-            !string.IsNullOrWhiteSpace(idempotencyKey))
-        {
-            body["command_id"] = idempotencyKey;
-        }
-
         try
         {
-            var originate = new TelnyxOriginateRequest();
+            var originate = new TelnyxOriginateRequest
+            {
+                Leg = request.Leg,
+            };
 
             // The body is already in the provider's own shape, so it is carried through rather than unpacked
             // into named fields and packed again.
-            foreach (var field in body)
+            foreach (var field in CreateDialBody(request, callerId))
             {
                 originate.AdditionalFields[field.Key] = field.Value;
             }
@@ -366,11 +327,11 @@ public sealed partial class TelnyxTelephonyProvider :
         var body = new Dictionary<string, object>
         {
             ["connection_id"] = _options.ConnectionId,
-            ["to"] = agentEndpoint,
             ["client_state"] = new TelnyxOutboundBridgeState
             {
                 Intent = TelnyxOutboundBridgeState.AgentLegIntent,
-                Destination = request.To,
+                Destination = request.Leg.Endpoint,
+                AttemptKey = request.Leg.Permit?.AttemptKey,
                 CallerId = callerId,
                 CallerDisplayName = callerDisplayName,
                 VoicemailRecipientUserId = voicemailRecipientUserId,
@@ -394,7 +355,10 @@ public sealed partial class TelnyxTelephonyProvider :
 
         try
         {
-            var originate = new TelnyxOriginateRequest();
+            var originate = new TelnyxOriginateRequest
+            {
+                Leg = OutboundLeg.Internal(agentEndpoint),
+            };
 
             // The body is already in the provider's own shape, so it is carried through rather than unpacked
             // into named fields and packed again.
@@ -542,18 +506,21 @@ public sealed partial class TelnyxTelephonyProvider :
             return TelephonyResult.Failed(S["A destination is required to transfer a call."].Value);
         }
 
-        var destination = request.To;
+        var destination = request.Leg;
 
         // An extension is not a number Telnyx can dial. The colleague is reached on the SIP address their browser is
         // registered on -- the same address an extension call rings -- and is unreachable while it has none.
         if (request.IsExtension)
         {
-            destination = await ResolveUserSipEndpointAsync(request.TargetUserId, cancellationToken);
-
-            if (destination is null)
+            if (!OutboundLeg.TryInternal(await ResolveUserSipEndpointAsync(request.TargetUserId, cancellationToken), out destination))
             {
                 return TelephonyResult.Failed(S["Extension {0} is not available right now.", request.To].Value);
             }
+        }
+
+        if (destination is null)
+        {
+            return TelephonyResult.Failed(S["The call isn't transferred, because the outbound rules weren't asked about it."].Value, TelephonyConstants.ErrorCodes.NotAllowed);
         }
 
         // A number dialed from the soft phone is carried on the agent's own leg; the party to move is the one it dialed.
@@ -564,19 +531,12 @@ public sealed partial class TelnyxTelephonyProvider :
             return await TransferBridgedDialAsync(request, destination, bridge, cancellationToken);
         }
 
-        var body = new Dictionary<string, object> { ["to"] = destination };
-
-        if (!string.IsNullOrWhiteSpace(_options.DefaultOutboundCallerId))
-        {
-            body["from"] = _options.DefaultOutboundCallerId;
-        }
-
         var state = request.Mode == TransferMode.Warm ? CallState.Connected : CallState.Disconnected;
 
         return await ExecuteActionAsync(
             request.CallId,
             "transfer",
-            body,
+            () => _apiClient.TransferAsync(request.CallId, destination, _options.DefaultOutboundCallerId, cancellationToken: cancellationToken),
             () => BuildCall(request.CallId, state, metadata: null),
             cancellationToken);
     }
@@ -663,10 +623,29 @@ public sealed partial class TelnyxTelephonyProvider :
         }
     }
 
-    private async Task<TelephonyResult> ExecuteActionAsync(
+    private Task<TelephonyResult> ExecuteActionAsync(
         string callId,
         string action,
         IDictionary<string, object> body,
+        Func<TelephonyCall> onSuccess,
+        CancellationToken cancellationToken,
+        bool succeedWhenMissing = false,
+        bool succeedWhenEnded = false,
+        bool refusalIsHandledByCaller = false)
+        => ExecuteActionAsync(
+            callId,
+            action,
+            () => _apiClient.PostCallActionAsync(callId, action, body, cancellationToken),
+            onSuccess,
+            cancellationToken,
+            succeedWhenMissing,
+            succeedWhenEnded,
+            refusalIsHandledByCaller);
+
+    private async Task<TelephonyResult> ExecuteActionAsync(
+        string callId,
+        string action,
+        Func<Task<TelnyxApiResult>> send,
         Func<TelephonyCall> onSuccess,
         CancellationToken cancellationToken,
         bool succeedWhenMissing = false,
@@ -685,7 +664,7 @@ public sealed partial class TelnyxTelephonyProvider :
 
         try
         {
-            var response = await _apiClient.PostCallActionAsync(callId, action, body, cancellationToken);
+            var response = await send();
 
             if (!response.Succeeded)
             {

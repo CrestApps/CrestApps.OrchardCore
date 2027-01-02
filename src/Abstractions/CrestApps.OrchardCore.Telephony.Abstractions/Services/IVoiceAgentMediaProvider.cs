@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony.Models;
 
 namespace CrestApps.OrchardCore.Telephony.Services;
@@ -99,11 +100,11 @@ public interface IVoiceAgentMediaProvider
     /// answers.
     /// </summary>
     /// <param name="providerCallId">The provider's identifier for the caller's leg.</param>
-    /// <param name="phoneNumber">The number to ring, in E.164 form.</param>
+    /// <param name="leg">The number to ring, with its permit from the outbound rules.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns><see langword="true"/> when the provider accepted the transfer; a provider that cannot returns
     /// <see langword="false"/>.</returns>
-    Task<bool> TransferAsync(string providerCallId, string phoneNumber, CancellationToken cancellationToken = default)
+    Task<bool> TransferAsync(string providerCallId, OutboundLeg leg, CancellationToken cancellationToken = default)
         => Task.FromResult(false);
 
     /// <summary>

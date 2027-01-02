@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.PhoneNumbers.Core;
 using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.TimeZones;
@@ -25,6 +26,7 @@ using OrchardCore.Modules.Manifest;
         OmnichannelConstants.Features.Area,
         UsersConstants.Feature.Area,
         "CrestApps.OrchardCore.ContentFields",
+        OutboundRulesConstants.FeatureId,
         PhoneNumberVerificationsConstants.Features.PhoneNumbers,
         OrchardCoreFeatureIds.Contents,
         OrchardCoreFeatureIds.Flows,

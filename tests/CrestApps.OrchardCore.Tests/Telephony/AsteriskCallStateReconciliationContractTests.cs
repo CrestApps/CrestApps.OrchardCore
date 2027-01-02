@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using System.Text.Json;
 using CrestApps.OrchardCore.Asterisk;
@@ -151,6 +152,7 @@ public sealed class AsteriskCallStateReconciliationContractTests
             gate,
             new StubClock(),
             RedactorProviderFactory.Create(),
+            TestOutbound.Allowing.Legs,
             NullLogger<AsteriskTelephonyProvider>.Instance,
             new PassThroughStringLocalizer<AsteriskTelephonyProvider>());
     }

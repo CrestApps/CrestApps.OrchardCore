@@ -1,6 +1,11 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.OutboundRules.Models;
+using CrestApps.OrchardCore.Telephony;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -25,6 +30,7 @@ public sealed partial class TelnyxApiClient
     private readonly HttpClient _httpClient;
     private readonly IOptionsMonitor<TelnyxOptions> _options;
     private readonly TelnyxApiRetryPolicy _retryPolicy;
+    private readonly OutboundLegs _outboundLegs;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -33,16 +39,19 @@ public sealed partial class TelnyxApiClient
     /// <param name="httpClient">The HTTP client the commands are sent with.</param>
     /// <param name="options">The Telnyx settings, read again for every request.</param>
     /// <param name="retryPolicy">The policy that decides whether a failed command is repeated.</param>
+    /// <param name="outboundLegs">Uses the permit of every leg that reaches a telephone number.</param>
     /// <param name="logger">The logger.</param>
     public TelnyxApiClient(
         HttpClient httpClient,
         IOptionsMonitor<TelnyxOptions> options,
         TelnyxApiRetryPolicy retryPolicy,
+        OutboundLegs outboundLegs,
         ILogger<TelnyxApiClient> logger)
     {
         _httpClient = httpClient;
         _options = options;
         _retryPolicy = retryPolicy;
+        _outboundLegs = outboundLegs;
         _logger = logger;
     }
 
@@ -82,10 +91,11 @@ public sealed partial class TelnyxApiClient
     public async Task<TelnyxCallApiResult> OriginateAsync(TelnyxOriginateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Leg);
 
         var body = new Dictionary<string, object>(StringComparer.Ordinal)
         {
-            ["to"] = request.To,
+            ["to"] = request.Leg.Endpoint,
             ["from"] = request.From,
             ["connection_id"] = request.ConnectionId,
         };
@@ -107,12 +117,27 @@ public sealed partial class TelnyxApiClient
 
         foreach (var field in request.AdditionalFields)
         {
+            if (string.Equals(field.Key, "to", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException("The number to call is the leg's, which carries its permit.", nameof(request));
+            }
+
             body[field.Key] = field.Value;
+        }
+
+        if (await _outboundLegs.TryUseAsync(request.Leg, ConsentChannels.Phone, body["from"] as string, cancellationToken) is OutboundPermitProblem problem)
+        {
+            return new TelnyxCallApiResult
+            {
+                ErrorBody = $"The call wasn't placed: its outbound permit can't be used ({problem}).",
+            };
         }
 
         var (result, json) = await SendAsync(HttpMethod.Post, "calls", body, retryable: false, cancellationToken);
 
         var callControlId = ReadDataString(json, "call_control_id");
+
+        await _outboundLegs.ReportAsync(request.Leg, GetAttemptState(result), callControlId, cancellationToken);
 
         // The new leg's identifier, next to what was dialled. This is the server half of the join key between a
         // browser-side observation (which carries the provider's leg ids) and the leg the platform created.
@@ -120,7 +145,7 @@ public sealed partial class TelnyxApiClient
         {
             _logger.LogInformation(
                 "Telnyx originated a leg to {To} from {From}: CallControlId={CallControlId}.",
-                request.To,
+                request.Leg.Endpoint,
                 request.From,
                 callControlId);
         }
@@ -157,20 +182,22 @@ public sealed partial class TelnyxApiClient
     /// acknowledge would, on retry, move a customer twice.
     /// </remarks>
     /// <param name="callControlId">The leg to transfer.</param>
-    /// <param name="to">The destination.</param>
+    /// <param name="leg">The leg to reach: a number with its permit, or the SIP address of somebody's own phone.</param>
     /// <param name="from">The caller identity to present, when it differs from the leg's.</param>
     /// <param name="clientState">The opaque state echoed back on every event for the leg.</param>
     /// <param name="targetLegClientState">The state echoed back on every event for the leg the transfer rings.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    public Task<TelnyxApiResult> TransferAsync(
+    public async Task<TelnyxApiResult> TransferAsync(
         string callControlId,
-        string to,
+        OutboundLeg leg,
         string from = null,
         string clientState = null,
         string targetLegClientState = null,
         CancellationToken cancellationToken = default)
     {
-        var body = new Dictionary<string, object>(StringComparer.Ordinal) { ["to"] = to };
+        ArgumentNullException.ThrowIfNull(leg);
+
+        var body = new Dictionary<string, object>(StringComparer.Ordinal) { ["to"] = leg.Endpoint };
 
         if (!string.IsNullOrWhiteSpace(from))
         {
@@ -187,8 +214,44 @@ public sealed partial class TelnyxApiClient
             body["target_leg_client_state"] = EncodeClientState(targetLegClientState);
         }
 
-        return PostActionAsync(callControlId, "transfer", body, retryable: false, cancellationToken);
+        if (await _outboundLegs.TryUseAsync(leg, ConsentChannels.Phone, from, cancellationToken) is OutboundPermitProblem problem)
+        {
+            return new TelnyxApiResult
+            {
+                ErrorBody = $"The call wasn't transferred: its outbound permit can't be used ({problem}).",
+            };
+        }
+
+        var result = await PostActionAsync(callControlId, "transfer", body, retryable: false, cancellationToken);
+
+        await _outboundLegs.ReportAsync(leg, GetAttemptState(result), callControlId, cancellationToken);
+
+        return result;
     }
+
+    /// <summary>
+    /// Asks the outbound rules again for a number that was decided before, such as the one an agent's phone is connected to
+    /// once it answers.
+    /// </summary>
+    /// <param name="attemptKey">The attempt.</param>
+    /// <param name="callerId">The number to show.</param>
+    /// <param name="role">What the leg is for, an <see cref="OutboundLegRoles"/> value.</param>
+    /// <param name="isRepeat">Whether the same leg is rung again within the attempt.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The decision, with the permit when the number may still be called.</returns>
+    public Task<OutboundConfirmation> ConfirmLegAsync(
+        string attemptKey,
+        string callerId,
+        string role = OutboundLegRoles.Destination,
+        bool isRepeat = false,
+        CancellationToken cancellationToken = default)
+        => _outboundLegs.ConfirmAsync(attemptKey, callerId, role, isRepeat, cancellationToken);
+
+    // A command Telnyx refused reached nobody. One it didn't answer may have.
+    private static OutboundAttemptState GetAttemptState(TelnyxApiResult result)
+        => result.Succeeded
+            ? OutboundAttemptState.Accepted
+            : result.Unanswered || (result.StatusCode is { } statusCode && TelephonyProviderResponse.IsAmbiguousStatusCode(statusCode)) ? OutboundAttemptState.Unknown : OutboundAttemptState.NotAccepted;
 
     /// <summary>
     /// Starts playing audio to the caller, such as hold music.
@@ -537,7 +600,14 @@ public sealed partial class TelnyxApiClient
         string action,
         IDictionary<string, object> body,
         CancellationToken cancellationToken = default)
-        => PostActionAsync(callControlId, action, body ?? new Dictionary<string, object>(StringComparer.Ordinal), retryable: false, cancellationToken);
+    {
+        if (string.Equals(action, "transfer", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException($"A transfer reaches a number, so it needs a leg: use {nameof(TransferAsync)}.", nameof(action));
+        }
+
+        return PostActionAsync(callControlId, action, body ?? new Dictionary<string, object>(StringComparer.Ordinal), retryable: false, cancellationToken);
+    }
 
     private Task<TelnyxApiResult> PostActionAsync(
         string callControlId,

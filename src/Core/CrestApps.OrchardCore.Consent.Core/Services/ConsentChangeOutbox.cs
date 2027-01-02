@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Consent.Core.Models;
 using CrestApps.OrchardCore.WorkQueues;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.Modules;
 using YesSql;
@@ -15,7 +14,7 @@ public sealed class ConsentChangeOutbox : IConsentChangeOutbox
 {
     private readonly ILeasedWorkQueue<ConsentChangeWork> _queue;
     private readonly ISession _session;
-    private readonly IServiceProvider _services;
+    private readonly IEnumerable<ConsentChangeObserverDescriptor> _observers;
     private readonly IClock _clock;
 
     /// <summary>
@@ -23,17 +22,17 @@ public sealed class ConsentChangeOutbox : IConsentChangeOutbox
     /// </summary>
     /// <param name="queue">The queue of observers to tell.</param>
     /// <param name="session">The session of the change.</param>
-    /// <param name="services">The services, for the observers: one of them may itself record a change.</param>
+    /// <param name="observers">What the observers are called. They aren't taken themselves, because one of them may record a change.</param>
     /// <param name="clock">The clock.</param>
     public ConsentChangeOutbox(
         ILeasedWorkQueue<ConsentChangeWork> queue,
         ISession session,
-        IServiceProvider services,
+        IEnumerable<ConsentChangeObserverDescriptor> observers,
         IClock clock)
     {
         _queue = queue;
         _session = session;
-        _services = services;
+        _observers = observers;
         _clock = clock;
     }
 
@@ -64,12 +63,12 @@ public sealed class ConsentChangeOutbox : IConsentChangeOutbox
             Notice = notice,
         }, cancellationToken: cancellationToken);
 
-        foreach (var observer in _services.GetServices<IConsentChangeObserver>())
+        foreach (var observer in _observers)
         {
             await _queue.EnqueueAsync(new ConsentChangeWork
             {
                 ItemId = IdGenerator.GenerateId(),
-                Observer = observer.GetType().FullName,
+                Observer = observer.Name,
                 Notice = notice,
             }, cancellationToken);
         }

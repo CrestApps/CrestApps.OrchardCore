@@ -23,7 +23,7 @@ public interface IRegistryFileManager
     /// <param name="take">The most files to return.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The files, and how many there are.</returns>
-    Task<(IReadOnlyList<RegistryFile> Files, int Count)> ListAsync(int skip, int take, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<RegistryFile> Files, int Count)> PageAsync(int skip, int take, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the site's copy of a registry.

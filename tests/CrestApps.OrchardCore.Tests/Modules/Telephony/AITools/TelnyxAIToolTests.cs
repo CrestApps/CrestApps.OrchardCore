@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
@@ -186,6 +187,7 @@ public sealed class TelnyxAIToolTests
                 ApiKey = "test-api-key",
             }),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance));
 
         var documents = new Mock<IDocumentManager<TelnyxCallerNumberReputationDocument>>();

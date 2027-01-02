@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.OutboundRules.Core.Facts;
 using CrestApps.OrchardCore.OutboundRules.Core.Rules;
 using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.OutboundRules.Services;
+using CrestApps.OrchardCore.Parties;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,9 @@ public static class OutboundRulesCoreServiceCollectionExtensions
         services.TryAddScoped<OutboundAttemptReporter>();
         services.TryAddScoped<IOutboundAttemptReporter>(provider => provider.GetRequiredService<OutboundAttemptReporter>());
         services.TryAddScoped<IOutboundObligationReporter>(provider => provider.GetRequiredService<OutboundAttemptReporter>());
+        services.TryAddScoped<OutboundLegs>();
+        services.TryAddScoped<OutboundTransfers>();
+        services.TryAddScoped<IOutboundDecisionDescriber, OutboundDecisionDescriber>();
 
         return services;
     }
@@ -46,6 +50,7 @@ public static class OutboundRulesCoreServiceCollectionExtensions
 
         services.AddConsent();
         services.AddConsentTermSource<OutboundConsentTermSource>();
+        services.AddPartyBillingProfiles();
         services.TryAddScoped<IReassignedNumberStore, ReassignedNumberStore>();
 
         return services
@@ -64,6 +69,7 @@ public static class OutboundRulesCoreServiceCollectionExtensions
             .AddOutboundRule<ReassignedNumberRule>()
             .AddOutboundRule<RequestedCallbackRule>()
             .AddLocationEvidenceSource<NumberLocationEvidenceSource>()
+            .AddLocationEvidenceSource<PartyAddressEvidenceSource>()
             .AddOutboundFactSource<SiteRulesFactSource>()
             .AddOutboundFactSource<LocationFactSource>()
             .AddOutboundFactSource<OptOutFactSource>()

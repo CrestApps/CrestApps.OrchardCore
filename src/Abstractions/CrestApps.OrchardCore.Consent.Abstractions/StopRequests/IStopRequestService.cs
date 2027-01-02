@@ -46,7 +46,7 @@ public interface IStopRequestService
     /// <param name="take">The most messages to return.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The messages, and how many there are.</returns>
-    Task<(IReadOnlyList<StopRequest> Requests, int Count)> ListAsync(StopRequestState state, int skip, int take, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<StopRequest> Requests, int Count)> PageAsync(StopRequestState state, int skip, int take, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records what a person decided. A request to stop is recorded with <see cref="IConsentService"/> for the channel

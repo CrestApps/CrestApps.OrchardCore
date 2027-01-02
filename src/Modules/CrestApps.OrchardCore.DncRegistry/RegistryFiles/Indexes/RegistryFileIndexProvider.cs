@@ -18,10 +18,13 @@ public sealed class RegistryFileIndexProvider : IndexProvider<RegistryFile>
 
     /// <inheritdoc/>
     public override void Describe(DescribeContext<RegistryFile> context)
-        => context.For<RegistryFileIndex>().Map(file => new RegistryFileIndex
-        {
-            ItemId = file.ItemId,
-            Status = file.Status,
-            CreatedUtc = file.CreatedUtc,
-        });
+        => context.For<RegistryFileIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
+            .Map(file => new RegistryFileIndex
+            {
+                ItemId = file.ItemId,
+                Status = file.Status,
+                CreatedUtc = file.CreatedUtc,
+            });
 }

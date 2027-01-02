@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -535,6 +536,7 @@ public sealed class TelnyxTransferLegOrchestrationTests
                 new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.com/v2/") },
                 new TestOptionsMonitor<TelnyxOptions>(options),
                 new TelnyxApiRetryPolicy(TimeSpan.Zero),
+                TestOutbound.Allowing.Legs,
                 NullLogger<TelnyxApiClient>.Instance),
             NullLogger<TelnyxOutboundBridgeOrchestrator>.Instance,
             new TestOptionsMonitor<TelnyxOptions>(options),

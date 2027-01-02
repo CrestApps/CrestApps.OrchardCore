@@ -361,6 +361,7 @@ public sealed class DialerAbandonmentTracker : IDialerAbandonmentTracker
         var data = ContactCenterCallAudit.ForInteraction(interaction);
         data.Reason = reason;
         data.Details["dialerProfileId"] = profile.ItemId;
+        AddCampaign(data, interaction);
         data.Details["messagePlayed"] = messagePlayed ? bool.TrueString : bool.FalseString;
 
         if (DialerCallMetadata.GetLiveAnsweredUtc(interaction) is { } answeredUtc && occurredUtc >= answeredUtc)
@@ -382,6 +383,7 @@ public sealed class DialerAbandonmentTracker : IDialerAbandonmentTracker
 
         var data = ContactCenterCallAudit.ForInteraction(interaction);
         data.Details["dialerProfileId"] = profile.ItemId;
+        AddCampaign(data, interaction);
 
         if (DialerCallMetadata.GetAttemptNumber(interaction) is { } attemptNumber)
         {
@@ -391,6 +393,15 @@ public sealed class DialerAbandonmentTracker : IDialerAbandonmentTracker
         await PublishAsync(ContactCenterConstants.Events.DialerLiveAnswered, interaction, profile, answeredUtc, data, cancellationToken);
 
         return true;
+    }
+
+    // The law counts the rate per campaign, and a profile can dial several.
+    private static void AddCampaign(CallLifecycleEventData data, Interaction interaction)
+    {
+        if (DialerCallMetadata.GetCampaignId(interaction) is { Length: > 0 } campaignId)
+        {
+            data.Details[DialerCallMetadata.CampaignIdDetail] = campaignId;
+        }
     }
 
     // Filed under the dialer profile, not the interaction: the rate is counted per profile from the aggregate index, one

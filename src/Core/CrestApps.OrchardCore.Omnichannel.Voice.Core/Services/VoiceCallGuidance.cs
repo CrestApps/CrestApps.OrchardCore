@@ -176,6 +176,32 @@ internal static class VoiceCallGuidance
     }
 
     /// <summary>
+    /// The heading <see cref="OpeningNotice(string)"/> is given in a live session's instructions.
+    /// </summary>
+    public const string OpeningNoticeHeading = "## What the customer must be told first";
+
+    /// <summary>
+    /// Tells a live session to begin with the words the law asks for, word for word.
+    /// </summary>
+    /// <param name="notice">The words.</param>
+    /// <returns>The guidance, or <see langword="null"/> when there is nothing to say first.</returns>
+    public static string OpeningNotice(string notice)
+    {
+        if (string.IsNullOrWhiteSpace(notice))
+        {
+            return null;
+        }
+
+        return
+            "The law asks that the customer is told something before anything else. Your opening must begin with these " +
+            "words, said exactly as they are written here: \"" + notice.Trim() + "\" Do not paraphrase, shorten, " +
+            "translate or skip them, and do not add anything to them; then go straight on with the rest of your opening, " +
+            "without greeting or introducing yourself a second time. Only if you were cut off before you finished them, " +
+            "start your next reply with all of them again. Once you have said all of them, never say them again. If the " +
+            "customer asks whether they speak with a person, tell them that you are an AI assistant.";
+    }
+
+    /// <summary>
     /// Tells the model the name of the person it is calling, and to greet them by their first name.
     /// </summary>
     /// <remarks>

@@ -137,14 +137,6 @@ public sealed class DialerStartup : StartupBase
                 "The Contact Center abandonment rolling window must be between 1 and 1440 minutes.")
             .ValidateOnStart();
 
-        services
-            .AddOptions<ManualDialingComplianceOptions>()
-            .Bind(_shellConfiguration.GetSection("CrestApps:ContactCenter:Compliance:ManualDialing"))
-            .Validate(
-                options => !options.EnforceCallingWindow || !string.IsNullOrWhiteSpace(options.CallingCalendarId),
-                "Manual dialing calling-window enforcement requires a calling calendar id.")
-            .ValidateOnStart();
-
         // The eligibility service reads a contact's current number through the accessor; registering it here
         // keeps the dialer working on a tenant that has no CRM feature enabled.
         services.AddContactMethods();
@@ -157,11 +149,11 @@ public sealed class DialerStartup : StartupBase
             .AddScoped<IProviderCommandDispatchValidator, DialerProviderCommandDispatchValidator>()
             .AddScoped<IDialerAttemptCompensationService, DialerAttemptCompensationService>()
             .AddScoped<IDialerAttemptService, DialerAttemptService>()
-            .AddScoped<IOutboundCallScreener, ContactCenterManualCallScreener>()
-            // The same compliance policy, applied to calls the platform places on its own. Registered here
-            // rather than with the voice feature because this is where that policy is configured: without the
-            // dialer there are no screeners for it to consult and it would have nothing to ask.
-            .AddScoped<IAutomatedActivityScreener, AutomatedVoiceCallScreener>();
+            // The campaign's own limits, judged with every other outbound rule.
+            .AddContactCenterDialerRules()
+            .AddOutboundRefusalObserver<ManualDialRefusalObserver>()
+            .AddIndexProvider<DialerCampaignAnswerIndexProvider>()
+            .AddDataMigration<DialerCampaignAnswerIndexMigrations>();
     }
 }
 

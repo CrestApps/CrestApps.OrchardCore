@@ -50,6 +50,13 @@ public sealed class DialerActivityReportProvider : ContactCenterReportBase, IRep
         DialerSuppressionReason.MaxAttemptsReached,
         DialerSuppressionReason.RetryCoolDown,
         DialerSuppressionReason.NoDestination,
+        DialerSuppressionReason.ConsentMissing,
+        DialerSuppressionReason.CallingRulesNotConfirmed,
+        DialerSuppressionReason.ContactedTooOften,
+        DialerSuppressionReason.CallerIdNotAllowed,
+        DialerSuppressionReason.DestinationNotAllowed,
+        DialerSuppressionReason.CallbackExpired,
+        DialerSuppressionReason.PossibleStopRequest,
     ];
 
     private readonly IDialerPacingHealthService _healthService;
@@ -540,6 +547,13 @@ public sealed class DialerActivityReportProvider : ContactCenterReportBase, IRep
             DialerSuppressionReason.MaxAttemptsReached => S["Out of attempts"].Value,
             DialerSuppressionReason.RetryCoolDown => S["Waiting out the retry delay"].Value,
             DialerSuppressionReason.NoDestination => S["No number to dial"].Value,
+            DialerSuppressionReason.ConsentMissing => S["No consent for this call"].Value,
+            DialerSuppressionReason.CallingRulesNotConfirmed => S["Calling rules not confirmed for the place"].Value,
+            DialerSuppressionReason.ContactedTooOften => S["Contacted too often"].Value,
+            DialerSuppressionReason.CallerIdNotAllowed => S["Caller ID not allowed"].Value,
+            DialerSuppressionReason.DestinationNotAllowed => S["Destination not allowed"].Value,
+            DialerSuppressionReason.CallbackExpired => S["Callback asked for too long ago"].Value,
+            DialerSuppressionReason.PossibleStopRequest => S["Possible stop request to review"].Value,
             _ => reason.ToString(),
         };
 

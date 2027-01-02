@@ -106,7 +106,7 @@ public sealed class ConsentGrantsController : Controller
         options ??= new ConsentGrantsListOptions();
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var page = await _grants.ListAsync(new ConsentGrantQuery
+        var page = await _grants.PageAsync(new ConsentGrantQuery
         {
             Address = ReadAddress(options.Search),
             Channel = options.Channel,

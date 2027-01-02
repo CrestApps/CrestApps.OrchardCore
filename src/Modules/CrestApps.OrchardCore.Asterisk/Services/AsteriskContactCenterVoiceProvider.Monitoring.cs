@@ -1,6 +1,7 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Asterisk.Services;
@@ -120,7 +121,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
         // create a snoop and bridge that no one can hear.
         var supervisorEndpoint = await ResolveSupervisorEndpointAsync(request.SupervisorId, cancellationToken);
 
-        if (string.IsNullOrWhiteSpace(supervisorEndpoint))
+        if (!OutboundLeg.TryInternal(supervisorEndpoint, out var supervisorPhone))
         {
             return Failure("supervisor_endpoint_missing", "The supervisor has no live Asterisk softphone registration to engage the call with.");
         }
@@ -132,7 +133,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
                 MonitorMode.Monitor => await EngageListeningAsync(
                     request,
                     agentLeg.ChannelId,
-                    supervisorEndpoint,
+                    supervisorPhone,
                     supervisorBridgeId,
                     supervisorChannelId,
                     snoopChannelId,
@@ -141,7 +142,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
                 MonitorMode.Whisper => await EngageListeningAsync(
                     request,
                     agentLeg.ChannelId,
-                    supervisorEndpoint,
+                    supervisorPhone,
                     supervisorBridgeId,
                     supervisorChannelId,
                     snoopChannelId,
@@ -150,7 +151,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
                 MonitorMode.Barge => await EngageBargeAsync(
                     request,
                     agentLeg.BridgeId,
-                    supervisorEndpoint,
+                    supervisorPhone,
                     supervisorChannelId,
                     cancellationToken),
                 _ => Failure("monitor_mode_unsupported", "The requested supervisor engagement mode is not supported."),
@@ -293,7 +294,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
     private async Task<ContactCenterVoiceProviderResult> EngageListeningAsync(
         ContactCenterVoiceMonitoringRequest request,
         string agentChannelId,
-        string supervisorEndpoint,
+        OutboundLeg supervisorPhone,
         string supervisorBridgeId,
         string supervisorChannelId,
         string snoopChannelId,
@@ -305,7 +306,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
         // first so the supervisor leg has somewhere to be placed the instant it answers.
         await _ariClient.CreateBridgeAsync(supervisorBridgeId, AsteriskAriConstants.MixingBridgeType, cancellationToken);
 
-        var readyOutcome = await OriginateSupervisorLegAsync(request.InteractionId, supervisorEndpoint, supervisorChannelId, cancellationToken);
+        var readyOutcome = await OriginateSupervisorLegAsync(request.InteractionId, supervisorPhone, supervisorChannelId, cancellationToken);
 
         if (readyOutcome == AsteriskAgentChannelReadyOutcome.Canceled)
         {
@@ -347,7 +348,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
     private async Task<ContactCenterVoiceProviderResult> EngageBargeAsync(
         ContactCenterVoiceMonitoringRequest request,
         string mixingBridgeId,
-        string supervisorEndpoint,
+        OutboundLeg supervisorPhone,
         string supervisorChannelId,
         CancellationToken cancellationToken)
     {
@@ -356,7 +357,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
             return Failure("monitor_call_not_owned", "No owned Asterisk conversation bridge was found for the requested barge engagement.");
         }
 
-        var readyOutcome = await OriginateSupervisorLegAsync(request.InteractionId, supervisorEndpoint, supervisorChannelId, cancellationToken);
+        var readyOutcome = await OriginateSupervisorLegAsync(request.InteractionId, supervisorPhone, supervisorChannelId, cancellationToken);
 
         if (readyOutcome == AsteriskAgentChannelReadyOutcome.Canceled)
         {
@@ -448,7 +449,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
 
     private async Task<AsteriskAgentChannelReadyOutcome> OriginateSupervisorLegAsync(
         string interactionId,
-        string supervisorEndpoint,
+        OutboundLeg supervisorPhone,
         string supervisorChannelId,
         CancellationToken cancellationToken)
     {
@@ -459,7 +460,7 @@ internal sealed partial class AsteriskContactCenterVoiceProvider
 
         await _ariClient.OriginateAsync(new AsteriskAriOriginateRequest
         {
-            Endpoint = supervisorEndpoint,
+            Leg = supervisorPhone,
             ChannelId = supervisorChannelId,
             AppArgs = [AsteriskConstants.OriginationMarkerVariableName, interactionId ?? string.Empty, "supervisor"],
             Variables = new Dictionary<string, string>

@@ -1,4 +1,5 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.OutboundRules;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Telnyx.Services;
@@ -241,8 +242,8 @@ public sealed partial class TelnyxOutboundBridgeOrchestrator
 
     // The agent's consult leg answered: ring the colleague on a transfer leg that names it, to be joined in the
     // consult's conference when it answers.
-    private Task<string> RingConsultTargetAsync(string consultLegId, TelnyxOutboundBridgeState consult, CancellationToken cancellationToken)
-        => _transfers.RingAsync(consult.Destination, new TelnyxOutboundBridgeState
+    private Task<string> RingConsultTargetAsync(OutboundLeg destination, string consultLegId, TelnyxOutboundBridgeState consult, CancellationToken cancellationToken)
+        => _transfers.RingAsync(destination, new TelnyxOutboundBridgeState
         {
             Intent = TelnyxOutboundBridgeState.TransferLegIntent,
             PeerCallControlId = consultLegId,

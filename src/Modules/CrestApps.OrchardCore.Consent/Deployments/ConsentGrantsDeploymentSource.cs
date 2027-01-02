@@ -26,7 +26,7 @@ internal sealed class ConsentGrantsDeploymentSource : DeploymentSourceBase<Conse
 
         for (var skip = 0; ; skip += PageSize)
         {
-            var page = await _grants.ListAsync(new ConsentGrantQuery { Skip = skip, Take = PageSize });
+            var page = await _grants.PageAsync(new ConsentGrantQuery { Skip = skip, Take = PageSize });
 
             foreach (var grant in page.Grants)
             {

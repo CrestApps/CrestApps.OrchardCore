@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OutboundRules;
 using System.Net;
 using Polly.Timeout;
 
@@ -117,9 +118,10 @@ public sealed class TelnyxCredentialApiResult : TelnyxApiResult
 public sealed class TelnyxOriginateRequest
 {
     /// <summary>
-    /// Gets or sets the destination.
+    /// Gets or sets the leg to reach: a number with its permit from the outbound rules, or the SIP address of somebody's
+    /// own phone.
     /// </summary>
-    public string To { get; set; }
+    public OutboundLeg Leg { get; set; }
 
     /// <summary>
     /// Gets or sets the caller identity presented to the destination.

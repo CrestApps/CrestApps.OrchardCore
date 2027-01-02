@@ -34,6 +34,13 @@ internal static class DispatchBlockerLabels
             DispatchBlocker.AbandonmentRateExceeded => localizer["Abandonment rate cap reached"].Value,
             DispatchBlocker.ProfileMissing => localizer["The dialer profile it is stamped with no longer exists"].Value,
             DispatchBlocker.AssignedToUser => localizer["Assigned to a user for manual work"].Value,
+            DispatchBlocker.ConsentMissing => localizer["No consent for this call"].Value,
+            DispatchBlocker.CallingRulesNotConfirmed => localizer["Calling rules not confirmed for the place"].Value,
+            DispatchBlocker.ContactedTooOften => localizer["Contacted too often"].Value,
+            DispatchBlocker.CallerIdNotAllowed => localizer["Caller ID not allowed"].Value,
+            DispatchBlocker.DestinationNotAllowed => localizer["Destination not allowed"].Value,
+            DispatchBlocker.CallbackExpired => localizer["Callback asked for too long ago"].Value,
+            DispatchBlocker.PossibleStopRequest => localizer["Possible stop request to review"].Value,
             _ => blocker.ToString(),
         };
 }

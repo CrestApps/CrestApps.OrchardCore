@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.OutboundRules.Facts;
 using CrestApps.OrchardCore.OutboundRules.Rules;
+using CrestApps.OrchardCore.OutboundRules.Services;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -128,6 +129,21 @@ public static class OutboundRulesServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IRelatedNumberSource, TSource>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers somebody who is told when the rules refuse a contact.
+    /// </summary>
+    /// <typeparam name="TObserver">The type.</typeparam>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddOutboundRefusalObserver<TObserver>(this IServiceCollection services)
+        where TObserver : class, IOutboundRefusalObserver
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutboundRefusalObserver, TObserver>());
 
         return services;
     }

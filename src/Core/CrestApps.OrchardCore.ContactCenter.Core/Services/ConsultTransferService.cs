@@ -1,7 +1,9 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Modules;
@@ -21,7 +23,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 public sealed class ConsultTransferService : IConsultTransferService
 {
     private readonly ICallSessionManager _callSessionManager;
-    private readonly IContactCenterVoiceProviderResolver _voiceProviderResolver;
+    private readonly ContactCenterTransferLegs _transferLegs;
     private readonly IContactCenterAuditRecorder _auditRecorder;
     private readonly IClock _clock;
     private readonly ILogger _logger;
@@ -31,13 +33,13 @@ public sealed class ConsultTransferService : IConsultTransferService
     /// </summary>
     public ConsultTransferService(
         ICallSessionManager callSessionManager,
-        IContactCenterVoiceProviderResolver voiceProviderResolver,
+        ContactCenterTransferLegs transferLegs,
         IContactCenterAuditRecorder auditRecorder,
         IClock clock,
         ILogger<ConsultTransferService> logger)
     {
         _callSessionManager = callSessionManager;
-        _voiceProviderResolver = voiceProviderResolver;
+        _transferLegs = transferLegs;
         _auditRecorder = auditRecorder;
         _clock = clock;
         _logger = logger;
@@ -76,9 +78,40 @@ public sealed class ConsultTransferService : IConsultTransferService
         var now = _clock.UtcNow;
         var consultId = IdGenerator.GenerateId();
 
-        var result = await transferProvider.BeginConsultAsync(
-            BuildRequest(session, consultId, request.TargetAddress, providerLegId: null, request.InitiatedByAgentId, request.Metadata),
-            cancellationToken);
+        var consultRequest = BuildRequest(session, consultId, request.TargetAddress, providerLegId: null, request.InitiatedByAgentId, request.Metadata);
+
+        // A colleague is reached on the phone they are signed in to, which the provider finds; only a number is asked about.
+        if (request.TargetType == InteractionTransferTargetType.External)
+        {
+            var permission = await _transferLegs.AuthorizeAsync(
+                transferProvider as IContactCenterVoiceProvider,
+                new OutboundTransferContact
+                {
+                    SourceKey = ContactCenterOutboundSources.Transfer,
+                    Target = request.TargetAddress,
+                    ConversationId = session.ProviderCallId,
+                    SubjectKind = nameof(Interaction),
+                    SubjectId = session.InteractionId,
+                    ActorUserId = request.InitiatedByUserId,
+                },
+                cancellationToken);
+
+            if (!permission.IsAllowed)
+            {
+                _logger.LogWarning(
+                    "The consult for call '{CallSessionId}' was not started, because the outbound rules don't allow it: {Reason}.",
+                    request.CallSessionId.SanitizeLogValue(),
+                    permission.ReasonCode);
+
+                request.RefusalReason = permission.Reason;
+
+                return null;
+            }
+
+            consultRequest.Leg = permission.Leg;
+        }
+
+        var result = await transferProvider.BeginConsultAsync(consultRequest, cancellationToken);
 
         // The provider refuses a destination the platform will not place a call to, so a consult cannot be a way
         // around the destination catalog. Recording one that never started would show a supervisor a customer on
@@ -252,7 +285,7 @@ public sealed class ConsultTransferService : IConsultTransferService
     }
 
     private IContactCenterVoiceAttendedTransferProvider ResolveTransferProvider(CallSession session)
-        => _voiceProviderResolver.Get(session.ProviderName) as IContactCenterVoiceAttendedTransferProvider;
+        => _transferLegs.GetProvider(session.ProviderName) as IContactCenterVoiceAttendedTransferProvider;
 
     private async Task<(CallSession Session, ConsultCall Consult)> FindAsync(string callSessionId, string consultId, CancellationToken cancellationToken)
     {

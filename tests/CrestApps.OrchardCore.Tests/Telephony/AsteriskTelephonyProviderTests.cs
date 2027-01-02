@@ -2,8 +2,10 @@ using System.Net;
 using CrestApps.OrchardCore.Asterisk;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,7 +26,7 @@ public sealed class AsteriskTelephonyProviderTests
         var provider = CreateProvider(handler, out _, isEnabled: true);
 
         // Act
-        var result = await provider.DialAsync(new DialRequest { To = "+15551234567" }, TestContext.Current.CancellationToken);
+        var result = await provider.DialAsync(new DialRequest { To = "+15551234567", Leg = TestOutbound.LegTo("+15551234567", "+15550000000") }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -47,7 +49,7 @@ public sealed class AsteriskTelephonyProviderTests
         var provider = CreateProvider(handler, out _, isEnabled: true, endpointTemplate: "Local/{number}@default");
 
         // Act
-        var result = await provider.DialAsync(new DialRequest { To = "1000" }, TestContext.Current.CancellationToken);
+        var result = await provider.DialAsync(new DialRequest { To = "1000", Leg = OutboundLeg.Internal("1000") }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -67,7 +69,7 @@ public sealed class AsteriskTelephonyProviderTests
 
         // Act
         var result = await provider.DialAsync(
-            new DialRequest { To = "+15551234567" },
+            new DialRequest { To = "+15551234567", Leg = TestOutbound.LegTo("+15551234567", "+15550000000") },
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -87,7 +89,7 @@ public sealed class AsteriskTelephonyProviderTests
 
         // Act
         var result = await provider.DialAsync(
-            new DialRequest { To = "+15551234567" },
+            new DialRequest { To = "+15551234567", Leg = TestOutbound.LegTo("+15551234567", "+15550000000") },
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -103,7 +105,7 @@ public sealed class AsteriskTelephonyProviderTests
         var provider = CreateProvider(handler, out _, isEnabled: false);
 
         // Act
-        var result = await provider.DialAsync(new DialRequest { To = "+15551234567" }, TestContext.Current.CancellationToken);
+        var result = await provider.DialAsync(new DialRequest { To = "+15551234567", Leg = TestOutbound.LegTo("+15551234567", "+15550000000") }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -151,11 +153,12 @@ public sealed class AsteriskTelephonyProviderTests
             gate,
             new StubClock(),
             RedactorProviderFactory.Create(),
+            TestOutbound.Allowing.Legs,
             NullLogger<AsteriskTelephonyProvider>.Instance,
             new PassThroughStringLocalizer<AsteriskTelephonyProvider>());
 
         // Act
-        var result = await provider.DialAsync(new DialRequest { To = "+15551234567" }, TestContext.Current.CancellationToken);
+        var result = await provider.DialAsync(new DialRequest { To = "+15551234567", Leg = TestOutbound.LegTo("+15551234567", "+15550000000") }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -464,6 +467,7 @@ public sealed class AsteriskTelephonyProviderTests
             {
                 CallId = "call-1",
                 To = "2000",
+                Leg = OutboundLeg.Internal("2000"),
                 Mode = TransferMode.Blind,
             },
             TestContext.Current.CancellationToken);
@@ -659,6 +663,7 @@ public sealed class AsteriskTelephonyProviderTests
             gate,
             new StubClock(),
             RedactorProviderFactory.Create(),
+            TestOutbound.Allowing.Legs,
             NullLogger<AsteriskTelephonyProvider>.Instance,
             new PassThroughStringLocalizer<AsteriskTelephonyProvider>());
     }

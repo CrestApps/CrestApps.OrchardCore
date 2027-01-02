@@ -91,7 +91,7 @@ public sealed class DefaultConsentGrantServiceTests
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal([problem], result.Problems);
-        Assert.Equal(0, (await site.UseAsync(grants => grants.ListAsync(new ConsentGrantQuery()))).Count);
+        Assert.Equal(0, (await site.UseAsync(grants => grants.PageAsync(new ConsentGrantQuery()))).Count);
     }
 
     [Fact]
@@ -146,10 +146,10 @@ public sealed class DefaultConsentGrantServiceTests
         await site.UseAsync(grants => grants.RecordAsync(ended));
 
         // Act
-        var byAddress = await site.UseAsync(grants => grants.ListAsync(new ConsentGrantQuery { Address = " sam@example.com" }));
-        var calls = await site.UseAsync(grants => grants.ListAsync(new ConsentGrantQuery { Channel = ConsentChannels.Phone }));
-        var over = await site.UseAsync(grants => grants.ListAsync(new ConsentGrantQuery { State = ConsentGrantState.Ended }));
-        var active = await site.UseAsync(grants => grants.ListAsync(new ConsentGrantQuery { State = ConsentGrantState.Active, Take = 1 }));
+        var byAddress = await site.UseAsync(grants => grants.PageAsync(new ConsentGrantQuery { Address = " sam@example.com" }));
+        var calls = await site.UseAsync(grants => grants.PageAsync(new ConsentGrantQuery { Channel = ConsentChannels.Phone }));
+        var over = await site.UseAsync(grants => grants.PageAsync(new ConsentGrantQuery { State = ConsentGrantState.Ended }));
+        var active = await site.UseAsync(grants => grants.PageAsync(new ConsentGrantQuery { State = ConsentGrantState.Active, Take = 1 }));
 
         // Assert
         Assert.Equal([1, 2, 1, 2], [byAddress.Count, calls.Count, over.Count, active.Count]);

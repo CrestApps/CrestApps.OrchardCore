@@ -1,8 +1,10 @@
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -265,7 +267,7 @@ public sealed class ConsultTransferTests
 
             Service = new ConsultTransferService(
                 callSessionManager.Object,
-                voiceProviderResolver.Object,
+                new ContactCenterTransferLegs(voiceProviderResolver.Object, TestOutbound.Allowing.Transfers),
                 AuditRecorder,
                 new StubClock(_now),
                 NullLogger<ConsultTransferService>.Instance);

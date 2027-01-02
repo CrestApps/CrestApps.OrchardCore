@@ -1,8 +1,12 @@
-using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Telephony.Core.OutboundRules;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Telephony;
@@ -22,19 +26,24 @@ public sealed class OutboundCallScreeningTests
         var screener = new StubScreener(OutboundCallScreeningResult.Deny("do-not-call", "The destination is on a do-not-call list."));
         var screeningService = new DefaultOutboundCallScreeningService([screener]);
 
+        var outbound = new TestOutbound([new CallScreenersRule()], [new CallScreenersFactSource(screeningService)]);
+
         var service = new DefaultTelephonyService(
             resolver.Object,
-            screeningService,
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            outbound.Gate,
+            outbound.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.DialAsync(new DialRequest { To = "+14255551212" }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
-        Assert.Equal("The destination is on a do-not-call list.", result.Error);
+        Assert.Equal(OutboundReasonCodes.ScreenerRefused, result.Error);
+        Assert.Equal("do-not-call", Assert.Single(outbound.Records).Results.Single(item => item.RuleId == "call-screeners").Detail);
         Assert.False(provider.DialWasCalled);
     }
 
@@ -50,12 +59,16 @@ public sealed class OutboundCallScreeningTests
 
         var screeningService = new DefaultOutboundCallScreeningService([new StubScreener(OutboundCallScreeningResult.Allow())]);
 
+        var outbound = new TestOutbound([new CallScreenersRule()], [new CallScreenersFactSource(screeningService)]);
+
         var service = new DefaultTelephonyService(
             resolver.Object,
-            screeningService,
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            outbound.Gate,
+            outbound.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.DialAsync(new DialRequest { To = "+14255551212" }, TestContext.Current.CancellationToken);
@@ -125,12 +138,16 @@ public sealed class OutboundCallScreeningTests
 
         var screeningService = new DefaultOutboundCallScreeningService([new NullScreener()]);
 
+        var outbound = new TestOutbound([new CallScreenersRule()], [new CallScreenersFactSource(screeningService)]);
+
         var service = new DefaultTelephonyService(
             resolver.Object,
-            screeningService,
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            outbound.Gate,
+            outbound.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.DialAsync(new DialRequest { To = "+14255551212" }, TestContext.Current.CancellationToken);

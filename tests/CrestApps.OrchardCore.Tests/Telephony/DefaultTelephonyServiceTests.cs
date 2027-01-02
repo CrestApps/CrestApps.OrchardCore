@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Core.Services;
@@ -17,10 +19,12 @@ public sealed class DefaultTelephonyServiceTests
         var provider = new RecordingTelephonyProvider { ResultToReturn = TelephonyResult.Success(call) };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.DialAsync(new DialRequest { To = "+15551234567" }, TestContext.Current.CancellationToken);
@@ -38,10 +42,12 @@ public sealed class DefaultTelephonyServiceTests
         var provider = new RecordingTelephonyProvider();
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         await service.HangupAsync(new CallReference { CallId = "call-1" }, TestContext.Current.CancellationToken);
@@ -56,10 +62,12 @@ public sealed class DefaultTelephonyServiceTests
         // Arrange
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(null),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.DialAsync(new DialRequest { To = "+15551234567" }, TestContext.Current.CancellationToken);
@@ -90,10 +98,12 @@ public sealed class DefaultTelephonyServiceTests
         var provider = new RecordingTelephonyProvider { Capabilities = capability };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await InvokeAsync(service, operation);
@@ -122,10 +132,12 @@ public sealed class DefaultTelephonyServiceTests
         var provider = new RecordingTelephonyProvider { Capabilities = TelephonyCapabilities.None };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await InvokeAsync(service, operation);
@@ -142,10 +154,12 @@ public sealed class DefaultTelephonyServiceTests
         var provider = new RecordingTelephonyProvider { Capabilities = TelephonyCapabilities.Dial | TelephonyCapabilities.Transfer };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var capabilities = await service.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
@@ -160,10 +174,12 @@ public sealed class DefaultTelephonyServiceTests
         // Arrange
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(null),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var capabilities = await service.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
@@ -188,10 +204,12 @@ public sealed class DefaultTelephonyServiceTests
         };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var credentials = await service.GetClientCredentialsAsync(TestContext.Current.CancellationToken);
@@ -211,10 +229,12 @@ public sealed class DefaultTelephonyServiceTests
         };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.GetDirectoryAsync(TestContext.Current.CancellationToken);
@@ -235,10 +255,12 @@ public sealed class DefaultTelephonyServiceTests
         };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.GetDirectoryAsync(TestContext.Current.CancellationToken);
@@ -260,13 +282,15 @@ public sealed class DefaultTelephonyServiceTests
         };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(new Dictionary<string, ExtensionResolution>
             {
                 ["2"] = new() { Found = true, Number = "2", UserId = "user-2", DisplayName = "Test 2" },
             }),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.TransferAsync(new TransferRequest
@@ -299,13 +323,15 @@ public sealed class DefaultTelephonyServiceTests
         };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(new Dictionary<string, ExtensionResolution>
             {
                 ["1"] = new() { Found = true, Number = "1", UserId = "user-1", DisplayName = "Mike Alhayek" },
             }),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.TransferAsync(new TransferRequest
@@ -330,10 +356,12 @@ public sealed class DefaultTelephonyServiceTests
         var provider = new RecordingTelephonyProvider { Capabilities = TelephonyCapabilities.Transfer };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.TransferAsync(new TransferRequest
@@ -356,13 +384,15 @@ public sealed class DefaultTelephonyServiceTests
         var provider = new RecordingTelephonyProvider { Capabilities = TelephonyCapabilities.Transfer };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(new Dictionary<string, ExtensionResolution>
             {
                 ["+15557654321"] = new() { Found = true, Number = "+15557654321", UserId = "user-2" },
             }),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.TransferAsync(new TransferRequest { CallId = "call-1", To = "+15557654321" }, TestContext.Current.CancellationToken);

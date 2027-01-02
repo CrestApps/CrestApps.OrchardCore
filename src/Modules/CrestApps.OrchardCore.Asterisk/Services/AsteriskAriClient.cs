@@ -7,7 +7,11 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Asterisk.Models;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
+using CrestApps.OrchardCore.Telephony;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -20,7 +24,7 @@ namespace CrestApps.OrchardCore.Asterisk.Services;
 /// <summary>
 /// Provides tenant-scoped Asterisk ARI operations over the configured named HTTP client.
 /// </summary>
-internal sealed class AsteriskAriClient : IAsteriskAriClient
+internal sealed partial class AsteriskAriClient : IAsteriskAriClient
 {
     private static readonly JsonSerializerOptions JsonOptions = JsonSerializerOptions.Web;
 
@@ -30,6 +34,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     private readonly DefaultAsteriskOptions _defaultOptions;
     private readonly ShellSettings _shellSettings;
     private readonly IAsteriskAriApplicationGate _applicationGate;
+    private readonly OutboundLegs _outboundLegs;
     private readonly ILogger<AsteriskAriClient> _logger;
 
     /// <summary>
@@ -41,6 +46,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     /// <param name="defaultOptions">The configuration-backed default Asterisk options.</param>
     /// <param name="shellSettings">The current tenant shell settings used to scope the host-default fallback.</param>
     /// <param name="applicationGate">The gate that enforces single-tenant ownership of each ARI application.</param>
+    /// <param name="outboundLegs">Uses the permit of every leg that reaches a telephone number.</param>
     /// <param name="logger">The logger instance.</param>
     public AsteriskAriClient(
         ISiteService siteService,
@@ -49,6 +55,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         IOptions<DefaultAsteriskOptions> defaultOptions,
         ShellSettings shellSettings,
         IAsteriskAriApplicationGate applicationGate,
+        OutboundLegs outboundLegs,
         ILogger<AsteriskAriClient> logger)
     {
         _siteService = siteService;
@@ -57,64 +64,8 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         _defaultOptions = defaultOptions.Value;
         _shellSettings = shellSettings;
         _applicationGate = applicationGate;
+        _outboundLegs = outboundLegs;
         _logger = logger;
-    }
-
-    /// <inheritdoc/>
-    public async Task<AsteriskAriChannel> OriginateAsync(
-        AsteriskAriOriginateRequest request,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var settings = await ResolveSettingsAsync(nameof(OriginateAsync));
-        ValidateOriginateRequest(request);
-
-        var app = string.IsNullOrWhiteSpace(request.App)
-            ? settings.ApplicationName
-            : request.App;
-        var query = new Dictionary<string, string>
-        {
-            ["endpoint"] = request.Endpoint,
-            ["app"] = app,
-            ["channelId"] = request.ChannelId,
-            ["appArgs"] = string.Join(',', request.AppArgs ?? Array.Empty<string>()),
-        };
-
-        if (!string.IsNullOrWhiteSpace(request.CallerId))
-        {
-            query["callerId"] = request.CallerId;
-        }
-
-        var timeoutSeconds = request.TimeoutSeconds > 0
-            ? request.TimeoutSeconds
-            : settings.TimeoutSeconds;
-
-        if (timeoutSeconds > 0)
-        {
-            query["timeout"] = timeoutSeconds.ToString(CultureInfo.InvariantCulture);
-        }
-
-        var variables = request.Variables is null
-            ? new Dictionary<string, string>(StringComparer.Ordinal)
-            : new Dictionary<string, string>(request.Variables, StringComparer.Ordinal);
-        variables[AsteriskConstants.OriginationMarkerVariableName] = AsteriskAriConstants.OriginationMarkerValue;
-
-        using var content = JsonContent.Create(new AsteriskAriVariablesPayload
-        {
-            Variables = variables,
-        }, options: JsonOptions);
-        using var response = await SendAsync(settings, HttpMethod.Post, "channels", query, content, nameof(OriginateAsync), cancellationToken);
-
-        if (response.StatusCode == HttpStatusCode.Conflict)
-        {
-            return await GetChannelAsync(settings, request.ChannelId, nameof(OriginateAsync), cancellationToken);
-        }
-
-        await EnsureSuccessAsync(response, nameof(OriginateAsync), cancellationToken);
-
-        return await ReadJsonAsync<AsteriskAriChannel>(response, nameof(OriginateAsync), cancellationToken) ??
-            await GetChannelAsync(settings, request.ChannelId, nameof(OriginateAsync), cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -877,7 +828,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
 
     private static void ValidateOriginateRequest(AsteriskAriOriginateRequest request)
     {
-        ArgumentException.ThrowIfNullOrEmpty(request.Endpoint);
+        ArgumentNullException.ThrowIfNull(request.Leg);
         ArgumentException.ThrowIfNullOrEmpty(request.ChannelId);
 
         if (request.AppArgs is null ||

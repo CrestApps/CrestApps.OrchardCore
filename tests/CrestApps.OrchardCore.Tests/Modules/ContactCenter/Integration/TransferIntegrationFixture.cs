@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using ContactCenterTransferRequest = CrestApps.OrchardCore.ContactCenter.Core.Models.TransferRequest;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Handlers;
 using CrestApps.OrchardCore.ContactCenter.Models;
@@ -10,6 +12,7 @@ using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +21,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
-using ContactCenterTransferRequest = CrestApps.OrchardCore.ContactCenter.Core.Models.TransferRequest;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.Integration;
 
@@ -294,7 +296,7 @@ internal sealed class TransferIntegrationFixture : IAsyncDisposable
 
         TransferService = new ContactCenterTransferService(
             services.GetRequiredService<IInteractionManager>(),
-            providerResolver.Object,
+            new ContactCenterTransferLegs(providerResolver.Object, TestOutbound.Allowing.Transfers),
             callControl,
             destinationResolver,
             router,
@@ -308,7 +310,7 @@ internal sealed class TransferIntegrationFixture : IAsyncDisposable
 
         var consults = new ConsultTransferService(
             services.GetRequiredService<ICallSessionManager>(),
-            providerResolver.Object,
+            new ContactCenterTransferLegs(providerResolver.Object, TestOutbound.Allowing.Transfers),
             services.GetRequiredService<IContactCenterAuditRecorder>(),
             clock,
             NullLogger<ConsultTransferService>.Instance);

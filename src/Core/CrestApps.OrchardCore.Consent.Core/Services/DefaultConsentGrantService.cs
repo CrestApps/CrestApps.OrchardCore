@@ -114,7 +114,7 @@ public sealed class DefaultConsentGrantService : IConsentGrantService
     }
 
     /// <inheritdoc/>
-    public async Task<ConsentGrantPage> ListAsync(ConsentGrantQuery query, CancellationToken cancellationToken = default)
+    public async Task<ConsentGrantPage> PageAsync(ConsentGrantQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
 

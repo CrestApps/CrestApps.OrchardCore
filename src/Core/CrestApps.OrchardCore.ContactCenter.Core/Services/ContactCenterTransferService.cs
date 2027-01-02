@@ -1,11 +1,13 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Core.Telemetry;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.OutboundRules.Core.Models;
 using CrestApps.OrchardCore.Telephony;
+using OrchardCore.Modules;
 using ProviderVoiceEvent = CrestApps.OrchardCore.Telephony.Models.ProviderVoiceEvent;
 using VoiceCallState = CrestApps.OrchardCore.Telephony.Models.VoiceCallState;
-using OrchardCore.Modules;
 using YesSql;
 
 namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
@@ -22,7 +24,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 public sealed class ContactCenterTransferService : IContactCenterTransferService
 {
     private readonly IInteractionManager _interactionManager;
-    private readonly IContactCenterVoiceProviderResolver _voiceProviderResolver;
+    private readonly ContactCenterTransferLegs _transferLegs;
     private readonly ICallControlAuthorizationService _callControlAuthorizationService;
     private readonly ITransferDestinationResolver _transferDestinationResolver;
     private readonly ITransferredCallRouter _router;
@@ -38,7 +40,7 @@ public sealed class ContactCenterTransferService : IContactCenterTransferService
     /// Initializes a new instance of the <see cref="ContactCenterTransferService"/> class.
     /// </summary>
     /// <param name="interactionManager">The interaction manager.</param>
-    /// <param name="voiceProviderResolver">The voice provider resolver.</param>
+    /// <param name="transferLegs">Finds the call's provider and asks the outbound rules.</param>
     /// <param name="callControlAuthorizationService">The shared call-control authorization boundary.</param>
     /// <param name="transferDestinationResolver">The typed transfer destination resolver.</param>
     /// <param name="router">The router that offers a call transferred to an agent or a queue.</param>
@@ -51,7 +53,7 @@ public sealed class ContactCenterTransferService : IContactCenterTransferService
     /// <param name="monitoringService">The supervisor monitoring, whose engagements a transfer releases.</param>
     public ContactCenterTransferService(
         IInteractionManager interactionManager,
-        IContactCenterVoiceProviderResolver voiceProviderResolver,
+        ContactCenterTransferLegs transferLegs,
         ICallControlAuthorizationService callControlAuthorizationService,
         ITransferDestinationResolver transferDestinationResolver,
         ITransferredCallRouter router,
@@ -65,7 +67,7 @@ public sealed class ContactCenterTransferService : IContactCenterTransferService
     {
         _monitoringService = monitoringService;
         _interactionManager = interactionManager;
-        _voiceProviderResolver = voiceProviderResolver;
+        _transferLegs = transferLegs;
         _callControlAuthorizationService = callControlAuthorizationService;
         _transferDestinationResolver = transferDestinationResolver;
         _router = router;
@@ -172,13 +174,32 @@ public sealed class ContactCenterTransferService : IContactCenterTransferService
     private async Task<TransferResult> TransferExternallyAsync(TransferRoutingContext context, string providerCallId, CancellationToken cancellationToken)
     {
         var interaction = context.Interaction;
-        var provider = _voiceProviderResolver.Get(interaction.ProviderName);
+        var provider = _transferLegs.GetProvider(interaction.ProviderName);
 
         if (provider is not IContactCenterVoiceTransferProvider transferProvider ||
             !provider.Capabilities.HasFlag(ContactCenterVoiceProviderCapabilities.CallTransfer) ||
             string.IsNullOrEmpty(providerCallId))
         {
             return TransferResult.Failure("The voice provider does not support call transfer.");
+        }
+
+        var permission = await _transferLegs.AuthorizeAsync(
+            provider,
+            new OutboundTransferContact
+            {
+                SourceKey = ContactCenterOutboundSources.Transfer,
+                Target = context.TargetId,
+                ConversationId = providerCallId,
+                SubjectKind = nameof(Interaction),
+                SubjectId = interaction.ItemId,
+                ActorUserId = context.TransferringUserId,
+            },
+            cancellationToken);
+
+        // The caller stays with the agent, who is told why.
+        if (!permission.IsAllowed)
+        {
+            return TransferResult.Failure(permission.Reason);
         }
 
         ContactCenterVoiceProviderResult providerResult;
@@ -193,6 +214,7 @@ public sealed class ContactCenterTransferService : IContactCenterTransferService
                     TransferType = InteractionTransferType.Blind,
                     TargetType = InteractionTransferTargetType.External,
                     Target = context.TargetId,
+                    Leg = permission.Leg,
                 }, commandCancellationToken));
         }
         catch (TimeoutException)

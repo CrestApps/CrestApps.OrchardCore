@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using System.Net;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telnyx.Models;
@@ -159,6 +160,7 @@ public sealed class TelnyxVoicemailCallerHungUpTests
             httpClient,
             new TestOptionsMonitor<TelnyxOptions>(CreateOptions()),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
     }
 

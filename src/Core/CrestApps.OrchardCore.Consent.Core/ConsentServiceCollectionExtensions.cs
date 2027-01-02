@@ -111,7 +111,11 @@ public static class ConsentServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IConsentChangeObserver, TObserver>());
+        if (!services.Any(descriptor => descriptor.ServiceType == typeof(IConsentChangeObserver) && descriptor.ImplementationType == typeof(TObserver)))
+        {
+            services.AddScoped<IConsentChangeObserver, TObserver>();
+            services.AddSingleton(new ConsentChangeObserverDescriptor(typeof(TObserver).FullName));
+        }
 
         return services;
     }

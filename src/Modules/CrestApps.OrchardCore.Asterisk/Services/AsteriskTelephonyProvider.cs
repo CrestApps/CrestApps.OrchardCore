@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.OutboundRules.Core.Services;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,7 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
     /// <param name="applicationGate">The gate that enforces single-tenant ownership of each ARI application.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="redactorProvider">The redactor provider used to redact sensitive values before logging.</param>
+    /// <param name="outboundLegs">Uses the permit of every leg that reaches a telephone number.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AsteriskTelephonyProvider(
@@ -39,9 +41,10 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
         IAsteriskAriApplicationGate applicationGate,
         IClock clock,
         [FromKeyedServices(LogDataClassifications.RedactorProviderKey)] IRedactorProvider redactorProvider,
+        OutboundLegs outboundLegs,
         ILogger<AsteriskTelephonyProvider> logger,
         IStringLocalizer<AsteriskTelephonyProvider> stringLocalizer)
-        : base(httpClientFactory, clock, redactorProvider, logger, stringLocalizer)
+        : base(httpClientFactory, clock, redactorProvider, outboundLegs, logger, stringLocalizer)
     {
         _siteService = siteService;
         _serviceProvider = serviceProvider;

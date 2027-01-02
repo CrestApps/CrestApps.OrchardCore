@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
 
@@ -114,9 +115,9 @@ internal sealed class FakeVoiceAgentMediaProvider : IVoiceAgentMediaProvider
         return Task.FromResult(true);
     }
 
-    public Task<bool> TransferAsync(string providerCallId, string phoneNumber, CancellationToken cancellationToken = default)
+    public Task<bool> TransferAsync(string providerCallId, OutboundLeg leg, CancellationToken cancellationToken = default)
     {
-        Transfers.Add(phoneNumber);
+        Transfers.Add(leg.Endpoint);
 
         return Task.FromResult(true);
     }

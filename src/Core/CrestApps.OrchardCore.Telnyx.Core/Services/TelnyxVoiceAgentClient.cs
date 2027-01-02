@@ -1,4 +1,5 @@
-﻿using CrestApps.OrchardCore.Telnyx.Models;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.Telnyx.Models;
 using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.Telnyx.Services;
@@ -30,14 +31,14 @@ public sealed class TelnyxVoiceAgentClient : ITelnyxVoiceAgentClient
     }
 
     /// <inheritdoc/>
-    public async Task<string> OriginateAsync(string to, string from, TelnyxOutboundBridgeState clientState, CancellationToken cancellationToken = default)
+    public async Task<string> OriginateAsync(OutboundLeg leg, string from, TelnyxOutboundBridgeState clientState, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(to);
+        ArgumentNullException.ThrowIfNull(leg);
         ArgumentNullException.ThrowIfNull(clientState);
 
         var request = new TelnyxOriginateRequest
         {
-            To = to,
+            Leg = leg,
             From = string.IsNullOrWhiteSpace(from) ? _options.DefaultOutboundCallerId : from,
             ConnectionId = _options.ConnectionId,
             // The client owns the transport encoding, so the state is handed over as JSON. Encoding it here as

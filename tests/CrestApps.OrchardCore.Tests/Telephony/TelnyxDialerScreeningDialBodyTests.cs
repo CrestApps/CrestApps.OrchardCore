@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telnyx;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -125,6 +126,7 @@ public sealed class TelnyxDialerScreeningDialBodyTests
         {
             Destination = "+15551230001",
             CallerId = "+15550000000",
+            Leg = TestOutbound.LegTo("+15551230001", "+15550000000"),
             Metadata = new Dictionary<string, string>(),
         };
 
@@ -146,6 +148,7 @@ public sealed class TelnyxDialerScreeningDialBodyTests
         var request = new DialRequest
         {
             To = "+15551230001",
+            Leg = TestOutbound.LegTo("+15551230001", "+15550000000"),
             Metadata = new Dictionary<string, string>(),
         };
 
@@ -172,6 +175,7 @@ public sealed class TelnyxDialerScreeningDialBodyTests
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(CreateOptions()),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
     private static TelnyxTelephonyProvider CreateTelephonyProvider(StubHttpMessageHandler handler)

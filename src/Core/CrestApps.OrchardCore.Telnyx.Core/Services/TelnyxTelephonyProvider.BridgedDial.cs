@@ -1,4 +1,5 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telnyx.Models;
@@ -176,7 +177,7 @@ public sealed partial class TelnyxTelephonyProvider
 
     // A blind transfer rings its destination and hands the party over once it answers; a warm one rings the agent's own
     // phone for a consult first (see TelnyxTelephonyProvider.Consult.cs).
-    private Task<TelephonyResult> TransferBridgedDialAsync(TransferRequest request, string destination, BridgedDial bridge, CancellationToken cancellationToken)
+    private Task<TelephonyResult> TransferBridgedDialAsync(TransferRequest request, OutboundLeg destination, BridgedDial bridge, CancellationToken cancellationToken)
         => request.Mode == TransferMode.Warm
             ? StartConsultAsync(request, destination, bridge, cancellationToken)
             : RingBlindTransferAsync(request, destination, bridge, cancellationToken);

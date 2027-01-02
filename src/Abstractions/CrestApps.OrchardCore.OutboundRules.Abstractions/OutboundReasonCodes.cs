@@ -52,6 +52,11 @@ public static class OutboundReasonCodes
     public const string DestinationNotAllowed = "destination-not-allowed";
 
     /// <summary>
+    /// A call screener of another module refuses the call.
+    /// </summary>
+    public const string ScreenerRefused = "screener-refused";
+
+    /// <summary>
     /// Where the person is isn't known.
     /// </summary>
     public const string PlaceUnknown = "place-unknown";

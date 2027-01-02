@@ -81,7 +81,7 @@ public sealed class DefaultRegistryFileManager : IRegistryFileManager
     }
 
     /// <inheritdoc/>
-    public async Task<(IReadOnlyList<RegistryFile> Files, int Count)> ListAsync(int skip, int take, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<RegistryFile> Files, int Count)> PageAsync(int skip, int take, CancellationToken cancellationToken = default)
     {
         var count = await _session.QueryIndex<RegistryFileIndex>(collection: DncRegistryConstants.CollectionName).CountAsync(cancellationToken);
         var files = await _session.Query<RegistryFile, RegistryFileIndex>(collection: DncRegistryConstants.CollectionName)

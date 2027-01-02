@@ -17,22 +17,22 @@ public sealed class DefaultStopRequestService : IStopRequestService
     public const string Source = "StopRequest";
 
     private readonly ISession _session;
-    private readonly IServiceProvider _services;
+    private readonly IConsentService _consent;
     private readonly IClock _clock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultStopRequestService"/> class.
     /// </summary>
     /// <param name="session">The YesSql session.</param>
-    /// <param name="services">The services, for the consent service: it isn't needed to ask whether a message waits.</param>
+    /// <param name="consent">Records the stop that somebody confirmed.</param>
     /// <param name="clock">The clock.</param>
     public DefaultStopRequestService(
         ISession session,
-        IServiceProvider services,
+        IConsentService consent,
         IClock clock)
     {
         _session = session;
-        _services = services;
+        _consent = consent;
         _clock = clock;
     }
 
@@ -94,7 +94,7 @@ public sealed class DefaultStopRequestService : IStopRequestService
                 .ListAsync(cancellationToken)).ToArray();
 
     /// <inheritdoc/>
-    public async Task<(IReadOnlyList<StopRequest> Requests, int Count)> ListAsync(StopRequestState state, int skip, int take, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<StopRequest> Requests, int Count)> PageAsync(StopRequestState state, int skip, int take, CancellationToken cancellationToken = default)
     {
         var query = _session.Query<StopRequest, StopRequestIndex>(index => index.State == state);
         var count = await query.CountAsync(cancellationToken);
@@ -122,9 +122,9 @@ public sealed class DefaultStopRequestService : IStopRequestService
         request.DecidedByUserId = userId;
         await _session.SaveAsync(request, cancellationToken: cancellationToken);
 
-        if (isStop && _services.GetService(typeof(IConsentService)) is IConsentService consent)
+        if (isStop)
         {
-            await consent.RecordAsync(request.Channel, request.Address, new ConsentChange
+            await _consent.RecordAsync(request.Channel, request.Address, new ConsentChange
             {
                 OptedOut = true,
                 Source = Source,

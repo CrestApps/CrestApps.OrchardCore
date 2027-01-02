@@ -1,9 +1,11 @@
 using System.Net;
 using System.Text.Json;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -114,7 +116,7 @@ public sealed class TelnyxBridgedTransferTests
         var provider = CreateProvider(handler, history);
 
         // Act
-        var result = await provider.TransferAsync(new TransferRequest { CallId = AgentLeg, To = "+17025550199" }, TestContext.Current.CancellationToken);
+        var result = await provider.TransferAsync(new TransferRequest { CallId = AgentLeg, To = "+17025550199", Leg = TestOutbound.LegTo("+17025550199", "+17785550000", OutboundLegRoles.Transfer) }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -157,7 +159,7 @@ public sealed class TelnyxBridgedTransferTests
         var provider = CreateProvider(handler, []);
         var request = toExtension
             ? ExtensionTransfer(TransferMode.Warm)
-            : new TransferRequest { CallId = AgentLeg, To = "+17025550199", Mode = TransferMode.Warm, Metadata = CallerMetadata() };
+            : new TransferRequest { CallId = AgentLeg, To = "+17025550199", Leg = TestOutbound.LegTo("+17025550199", "+17785550000", OutboundLegRoles.Transfer), Mode = TransferMode.Warm, Metadata = CallerMetadata() };
 
         // Act
         var result = await provider.StartAttendedTransferAsync(request, TestContext.Current.CancellationToken);
@@ -455,6 +457,7 @@ public sealed class TelnyxBridgedTransferTests
             Intent = TelnyxOutboundBridgeState.AgentLegIntent,
             Destination = "+17025550199",
             CallerId = CallerId,
+            AttemptKey = TestOutbound.Attempt("+17025550199", CallerId),
             ConsultOfCallControlId = AgentLeg,
             PartyCallControlId = RemoteLeg,
             PartyNumber = Number,
@@ -571,6 +574,7 @@ public sealed class TelnyxBridgedTransferTests
                 new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.com/v2/") },
                 new TestOptionsMonitor<TelnyxOptions>(options),
                 new TelnyxApiRetryPolicy(TimeSpan.Zero),
+                TestOutbound.Allowing.Legs,
                 NullLogger<TelnyxApiClient>.Instance),
             credentials.Object,
             resolver.Object,

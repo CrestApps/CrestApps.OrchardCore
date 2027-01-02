@@ -1,9 +1,19 @@
+using CrestApps.Core;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.OutboundRules;
+using CrestApps.OrchardCore.Omnichannel.Voice.Models;
+using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.OutboundRules;
+using CrestApps.OrchardCore.OutboundRules.Core.Rules;
+using CrestApps.OrchardCore.PhoneNumbers;
+using CrestApps.OrchardCore.Telnyx;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Modules;
@@ -39,11 +49,11 @@ public sealed class VoiceOmnichannelProcessorTests
     [Theory]
     [InlineData(OmnichannelConstants.Channels.Sms)]
     [InlineData(null)]
-    public async Task StartAsync_WhenTheEndpointIsNotOnThePhoneChannel_LeavesTheCallerIdToTheTenantDefault(string endpointChannel)
+    public async Task StartAsync_WhenTheEndpointIsNotOnThePhoneChannel_ShowsTheTenantsDefaultNumber(string endpointChannel)
     {
         // Arrange
         // An endpoint repointed at SMS, or deleted, is not a number this call may present: the call goes out on the
-        // tenant's default outbound caller id instead (the Telnyx client fills it in for an empty one).
+        // tenant's default outbound caller id instead.
         var activity = CreateActivity();
         var harness = new Harness();
 
@@ -58,7 +68,7 @@ public sealed class VoiceOmnichannelProcessorTests
         // Assert
         var call = Assert.Single(harness.Calls);
         Assert.Equal("+15555550100", call.To);
-        Assert.Null(call.From);
+        Assert.Equal(Harness.DefaultCallerId, call.From);
     }
 
     [Fact]
@@ -150,6 +160,74 @@ public sealed class VoiceOmnichannelProcessorTests
         Assert.Equal(ActivityStatus.NotStated, activity.Status);
     }
 
+    [Fact]
+    public async Task StartAsync_TellsTheConversationWhatItHasToSay()
+    {
+        // Arrange
+        var activity = CreateActivity();
+        var harness = new Harness { Outbound = new TestOutbound(new VoiceDisclosureRule()) };
+
+        // Act
+        await harness.CreateProcessor().StartAsync(activity, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(activity.TryGet<OutboundCallDuties>(out var duties));
+        Assert.Contains(OutboundObligationKinds.DiscloseArtificialVoice, duties.Kinds);
+        var record = Assert.Single(harness.Outbound.Records);
+        Assert.Equal(record.AttemptKey, duties.AttemptKey);
+        Assert.Equal(OmnichannelOutboundSources.AIVoice, record.Request.SourceKey);
+    }
+
+    [Theory]
+    [InlineData(OutboundReasonCodes.OptedOut, OutboundReasonCodes.OptedOut)]
+    [InlineData(OutboundReasonCodes.NumberNotInService, OmnichannelConstants.TerminalReasons.NumberNotInService)]
+    public async Task StartAsync_WhenThePersonMayNeverBeCalled_IsRefusedForGood(string reason, string terminalReason)
+    {
+        // Arrange
+        var harness = new Harness { Outbound = TestOutbound.Refusing(reason) };
+
+        // Act
+        var exception = await Assert.ThrowsAsync<OmnichannelActivityRefusedException>(
+            () => harness.CreateProcessor().StartAsync(CreateActivity(), TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(terminalReason, exception.TerminalReasonCode);
+        Assert.Empty(harness.Calls);
+        Assert.Empty(harness.SavedSessions);
+    }
+
+    [Fact]
+    public async Task StartAsync_WhenSomethingHasToBeRepairedFirst_WaitsAnHour()
+    {
+        // Arrange
+        var harness = new Harness { Outbound = TestOutbound.Refusing(OutboundReasonCodes.ConsentMissing) };
+
+        // Act
+        var exception = await Assert.ThrowsAsync<OmnichannelActivityDeferredException>(
+            () => harness.CreateProcessor().StartAsync(CreateActivity(), TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(TestOutbound.NowUtc.AddHours(1), exception.RetryAtUtc);
+        Assert.Empty(harness.Calls);
+    }
+
+    // A run that stopped after the call was placed and before the activity was saved starts the same activity again.
+    [Fact]
+    public async Task StartAsync_OfACallThatWasPlacedBefore_RingsNobodyTwice()
+    {
+        // Arrange
+        var harness = new Harness();
+        await harness.CreateProcessor().StartAsync(CreateActivity(), TestContext.Current.CancellationToken);
+        var again = CreateActivity();
+
+        // Act
+        await harness.CreateProcessor().StartAsync(again, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Single(harness.Calls);
+        Assert.Equal(ActivityStatus.AwaitingCustomerAnswer, again.Status);
+    }
+
     private static OmnichannelActivity CreateActivity()
         => new()
         {
@@ -164,7 +242,12 @@ public sealed class VoiceOmnichannelProcessorTests
 
     private sealed class Harness
     {
+        public const string DefaultCallerId = "+15550009999";
+
         private readonly Mock<ICatalog<OmnichannelChannelEndpoint>> _endpoints = new();
+        private readonly Mock<ICatalog<OmnichannelCampaign>> _campaigns = new();
+
+        public TestOutbound Outbound { get; set; } = new();
 
         public List<(string To, string From, TelnyxOutboundBridgeState ClientState)> Calls { get; } = [];
 
@@ -181,9 +264,15 @@ public sealed class VoiceOmnichannelProcessorTests
         {
             var voiceClient = new Mock<ITelnyxVoiceAgentClient>();
             voiceClient
-                .Setup(client => client.OriginateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TelnyxOutboundBridgeState>(), It.IsAny<CancellationToken>()))
-                .Callback<string, string, TelnyxOutboundBridgeState, CancellationToken>((to, from, clientState, _) => Calls.Add((to, from, clientState)))
-                .ReturnsAsync(() => CallControlId);
+                .Setup(client => client.OriginateAsync(It.IsAny<OutboundLeg>(), It.IsAny<string>(), It.IsAny<TelnyxOutboundBridgeState>(), It.IsAny<CancellationToken>()))
+                .Callback<OutboundLeg, string, TelnyxOutboundBridgeState, CancellationToken>((leg, from, clientState, _) => Calls.Add((leg.Endpoint, from, clientState)))
+                .Returns<OutboundLeg, string, TelnyxOutboundBridgeState, CancellationToken>(async (leg, from, _, token) =>
+                {
+                    // As the real client does before anything is sent.
+                    await Outbound.Guard.UseAsync(leg, ConsentChannels.Phone, PhoneNumber.TryFromE164(from, out var shown) ? shown : default, token);
+
+                    return CallControlId;
+                });
 
             var chatSessions = new Mock<IAIChatSessionManager>();
             chatSessions
@@ -196,6 +285,10 @@ public sealed class VoiceOmnichannelProcessorTests
 
             return new VoiceOmnichannelProcessor(
                 voiceClient.Object,
+                Outbound.Gate,
+                Outbound.Describer,
+                new ActivityOutboundRequests(_campaigns.Object),
+                new TestOptionsMonitor<TelnyxOptions>(new TelnyxOptions { DefaultOutboundCallerId = DefaultCallerId }),
                 _endpoints.Object,
                 chatSessions.Object,
                 clock.Object,

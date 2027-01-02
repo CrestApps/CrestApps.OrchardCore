@@ -201,6 +201,12 @@ public sealed class RealtimeVoiceConversationContext
     public string RecordingDisclosure { get; set; }
 
     /// <summary>
+    /// Gets or sets all the words the assistant must begin with, the recording notice included, or
+    /// <see langword="null"/> when there are none. Without it, the recording notice alone is given.
+    /// </summary>
+    public string OpeningNotice { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the live session was lost while the caller was still on the line,
     /// and could not be brought back.
     /// </summary>

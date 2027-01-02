@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -450,7 +451,7 @@ public sealed class AsteriskContactCenterVoiceProviderAttendedTransferTests
         public Task<AsteriskAriChannel> OriginateAsync(AsteriskAriOriginateRequest request, CancellationToken cancellationToken)
         {
             OriginatedChannelId = request.ChannelId;
-            OriginatedEndpoint = request.Endpoint;
+            OriginatedEndpoint = request.Leg.Endpoint;
             Operations.Add($"originate:{request.ChannelId}");
 
             return Task.FromResult(new AsteriskAriChannel { Id = request.ChannelId });

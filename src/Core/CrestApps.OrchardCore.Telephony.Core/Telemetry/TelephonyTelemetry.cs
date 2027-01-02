@@ -55,6 +55,11 @@ public static class TelephonyTelemetry
     public const string ScreeningStageCompliance = "compliance";
 
     /// <summary>
+    /// The stage in which the outbound rules judge the call.
+    /// </summary>
+    public const string ScreeningStageOutboundRules = "outbound_rules";
+
+    /// <summary>
     /// A call the provider no longer has was ended on the platform.
     /// </summary>
     public const string ReconcileOrphanEnded = "orphan_ended";

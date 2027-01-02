@@ -1,10 +1,12 @@
 using System.Net;
 using System.Text.Json;
+using CrestApps.OrchardCore.OutboundRules;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telnyx;
 using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -189,7 +191,7 @@ public sealed class TelnyxBridgedDialTests
         var provider = CreateProvider(new ThrowingHttpMessageHandler(NoAnswer(failure)), Credentials());
 
         // Act
-        var result = await provider.DialAsync(new DialRequest { To = Number }, TestContext.Current.CancellationToken);
+        var result = await provider.DialAsync(new DialRequest { To = Number, Leg = TestOutbound.LegTo(Number, CallerId) }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -236,7 +238,7 @@ public sealed class TelnyxBridgedDialTests
         var provider = CreateProvider(handler, Credentials());
 
         // Act
-        await provider.TransferAsync(new TransferRequest { CallId = "call-1", To = "+17025550199" }, TestContext.Current.CancellationToken);
+        await provider.TransferAsync(new TransferRequest { CallId = "call-1", To = "+17025550199", Leg = TestOutbound.LegTo("+17025550199", CallerId, OutboundLegRoles.Transfer) }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(["GET /v2/calls/call-1", "POST /v2/calls/call-1/actions/transfer"], handler.Requests.Select(Describe));
@@ -353,6 +355,7 @@ public sealed class TelnyxBridgedDialTests
         => new()
         {
             To = Number,
+            Leg = TestOutbound.LegTo(Number, CallerId),
             Metadata = new Dictionary<string, string>
             {
                 [TelephonyConstants.RequestMetadata.SoftPhoneUserId] = UserId,
@@ -452,6 +455,7 @@ public sealed class TelnyxBridgedDialTests
             new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.com/v2/") },
             new TestOptionsMonitor<TelnyxOptions>(options),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
         var clock = new Mock<IClock>();

@@ -2,12 +2,14 @@ using System.Net;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Modules.ContactCenter.Integration;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -232,7 +234,7 @@ public sealed class TelnyxIvrExternalTransferTests
                 SiteServiceFactory.Create(settings),
                 DialDestinationPolicyFactory.Create(),
                 [ownNumbers.Object],
-                providers.Object,
+                new ContactCenterTransferLegs(providers.Object, TestOutbound.Allowing.Transfers),
                 new Mock<IInteractionManager>().Object,
                 workStates.Object,
                 activities.Object,

@@ -1,11 +1,12 @@
 using System.Net;
-using CrestApps.OrchardCore.Telnyx.Services;
-using CrestApps.OrchardCore.Tests.Telephony.Doubles;
-using Moq;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
-
 using Microsoft.Extensions.Options;
+using Moq;
+
 namespace CrestApps.OrchardCore.Tests.Telephony;
 
 /// <summary>
@@ -109,6 +110,7 @@ public sealed class TelnyxExtensionVoicemailTests
             Intent = TelnyxOutboundBridgeState.AgentLegIntent,
             Destination = destination,
             CallerId = "+17787204596",
+            AttemptKey = destination.StartsWith('+') ? TestOutbound.Attempt(destination, "+17787204596") : null,
             VoicemailRecipientUserId = "user-1",
             RingTimeoutSeconds = 25,
         }.ToClientState());
@@ -149,6 +151,7 @@ public sealed class TelnyxExtensionVoicemailTests
                 new HttpClient(handler) { BaseAddress = new Uri("https://api.telnyx.test/v2/") },
                 new TestOptionsMonitor<TelnyxOptions>(new TelnyxOptions { ApiBaseUrl = "https://api.telnyx.test/v2/", ApiKey = "KEY" }),
                 new TelnyxApiRetryPolicy(TimeSpan.Zero),
+                TestOutbound.Allowing.Legs,
                 NullLogger<TelnyxApiClient>.Instance),
             NullLogger<TelnyxOutboundBridgeOrchestrator>.Instance,
             new TestOptionsMonitor<TelnyxOptions>(new TelnyxOptions

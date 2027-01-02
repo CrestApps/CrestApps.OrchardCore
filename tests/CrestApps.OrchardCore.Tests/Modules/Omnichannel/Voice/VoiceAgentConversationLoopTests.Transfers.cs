@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.Voice;
@@ -26,7 +27,7 @@ public sealed partial class VoiceAgentConversationLoopTests
 
         // Assert
         Assert.True(started);
-        Assert.Equal("+15552223333", Assert.Single(harness.Media.SideCalls).PhoneNumber);
+        Assert.Equal("+15552223333", Assert.Single(harness.Media.SideCalls).Leg.Endpoint);
         Assert.Contains("A caller needs help with a refund.", harness.Media.Spoken);
         Assert.Equal(("call-1", "side-1"), Assert.Single(harness.Media.Bridges));
         Assert.True(harness.Activity.AiEscalated);
@@ -191,9 +192,9 @@ public sealed partial class VoiceAgentConversationLoopTests
         where T : class, new()
         => activity.TryGet<T>(out var part) ? part : default;
 
-    private static LoopHarness StartTransferHarness(AICallTransferMode mode, string briefing, string holdAudio = null)
+    private static LoopHarness StartTransferHarness(AICallTransferMode mode, string briefing, string holdAudio = null, TestOutbound outbound = null)
     {
-        var harness = new LoopHarness();
+        var harness = new LoopHarness(outbound: outbound);
         harness.Activity.Status = ActivityStatus.InProgress;
         harness.Activity.InteractionType = ActivityInteractionType.Automated;
         harness.Activity.AISessionId = "session-1";

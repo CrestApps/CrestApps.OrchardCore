@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Telephony.Models;
@@ -58,10 +60,12 @@ public sealed class TelephonyCallControlBoundaryTests
         var provider = new RecordingTelephonyProvider { ResultToReturn = TelephonyResult.Success(new TelephonyCall { CallId = "call-1" }) };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.DialAsync(new DialRequest { To = destination }, TestContext.Current.CancellationToken);
@@ -80,10 +84,12 @@ public sealed class TelephonyCallControlBoundaryTests
         var provider = new RecordingTelephonyProvider { ResultToReturn = TelephonyResult.Success(new TelephonyCall { CallId = "call-1" }) };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.TransferAsync(
@@ -102,10 +108,12 @@ public sealed class TelephonyCallControlBoundaryTests
         var provider = new RecordingTelephonyProvider { ResultToReturn = TelephonyResult.Success(new TelephonyCall { CallId = "call-1" }) };
         var service = new DefaultTelephonyService(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             new StubTelephonyExtensionResolver(),
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 
         // Act
         var result = await service.DialAsync(

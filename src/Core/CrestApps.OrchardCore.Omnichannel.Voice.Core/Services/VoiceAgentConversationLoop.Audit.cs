@@ -74,12 +74,19 @@ public sealed partial class VoiceAgentConversationLoop
     }
 
     /// <summary>
-    /// Checks a live session's opening line against the disclosure it was told to give, once the session is over.
+    /// Checks a live session's opening line against the notice it was told to give, once the session is over.
     /// </summary>
     /// <param name="voiceEvent">The call's event.</param>
+    /// <param name="activity">The call's activity.</param>
     /// <param name="sessionId">The chat session the transcript is stored in.</param>
-    /// <param name="disclosure">The disclosure the assistant was to give.</param>
-    private async Task VerifyRealtimeRecordingDisclosureAsync(VoiceAgentEvent voiceEvent, string sessionId, string disclosure)
+    /// <param name="notice">All the words the assistant was to begin with.</param>
+    /// <param name="disclosure">The recording disclosure in them, when the tenant gives one.</param>
+    private async Task VerifyRealtimeOpeningAsync(
+        VoiceAgentEvent voiceEvent,
+        OmnichannelActivity activity,
+        string sessionId,
+        string notice,
+        string disclosure)
     {
         try
         {
@@ -88,7 +95,20 @@ public sealed partial class VoiceAgentConversationLoop
                 .OrderBy(prompt => prompt.CreatedUtc)
                 .ToList();
 
-            var (said, line) = RecordingDisclosureCheck.FindInOpening(disclosure, assistantLines.Select(prompt => prompt.Content));
+            var (said, line) = RecordingDisclosureCheck.FindInOpening(notice, assistantLines.Select(prompt => prompt.Content));
+
+            if (said)
+            {
+                await _outboundCalls.ReportOpeningSaidAsync(activity, CancellationToken.None);
+            }
+
+            if (string.IsNullOrWhiteSpace(disclosure))
+            {
+                return;
+            }
+
+            // The rest of the notice can be missing while the recording was announced.
+            said = said || RecordingDisclosureCheck.WasSaid(disclosure, line);
 
             // Dated by the line that gave it, or that moved on without it, rather than by when the call was checked.
             var occurredUtc = assistantLines.FirstOrDefault(prompt => ReferenceEquals(prompt.Content, line))?.CreatedUtc
@@ -102,7 +122,7 @@ public sealed partial class VoiceAgentConversationLoop
             // The check is a record of the call; it must never fail the work that finishes the call.
             _logger.LogWarning(
                 ex,
-                "Could not check the recording disclosure of AI voice activity '{ActivityId}'.",
+                "Could not check the opening of AI voice activity '{ActivityId}'.",
                 voiceEvent.ActivityId.SanitizeLogValue());
         }
     }

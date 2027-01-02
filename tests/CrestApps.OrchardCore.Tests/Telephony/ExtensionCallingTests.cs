@@ -1,10 +1,12 @@
-using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Core.Models;
 using CrestApps.OrchardCore.Telephony.Core.Services;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Telephony;
@@ -211,8 +213,10 @@ public sealed class ExtensionCallingTests
     private static DefaultTelephonyService CreateService(ITelephonyProvider provider, ITelephonyExtensionResolver resolver)
         => new(
             new StubTelephonyProviderResolver(provider),
-            new DefaultOutboundCallScreeningService([]),
             resolver,
             DialDestinationPolicyFactory.Create(),
-            new PassThroughStringLocalizer<DefaultTelephonyService>());
+            TestOutbound.Allowing.Gate,
+            TestOutbound.Allowing.Describer,
+            new PassThroughStringLocalizer<DefaultTelephonyService>(),
+            NullLogger<DefaultTelephonyService>.Instance);
 }

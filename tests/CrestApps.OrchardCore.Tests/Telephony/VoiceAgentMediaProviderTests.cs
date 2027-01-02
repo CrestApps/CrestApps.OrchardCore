@@ -4,6 +4,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Tests.OutboundRules;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -261,7 +262,7 @@ public sealed class VoiceAgentMediaProviderTests
         {
             ProviderCallId = "caller-1",
             ActivityId = "act-1",
-            PhoneNumber = "+15552223333",
+            Leg = TestOutbound.LegTo("+15552223333", "+15550001111"),
             RingTimeoutSeconds = 20,
         }, TestContext.Current.CancellationToken);
 
@@ -314,6 +315,7 @@ public sealed class VoiceAgentMediaProviderTests
             httpClient,
             new TestOptionsMonitor<TelnyxOptions>(options),
             new TelnyxApiRetryPolicy(TimeSpan.Zero),
+            TestOutbound.Allowing.Legs,
             NullLogger<TelnyxApiClient>.Instance);
 
         return new TelnyxVoiceAgentMediaProvider(apiClient, new TestOptionsMonitor<TelnyxOptions>(options));

@@ -1,3 +1,4 @@
+using CrestApps.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Telemetry;
 using CrestApps.OrchardCore.ContactCenter.Models;
@@ -168,6 +169,13 @@ public sealed class CallbackService : ICallbackService
 
         // The callback row is purged once it settles, so anything recorded only there has to move with the work.
         activity.Notes = callback.Notes;
+        activity.Put(new RequestedCallback
+        {
+            RequestedUtc = callback.RequestedUtc,
+            Number = callback.Destination,
+            AskedIn = callback.AskedIn,
+            CallbackRequestId = callback.ItemId,
+        });
         activity.Status = ActivityStatus.NotStated;
         activity.ScheduledUtc = now;
         activity.CreatedUtc = now;

@@ -83,7 +83,7 @@ public sealed partial class VoiceAgentConversationLoop
             return;
         }
 
-        var media = _mediaResolver.Get(silence.ProviderName) ?? _mediaResolver.GetDefault();
+        var media = _outboundCalls.GetMedia(silence.ProviderName);
 
         if (media is null)
         {
