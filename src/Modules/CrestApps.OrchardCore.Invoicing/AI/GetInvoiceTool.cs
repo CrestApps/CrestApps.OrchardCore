@@ -83,20 +83,6 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
         var credit = invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m ? await ReminderHolds.GetCreditAsync(services, invoice, cancellationToken) : 0m;
         var lines = invoice.Lines ?? [];
         var history = invoice.History ?? [];
-        var historyItems = new List<object>();
-
-        foreach (var entry in history.OrderByDescending(entry => entry.CreatedUtc).Take(MaxHistory))
-        {
-            historyItems.Add(new
-            {
-                kind = entry.Kind,
-                at = await LocalTimeAsync(services, entry.CreatedUtc),
-                actor = entry.ActorName,
-                amount = entry.Amount,
-                message = entry.Message,
-            });
-        }
-
         var (inFlight, returned) = await services.GetRequiredService<InvoicePaymentStates>().GetAsync(invoice, cancellationToken);
 
         return Json(new
@@ -135,18 +121,9 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
             },
             lines = lines.Take(MaxLines).Select(DescribeLine),
             linesTruncated = lines.Count > MaxLines,
-            history = historyItems,
+            history = await DescribeHistoryAsync(services, history),
             historyTruncated = history.Count > MaxHistory,
-            approval = invoice.Approval is { } approval
-                ? new
-                {
-                    submittedBy = approval.SubmittedBy,
-                    submittedAt = await LocalTimeAsync(services, approval.SubmittedUtc),
-                    approvedBy = approval.ApprovedBy,
-                    rejectedBy = approval.RejectedBy,
-                    rejectionReason = approval.RejectionReason,
-                }
-                : null,
+            approval = await DescribeApprovalAsync(services, invoice.Approval),
             revisionOf = revisionOf is null ? null : new { id = revisionOf.ItemId, number = revisionOf.Number },
             replacedBy = replacedBy is null ? null : new { id = replacedBy.ItemId, number = replacedBy.Number },
             relatedInvoice = related is null ? null : new { id = related.ItemId, number = related.Number },
@@ -206,6 +183,37 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
             },
         });
     }
+
+    private static async Task<List<object>> DescribeHistoryAsync(IServiceProvider services, IList<DocumentEvent> history)
+    {
+        var items = new List<object>();
+
+        foreach (var entry in history.OrderByDescending(entry => entry.CreatedUtc).Take(MaxHistory))
+        {
+            items.Add(new
+            {
+                kind = entry.Kind,
+                at = await LocalTimeAsync(services, entry.CreatedUtc),
+                actor = entry.ActorName,
+                amount = entry.Amount,
+                message = entry.Message,
+            });
+        }
+
+        return items;
+    }
+
+    private static async Task<object> DescribeApprovalAsync(IServiceProvider services, InvoiceApproval approval)
+        => approval is null
+            ? null
+            : new
+            {
+                submittedBy = approval.SubmittedBy,
+                submittedAt = await LocalTimeAsync(services, approval.SubmittedUtc),
+                approvedBy = approval.ApprovedBy,
+                rejectedBy = approval.RejectedBy,
+                rejectionReason = approval.RejectionReason,
+            };
 
     private static object DescribeLine(DocumentLine line)
         => new

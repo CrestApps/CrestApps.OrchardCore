@@ -31,7 +31,7 @@ public sealed class TicketRequesterAccessTests
     public async Task OnlyWhoTheAgentCanFind_MayBeTheRequester(string requester, bool canSearch, bool expected)
     {
         // Arrange
-        PartyRef.TryParse(requester, out var party);
+        var party = PartyRef.TryParse(requester, out var parsed) ? parsed : default;
 
         // Act
         var mayChoose = await Access(canSearch).MayChooseAsync(new ClaimsPrincipal(), party, TestContext.Current.CancellationToken);

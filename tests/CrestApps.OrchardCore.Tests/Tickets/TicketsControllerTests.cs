@@ -139,7 +139,6 @@ public sealed class TicketsControllerTests
 
         // Act
         var result = await kit.Controller.Create(accountId: "acme", requester: "Contact:anna");
-        var hidden = await kit.Controller.Create(accountId: "acme", requester: "Contact:supplier");
 
         // Assert: the type is chosen once, before the form, and the account and requester come along.
         var view = Assert.IsType<ViewResult>(result);
@@ -147,6 +146,11 @@ public sealed class TicketsControllerTests
         var model = Assert.IsType<TicketTypeChoiceViewModel>(view.Model);
         Assert.Equal(["IT request", "Ticket"], model.Types.Select(type => type.Text));
         Assert.Equal(("acme", "Contact:anna"), (model.AccountId, model.Requester));
+
+        // Act: a requester the agent can't find. A controller keeps one model for its results, so the first was read before.
+        var hidden = await kit.Controller.Create(accountId: "acme", requester: "Contact:supplier");
+
+        // Assert
         Assert.Null(Assert.IsType<TicketTypeChoiceViewModel>(Assert.IsType<ViewResult>(hidden).Model).Requester);
     }
 
