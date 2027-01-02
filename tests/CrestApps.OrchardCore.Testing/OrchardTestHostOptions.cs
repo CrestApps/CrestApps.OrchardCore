@@ -59,6 +59,13 @@ public sealed class OrchardTestHostOptions
     public OutboundRecorder Outbound { get; set; }
 
     /// <summary>
+    /// Gets or sets the snapshot the host starts with, or <see langword="null"/> to start empty. The tenant of the snapshot is
+    /// set up already, and the clock starts at the snapshot's time. The host needs the same application assembly as the one
+    /// that took it.
+    /// </summary>
+    public TenantSnapshot Snapshot { get; set; }
+
+    /// <summary>
     /// Gets or sets a callback that configures Orchard Core, such as adding tenant services every tenant gets.
     /// </summary>
     public Action<OrchardCoreBuilder> ConfigureOrchard { get; set; }

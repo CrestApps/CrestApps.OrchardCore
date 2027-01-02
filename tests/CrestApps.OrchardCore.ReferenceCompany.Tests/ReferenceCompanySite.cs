@@ -38,15 +38,7 @@ public class ReferenceCompanySite : IAsyncLifetime
     /// </summary>
     public static async Task<OrchardTestHost> StartAsync(IReadOnlyList<string> layers)
     {
-        var host = await OrchardTestHost.StartAsync(new OrchardTestHostOptions
-        {
-            ApplicationAssembly = typeof(ReferenceCompanySite).Assembly,
-            Name = "company",
-            SiteTimeZone = ReferenceCompanyOptions.TimeZone,
-            RunBackgroundTasks = false,
-            Clock = SimulationClock.StandingAt(SimulationClock.ToUtc(ReferenceCompanyOptions.DefaultMoment, ReferenceCompanyOptions.TimeZone)),
-            Outbound = new OutboundRecorder(),
-        });
+        var host = await StartAsync((TenantSnapshot)null);
 
         try
         {
@@ -62,6 +54,21 @@ public class ReferenceCompanySite : IAsyncLifetime
 
         return host;
     }
+
+    /// <summary>
+    /// Starts a host with a snapshot of the company, or an empty one without.
+    /// </summary>
+    public static Task<OrchardTestHost> StartAsync(TenantSnapshot snapshot)
+        => OrchardTestHost.StartAsync(new OrchardTestHostOptions
+        {
+            ApplicationAssembly = typeof(ReferenceCompanySite).Assembly,
+            Name = "company",
+            SiteTimeZone = ReferenceCompanyOptions.TimeZone,
+            RunBackgroundTasks = false,
+            Clock = SimulationClock.StandingAt(SimulationClock.ToUtc(ReferenceCompanyOptions.DefaultMoment, ReferenceCompanyOptions.TimeZone)),
+            Outbound = new OutboundRecorder(),
+            Snapshot = snapshot,
+        });
 
     /// <summary>
     /// Runs an operation in the site.

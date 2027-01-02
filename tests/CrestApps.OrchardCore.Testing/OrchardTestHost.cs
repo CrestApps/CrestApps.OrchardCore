@@ -106,6 +106,11 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
 
         try
         {
+            if (options.Snapshot is not null)
+            {
+                WriteSnapshot(options.Snapshot, applicationDataPath);
+            }
+
             application = Build(options, applicationAssembly, applicationDataPath, webRootPath);
         }
         catch
@@ -120,6 +125,11 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
 
         try
         {
+            if (options.Snapshot is not null)
+            {
+                host.ResetSimulation(options.Snapshot);
+            }
+
             if (TestDatabase.IsSqlServer)
             {
                 await host.CreateSqlServerDatabaseAsync();
@@ -647,7 +657,7 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         // Microsoft.Data.Sqlite pools its connections, and a pooled connection keeps the database file open after the host
         // is gone; on Windows that blocks deleting the folder. It is only a dependency of the CMS targets, so it is reached
         // by name.
-        Type.GetType("Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite")
+        Type.GetType(SqliteConnectionTypeName)
             ?.GetMethod("ClearAllPools", BindingFlags.Public | BindingFlags.Static)
             ?.Invoke(null, null);
 
