@@ -1148,6 +1148,12 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutReconciliationResult> ReconcileAsync(CrestApps.OrchardCore.Checkout.CheckoutSession session, System.Collections.Generic.IEnumerable<string> expectedObligationIds, System.Threading.CancellationToken cancellationToken = default);
     }
+    public interface ICheckoutRecurringPaymentMethodProvider
+    {
+        string Key { get; }
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.RecurringPaymentMethodResult> BeginPaymentMethodChangeAsync(CrestApps.OrchardCore.Checkout.Services.RecurringPaymentMethodContext context, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.RecurringPaymentMethodResult> CompletePaymentMethodChangeAsync(CrestApps.OrchardCore.Checkout.Services.RecurringPaymentMethodContext context, System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface ICheckoutRecurringPaymentProvider
     {
         string Key { get; }
@@ -1488,6 +1494,14 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public static CrestApps.OrchardCore.Checkout.Services.RecurringCancelResult Failure(string errorMessage) { }
         public static CrestApps.OrchardCore.Checkout.Services.RecurringCancelResult Success(System.DateTime? endsUtc = default) { }
     }
+    public sealed class RecurringCyclePayment : System.IEquatable<CrestApps.OrchardCore.Checkout.Services.RecurringCyclePayment>
+    {
+        public RecurringCyclePayment(System.DateTime PeriodStartUtc, System.DateTime? PeriodEndUtc, decimal Amount, string TransactionId) { }
+        public decimal Amount { get; init; }
+        public System.DateTime? PeriodEndUtc { get; init; }
+        public System.DateTime PeriodStartUtc { get; init; }
+        public string TransactionId { get; init; }
+    }
     public sealed class RecurringPauseResult
     {
         public RecurringPauseResult() { }
@@ -1495,6 +1509,30 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public bool Succeeded { get; set; }
         public static CrestApps.OrchardCore.Checkout.Services.RecurringPauseResult Failure(string errorMessage) { }
         public static CrestApps.OrchardCore.Checkout.Services.RecurringPauseResult Success() { }
+    }
+    public sealed class RecurringPaymentMethodContext
+    {
+        public RecurringPaymentMethodContext() { }
+        public decimal Amount { get; set; }
+        public string CancelUrl { get; set; }
+        public string Currency { get; set; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> ProviderData { get; set; }
+        public string ProviderSubscriptionId { get; set; }
+        public string ReturnUrl { get; set; }
+        public System.DateTime? UnpaidPeriodStartUtc { get; set; }
+    }
+    public sealed class RecurringPaymentMethodResult
+    {
+        public RecurringPaymentMethodResult() { }
+        public string ErrorMessage { get; set; }
+        public CrestApps.OrchardCore.Checkout.Services.RecurringCyclePayment Payment { get; set; }
+        public string PaymentError { get; set; }
+        public string PaymentUrl { get; set; }
+        public string RedirectUrl { get; set; }
+        public bool Succeeded { get; set; }
+        public static CrestApps.OrchardCore.Checkout.Services.RecurringPaymentMethodResult Changed(CrestApps.OrchardCore.Checkout.Services.RecurringCyclePayment payment = null, string paymentError = null, string paymentUrl = null) { }
+        public static CrestApps.OrchardCore.Checkout.Services.RecurringPaymentMethodResult Failure(string errorMessage) { }
+        public static CrestApps.OrchardCore.Checkout.Services.RecurringPaymentMethodResult Redirect(string url) { }
     }
     public enum RecurringProrationBehavior
     {
