@@ -62,8 +62,8 @@ public sealed partial class ScriptedRunner(OfficeSite site)
             // The tool itself says whether it was reached, also when the site should have refused the call.
             calls.Add(new RecordedCall(id, step.Tool, arguments, result, Ran: site.Recorder.Calls.Count > reached, asks, isPermitted));
 
-            // A tool that did its work answers with JSON, and one that refused with a sentence.
-            if (IsJson(result) == step.Fails)
+            // A tool that did its work answers with JSON, and one that refused with a sentence, unless the step says what it answers.
+            if (step.Says is null ? IsJson(result) == step.Fails : result?.Contains(step.Says, StringComparison.Ordinal) != true)
             {
                 throw new InvalidOperationException($"The solution '{solution.Name}' of the task '{task.Id}' did not expect this of {step.Tool} {arguments.ToJsonString()}: {result}");
             }

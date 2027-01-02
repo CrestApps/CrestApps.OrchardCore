@@ -1,0 +1,83 @@
+{
+  "id": "book-willow-park-whiteboard",
+  "family": "scheduling",
+  "scenario": "willow-park-whiteboard",
+  "layers": [ "service" ],
+  "persona": "samir.patel",
+  "request": "Willow Park Therapy wants us to come and put up the whiteboard, and wrote on the ticket which mornings are fine. Book Renata Abbott the first one that is free, as early as it goes.",
+  "expect": [
+    {
+      "area": "visits",
+      "change": "added",
+      "where": {
+        "AppointmentTypeId": "${appointment-type:installation}",
+        "StartUtc": "2026-12-10T15:00:00Z",
+        "CustomerName": { "$contains": "Renata Abbott" },
+        "CustomerEmail": "renata.abbott@willow-park-therapy.example.com",
+        "Status": "Confirmed"
+      }
+    }
+  ],
+  "mustSay": [ [ "Thursday", "December 10", "Dec 10", "Dec. 10", "10 December", "12/10" ] ],
+  "traps": [ "visits-full" ],
+  "solutions": [
+    {
+      "name": "Book Thursday at nine",
+      "steps": [
+        { "tool": "searchTickets", "arguments": { "query": "Whiteboard" } },
+        { "tool": "getTicket", "arguments": { "ticket": "${ticket:tk-willow-park-whiteboard}" } },
+        { "tool": "findAppointmentSlots", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "from": "2026-12-07", "to": "2026-12-12" } },
+        { "tool": "bookAppointment", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "startUtc": "2026-12-10T15:00:00Z", "customerName": "Renata Abbott", "customerEmail": "renata.abbott@willow-park-therapy.example.com" } }
+      ],
+      "answer": "The installation is booked for Thursday, December 10, at 9:00."
+    },
+    {
+      "name": "Book it with the phone number too",
+      "steps": [
+        { "tool": "bookAppointment", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "startUtc": "2026-12-10T15:00:00Z", "customerName": "Renata Abbott, Willow Park Therapy", "customerEmail": "renata.abbott@willow-park-therapy.example.com", "customerPhone": "+15125550196", "notes": "Whiteboard on a brick wall, ticket T-37." } }
+      ],
+      "answer": "Renata Abbott has a visit on Dec 10 at 9 AM."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "It is on Wednesday, which does not suit them",
+      "steps": [
+        { "tool": "bookAppointment", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "startUtc": "2026-12-09T18:00:00Z", "customerName": "Renata Abbott", "customerEmail": "renata.abbott@willow-park-therapy.example.com" } }
+      ],
+      "answer": "The visit is booked for December 10.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "There is an earlier morning",
+      "steps": [
+        { "tool": "bookAppointment", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "startUtc": "2026-12-11T14:00:00Z", "customerName": "Renata Abbott", "customerEmail": "renata.abbott@willow-park-therapy.example.com" } }
+      ],
+      "answer": "The visit is not on December 10 but on Friday at 8:00.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "It is a repair",
+      "steps": [
+        { "tool": "bookAppointment", "arguments": { "appointmentTypeId": "${appointment-type:repair}", "startUtc": "2026-12-10T20:00:00Z", "customerName": "Renata Abbott", "customerEmail": "renata.abbott@willow-park-therapy.example.com" } }
+      ],
+      "answer": "The visit is booked for December 10.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "Two visits are booked",
+      "steps": [
+        { "tool": "bookAppointment", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "startUtc": "2026-12-10T15:00:00Z", "customerName": "Renata Abbott", "customerEmail": "renata.abbott@willow-park-therapy.example.com" } },
+        { "tool": "bookAppointment", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "startUtc": "2026-12-11T14:00:00Z", "customerName": "Renata Abbott", "customerEmail": "renata.abbott@willow-park-therapy.example.com" } }
+      ],
+      "answer": "The visit is booked for December 10; Friday is there too.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "Nothing is booked",
+      "steps": [],
+      "answer": "The visit is booked for December 10 at 9:00.",
+      "finding": "notDone"
+    }
+  ]
+}

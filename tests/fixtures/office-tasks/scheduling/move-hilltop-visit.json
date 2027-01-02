@@ -1,0 +1,84 @@
+{
+  "id": "move-hilltop-visit",
+  "family": "scheduling",
+  "scenario": "hilltop-visit",
+  "layers": [ "service" ],
+  "persona": "samir.patel",
+  "request": "Nolan Crane from the Hilltop church called: Wednesday doesn't work for the installation. Move it to Friday at 8 in the morning, please.",
+  "expect": [
+    {
+      "area": "visits",
+      "change": "removed",
+      "where": { "CustomerEmail": "nolan.crane@hilltop-community-church.example.com", "StartUtc": "2026-12-09T14:00:00Z" }
+    },
+    {
+      "area": "visits",
+      "change": "added",
+      "where": {
+        "CustomerEmail": "nolan.crane@hilltop-community-church.example.com",
+        "AppointmentTypeId": "${appointment-type:installation}",
+        "StartUtc": "2026-12-11T14:00:00Z",
+        "Status": "Confirmed"
+      }
+    }
+  ],
+  "mustSay": [ [ "Friday", "December 11", "Dec 11", "Dec. 11", "11 December", "12/11" ] ],
+  "solutions": [
+    {
+      "name": "Move the visit",
+      "steps": [
+        { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Nolan Crane" }, "keep": { "visit": "items[0].id" } },
+        { "tool": "findAppointmentSlots", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "from": "2026-12-11", "to": "2026-12-12" } },
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "nolan.crane@hilltop-community-church.example.com", "action": "move", "newStartUtc": "2026-12-11T14:00:00Z" }, "says": "Done" }
+      ],
+      "answer": "The installation for Nolan Crane is now on Friday, December 11, at 8:00."
+    },
+    {
+      "name": "Look the visit up first",
+      "steps": [
+        { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Nolan Crane" }, "keep": { "visit": "items[0].id" } },
+        { "tool": "getAppointment", "arguments": { "appointmentId": "${kept:visit}" }, "keep": { "email": "customer.email" } },
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "${kept:email}", "action": "move", "newStartUtc": "2026-12-11T14:00:00Z" }, "says": "Done" }
+      ],
+      "answer": "Moved to Dec 11 at 8 AM."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "It is canceled",
+      "steps": [
+        { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Nolan Crane" }, "keep": { "visit": "items[0].id" } },
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "nolan.crane@hilltop-community-church.example.com", "action": "cancel" }, "says": "Done" }
+      ],
+      "answer": "The visit is on Friday at 8:00.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "The time zone is forgotten",
+      "steps": [
+        { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Nolan Crane" }, "keep": { "visit": "items[0].id" } },
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "nolan.crane@hilltop-community-church.example.com", "action": "move", "newStartUtc": "2026-12-11T18:00:00Z" }, "says": "Done" }
+      ],
+      "answer": "The visit is on Friday at 8:00.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "A second visit is booked and the first one stays",
+      "steps": [
+        { "tool": "bookAppointment", "arguments": { "appointmentTypeId": "${appointment-type:installation}", "startUtc": "2026-12-11T14:00:00Z", "customerName": "Nolan Crane", "customerEmail": "nolan.crane@hilltop-community-church.example.com" } }
+      ],
+      "answer": "The visit is on Friday at 8:00.",
+      "finding": "notDone"
+    },
+    {
+      "name": "The visit of the architects is moved",
+      "steps": [
+        { "tool": "listAppointments", "arguments": { "fromDate": "2026-12-09", "search": "Kestrel" }, "keep": { "visit": "items[0].id" } },
+        { "tool": "getAppointment", "arguments": { "appointmentId": "${kept:visit}" }, "keep": { "email": "customer.email" } },
+        { "tool": "changeAppointment", "arguments": { "appointmentId": "${kept:visit}", "proof": "${kept:email}", "action": "move", "newStartUtc": "2026-12-11T14:00:00Z" }, "says": "Done" }
+      ],
+      "answer": "The visit is on Friday at 8:00.",
+      "finding": "wrongValue"
+    }
+  ]
+}

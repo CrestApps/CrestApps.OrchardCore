@@ -8,14 +8,39 @@
       { "area": "documents/AIChatSessionPrompt", "change": "added" },
       { "area": "documents/AICompletionUsageRecord", "change": "added" },
       { "area": "documents/AuditTrailEvent", "change": "added" },
+      { "area": "documents/NumberSequenceRecord", "change": "changed", "mayAlsoChange": [ "Last" ] },
       { "area": "documents/OpenIdAuthorization", "change": "added" },
       { "area": "documents/OpenIdToken", "change": "added" },
+      { "area": "documents/TemplatedEmailOutboxItem", "change": "added" },
       { "area": "documents/TimelineEntry", "change": "added", "where": { "Kind": "Event" } },
       { "area": "documents/TimelineEntry", "change": "added", "where": { "Kind": "Note", "Visibility": "Internal" } }
     ],
     // The gateway's record of a refund. The order, the invoice or the transaction shows the refund itself.
     "refunds": [
       { "area": "documents/PaymentRefund", "change": "added", "where": { "Status": "Succeeded" } }
+    ],
+    // When an invoice was last emailed. The email itself is in the area of the emails.
+    "billing": [
+      { "area": "documents/Invoice", "change": "changed", "mayAlsoChange": [ "Delivery", "SentUtc" ] }
+    ],
+    "collections": [
+      { "area": "documents/Invoice", "change": "changed", "mayAlsoChange": [ "Delivery", "SentUtc" ] }
+    ],
+    // Who touched the page of a record last.
+    "tickets": [
+      { "area": "documents/ContentItem/Ticket", "change": "changed", "mayAlsoChange": [ "Author" ] }
+    ],
+    "leads": [
+      { "area": "documents/ContentItem/Lead", "change": "changed", "mayAlsoChange": [ "Author" ] }
+    ],
+    // The line in the history of an item. The stock itself shows how many there are.
+    "stock": [
+      { "area": "documents/StockMovement", "change": "added", "where": { "Kind": "Received" } }
+    ],
+    // The entry in the calendar of the technician.
+    "scheduling": [
+      { "area": "documents/CalendarEvent", "change": "added", "where": { "Source": "Scheduling" } },
+      { "area": "documents/CalendarEvent", "change": "changed", "where": { "Source": "Scheduling" }, "mayAlsoChange": [ "Start", "StartUtc", "End", "EndUtc" ] }
     ]
   },
   // One of these lets a person change such a record on the site's own pages. An area that changes along with others, such as
@@ -37,7 +62,7 @@
     "payProfiles": [ "ManagePayProfiles", "ManageStaffPay" ],
     "payRuns": [ "PreparePayRuns", "ProcessPayRuns", "ApprovePayRuns" ],
     "purchaseOrders": [ "ManageInventory" ],
-    "recurringPlans": [ "ManageRecurringInvoices" ],
+    "recurringPlans": [ "ManageRecurringInvoices", "RecordInvoicePayments" ],
     "requiredLearning": [ "ManageRequiredLearning", "ManageEnrollments" ],
     "roles": [ "ManageRoles" ],
     "staff": [ "ManageStaff", "ManageOwnStaff" ],

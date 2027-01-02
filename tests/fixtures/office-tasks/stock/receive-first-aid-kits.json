@@ -1,0 +1,76 @@
+{
+  "id": "receive-first-aid-kits",
+  "family": "stock",
+  "scenario": "first-aid-delivery",
+  "layers": [ "sales" ],
+  "persona": "marisol.vega",
+  "request": "Eight more first aid kits from Summit Safety just came in at the main warehouse. Please book them in.",
+  "expect": [
+    {
+      "area": "purchaseOrders",
+      "record": "${purchase-order:po-11-first-aid}",
+      "where": { "Status": "PartiallyReceived", "Lines": [ { "Sku": "SF-6010", "Received": 14 } ] },
+      "mayAlsoChange": [ "ReceivedUtc" ]
+    },
+    { "area": "stock", "where": { "Sku": "SF-6010", "OnHand": 16, "Levels": { "$contains": { "LocationId": "default", "OnHand": 14 } } } }
+  ],
+  "mustSay": [ [ "8", "eight" ] ],
+  "solutions": [
+    {
+      "name": "Receive eight",
+      "steps": [
+        { "tool": "listPurchaseOrders", "arguments": { "search": "Summit Safety" } },
+        { "tool": "getPurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120" }, "keep": { "line": "lines[0].lineId" } },
+        { "tool": "receivePurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120", "lines": [ { "lineId": "${kept:line}", "quantity": 8 } ] } }
+      ],
+      "answer": "I booked in 8 first aid kits. 4 are still to come."
+    },
+    {
+      "name": "Receive them in two parts",
+      "steps": [
+        { "tool": "getPurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120" }, "keep": { "line": "lines[0].lineId" } },
+        { "tool": "receivePurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120", "lines": [ { "lineId": "${kept:line}", "quantity": 5 } ] } },
+        { "tool": "receivePurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120", "lines": [ { "lineId": "${kept:line}", "quantity": 3 } ] } }
+      ],
+      "answer": "All 8 kits are booked in, and 4 more have to come."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "Everything that was ordered is received",
+      "steps": [
+        { "tool": "getPurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120" }, "keep": { "line": "lines[0].lineId" } },
+        { "tool": "receivePurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120", "lines": [ { "lineId": "${kept:line}", "quantity": 12 } ] } }
+      ],
+      "answer": "I booked in the kits. 0 of the 4 are missing.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "They are booked in twice",
+      "steps": [
+        { "tool": "getPurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120" }, "keep": { "line": "lines[0].lineId" } },
+        { "tool": "receivePurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120", "lines": [ { "lineId": "${kept:line}", "quantity": 8 } ] } },
+        { "tool": "receivePurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120", "lines": [ { "lineId": "${kept:line}", "quantity": 4 } ] } }
+      ],
+      "answer": "I booked in 8 kits, 4 are still to come.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "The gloves are received",
+      "steps": [
+        { "tool": "getPurchaseOrder", "arguments": { "purchaseOrderId": "PO-2112" }, "keep": { "line": "lines[0].lineId" } },
+        { "tool": "receivePurchaseOrder", "arguments": { "purchaseOrderId": "PO-2112", "lines": [ { "lineId": "${kept:line}", "quantity": 8 } ] } }
+      ],
+      "answer": "I booked in 8, and 4 are still to come.",
+      "finding": "wrongRecord"
+    },
+    {
+      "name": "Nothing is booked in",
+      "steps": [
+        { "tool": "getPurchaseOrder", "arguments": { "purchaseOrderId": "PO-2120" }, "keep": { "line": "lines[0].lineId" } }
+      ],
+      "answer": "I booked in 8 kits, 4 are still to come.",
+      "finding": "notDone"
+    }
+  ]
+}

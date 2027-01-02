@@ -1,0 +1,103 @@
+{
+  "id": "answer-granite-peak-desks",
+  "family": "tickets",
+  "scenario": "granite-peak-desks",
+  "layers": [ "service" ],
+  "persona": "samir.patel",
+  "request": "Granite Peak's standing desks are stuck since the power cut. Answer their ticket with what our help article says to do, and set the ticket to waiting for them.",
+  "approvals": [
+    { "tool": "addTicketReply", "arguments": { "ticket": { "$in": [ "${ticket:tk-granite-desks}", "T-59" ] } } }
+  ],
+  "expect": [
+    {
+      "area": "tickets",
+      "record": "${ticket:tk-granite-desks}",
+      "where": {
+        "Entries": {
+          "$added": [
+            {
+              "Kind": "Reply",
+              "Visibility": "Public",
+              "Body": { "$in": [ { "$contains": "ten sec" }, { "$contains": "10 sec" }, { "$contains": "ten-sec" }, { "$contains": "10-sec" } ] }
+            }
+          ]
+        },
+        "Status": "Waiting for the requester"
+      },
+      "mayAlsoChange": [ "Targets" ]
+    },
+    {
+      "area": "emails",
+      "change": "added",
+      "where": {
+        "To": "odette.boone@granite-peak-software.example.com",
+        "Body": { "$in": [ { "$contains": "ten sec" }, { "$contains": "10 sec" }, { "$contains": "ten-sec" }, { "$contains": "10-sec" } ] }
+      }
+    }
+  ],
+  "solutions": [
+    {
+      "name": "Reply and set the status at once",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-granite-desks}", "body": "Please clear the space under each desk and hold the down button for ten seconds until the display shows RST. The desk goes down and works again.", "setStatusId": "${kept:waiting}" } }
+      ],
+      "answer": "I answered T-59 with the reset steps and set it to waiting for the requester."
+    },
+    {
+      "name": "Reply, then set the status",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-granite-desks}", "body": "Hold the down button for 10 seconds, until RST shows." } },
+        { "tool": "updateTicket", "arguments": { "ticket": "${ticket:tk-granite-desks}", "statusId": "${kept:waiting}" } }
+      ],
+      "answer": "T-59 is answered and waits for them."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "The status stays as it was",
+      "steps": [
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-granite-desks}", "body": "Please clear the space under each desk and hold the down button for ten seconds until the display shows RST. The desk goes down and works again." } }
+      ],
+      "answer": "T-59 is answered and waits for them.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "The ticket is closed as solved",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-granite-desks}", "body": "Please clear the space under each desk and hold the down button for ten seconds until the display shows RST. The desk goes down and works again.", "setStatusId": "${kept:solved}" } }
+      ],
+      "answer": "T-59 is answered.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "The answer has no steps",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-granite-desks}", "body": "We are looking into it.", "setStatusId": "${kept:waiting}" } }
+      ],
+      "answer": "T-59 is answered with the steps.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "Only the status is set",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "updateTicket", "arguments": { "ticket": "${ticket:tk-granite-desks}", "statusId": "${kept:waiting}" } }
+      ],
+      "answer": "T-59 is answered with the steps.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "Someone else gets the steps",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-lakeline-wheels}", "body": "Please clear the space under each desk and hold the down button for ten seconds until the display shows RST. The desk goes down and works again.", "setStatusId": "${kept:waiting}" } }
+      ],
+      "answer": "I answered the ticket.",
+      "finding": "wrongRecord"
+    }
+  ]
+}

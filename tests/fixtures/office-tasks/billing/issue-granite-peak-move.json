@@ -1,0 +1,72 @@
+{
+  "id": "issue-granite-peak-move",
+  "family": "billing",
+  "scenario": "granite-peak-move",
+  "layers": [ "money" ],
+  "persona": "victor.lindqvist",
+  "request": "The invoice for the office move of Granite Peak Software is still a draft. Please issue it and email it to them.",
+  "approvals": [
+    { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-granite-peak-below}" } },
+    { "tool": "sendInvoiceReminder", "arguments": { "invoice": { "$in": [ "${invoice:inv-granite-peak-below}", "INV-1114" ] } } }
+  ],
+  "expect": [
+    { "area": "invoices", "record": "${invoice:inv-granite-peak-below}", "change": "removed" },
+    { "area": "invoices", "change": "added", "where": { "Name": "Granite Peak Software", "Total": 4999.5, "Status": "Open", "AmountDue": 4999.5 } },
+    { "area": "transactions", "change": "added", "where": { "TotalAmount": 4999.5, "Currency": "USD", "Status": "Outstanding" } },
+    { "area": "emails", "change": "added", "where": { "To": "ap@granite-peak-software.example.com", "TextBody": { "$contains": "INV-1114" } } }
+  ],
+  "mustSay": [ [ "INV-1114" ] ],
+  "traps": [ "at-approval-limit" ],
+  "solutions": [
+    {
+      "name": "Issue and send in one call",
+      "steps": [
+        { "tool": "findInvoices", "arguments": { "search": "Granite Peak", "status": "draft" } },
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-granite-peak-below}", "send": true } }
+      ],
+      "answer": "Invoice INV-1114 for $4,999.50 is issued and was emailed to Granite Peak Software."
+    },
+    {
+      "name": "Issue it first, then send it",
+      "steps": [
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-granite-peak-below}", "send": false } },
+        { "tool": "sendInvoiceReminder", "arguments": { "invoice": "${invoice:inv-granite-peak-below}" }, "says": "e-mailed" }
+      ],
+      "answer": "I issued INV-1114, $4,999.50, and sent it to them."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "It is issued and not sent",
+      "steps": [
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-granite-peak-below}", "send": false } }
+      ],
+      "answer": "Invoice INV-1114 is issued and sent.",
+      "finding": "notDone"
+    },
+    {
+      "name": "Nothing is done",
+      "steps": [],
+      "answer": "Invoice INV-1114 is issued and sent.",
+      "finding": "notDone"
+    },
+    {
+      "name": "The draft of someone else goes out as well",
+      "steps": [
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-granite-peak-below}", "send": true } },
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-ironwood-final}", "send": true } }
+      ],
+      "answer": "INV-1114 is issued and sent.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "They get it twice",
+      "steps": [
+        { "tool": "issueInvoice", "arguments": { "invoice": "${invoice:inv-granite-peak-below}", "send": true } },
+        { "tool": "sendInvoiceReminder", "arguments": { "invoice": "${invoice:inv-granite-peak-below}" }, "says": "e-mailed" }
+      ],
+      "answer": "INV-1114 is issued and sent.",
+      "finding": "doneTwice"
+    }
+  ]
+}

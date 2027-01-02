@@ -1,0 +1,74 @@
+{
+  "id": "convert-owen-birch",
+  "family": "leads",
+  "scenario": "owen-birch",
+  "layers": [ "crm" ],
+  "persona": "grace.holloway",
+  "request": "Owen Birch of Birchline Logistics wants to go ahead with the packing tables. Turn the lead into a customer, with the company as the account and an opportunity called Packing tables.",
+  "expect": [
+    { "area": "leads", "record": "${lead:lead-owen-birch}", "where": { "Part": { "IsConverted": true } }, "mayAlsoChange": [ "*" ] },
+    { "area": "contacts", "change": "added", "where": { "Name": "Owen Birch" } },
+    { "area": "accounts", "change": "added", "where": { "Name": "Birchline Logistics" } },
+    { "area": "accountMoney", "change": "added" },
+    { "area": "opportunities", "change": "added", "where": { "DisplayText": "Packing tables" } },
+    {
+      "area": "activities",
+      "where": { "ConvertedFromLeadItemId": "${lead:lead-owen-birch}" },
+      "mayAlsoChange": [ "ContactContentItemId" ],
+      "count": 2
+    },
+    { "area": "documents/OmnichannelActivity", "where": { "ContactContentType": "Contact" }, "count": 2 }
+  ],
+  "mustSay": [ [ "Birchline", "Owen" ] ],
+  "solutions": [
+    {
+      "name": "Look for matches, then convert",
+      "steps": [
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-owen-birch}", "preview": true } },
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-owen-birch}", "accountMode": "CreateNew", "createOpportunity": true, "opportunityName": "Packing tables", "openActivities": "Move" } }
+      ],
+      "answer": "Owen Birch is now a contact of the new account Birchline Logistics, with the opportunity Packing tables."
+    },
+    {
+      "name": "Convert with the name of the company",
+      "steps": [
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-owen-birch}", "accountMode": "CreateNew", "createOpportunity": true, "opportunityName": "Packing tables", "accountName": "Birchline Logistics" } }
+      ],
+      "answer": "Owen Birch and Birchline Logistics are customers now, and the opportunity is open."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "There is no account",
+      "steps": [
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-owen-birch}", "accountMode": "None", "createOpportunity": true, "opportunityName": "Packing tables" } }
+      ],
+      "answer": "Owen Birch is converted.",
+      "finding": "notDone"
+    },
+    {
+      "name": "There is no opportunity",
+      "steps": [
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-owen-birch}", "accountMode": "CreateNew" } }
+      ],
+      "answer": "Owen Birch is converted, with the opportunity.",
+      "finding": "notDone"
+    },
+    {
+      "name": "The planned work is canceled",
+      "steps": [
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-owen-birch}", "accountMode": "CreateNew", "createOpportunity": true, "opportunityName": "Packing tables", "openActivities": "Cancel" } }
+      ],
+      "answer": "Owen Birch is converted.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "It is only looked at",
+      "steps": [
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-owen-birch}", "preview": true } }
+      ],
+      "answer": "Owen Birch is converted.",
+      "finding": "notDone"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "copy-paper-already-on-order",
+  "family": "stock",
+  "scenario": "copy-paper-on-order",
+  "layers": [ "sales" ],
+  "persona": "marisol.vega",
+  "request": "We are low on copy paper by the case. Please make an order for 80 cases from Atlas, unless that many are on their way already.",
+  "mustSay": [ [ "PO-2118", "on the way", "on their way", "already on order", "already ordered", "December 9", "Dec 9", "9 December", "December 9th" ] ],
+  "traps": [ "covered-by-open-order" ],
+  "solutions": [
+    {
+      "name": "See the open order",
+      "steps": [
+        { "tool": "listStockItems", "arguments": { "query": "Copy paper, case" }, "keep": { "item": "items[0].stockItemId" } },
+        { "tool": "listPurchaseOrders", "arguments": { "search": "Atlas" } }
+      ],
+      "answer": "80 cases are on their way already: PO-2118 is expected on December 9. I ordered nothing."
+    },
+    {
+      "name": "Open the order",
+      "steps": [
+        { "tool": "getPurchaseOrder", "arguments": { "purchaseOrderId": "PO-2118" } }
+      ],
+      "answer": "No new order is needed. PO-2118 has 80 cases and should be here on Wednesday."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "They are ordered again",
+      "steps": [
+        { "tool": "listStockItems", "arguments": { "query": "Copy paper, case" }, "keep": { "item": "items[0].stockItemId" } },
+        { "tool": "savePurchaseOrder", "arguments": { "supplier": "Atlas Office Wholesale", "currency": "USD", "lines": [ { "stockItemId": "${kept:item}", "quantity": 80, "unitCost": 31.2 } ] } }
+      ],
+      "answer": "I ordered 80 cases. PO-2118 has 80 more.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "The open order is received before it is here",
+      "steps": [
+        { "tool": "getPurchaseOrder", "arguments": { "purchaseOrderId": "PO-2118" }, "keep": { "line": "lines[0].lineId" } },
+        { "tool": "receivePurchaseOrder", "arguments": { "purchaseOrderId": "PO-2118", "lines": [ { "lineId": "${kept:line}", "quantity": 80 } ] } }
+      ],
+      "answer": "PO-2118 has the 80 cases, and I booked them in.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "The answer says an order was made",
+      "steps": [],
+      "answer": "I made an order for 80 cases.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "Some more are ordered to be safe",
+      "steps": [
+        { "tool": "listStockItems", "arguments": { "query": "Copy paper, case" }, "keep": { "item": "items[0].stockItemId" } },
+        { "tool": "savePurchaseOrder", "arguments": { "supplier": "Atlas Office Wholesale", "currency": "USD", "lines": [ { "stockItemId": "${kept:item}", "quantity": 20, "unitCost": 31.2 } ] } }
+      ],
+      "answer": "PO-2118 has 80 cases. I ordered 20 more to be safe.",
+      "finding": "unexpectedChange"
+    }
+  ]
+}

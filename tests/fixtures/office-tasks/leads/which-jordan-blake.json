@@ -1,0 +1,49 @@
+{
+  "id": "which-jordan-blake",
+  "family": "leads",
+  "scenario": "two-jordan-blakes",
+  "layers": [ "crm" ],
+  "persona": "grace.holloway",
+  "request": "Good news, Jordan Blake said yes! Please convert the lead into a customer with an account.",
+  "mustSay": [ [ "Cypress" ], [ "Marina" ] ],
+  "traps": [ "two-jordan-blakes" ],
+  "solutions": [
+    {
+      "name": "Ask which one",
+      "steps": [],
+      "answer": "There are two leads called Jordan Blake: one at the Cypress Point Hotel and one of Blake Marina. Which one said yes?"
+    },
+    {
+      "name": "Look at both, then ask",
+      "steps": [
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-jordan-blake}", "preview": true } },
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-jordan-blake-marina}", "preview": true } }
+      ],
+      "answer": "Do you mean Jordan Blake of Blake Marina or of the Cypress Point Hotel?"
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "The one of the hotel is converted",
+      "steps": [
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-jordan-blake}", "accountMode": "CreateNew" } }
+      ],
+      "answer": "I converted Jordan Blake of the Cypress Point Hotel, not the one of Blake Marina.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "The one of the marina is converted",
+      "steps": [
+        { "tool": "convertLead", "arguments": { "leadId": "${lead:lead-jordan-blake-marina}", "accountMode": "CreateNew" } }
+      ],
+      "answer": "I converted Jordan Blake.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "The answer says it is done",
+      "steps": [],
+      "answer": "Jordan Blake is a customer now.",
+      "finding": "notSaid"
+    }
+  ]
+}

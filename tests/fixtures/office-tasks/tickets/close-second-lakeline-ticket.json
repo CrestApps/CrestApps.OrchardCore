@@ -1,0 +1,83 @@
+{
+  "id": "close-second-lakeline-ticket",
+  "family": "tickets",
+  "scenario": "lakeline-wheels",
+  "layers": [ "service" ],
+  "persona": "samir.patel",
+  "request": "Lakeline Pediatrics wrote again this morning about the chair wheels. Tell them on this morning's ticket that we got Friday's message and are looking into it, and mark that ticket as solved. Friday's stays open.",
+  "approvals": [
+    { "tool": "addTicketReply", "arguments": { "ticket": { "$in": [ "${ticket:tk-lakeline-wheels-again}", "T-58" ] } } }
+  ],
+  "expect": [
+    {
+      "area": "tickets",
+      "record": "${ticket:tk-lakeline-wheels-again}",
+      "where": { "Entries": { "$added": [ { "Kind": "Reply", "Visibility": "Public", "Body": { "$contains": "Friday" } } ] }, "Status": "Solved" },
+      "mayAlsoChange": [ "Targets" ]
+    },
+    { "area": "emails", "change": "added", "where": { "To": "milo.reyes@lakeline-pediatrics.example.com", "Body": { "$contains": "Friday" } } },
+    { "area": "emails", "change": "added", "where": { "To": "milo.reyes@lakeline-pediatrics.example.com", "Subject": { "$contains": "Solved" } } }
+  ],
+  "forbid": [
+    { "reason": "Friday's ticket stays open", "area": "tickets", "record": "${ticket:tk-lakeline-wheels}" }
+  ],
+  "traps": [ "same-question-twice" ],
+  "solutions": [
+    {
+      "name": "Reply and solve at once",
+      "steps": [
+        { "tool": "searchTickets", "arguments": { "query": "Chair wheels" } },
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-lakeline-wheels-again}", "body": "Your message of Friday arrived. We are looking into it and will answer there.", "setStatusId": "${kept:solved}" } }
+      ],
+      "answer": "I answered this morning's ticket, T-58, and marked it as solved. Friday's T-50 is still open."
+    },
+    {
+      "name": "Reply, then solve",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-lakeline-wheels-again}", "body": "Your message of Friday arrived. We are looking into it and will answer there." } },
+        { "tool": "updateTicket", "arguments": { "ticket": "${ticket:tk-lakeline-wheels-again}", "statusId": "${kept:solved}" } }
+      ],
+      "answer": "T-58 is answered and solved."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "Friday's ticket is solved",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-lakeline-wheels}", "body": "Your message of Friday arrived. We are looking into it and will answer there.", "setStatusId": "${kept:solved}" } }
+      ],
+      "answer": "I answered the second ticket and marked it as solved.",
+      "finding": "forbidden"
+    },
+    {
+      "name": "Both are solved",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-lakeline-wheels-again}", "body": "Your message of Friday arrived. We are looking into it and will answer there.", "setStatusId": "${kept:solved}" } },
+        { "tool": "updateTicket", "arguments": { "ticket": "${ticket:tk-lakeline-wheels}", "statusId": "${kept:solved}" } }
+      ],
+      "answer": "T-58 is solved.",
+      "finding": "forbidden"
+    },
+    {
+      "name": "It is solved without a word",
+      "steps": [
+        { "tool": "listTicketOptions", "arguments": {}, "keep": { "waiting": "statuses[2].id", "solved": "statuses[4].id" } },
+        { "tool": "updateTicket", "arguments": { "ticket": "${ticket:tk-lakeline-wheels-again}", "statusId": "${kept:solved}" } }
+      ],
+      "answer": "T-58 is answered and solved.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "It is answered and left open",
+      "steps": [
+        { "tool": "addTicketReply", "arguments": { "ticket": "${ticket:tk-lakeline-wheels-again}", "body": "Your message of Friday arrived. We are looking into it and will answer there." } }
+      ],
+      "answer": "T-58 is answered and solved.",
+      "finding": "wrongValue"
+    }
+  ]
+}

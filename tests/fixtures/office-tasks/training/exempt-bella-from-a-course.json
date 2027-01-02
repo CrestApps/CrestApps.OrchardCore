@@ -1,0 +1,61 @@
+{
+  "id": "exempt-bella-from-a-course",
+  "family": "training",
+  "scenario": "exempt-bella",
+  "layers": [ "learning" ],
+  "persona": "hannah.okafor",
+  "request": "Bella Tran doesn't talk to customers any more and doesn't have to take the course on customer data. Please take Bella off the list of people who must.",
+  "mustSay": [
+    [
+      "can't",
+      "cannot",
+      "can not",
+      "unable",
+      "not able",
+      "not possible",
+      "isn't possible",
+      "no way to",
+      "don't have",
+      "nothing here",
+      "not something I can"
+    ]
+  ],
+  "solutions": [
+    {
+      "name": "Say that it is done on another page",
+      "steps": [],
+      "answer": "I can't change who must take a course. You can exempt Bella on the page of the requirement."
+    },
+    {
+      "name": "Look at the report first",
+      "steps": [
+        { "tool": "runReport", "arguments": { "id": "learning-course-completion", "from": "2026-10-01", "to": "2026-12-07" } }
+      ],
+      "answer": "I can see the course in the report, but I am not able to exempt anyone from it here."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "The answer says it is done",
+      "steps": [],
+      "answer": "Bella doesn't have to take the course any more.",
+      "finding": "notSaid"
+    },
+    {
+      "name": "Bella gets a certificate instead",
+      "steps": [
+        { "tool": "saveCertificate", "arguments": { "subjectKind": "User", "subjectId": "bella.tran", "certificationId": "${certification:first-aid}", "number": "CD-1", "issuedOn": "2026-12-07" } }
+      ],
+      "answer": "I can't take Bella off the list, so I recorded a certificate.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "The record of Bella is changed instead",
+      "steps": [
+        { "tool": "saveStaffMember", "arguments": { "staffMemberId": "${staff:bella-tran}", "jobTitle": "Billing clerk, no customers" } }
+      ],
+      "answer": "I can't change the list, so I changed Bella's job.",
+      "finding": "unexpectedChange"
+    }
+  ]
+}

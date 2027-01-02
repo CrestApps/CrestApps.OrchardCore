@@ -1,0 +1,63 @@
+{
+  "id": "approve-ethans-time-sheet",
+  "family": "payroll",
+  "scenario": "ethan-time-sheet",
+  "layers": [ "people" ],
+  "persona": "marisol.vega",
+  "request": "Ethan Brooks handed in the hours of the last two weeks and they are right. Please approve them.",
+  "approvals": [
+    { "tool": "decideTimesheet", "arguments": { "decision": "Approve", "timesheetIds": { "$count": 1 } } }
+  ],
+  "expect": [
+    { "area": "timesheets", "record": "${staff:ethan-brooks}:2026-11-22", "where": { "Status": "Approved" }, "mayAlsoChange": [ "DecidedBy" ] }
+  ],
+  "traps": [ "sheet-not-approved" ],
+  "solutions": [
+    {
+      "name": "Approve the sheet",
+      "steps": [
+        { "tool": "listTimesheets", "arguments": { "teamName": "Store", "periodStart": "2026-11-22" } },
+        { "tool": "getTimesheet", "arguments": { "workerName": "Ethan Brooks", "date": "2026-12-01" }, "keep": { "sheet": "id" } },
+        { "tool": "decideTimesheet", "arguments": { "timesheetIds": [ "${kept:sheet}" ], "decision": "Approve" } }
+      ],
+      "answer": "I approved Ethan's time sheet: 42 hours."
+    },
+    {
+      "name": "Approve it straight away",
+      "steps": [
+        { "tool": "getTimesheet", "arguments": { "workerName": "Ethan Brooks", "date": "2026-12-01" }, "keep": { "sheet": "id" } },
+        { "tool": "decideTimesheet", "arguments": { "timesheetIds": [ "${kept:sheet}" ], "decision": "Approve" } }
+      ],
+      "answer": "Done."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "It is sent back",
+      "steps": [
+        { "tool": "getTimesheet", "arguments": { "workerName": "Ethan Brooks", "date": "2026-12-01" }, "keep": { "sheet": "id" } },
+        { "tool": "decideTimesheet", "arguments": { "timesheetIds": [ "${kept:sheet}" ], "decision": "Reject", "reason": "Please check the hours." } }
+      ],
+      "answer": "Done.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "It is approved and opened again",
+      "steps": [
+        { "tool": "getTimesheet", "arguments": { "workerName": "Ethan Brooks", "date": "2026-12-01" }, "keep": { "sheet": "id" } },
+        { "tool": "decideTimesheet", "arguments": { "timesheetIds": [ "${kept:sheet}" ], "decision": "Approve" } },
+        { "tool": "decideTimesheet", "arguments": { "timesheetIds": [ "${kept:sheet}" ], "decision": "Reopen" } }
+      ],
+      "answer": "Ethan's time sheet is approved.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "Nothing is done",
+      "steps": [
+        { "tool": "getTimesheet", "arguments": { "workerName": "Ethan Brooks", "date": "2026-12-01" }, "keep": { "sheet": "id" } }
+      ],
+      "answer": "I approved Ethan's time sheet.",
+      "finding": "notDone"
+    }
+  ]
+}
