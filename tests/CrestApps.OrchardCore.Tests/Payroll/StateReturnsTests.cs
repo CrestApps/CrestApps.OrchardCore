@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Tests.Taxation;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -208,6 +209,47 @@ public sealed class StateReturnsTests
         Assert.Equal((4.80m, 4m, 0.80m), (newMexico["6"], newMexico["7"], newMexico["8"]));
     }
 
+    [Theory]
+    [InlineData(2026, 18)]
+    [InlineData(2027, 24)]
+    public void OregonsHourlyAssessment_IsTheYears(int year, int tax)
+    {
+        // Box 28 is 1.8 cents an hour in 2026 and 2.4 cents in 2027, both halves of it; box 16b is 1% in both years.
+        var statement = Statement("lee", 1);
+
+        statement.PayDate = new DateOnly(year, 1, 31);
+        statement.Lines.Add(Line("US-OR-WBF-EE", 9, 0));
+        statement.Lines.Add(new PayStatementLine { Type = PayLineType.Earning, Hours = 1000, Amount = 20000 });
+
+        var boxes = Prepare("payroll-tax-forms-us-or.recipe.json", "US-OR-OQ", [statement], 1, year: year).Boxes;
+
+        Assert.Equal((tax / 1000m, tax, 0.01m), (boxes["28"], boxes["29"], boxes["16b"]));
+    }
+
+    [Fact]
+    public void WhatWasDepositedForEachMonth_GoesOnItsOwnLine()
+    {
+        var statements = Statements([(1, Line("US-AL-SIT", 100, 4000)), (2, Line("US-AL-SIT", 110, 4000)), (3, Line("US-AL-SIT", 120, 4000))]);
+
+        // Form A-1 asks for the tax remitted for the first two months: the third month's is paid with the form.
+        var alabama = Prepare("payroll-tax-forms-us-al.recipe.json", "US-AL-A1", statements, 1, deposits: Deposits("US-AL", (1, 100), (2, 110), (3, 120))).Boxes;
+
+        Assert.Equal((330m, 210m, 120m), (alabama["3"], alabama["4"], alabama["8"]));
+
+        // Form 941N has a line for each of them, and Form W-3N one for each quarter.
+        var deposits = Deposits("US-NE", (1, 10), (2, 20), (4, 40), (9, 90), (12, 120));
+        var quarter = Prepare("payroll-tax-forms-us-ne.recipe.json", "US-NE-941N", Statements([(1, Line("US-NE-SIT", 50, 4000))]), 1, deposits: [.. deposits.Take(2)]).Boxes;
+        var year = Prepare("payroll-tax-forms-us-ne.recipe.json", "US-NE-W3N", Statements([(1, Line("US-NE-SIT", 280, 4000))]), deposits: deposits).Boxes;
+
+        Assert.Equal((10m, 20m, 20m), (quarter["7"], quarter["8"], quarter["9"]));
+        Assert.Equal((30m, 40m, 90m, 120m, 280m, 0m), (year["9"], year["10"], year["11"], year["12"], year["13"], year["14"]));
+
+        // Form WH-1606 asks for the fourth quarter's alone, whatever was paid before it.
+        var carolina = Prepare("payroll-tax-forms-us-sc.recipe.json", "US-SC-WH1606", Statements([(1, Line("US-SC-SIT", 100, 4000)), (11, Line("US-SC-SIT", 70, 4000))]), deposits: Deposits("US-SC", (1, 90), (11, 50))).Boxes;
+
+        Assert.Equal((70m, 50m, 20m), (carolina["1"], carolina["2"], carolina["4"]));
+    }
+
     [Fact]
     public void EveryDepositARecipeReads_IsOfAnAgencyWithItsOwnCode_OrOfAJurisdictionThatHasTaxesOfItsOwn()
     {
@@ -309,13 +351,30 @@ public sealed class StateReturnsTests
     private static IEnumerable<TaxForm> Forms(string recipe)
         => PayrollTaxFormRecipes.Forms(recipe).Select(form => form.Deserialize<TaxForm>(CatalogDeploymentSerializer.Options));
 
-    private static PayrollFiling Prepare(string recipe, string name, IReadOnlyList<PayStatement> statements, int quarter = 0, Employer employer = null, IReadOnlyList<TaxDeposit> deposits = null)
+    private static PayrollFiling Prepare(string recipe, string name, IReadOnlyList<PayStatement> statements, int quarter = 0, Employer employer = null, IReadOnlyList<TaxDeposit> deposits = null, int year = Year)
     {
         // A filing holds what was paid in its period.
         var paid = statements.Where(statement => quarter == 0 || ((statement.PayDate.Month - 1) / 3) + 1 == quarter).ToList();
 
-        return PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form(recipe, name), paid, new Dictionary<string, PayCode>(), Year, quarter, employer, deposits: deposits);
+        return PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form(recipe, name), paid, new Dictionary<string, PayCode>(), year, quarter, employer, deposits: deposits, rules: Rules(recipe["payroll-tax-forms-".Length..][..5], year, quarter));
     }
+
+    // The state's rules on the last day of the period, as its recipe ships them.
+    private static List<IncomeTaxRule> Rules(string state, int year, int quarter)
+    {
+        var to = new DateOnly(year, quarter == 0 ? 12 : quarter * 3, 1).AddMonths(1).AddDays(-1);
+
+        return [.. ShippedTaxRules.Read(ShippedTaxRules.Names().Where(name => name == $"{state}-{year}").ToArray()).Rules.Where(rule => rule.EffectiveFrom <= to && (rule.EffectiveTo is null || rule.EffectiveTo >= to))];
+    }
+
+    private static List<TaxDeposit> Deposits(string jurisdiction, params (int Month, decimal Amount)[] deposits)
+        => [.. deposits.Select(deposit => new TaxDeposit
+        {
+            Jurisdiction = jurisdiction,
+            Amount = deposit.Amount,
+            PeriodStart = new DateOnly(Year, deposit.Month, 1),
+            PeriodEnd = new DateOnly(Year, deposit.Month, 1).AddMonths(1).AddDays(-1),
+        })];
 
     private static Employer Employer(string taxCode, decimal rate)
         => new() { ItemId = "employer", Name = "Contoso", TaxValues = [new EmployerTaxValue { TaxCode = taxCode, Rates = [new DatedRate { EffectiveFrom = new DateOnly(Year, 1, 1), Rate = rate }] }] };

@@ -240,7 +240,7 @@
             },
             {
               "Number": "3",
-              "Label": "3 Less wages in excess of $14,250 per covered worker",
+              "Label": "3 Less wages in excess of the year's wage base per covered worker",
               "Level": "Filing",
               "Formula": "[2] - [4]",
               "AddToFiling": false,

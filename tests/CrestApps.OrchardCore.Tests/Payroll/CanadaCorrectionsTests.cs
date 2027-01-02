@@ -117,6 +117,7 @@ public sealed class CanadaCorrectionsTests
                 ["EmployerName"] = "Contoso Canada",
                 ["ContactName"] = "Pat Lee",
                 ["ContactPhone"] = "867 555 0100",
+                ["ContactEmail"] = "pat@example.com",
                 ["DentalBenefitsCode"] = 1,
                 ["StaffMemberId"] = "s" + index,
                 [T4SlipsDataSet.ProtectedSinField] = FileTaxIds.Protect(protection, "130 692 544"),

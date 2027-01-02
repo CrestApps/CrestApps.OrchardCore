@@ -66,6 +66,8 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
     {
         yield return Number("WAGES", "WAGES(category)", "The wages of a tax category, such as 'IncomeTax', 'SocialInsurance' or 'Unemployment', from the pay code lines: pre-tax deductions taken off as each pay code's tax treatment says, a voided statement taken off.", 1, 1,
             (args, data) => PayrollFilingSums.Wages(data.Statements, data.Codes, TaxFormFunctions.Text(args[0]), data.StateRules));
+        yield return Number("PAYBEFOREDEDUCTIONS", "PAYBEFOREDEDUCTIONS(category)", "The pay a tax category taxes, such as 'IncomeTax' or 'IncomeTax@CA-QC', before any deduction: what WAGES adds up without the pre-tax deductions it takes off.", 1, 1,
+            (args, data) => PayrollFilingSums.PayBeforeDeductions(data.Statements, data.Codes, TaxFormFunctions.Text(args[0]), data.StateRules));
         yield return Number("TAX", "TAX(taxCode, ...)", "The amount of the taxes with these codes; * matches any characters, such as 'CA-*-PIT'.", 1, 50,
             (args, data) => PayrollFilingSums.Tax(data.Statements, Texts(args)));
         yield return Number("TAXABLE", "TAXABLE(taxCode, ...)", "The wages the taxes with these codes were worked out on; * matches any characters.", 1, 50,
@@ -78,6 +80,8 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
             (statements, codes) => PayrollFilingSums.Taxable(statements, codes));
         yield return Number("PEOPLE", "PEOPLE(taxCode, ...)", "The number of people with a line of a tax with one of these codes.", 1, 50,
             (args, data) => PayrollFilingSums.WithoutVoided(PayrollFilingSums.WithTax(data.Statements, Texts(args))).Select(statement => statement.StaffMemberId).Distinct(StringComparer.Ordinal).Count());
+        yield return Number("PEOPLEWITHHELD", "PEOPLEWITHHELD(taxCode, ...)", "The number of people with an amount of a tax with one of these codes: someone whose tax came to nothing isn't counted, unlike with PEOPLE.", 1, 50,
+            (args, data) => PayrollFilingSums.WithoutVoided(data.Statements).GroupBy(statement => statement.StaffMemberId, StringComparer.Ordinal).Count(person => PayrollFilingSums.Tax(person, Texts(args)) > 0));
         yield return Number("WORKERS", "WORKERS(month, taxCode, ...)", "The number of people paid for the pay period that includes the 12th of a month of the filing's period (1 is its first), also when it was paid after the filing's period, with a line of a tax with one of these codes.", 2, 50,
             (args, data, context) => Month(args[0], context) is { } month
                 ? PayrollFilingSums.Headcount(PayrollFilingSums.WithTax(Worked(data), Texts(args[1..])), month, 12)
@@ -90,10 +94,8 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
             (args, data) => PayrollFilingSums.HasTax(data.Statements, Texts(args)));
         yield return Number("PAYKIND", "PAYKIND(kind, ...)", "The earnings and imputed income of pay codes of these kinds, such as 'Tips'.", 1, 50,
             (args, data) => PayrollFilingSums.OfKind(data.Statements, data.Codes, Texts(args)));
-        yield return Number("PAYKINDTAXED", "PAYKINDTAXED(kind, taxCode)", "The pay of a kind that a tax was worked out on, such as PAYKINDTAXED('Tips', 'US-SS-EE'): each person's pay of that kind, up to their taxable wages of the tax.", 2, 2,
-            (args, data) => data.Statements
-                .GroupBy(statement => statement.ProfileId ?? statement.StaffMemberId, StringComparer.Ordinal)
-                .Sum(person => Within(PayrollFilingSums.OfKind(person, data.Codes, TaxFormFunctions.Text(args[0])), PayrollFilingSums.Taxable(person, TaxFormFunctions.Text(args[1])))));
+        yield return Number("PAYKINDTAXED", "PAYKINDTAXED(kind, taxCode)", "The pay of a kind that a tax was worked out on, such as PAYKINDTAXED('Tips', 'US-SS-EE'): each statement's pay of that kind, up to its taxable wages of the tax, so the quarters add up to the year.", 2, 2,
+            (args, data) => data.Statements.Sum(statement => Within(PayrollFilingSums.OfKind([statement], data.Codes, TaxFormFunctions.Text(args[0])), PayrollFilingSums.Taxable([statement], TaxFormFunctions.Text(args[1])))));
         yield return Number("PAYCODEFIELD", "PAYCODEFIELD(name)", "The amounts of the pay codes that report to a tax form field, such as 'W2:12D'.", 1, 1,
             (args, data) => PayrollFilingSums.ReportedTo(data.Statements, data.Codes, TaxFormFunctions.Text(args[0])));
         yield return Number("REGIONWAGES", "REGIONWAGES()", "The wages of the employee's income taxes of the regions below the country, such as the states (a W-3's box 16).", 0, 0,
@@ -106,6 +108,8 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
             (_, data) => PayrollFilingSums.BelowCountry(data.Statements, local: true, tax: true));
         yield return Number("GROSS", "GROSS()", "The gross pay of the statements.", 0, 0,
             (_, data) => data.Statements.Sum(statement => statement.Gross));
+        yield return Number("PAYMENTS", "PAYMENTS(category)", "All that was paid to or for the people, taxed or not: gross pay, imputed income (such as cash tips and fringe benefits) and employer contributions (such as to a retirement plan), with the reimbursements and memo lines that are wages of a tax category, such as 'Unemployment'.", 1, 1,
+            (args, data) => PayrollFilingSums.Payments(data.Statements, data.Codes, TaxFormFunctions.Text(args[0])));
         yield return Number("HEADCOUNT", "HEADCOUNT(day, [month])", "The number of people paid for a pay period that includes that day of the last month of the period, or of the month given, such as 12, also when it was paid after the period.", 1, 2,
             (args, data) => PayrollFilingSums.Headcount(
                 Worked(data),
@@ -113,12 +117,16 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
                 (int)(TaxFormFunctions.Decimal(args[0]) ?? 12)));
         yield return Number("DEPOSITS", "DEPOSITS(jurisdiction, [group])", "The deposits of the period to a jurisdiction, of a group of taxes ('Withholding', 'FarmWithholding', 'Unemployment', 'NonPayrollWithholding') or of all.", 1, 2,
             (args, data) => PayrollFilingSums.Deposited(data.Deposits, TaxFormFunctions.Text(args[0]), args.Length > 1 ? TaxFormFunctions.Text(args[1]) : null));
+        yield return Number("MONTHDEPOSITS", "MONTHDEPOSITS(month, jurisdiction, [group])", "The deposits to a jurisdiction for what was paid in a month of the filing's period: 1 is its first month.", 2, 3,
+            (args, data, context) => Month(args[0], context) is { } month
+                ? PayrollFilingSums.Deposited(data.Deposits.Where(deposit => deposit.PeriodEnd.Year == month.Year && deposit.PeriodEnd.Month == month.Month), TaxFormFunctions.Text(args[1]), args.Length > 2 ? TaxFormFunctions.Text(args[2]) : null)
+                : 0);
         yield return new ExpressionFunction
         {
             Name = "RULE",
             Category = Category,
             Signature = "RULE(taxCode, field)",
-            Description = "A figure of the income tax rule with this code that applies on the period's last day: 'Rate', 'WageBase', 'WageThreshold', 'YearlyMaximum', 'YearlyExemption', 'FixedAmount' or one of its parameters; nothing when there is none.",
+            Description = "A figure of the income tax rule with this code that applies on the period's last day: 'Rate', 'WageBase', 'WageThreshold', 'YearlyMaximum', 'YearlyExemption', 'FixedAmount', 'HourlyAmount', 'QuarterlyAmount' or one of its parameters; nothing when there is none.",
             MinArguments = 2,
             MaxArguments = 2,
             ReturnType = _ => DataFieldType.Decimal,
@@ -182,6 +190,8 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
             "YEARLYMAXIMUM" => rule.YearlyMaximum,
             "YEARLYEXEMPTION" => rule.YearlyExemption,
             "FIXEDAMOUNT" => rule.FixedAmount,
+            "HOURLYAMOUNT" => rule.HourlyAmount,
+            "QUARTERLYAMOUNT" => rule.QuarterlyAmount,
             _ => rule.Parameters.FirstOrDefault(parameter => string.Equals(parameter.Key, field, StringComparison.OrdinalIgnoreCase)) is { Key: not null } parameter ? parameter.Value : null,
         };
 

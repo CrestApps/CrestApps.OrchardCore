@@ -310,6 +310,11 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
             context.Result.Fail(new ValidationResult(S["Choose one of the five dental benefits codes."], [nameof(CanadaEmployerSettings.DentalBenefitsCode)]));
         }
 
+        if (item.GetCanadaSettings().PensionPlanNumber is { Length: > 0 } plan && !CanadaEmployerSettings.IsPensionPlanNumber(plan))
+        {
+            context.Result.Fail(new ValidationResult(S["A pension plan's registration number has seven digits."], [nameof(CanadaEmployerSettings.PensionPlanNumber)]));
+        }
+
         await ValidateCanadaLeviesAsync(context, item, cancellationToken);
         ValidateCanadaRemittances(context, item);
     }

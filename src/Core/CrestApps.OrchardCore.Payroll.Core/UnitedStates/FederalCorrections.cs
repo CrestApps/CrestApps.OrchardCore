@@ -167,6 +167,12 @@ public sealed class FederalCorrections : IPayrollFilingContributor
             return;
         }
 
+        // Only what the return says wrongly of the tax withheld can be corrected after the year, not what was withheld wrongly.
+        if (lines.Any(line => line.Line is "7" or "13"))
+        {
+            amended.Notes.Add(S["Lines 7 and 13 of Form 941-X: when the quarter is of an earlier year, federal income tax and Additional Medicare Tax can be corrected only where the filed return differs from what was withheld from the pay, such as a typing mistake. Tax that was withheld wrongly in that year stays as it was withheld."]);
+        }
+
         rows.Add(new PayrollFilingScheduleRow { Label = S["23 Total of the tax corrections"], Amounts = [string.Empty, string.Empty, string.Empty, Amount(total)] });
         rows.Add(new PayrollFilingScheduleRow { Label = S["27 Total"], Amounts = [string.Empty, string.Empty, string.Empty, Amount(total)] });
         amended.Schedules.Add(new PayrollFilingSchedule

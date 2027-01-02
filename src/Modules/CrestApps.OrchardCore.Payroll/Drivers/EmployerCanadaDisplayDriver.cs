@@ -41,6 +41,7 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
             var settings = employer.GetCanadaSettings();
 
             model.DentalBenefitsCode = settings.DentalBenefitsCode;
+            model.PensionPlanNumber = posted is not null ? posted.PensionPlanNumber : settings.PensionPlanNumber;
             model.Levies = posted is not null ? posted.Levies : [.. (settings.Levies ?? []).OrderByDescending(levy => levy.Year).ThenBy(levy => levy.TaxCode, StringComparer.Ordinal).Select(levy => new CanadaLevyRow
             {
                 TaxCode = levy.TaxCode,
@@ -82,6 +83,7 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
         var errors = context.Updater.ModelState.ErrorCount;
 
         settings.DentalBenefitsCode = model.DentalBenefitsCode;
+        settings.PensionPlanNumber = string.IsNullOrWhiteSpace(model.PensionPlanNumber) ? null : model.PensionPlanNumber.Trim();
         settings.Levies = ReadLevies(model.Levies, context);
         settings.Remittances = ReadRemittances(model, context);
         employer.Put(settings);

@@ -123,6 +123,8 @@ public class EmployerCanadaViewModel
 {
     public int? DentalBenefitsCode { get; set; }
 
+    public string PensionPlanNumber { get; set; }
+
     public IList<CanadaLevyRow> Levies { get; set; } = [];
 
     [BindNever]

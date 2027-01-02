@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.DataSources;
+using CrestApps.OrchardCore.Payroll.Migrations;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
@@ -15,6 +16,7 @@ using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Taxation;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -334,11 +336,133 @@ public sealed class CanadaPayrollFilingsTests
 
         // 2028 uses the maximums of 2027 and says so; 2027 has its own.
         Assert.Empty(known.OldValues);
-        Assert.Equal([("MaximumInsurableEarnings", 2027), ("MaximumPensionableEarnings", 2027)], unknown.OldValues.Select(value => (value.Name, value.Year)));
+        Assert.Equal([("MaximumInsurableEarnings", 2027), ("MaximumParentalInsurableEarnings", 2027), ("MaximumPensionableEarnings", 2027)], unknown.OldValues.Select(value => (value.Name, value.Year)));
         Assert.Equal(2, unknown.Notes.Count(note => note.Contains("the figure of 2027", StringComparison.Ordinal)));
         Assert.Contains("MaximumInsurableEarnings (2027)", Assert.Single(refused.Errors), StringComparison.Ordinal);
         Assert.True(confirmed.Succeeded);
         Assert.Equal(PayrollFilingStatus.Filed, unknown.Status);
+    }
+
+    [Fact]
+    public void TheSlips_ReportIncomeBeforeDeductions_AndTheDeductionsInTheirOwnBoxes()
+    {
+        var regular = PayCodeOf("reg", PayCodeClass.Earning, PayCodeTaxTreatment.Taxed);
+        var benefit = PayCodeOf("benefit", PayCodeClass.ImputedIncome, PayCodeTaxTreatment.Taxed, "CA-T4:40", "CA-RL1:L");
+        var pension = PayCodeOf("rpp", PayCodeClass.Deduction, PayCodeTaxTreatment.Exempt, "CA-T4:20", "CA-RL1:D");
+        var dues = PayCodeOf("dues", PayCodeClass.Deduction, PayCodeTaxTreatment.Exempt, "CA-T4:44", "CA-RL1:F");
+        var codes = new[] { regular, benefit, pension, dues }.ToDictionary(code => code.ItemId, StringComparer.Ordinal);
+        PayStatement[] statements =
+        [
+            new()
+            {
+                PayDate = new DateOnly(2026, 3, 13),
+                Lines =
+                [
+                    new PayStatementLine { Type = PayLineType.Earning, PayCodeId = "reg", Amount = 5000 },
+                    new PayStatementLine { Type = PayLineType.ImputedIncome, PayCodeId = "benefit", Amount = 100 },
+                    new PayStatementLine { Type = PayLineType.Deduction, PayCodeId = "rpp", Amount = 300 },
+                    new PayStatementLine { Type = PayLineType.Deduction, PayCodeId = "dues", Amount = 50 },
+                    new PayStatementLine { Type = PayLineType.Tax, TaxCode = CanadaIncomeTax.TaxCodes.Qpp, Jurisdiction = "CA-QC", TaxableWages = 5100, Amount = 300 },
+                ],
+            },
+        ];
+
+        // RC4120: box 14 is the income before deductions; the pension and the dues are in boxes 20 and 44.
+        var t4 = PayrollTaxFormRecipes.PersonFields(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.Canada, CanadaTaxForms.FormT4), statements, codes, 2026);
+
+        Assert.Equal((5100m, 300m, 50m, 100m), (t4["14"], t4["20"], t4["44"], t4["40"]));
+
+        var rl1 = PayrollTaxFormRecipes.PersonFields(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.Canada, CanadaTaxForms.FormRl1), statements, codes, 2026);
+
+        Assert.Equal((5100m, 300m, 50m, 100m), (rl1["A"], rl1["D"], rl1["F"], rl1["L"]));
+    }
+
+    [Fact]
+    public void Box26_LeavesOutTheMonthsNoCppIsOwed()
+    {
+        // Someone who turned 18 in June: the pays before July have no CPP line.
+        var regular = PayCodeOf("reg", PayCodeClass.Earning, PayCodeTaxTreatment.Taxed);
+        var rules = ShippedTaxRules.Read("canada-2026").Rules;
+        var statements = Enumerable.Range(1, 12).Select(month =>
+        {
+            var statement = new PayStatement { ItemId = "s" + month, StaffMemberId = "lee", ProfileId = "lee", PayDate = new DateOnly(2026, month, 15), Lines = [new PayStatementLine { Type = PayLineType.Earning, PayCodeId = "reg", Amount = 1000 }] };
+
+            statement.Lines.Add(new PayStatementLine { Type = PayLineType.Tax, TaxCode = CanadaIncomeTax.TaxCodes.FederalIncomeTax, Jurisdiction = "CA", TaxableWages = 1000, Amount = 10 });
+            statement.Lines.Add(new PayStatementLine { Type = PayLineType.Tax, TaxCode = "CA-ON-PIT", Jurisdiction = "CA-ON", TaxableWages = 1000, Amount = 5 });
+
+            if (month > 6)
+            {
+                statement.Lines.Add(new PayStatementLine { Type = PayLineType.Tax, TaxCode = CanadaIncomeTax.TaxCodes.Cpp, Jurisdiction = "CA", TaxableWages = 1000, Amount = 42.15m });
+            }
+
+            return statement;
+        }).ToList();
+        var filing = PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.Canada, CanadaTaxForms.FormT4), statements, new Dictionary<string, PayCode> { ["reg"] = regular }, 2026, rules: [.. rules.Where(rule => rule.AppliesOn(new DateOnly(2026, 12, 31)))]);
+
+        Assert.Equal((12000m, 6000m), (filing.Boxes["14"], filing.Boxes["26"]));
+    }
+
+    [Fact]
+    public void QuebecsEarnings_StayWithinTheYearsMaximums()
+    {
+        PayStatement[] statements =
+        [
+            new()
+            {
+                PayDate = new DateOnly(2026, 3, 13),
+                Lines =
+                [
+                    new PayStatementLine { Type = PayLineType.Tax, TaxCode = CanadaIncomeTax.TaxCodes.Qpp, Jurisdiction = "CA-QC", TaxableWages = 120000, Amount = 4479.30m },
+                    new PayStatementLine { Type = PayLineType.Tax, TaxCode = CanadaIncomeTax.TaxCodes.Qpip, Jurisdiction = "CA-QC", TaxableWages = 120000, Amount = 442.90m },
+                ],
+            },
+        ];
+        var codes = new Dictionary<string, PayCode>();
+        var rl1 = PayrollTaxFormRecipes.PersonFields(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.Canada, CanadaTaxForms.FormRl1), statements, codes, 2026);
+        var t4 = PayrollTaxFormRecipes.PersonFields(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.Canada, CanadaTaxForms.FormT4), statements, codes, 2026);
+
+        // The QPIP's maximum is the yearly premium over its rate: 442.90 at 0.43%.
+        Assert.Equal((85000m, 103000m, 103000m), (rl1["G"], rl1["I"], t4["56"]));
+    }
+
+    [Fact]
+    public void TheUpgrade_ReplacesOnlyFormulasThatChanged_AndAddsBoxesTheRecipeHas()
+    {
+        Assert.All(CanadaTaxFormsMigrations.Version4, upgrade =>
+        {
+            var form = PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.Canada, upgrade.Form);
+
+            Assert.All(upgrade.Fields, number => Assert.Contains(form.Fields, field => field.Number == number && field.AcceptsReportedAmounts));
+            Assert.All(upgrade.Formulas, formula => Assert.NotEqual(formula.Value, form.Fields.Single(field => field.Number == formula.Key).Formula));
+            Assert.All(upgrade.Values, name => Assert.Contains(form.Values, value => value.Name == name));
+        });
+    }
+
+    [Fact]
+    public void T4Xml_WritesTheOtherAmounts_InTheOrderOfTheSpecification()
+    {
+        var employer = new T4XmlEmployer("123456789RP0001", "Contoso", null, null, "QC", "CAN", null, "Pat Lee", "4165550100", "pat@example.com");
+        var slip = new T4XmlSlip("046454286", "Lee", "Park", null, null, "QC", "CAN", null, "QC", null, new Dictionary<string, decimal>(StringComparer.Ordinal) { ["14"] = 5100, ["20"] = 300, ["24"] = 5100, ["26"] = 5100, ["40"] = 100, ["44"] = 50, ["52"] = 600.4m, ["56"] = 5100 }, 3, PensionPlanNumber: "1234567");
+        var xml = XDocument.Parse(CanadaT4Xml.Write(employer, [slip], 2026, new Dictionary<string, decimal>()));
+        var written = xml.Descendants("T4Slip").Single();
+
+        Assert.Equal(["EMPE_NM", "EMPE_ADDR", "sin", "bn", "rpp_dpsp_rgst_nbr", "cpp_qpp_xmpt_cd", "ei_xmpt_cd", "prov_pip_xmpt_cd", "rpt_tcd", "empt_prov_cd", "empr_dntl_ben_rpt_cd", "T4_AMT", "OTH_INFO"], written.Elements().Select(element => element.Name.LocalName));
+        Assert.Equal(["empt_incamt", "rpp_cntrb_amt", "ei_insu_ern_amt", "cpp_qpp_ern_amt", "unn_dues_amt", "padj_amt", "prov_insu_ern_amt"], written.Element("T4_AMT")!.Elements().Select(element => element.Name.LocalName));
+        Assert.Equal(("600.00", "100.00", "0"), (written.Element("T4_AMT")!.Element("padj_amt")!.Value, written.Element("OTH_INFO")!.Element("oth_tx_ben_amt")!.Value, written.Element("cpp_qpp_xmpt_cd")!.Value));
+        Assert.Equal(("300.00", "600.00"), (xml.Descendants("tot_rpp_cntrb_amt").Single().Value, xml.Descendants("tot_padj_amt").Single().Value));
+    }
+
+    private static PayCode PayCodeOf(string id, PayCodeClass type, PayCodeTaxTreatment treatment, params string[] boxes)
+    {
+        var code = new PayCode { ItemId = id, Code = id, Class = type, Kind = PayCodeKinds.Regular };
+        var settings = PayrollPayCodeSettingsExtensions.DefaultsFor(code);
+
+        settings.TaxTreatment[IncomeTaxCategories.IncomeTax] = treatment;
+        settings.TaxTreatment[IncomeTaxCategories.SocialInsurance] = type == PayCodeClass.Deduction ? PayCodeTaxTreatment.Taxed : treatment;
+        settings.FormBoxes = [.. boxes];
+        code.Put(settings);
+
+        return code;
     }
 
     [Fact]
@@ -443,6 +567,7 @@ public sealed class CanadaPayrollFilingsTests
             ["EmployerName"] = "Contoso Canada",
             ["ContactName"] = "Pat Lee",
             ["ContactPhone"] = "867 555 0100",
+            ["ContactEmail"] = "pat@example.com",
             ["DentalBenefitsCode"] = 1,
             ["StaffMemberId"] = "kim",
             [T4SlipsDataSet.ProtectedSinField] = FileTaxIds.Protect(protection, "130 692 544"),
@@ -466,12 +591,15 @@ public sealed class CanadaPayrollFilingsTests
 
         // The T4 XML specification's required elements of a slip, checked one by one (the CRA's XSD is not shipped
         // with the tests), with boxes 24 and 26 written at zero rather than left to be read as box 14.
-        foreach (var path in new[] { "EMPE_NM/snm", "EMPE_ADDR/cntry_cd", "sin", "bn", "rpt_tcd", "empt_prov_cd", "empr_dntl_ben_rpt_cd", "T4_AMT/empt_incamt", "T4_AMT/ei_insu_ern_amt", "T4_AMT/cpp_qpp_ern_amt" })
+        foreach (var path in new[] { "EMPE_NM/snm", "EMPE_ADDR/cntry_cd", "sin", "bn", "cpp_qpp_xmpt_cd", "ei_xmpt_cd", "rpt_tcd", "empt_prov_cd", "empr_dntl_ben_rpt_cd", "T4_AMT/empt_incamt", "T4_AMT/ei_insu_ern_amt", "T4_AMT/cpp_qpp_ern_amt" })
         {
             Assert.True(path.Split('/').Aggregate((XElement)slip, (element, name) => element?.Element(name)) is not null, path);
         }
 
         Assert.Equal(("130692544", "1", "0.00", "0.00"), (slip.Element("sin")!.Value, slip.Element("empr_dntl_ben_rpt_cd")!.Value, slip.Element("T4_AMT")!.Element("ei_insu_ern_amt")!.Value, slip.Element("T4_AMT")!.Element("cpp_qpp_ern_amt")!.Value));
+
+        // Box 28: nothing of the year was pensionable or insurable.
+        Assert.Equal(("1", "1"), (slip.Element("cpp_qpp_xmpt_cd")!.Value, slip.Element("ei_xmpt_cd")!.Value));
 
         // And the Summary's.
         var summary = xml.Descendants("T4Summary").Single();
@@ -499,6 +627,7 @@ public sealed class CanadaPayrollFilingsTests
         Assert.Contains("dental benefits code", await RefusedAsync("DentalBenefitsCode", null), StringComparison.Ordinal);
         Assert.Contains("province of employment", await RefusedAsync("ProvinceOfEmployment", null), StringComparison.Ordinal);
         Assert.Contains("contact name and phone", await RefusedAsync("ContactPhone", null), StringComparison.Ordinal);
+        Assert.Contains("contact email", await RefusedAsync("ContactEmail", null), StringComparison.Ordinal);
 
         // A SIN typed into the encrypted field, or encrypted by another site, is no SIN.
         Assert.Contains("full social insurance number", await RefusedAsync(T4SlipsDataSet.ProtectedSinField, "130 692 544"), StringComparison.Ordinal);
@@ -521,6 +650,7 @@ public sealed class CanadaPayrollFilingsTests
             ["EmployerPostalCode"] = "M5H 1A1",
             ["ContactName"] = "Pat Lee",
             ["ContactPhone"] = "416-555-0100",
+            ["ContactEmail"] = "pat@example.com",
             ["EmployerCpp"] = 290.49m,
             ["EmployerCpp2"] = 0m,
             ["EmployerEi"] = 114.10m,

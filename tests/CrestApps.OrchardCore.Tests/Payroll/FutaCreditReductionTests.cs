@@ -59,6 +59,29 @@ public sealed class FutaCreditReductionTests
     }
 
     [Fact]
+    public void Line3_IsEveryPayment_CashTipsAndEmployerContributionsIncluded()
+    {
+        // 5,000.00 of wages and 600.00 of cash tips are taxed; the 401(k) match of 250.00 is a payment exempt from the tax
+        // (the instructions of line 3 and line 4, retirement).
+        var tips = Regular("tips");
+        var match = new PayCode { ItemId = "match", Code = "MATCH", Name = "Match", Class = PayCodeClass.EmployerContribution };
+
+        tips.Class = PayCodeClass.ImputedIncome;
+        match.Put(PayrollPayCodeSettingsExtensions.DefaultsFor(match));
+
+        var codes = new Dictionary<string, PayCode>(_codes, StringComparer.Ordinal) { ["tips"] = tips, ["match"] = match };
+        var pay = Pay("ana", new DateOnly(2026, 3, 6), 5000, "US-TX", stateWages: 5600);
+
+        pay.Lines.Add(new PayStatementLine { Type = PayLineType.ImputedIncome, PayCodeId = "tips", Amount = 600 });
+        pay.Lines.Add(new PayStatementLine { Type = PayLineType.EmployerContribution, PayCodeId = "match", Amount = 250 });
+
+        var boxes = PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form940), [pay], codes, 2026).Boxes;
+
+        Assert.Equal((5850m, 250m, 5600m, 33.60m), (boxes["3"], boxes["4"], boxes["7"], boxes["8"]));
+        Assert.Equal(FutaWages.Of([pay], codes, null, 7000).Quarter(1), boxes["7"]);
+    }
+
+    [Fact]
     public void WagesAStateLeavesOut_DontCount()
     {
         // 5,000.00 of FUTA wages of which 1,000.00 was excluded from state unemployment tax: 4,000.00 on Schedule A.

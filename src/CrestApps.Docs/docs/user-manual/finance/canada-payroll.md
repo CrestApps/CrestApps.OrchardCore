@@ -43,7 +43,9 @@ On each employer under **Payroll** → **Management** → **Employers** (**Compa
 - **CA**, agency CRA, with your business number and payroll program account (such as 123456789RP0001) as the account id. Under **Deposits**, choose your remitter type: *Monthly* for a regular remitter, *Quarterly, by the 15th (Canada)*, *Twice a month (Canada)* (accelerated threshold 1) or *Four times a month (Canada)* (accelerated threshold 2).
 - **CA-QC**, agency Revenu Québec, with your identification number (such as 1234567890TQ0001), when you pay people who work in Quebec, with its remittance frequency. Then, under **Assigned rates**, add the **health services fund rate** Revenu Québec gives you for your total payroll from January 1; without one, the lowest rate (1.65%) is used.
 
-On the employer, under the card **Canada**, choose the **Dental benefits (T4 box 45)** code the T4's box 45 reports: the dental care you offered that employees could have had on December 31. Enter a contact name and phone on the employer too: the T4 XML file needs them.
+On the employer, under the card **Canada**, choose the **Dental benefits (T4 box 45)** code the T4's box 45 reports: the dental care you offered that employees could have had on December 31. Enter a contact name, phone and email on the employer too: the T4 XML file needs them. If you have a registered pension plan, enter its **Pension plan registration number (T4 box 50)**.
+
+Pension contributions, union dues, taxable benefits and the like have boxes of their own. Open each pay code and, under the tax form boxes it reports to, choose the T4 box, such as **20 RPP contributions**, **44 Union dues** or **40 Other taxable allowances and benefits**, and for Quebec the RL-1 box. Report the same amount to box 40 and as taxable pay: box 14 includes it.
 
 Here is how the employer is registered:
 

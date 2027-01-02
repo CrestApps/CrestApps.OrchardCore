@@ -22,6 +22,12 @@ public sealed class CanadaEmployerSettings
     public int? DentalBenefitsCode { get; set; }
 
     /// <summary>
+    /// Gets or sets the T4's box 50, the seven digits the CRA gave the employer's registered pension plan or deferred
+    /// profit sharing plan. A slip with a pension adjustment (box 52) needs it.
+    /// </summary>
+    public string PensionPlanNumber { get; set; }
+
+    /// <summary>
     /// Gets or sets the employer's figures for the provinces' employer levies, one for each levy and year.
     /// </summary>
     public IList<CanadaLevy> Levies { get; set; } = [];
@@ -38,6 +44,14 @@ public sealed class CanadaEmployerSettings
     /// <returns>Whether it is.</returns>
     public static bool IsDentalBenefitsCode(int? code)
         => code is >= FirstDentalBenefitsCode and <= LastDentalBenefitsCode;
+
+    /// <summary>
+    /// Gets whether a pension plan's registration number has the CRA's seven digits.
+    /// </summary>
+    /// <param name="number">The number.</param>
+    /// <returns>Whether it has.</returns>
+    public static bool IsPensionPlanNumber(string number)
+        => number is { Length: 7 } && number.All(char.IsAsciiDigit);
 }
 
 /// <summary>

@@ -153,23 +153,27 @@ The chapter shows these functions in Form 941:
 | Function | What it gives | Example |
 | --- | --- | --- |
 | `WAGES(category)` | The wages of a tax category from the pay code lines: earnings taxed for it, less deductions taken before the tax. The categories are `'IncomeTax'`, `'SocialInsurance'` and `'Unemployment'` (and any a country adds, such as `'InsurableEarnings'`) | `WAGES('IncomeTax')`: W-2 box 1, with a 401(k) taken off |
+| `PAYBEFOREDEDUCTIONS(category)` | The pay a tax category taxes before any deduction: what `WAGES` adds up, without the pre-tax deductions it takes off. Write `'IncomeTax@CA-QC'` for what a province or state counts differently | `PAYBEFOREDEDUCTIONS('IncomeTax')`: T4 box 14 |
 | `TAX(code, ...)` | The amount withheld or owed for taxes with these codes. `*` matches any characters | `TAX('US-FIT')`; `TAX('CA-FIT', 'CA-*-PIT') - TAX('CA-QC-PIT')`: every provincial tax but Quebec's |
 | `TAXABLE(code, ...)` | The wages those taxes were worked out on | `TAXABLE('US-MED-EE')`: Medicare wages |
 | `SUBJECT(code, ...)` | The wages those taxes apply to, those above a wage base included | `SUBJECT('US-NY-SUI') - TAXABLE('US-NY-SUI')`: the excess wages of an unemployment return |
 | `MONTHTAX(month, code, ...)`, `MONTHTAXABLE(month, code, ...)` | The same as `TAX` and `TAXABLE` for what was paid in one month of the filing's period: 1 is its first month | `MONTHTAX(2, 'US-IL-SIT')`: the tax of the quarter's second month |
 | `PEOPLE(code, ...)` | The number of people with one of those taxes | `PEOPLE('US-PA-SIT')`: REV-1667 line 1a |
+| `PEOPLEWITHHELD(code, ...)` | The number of people with an amount of one of those taxes; someone whose tax came to nothing isn't counted | `PEOPLEWITHHELD('US-AL-SIT')`: Alabama A-1 line 2 |
 | `WORKERS(month, code, ...)` | The number of people with one of those taxes paid for the pay period that includes the 12th of a month of the period, also when it was paid up to 45 days after the period | `WORKERS(1, 'US-FL-SUI')`: RT-6 line 1, first month |
 | `HOURS(code, ...)` | The hours paid on the statements with one of those taxes, each hour once, those of a salary included | `HOURS('US-WA-SUI')` |
 | `HOURSWORKED(code, ...)` | The same without paid leave | `HOURSWORKED('US-OR-WBF-*')`: Form OQ line 27 |
 | `RATE(code)` | The rate of a tax on the period's last day, as a percent: the one under **Assigned rates** on the employer, or else the tax rule's. Nothing when there is none | `[3] * RATE('US-NY-SUI') / 100` |
 | `HASTAX(code, ...)` | True when there's a line of one of those taxes | `HASTAX('CA-CPP', 'CA-QC-QPP')` |
 | `PAYKIND(kind, ...)` | The earnings of pay codes of a kind | `PAYKIND('Tips')` |
-| `PAYKINDTAXED(kind, code)` | The earnings of a kind that a tax was worked out on: each person's, up to their taxable wages | `PAYKINDTAXED('Tips', 'US-SS-EE')`: Form 941 line 5b |
+| `PAYKINDTAXED(kind, code)` | The earnings of a kind that a tax was worked out on: each pay statement's, up to its taxable wages | `PAYKINDTAXED('Tips', 'US-SS-EE')`: Form 941 line 5b |
 | `PAYCODEFIELD(name)` | The amounts of the pay codes that report to a field, by its full name. Needed only to read another form's field; a field's own **Pay codes report to it** is simpler | `PAYCODEFIELD('W2:12D')` |
-| `GROSS()` | Gross pay | `GROSS()`: Form 940 line 3, 1099-NEC box 1 |
+| `GROSS()` | Gross pay | `GROSS()`: 1099-NEC box 1 |
+| `PAYMENTS(category)` | Gross pay with imputed income (cash tips, fringe benefits) and employer contributions, taxed or not | `PAYMENTS('Unemployment')`: Form 940 line 3 |
 | `HEADCOUNT(day, [month])` | The number of people paid for a pay period that includes that day of the last month of the period, or of the month given, also when it was paid up to 45 days after the period | `HEADCOUNT(12)`: Form 941 line 1; `HEADCOUNT(12, 3)`: Form 943 line 1 |
 | `DEPOSITS(jurisdiction, [group])` | The deposits you recorded for the period to a jurisdiction, of one group (`'Withholding'`, `'Unemployment'`, `'NonPayrollWithholding'`, `'FarmWithholding'`) or all. An agency with a row of its own under **Liabilities** counts only under its own code, such as `'US-OR-PFML'` | `DEPOSITS('US', 'Withholding')`: Form 941 line 13 |
-| `RULE(code, figure)` | A figure of the income tax rule with that code on the period's last day: `'Rate'`, `'WageBase'`, `'WageThreshold'`, `'YearlyMaximum'`, `'YearlyExemption'`, `'FixedAmount'` or one of its parameters. Nothing when there's no rule | `RULE('US-FUTA', 'WageBase')` |
+| `MONTHDEPOSITS(month, jurisdiction, [group])` | The deposits whose liability period ends in a month of the filing's period: 1 is its first month | `MONTHDEPOSITS(1, 'US-AL', 'Withholding')` |
+| `RULE(code, figure)` | A figure of the income tax rule with that code on the period's last day: `'Rate'`, `'WageBase'`, `'WageThreshold'`, `'YearlyMaximum'`, `'YearlyExemption'`, `'FixedAmount'`, `'HourlyAmount'`, `'QuarterlyAmount'` or one of its parameters. Nothing when there's no rule | `RULE('US-FUTA', 'WageBase')` |
 | `REGIONWAGES()`, `REGIONTAX()` | The wages and the employee's income tax of the states or provinces | `REGIONWAGES()`: W-3 box 16 |
 | `LOCALWAGES()`, `LOCALTAX()` | The same for local taxes, such as a city's | `LOCALTAX()`: W-3 box 19 |
 | `ACCOUNT(jurisdiction)` | The account number on the employer's registration in a jurisdiction | `ACCOUNT('CA-QC')` |
@@ -183,6 +187,7 @@ The chapter shows these functions in Form 941:
 | `STATEGUESSED()` | With United States Payroll Filings: true when a person's federal unemployment wages were put in the state of their work site | A check of Form 940 |
 | `TIPPEDOCCUPATIONS()` | With United States Payroll Filings: a text with the occupation codes of the person's tips, from their pay profile, such as `102, 101`. Empty when it has none | `IF([12TP] > 0, TIPPEDOCCUPATIONS(), '')`: W-2 box 14b |
 | `DENTALCODE()` | With Canada Payroll Filings: the employer's dental benefits code (T4 box 45) | `IN(DENTALCODE(), 1, 2, 3, 4, 5)` |
+| `PENSIONPLANNUMBER()` | With Canada Payroll Filings: the registration number of the employer's pension plan (T4 box 50) | `NOT ISNULL(PENSIONPLANNUMBER())` |
 
 ### For sales tax returns
 

@@ -155,7 +155,7 @@
               "Number": "2",
               "Label": "2 4th quarter SC income tax deposits or payments previously made",
               "Level": "Filing",
-              "Formula": "GREATEST(0, DEPOSITS('US-SC', 'Withholding') - [7.1] - [7.2] - [7.3])",
+              "Formula": "MONTHDEPOSITS(10, 'US-SC', 'Withholding') + MONTHDEPOSITS(11, 'US-SC', 'Withholding') + MONTHDEPOSITS(12, 'US-SC', 'Withholding')",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",

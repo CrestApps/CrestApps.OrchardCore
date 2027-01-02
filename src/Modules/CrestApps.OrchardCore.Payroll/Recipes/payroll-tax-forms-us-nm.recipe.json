@@ -36,13 +36,7 @@
           "RecipientCondition": null,
           "MissingTaxIdNote": null,
           "Enabled": true,
-          "Values": [
-            {
-              "Name": "WorkersCompensationFee",
-              "Year": 2026,
-              "Amount": 4.8
-            }
-          ],
+          "Values": [],
           "FilingInstructions": "Due: The 25th day of the month after the quarter. Electronic filing: Required. Lines 3 and 4 count the people employed on the last working day of the quarter: change them when someone left before it. Type these lines when they apply, because the records can't tell them: 3, 4, 9, 10.",
           "FilingUrl": "https://klvg4oyd4j.execute-api.us-west-2.amazonaws.com/prod/PublicFiles/34821a9573ca43e7b06dfad20f5183fd/95e739f2-10f6-48ab-876b-918d890ffd63/trd-41431.pdf",
           "Checks": [],
@@ -102,7 +96,7 @@
               "Number": "5",
               "Label": "5 Total quarterly workers' compensation fee per employee",
               "Level": "Filing",
-              "Formula": "VALUE('WorkersCompensationFee')",
+              "Formula": "COALESCE(RULE('US-NM-WCFEE-EE', 'QuarterlyAmount'), 0) + COALESCE(RULE('US-NM-WCFEE-ER', 'QuarterlyAmount'), 0)",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",

@@ -234,7 +234,7 @@
               "Number": "8",
               "Label": "8 Child Care Contributions due",
               "Level": "Filing",
-              "Formula": "ROUND([7] * 0.0044, 2)",
+              "Formula": "ROUND([7] * (COALESCE(RULE('US-VT-CCC-EE', 'Rate'), 0) + COALESCE(RULE('US-VT-CCC-ER', 'Rate'), 0)) / 100, 2)",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",

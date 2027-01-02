@@ -33,6 +33,11 @@ internal sealed class UnitedStatesTaxFormsMigrations : DataMigration
         new TaxFormUpgrade
         {
             Form = UnitedStatesTaxForms.FormW2,
+            Formulas = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["3"] = "GREATEST(0, TAXABLE('US-SS-EE') - PAYKIND('Tips'))",
+                ["7"] = "LEAST(PAYKIND('Tips'), TAXABLE('US-SS-EE'))",
+            },
             Fields = ["12TA", "12TP", "12TT", "14b", "W3-12a"],
             Checks = true,
             FilingInstructions = true,
@@ -96,7 +101,7 @@ internal sealed class UnitedStatesTaxFormsMigrations : DataMigration
         {
             Form = UnitedStatesTaxForms.Form940,
             Fields = ["A.guessed", "9", "10", "11", "16a", "16b", "16c", "16d", "17"],
-            Formulas = new Dictionary<string, string>(StringComparer.Ordinal) { ["12"] = "[8]" },
+            Formulas = new Dictionary<string, string>(StringComparer.Ordinal) { ["3"] = "GROSS()", ["12"] = "[8]" },
             Values = ["CreditReduction.CA"],
             Checks = true,
             FilingInstructions = true,
@@ -166,6 +171,40 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
         },
     ];
 
+    /// <summary>
+    /// What the forms a site got with version 3 lack: employment income before deductions, earnings within the year's
+    /// maximums and the boxes pay codes report to.
+    /// </summary>
+    public static readonly IReadOnlyList<TaxFormUpgrade> Version4 =
+    [
+        new TaxFormUpgrade
+        {
+            Form = CanadaTaxForms.FormT4,
+            Fields = ["20", "44", "46", "52", "30", "31", "32", "33", "34", "36", "40", "42", "66", "67", "71", "77", "85"],
+            Formulas = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["14"] = "WAGES('IncomeTax')",
+                ["26"] = "IF(HASTAX('CA-CPP', 'CA-QC-QPP'), LEAST(VALUE('MaximumPensionableEarnings'), GREATEST(WAGES('SocialInsurance'), IF(HASTAX('CA-QC-QPP'), TAXABLE('CA-QC-QPP'), TAXABLE('CA-CPP')))), 0)",
+                ["56"] = "TAXABLE('CA-QC-QPIP')",
+            },
+            Values = ["MaximumParentalInsurableEarnings"],
+            Checks = true,
+            Description = "The T4 slip of each employee paid Canadian source deductions in a year, one for each province of employment, and the T4 Summary: the slips' totals, the employer's CPP and EI, the total deductions, the remittances to the CRA and the balance.",
+        },
+        new TaxFormUpgrade
+        {
+            Form = CanadaTaxForms.FormRl1,
+            Fields = ["D", "F", "J", "K", "L", "M", "N", "P", "S", "T", "V", "W"],
+            Formulas = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["A"] = "WAGES('IncomeTax')",
+                ["G"] = "TAXABLE('CA-QC-QPP')",
+                ["I"] = "TAXABLE('CA-QC-QPIP')",
+            },
+            Values = ["MaximumPensionableEarnings", "MaximumParentalInsurableEarnings"],
+        },
+    ];
+
     public CanadaTaxFormsMigrations(TaxFormRecipeSeeder seeder)
     {
         _seeder = seeder;
@@ -175,7 +214,7 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
     {
         await _seeder.SeedAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName);
 
-        return 3;
+        return 4;
     }
 
     // The maximums of the T4 are marked as set each year.
@@ -192,6 +231,14 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
         await _seeder.UpgradeAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName, Version3);
 
         return 3;
+    }
+
+    // The slips report employment income before deductions, and take the boxes pay codes report to.
+    public async Task<int> UpdateFrom3Async()
+    {
+        await _seeder.UpgradeAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName, Version4);
+
+        return 4;
     }
 }
 

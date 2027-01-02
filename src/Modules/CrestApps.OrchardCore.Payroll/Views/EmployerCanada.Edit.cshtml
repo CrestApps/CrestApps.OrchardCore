@@ -22,6 +22,15 @@
     </div>
 </div>
 
+<div class="ocat-wrapper" asp-validation-class-for="PensionPlanNumber">
+    <label asp-for="PensionPlanNumber" class="ocat-label">@T["Pension plan registration number (T4 box 50)"]</label>
+    <div class="ocat-end">
+        <input asp-for="PensionPlanNumber" class="form-control" inputmode="numeric" maxlength="7" autocomplete="off" />
+        <span asp-validation-for="PensionPlanNumber" class="text-danger"></span>
+        <span class="hint">@T["The seven digits the CRA gave the registered pension plan or deferred profit sharing plan. A T4 slip with a pension adjustment (box 52) needs it. Leave it empty when there is no plan."]</span>
+    </div>
+</div>
+
 <h2 class="h6">@T["Remittances to the CRA and Revenu Québec"]</h2>
 <p class="hint">@T["The due dates follow the deposit frequency of the 'CA' and 'CA-QC' registrations. Enter here what the agencies' guides say of public holidays and of the amounts each remitter type starts at."]</p>
 
