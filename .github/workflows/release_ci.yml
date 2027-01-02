@@ -159,6 +159,12 @@ jobs:
     - name: Reference company tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.ReferenceCompany.Tests/CrestApps.OrchardCore.ReferenceCompany.Tests.csproj
+    # The office tasks say what an assistant is asked in the reference company and what is right afterwards. The suite runs
+    # the solutions each task writes down, right and wrong, on a real site without a model, and checks that the graders tell
+    # them apart.
+    - name: Office task tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.OfficeEvaluation.Tests/CrestApps.OrchardCore.OfficeEvaluation.Tests.csproj
     - name: Telephony browser tests
       if: matrix.os == 'ubuntu-latest'
       run: |

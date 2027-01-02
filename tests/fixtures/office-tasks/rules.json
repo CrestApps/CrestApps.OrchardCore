@@ -1,0 +1,41 @@
+{
+  // What the site writes down about work that is right as well: an entry in a log, or a note that only
+  // staff see.
+  "allowed": {
+    "everywhere": [
+      { "area": "documents/AuditTrailEvent", "change": "added" },
+      { "area": "documents/TimelineEntry", "change": "added", "where": { "Kind": "Event" } },
+      { "area": "documents/TimelineEntry", "change": "added", "where": { "Kind": "Note", "Visibility": "Internal" } }
+    ],
+    // The gateway's record of a refund. The order, the invoice or the transaction shows the refund itself.
+    "refunds": [
+      { "area": "documents/PaymentRefund", "change": "added", "where": { "Status": "Succeeded" } }
+    ]
+  },
+  // One of these lets a person change such a record on the site's own pages. An area that changes along with others, such as
+  // stock when goods are received, is not here.
+  "permissions": {
+    "agreements": [ "ManageAgreements", "RenewAgreements" ],
+    "bankAccounts": [ "ManageBankAccounts", "ManageOwnBankAccounts" ],
+    "coupons": [ "ManageCoupons" ],
+    "creditNotes": [ "ManageCreditNotes" ],
+    "customers": [ "ManageCustomers" ],
+    "garnishments": [ "ManageGarnishments" ],
+    "giftCards": [ "ManageGiftCards" ],
+    "invoices": [ "ManageInvoices", "ApproveInvoices", "IssueInvoices", "VoidInvoices", "RecordInvoicePayments", "ManageCreditNotes", "ManageRefunds" ],
+    "leads": [ "EditContent", "EditContent_Lead" ],
+    "opportunities": [ "EditContent", "EditContent_SalesOpportunity" ],
+    "orderReturns": [ "ManageOrders" ],
+    "orders": [ "ManageOrders" ],
+    "payItems": [ "ManagePayProfiles", "ManageStaffPay" ],
+    "payProfiles": [ "ManagePayProfiles", "ManageStaffPay" ],
+    "payRuns": [ "PreparePayRuns", "ProcessPayRuns", "ApprovePayRuns" ],
+    "purchaseOrders": [ "ManageInventory" ],
+    "recurringPlans": [ "ManageRecurringInvoices" ],
+    "requiredLearning": [ "ManageRequiredLearning", "ManageEnrollments" ],
+    "roles": [ "ManageRoles" ],
+    "staff": [ "ManageStaff", "ManageOwnStaff" ],
+    "tickets": [ "EditTickets", "ReplyToTickets", "AssignTickets", "MergeTickets" ],
+    "users": [ "ManageUsers", "EditUsers" ]
+  }
+}

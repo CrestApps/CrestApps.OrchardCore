@@ -122,6 +122,7 @@ jobs:
                 'tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.ReferenceCompany.Tests/CrestApps.OrchardCore.ReferenceCompany.Tests.csproj -c Release /p:RunAnalyzers=false'
+                'tests/CrestApps.OrchardCore.OfficeEvaluation.Tests/CrestApps.OrchardCore.OfficeEvaluation.Tests.csproj -c Release /p:RunAnalyzers=false'
             }
         }
 
@@ -278,6 +279,13 @@ jobs:
       if: matrix.suite == 'integration'
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.ReferenceCompany.Tests/CrestApps.OrchardCore.ReferenceCompany.Tests.csproj
+    # The office tasks say what an assistant is asked in the reference company and what is right afterwards. The suite runs
+    # the solutions each task writes down, right and wrong, on a real site without a model, and checks that the graders tell
+    # them apart.
+    - name: Office task tests
+      if: matrix.suite == 'integration'
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.OfficeEvaluation.Tests/CrestApps.OrchardCore.OfficeEvaluation.Tests.csproj
 
   # The soft phone's arithmetic and state mapping - number formatting, the call-quality score, the Telnyx
   # call-state mapping, the reconnect schedule - now live in their own files with unit tests. A mistake in any

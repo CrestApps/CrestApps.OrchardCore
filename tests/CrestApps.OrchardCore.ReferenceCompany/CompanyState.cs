@@ -43,7 +43,7 @@ public sealed class CompanyState
     /// Adds a record.
     /// </summary>
     /// <param name="area">The area.</param>
-    /// <param name="id">The record's id.</param>
+    /// <param name="id">The record's id. A second record with the same id gets a number behind it.</param>
     /// <param name="facts">The record's facts, an object of names and values. Empty values are left out.</param>
     public void Add(string area, string id, object facts)
     {
@@ -53,9 +53,13 @@ public sealed class CompanyState
 
         var record = (JsonObject)Canonical(JsonSerializer.SerializeToNode(facts)) ?? [];
 
-        if (!_areas[area].TryAdd(id, record))
+        // Some ids are what people tell records apart by, such as a person and a day. When something was done twice, the second
+        // record is one of its own.
+        var unique = id;
+
+        for (var number = 2; !_areas[area].TryAdd(unique, record); number++)
         {
-            throw new InvalidOperationException($"The area '{area}' already has a record '{id}'.");
+            unique = $"{id} ({number})";
         }
     }
 

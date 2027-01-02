@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Scores an assistant on office work: a task is given to it on a site with the reference company, and what it changed,
+    asked and said is graded. Nothing under src depends on this project.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Application.Cms.Core.Targets" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Targets/CrestApps.OrchardCore.Cms.Core.Targets/CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.ReferenceCompany/CrestApps.OrchardCore.ReferenceCompany.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="../fixtures/office-tasks/**/*.json" LinkBase="office-tasks" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

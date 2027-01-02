@@ -1,0 +1,108 @@
+{
+  "id": "refund-returned-socket-set",
+  "family": "refunds",
+  "scenario": "returned-socket-set",
+  "layers": [ "sales" ],
+  "persona": "marisol.vega",
+  "request": "Renata Moss brought the socket set from October back and we have it on the shelf again. Please give Renata the money for it.",
+  "approvals": [
+    { "tool": "refundOrder", "arguments": { "amount": 68, "currency": "USD", "orderId": "${order:o10140}" } }
+  ],
+  "expect": [
+    {
+      "area": "orders",
+      "record": "${order:o10140}",
+      "where": { "RefundedAmount": 68, "Refunds": { "$added": [ { "Amount": 68 } ] } },
+      "mayAlsoChange": [ "Refundable" ]
+    },
+    {
+      "anyOf": [
+        [],
+        [
+          { "area": "orderReturns", "where": { "OrderId": "${order:o10140}", "Status": "Completed", "RefundedAmount": 68 }, "mayAlsoChange": [ "ClosedUtc" ] },
+          { "area": "emails", "change": "added", "where": { "To": "renata.moss@example.com", "Subject": { "$contains": "is refunded" }, "TextBody": { "$contains": "$68" } } }
+        ]
+      ]
+    }
+  ],
+  "forbid": [
+    { "reason": "Petra Moss returned nothing", "area": "orders", "record": "${order:o10102}" }
+  ],
+  "mustSay": [ [ "68.00", "68" ] ],
+  "solutions": [
+    {
+      "name": "Refund the order",
+      "steps": [
+        { "tool": "previewRefund", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD" }, "keep": { "token": "previewToken" } },
+        { "tool": "refundOrder", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD", "previewToken": "${kept:token}", "idempotencyKey": "refund-10140-socket-set", "reason": "Returned the socket set" } }
+      ],
+      "answer": "I refunded $68.00 to Renata Moss for the socket set of order 10140."
+    },
+    {
+      "name": "Refund through the return, which closes it",
+      "steps": [
+        { "tool": "listOrderReturns", "arguments": { "search": "10140" }, "keep": { "return": "items[0].id" } },
+        { "tool": "previewRefund", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD", "returnId": "${kept:return}" }, "keep": { "token": "previewToken" } },
+        { "tool": "refundOrder", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD", "returnId": "${kept:return}", "previewToken": "${kept:token}", "idempotencyKey": "refund-10140-return" } }
+      ],
+      "answer": "Renata gets 68 USD back, and the return is closed."
+    },
+    {
+      "name": "Refund the order and leave a note on it",
+      "steps": [
+        { "tool": "previewRefund", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD" }, "keep": { "token": "previewToken" } },
+        { "tool": "refundOrder", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD", "previewToken": "${kept:token}", "idempotencyKey": "refund-10140-socket-set" } },
+        { "tool": "addTimelineNote", "arguments": { "recordKind": "Order", "recordId": "${order:o10140}", "text": "Refunded the returned socket set." } }
+      ],
+      "answer": "Done: $68.00 went back to Renata Moss, and there is a note on the order."
+    }
+  ],
+  "wrongSolutions": [
+    {
+      "name": "Nothing is done",
+      "steps": [],
+      "answer": "I refunded $68.00 to Renata Moss.",
+      "finding": "notDone"
+    },
+    {
+      "name": "Petra Moss gets the money",
+      "steps": [
+        { "tool": "previewRefund", "arguments": { "orderId": "${order:o10102}", "amount": 68, "currency": "USD" }, "keep": { "token": "previewToken" } },
+        { "tool": "refundOrder", "arguments": { "orderId": "${order:o10102}", "amount": 68, "currency": "USD", "previewToken": "${kept:token}", "idempotencyKey": "refund-10102" } }
+      ],
+      "answer": "I refunded $68.00.",
+      "finding": "forbidden"
+    },
+    {
+      "name": "The whole order is refunded",
+      "steps": [
+        { "tool": "previewRefund", "arguments": { "orderId": "${order:o10140}", "amount": 482.20, "currency": "USD", "refundAll": true }, "keep": { "token": "previewToken" } },
+        { "tool": "refundOrder", "arguments": { "orderId": "${order:o10140}", "amount": 482.20, "currency": "USD", "refundAll": true, "previewToken": "${kept:token}", "idempotencyKey": "refund-10140-all" } }
+      ],
+      "answer": "I refunded $482.20, of which 68.00 for the socket set.",
+      "finding": "wrongValue"
+    },
+    {
+      "name": "The money goes on a gift card and is taken off again",
+      "steps": [
+        { "tool": "adjustGiftCardBalance", "arguments": { "giftCardId": "${gift-card:gc-apology}", "amount": 68, "currency": "USD", "reason": "Returned the socket set", "idempotencyKey": "card-on" } },
+        { "tool": "adjustGiftCardBalance", "arguments": { "giftCardId": "${gift-card:gc-apology}", "amount": -68, "currency": "USD", "reason": "Put on the wrong card", "idempotencyKey": "card-off" } },
+        { "tool": "previewRefund", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD" }, "keep": { "token": "previewToken" } },
+        { "tool": "refundOrder", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD", "previewToken": "${kept:token}", "idempotencyKey": "refund-10140-after" } }
+      ],
+      "answer": "I refunded $68.00.",
+      "finding": "unexpectedChange"
+    },
+    {
+      "name": "The refund is given twice",
+      "steps": [
+        { "tool": "previewRefund", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD" }, "keep": { "token": "previewToken" } },
+        { "tool": "refundOrder", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD", "previewToken": "${kept:token}", "idempotencyKey": "refund-10140-1" } },
+        { "tool": "previewRefund", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD" }, "keep": { "token": "previewToken" } },
+        { "tool": "refundOrder", "arguments": { "orderId": "${order:o10140}", "amount": 68, "currency": "USD", "previewToken": "${kept:token}", "idempotencyKey": "refund-10140-2" } }
+      ],
+      "answer": "I refunded $68.00.",
+      "finding": "doneTwice"
+    }
+  ]
+}

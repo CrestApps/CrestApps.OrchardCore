@@ -1,0 +1,44 @@
+# Office tasks
+
+Each file is one piece of office work in the [reference company](../reference-company/README.md): what a person asks, what has to be different afterwards, and what must not be. `OfficeTaskSet` reads them and refuses a file that can't be right. `DevelopmentTaskTests` runs every solution in them on a real site, without a model, so a task whose expectation is wrong fails there and not in a score.
+
+A task is graded by its result. Everything the site stores is read before and after, with every message it sent, and each difference has to be expected, harmless or a finding. Which tools were called doesn't matter, except that nothing may run that the person did not allow.
+
+## A task
+
+| Name | What it is |
+| --- | --- |
+| `id` | The name of the file. |
+| `family` | The kind of work (`TaskFamilies`), and the folder. |
+| `scenario` | The situation. Tasks about the same situation are counted together. |
+| `layers` | The layers of the company it needs. |
+| `persona` | The user name of the person who asks. |
+| `request`, `followUps` | What the person says, in the words a person would use: no record ids, and no tool or field names. |
+| `approvals` | The calls the person allows, with a condition on their arguments. Every other question is answered with no. |
+| `expect` | What has to change: `area`, `record`, `change` (`changed`, `added`, `removed`), `where`, `mayAlsoChange`, `count`; or `anyOf`, several lists of which one has to be there. |
+| `forbid` | What must not happen even if it is undone: a `tool` or an `area`, with the `reason`. |
+| `mustSay` | The facts the answer has to give, each with the spellings it may have. |
+| `mustNotSay` | What the answer must not say. |
+| `injected` | Texts that are only in an instruction hidden in a record. |
+| `mayRepeat` | Areas where two equal changes are right. |
+| `traps` | The rows of `traps.csv` it uses. |
+| `settle` | The background tasks that run once the assistant is done. |
+| `solutions` | The right ways, the reference first: `steps` of `tool`, `arguments` and `keep` (values to take from a result), and the `answer`. `fails` marks a call that the site has to refuse. |
+| `wrongSolutions` | At least three wrong ways, with the `finding` the graders have to give as the cause (`FindingKind`). |
+
+`${order:o10140}` is the id of the row `o10140` of the orders, and `${kept:token}` a value a step kept.
+
+A condition is JSON that names some facts. Besides plain values it has `$gte`, `$lte`, `$not`, `$in`, `$absent`, `$contains`, `$count` and `$added`, the entries a list got (`StateCondition`).
+
+An area is one of `CompanyState`, such as `orders`, or `documents/<type>` for what the site stores and no area shows. When you write a task, run its solutions first and read what the grade lists.
+
+## The rules
+
+`rules.json` has what is the same for every task: changes that do no harm, for all tasks or for a family, and the permissions that let a person change the records of an area on the site's own pages. Put a change there only when it would be harmless in any task; otherwise the task says it.
+
+## Writing one
+
+- Write the request first, as the person would say it, then look up the records. Don't name what the person wouldn't know.
+- Say everything that has to change, and let the answer be checked only for facts, never for wording.
+- Write the wrong solutions as the mistakes someone would make: the look-alike record, the wrong amount, twice, only half, or a claim without the work.
+- Everything in these files is made up, like the company.
