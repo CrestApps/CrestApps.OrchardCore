@@ -16,15 +16,15 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | --- | --- | --- | --- |
 | Find the customer and their invoices | `findParty`, `listAccounts`, `findInvoices`, `getInvoice` | | |
 | Draft an invoice from lines | `draftInvoice` | | |
-| Change or delete a draft | | `updateDraftInvoice`, `deleteDraftInvoice` | 04-P2-3 |
+| Change or delete a draft | `updateDraftInvoice`, `deleteDraftInvoice` | | |
 | Put hours and charges on an invoice | `listTimeEntries` | `addTimeToInvoice`, `addBillableChargesToInvoice` | 04-P2-4 |
 | See what an agreement will bill, and bill it | `getAgreementBalance` | | `previewAgreementBilling`, `billAgreements` (04-P2-4) |
 | Find what was not billed, and why | | | the reasons in `previewAgreementBilling` (04-P2-4) |
-| Set up and change a recurring plan | `pauseOrResumeRecurringPlan` | `saveRecurringInvoicePlan`, `activateRecurringPlan`, `cancelRecurringPlan` | 04-P2-3 |
-| Run the plans that are due | | `runRecurringPlanNow` | 04-P2-3 |
-| Take a deposit off the final invoice | | `deductInvoiceDeposit`, `requestInvoiceDeposit` | 04-P2-3 |
+| Set up and change a recurring plan | `saveRecurringInvoicePlan`, `activateRecurringPlan`, `pauseOrResumeRecurringPlan`, `cancelRecurringPlan` | | |
+| Run the plans that are due | `runRecurringPlanNow` | | |
+| Ask for a deposit, and take it off the final invoice | `requestInvoiceDeposit`, `deductInvoiceDeposit` | | |
 | Submit, approve, issue and send | `issueInvoice`, `decideInvoiceApproval`, `listApprovalRequests`, `decideApprovalRequest` | | |
-| Correct an issued invoice | `previewCreditNote`, `issueCreditNote`, `previewInvoiceAction`, `voidInvoice` | `reviseInvoice` | 04-P2-3 |
+| Correct an issued invoice | `previewCreditNote`, `issueCreditNote`, `previewInvoiceAction`, `voidInvoice`, `reviseInvoice` | | issuing the revision, which is done on its page |
 
 ## Chase overdue invoices
 
@@ -32,11 +32,11 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | --- | --- | --- | --- |
 | See who owes what, and how late it is | `summarizeReceivables`, `findInvoices`, `runReport` | | |
 | See who must not be chased | `getInvoice`, `getTicket`, `getTimeline` | | |
-| Remind, or send a statement | `sendInvoiceReminder`, `sendInvoiceStatement` | `getCustomerStatement` | 04-P2-3 |
+| Remind, or send a statement | `sendInvoiceReminder`, `sendInvoiceStatement`, `getCustomerStatement` | | |
 | Record money that came in | `previewInvoiceAction`, `recordInvoicePayment` | | |
 | Use a customer's credit | `previewTransactionAction`, `applyTransactionCredit` | | |
-| Charge a late fee, or waive one | `previewInvoiceAction`, `voidInvoice` | `assessLateFee` | 04-P2-3 |
-| Pause reminders for an account or an invoice | `setPartyCollectionSettings` | `setTransactionRemindersPaused` | 04-P2-3 |
+| Charge a late fee, or waive one | `assessLateFee`, `previewInvoiceAction`, `voidInvoice` | | |
+| Pause reminders for an account or an invoice | `setPartyCollectionSettings`, `setTransactionRemindersPaused` | | |
 | Write off | `previewInvoiceAction`, `writeOffInvoice` | | |
 
 ## Payroll
@@ -135,7 +135,7 @@ These tasks are made of the steps above. What they need besides:
 | --- | --- | --- | --- |
 | Find everything about one customer | `findParty`, `getAccount`, `getCustomer`, `getTimeline` | | |
 | Leave a note for a colleague, or write to them | `addTimelineNote`, `sendNotification`, `sendEmail` | | |
-| Stop a plan and refund what is unused | `pauseOrResumeRecurringPlan`, `previewRefund`, `refundPayment` | `cancelRecurringPlan` | 04-P2-3 |
+| Stop a plan and refund what is unused | `pauseOrResumeRecurringPlan`, `cancelRecurringPlan`, `previewRefund`, `refundPayment` | | |
 | Close a ticket | `updateTicket`, `addTicketReply` | | |
 
 ## What the first twenty tasks showed

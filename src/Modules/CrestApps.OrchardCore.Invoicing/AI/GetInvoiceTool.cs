@@ -129,19 +129,7 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
                 name = invoice.BillTo?.Contact?.Name,
                 email = invoice.BillTo?.Contact?.Email,
             },
-            lines = lines.Take(MaxLines).Select(line => new
-            {
-                kind = ToCamel(line.Kind.ToString()),
-                name = line.Name,
-                description = line.Description,
-                quantity = line.Quantity,
-                unit = line.Unit,
-                unitPrice = line.UnitPrice,
-                discountPercent = line.DiscountPercent,
-                discountAmount = line.DiscountAmount,
-                tax = line.TaxAmount,
-                total = line.Total,
-            }),
+            lines = lines.Take(MaxLines).Select(DescribeLine),
             linesTruncated = lines.Count > MaxLines,
             history = historyItems,
             historyTruncated = history.Count > MaxHistory,
@@ -209,6 +197,22 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
             },
         });
     }
+
+    private static object DescribeLine(DocumentLine line)
+        => new
+        {
+            id = line.Id,
+            kind = ToCamel(line.Kind.ToString()),
+            name = line.Name,
+            description = line.Description,
+            quantity = line.Quantity,
+            unit = line.Unit,
+            unitPrice = line.UnitPrice,
+            discountPercent = line.DiscountPercent,
+            discountAmount = line.DiscountAmount,
+            tax = line.TaxAmount,
+            total = line.Total,
+        };
 
     // What the invoice's page offers now (InvoiceDisplayDriver), less what the tools refuse: issuing or
     // approving a draft that charges a saved card or that replaces another invoice is done on the page.

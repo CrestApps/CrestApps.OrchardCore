@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// as it is due (today, when an occurrence falls today) and, as the plan's mode says, issues it, e-mails it or charges the
 /// customer's saved payment method, with nobody asked again.
 /// </summary>
-internal sealed class PauseOrResumeRecurringPlanTool : InvoiceAIToolBase
+internal sealed class PauseOrResumeRecurringPlanTool : RecurringPlanCommandToolBase
 {
     /// <summary>
     /// The name of the tool.
@@ -62,7 +62,7 @@ internal sealed class PauseOrResumeRecurringPlanTool : InvoiceAIToolBase
             return "Nothing was changed: no recurring plan has that id. Find it with listRecords, kind recurringInvoicePlan.";
         }
 
-        if (services.GetServices<IRecurringPlanSource>().Any(source => string.Equals(source.Name, found.Source, StringComparison.Ordinal)))
+        if (IsManagedElsewhere(services, found))
         {
             return "Nothing was changed: this plan follows the record it bills, such as an agreement. Suspend or resume that record instead.";
         }
@@ -130,13 +130,4 @@ internal sealed class PauseOrResumeRecurringPlanTool : InvoiceAIToolBase
                     : $"Plan '{plan.Name}' was resumed, but its schedule has no run left.",
         });
     }
-
-    private static string DescribeRun(RecurringPlanMode mode)
-        => mode switch
-        {
-            RecurringPlanMode.Issue => "issues an invoice",
-            RecurringPlanMode.IssueAndSend => "issues and e-mails an invoice",
-            RecurringPlanMode.IssueAndCharge => "issues an invoice and charges the customer's saved payment method",
-            _ => "makes a draft invoice",
-        };
 }

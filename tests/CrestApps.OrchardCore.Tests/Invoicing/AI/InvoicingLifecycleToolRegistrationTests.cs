@@ -62,7 +62,7 @@ public sealed class InvoicingLifecycleToolRegistrationTests
     }
 
     [Fact]
-    public void TheCollectionsStartup_RegistersTheStatementTool_ForTheCollectionsFeature_WhenTheAIFeatureIsOn()
+    public void TheCollectionsStartup_RegistersItsTools_ForTheCollectionsFeature_WhenTheAIFeatureIsOn()
     {
         // Act
         var tools = GetTools(typeof(InvoicingCollectionsAIToolsStartup));
@@ -70,7 +70,8 @@ public sealed class InvoicingLifecycleToolRegistrationTests
         var feature = typeof(InvoicingCollectionsAIToolsStartup).GetCustomAttributes(typeof(FeatureAttribute), inherit: false).Cast<FeatureAttribute>().Single();
 
         // Assert
-        Assert.Equal(SendInvoiceStatementTool.TheName, Assert.Single(tools.Keys));
+        Assert.Equal([AssessLateFeeTool.TheName, GetCustomerStatementTool.TheName, SendInvoiceStatementTool.TheName], tools.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal([true, false, true], tools.OrderBy(tool => tool.Key, StringComparer.Ordinal).Select(tool => tool.Value.RequiresApproval));
         Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(InvoicingConstants.Features.Collections, feature.FeatureName);
     }

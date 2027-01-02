@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.Tests.Transactions.AI;
 /// <summary>
 /// The transaction actions are registered with a title, a description and the Payments category, can be picked on a
 /// profile, and ask for approval when they move money or credit or can't be undone (taking an entry back, paying with
-/// credit, adjusting, canceling a scheduled card charge); the preview and the collection settings switch do not ask.
+/// credit, adjusting, canceling a scheduled card charge); the preview and the two switches that pause reminders do not ask.
 /// </summary>
 public sealed class TransactionActionsToolRegistrationTests
 {
@@ -20,6 +20,7 @@ public sealed class TransactionActionsToolRegistrationTests
         { AdjustTransactionTool.TheName, true },
         { CancelTransactionAutoChargeTool.TheName, true },
         { SetPartyCollectionSettingsTool.TheName, false },
+        { SetTransactionRemindersPausedTool.TheName, false },
     };
 
     [Theory]

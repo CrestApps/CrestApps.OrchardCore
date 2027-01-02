@@ -4,6 +4,7 @@
 
 | Tool | Module | Kind | Who may call it |
 | --- | --- | --- | --- |
+| `activateRecurringPlan` | Invoicing | External | Permission `ManageRecurringInvoices` |
 | `addAdherenceException` | Workforce.ContactCenter | Write | Policy `TeamAdherencePolicy` |
 | `addPayRunInput` | Payroll | Write | Policy `AddPayRunInputPolicy` |
 | `addTicketReply` | Tickets | External | Policy `TicketPolicy` |
@@ -47,6 +48,7 @@
 | `arrange_slide_elements` | CrestApps.Core.AI.Documents | - | Anyone |
 | `ask` | NLWeb | Read | Permission `QueryNLWeb` |
 | `ask_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
+| `assessLateFee` | Invoicing | External | Permission `IssueInvoices` |
 | `assignTimeOffPolicy` | Workforce | Write | Policy `WorkerTimeOffPoliciesPolicy` |
 | `auditSeoPage` | Seo | Write | Policy `AuditSeoPagePolicy` |
 | `bookAppointment` | Scheduling | Write | Anyone |
@@ -61,6 +63,7 @@
 | `cancelOpenShift` | Workforce | Write | Policy `TeamShiftExchangePolicy` |
 | `cancelOrder` | Orders | Destructive | Permission `ManageOrders` |
 | `cancelPurchaseOrder` | Inventory | Destructive | Permission `ManageInventory` |
+| `cancelRecurringPlan` | Invoicing | Destructive | Permission `ManageRecurringInvoices` |
 | `cancelSubscription` | Subscriptions | Destructive | Permission `ManageSubscriptions` |
 | `cancelTransaction` | Transactions | Destructive | Permission `ManageTransactions` |
 | `cancelTransactionAutoCharge` | Transactions | Destructive | Permission `ManageTransactions` |
@@ -146,6 +149,7 @@
 | `decideTimeOffRequest` | Workforce | External | Policy `TeamTimeOffPolicy` |
 | `decideTimesheet` | Workforce | External | Policy `TeamTimesheetsPolicy` |
 | `declareShiftTips` | PointOfSale | External | Permission `ManageRegisters` |
+| `deductInvoiceDeposit` | Invoicing | Write | Permission `ManageInvoices` |
 | `deleteA2AConnection` | AI.Agent | Destructive | Permission `ManageA2AConnections` |
 | `deleteAIApiKey` | AI.Agent | Security | Permission `ManageAIApiKeys` |
 | `deleteAIConversation` | AI.Agent | Destructive | Policy `DeleteAIConversationPolicy` |
@@ -175,6 +179,7 @@
 | `deleteCustomerAddress` | Customers | Destructive | Permission `ManageCustomers` |
 | `deleteDataConnection` | DataConnectors | Destructive | Permission `ManageDataConnections` |
 | `deleteDeploymentPlan` | AI.Agent | Destructive | Permission `ManageDeploymentPlan` |
+| `deleteDraftInvoice` | Invoicing | Destructive | Permission `ManageInvoices` |
 | `deleteDraftShift` | Workforce | Write | Policy `TeamSchedulesPolicy` |
 | `deleteIndexProfile` | AI.Agent | Destructive | Permission `ManageIndexes` |
 | `deleteLocalDncList` | DncRegistry | Destructive | Permission `ManageDncRegistrySettings` |
@@ -321,6 +326,7 @@
 | `getContentTypeDefinition` | AI.Agent | Read | Permission `ViewContentTypes` |
 | `getCoupon` | Checkout | Read | Permission `ManageCoupons` |
 | `getCustomer` | Customers | Read | Permission `ViewCustomers` |
+| `getCustomerStatement` | Invoicing | Read | Permission `ViewInvoices` |
 | `getDispatchBoard` | Dispatch | Read | Permission `ViewDispatch` |
 | `getFieldServiceKpis` | Dispatch | Read | Permission `ViewDispatch` |
 | `getForecast` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
@@ -662,6 +668,7 @@
 | `remove_pdf_security` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `remove_user_memory` | CrestApps.Core.AI | - | Anyone |
 | `remove_word_content` | CrestApps.Core.AI.Documents.Word | - | Anyone |
+| `requestInvoiceDeposit` | Invoicing | Write | Permission `ManageInvoices` |
 | `rerunWorkflowInstances` | AI.Agent | Destructive | Policy `RerunWorkflowInstancesPolicy` |
 | `resendOrderConfirmation` | Orders | External | Permission `ManageOrders` |
 | `resetCalendarFeedAddress` | Calendars | Security | Permission `AccessCalendars` |
@@ -678,6 +685,7 @@
 | `retryChildTenantSetup` | TenantHierarchy | Security | Permission `CreateChildTenants` |
 | `retryPhoneNumberVerifications` | PhoneNumbers.Verifications | External | Permission `VerifyPhoneNumbers` |
 | `reverseTransactionEntry` | Transactions | External | Permission `ManageTransactions` |
+| `reviseInvoice` | Invoicing | Write | Policy `ReviseInvoicePolicy` |
 | `revokeChildTenantAccess` | TenantHierarchy | Security | Permission `ManageChildAccess` |
 | `revokeSharedLink` | AI.Agent | Security | Permission `ManageSharedLinks` |
 | `rotateWebhookSecret` | Webhooks | Security | Permission `ManageCommerceWebhooks` |
@@ -686,6 +694,7 @@
 | `runAIWebCrawler` | AI.WebCrawlers | External | Permission `ManageWebCrawlers` |
 | `runBackgroundTask` | AI.Agent | Destructive | Permission `ManageBackgroundTasks` |
 | `runQuery` | AI.Agent | Read | Policy `RunQueryPolicy` |
+| `runRecurringPlanNow` | Invoicing | External | Permission `ManageRecurringInvoices` |
 | `runReport` | Reports | Read | Policy `OpenReportPolicy` |
 | `runServiceAgreement` | WorkOrders | Write | Permission `ManageAgreements` |
 | `runStoreSetupStep` | Commerce | Security | Permission `SetUpStore` |
@@ -742,6 +751,7 @@
 | `saveProductVariants` | Products | Write | Policy `EditProductPolicy` |
 | `savePurchaseOrder` | Inventory | Write | Permission `ManageInventory` |
 | `saveRecord` | AI.Agent | Write | Policy `WriteAIRecordKindPolicy` |
+| `saveRecurringInvoicePlan` | Invoicing | Write | Permission `ManageRecurringInvoices` |
 | `saveReportDesign` | Reports | Write | Policy `ChangeReportDesignPolicy` |
 | `saveReportGroup` | Reports | Write | Permission `ManageReportGroups` |
 | `saveReportSubscription` | Reports | External | Policy `ReportSubscriptionPolicy` |
@@ -825,6 +835,7 @@
 | `setReportShareLink` | Reports | Security | Policy `ChangeReportDesignPolicy` |
 | `setSubscriptionPaused` | Subscriptions | External | Permission `ManageSubscriptions` |
 | `setTelnyxNumberCallerName` | Telnyx | External | Permission `ManageTelephonySettings` |
+| `setTransactionRemindersPaused` | Transactions | Write | Permission `ManageTransactions` |
 | `setUserAccountState` | AI.Agent | Security | Policy `EditUserAccountsPolicy` |
 | `setUserAvatar` | Users | Write | Policy `EditUserProfilePolicy` |
 | `setUserDisplayName` | Users | Write | Policy `EditUserProfilePolicy` |
@@ -866,6 +877,7 @@
 | `unmakeParentTenant` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
 | `unpublishContentItem` | AI.Agent | Write | Policy `PublishContentItemPolicy` |
 | `updateCalendarEvent` | Calendars | External | Permission `AccessCalendars` |
+| `updateDraftInvoice` | Invoicing | Write | Permission `ManageInvoices` |
 | `updateGiftCard` | Orders | Write | Permission `ManageGiftCards` |
 | `updateMessagingConversation` | Omnichannel.Messaging | Write | Policy `MessagingConversationPolicy` |
 | `updateOrderReturnStatus` | Orders | External | Permission `ManageOrders` |

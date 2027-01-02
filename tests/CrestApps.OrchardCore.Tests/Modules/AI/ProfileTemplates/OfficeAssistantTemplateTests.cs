@@ -50,6 +50,7 @@ public sealed class OfficeAssistantTemplateTests
             "contact-center-diagnostics-agent", "contact-center-setup-agent", "contact-center-supervisor-agent", "contact-center-workspace-agent",
             "workforce-planning-agent",
         ],
+        ["designs reports, which the reports agent then runs"] = ["report-builder-agent"],
         ["does marketing, which no office task covers"] = ["marketing-agent"],
         ["serves visitors who are not signed in"] = ["shop-agent", "visitor-help-agent"],
         ["serves only the person's own data"] = ["learning-tutor-agent", "my-work-agent"],

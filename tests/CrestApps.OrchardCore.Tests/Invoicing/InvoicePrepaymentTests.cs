@@ -254,7 +254,7 @@ public sealed class InvoicePrepaymentTests
         return await IssueAndPayAsync(harness, deposit.Invoice.ItemId, amount);
     }
 
-    private static async Task<Invoice> IssueAndPayAsync(InvoicingTestHarness harness, string invoiceId, decimal amount)
+    internal static async Task<Invoice> IssueAndPayAsync(InvoicingTestHarness harness, string invoiceId, decimal amount)
     {
         var issued = await harness.RunAsync(commands => commands.IssueAsync(invoiceId, TestContext.Current.CancellationToken));
 

@@ -139,6 +139,8 @@ public sealed class RecurringPlanAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.TryAddScoped<InvoicingToolScope>();
+
         services.AddCoreAITool<PauseOrResumeRecurringPlanTool>(PauseOrResumeRecurringPlanTool.TheName)
             .WithTitle(S["Pause or resume a recurring invoice plan"])
             .WithDescription(S["Pauses a recurring invoice plan, skipping its runs meanwhile, or resumes it from its next date."])
@@ -148,9 +150,42 @@ public sealed class RecurringPlanAIToolsStartup : StartupBase
             .RequirePermission(InvoicingPermissions.ManageRecurringInvoices)
             .Selectable();
 
+        services.AddCoreAITool<SaveRecurringInvoicePlanTool>(SaveRecurringInvoicePlanTool.TheName)
+            .WithTitle(S["Save a recurring invoice plan"])
+            .WithDescription(S["Adds a recurring invoice plan as a draft, or changes one: customer, lines, schedule and what each run does."])
+            .WithCategory(S["Invoicing"])
+            .AsWrite()
+            .RequireApproval()
+            .RequirePermission(InvoicingPermissions.ManageRecurringInvoices)
+            .Selectable();
+
+        services.AddCoreAITool<ActivateRecurringPlanTool>(ActivateRecurringPlanTool.TheName)
+            .WithTitle(S["Start a recurring invoice plan"])
+            .WithDescription(S["Starts a draft plan: from its next run date on, it makes, issues, emails or charges invoices by itself."])
+            .WithCategory(S["Invoicing"])
+            .AsExternal()
+            .RequirePermission(InvoicingPermissions.ManageRecurringInvoices)
+            .Selectable();
+
+        services.AddCoreAITool<RunRecurringPlanNowTool>(RunRecurringPlanNowTool.TheName)
+            .WithTitle(S["Run recurring invoice plans now"])
+            .WithDescription(S["Makes the invoices of the runs that are due, for one plan or for every plan, without waiting for the recurring task."])
+            .WithCategory(S["Invoicing"])
+            .AsExternal()
+            .RequirePermission(InvoicingPermissions.ManageRecurringInvoices)
+            .Selectable();
+
+        services.AddCoreAITool<CancelRecurringPlanTool>(CancelRecurringPlanTool.TheName)
+            .WithTitle(S["Cancel a recurring invoice plan"])
+            .WithDescription(S["Ends a plan for good; the invoices it made are kept."])
+            .WithCategory(S["Invoicing"])
+            .AsDestructive()
+            .RequirePermission(InvoicingPermissions.ManageRecurringInvoices)
+            .Selectable();
+
         services.AddAIRecordKind<RecurringPlan>(InvoicingRecordKinds.RecurringPlanKind, kind => kind
             .WithTitle(S["Recurring invoice plan"])
-            .WithDescription(S["a plan that makes an invoice for a customer on a schedule (as a draft, issued, issued and e-mailed, or issued and charged to the saved payment method), with its status (draft, active, paused, completed, canceled), next run and recent runs; pause or resume it with pauseOrResumeRecurringPlan, change it on its page; the text filter matches the name, customer or reference, or a status name alone"])
+            .WithDescription(S["a plan that makes an invoice for a customer on a schedule (as a draft, issued, issued and e-mailed, or issued and charged to the saved payment method), with its status (draft, active, paused, completed, canceled), next run and recent runs; add or change one with saveRecurringInvoicePlan, start it with activateRecurringPlan, pause or resume it with pauseOrResumeRecurringPlan, run it with runRecurringPlanNow and end it with cancelRecurringPlan; the text filter matches the name, customer or reference, or a status name alone"])
             .WithPermission(InvoicingPermissions.ManageRecurringInvoices)
             .WithReadPermission(InvoicingPermissions.ViewInvoices)
             .UseCatalogManager<IRecurringPlanManager>()

@@ -62,6 +62,14 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
             .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
 
+        services.AddCoreAITool<SetTransactionRemindersPausedTool>(SetTransactionRemindersPausedTool.TheName)
+            .WithTitle(S["Pause or resume a transaction's reminders"])
+            .WithDescription(S["Pauses or resumes the scheduled payment reminders of one transaction, such as an invoice in dispute."])
+            .WithCategory(S["Payments"])
+            .AsWrite()
+            .RequirePermission(TransactionsPermissions.ManageTransactions)
+            .Selectable();
+
         services.AddCoreAITool<SetPartyCollectionSettingsTool>(SetPartyCollectionSettingsTool.TheName)
             .WithTitle(S["Set party collection settings"])
             .WithDescription(S["Sets whether a business account or customer gets the scheduled payment reminders and is charged late fees."])

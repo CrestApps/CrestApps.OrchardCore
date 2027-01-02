@@ -52,6 +52,22 @@ public sealed class InvoicingCollectionsAIToolsStartup : StartupBase
             .RequirePermission(InvoicingPermissions.ManageInvoices)
             .Selectable();
 
+        services.AddCoreAITool<GetCustomerStatementTool>(GetCustomerStatementTool.TheName)
+            .WithTitle(S["Get a customer statement"])
+            .WithDescription(S["Reads what a customer owes and how late it is, or what they were charged and paid over a period, without sending it."])
+            .WithCategory(S["Invoicing"])
+            .AsRead()
+            .RequirePermission(InvoicingPermissions.ViewInvoices)
+            .Selectable();
+
+        services.AddCoreAITool<AssessLateFeeTool>(AssessLateFeeTool.TheName)
+            .WithTitle(S["Charge a late fee"])
+            .WithDescription(S["Charges the next late fee due on an overdue invoice by the late-fee policies, as an issued debit note."])
+            .WithCategory(S["Invoicing"])
+            .AsExternal()
+            .RequirePermission(InvoicingPermissions.IssueInvoices)
+            .Selectable();
+
         services.AddAIRecordKind<LateFeePolicy>(LateFeePolicyKind, kind => kind
             .WithTitle(S["Late-fee policy"])
             .WithDescription(S["a late-fee policy that charges overdue invoices a fixed or percent fee as linked debit notes, after grace days, repeating up to a limit or cap; turning one on or raising its fees is done on the 'Late fees' page"])
