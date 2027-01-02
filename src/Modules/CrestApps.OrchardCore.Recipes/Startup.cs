@@ -181,39 +181,6 @@ public sealed class RolesRecipeStartup : StartupBase
 }
 
 /// <summary>
-/// Registers services and configuration for the WorkflowRecipe feature.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
-public sealed class WorkflowRecipeStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<IWorkflowActivitySchemaService, WorkflowActivitySchemaService>();
-        services.AddScoped<IRecipeStep, WorkflowTypeRecipeStep>();
-
-        services
-            .AddWorkflowActivitySchema<CommitTransactionTaskSchema>()
-            .AddWorkflowActivitySchema<CorrelateTaskSchema>()
-            .AddWorkflowActivitySchema<ExecuteWorkflowTaskSchema>()
-            .AddWorkflowActivitySchema<ForEachTaskSchema>()
-            .AddWorkflowActivitySchema<ForkTaskSchema>()
-            .AddWorkflowActivitySchema<ForLoopTaskSchema>()
-            .AddWorkflowActivitySchema<IfElseTaskSchema>()
-            .AddWorkflowActivitySchema<JoinTaskSchema>()
-            .AddWorkflowActivitySchema<LiquidTaskSchema>()
-            .AddWorkflowActivitySchema<LogTaskSchema>()
-            .AddWorkflowActivitySchema<NotifyTaskSchema>()
-            .AddWorkflowActivitySchema<ScriptTaskSchema>()
-            .AddWorkflowActivitySchema<SetOutputTaskSchema>()
-            .AddWorkflowActivitySchema<SetPropertyTaskSchema>()
-            .AddWorkflowActivitySchema<SetVariableTaskSchema>()
-            .AddWorkflowActivitySchema<StartedByWorkflowEventSchema>()
-            .AddWorkflowActivitySchema<WhileLoopTaskSchema>()
-            .AddWorkflowActivitySchema<WorkflowFaultEventSchema>();
-    }
-}
-
-/// <summary>
 /// Registers services and configuration for the WorkflowHttpRecipe feature.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.WorkflowsHttp)]

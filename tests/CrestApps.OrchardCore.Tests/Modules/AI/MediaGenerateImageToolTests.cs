@@ -15,7 +15,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.Extensions.Configuration;
-using OrchardCore.BackgroundTasks;
+using OrchardCore.Jobs;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.FileStorage;
 using OrchardCore.Media;
@@ -41,7 +41,7 @@ public sealed class MediaGenerateImageToolTests
 
         Assert.NotNull(provider.GetRequiredKeyedService<AITool>(GenerateImageTool.TheName).GetService<GenerateImageTool>());
         Assert.Equal(typeof(GenerateImageTool), provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools[GenerateImageTool.TheName].ToolType);
-        Assert.DoesNotContain(provider.GetServices<IBackgroundTask>(), task => task is GeneratedImageRetentionBackgroundTask);
+        Assert.Null(provider.GetRequiredService<IOptions<JobOptions>>().Value.Find(GeneratedImageRetentionJob.Name));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class MediaGenerateImageToolTests
         Assert.Equal(typeof(MediaGenerateImageTool), definition.ToolType);
         Assert.True(definition.AccessRule?.IsAnonymousSafe);
 
-        Assert.Contains(provider.GetServices<IBackgroundTask>(), task => task is GeneratedImageRetentionBackgroundTask);
+        Assert.Equal(typeof(GeneratedImageRetentionJob), provider.GetRequiredService<IOptions<JobOptions>>().Value.Find(GeneratedImageRetentionJob.Name)?.JobType);
         Assert.Equal(7, provider.GetRequiredService<IOptions<GeneratedImageMediaOptions>>().Value.RetentionDays);
 
         var policies = provider.GetRequiredService<IOptions<AttemptLimitOptions>>().Value.Policies;
@@ -166,7 +166,7 @@ public sealed class MediaGenerateImageToolTests
         store.Setup(s => s.GetDirectoryContentAsync(It.IsAny<string>(), false)).Returns(() => Entries());
         store.Setup(s => s.GetDirectoryContentAsync("ai-generated-images/2026/11", false)).Returns(() => Entries(Entry("ai-generated-images/2026/11/recent.png", now.AddDays(-2))));
 
-        var (files, _) = await GeneratedImageRetentionBackgroundTask.DeleteExpiredAsync(store.Object, now.AddDays(-30), now, TestContext.Current.CancellationToken);
+        var (files, _) = await GeneratedImageRetentionJob.DeleteExpiredAsync(store.Object, now.AddDays(-30), now, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, files);
         store.Verify(s => s.TryDeleteFileAsync("ai-generated-images/2026/10/old.png"), Times.Once);
@@ -197,7 +197,7 @@ public sealed class MediaGenerateImageToolTests
         store.Setup(s => s.GetDirectoryContentAsync(It.IsAny<string>(), false)).Returns(() => Entries());
         store.Setup(s => s.GetDirectoryContentAsync("ai-generated-images/2026/11", false)).Returns(() => Entries(Entry("ai-generated-images/2026/11/recent.png", now.AddDays(-2))));
 
-        var (files, folders) = await GeneratedImageRetentionBackgroundTask.DeleteExpiredAsync(store.Object, now.AddDays(-30), now, TestContext.Current.CancellationToken);
+        var (files, folders) = await GeneratedImageRetentionJob.DeleteExpiredAsync(store.Object, now.AddDays(-30), now, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, files);
         Assert.Equal(3, folders);

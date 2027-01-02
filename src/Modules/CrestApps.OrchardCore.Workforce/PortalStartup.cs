@@ -13,7 +13,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Shell.Configuration;
@@ -48,7 +47,8 @@ public sealed class PortalStartup : StartupBase
         services.AddWorkforcePortalCore();
         services.Configure<WebPushOptions>(_shellConfiguration.GetSection(WebPushOptions.SectionName));
         services.AddStaffHomeLinkProvider<WorkforceStaffHomeLinks>();
-        services.AddSingleton<IBackgroundTask, BackgroundTasks.ShiftReminderBackgroundTask>();
+        services.AddJob<Jobs.ShiftReminderJob>(Jobs.ShiftReminderJob.Name, Jobs.ShiftReminderJob.Describe)
+            .ReplaceBackgroundTask(Jobs.ShiftReminderJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.ShiftReminderBackgroundTask");
         services.AddDataMigration<PortalMigrations>()
             .AddIndexProvider<WorkforceInboxIndexProvider>()
             .AddIndexProvider<WebPushSubscriptionIndexProvider>()

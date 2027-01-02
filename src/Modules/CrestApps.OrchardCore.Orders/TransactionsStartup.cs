@@ -1,8 +1,7 @@
-using CrestApps.OrchardCore.Orders.BackgroundTasks;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Orders.Jobs;
 using CrestApps.OrchardCore.Transactions;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Orders;
@@ -19,6 +18,7 @@ public sealed class TransactionsStartup : StartupBase
         // An order is looked at again after a payment is committed, and that look is kept in memory until then; the sweep
         // makes up for one a restart lost.
         services.AddScoped<OrderSettlementSweeper>();
-        services.AddSingleton<IBackgroundTask, PaidOrdersBackgroundTask>();
+        services.AddJob<PaidOrdersJob>(PaidOrdersJob.Name, PaidOrdersJob.Describe)
+            .ReplaceBackgroundTask(PaidOrdersJob.Name, "CrestApps.OrchardCore.Orders.BackgroundTasks.PaidOrdersBackgroundTask");
     }
 }

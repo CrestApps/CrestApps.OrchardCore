@@ -23,7 +23,6 @@ using CrestApps.OrchardCore.Signatures;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -75,7 +74,8 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementObserver, ProposalAgreementObserver>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceDocumentContributor, ProposalDocumentContributor>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimelineAccessProvider, EstimateTimelineAccess>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ProposalBackgroundTask>());
+        services.AddJob<ProposalJob>(ProposalJob.Name, ProposalJob.Describe)
+            .ReplaceBackgroundTask(ProposalJob.Name, "CrestApps.OrchardCore.Proposals.Services.ProposalBackgroundTask");
         services.AddPersonalDataContributor<ProposalPersonalDataContributor>();
         services.AddIndexProvider<ProposalIndexProvider>();
         services.AddDataMigration<ProposalMigrations>();

@@ -1,5 +1,4 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Core.Services.Retention;
@@ -8,6 +7,7 @@ using CrestApps.OrchardCore.ContactCenter.Deployments.Steps;
 using CrestApps.OrchardCore.ContactCenter.Drivers;
 using CrestApps.OrchardCore.ContactCenter.Handlers;
 using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Recipes;
 using CrestApps.OrchardCore.ContactCenter.Services;
@@ -16,7 +16,6 @@ using CrestApps.OrchardCore.ContactCenter.Workflows.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -107,8 +106,12 @@ public sealed class AgentsStartup : StartupBase
             .AddIndexProvider<AgentSessionIndexProvider>()
             .AddDataMigration<AgentSessionIndexMigrations>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgentSessionCleanupBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgentAvailabilityRecoveryBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<AgentSessionCleanupJob>(AgentSessionCleanupJob.Name, AgentSessionCleanupJob.Describe)
+            .ReplaceBackgroundTask(AgentSessionCleanupJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.AgentSessionCleanupBackgroundTask");
+        services.AddJob<AgentAvailabilityRecoveryJob>(AgentAvailabilityRecoveryJob.Name, AgentAvailabilityRecoveryJob.Describe)
+            .ReplaceBackgroundTask(AgentAvailabilityRecoveryJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.AgentAvailabilityRecoveryBackgroundTask");
 
         services.ConfigureOptions<ContactCenterAgentSignOutCookieConfiguration>();
     }

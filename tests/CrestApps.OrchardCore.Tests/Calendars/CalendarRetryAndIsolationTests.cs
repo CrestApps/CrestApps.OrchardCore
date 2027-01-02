@@ -1,15 +1,14 @@
-using System.Reflection;
 using CrestApps.OrchardCore.Calendars;
-using CrestApps.OrchardCore.Calendars.BackgroundTasks;
 using CrestApps.OrchardCore.Calendars.Core.ICalendar;
 using CrestApps.OrchardCore.Calendars.Core.Indexes;
 using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.Calendars.Invitations;
+using CrestApps.OrchardCore.Calendars.Jobs;
 using CrestApps.OrchardCore.Calendars.Migrations;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
+using CrestApps.OrchardCore.Jobs;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 
 namespace CrestApps.OrchardCore.Tests.Calendars;
 
@@ -100,18 +99,16 @@ public sealed class CalendarRetryAndIsolationTests
     }
 
     [Theory]
-    [InlineData(typeof(CalendarReminderBackgroundTask))]
-    [InlineData(typeof(CrestApps.OrchardCore.Scheduling.BackgroundTasks.AppointmentHoldsBackgroundTask))]
-    [InlineData(typeof(CrestApps.OrchardCore.Bookings.BackgroundTasks.BookingsBackgroundTask))]
-    public void BackgroundTasks_TakeATenantLock_SoTwoRunsNeverOverlap(Type taskType)
+    [InlineData(typeof(CalendarReminderJob))]
+    [InlineData(typeof(CrestApps.OrchardCore.Scheduling.Jobs.AppointmentHoldsJob))]
+    [InlineData(typeof(CrestApps.OrchardCore.Bookings.Jobs.BookingsJob))]
+    public void Jobs_TakeATenantLock_SoTwoRunsNeverOverlap(Type jobType)
     {
         // The reminder log is read and then written in one run; two runs at once on two app instances could both miss the
-        // other's log row. The background task lock is what keeps a tenant's runs one at a time.
-        var attribute = taskType.GetCustomAttribute<BackgroundTaskAttribute>();
+        // other's log row. The lock of the job is what keeps a tenant's runs one at a time.
+        var job = Assert.IsAssignableFrom<ExclusiveJob>(Activator.CreateInstance(jobType));
 
-        Assert.NotNull(attribute);
-        Assert.True(attribute.LockTimeout > 0);
-        Assert.True(attribute.LockExpiration > 0);
+        Assert.True(job.LockExpiration > TimeSpan.Zero);
     }
 
     [Fact]

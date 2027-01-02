@@ -152,7 +152,7 @@ A restart does not drop callers waiting in a queue. The carrier holds the call a
 3. `ComplianceRateUnavailable` or `ComplianceRateAtCap`: the long-run (`ComplianceWindowDays`) rate is missing or at the cap. Over-dialing resumes only when the long-run rate falls below the cap; consider lowering **Target abandonment rate** or **Lines per agent**.
 4. `RollingRateAtCap` or `ThrottledToZero`: the rolling rate reached the cap or is too close to it. It resumes as the window moves on.
 5. `PolicySuppressed` (mode `Suppressed`): the abandonment statistics cannot be read at all, or the rolling rate is over the cap; nothing is dialed. Check the database and the event store.
-6. No `Over-dial cycle` line at all: the pacing runs are not happening. Check that **Contact Center Paced Dialing** is enabled and the dialer pacing background task runs; a cycle that lost a race with another node logs `lost a race with another cycle` and places nothing, which is expected now and then with several nodes and constant without the Redis lock feature only under unusual load.
+6. No `Over-dial cycle` line at all: the pacing runs are not happening. Check that **Contact Center Paced Dialing** is enabled and the dialer pacing job runs (**Tools** → **Jobs**); a cycle that lost a race with another node logs `lost a race with another cycle` and places nothing, which is expected now and then with several nodes and constant without the Redis lock feature only under unusual load.
 
 The last decision of every campaign a profile paces is also shown, read-only, on the **Predictive pacing** card of the profile's editor.
 
@@ -171,7 +171,7 @@ Calls abandoned with reason `agent_leg_timeout` were claimed for an agent whose 
 1. *Time budget exceeded* again and again: cycles do not finish within `CycleTimeout`, or the minute task runs out of its budget before it reaches the queue (it logs a warning naming how many queues it deferred). Look for a slow database or a provider call that does not answer.
 2. *Failed*: the **Why** column carries the error. *No Contact Center voice provider can route outbound calls* means the profile's provider is not configured or reachable.
 3. *Lock not acquired* for longer than the larger of the cycle timeout and twice `LockExpiration` (2 minutes by default; the banner then reads **Dialer not pacing**): a node holds the pacing lock without pacing; check the distributed lock (`contactcenter-distributed-lock`).
-4. No new records at all: pacing is not running. Check that **Contact Center Paced Dialing** is enabled, that the *Contact Center Dialer Pacing* background task runs on some node, and that the feature is not quiescing.
+4. No new records at all: pacing is not running. Check that **Contact Center Paced Dialing** is enabled, that the *Contact center dialer pacing* job is on and runs (**Tools** → **Jobs**), and that the feature is not quiescing.
 
 See [Pacing cycle records and dialer health](agents-queues-dialer.md#pacing-cycle-records-and-dialer-health).
 

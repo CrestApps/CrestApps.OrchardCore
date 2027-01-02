@@ -152,7 +152,7 @@ internal static class ContactPhoneTestStore
 
         if (backfilled)
         {
-            state.Completed.Add(global::CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ContactPhoneNumberIndexBackfillBackgroundTask.BackfillName);
+            state.Completed.Add(global::CrestApps.OrchardCore.Omnichannel.Managements.Jobs.ContactPhoneNumberIndexBackfillJob.BackfillName);
         }
 
         var manager = new Mock<IDocumentManager<OmnichannelBackfillState>>();

@@ -21,7 +21,7 @@
 
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Last attempt"]">
         <i class="fa-solid fa-clock text-secondary" aria-hidden="true"></i>
-        <time datetime="@lastAttemptUtc.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)">@await DisplayAsync(await New.Timespan(Utc: lastAttemptUtc))</time>
+        @await DisplayAsync(await New.Timespan(Utc: lastAttemptUtc))
     </span>
 }
 else

@@ -20,5 +20,6 @@ using OrchardCore.Modules.Manifest;
     [
         CheckoutConstants.Features.Area,
         TransactionsConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

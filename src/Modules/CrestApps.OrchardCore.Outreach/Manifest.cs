@@ -14,5 +14,9 @@ using OrchardCore.Modules.Manifest;
     Name = "Outreach",
     Description = "The one bulk-send engine for broadcasts and campaigns: a run sends to an audience in batches, skipping recipients who opted out or did not consent, holding text messages in quiet hours, and retrying failures. Messaging broadcasts and Marketing campaigns send through it.",
     Category = "Communication",
-    EnabledByDependencyOnly = true
+    EnabledByDependencyOnly = true,
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Jobs,
+    ]
 )]

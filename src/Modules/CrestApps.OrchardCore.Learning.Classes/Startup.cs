@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Scheduling.Services;
 using CrestApps.OrchardCore.Workforce;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -49,7 +48,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ClassSessionCancelViewModel, ClassSessionCancelDisplayDriver>();
         services.AddDisplayDriver<ClassRosterRow, ClassRosterRowDisplayDriver>();
         services.AddDisplayDriver<ClassWaitlistRow, ClassWaitlistRowDisplayDriver>();
-        services.AddSingleton<IBackgroundTask, ClassFollowUpBackgroundTask>();
+        services.AddJob<ClassFollowUpJob>(ClassFollowUpJob.Name, ClassFollowUpJob.Describe)
+            .ReplaceBackgroundTask(ClassFollowUpJob.Name, "CrestApps.OrchardCore.Learning.Classes.Services.ClassFollowUpBackgroundTask");
     }
 }
 

@@ -21,6 +21,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -36,6 +37,7 @@ using OrchardCore.Modules.Manifest;
         ResourcesConstants.Feature.Area,
         AIPromptingConstants.Feature.Area,
         AIFeatureIds.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -91,6 +93,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         AIFeatureIds.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

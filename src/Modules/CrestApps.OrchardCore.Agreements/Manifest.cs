@@ -20,6 +20,7 @@ using OrchardCore.Modules.Manifest;
     [
         AccountsConstants.Feature,
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

@@ -78,7 +78,7 @@ internal sealed class DeleteLocalDncListTool : DncToolBase
             },
             note = queued
                 ? "The list is marked as being deleted and its numbers are no longer screened from now on; it and its numbers are removed in the background when this reply ends."
-                : "The list is marked as being deleted and its numbers are no longer screened from now on; the background task removes it and its numbers within about 20 minutes.",
+                : "The list is marked as being deleted and its numbers are no longer screened from now on; the background job removes it and its numbers within about 20 minutes.",
         });
     }
 }

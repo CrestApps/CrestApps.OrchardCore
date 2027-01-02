@@ -28,6 +28,7 @@ using OrchardCore.Modules.Manifest;
 
         // The party picker a booking's attendees are linked with.
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.AI.Tools;
 using CrestApps.OrchardCore.Core.Throttling;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
 
@@ -63,6 +62,7 @@ public sealed class GeneratedImagesMediaStartup : StartupBase
             .AddAttemptPolicy(GeneratedImageMediaOptions.TenantAttemptPolicyName, GeneratedImageMediaOptions.DefaultTenantAttemptLimit, GeneratedImageMediaOptions.DefaultAttemptWindow)
             .AddAttemptPolicyOverrides(_shellConfiguration.GetSection(CrestApps.OrchardCore.Throttling.AttemptLimitOptions.SectionName));
 
-        services.AddSingleton<IBackgroundTask, GeneratedImageRetentionBackgroundTask>();
+        services.AddJob<GeneratedImageRetentionJob>(GeneratedImageRetentionJob.Name, GeneratedImageRetentionJob.Describe)
+            .ReplaceBackgroundTask(GeneratedImageRetentionJob.Name, "CrestApps.OrchardCore.AI.Tools.GeneratedImageRetentionBackgroundTask");
     }
 }

@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Carts.Core.Services;
-using CrestApps.OrchardCore.Classifieds.BackgroundTasks;
 using CrestApps.OrchardCore.Classifieds.Controllers;
 using CrestApps.OrchardCore.Classifieds.Drivers;
 using CrestApps.OrchardCore.Classifieds.Handlers;
@@ -13,7 +12,6 @@ using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentTypes.Editors;

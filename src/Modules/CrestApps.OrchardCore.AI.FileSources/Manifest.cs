@@ -19,5 +19,6 @@ using OrchardCore.Modules.Manifest;
         // orders its registrations ahead of ours, which is what lets the HTML reader this feature's own
         // registration adds win the keyed ".html" slot over the plain-text one.
         ChatInteractionsConstants.Feature.ChatDocuments,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

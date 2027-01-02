@@ -199,7 +199,7 @@ The CSV starts with a UTF-8 byte order mark, as every report CSV does, and guard
 1. **Session Start**: When a user sends their first message, a session event record is created with the session ID, profile ID, visitor/user ID, and start timestamp.
 2. **Message Completion**: After each AI response, token usage and response latency are accumulated on the session event record.
 3. **Session End (Resolved)**: When the bot naturally concludes the conversation (e.g., farewell intent), the session is marked as resolved.
-4. **Session End (Abandoned)**: A background task periodically checks for inactive sessions and closes them as "abandoned" after the configured inactivity timeout.
+4. **Session End (Abandoned)**: A background job periodically checks for inactive sessions and closes them as "abandoned" after the configured inactivity timeout.
 
 ### Data Storage
 
@@ -238,7 +238,7 @@ Ratings are per-session (not per-message). The most recent rating is stored and 
 
 ### Inactivity Timeout
 
-Sessions are considered "abandoned" when they exceed the **Session inactivity timeout (minutes)** configured on the AI profile's **Data processing and metrics** tab (default 30 minutes). The background task runs every 10 minutes to close inactive sessions.
+Sessions are considered "abandoned" when they exceed the **Session inactivity timeout (minutes)** configured on the AI profile's **Data processing and metrics** tab (default 30 minutes). The background job runs every 10 minutes to close inactive sessions.
 
 ### AI Resolution Detection
 

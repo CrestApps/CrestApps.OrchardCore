@@ -1,9 +1,9 @@
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.PersonalData.Core;
-using CrestApps.OrchardCore.Scheduling.BackgroundTasks;
 using CrestApps.OrchardCore.Scheduling.Core;
 using CrestApps.OrchardCore.Scheduling.Core.Indexes;
 using CrestApps.OrchardCore.Scheduling.Drivers;
+using CrestApps.OrchardCore.Scheduling.Jobs;
 using CrestApps.OrchardCore.Scheduling.Migrations;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Navigation;
@@ -12,7 +12,6 @@ using CrestApps.OrchardCore.Scheduling.ViewModels;
 using CrestApps.OrchardCore.Staff;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -71,7 +70,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<WaitlistEntry, WaitlistEntryDisplayDriver>();
         services.AddPermissionProvider<SchedulingPermissionsProvider>();
         services.AddNavigationProvider<SchedulingAdminMenu>();
-        services.AddSingleton<IBackgroundTask, AppointmentHoldsBackgroundTask>();
+        services.AddJob<AppointmentHoldsJob>(AppointmentHoldsJob.Name, AppointmentHoldsJob.Describe)
+            .ReplaceBackgroundTask(AppointmentHoldsJob.Name, "CrestApps.OrchardCore.Scheduling.BackgroundTasks.AppointmentHoldsBackgroundTask");
 
         services.AddCalendarType(SchedulingConstants.CalendarType, type => type
             .WithDisplayName(LocalizationSource.Create<Startup>("Appointments"))

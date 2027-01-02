@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Staff.AI;
 /// Ends a staff member's employment the way Staff itself does: the status becomes <see cref="StaffStatus.Terminated"/>
 /// and the staff manager saves it, so its handlers record the history and tell every <see cref="IStaffLifecycleObserver"/>
 /// (shifts, visits, the Contact Center, phone extensions, the Staff role) to offboard the person, as when the staff editor
-/// sets the status, or the Staff upkeep background task does after a last working day. A last working day still to come
+/// sets the status, or the Staff upkeep background job does after a last working day. A last working day still to come
 /// is only recorded; that task terminates the person once it has passed. It asks for approval: the offboarding cannot be undone. So it acts only on a
 /// person named without doubt: by staff member id, or by an e-mail address or employee number that exactly matches one
 /// person. A name, or anything that matches several people, only lists who matches, with their ids, and changes nothing.

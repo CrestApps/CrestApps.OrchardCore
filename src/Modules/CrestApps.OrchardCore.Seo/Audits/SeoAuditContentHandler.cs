@@ -7,7 +7,7 @@ using CrestApps.OrchardCore.Seo.Models;
 namespace CrestApps.OrchardCore.Seo.Audits;
 
 /// <summary>
-/// Marks a page for an audit when its item is published, so the background task audits it within minutes, and
+/// Marks a page for an audit when its item is published, so the background job audits it within minutes, and
 /// forgets the audit of an item that is unpublished, removed or excluded from audits. The audit itself never runs in the editor's request.
 /// </summary>
 internal sealed class SeoAuditContentHandler : ContentHandlerBase

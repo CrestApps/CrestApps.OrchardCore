@@ -1,7 +1,7 @@
 using System.Data;
 using System.Security.Claims;
 using CrestApps.OrchardCore.ContentTransfer;
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -209,7 +209,7 @@ public sealed class ImportPublishAndRowWriteTests
         var draftAskedFor = false;
 
         // Act
-        var exception = await Assert.ThrowsAsync<ImportRowWriteException>(() => ImportFilesBackgroundTask.ProcessRowAsync(
+        var exception = await Assert.ThrowsAsync<ImportRowWriteException>(() => ImportFilesJob.ProcessRowAsync(
             CreateEntry(publishes: false),
             new ContentItem { ContentItemId = "4xarticle00000000000000000", ContentType = "Article", Owner = "owner" },
             3,
@@ -259,15 +259,15 @@ public sealed class ImportPublishAndRowWriteTests
         var progress = new ImportFileProcessStatsPart();
 
         // Act
-        ImportFilesBackgroundTask.RecordFailedWriteRow(progress, 7, "A handler failed.");
-        var skipped = ImportFilesBackgroundTask.TakeFailedWriteRow(progress, 7, out var error);
-        var skippedAgain = ImportFilesBackgroundTask.TakeFailedWriteRow(progress, 7, out _);
+        ImportFilesJob.RecordFailedWriteRow(progress, 7, "A handler failed.");
+        var skipped = ImportFilesJob.TakeFailedWriteRow(progress, 7, out var error);
+        var skippedAgain = ImportFilesJob.TakeFailedWriteRow(progress, 7, out _);
 
         // Assert
         Assert.True(skipped);
         Assert.Equal("A handler failed.", error);
         Assert.False(skippedAgain);
-        Assert.False(ImportFilesBackgroundTask.TakeFailedWriteRow(progress, 8, out _));
+        Assert.False(ImportFilesJob.TakeFailedWriteRow(progress, 8, out _));
     }
 
     [Fact]
@@ -280,14 +280,14 @@ public sealed class ImportPublishAndRowWriteTests
         session.Setup(s => s.CancelAsync()).ThrowsAsync(new InvalidOperationException("The connection is closed."));
 
         // Act
-        await ImportFilesBackgroundTask.CancelSessionAsync(session.Object, NullLogger.Instance);
+        await ImportFilesJob.CancelSessionAsync(session.Object, NullLogger.Instance);
 
         // Assert
         session.Verify(s => s.CancelAsync(), Times.Once);
     }
 
     private static Task ProcessNewRowAsync(IContentManager contentManager, ImportFileProcessStatsPart progress, bool publishes, Func<ContentItem, Task<bool>> mayPublishAsync)
-        => ImportFilesBackgroundTask.ProcessRowAsync(
+        => ImportFilesJob.ProcessRowAsync(
             CreateEntry(publishes),
             new ContentItem { ContentItemId = "4xnew0000000000000000000000", ContentType = "Article" },
             3,

@@ -21,7 +21,6 @@ using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -39,7 +38,7 @@ namespace CrestApps.OrchardCore.PaymentAuthorizations;
 
 /// <summary>
 /// The Payment Authorizations feature: the store, the payer's pages, the admin pages, the settings, the e-mailed copies
-/// and the background tasks.
+/// and the background jobs.
 /// </summary>
 public sealed class Startup : StartupBase
 {
@@ -59,8 +58,10 @@ public sealed class Startup : StartupBase
         services.AddRecordSource<PaymentAuthorizationRecordSource>();
         services.AddAttachmentAccessProvider<PaymentAuthorizationAttachmentAccessProvider>();
         services.AddSignatureOwnerProvider<PaymentAuthorizationSignatureOwnerProvider>();
-        services.AddSingleton<IBackgroundTask, PaymentAuthorizationFollowUpBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, PaymentAuthorizationMaintenanceBackgroundTask>();
+        services.AddJob<PaymentAuthorizationFollowUpJob>(PaymentAuthorizationFollowUpJob.Name, PaymentAuthorizationFollowUpJob.Describe)
+            .ReplaceBackgroundTask(PaymentAuthorizationFollowUpJob.Name, "CrestApps.OrchardCore.PaymentAuthorizations.Services.PaymentAuthorizationFollowUpBackgroundTask");
+        services.AddJob<PaymentAuthorizationMaintenanceJob>(PaymentAuthorizationMaintenanceJob.Name, PaymentAuthorizationMaintenanceJob.Describe)
+            .ReplaceBackgroundTask(PaymentAuthorizationMaintenanceJob.Name, "CrestApps.OrchardCore.PaymentAuthorizations.Services.PaymentAuthorizationMaintenanceBackgroundTask");
 
         services.AddScoped<PaymentAuthorizationRows>();
         services.AddPermissionProvider<PaymentAuthorizationsPermissionProvider>();

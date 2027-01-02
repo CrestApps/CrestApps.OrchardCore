@@ -18,6 +18,7 @@
 		<PackageReference Include="OrchardCore.ContentManagement.Abstractions" />
 		<PackageReference Include="OrchardCore.Indexing.Abstractions" />
 		<PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+		<PackageReference Include="OrchardCore.Jobs.Abstractions" />
 	</ItemGroup>
 
 	<ItemGroup>

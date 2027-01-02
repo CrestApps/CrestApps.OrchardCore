@@ -86,7 +86,8 @@ public sealed class ReviewRequestsStartup : StartupBase
         services.AddScoped<ReviewRequestService>();
         services.AddCommerceEmailSender()
             .AddCommerceEmailKind(ReviewRequestService.EmailKind, LocalizationSource.Create<ReviewRequestsStartup>("Review request"));
-        services.AddSingleton<global::OrchardCore.BackgroundTasks.IBackgroundTask, ReviewRequestBackgroundTask>();
+        services.AddJob<ReviewRequestJob>(ReviewRequestJob.Name, ReviewRequestJob.Describe)
+            .ReplaceBackgroundTask(ReviewRequestJob.Name, "CrestApps.OrchardCore.Reviews.Services.ReviewRequestBackgroundTask");
     }
 }
 

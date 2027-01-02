@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Migrations;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Checkout.Fakes;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -2158,7 +2159,7 @@ public sealed class DefaultInstallmentPlanServiceTests
             .AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(NullLogger<>))
             .BuildServiceProvider();
 
-        await new global::CrestApps.OrchardCore.Subscriptions.Tasks.InstallmentPlanBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await new global::CrestApps.OrchardCore.Subscriptions.Jobs.InstallmentPlanJob().RunAsync(services, TestContext.Current.CancellationToken);
         await context.SqlSession.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 

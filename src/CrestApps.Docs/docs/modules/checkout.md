@@ -480,7 +480,7 @@ What a balance paid is refundable too. The [Orders](carts-and-orders.md#managing
 
 ## The checkout engine
 
-**`ICheckoutEngine`** is the single entry point for every money-moving step. Controllers, endpoints, webhooks, and background tasks all go through it and never call a payment provider, the attempt ledger, or the reconciliation service directly. Centralizing the orchestration is what makes the guarantees above real rather than conventions each caller has to remember.
+**`ICheckoutEngine`** is the single entry point for every money-moving step. Controllers, endpoints, webhooks, and background jobs all go through it and never call a payment provider, the attempt ledger, or the reconciliation service directly. Centralizing the orchestration is what makes the guarantees above real rather than conventions each caller has to remember.
 
 | Member | What it does |
 | --- | --- |
@@ -553,7 +553,7 @@ Instead the same call is driven from three independent directions, and the sessi
 
 - the customer's browser polls it while the provider settles;
 - a provider webhook triggers it when the gateway confirms;
-- the reconciliation background task calls it for any session with a stale pending attempt.
+- the reconciliation background job calls it for any session with a stale pending attempt.
 
 That last one is the recovery path that matters most: a customer who pays and then closes the browser still gets their purchase fulfilled, because the sweep completes the checkout server-side rather than merely noting that the attempt succeeded.
 
@@ -807,7 +807,7 @@ The last two digits of what an obligation charges, tax included, in the currency
 | `03` (for example `10.03`) | An **off-session charge** of a saved payment method is refused because the cardholder would have to approve it: the begin result is `PaymentBeginResult.AuthenticationRequired`, so `ChargeSavedPaymentMethodAsync` reports `RequiresAuthentication`. A payment the payer makes themselves succeeds. |
 | `05` (for example `10.05`) | The payment stays **pending** for two minutes (`TestCheckoutPaymentProvider.PendingSettlementDelay`) after the attempt was created. The status endpoint reports `Pending` and the browser stops waiting; the reconciliation sweep picks the attempt up once it is that old and completes the checkout. |
 | `06` (for example `10.06`) | An **off-session charge** is **processing** for two minutes, as a bank debit is for days, and then clears. |
-| `07` (for example `10.07`) | An **off-session charge** clears at once, and the payer's bank **returns** it two minutes later (`R01`, insufficient funds). The **Test payment returns** background task reports it. |
+| `07` (for example `10.07`) | An **off-session charge** clears at once, and the payer's bank **returns** it two minutes later (`R01`, insufficient funds). The **Test payment returns** background job reports it. |
 | `08` (for example `10.08`) | An **off-session charge** is **never answered**. Close it with **Not taken** on its transaction. |
 | `09` (for example `10.09`) | An **off-session charge** is **processing** for two minutes and then **fails** because the account can't be charged (`MethodInvalid`), so it isn't retried. |
 | Anything else | The payment succeeds. |

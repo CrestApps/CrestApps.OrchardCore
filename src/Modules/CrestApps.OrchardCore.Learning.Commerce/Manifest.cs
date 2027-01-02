@@ -24,5 +24,6 @@ using OrchardCore.Modules.Manifest;
         ProductConstants.Feature.Listing,
         OrderConstants.Features.Orders,
         AccountsConstants.MembersFeature,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

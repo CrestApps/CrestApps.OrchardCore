@@ -1,5 +1,4 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Core.Services.Retention;
@@ -8,6 +7,7 @@ using CrestApps.OrchardCore.ContactCenter.Deployments.Steps;
 using CrestApps.OrchardCore.ContactCenter.Drivers;
 using CrestApps.OrchardCore.ContactCenter.Handlers;
 using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Recipes;
 using CrestApps.OrchardCore.ContactCenter.Services;
@@ -20,7 +20,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -86,7 +85,10 @@ public sealed class DialerStartup : StartupBase
             .AddIndexProvider<CallbackRequestIndexProvider>()
             .AddDataMigration<CallbackRequestIndexMigrations>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, CallbackDispatchBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<CallbackDispatchJob>(CallbackDispatchJob.Name, CallbackDispatchJob.Describe)
+            .ReplaceBackgroundTask(CallbackDispatchJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.CallbackDispatchBackgroundTask");
 
         services.Configure<ActivityBatchSourceOptions>(options =>
         {

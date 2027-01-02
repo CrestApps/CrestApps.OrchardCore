@@ -43,6 +43,29 @@ public static class RecipeStepSchemaBuilders
     }
 
     /// <summary>
+    /// Builds the schema of a step that sets settings, which reads its properties from the step itself, or from a nested object
+    /// with the name of the step, as deployment plans export them.
+    /// </summary>
+    /// <param name="stepName">The name of the recipe step, which is also the name of the nested object.</param>
+    /// <param name="createProperties">Creates the properties. It is called once for the step and once for the nested object.</param>
+    public static JsonSchema BuildSettingsStep(string stepName, Func<IEnumerable<(string Name, JsonSchemaBuilder Schema)>> createProperties)
+        => BuildNamedStep(stepName,
+            [
+                .. createProperties(),
+                (stepName, Object(createProperties())
+                    .Description("The same properties in a nested object, as deployment plans export them. When it is set, the properties of the step itself are ignored.")),
+            ]);
+
+    /// <summary>
+    /// Creates the schema of a property that references a secret of the Orchard Core Secrets module.
+    /// </summary>
+    /// <param name="credential">The credential, for example "Facebook application secret".</param>
+    public static JsonSchemaBuilder SecretName(string credential)
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.String | SchemaValueType.Null)
+            .Description($"The name of the secret (OrchardCore.Secrets feature) that holds the {credential}. It takes precedence over the protected value. The current value is kept when it is omitted, and an empty string stops using a secret. Create the secret with the 'Secrets' recipe step.");
+
+    /// <summary>
     /// Creates the schema of the <c>name</c> of a recipe step that recipes write with different casings. Orchard Core ignores
     /// the case of the name of a step, but JSON schemas don't.
     /// </summary>

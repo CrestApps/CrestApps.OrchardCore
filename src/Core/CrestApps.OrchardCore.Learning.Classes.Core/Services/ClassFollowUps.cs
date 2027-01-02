@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Learning.Classes.Core.Services;
 /// <summary>
 /// Queues and runs the work on class registrations that did not finish when their appointment changed. An observer
 /// that is refused (a busy enrollment, an enrollment that is suspended for now) or fails queues the work; the
-/// background task runs it again with a back-off, each time in a scope of its own, on the registration as it is then,
+/// background job runs it again with a back-off, each time in a scope of its own, on the registration as it is then,
 /// until it is done or its attempts run out.
 /// </summary>
 internal sealed class ClassFollowUps

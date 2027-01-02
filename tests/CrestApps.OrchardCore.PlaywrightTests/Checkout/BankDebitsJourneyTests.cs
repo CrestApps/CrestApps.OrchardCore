@@ -26,7 +26,6 @@ using CrestApps.OrchardCore.Tests.AchOrigination;
 using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
@@ -239,7 +238,7 @@ public sealed class BankDebitsJourneyTests
         // Act and assert 6: sent to the bank by a person, and days later it clears.
         await OpenAsync(store, $"Admin/banking/ach-files/details/{debit.Current.FileId}");
         await MarkSentAsync(debit.Current.FileId);
-        await RunAsync("BankDebitWorkBackgroundTask");
+        await RunAsync("BankDebitWorkJob");
         await ClearAsync(debit.ItemId);
         await OpenAsync(customer, "my-invoices");
         await Expect(customer.Page.Locator("tr").Filter(new LocatorFilterOptions { HasText = invoice.Number })).ToContainTextAsync("Paid");
@@ -253,7 +252,7 @@ public sealed class BankDebitsJourneyTests
 
         for (var round = 0; round < 3; round++)
         {
-            await RunAsync("BankDebitWorkBackgroundTask");
+            await RunAsync("BankDebitWorkJob");
         }
 
         await OpenAsync(store, $"Admin/banking/bank-debits/details/{debit.ItemId}");
@@ -604,12 +603,11 @@ public sealed class BankDebitsJourneyTests
             return true;
         });
 
-        await RunAsync("BankDebitClearingBackgroundTask");
-        await RunAsync("BankDebitWorkBackgroundTask");
+        await RunAsync("BankDebitClearingJob");
+        await RunAsync("BankDebitWorkJob");
         Assert.Equal(BankDebitStatus.Cleared, (await InSiteAsync(services => services.GetRequiredService<IBankDebitService>().FindAsync(debitId))).Status);
     }
 
-    private Task RunAsync(string task)
-        => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetServices<IBackgroundTask>().Single(entry => entry.GetType().Name == task)
-            .DoWorkAsync(services, TestContext.Current.CancellationToken));
+    private async Task RunAsync(string job)
+        => await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, services => services.RunJobAsync(job, TestContext.Current.CancellationToken));
 }

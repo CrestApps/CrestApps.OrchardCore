@@ -11,28 +11,27 @@ using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Receipts.Core;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Transactions.Core;
+using CrestApps.OrchardCore.Transactions.Core.Indexes;
 using CrestApps.OrchardCore.Transactions.Core.Models;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Drivers;
+using CrestApps.OrchardCore.Transactions.Jobs;
 using CrestApps.OrchardCore.Transactions.Migrations;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Navigation;
 using CrestApps.OrchardCore.Transactions.Services;
-using CrestApps.OrchardCore.Transactions.Tasks;
-using CrestApps.OrchardCore.Transactions.Core.Indexes;
+using CrestApps.OrchardCore.Transactions.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
-using OrchardCore.Recipes;
 using OrchardCore.Navigation;
+using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
-using CrestApps.OrchardCore.Transactions.ViewModels;
 
 namespace CrestApps.OrchardCore.Transactions;
 
@@ -157,8 +156,10 @@ public sealed class NotificationStartup : StartupBase
         // Lets a role that holds only the transaction settings permission open Settings > Commerce > Transactions.
         services.AddSiteSettingsPermission(TransactionsConstants.SettingsGroupId, TransactionsPermissions.ManageTransactionSettings);
 
-        services.AddSingleton<IBackgroundTask, TransactionReminderBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, SavedPaymentMethodChargeBackgroundTask>();
+        services.AddJob<TransactionReminderJob>(TransactionReminderJob.Name, TransactionReminderJob.Describe)
+            .ReplaceBackgroundTask(TransactionReminderJob.Name, "CrestApps.OrchardCore.Transactions.Tasks.TransactionReminderBackgroundTask");
+        services.AddJob<SavedPaymentMethodChargeJob>(SavedPaymentMethodChargeJob.Name, SavedPaymentMethodChargeJob.Describe)
+            .ReplaceBackgroundTask(SavedPaymentMethodChargeJob.Name, "CrestApps.OrchardCore.Transactions.Tasks.SavedPaymentMethodChargeBackgroundTask");
     }
 }
 

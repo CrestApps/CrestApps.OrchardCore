@@ -70,6 +70,7 @@ using OrchardCore.Modules.Manifest;
         WorkforceContactCenterConstants.Features.ContactCenter,
         WorkforceConstants.Features.ShiftPlanning,
         ContactCenterConstants.Feature.IntervalStatistics,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

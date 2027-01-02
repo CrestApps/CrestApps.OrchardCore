@@ -1,7 +1,8 @@
 using CrestApps.OrchardCore.Records;
-using CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks;
+using CrestApps.OrchardCore.TenantHierarchy.Jobs;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.TenantHierarchy.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -921,7 +922,7 @@ public sealed class ChildTenantAutomationTests
         await using var services = harness.Build();
 
         // Act
-        await new ChildTenantMaintenanceBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await new ChildTenantMaintenanceJob().RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert: those that threw are tried again by the next run.
         var entries = (await harness.EntryStore.ListAsync()).ToDictionary(entry => entry.EntryId, entry => entry.Status, StringComparer.Ordinal);

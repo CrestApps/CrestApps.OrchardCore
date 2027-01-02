@@ -175,10 +175,10 @@ Enabling **Address Countries** asks for the `Addresses.CountrySeed` step. It run
 
 - A country whose code the site already has is left as it is, whether it is published, unpublished or only a draft, so a run that was interrupted adds no second one. So is a country the site had and removed: it isn't added again.
 - A country a content handler of the site refuses (`context.Cancel`) is left out, and a warning is logged.
-- When a content handler fails for a country, the error is logged and the run stops. The **Resumable upgrade steps** background task goes on with the rest a minute later and tries that country again last. Once every country left has failed, it waits twice as long before each next try, up to an hour.
-- On a very slow database the run stops after about ten seconds, so the tenant can start, and the background task seeds the rest.
+- When a content handler fails for a country, the error is logged and the run stops. The **Resumable upgrade steps** background job goes on with the rest a minute later and tries that country again last. Once every country left has failed, it waits twice as long before each next try, up to an hour.
+- On a very slow database the run stops after about ten seconds, so the tenant can start, and the background job seeds the rest.
 - One run at a time seeds a tenant. Like every lock of the platform, its lock is held in memory by the running tenant, unless a distributed lock shares it, such as Orchard Core's **Redis Lock** feature (`OrchardCore.Redis.Lock`). A tenant that runs on several instances needs one.
-- Someone who adds a country at the same moment as the background task seeds it can end up with two of them, as two editors can who save the same code at once. Address forms offer the code once; delete one of the two.
+- Someone who adds a country at the same moment as the background job seeds it can end up with two of them, as two editors can who save the same code at once. Address forms offer the code once; delete one of the two.
 - Until a country is seeded, `GetCountriesAsync()` still returns it from the ISO list, so an address form never offers a partial list.
 
 The countries aren't created in the feature's migration on purpose. The migrations of all features enabled together share one transaction, and creating content calls the content handlers of features whose tables don't exist yet; one failing query there rolls back the tables of all of them.

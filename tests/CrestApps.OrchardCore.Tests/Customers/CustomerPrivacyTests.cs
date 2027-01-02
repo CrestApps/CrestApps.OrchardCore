@@ -1,10 +1,10 @@
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
-using CrestApps.OrchardCore.Customers.BackgroundTasks;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.Handlers;
+using CrestApps.OrchardCore.Customers.Jobs;
 using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Orders.Core;
@@ -246,7 +246,7 @@ public sealed class CustomerPrivacyTests
         var service = CreateServiceWithOrders();
         var settings = new CustomerPrivacySettings { InactiveGuestMonths = 24 };
 
-        var erased = await CustomerRetentionBackgroundTask.ExpireGuestsAsync(settings, _now, _customers, service, TestContext.Current.CancellationToken);
+        var erased = await CustomerRetentionJob.ExpireGuestsAsync(settings, _now, _customers, service, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, erased);
         Assert.Equal(CustomerStatus.Anonymized, stale.Status);
@@ -256,7 +256,7 @@ public sealed class CustomerPrivacyTests
         Assert.Equal(CustomerStatus.Active, account.Status);
 
         // Zero keeps everyone.
-        Assert.Equal(0, await CustomerRetentionBackgroundTask.ExpireGuestsAsync(new CustomerPrivacySettings { InactiveGuestMonths = 0 }, _now, _customers, service, TestContext.Current.CancellationToken));
+        Assert.Equal(0, await CustomerRetentionJob.ExpireGuestsAsync(new CustomerPrivacySettings { InactiveGuestMonths = 0 }, _now, _customers, service, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -271,13 +271,13 @@ public sealed class CustomerPrivacyTests
             AnOrder("new-guest", customerId: "g1", created: _now.AddMonths(-2)),
         ]);
 
-        var anonymized = await CustomerRetentionBackgroundTask.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 12 }, _now, [new OrderGuestRetentionHandler(CreateAnonymizer())], TestContext.Current.CancellationToken);
+        var anonymized = await CustomerRetentionJob.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 12 }, _now, [new OrderGuestRetentionHandler(CreateAnonymizer())], TestContext.Current.CancellationToken);
 
         Assert.Equal(2, anonymized);
         Assert.Equal(["old-canceled", "old-guest"], _orders.Orders.Where(order => order.AnonymizedUtc is not null).Select(order => order.ItemId).Order());
 
         // Already anonymized orders are not visited again.
-        Assert.Equal(0, await CustomerRetentionBackgroundTask.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 12 }, _now, [new OrderGuestRetentionHandler(CreateAnonymizer())], TestContext.Current.CancellationToken));
+        Assert.Equal(0, await CustomerRetentionJob.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 12 }, _now, [new OrderGuestRetentionHandler(CreateAnonymizer())], TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -317,7 +317,7 @@ public sealed class CustomerPrivacyTests
         _sessions.Seed(ASession("s-first-try", "old-guest"));
         _sessions.Seed(ASession("s-paid", "old-guest"));
 
-        var anonymized = await CustomerRetentionBackgroundTask.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 12 }, _now, [new OrderGuestRetentionHandler(CreateAnonymizerWithCheckout())], TestContext.Current.CancellationToken);
+        var anonymized = await CustomerRetentionJob.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 12 }, _now, [new OrderGuestRetentionHandler(CreateAnonymizerWithCheckout())], TestContext.Current.CancellationToken);
 
         Assert.Equal(1, anonymized);
         AssertAnonymized(await _sessions.GetAsync("s-first-try", TestContext.Current.CancellationToken));

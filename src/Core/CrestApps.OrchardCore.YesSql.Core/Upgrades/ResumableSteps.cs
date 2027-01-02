@@ -1,64 +1,12 @@
-using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Jobs;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using OrchardCore.BackgroundTasks;
-using OrchardCore.Data.Documents;
 using OrchardCore.Documents;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Jobs;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.YesSql.Core.Upgrades;
-
-/// <summary>
-/// Work an upgrade or a change asks for that is too large for the request or the tenant's activation that started it,
-/// such as giving every open record a timer or moving every record's notes. A migration or a handler asks for a step by
-/// name (<see cref="ResumableSteps.RequestAsync"/>); a background task runs one batch of each pending step every minute,
-/// keeping its cursor, until the step says it is done. A run that stops part way, or a step that throws, is simply run
-/// again, so a step must be safe to repeat.
-/// </summary>
-public interface IResumableStep
-{
-    /// <summary>
-    /// Gets the step's name, such as <c>WorkOrders.ServiceLevelTimers</c>.
-    /// </summary>
-    string Name { get; }
-
-    /// <summary>
-    /// Runs one batch of the step.
-    /// </summary>
-    /// <param name="context">The step's cursor and data, kept between runs.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns><see langword="true"/> when the step is done.</returns>
-    Task<bool> RunAsync(ResumableStepContext context, CancellationToken cancellationToken = default);
-}
-
-/// <summary>
-/// What a resumable step keeps between its runs.
-/// </summary>
-public sealed class ResumableStepContext
-{
-    /// <summary>
-    /// Gets or sets where the step got to, such as the last document id it handled; empty on its first run.
-    /// </summary>
-    public string Cursor { get; set; }
-
-    /// <summary>
-    /// Gets or sets the data the step was asked with, by key, such as the schedules whose hours changed.
-    /// </summary>
-    public IDictionary<string, string> Data { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
-}
-
-/// <summary>
-/// The pending resumable steps of a tenant.
-/// </summary>
-public sealed class ResumableStepsDocument : Document
-{
-    /// <summary>
-    /// Gets or sets the pending steps, by name.
-    /// </summary>
-    public Dictionary<string, ResumableStepContext> Pending { get; set; } = new(StringComparer.Ordinal);
-}
 
 /// <summary>
 /// Asks for resumable steps and keeps their progress.
@@ -66,14 +14,17 @@ public sealed class ResumableStepsDocument : Document
 public sealed class ResumableSteps
 {
     private readonly IDocumentManager<ResumableStepsDocument> _documents;
+    private readonly IJobScheduleManager _schedules;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ResumableSteps"/> class.
     /// </summary>
     /// <param name="documents">The document that keeps the pending steps.</param>
-    public ResumableSteps(IDocumentManager<ResumableStepsDocument> documents)
+    /// <param name="schedules">The schedules of the jobs, or <see langword="null"/> to leave the job's schedule alone.</param>
+    public ResumableSteps(IDocumentManager<ResumableStepsDocument> documents, IJobScheduleManager schedules = null)
     {
         _documents = documents;
+        _schedules = schedules;
     }
 
     /// <summary>
@@ -98,7 +49,46 @@ public sealed class ResumableSteps
             context.Data[key] = value;
         }
 
+        // Saved together with the step, so a step is never pending while the job is paused.
+        if (document.IsJobPaused && _schedules is not null)
+        {
+            document.IsJobPaused = false;
+            await _schedules.SetEnabledAsync(ResumableStepsJob.Name, enabled: true);
+        }
+
         await _documents.UpdateAsync(document);
+    }
+
+    /// <summary>
+    /// Turns the schedule of the job off when no step is pending, until the next request: each run is stored, and most
+    /// tenants have nothing to run after an upgrade.
+    /// </summary>
+    /// <returns><see langword="true"/> when no step is pending, so the job's schedule is off.</returns>
+    public async Task<bool> PauseWhenIdleAsync()
+    {
+        if (_schedules is null || (await _documents.GetOrCreateImmutableAsync()).Pending.Count > 0)
+        {
+            return false;
+        }
+
+        var document = await _documents.GetOrCreateMutableAsync();
+
+        if (document.Pending.Count > 0)
+        {
+            return false;
+        }
+
+        // The document is saved even when it was paused already, so a request made meanwhile fails this run rather than
+        // being left with a job that doesn't run.
+        if (await _schedules.SetEnabledAsync(ResumableStepsJob.Name, enabled: false))
+        {
+            // Only a schedule turned off here is turned on again. One that was off already is somebody's choice.
+            document.IsJobPaused = true;
+        }
+
+        await _documents.UpdateAsync(document);
+
+        return true;
     }
 
     /// <summary>
@@ -119,7 +109,7 @@ public sealed class ResumableSteps
     /// <returns>How many steps ran.</returns>
     /// <remarks>
     /// The steps run in the caller's scope and share its session, which the caller saves. A step whose writes fail when
-    /// that session is saved takes the other steps' writes with it; the background task runs each step in a scope of its
+    /// that session is saved takes the other steps' writes with it; the job runs each step in a scope of its
     /// own instead (<see cref="RunPendingInScopesAsync"/>).
     /// </remarks>
     public Task<int> RunPendingAsync(IEnumerable<IResumableStep> steps, ILogger logger, CancellationToken cancellationToken = default)
@@ -274,49 +264,4 @@ public sealed class ResumableSteps
         => string.Equals(context.Cursor, start.Cursor, StringComparison.Ordinal) &&
             context.Data.Count == start.Data.Count &&
             context.Data.All(entry => start.Data.TryGetValue(entry.Key, out var value) && string.Equals(entry.Value, value, StringComparison.Ordinal));
-}
-
-/// <summary>
-/// Runs a batch of each pending resumable step every minute, on one node at a time.
-/// </summary>
-[BackgroundTask(
-    Title = "Resumable upgrade steps",
-    Schedule = "* * * * *",
-    Description = "Runs upgrade and change work too large for a request, a batch at a time, until it is done.",
-    LockTimeout = 1_000,
-    LockExpiration = 900_000)]
-public sealed class ResumableStepsBackgroundTask : IBackgroundTask
-{
-    /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => this.RunAsync(async run => run.AddItems(
-            await serviceProvider.GetRequiredService<ResumableSteps>().RunPendingInScopesAsync(
-                serviceProvider.GetServices<IResumableStep>().Select(step => step.Name),
-                serviceProvider.GetRequiredService<ILogger<ResumableStepsBackgroundTask>>(),
-                cancellationToken),
-            "steps"));
-}
-
-/// <summary>
-/// Registers resumable steps.
-/// </summary>
-public static class ResumableStepsServiceCollectionExtensions
-{
-    /// <summary>
-    /// Registers a resumable step, the service that asks for steps and the background task that runs them.
-    /// </summary>
-    /// <typeparam name="TStep">The step.</typeparam>
-    /// <param name="services">The service collection.</param>
-    /// <returns>The service collection.</returns>
-    public static IServiceCollection AddResumableStep<TStep>(this IServiceCollection services)
-        where TStep : class, IResumableStep
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        services.TryAddScoped<ResumableSteps>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IResumableStep, TStep>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ResumableStepsBackgroundTask>());
-
-        return services;
-    }
 }

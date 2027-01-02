@@ -2,7 +2,7 @@ using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
+using CrestApps.OrchardCore.Omnichannel.Managements.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Managements.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -191,7 +191,7 @@ public sealed class LeadImportProviderTests
                 whileIndexing = await CreateProvider(session, backfillState).GetOptionsAsync(null);
             }
 
-            backfillState.Completed.Add(LeadImportBackfillBackgroundTask.BackfillName);
+            backfillState.Completed.Add(LeadImportBackfillJob.BackfillName);
 
             await using (var session = store.CreateSession())
             {
@@ -234,7 +234,7 @@ public sealed class LeadImportProviderTests
             }
 
             var backfillState = new OmnichannelBackfillState();
-            backfillState.Completed.Add(LeadImportBackfillBackgroundTask.BackfillName);
+            backfillState.Completed.Add(LeadImportBackfillJob.BackfillName);
 
             await using (var session = store.CreateSession())
             {
@@ -306,7 +306,7 @@ public sealed class LeadImportProviderTests
             }
 
             var backfillState = new OmnichannelBackfillState();
-            backfillState.Completed.Add(LeadImportBackfillBackgroundTask.BackfillName);
+            backfillState.Completed.Add(LeadImportBackfillJob.BackfillName);
 
             await using (var session = store.CreateSession())
             {

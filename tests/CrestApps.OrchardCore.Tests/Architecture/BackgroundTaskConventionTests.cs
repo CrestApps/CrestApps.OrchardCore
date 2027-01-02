@@ -3,32 +3,26 @@ using System.Text.RegularExpressions;
 namespace CrestApps.OrchardCore.Tests.Architecture;
 
 /// <summary>
-/// Every background task runs once per tenant on every node, so how often it runs and how it holds its lock decide the
-/// load a site carries (see CQ-5 in <c>docs/engineering/review-2026-11/04-code-quality.md</c>).
+/// How often background work runs and how a background task holds its lock decide the load a site carries (see CQ-5 in
+/// <c>docs/engineering/review-2026-11/04-code-quality.md</c>).
 /// <para>
-/// A task states <c>LockTimeout</c> and <c>LockExpiration</c>, so a second node waits a known time and a crashed node's
-/// lock expires when the work would have ended. The number of tasks that run every minute only goes down: each one opens
-/// a shell scope per tenant per minute.
+/// The few background tasks that are left state <c>LockTimeout</c> and <c>LockExpiration</c>; a job has to, because
+/// <c>ExclusiveJob.LockExpiration</c> is abstract. The number of jobs and tasks that run every minute only goes down: each
+/// one opens a shell scope per tenant per minute, and each run of a job is stored.
 /// </para>
 /// </summary>
 public sealed partial class BackgroundTaskConventionTests
 {
     // The key of the one entry below, which writes it out because ./tests/lower-ratchets.ps1 finds an entry by its text.
-    private const string EveryMinuteTasks = "tasks that run every minute";
+    private const string EveryMinuteSchedules = "jobs and tasks that run every minute";
 
     /// <summary>
-    /// The number of tasks scheduled every minute when the ratchet was set. Lower it when one moves to a slower
-    /// schedule or merges into another; never raise it.
+    /// The number of jobs and background tasks scheduled every minute. Lower it when one moves to a slower schedule or
+    /// merges into another; never raise it.
     /// </summary>
-    private static readonly Dictionary<string, int> _knownEveryMinuteTasks = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, int> _knownEveryMinuteSchedules = new(StringComparer.Ordinal)
     {
-        // Raised when PR #1319 merged main, for main's #1330 (ResumableSteps, ServiceLevelMonitor, TicketEmailOutbox;
-        // WorkOrders' SLA monitor gone), #1338 (FulfillmentBackgroundTask), #1343 (Learning's AttemptDeadlineBackgroundTask,
-        // now Surveys' SurveyDeadlineBackgroundTask), #1372 (MessagingRoutingRulesBackgroundTask), #1379-#1390
-        // (EmailMailboxBackgroundTask), #1369 (MailingListSyncBackgroundTask), #1646 (FollowUpBackgroundTask), #1650
-        // (SignatureFollowUpBackgroundTask), #1654 (PaymentAuthorizationFollowUpBackgroundTask), #1656
-        // (TestPaymentReturnBackgroundTask) and #1664 (BankDebitWorkBackgroundTask).
-        ["tasks that run every minute"] = 57,
+        ["jobs and tasks that run every minute"] = 51,
     };
 
     private static readonly Lazy<List<BackgroundTaskDeclaration>> _tasks = new(ScanSources);
@@ -43,7 +37,7 @@ public sealed partial class BackgroundTaskConventionTests
             .ToList();
 
         // Assert
-        Assert.True(_tasks.Value.Count > 50, $"Only {_tasks.Value.Count} background tasks were found; the scan no longer matches the source.");
+        Assert.NotEmpty(_tasks.Value);
         Assert.True(missing.Count == 0, Ratchet.BuildMessage(
             "These background tasks leave their lock to the defaults. Set LockTimeout (how long another node waits) and LockExpiration (when a crashed node's lock is released) on the [BackgroundTask] attribute:",
             missing));
@@ -53,18 +47,20 @@ public sealed partial class BackgroundTaskConventionTests
     public void EveryMinuteSchedules_OnlyGoDown()
     {
         // Arrange
-        var everyMinute = _tasks.Value.Where(task => task.RunsEveryMinute).Select(task => $"{task.RelativePath}: {task.Name}").ToList();
-        var known = _knownEveryMinuteTasks.GetValueOrDefault(EveryMinuteTasks);
+        var everyMinute = _tasks.Value.Where(task => task.RunsEveryMinute).Select(task => $"{task.RelativePath}: {task.Name}")
+            .Concat(ScanJobSchedules())
+            .ToList();
+        var known = _knownEveryMinuteSchedules.GetValueOrDefault(EveryMinuteSchedules);
 
         // Assert
         Assert.True(everyMinute.Count <= known, Ratchet.BuildMessage(
-            $"{everyMinute.Count} background tasks run every minute, more than the {known} recorded. Run the new one less often, or merge it into a task that already runs:",
+            $"{everyMinute.Count} jobs and background tasks run every minute, more than the {known} recorded. Run the new one less often, or merge it into a job that already runs:",
             everyMinute));
 
         Ratchet.AssertNothingStale(
-            new Dictionary<string, int> { [EveryMinuteTasks] = everyMinute.Count },
-            _knownEveryMinuteTasks,
-            $"{nameof(BackgroundTaskConventionTests)}.{nameof(_knownEveryMinuteTasks)}");
+            new Dictionary<string, int> { [EveryMinuteSchedules] = everyMinute.Count },
+            _knownEveryMinuteSchedules,
+            $"{nameof(BackgroundTaskConventionTests)}.{nameof(_knownEveryMinuteSchedules)}");
     }
 
     [Theory]
@@ -81,6 +77,13 @@ public sealed partial class BackgroundTaskConventionTests
         Assert.Equal(hasLockExpiration, task.HasLockExpiration);
         Assert.Equal(everyMinute, task.RunsEveryMinute);
     }
+
+    // A file that describes two such jobs is listed twice.
+    private static IEnumerable<string> ScanJobSchedules()
+        => Ratchet.EnumerateFiles("src")
+            .SelectMany(file => JobSchedule().Matches(Ratchet.ReadAllText(file))
+                .Where(match => EveryMinute().IsMatch(match.Groups["schedule"].Value))
+                .Select(_ => file.RelativePath));
 
     private static List<BackgroundTaskDeclaration> ScanSources()
     {
@@ -126,6 +129,9 @@ public sealed partial class BackgroundTaskConventionTests
 
     [GeneratedRegex(@"\bSchedule\s*=\s*""(?<schedule>[^""]*)""")]
     private static partial Regex ScheduleArgument();
+
+    [GeneratedRegex(@"\bjob\.Schedule\s*=\s*""(?<schedule>[^""]*)""")]
+    private static partial Regex JobSchedule();
 
     [GeneratedRegex(@"^\s*\*\s+\*\s+\*\s+\*\s+\*\s*$")]
     private static partial Regex EveryMinute();

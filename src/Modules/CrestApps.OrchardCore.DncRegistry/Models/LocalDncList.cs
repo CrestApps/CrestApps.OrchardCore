@@ -68,7 +68,7 @@ public sealed class LocalDncList
     public string Error { get; set; }
 
     /// <summary>
-    /// Gets or sets the number of consecutive import attempts that failed. The background task retries a
+    /// Gets or sets the number of consecutive import attempts that failed. The background job retries a
     /// failed import automatically until this reaches its limit; a successful import or a manual
     /// "Process now" resets it.
     /// </summary>

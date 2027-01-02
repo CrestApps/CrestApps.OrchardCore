@@ -2,18 +2,19 @@ using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Dispatch.Core.Telemetry;
 using CrestApps.OrchardCore.Dispatch.Models;
-using CrestApps.OrchardCore.Geo.BackgroundTasks;
 using CrestApps.OrchardCore.Geo.Core.Services;
 using CrestApps.OrchardCore.Geo.Core.Telemetry;
+using CrestApps.OrchardCore.Geo.Jobs;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Geo.Services;
 using CrestApps.OrchardCore.NLWeb.Models;
 using CrestApps.OrchardCore.NLWeb.Services;
 using CrestApps.OrchardCore.NLWeb.Telemetry;
-using CrestApps.OrchardCore.Scheduling.BackgroundTasks;
+using CrestApps.OrchardCore.Scheduling.Jobs;
 using CrestApps.OrchardCore.Scheduling.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Telemetry;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.WorkOrders.Core.Telemetry;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -45,10 +46,10 @@ public sealed class SchedulingTelemetryTests
             .BuildServiceProvider();
 
         // Act
-        await new AppointmentHoldsBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await new AppointmentHoldsJob().RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert
-        var items = capture.Find("crestapps.background_task.items", CrestAppsOrchardCoreTelemetry.TaskTag, nameof(AppointmentHoldsBackgroundTask));
+        var items = capture.Find("crestapps.background_task.items", CrestAppsOrchardCoreTelemetry.TaskTag, nameof(AppointmentHoldsJob));
         Assert.Contains(items, item => Equals(item.Tags[CrestAppsOrchardCoreTelemetry.ResultTag], "expired") && item.Value == 3);
         Assert.Contains(items, item => Equals(item.Tags[CrestAppsOrchardCoreTelemetry.ResultTag], "offers passed on") && item.Value == 2);
         Assert.Empty(capture.FindBannedTagKeys());
@@ -64,10 +65,10 @@ public sealed class SchedulingTelemetryTests
         using var services = new ServiceCollection().AddSingleton(queue.Object).BuildServiceProvider();
 
         // Act
-        await new GeocodeBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await new GeocodeJob().RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert
-        var items = capture.Find("crestapps.background_task.items", CrestAppsOrchardCoreTelemetry.TaskTag, nameof(GeocodeBackgroundTask));
+        var items = capture.Find("crestapps.background_task.items", CrestAppsOrchardCoreTelemetry.TaskTag, nameof(GeocodeJob));
         Assert.Contains(items, item => item.Value == 50);
     }
 

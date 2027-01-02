@@ -540,6 +540,7 @@ const sidebars = {
         { type: 'doc', id: 'building-assets', className: icon('package') },
         { type: 'doc', id: 'configuration', className: icon('file-cog') },
         { type: 'doc', id: 'observability', className: icon('activity') },
+        { type: 'doc', id: 'background-jobs', className: icon('list-checks') },
         { type: 'doc', id: 'feature-reference', className: icon('tags') },
         heading('AI and Contact Center'),
         {

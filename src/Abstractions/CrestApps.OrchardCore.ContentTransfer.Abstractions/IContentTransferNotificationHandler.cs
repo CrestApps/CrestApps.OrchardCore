@@ -2,7 +2,7 @@ namespace CrestApps.OrchardCore.ContentTransfer;
 
 /// <summary>
 /// Handles notifications for content transfer operations.
-/// Resolved optionally by the export background task to notify users when their
+/// Resolved optionally by the export background job to notify users when their
 /// queued export is ready for download. Implemented when the Notifications module is enabled.
 /// </summary>
 public interface IContentTransferNotificationHandler

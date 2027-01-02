@@ -99,7 +99,7 @@ public sealed class VoiceQueueOfferService : IVoiceQueueOfferService
         // one another node is already transitioning, so it adds at most a small, bounded lock wait per contended
         // candidate to admitting the call. It is best-effort - any hiccup is swallowed
         // and the offer proceeds. It is deliberately not a deadline mechanism: an ignored offer on an otherwise
-        // idle queue is still reclaimed by the scheduled ReservationExpiryBackgroundTask, which remains the
+        // idle queue is still reclaimed by the scheduled ReservationExpiryJob, which remains the
         // authoritative backstop.
         try
         {

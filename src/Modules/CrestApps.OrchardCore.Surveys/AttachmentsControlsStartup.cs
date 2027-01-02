@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 
@@ -22,6 +21,7 @@ public sealed class AttachmentsControlsStartup : StartupBase
     {
         services.AddSurveysFileUploadControl();
         services.AddDisplayDriver<SurveyQuestion, FileUploadSettingsDisplayDriver>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SurveyResponseOrphanFilesBackgroundTask>());
+        services.AddJob<SurveyResponseOrphanFilesJob>(SurveyResponseOrphanFilesJob.Name, SurveyResponseOrphanFilesJob.Describe)
+            .ReplaceBackgroundTask(SurveyResponseOrphanFilesJob.Name, "CrestApps.OrchardCore.Surveys.Services.SurveyResponseOrphanFilesBackgroundTask");
     }
 }

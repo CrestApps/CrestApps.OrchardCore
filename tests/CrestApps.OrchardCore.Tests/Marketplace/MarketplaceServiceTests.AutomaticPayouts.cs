@@ -1,6 +1,7 @@
-using CrestApps.OrchardCore.Marketplace.BackgroundTasks;
+using CrestApps.OrchardCore.Marketplace.Jobs;
 using CrestApps.OrchardCore.Marketplace.Models;
 using CrestApps.OrchardCore.Marketplace.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Settings;
@@ -8,7 +9,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Tests.Marketplace;
 
 /// <summary>
-/// The hourly task that pays every vendor what's ready.
+/// The hourly job that pays every vendor what's ready.
 /// </summary>
 public sealed partial class MarketplaceServiceTests
 {
@@ -30,9 +31,11 @@ public sealed partial class MarketplaceServiceTests
         _failNextPayoutSave = true;
 
         // Act
-        await new MarketplaceBackgroundTask().DoWorkAsync(CreateTaskServices(service, settings, failing, _vendor), TestContext.Current.CancellationToken);
+        var run = new MarketplaceJob().RunAsync(CreateTaskServices(service, settings, failing, _vendor), TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert: the run is shown as failed, after everyone else was paid.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => run);
+
         var payout = Assert.Single(_payouts);
 
         Assert.Equal(_vendor.ItemId, payout.VendorId);
@@ -59,7 +62,7 @@ public sealed partial class MarketplaceServiceTests
         await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken);
 
         // Act
-        await new MarketplaceBackgroundTask().DoWorkAsync(CreateTaskServices(service, settings, _vendor), TestContext.Current.CancellationToken);
+        await new MarketplaceJob().RunAsync(CreateTaskServices(service, settings, _vendor), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(_payouts);

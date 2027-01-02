@@ -2,8 +2,8 @@ using System.Collections.Concurrent;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Checkout.Jobs;
 using CrestApps.OrchardCore.Checkout.Services;
-using CrestApps.OrchardCore.Checkout.Tasks;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -15,7 +15,6 @@ using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
@@ -79,18 +78,17 @@ public sealed class LatePaymentsFixture : IAsyncLifetime
         => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
 
     /// <summary>
-    /// Runs a background task of the site once, by the name of its class.
+    /// Runs a job of the site once, by the name of its class.
     /// </summary>
-    public Task RunTaskAsync(string name)
-        => InTenantAsync(services => services.GetServices<IBackgroundTask>().Single(task => task.GetType().Name == name)
-            .DoWorkAsync(services, TestContext.Current.CancellationToken));
+    public Task RunJobAsync(string name)
+        => InTenantAsync(services => services.RunJobAsync(name, TestContext.Current.CancellationToken));
 
     /// <summary>
-    /// Runs the task that reconciles checkouts once, as it runs when the payments of a moment ago are old enough for it.
+    /// Runs the job that reconciles checkouts once, as it runs when the payments of a moment ago are old enough for it.
     /// </summary>
     public Task ReconcileCheckoutsAsync()
-        => InTenantAsync(services => new CheckoutReconciliationBackgroundTask(new LaterClock(services.GetRequiredService<IClock>(), TimeSpan.FromMinutes(5)))
-            .DoWorkAsync(services, TestContext.Current.CancellationToken));
+        => InTenantAsync(services => new CheckoutReconciliationJob(new LaterClock(services.GetRequiredService<IClock>(), TimeSpan.FromMinutes(5)))
+            .RunAsync(services, TestContext.Current.CancellationToken));
 
     /// <summary>
     /// Issues an invoice of 100 USD, 20 days overdue, to a new account that keeps a bank account, and schedules its charge.

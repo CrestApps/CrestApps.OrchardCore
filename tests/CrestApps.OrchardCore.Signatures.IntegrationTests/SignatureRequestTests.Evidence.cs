@@ -19,7 +19,6 @@ using CrestApps.OrchardCore.Waivers.Models;
 using CrestApps.OrchardCore.Waivers.Services;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -93,7 +92,7 @@ public sealed partial class SignatureRequestTests
 
         _site.Faults.ObserverThrowsFor = _site.Faults.ObserverWriteFailsFor = null;
         await MakeDueAsync(left.ItemId);
-        await RunBackgroundTaskAsync();
+        await RunFollowUpJobAsync();
 
         Assert.Empty(await OutstandingAsync(signed));
         Assert.Equal(1, CountOf($"signed by {name}", await TimelineTextAsync(owner)));
@@ -414,7 +413,7 @@ public sealed partial class SignatureRequestTests
         Assert.Equal(0, await CountAsync());
 
         await MakeDueAsync(work.ItemId);
-        await RunBackgroundTaskAsync();
+        await RunFollowUpJobAsync();
 
         Assert.Equal(1, await CountAsync());
         Assert.Empty(await OutstandingAsync(signed));
@@ -633,10 +632,8 @@ public sealed partial class SignatureRequestTests
             await session.SaveAsync(work, collection: SignatureWork.CollectionName, cancellationToken: TestContext.Current.CancellationToken);
         });
 
-    private Task RunBackgroundTaskAsync()
-        => _site.InTenantAsync(services => services.GetServices<IBackgroundTask>()
-            .Single(task => task.GetType().Name == "SignatureFollowUpBackgroundTask")
-            .DoWorkAsync(services, TestContext.Current.CancellationToken));
+    private async Task RunFollowUpJobAsync()
+        => await _site.InTenantAsync(services => services.RunJobAsync("SignatureFollowUpJob", TestContext.Current.CancellationToken));
 
     private static int CountOf(string text, string within)
         => within.Split(text).Length - 1;

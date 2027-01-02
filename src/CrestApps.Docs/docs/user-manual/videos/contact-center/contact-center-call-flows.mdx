@@ -73,7 +73,7 @@ A call that ends before an agent is connected is dispositioned by the dialer its
 
 ### A callback \{#a-callback}
 
-A callback starts when a caller presses the callback key in the queue. The caller is removed from the queue, and a background task creates the callback within a minute. The callback is queued again at the queue's default priority, and an agent is offered it like a preview call. The agent accepts, and the platform dials the customer. Callbacks use a built-in preview profile that skips the do-not-call and calling window checks, because the customer asked to be called.
+A callback starts when a caller presses the callback key in the queue. The caller is removed from the queue, and a background job creates the callback within a minute. The callback is queued again at the queue's default priority, and an agent is offered it like a preview call. The agent accepts, and the platform dials the customer. Callbacks use a built-in preview profile that skips the do-not-call and calling window checks, because the customer asked to be called.
 
 The attempt limit, the cool-down between attempts, and the not-in-service check still apply.
 

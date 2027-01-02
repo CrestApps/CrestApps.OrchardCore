@@ -14,13 +14,13 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Services;
 /// Indexes the roles of a content type's items again after its restriction changed. The request that changes the type does it
 /// right after the change is saved (<see cref="IndexNowAsync"/>) and keeps how far it got in this step, which is asked for in
 /// the transaction that saves the type. When the request doesn't finish, because the site stopped or an item failed, the
-/// background task goes on from there. Without it the rest of the items stayed hidden from the people allowed to see them
+/// background job goes on from there. Without it the rest of the items stayed hidden from the people allowed to see them
 /// (#1800).
 /// </summary>
 /// <remarks>
 /// The step's data holds a <see cref="RestrictedTypeChange"/> for each change of a type, under a key of its own. Only one of
-/// the requests and the background task indexes the items of a type at a time. A type that changes again while its items are
-/// being indexed starts again from the first item, and the background task indexes them once more when both are done, because
+/// the requests and the background job indexes the items of a type at a time. A type that changes again while its items are
+/// being indexed starts again from the first item, and the background job indexes them once more when both are done, because
 /// another node may have read the type as it was before.
 /// </remarks>
 internal sealed class RestrictedTypesReindexStep : IResumableStep
@@ -72,7 +72,7 @@ internal sealed class RestrictedTypesReindexStep : IResumableStep
     public string Name => StepName;
 
     /// <summary>
-    /// Gets how long a run goes on. The tenant's other background tasks wait for it, so it is short, and a type with many items
+    /// Gets how long a run goes on. The other resumable steps wait for it, so it is short, and a type with many items
     /// takes several runs.
     /// </summary>
     internal TimeSpan MaxDuration { get; init; } = TimeSpan.FromSeconds(10);
@@ -104,7 +104,7 @@ internal sealed class RestrictedTypesReindexStep : IResumableStep
 
     /// <summary>
     /// Indexes the items of a content type now, a few batches at a time. Each pass commits what it asks the search indexes to
-    /// do together with where it got to. It leaves the rest to the background task when an item fails, or when something else
+    /// do together with where it got to. It leaves the rest to the background job when an item fails, or when something else
     /// keeps indexing the type.
     /// </summary>
     /// <param name="contentType">The content type.</param>

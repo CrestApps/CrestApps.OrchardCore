@@ -439,15 +439,15 @@ internal sealed class TimeClockTrackerBackfill
     /// </summary>
     /// <param name="batchSize">How many workers.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>How many workers had their time brought in.</returns>
-    public async Task<int> RunAsync(int batchSize, CancellationToken cancellationToken = default)
+    /// <returns>How many workers had their time brought in, and whether every worker is done.</returns>
+    public async Task<(int Synced, bool Completed)> RunAsync(int batchSize, CancellationToken cancellationToken = default)
     {
         var state = await _session.Query<TimeClockTrackerBackfillState>(collection: WorkforceConstants.CollectionName).FirstOrDefaultAsync(cancellationToken)
             ?? new TimeClockTrackerBackfillState();
 
         if (state.Completed)
         {
-            return 0;
+            return (0, true);
         }
 
         // Only the worker ids are needed, so the index rows are enough.
@@ -475,7 +475,7 @@ internal sealed class TimeClockTrackerBackfill
         state.Completed = count < batchSize;
         await _session.SaveAsync(state, collection: WorkforceConstants.CollectionName, cancellationToken: cancellationToken);
 
-        return synced;
+        return (synced, state.Completed);
     }
 }
 

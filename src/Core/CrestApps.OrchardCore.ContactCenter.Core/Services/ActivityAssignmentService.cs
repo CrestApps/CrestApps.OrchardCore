@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 /// Provides the default implementation of <see cref="IActivityAssignmentService"/>. It pairs the
 /// highest-priority waiting item with the agent who has been available the longest (round robin by idle time).
 /// Assignment for a queue is serialized with a per-queue distributed lock so that two nodes, or the
-/// reservation-expiry background task running alongside an inbound call, cannot double-assign the same
+/// reservation-expiry job running alongside an inbound call, cannot double-assign the same
 /// item or agent.
 /// </summary>
 public sealed class ActivityAssignmentService : IActivityAssignmentService

@@ -1,13 +1,12 @@
 using CrestApps.OrchardCore.Core.ModelBinding;
-using CrestApps.OrchardCore.Geo.BackgroundTasks;
 using CrestApps.OrchardCore.Geo.Core.Indexes;
 using CrestApps.OrchardCore.Geo.Drivers;
+using CrestApps.OrchardCore.Geo.Jobs;
 using CrestApps.OrchardCore.Geo.Migrations;
 using CrestApps.OrchardCore.Geo.Navigation;
 using CrestApps.OrchardCore.Geo.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -40,7 +39,8 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(GeoSettingsDisplayDriver.GroupId, GeoPermissions.ManageGeoSettings);
         services.AddDisplayDriver<TerritoryRow, TerritoryRowDisplayDriver>();
         services.AddDisplayDriver<TerritoryEditViewModel, TerritoryEditDisplayDriver>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, GeocodeBackgroundTask>());
+        services.AddJob<GeocodeJob>(GeocodeJob.Name, GeocodeJob.Describe)
+            .ReplaceBackgroundTask(GeocodeJob.Name, "CrestApps.OrchardCore.Geo.BackgroundTasks.GeocodeBackgroundTask");
         services.AddNavigationProvider<GeoAdminMenu>();
     }
 }

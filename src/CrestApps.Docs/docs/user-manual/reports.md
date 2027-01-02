@@ -112,7 +112,7 @@ With **Report Subscriptions** on, a report can be emailed every day, week or mon
 
 <YouTube video="report-subscriptions" title="Video of Save and send now and of reading why a send failed" start={229} end={266} />
 
-The list shows each subscription with its schedule, its recipients and when it goes out next, and you can search it by name. A background task checks every five minutes for subscriptions that are due and sends them. If a send fails, such as when the site's email is not set up, the row says *Last run didn't go out* with the reason, and the subscription's page shows when it goes out next and what happened last time. Fix the cause, and save it again with **Save and send now**. Untick **On** to pause a subscription: it stays in the list with an *Off* badge and is not sent. **Delete** removes it.
+The list shows each subscription with its schedule, its recipients and when it goes out next, and you can search it by name. A background job checks every five minutes for subscriptions that are due and sends them. If a send fails, such as when the site's email is not set up, the row says *Last run didn't go out* with the reason, and the subscription's page shows when it goes out next and what happened last time. Fix the cause, and save it again with **Save and send now**. Untick **On** to pause a subscription: it stays in the list with an *Off* badge and is not sent. **Delete** removes it.
 
 <YouTube video="report-subscriptions" title="Video of pausing, searching and deleting subscriptions" start={266} end={291} />
 

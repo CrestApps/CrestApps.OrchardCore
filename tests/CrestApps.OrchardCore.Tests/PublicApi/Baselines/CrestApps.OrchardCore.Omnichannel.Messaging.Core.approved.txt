@@ -220,6 +220,11 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core
     {
         public static System.Threading.Tasks.Task<bool> AuthorizeConversationAsync(this Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, System.Security.Claims.ClaimsPrincipal user, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation conversation, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.ConversationOperation operation) { }
     }
+    public static class MessagingJobLocks
+    {
+        public const string Conversations = "Messaging.Conversations";
+        public static readonly System.TimeSpan Expiration;
+    }
     public static class MessagingPermissions
     {
         public static readonly OrchardCore.Security.Permissions.Permission ManageMessaging;

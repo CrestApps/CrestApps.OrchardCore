@@ -111,7 +111,7 @@ public sealed class PhoneNumberVerificationRecordsService
 
     /// <summary>
     /// Re-queues records for verification: their failure counters are cleared and they are marked pending, so the
-    /// Phone Number Revalidation background task verifies them at its next run.
+    /// Phone Number Revalidation background job verifies them at its next run.
     /// </summary>
     /// <param name="contentItemIds">The content items.</param>
     /// <param name="processAfterRequest">Whether to verify them in deferred work once the current scope ends, with the

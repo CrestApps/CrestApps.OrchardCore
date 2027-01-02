@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 /// <summary>
 /// Returns routed (push-assigned) conversations that the assigned agent has not picked up within the grace
 /// window back to their queue's shared pool, so another member can take them instead of a message stalling in
-/// one agent's inbox. Invoked periodically by a background task.
+/// one agent's inbox. Invoked periodically by a background job.
 /// </summary>
 public interface IMessagingRoutedReassignmentService
 {

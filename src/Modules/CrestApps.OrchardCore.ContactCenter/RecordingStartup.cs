@@ -1,10 +1,10 @@
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Drivers;
 using CrestApps.OrchardCore.ContactCenter.Endpoints;
 using CrestApps.OrchardCore.ContactCenter.Handlers;
 using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Services;
@@ -20,7 +20,6 @@ using OrchardCore.Admin;
 using OrchardCore.AuditTrail.Services.Models;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -64,7 +63,10 @@ public sealed class RecordingStartup : StartupBase
             .AddIndexProvider<CallRecordingIndexProvider>()
             .AddIndexNumberReading()
             .AddDataMigration<CallRecordingIndexMigrations>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SecurePauseAutoResumeBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<SecurePauseAutoResumeJob>(SecurePauseAutoResumeJob.Name, SecurePauseAutoResumeJob.Describe)
+            .ReplaceBackgroundTask(SecurePauseAutoResumeJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.SecurePauseAutoResumeBackgroundTask");
 
         // Recording and monitoring settings screens.
         services.AddSiteDisplayDriver<ContactCenterRecordingSettingsDisplayDriver>();
@@ -86,7 +88,8 @@ public sealed class RecordingStartup : StartupBase
         services
             .AddScoped<CallRecordingLinks>()
             .AddScoped<CallRecordingBleeper>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, CallRecordingBleepBackgroundTask>());
+        services.AddJob<CallRecordingBleepJob>(CallRecordingBleepJob.Name, CallRecordingBleepJob.Describe)
+            .ReplaceBackgroundTask(CallRecordingBleepJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.CallRecordingBleepBackgroundTask");
 
         // An activity's page lists the recordings of its calls, for whoever may hear them.
         services

@@ -4,10 +4,13 @@ using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Reviews.Models;
 using CrestApps.OrchardCore.Reviews.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
@@ -48,6 +51,8 @@ public sealed class ReviewRequestTests
         var orders = new Mock<IOrderStore>();
         orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), 0, 500, It.IsAny<CancellationToken>()))
             .ReturnsAsync((3, (IReadOnlyList<Order>)[yes, no, recent]));
+        orders.Setup(store => store.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string id, CancellationToken _) => ValueTask.FromResult(new[] { yes, no, recent }.Single(order => order.ItemId == id)));
 
         var customers = new Mock<ICustomerStore>();
         customers.Setup(store => store.FindByIdAsync("yes", It.IsAny<CancellationToken>())).ReturnsAsync(new Customer { ItemId = "yes", AcceptsMarketing = true });
@@ -66,9 +71,9 @@ public sealed class ReviewRequestTests
         links.Setup(value => value.GetPathByAddress(It.IsAny<RouteValuesAddress>(), It.IsAny<RouteValueDictionary>(), It.IsAny<PathString>(), It.IsAny<FragmentString>(), It.IsAny<LinkOptions>()))
             .Returns((RouteValuesAddress _, RouteValueDictionary values, PathString _, FragmentString _, LinkOptions _) => $"/Contents/ContentItems/{values["contentItemId"]}");
 
-        var service = new ReviewRequestService(orders.Object, customers.Object, CommerceEmailSenders.Create(email.Object), SiteService(), clock.Object, new PassThroughStringLocalizer<ReviewRequestService>(), links.Object, ContentDefinitions("Product"));
+        var service = new ReviewRequestService(orders.Object, customers.Object, CommerceEmailSenders.Create(email.Object), SiteService(), clock.Object, new PassThroughStringLocalizer<ReviewRequestService>(), links.Object, ContentDefinitions("Product"), NullLogger<ReviewRequestService>.Instance);
 
-        Assert.Equal(1, await service.SendDueAsync(TestContext.Current.CancellationToken));
+        await RunJobAsync(service);
 
         var message = Assert.Single(sent);
         Assert.Equal("sam@example.com", message.To);
@@ -79,6 +84,39 @@ public sealed class ReviewRequestTests
         Assert.Equal(_now, yes.ReviewRequestSentUtc);
         Assert.Equal(_now, no.ReviewRequestSentUtc);
         Assert.Null(recent.ReviewRequestSentUtc);
+    }
+
+    [Fact]
+    public async Task WhileTheLinksCantBeBuilt_NoOneIsAsked_AndTheOrdersWait()
+    {
+        // Arrange
+        var order = Order("yes", "sam@example.com");
+        var orders = new Mock<IOrderStore>();
+        orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), 0, 500, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((1, (IReadOnlyList<Order>)[order]));
+        var customers = new Mock<ICustomerStore>();
+        customers.Setup(store => store.FindByIdAsync("yes", It.IsAny<CancellationToken>())).ReturnsAsync(new Customer { ItemId = "yes", AcceptsMarketing = true });
+        var email = new Mock<IEmailService>();
+        email.Setup(value => value.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(_now);
+
+        // A server that hasn't served a page of the site has no routes, so the link generator returns null.
+        var service = new ReviewRequestService(orders.Object, customers.Object, CommerceEmailSenders.Create(email.Object), SiteService(), clock.Object, new PassThroughStringLocalizer<ReviewRequestService>(), Mock.Of<LinkGenerator>(), ContentDefinitions("Product"), NullLogger<ReviewRequestService>.Instance);
+
+        // Act
+        await RunJobAsync(service);
+
+        // Assert
+        Assert.Null(order.ReviewRequestSentUtc);
+        email.Verify(value => value.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static async Task RunJobAsync(ReviewRequestService service)
+    {
+        await using var services = new ServiceCollection().AddLogging().AddSingleton(service).BuildServiceProvider();
+
+        await new ReviewRequestJob().RunAsync(services, TestContext.Current.CancellationToken);
     }
 
     private static Order Order(string customerId, string email, int paidDaysAgo = 20)

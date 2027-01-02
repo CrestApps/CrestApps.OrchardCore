@@ -300,7 +300,7 @@ public sealed class SeoAdminController : Controller
     }
 
     /// <summary>
-    /// Asks for every page to be audited again; the background task works through them.
+    /// Asks for every page to be audited again; the background job works through them.
     /// </summary>
     /// <returns>A redirect to the overview.</returns>
     [HttpPost]

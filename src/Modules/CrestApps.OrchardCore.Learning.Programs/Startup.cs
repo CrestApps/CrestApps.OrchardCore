@@ -16,7 +16,6 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Skills;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -76,7 +75,8 @@ public sealed class RequiredLearningStartup : StartupBase
         services.AddDisplayDriver<RequiredLearningPreviewRow, RequiredLearningPreviewRowDisplayDriver>();
         services.AddProtectedFileArea<RequiredLearningEvidence>(RequiredLearningEvidence.Folder);
         services.AddScoped<IProtectedFileAccessPolicy<RequiredLearningEvidence>, RequiredLearningEvidencePolicy>();
-        services.AddSingleton<IBackgroundTask, RequiredLearningBackgroundTask>();
+        services.AddJob<RequiredLearningJob>(RequiredLearningJob.Name, RequiredLearningJob.Describe)
+            .ReplaceBackgroundTask(RequiredLearningJob.Name, "CrestApps.OrchardCore.Learning.Programs.Services.RequiredLearningBackgroundTask");
     }
 }
 

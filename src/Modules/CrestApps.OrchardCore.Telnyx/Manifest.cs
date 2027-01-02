@@ -25,6 +25,7 @@ using OrchardCore.Modules.Manifest;
     [
         TelephonyConstants.Feature.Area,
         WebSocketsConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

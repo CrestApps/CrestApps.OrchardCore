@@ -20,5 +20,6 @@ using OrchardCore.Modules.Manifest;
     [
         CommerceConstants.Features.Area,
         OrderConstants.Features.Orders,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

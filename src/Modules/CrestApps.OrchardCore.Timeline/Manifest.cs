@@ -19,5 +19,6 @@ using OrchardCore.Modules.Manifest;
     [
         // The composer's file picker (drag and drop, paste and browse) is the Resources module's FileDropInput shape.
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

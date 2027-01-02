@@ -108,7 +108,7 @@ visitor's: only restricted items are left out, others come back as Orchard Core 
   the type editor, a recipe or deployment's content definition step, or code in a migration. The
   request that changes the type indexes its items right after it is saved, and keeps how far it got in a resumable
   step (`RestrictedTypesReindexStep`), which is asked for in the transaction that saves the type. If the site stops,
-  or an item fails, the background task goes on from there about two minutes later. Only one of them indexes the items
+  or an item fails, the background job goes on from there about two minutes later. Only one of them indexes the items
   of a type at a time (a distributed lock per type), and a type that changes again meanwhile starts again from its first
   item. While that runs, a
   published item of a type just restricted is left out of lists for everyone but administrators (it fails closed).

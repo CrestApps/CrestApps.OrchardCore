@@ -21,5 +21,6 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.OpenIdServer,
         OrchardCoreFeatureIds.OpenIdValidation,
         OrchardCoreFeatureIds.Secrets,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

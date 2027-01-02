@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
@@ -7,9 +8,9 @@ using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Controllers;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Core.Services;
+using CrestApps.OrchardCore.Transactions.Jobs;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using CrestApps.OrchardCore.Transactions.Tasks;
 using CrestApps.OrchardCore.Transactions.ViewModels;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
@@ -301,11 +302,11 @@ public sealed class TransactionLifecycleEventsTests
             .AddLogging()
             .BuildServiceProvider();
 
-        var task = new TransactionReminderBackgroundTask();
+        var task = new TransactionReminderJob();
 
         // Act
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await task.RunAsync(services, TestContext.Current.CancellationToken);
+        await task.RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(["transaction-1"], events.Overdue);
@@ -328,8 +329,8 @@ public sealed class TransactionLifecycleEventsTests
         reported.BecameOverdueUtc = _now.AddDays(-2);
 
         // Act & Assert
-        Assert.False(TransactionReminderBackgroundTask.IsNewlyOverdue(paid, _now));
-        Assert.False(TransactionReminderBackgroundTask.IsNewlyOverdue(reported, _now));
+        Assert.False(TransactionReminderJob.IsNewlyOverdue(paid, _now));
+        Assert.False(TransactionReminderJob.IsNewlyOverdue(reported, _now));
     }
 
     private static Transaction CreateOutstanding()

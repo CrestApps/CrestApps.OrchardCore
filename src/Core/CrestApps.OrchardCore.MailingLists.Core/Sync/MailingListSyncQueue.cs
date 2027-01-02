@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.MailingLists.Core.Sync;
 
 /// <summary>
 /// Queues member changes in the provider outbox (a leased work queue saved in the caller's session), and asks for each
-/// change to be sent right after the request commits; the outbox background task sends whatever is still due. Every
+/// change to be sent right after the request commits; the outbox background job sends whatever is still due. Every
 /// change of a list that is not kept on the site is queued, also while the list's provider is not registered.
 /// </summary>
 public sealed class MailingListSyncQueue : IMailingListSyncQueue

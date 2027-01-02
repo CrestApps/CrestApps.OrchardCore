@@ -1,20 +1,22 @@
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Handlers;
 using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Workflows.Models;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Core.Services;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Webhooks;
+using CrestApps.OrchardCore.Webhooks.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using OrchardCore.BackgroundTasks;
+using Microsoft.Extensions.Options;
 using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Extensions.Features;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
+using OrchardCore.Jobs;
 using OrchardCore.Workflows.Services;
 using YesSql.Indexes;
 
@@ -175,9 +177,8 @@ public sealed class ContactCenterFeatureActivationHost : IAsyncDisposable
             Assert.NotNull(services.GetRequiredService<IInteractionManager>());
             Assert.NotNull(services.GetRequiredService<IProviderIdentityResolver>());
             Assert.NotNull(services.GetRequiredService<IContactCenterEventDeduplicationService>());
-            Assert.NotEmpty(services.GetServices<IBackgroundTask>());
-            Assert.Single(services.GetServices<IBackgroundTask>().OfType<AgentAvailabilityRecoveryBackgroundTask>());
-            Assert.Single(services.GetServices<IBackgroundTask>().OfType<OutboxDispatchBackgroundTask>());
+            Assert.Equal(typeof(AgentAvailabilityRecoveryJob), services.GetRequiredService<IOptions<JobOptions>>().Value.Find(AgentAvailabilityRecoveryJob.Name)?.JobType);
+            Assert.Equal(typeof(OutboxDispatchJob), services.GetRequiredService<IOptions<JobOptions>>().Value.Find(OutboxDispatchJob.Name)?.JobType);
             Assert.Single(services.GetServices<IIndexProvider>().OfType<ContactCenterProcessedEventIndexProvider>());
             Assert.Single(
                 services.GetServices<IDataMigration>(),
@@ -197,7 +198,7 @@ public sealed class ContactCenterFeatureActivationHost : IAsyncDisposable
                 webhookHandlers,
                 handler => Assert.NotEqual(WebhookHandlerReplaySafety.Unspecified, handler.ReplaySafety));
 
-            Assert.Single(services.GetServices<IBackgroundTask>().OfType<ProviderWebhookInboxBackgroundTask>());
+            Assert.Equal(typeof(ProviderWebhookInboxJob), services.GetRequiredService<IOptions<JobOptions>>().Value.Find(ProviderWebhookInboxJob.Name)?.JobType);
         });
     }
 
@@ -221,7 +222,7 @@ public sealed class ContactCenterFeatureActivationHost : IAsyncDisposable
             Assert.Single(commandExecutors, executor => executor.CommandType == ProviderCommandType.SendToVoicemail);
             Assert.NotNull(services.GetRequiredService<IProviderVoiceEventService>());
             Assert.NotNull(services.GetRequiredService<IProviderWebhookInbox>());
-            Assert.Single(services.GetServices<IBackgroundTask>().OfType<ProviderCommandRecoveryBackgroundTask>());
+            Assert.Equal(typeof(ProviderCommandRecoveryJob), services.GetRequiredService<IOptions<JobOptions>>().Value.Find(ProviderCommandRecoveryJob.Name)?.JobType);
             Assert.Single(services.GetServices<IIndexProvider>().OfType<ProviderCommandIndexProvider>());
             Assert.Single(
                 services.GetServices<IDataMigration>(),

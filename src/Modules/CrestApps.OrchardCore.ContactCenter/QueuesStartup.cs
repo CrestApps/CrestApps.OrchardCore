@@ -1,5 +1,4 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Core.Services.Retention;
@@ -9,19 +8,19 @@ using CrestApps.OrchardCore.ContactCenter.Drivers;
 using CrestApps.OrchardCore.ContactCenter.Endpoints;
 using CrestApps.OrchardCore.ContactCenter.Handlers;
 using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Recipes;
 using CrestApps.OrchardCore.ContactCenter.Services;
-using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Workflows.Drivers;
 using CrestApps.OrchardCore.ContactCenter.Workflows.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -81,10 +80,12 @@ public sealed class QueuesStartup : StartupBase
         // The sweep that plays it. It also runs the overflow due-times, because both are timing-sensitive in
         // the same way and reading the queues twice on two schedules would be the same work done twice.
         services.AddScoped<IQueueTreatmentService, QueueTreatmentService>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, QueueTreatmentBackgroundTask>());
+        services.AddJob<QueueTreatmentJob>(QueueTreatmentJob.Name, QueueTreatmentJob.Describe)
+            .ReplaceBackgroundTask(QueueTreatmentJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.QueueTreatmentBackgroundTask");
 
         // Indexes the dialer profile of queue items saved before the queue item index carried it, outside activation.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, QueueItemDialerProfileIndexBackfillBackgroundTask>());
+        services.AddJob<QueueItemDialerProfileIndexBackfillJob>(QueueItemDialerProfileIndexBackfillJob.Name, QueueItemDialerProfileIndexBackfillJob.Describe)
+            .ReplaceBackgroundTask(QueueItemDialerProfileIndexBackfillJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.QueueItemDialerProfileIndexBackfillBackgroundTask");
 
         // Queue size and maximum-wait limits. Sending a waiting caller to voicemail needs a live call to move,
         // which only a voice feature has, so the default sink declines and Voice replaces it.
@@ -171,9 +172,14 @@ public sealed class QueuesStartup : StartupBase
         // started, rather than leaving a ringing offer to the once-a-minute sweep.
         services.AddScoped<IModularTenantEvents, ContactCenterDeadlineRearm>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ReservationExpiryBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, DirectRingTimeoutBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, OrphanedActivityRecoveryBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<ReservationExpiryJob>(ReservationExpiryJob.Name, ReservationExpiryJob.Describe)
+            .ReplaceBackgroundTask(ReservationExpiryJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ReservationExpiryBackgroundTask");
+        services.AddJob<DirectRingTimeoutJob>(DirectRingTimeoutJob.Name, DirectRingTimeoutJob.Describe)
+            .ReplaceBackgroundTask(DirectRingTimeoutJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.DirectRingTimeoutBackgroundTask");
+        services.AddJob<OrphanedActivityRecoveryJob>(OrphanedActivityRecoveryJob.Name, OrphanedActivityRecoveryJob.Describe)
+            .ReplaceBackgroundTask(OrphanedActivityRecoveryJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.OrphanedActivityRecoveryBackgroundTask");
     }
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)

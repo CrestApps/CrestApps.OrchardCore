@@ -27,7 +27,7 @@ public enum TemplatedEmailOutboxStatus
     Sent,
 
     /// <summary>
-    /// The e-mail service did not take the e-mail yet; a background task retries it.
+    /// The e-mail service did not take the e-mail yet; a background job retries it.
     /// </summary>
     Queued,
 

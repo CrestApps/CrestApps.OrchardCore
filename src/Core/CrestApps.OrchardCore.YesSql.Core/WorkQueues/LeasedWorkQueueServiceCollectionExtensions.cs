@@ -37,7 +37,7 @@ public static class LeasedWorkQueueServiceCollectionExtensions
 
     /// <summary>
     /// Adds a <see cref="LeasedWorkRunner{T}"/> that drains the queue of <typeparamref name="T"/> with a handler. Add the
-    /// queue itself with <see cref="AddLeasedWorkQueue{T}"/>, and a background task that calls
+    /// queue itself with <see cref="AddLeasedWorkQueue{T}"/>, and a background job that calls
     /// <see cref="LeasedWorkRunner{T}.RunDueAsync"/>.
     /// </summary>
     /// <typeparam name="T">The work item type.</typeparam>

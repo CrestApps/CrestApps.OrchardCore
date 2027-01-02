@@ -35,7 +35,7 @@ internal sealed class ConfigureSeoAuditsTool : SeoAIFunction
         },
         "pagesPerRun": {
           "type": "integer",
-          "description": "How many pages the background task audits each minute, 1 to 200."
+          "description": "How many pages the background job audits each minute, 1 to 200."
         },
         "contentTypes": {
           "type": "array",

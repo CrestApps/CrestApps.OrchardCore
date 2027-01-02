@@ -1,10 +1,11 @@
 using CrestApps.OrchardCore.ContactCenter;
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -263,7 +264,7 @@ public sealed class ContactCenterFeatureLifecycleTests
     }
 
     [Fact]
-    public async Task ReconciliationBackgroundTask_FreshScope_ReconcilesVoiceParticipants()
+    public async Task ReconciliationJob_FreshScope_ReconcilesVoiceParticipants()
     {
         // Arrange
         var synchronizationService = new Mock<IProviderCallStateSynchronizationService>();
@@ -278,10 +279,10 @@ public sealed class ContactCenterFeatureLifecycleTests
             .AddSingleton<IContactCenterFeatureWorkManager>(workManager)
             .AddSingleton(tenantEvents)
             .BuildServiceProvider();
-        var task = new ProviderCallStateReconciliationBackgroundTask();
+        var job = new ProviderCallStateReconciliationJob();
 
         // Act
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await job.RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert
         synchronizationService.Verify(

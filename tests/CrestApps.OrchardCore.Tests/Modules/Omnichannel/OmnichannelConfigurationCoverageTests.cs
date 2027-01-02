@@ -110,8 +110,8 @@ public sealed class OmnichannelConfigurationCoverageTests
             "src",
             "Modules",
             "CrestApps.OrchardCore.Omnichannel.Managements",
-            "BackgroundTasks",
-            "AutomatedActivitiesProcessorBackgroundTask.cs"));
+            "Jobs",
+            "AutomatedActivitiesProcessorJob.cs"));
 
         var constants = Regex.Matches(source, @"private const int (?<name>\w+)")
             .Select(match => match.Groups["name"].Value)
@@ -122,7 +122,7 @@ public sealed class OmnichannelConfigurationCoverageTests
             constants.Length == 0,
             "These tuning values are compiled into the automated-activity processor instead of being bound from " +
             "'CrestApps:Omnichannel:Automation': " + string.Join(", ", constants) + ". Add the value to " +
-            nameof(OmnichannelAutomationOptions) + ", validate it, and read it through IOptions in DoWorkAsync.");
+            nameof(OmnichannelAutomationOptions) + ", validate it, and read it through IOptions when the job runs.");
 
         Assert.Contains("IOptions<" + nameof(OmnichannelAutomationOptions) + ">", source, StringComparison.Ordinal);
     }

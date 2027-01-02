@@ -100,7 +100,7 @@ public sealed class AgentSiteUrls
 
     /// <summary>
     /// Returns whether a link opens a checkout in the store's own checkout, whichever token it carries. Its host isn't
-    /// compared: a store can have several, and a background task has none.
+    /// compared: a store can have several, and a background job has none.
     /// </summary>
     /// <param name="url">The link.</param>
     internal static bool IsHandoffUrl(string url)

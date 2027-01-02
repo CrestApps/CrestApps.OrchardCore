@@ -19,5 +19,6 @@ using OrchardCore.Modules.Manifest;
     [
         LearningConstants.Features.Learning,
         OrchardCoreFeatureIds.Secrets,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

@@ -1,6 +1,4 @@
 using CrestApps.OrchardCore.Core.ModelBinding;
-using CrestApps.OrchardCore.Learning.StructuredData;
-using CrestApps.OrchardCore.Seo;
 using CrestApps.OrchardCore.Learning.AuditTrail;
 using CrestApps.OrchardCore.Learning.Controllers;
 using CrestApps.OrchardCore.Learning.Core;
@@ -17,8 +15,9 @@ using CrestApps.OrchardCore.Learning.Pipelines;
 using CrestApps.OrchardCore.Learning.Recipes;
 using CrestApps.OrchardCore.Learning.Reports;
 using CrestApps.OrchardCore.Learning.Services;
-using CrestApps.OrchardCore.Learning.ViewModels;
 using CrestApps.OrchardCore.Learning.Shapes;
+using CrestApps.OrchardCore.Learning.StructuredData;
+using CrestApps.OrchardCore.Learning.ViewModels;
 using CrestApps.OrchardCore.Learning.Webhooks;
 using CrestApps.OrchardCore.Learning.Workflows;
 using CrestApps.OrchardCore.PageSections;
@@ -27,6 +26,7 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
+using CrestApps.OrchardCore.Seo;
 using CrestApps.OrchardCore.Skills;
 using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Staff.Models;
@@ -37,7 +37,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.AuditTrail.Services.Models;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Handlers;
@@ -120,7 +119,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<EnrollViewModel, EnrollDisplayDriver>();
         services.AddPermissionProvider<LearningPermissionsProvider>();
         services.AddNavigationProvider<LearningAdminMenu>();
-        services.AddSingleton<IBackgroundTask, LearningDailyBackgroundTask>();
+        services.AddJob<LearningDailyJob>(LearningDailyJob.Name, LearningDailyJob.Describe)
+            .ReplaceBackgroundTask(LearningDailyJob.Name, "CrestApps.OrchardCore.Learning.Services.LearningDailyBackgroundTask");
     }
 }
 

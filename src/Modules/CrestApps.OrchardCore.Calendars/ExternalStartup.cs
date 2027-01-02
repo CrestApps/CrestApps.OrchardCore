@@ -1,12 +1,11 @@
-using CrestApps.OrchardCore.Calendars.BackgroundTasks;
 using CrestApps.OrchardCore.Calendars.Core.External;
 using CrestApps.OrchardCore.Calendars.Drivers;
 using CrestApps.OrchardCore.Calendars.External;
 using CrestApps.OrchardCore.Calendars.HealthChecks;
+using CrestApps.OrchardCore.Calendars.Jobs;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Core.Http;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 
@@ -26,7 +25,8 @@ public sealed class ExternalStartup : StartupBase
         // https://), so redirects are followed, and every hop is checked at connect.
         services.AddEgressGuardedHttpClient(nameof(ICalendarUrlProvider), allowRedirects: true);
         services.AddCalendarProvider<ICalendarUrlProvider>();
-        services.AddSingleton<IBackgroundTask, CalendarSyncBackgroundTask>();
+        services.AddJob<CalendarSyncJob>(CalendarSyncJob.Name, CalendarSyncJob.Describe)
+            .ReplaceBackgroundTask(CalendarSyncJob.Name, "CrestApps.OrchardCore.Calendars.BackgroundTasks.CalendarSyncBackgroundTask");
         services.AddDisplayDriver<Calendar, CalendarSubscriptionDisplayDriver>();
         services.AddHealthChecks().AddCheck<CalendarSyncHealthCheck>(CalendarSyncHealthCheck.Name, tags: ["calendars"]);
     }

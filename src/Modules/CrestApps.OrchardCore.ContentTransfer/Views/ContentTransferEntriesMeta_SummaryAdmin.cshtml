@@ -1,16 +1,15 @@
 @model OrchardCore.DisplayManagement.Views.ShapeViewModel<ContentTransferEntryViewModel>
 
 @using System.Globalization
+@inject OrchardCore.Modules.ILocalClock LocalClock
 
 @{
     var entry = Model.Value.ContentTransferEntry;
 }
 
-<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: entry.CreatedUtc, Format: "g"))">
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(entry.CreatedUtc)).ToString("g", CultureInfo.CurrentUICulture))">
     <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-    <time datetime="@entry.CreatedUtc.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture)">
-        @await DisplayAsync(await New.Timespan(Utc: entry.CreatedUtc))
-    </time>
+    @await DisplayAsync(await New.Timespan(Utc: entry.CreatedUtc))
 </span>
 
 @if (!string.IsNullOrEmpty(entry.Author))

@@ -105,7 +105,7 @@ module (Telnyx `MediaStreamPath`).
 Telnyx's pattern (`TelnyxRecordingIngest*`): the `call.recording.saved` webhook enqueues a **durable job**
 (`client_state` correlates it back to the interaction); a background sweep downloads each recording into the
 encrypted media store with exponential backoff, capped attempts, and dead-lettering, then deletes it from the
-provider. Reuse this shape (job store + index + `IBackgroundTask` sweep + `IRecordingMediaStore`) rather than
+provider. Reuse this shape (job store + index + `ExclusiveJob` sweep + `IRecordingMediaStore`) rather than
 downloading inline in the webhook.
 
 ## Secrets & logging

@@ -15,7 +15,7 @@ It is three projects:
 | --- | --- |
 | `CrestApps.OrchardCore.Signatures.Abstractions` | `AssentEvidence`, `AssentCapture`, `AssentMethod`, `IAssentEvidenceFactory`, `SignatureRequest`, `SignatureRequestCreate`, `ISignatureRequestService`, `ISignatureObserver`, `ISignatureCertificateService`, `ISignatureCertificateContributor`, `ISignatureRequestEraser`, `SignatureIntegrity`, `SignatureSettings`, `SignaturesPermissions`, `SignaturesConstants` |
 | `CrestApps.OrchardCore.Signatures.Core` | The YesSql store and index, the request, evidence and certificate services, the queue of what follows an answer (`SignatureFollowUps`), `AssentHashing`, `EvidenceAddresses`, the personal data contributor, `AddSignaturesCore()`, `AddAssentEvidence()` |
-| `CrestApps.OrchardCore.Signatures` | The **Signatures** feature: the signing page, the admin pages, the settings, the e-mail with the link, the background task, the timeline entries and the workflow activities |
+| `CrestApps.OrchardCore.Signatures` | The **Signatures** feature: the signing page, the admin pages, the settings, the e-mail with the link, the background job, the timeline entries and the workflow activities |
 
 The feature depends on Attachments, Business Documents PDF and Resources.
 
@@ -70,7 +70,7 @@ services.AddSignatureObserver<ContractSignedObserver>();
 
 An observer runs after the answer is saved, in a scope of its own whose session is saved for it, so a failure never undoes the answer and never touches the other observers. Four rules follow:
 
-- **Throw when it fails.** The work of each observer is saved with the answer in a leased queue. One that throws, or whose changes can't be saved, is told again by a background task, first after a minute and then less and less often for about a week. **Try again now** on the request's page does it at once.
+- **Throw when it fails.** The work of each observer is saved with the answer in a leased queue. One that throws, or whose changes can't be saved, is told again by a background job, first within about five minutes and then less and less often for about a week. **Try again now** on the request's page does it at once.
 - **Turning your feature off loses nothing.** The request keeps the observers registered when it was made. When one is missing at the answer because its feature is off, its work waits in the queue and is tried again as above; turn the feature back on within about a week, or use **Try again now** afterwards.
 - **Make it safe to run twice.** It can be told again after it did its work, such as when the server stopped in between. Store the request's id with what you write, and look for it first.
 - **Return at once** when `request.Owner.Kind` isn't yours. An observer that takes long, such as one that starts workflows, returns `true` from `RunsAfterResponse`, and the signer doesn't wait for it.
@@ -161,7 +161,7 @@ A certificate with a character missing would misstate what was signed: `£5,000`
 
 | `CertificateProblem` | Why | What helps |
 | --- | --- | --- |
-| `MissingCharacters` | No installed TrueType font has all the characters. `CertificateMissingCharacters` lists them | Install a font that has them, then choose **Try again now** on the request's page. The background task also tries again for about a week |
+| `MissingCharacters` | No installed TrueType font has all the characters. `CertificateMissingCharacters` lists them | Install a font that has them, then choose **Try again now** on the request's page. The background job also tries again for about a week |
 | `UnsupportedText` | The text runs from right to left (Hebrew, Arabic), joins or stacks its letters (Hindi, Thai and other scripts), or has characters such as emoji. The PDF writer doesn't lay these out | No font helps. Keep the evidence, which has the whole text |
 
 The usual font is Arial or the one that stands in for it. When it lacks a character, another installed font that has all of them is used. A server without a TrueType font has only the PDF's built-in Helvetica, which writes ASCII: no `£`, no `€`, no `é`.

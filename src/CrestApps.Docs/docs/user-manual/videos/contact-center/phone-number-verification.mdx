@@ -47,7 +47,7 @@ Verification checks each number once, automatically, and shows the answer next t
 
 ### When numbers are checked \{#when-numbers-are-checked}
 
-A number is checked when a contact is saved with a new or changed number. The site checks the contact's preferred number: cell first, then home, office, work and other. A verified number is checked again after the revalidation interval, so a number that stopped working does not stay green forever. A background task looks for due numbers every few minutes. Someone can also retry a check from the queue.
+A number is checked when a contact is saved with a new or changed number. The site checks the contact's preferred number: cell first, then home, office, work and other. A verified number is checked again after the revalidation interval, so a number that stopped working does not stay green forever. A background job looks for due numbers every few minutes. Someone can also retry a check from the queue.
 
 Because the services charge per check, a number is never checked more often than this. If no provider is set up yet, new numbers wait, and they are checked as soon as a provider is available.
 

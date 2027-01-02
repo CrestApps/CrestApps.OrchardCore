@@ -61,7 +61,7 @@ Sign with the key's `Kid` in the signature's `kid` header, so a verifier finds t
 ## Rotation and the first key
 
 - When the tenant starts, a tenant event makes (or imports) the first key of every registered set, in a scope of its own after the activation, so the first request that needs a key does not create a secret mid-transaction.
-- Once a day, `SigningKeyRotationBackgroundTask` rotates the key of every set that reached its rotation age.
+- Once a day, `SigningKeyRotationJob` rotates the key of every set that reached its rotation age.
 - Each new key also removes the secrets of the set's keys retired more than four times the retired lifetime ago: they verify nothing any more.
 
 ## Bringing older keys along

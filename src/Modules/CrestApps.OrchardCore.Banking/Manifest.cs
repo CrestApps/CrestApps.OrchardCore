@@ -58,6 +58,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         BankingConstants.Features.Banking,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -82,5 +83,6 @@ using OrchardCore.Modules.Manifest;
     [
         DisbursementsConstants.Features.DirectDeposit,
         PaymentAuthorizationsConstants.Features.PaymentAuthorizations,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

@@ -7,7 +7,7 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Services;
 /// </summary>
 /// <param name="Progress">Where the indexing got to.</param>
 /// <param name="InHandUtc">
-/// When the request that made the change last worked on it, or <see langword="null"/> when the background task does.
+/// When the request that made the change last worked on it, or <see langword="null"/> when the background job does.
 /// </param>
 /// <param name="IsDone">Whether every item is indexed.</param>
 internal readonly record struct RestrictedTypeChange(ReindexProgress Progress, DateTime? InHandUtc = null, bool IsDone = false)

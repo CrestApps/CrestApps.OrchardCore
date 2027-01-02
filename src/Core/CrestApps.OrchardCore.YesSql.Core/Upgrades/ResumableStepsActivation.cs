@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.YesSql.Core.Upgrades;
 /// </summary>
 public static class ResumableStepsActivation
 {
-    // The first batches of one activation run one after another. Once they took this long together, the background task runs
+    // The first batches of one activation run one after another. Once they took this long together, the background job runs
     // the steps that are left from their start, except the ones that always run: requests still get their answer in time.
     private static readonly TimeSpan _maxTotalTime = TimeSpan.FromSeconds(10);
 
@@ -19,8 +19,8 @@ public static class ResumableStepsActivation
 
     /// <summary>
     /// Asks for a step from a migration, and runs its first batch when the migrations are done. Orchard Core holds back the
-    /// tenant's requests and background tasks until then, so where one batch is enough nothing ever works with records the
-    /// step has not reached. The background task runs what is left, which is everything when the first batch fails, the site
+    /// tenant's requests and background jobs until then, so where one batch is enough nothing ever works with records the
+    /// step has not reached. The background job runs what is left, which is everything when the first batch fails, the site
     /// stops during it, or the first batches before it took ten seconds together.
     /// </summary>
     /// <param name="steps">The resumable steps.</param>
@@ -64,7 +64,7 @@ public static class ResumableStepsActivation
         {
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("The background task runs the resumable step '{Step}' from its start: the steps before it took {Seconds} seconds of the activation.", name, (int)totalTime.Elapsed.TotalSeconds);
+                logger.LogInformation("The background job runs the resumable step '{Step}' from its start: the steps before it took {Seconds} seconds of the activation.", name, (int)totalTime.Elapsed.TotalSeconds);
             }
 
             return;
@@ -84,7 +84,7 @@ public static class ResumableStepsActivation
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "The first batch of the resumable step '{Step}' failed; the background task runs it again.", name);
+            logger.LogError(exception, "The first batch of the resumable step '{Step}' failed; the background job runs it again.", name);
         }
         finally
         {

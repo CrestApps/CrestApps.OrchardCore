@@ -100,7 +100,7 @@
                                 <td>
                                     @if (row.LastCycleUtc is { } cycleUtc)
                                     {
-                                        <time datetime="@cycleUtc.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@await DisplayAsync(await New.DateTime(Utc: cycleUtc, Format: "G"))</time>
+                                        @await DisplayAsync(await New.DateTime(Utc: cycleUtc, Format: "G"))
                                     }
                                 </td>
                                 <td>

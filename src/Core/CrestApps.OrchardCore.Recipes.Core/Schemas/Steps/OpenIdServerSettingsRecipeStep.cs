@@ -10,7 +10,7 @@ public sealed class OpenIdServerSettingsRecipeStep : RecipeStepSchemaBase
     public override string Name => "OpenIdServerSettings";
 
     protected override JsonSchema CreateSchema()
-        => RecipeStepSchemaBuilders.BuildNamedStep(Name,
+        => RecipeStepSchemaBuilders.BuildSettingsStep(Name, () =>
             [
                 ("AccessTokenFormat", RecipeStepSchemaBuilders.String().Enum("DataProtection", "JsonWebToken").Default("DataProtection").Description("Format used when issuing access tokens.")),
                 ("Authority", RecipeStepSchemaBuilders.String().Description("Public authority or issuer URL exposed by the OpenID server.")),

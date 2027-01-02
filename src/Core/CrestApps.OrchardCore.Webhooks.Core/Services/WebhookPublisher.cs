@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Webhooks.Core.Services;
 
 /// <summary>
 /// Queues an event for every subscription that takes it, and sends the deliveries once the request's work is saved;
-/// what isn't delivered then is retried from the outbox by the deliveries background task.
+/// what isn't delivered then is retried from the outbox by the deliveries background job.
 /// </summary>
 public sealed class WebhookPublisher : IWebhookPublisher
 {

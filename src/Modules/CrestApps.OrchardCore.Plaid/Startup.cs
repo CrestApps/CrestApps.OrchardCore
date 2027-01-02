@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -66,7 +65,8 @@ public sealed class TransferStartup : StartupBase
     {
         services.AddPlaidTransferCore();
         services.AddSiteDisplayDriver<PlaidTransferSettingsDisplayDriver>();
-        services.AddSingleton<IBackgroundTask, PlaidTransferEventSyncBackgroundTask>();
+        services.AddJob<PlaidTransferEventSyncJob>(PlaidTransferEventSyncJob.Name, PlaidTransferEventSyncJob.Describe)
+            .ReplaceBackgroundTask(PlaidTransferEventSyncJob.Name, "CrestApps.OrchardCore.Plaid.Services.PlaidTransferEventSyncBackgroundTask");
     }
 }
 

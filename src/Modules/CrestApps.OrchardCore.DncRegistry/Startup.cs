@@ -1,9 +1,9 @@
 using CrestApps.OrchardCore.BackgroundWork;
 using CrestApps.OrchardCore.Core.Deployments;
-using CrestApps.OrchardCore.DncRegistry.BackgroundTasks;
 using CrestApps.OrchardCore.DncRegistry.Deployments;
 using CrestApps.OrchardCore.DncRegistry.Drivers;
 using CrestApps.OrchardCore.DncRegistry.Indexes;
+using CrestApps.OrchardCore.DncRegistry.Jobs;
 using CrestApps.OrchardCore.DncRegistry.Migrations;
 using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.Recipes;
@@ -15,7 +15,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -114,7 +113,9 @@ public sealed class LocalDncRegistryStartup : StartupBase
         services.AddScoped<INationalDoNotCallRegistry, LocalDncRegistry>();
         services.AddConsentSource<DoNotCallListConsentSource>();
         services.AddScoped<ILocalDncListManager, DefaultLocalDncListManager>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, LocalDncImportBackgroundTask>());
+        services.AddJob<LocalDncImportJob>(LocalDncImportJob.Name, LocalDncImportJob.Describe)
+            .ReplaceBackgroundTask(LocalDncImportJob.Name, "CrestApps.OrchardCore.DncRegistry.BackgroundTasks.LocalDncImportBackgroundTask");
+        services.AddJob<LocalDncListJob>(LocalDncListJob.Name, LocalDncListJob.Describe);
         services.AddNavigationProvider<LocalDncRegistryAdminMenu>();
         services.AddDataMigration<LocalDncRegistryMigrations>();
         services.AddSingleton<IIndexProvider, LocalDncListIndexProvider>();

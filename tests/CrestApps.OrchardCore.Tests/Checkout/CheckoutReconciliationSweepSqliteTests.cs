@@ -12,12 +12,13 @@ using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Core.Telemetry;
 using CrestApps.OrchardCore.Checkout.Endpoints;
 using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Checkout.Jobs;
 using CrestApps.OrchardCore.Checkout.Migrations;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
-using CrestApps.OrchardCore.Checkout.Tasks;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.AgenticCommerce;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telemetry;
@@ -104,24 +105,34 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
     [Fact]
     public async Task ACheckoutThatCannotBeFulfilled_DoesNotKeepTheLaterOnesFromBeingStored()
     {
-        // Arrange: three buyers paid and left. What the first one bought can't be delivered.
-        await SeedPaidAsync("first", "second", "third");
-        _log.Unfulfillable.Add("first");
+        // Arrange: three buyers paid and left. What the one whose turn is first bought can't be delivered.
+        string[] sessionIds = ["one", "two", "three"];
+        await SeedPaidAsync(sessionIds);
+        _log.WhenCompleting = sessionId =>
+        {
+            if (_log.Completing.Count == 1)
+            {
+                _log.Unfulfillable.Add(sessionId);
+            }
+        };
 
         // Act
         await SweepAsync();
 
         // Assert: the ones after it are completed for good, with what their completion wrote.
-        Assert.Equal("first", _log.Completing[0]);
-        Assert.Equal(["second", "third"], _log.Told);
-        Assert.Equal(CheckoutSessionStatus.PaymentPending, await GetStatusAsync("first"));
-        Assert.Equal((CheckoutSessionStatus.Completed, PaymentAttemptState.Succeeded), (await GetStatusAsync("second"), await GetPaymentAsync("second")));
-        Assert.Equal((CheckoutSessionStatus.Completed, PaymentAttemptState.Succeeded), (await GetStatusAsync("third"), await GetPaymentAsync("third")));
-        Assert.Equal(["second", "third"], await GetReceiptsAsync());
+        var first = Assert.Single(_log.Unfulfillable);
+        var later = sessionIds.Where(sessionId => sessionId != first).Order(StringComparer.Ordinal).ToArray();
+
+        Assert.Equal(first, _log.Completing[0]);
+        Assert.Equal(later, _log.Told.Order(StringComparer.Ordinal));
+        Assert.Equal(CheckoutSessionStatus.PaymentPending, await GetStatusAsync(first));
+        Assert.Equal((CheckoutSessionStatus.Completed, PaymentAttemptState.Succeeded), (await GetStatusAsync(later[0]), await GetPaymentAsync(later[0])));
+        Assert.Equal((CheckoutSessionStatus.Completed, PaymentAttemptState.Succeeded), (await GetStatusAsync(later[1]), await GetPaymentAsync(later[1])));
+        Assert.Equal(later, (await GetReceiptsAsync()).Order(StringComparer.Ordinal));
 
         // And their buyers don't hear of it again with the next run.
         await SweepAsync();
-        Assert.Equal(["second", "third"], _log.Told);
+        Assert.Equal(later, _log.Told.Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -144,18 +155,28 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
     [Fact]
     public async Task ACheckoutThatCannotBeSaved_LeavesTheOnesBeforeAndAfterItStored()
     {
-        // Arrange: something of the second checkout was saved by someone else since it was read.
-        await SeedPaidAsync("first", "second", "third");
+        // Arrange: something of the checkout whose turn is second was saved by someone else since it was read.
+        string[] sessionIds = ["one", "two", "three"];
+        await SeedPaidAsync(sessionIds);
         await SeedBalanceAsync();
-        _log.Outdated.Add("second");
+        _log.WhenLoaded = sessionId =>
+        {
+            if (_log.Seen.Count == 2 && _log.Outdated.Count == 0)
+            {
+                _log.Outdated.Add(sessionId);
+            }
+        };
 
-        // Act
-        await SweepAsync();
+        // Act: the run shows that one of them failed.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SweepAsync());
 
         // Assert: a completed checkout isn't completed again, so a receipt that is missing now is missing for good.
-        Assert.Equal((CheckoutSessionStatus.Completed, CheckoutSessionStatus.PaymentPending), (await GetStatusAsync("first"), await GetStatusAsync("second")));
-        Assert.Equal(CheckoutSessionStatus.Completed, await GetStatusAsync("third"));
-        Assert.Equal(["first", "third"], await GetReceiptsAsync());
+        var outdated = Assert.Single(_log.Outdated);
+        var others = sessionIds.Where(sessionId => sessionId != outdated).Order(StringComparer.Ordinal).ToArray();
+
+        Assert.Equal(CheckoutSessionStatus.PaymentPending, await GetStatusAsync(outdated));
+        Assert.Equal((CheckoutSessionStatus.Completed, CheckoutSessionStatus.Completed), (await GetStatusAsync(others[0]), await GetStatusAsync(others[1])));
+        Assert.Equal(others, (await GetReceiptsAsync()).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -328,8 +349,8 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
             .Setup(charges => charges.ResolveAsync("transaction-1", "attempt-charged", It.IsAny<CancellationToken>()))
             .ThrowsAsync(new TimeoutException("The lock could not be taken."));
 
-        // Act
-        await SweepAsync();
+        // Act: the run shows that something failed.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SweepAsync());
 
         // Assert: the checkout isn't completed again, so its receipt has to be stored now.
         _charges.VerifyAll();
@@ -358,7 +379,7 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         await SweepAsync();
 
         // Assert
-        Assert.Equal(["first", "second", "third"], _log.Told);
+        Assert.Equal(["first", "second", "third"], _log.Told.Order(StringComparer.Ordinal));
         Assert.All(users, seen => Assert.Same(user, seen));
         Assert.Same(user, context.User);
     }
@@ -383,16 +404,18 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
     {
         // Arrange
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        await SeedPaidAsync("first", "second");
+        await SeedPaidAsync("one", "two");
         _log.WhenCompleted = _ => stopping.Cancel();
 
         // Act
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SweepAsync(stopping.Token));
 
-        // Assert: what the first one completed is stored all the same.
-        Assert.Equal(["first"], _log.Told);
-        Assert.Equal(["first"], await GetReceiptsAsync());
-        Assert.Equal((CheckoutSessionStatus.Completed, CheckoutSessionStatus.PaymentPending), (await GetStatusAsync("first"), await GetStatusAsync("second")));
+        // Assert: what the one whose turn was first completed is stored all the same.
+        var completed = Assert.Single(_log.Told);
+        var other = completed == "one" ? "two" : "one";
+
+        Assert.Equal([completed], await GetReceiptsAsync());
+        Assert.Equal((CheckoutSessionStatus.Completed, CheckoutSessionStatus.PaymentPending), (await GetStatusAsync(completed), await GetStatusAsync(other)));
     }
 
     [Fact]
@@ -607,14 +630,14 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         _charges.Verify(charges => charges.ResolveAsync("transaction-1", "attempt-charged", It.IsAny<CancellationToken>()), Times.Once());
     }
 
-    // Runs the task the way Orchard Core does, in a scope that is saved when the task is done, and returns the checkouts it
+    // Runs the job the way Orchard Core does, in a scope that is saved when the job is done, and returns the checkouts it
     // looked at.
     private async Task<SortedSet<string>> SweepAsync(CancellationToken? cancellationToken = null)
     {
         _log.Seen.Clear();
 
         await using var scope = _services.CreateAsyncScope();
-        await new CheckoutReconciliationBackgroundTask(_clock).DoWorkAsync(scope.ServiceProvider, cancellationToken ?? TestContext.Current.CancellationToken);
+        await new CheckoutReconciliationJob(_clock).RunAsync(scope.ServiceProvider, cancellationToken ?? TestContext.Current.CancellationToken);
         await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return new SortedSet<string>(_log.Seen, StringComparer.Ordinal);
@@ -998,6 +1021,10 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         public List<string> PostedReturns { get; } = [];
 
         public Action<string> WhenCompleted { get; set; }
+
+        public Action<string> WhenCompleting { get; set; }
+
+        public Action<string> WhenLoaded { get; set; }
     }
 
     /// <summary>
@@ -1080,6 +1107,7 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         public override async Task LoadedAsync(CheckoutFlowLoadedContext context)
         {
             _log.Seen.Add(context.Flow.Session.SessionId);
+            _log.WhenLoaded?.Invoke(context.Flow.Session.SessionId);
 
             if (_log.Outdated.Contains(context.Flow.Session.SessionId))
             {
@@ -1092,6 +1120,7 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
             var sessionId = context.Flow.Session.SessionId;
 
             _log.Completing.Add(sessionId);
+            _log.WhenCompleting?.Invoke(sessionId);
 
             return _log.Unfulfillable.Contains(sessionId)
                 ? throw new InvalidOperationException("The user name was taken.")

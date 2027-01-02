@@ -2,7 +2,6 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Configuration;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.ModelBinding;
-using CrestApps.OrchardCore.Telephony.BackgroundTasks;
 using CrestApps.OrchardCore.Telephony.Core.Models;
 using CrestApps.OrchardCore.Telephony.Core.Services;
 using CrestApps.OrchardCore.Telephony.Drivers;
@@ -11,6 +10,7 @@ using CrestApps.OrchardCore.Telephony.Filters;
 using CrestApps.OrchardCore.Telephony.Handlers;
 using CrestApps.OrchardCore.Telephony.Hubs;
 using CrestApps.OrchardCore.Telephony.Indexes;
+using CrestApps.OrchardCore.Telephony.Jobs;
 using CrestApps.OrchardCore.Telephony.Migrations;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
@@ -22,7 +22,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -151,7 +150,10 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<TelephonyExtensionIndexMigrations>();
         services.AddDisplayDriver<TelephonyExtension, TelephonyExtensionDisplayDriver>();
         services.AddNavigationProvider<TelephonyExtensionsAdminMenu>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, TelephonyInteractionReconciliationBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<TelephonyInteractionReconciliationJob>(TelephonyInteractionReconciliationJob.Name, TelephonyInteractionReconciliationJob.Describe)
+            .ReplaceBackgroundTask(TelephonyInteractionReconciliationJob.Name, "CrestApps.OrchardCore.Telephony.BackgroundTasks.TelephonyInteractionReconciliationBackgroundTask");
         services.AddIndexProvider<TelephonyInteractionIndexProvider>();
         services.AddIndexProvider<TelephonyUserConnectionIndexProvider>();
         services.AddDataMigration<TelephonyInteractionMigrations>();

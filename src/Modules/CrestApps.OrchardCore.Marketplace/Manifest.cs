@@ -1,6 +1,6 @@
 using CrestApps.OrchardCore;
-using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Marketplace;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Stripe.Core;
@@ -22,6 +22,7 @@ using OrchardCore.Modules.Manifest;
     [
         CommerceConstants.Features.Area,
         OrderConstants.Features.Orders,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

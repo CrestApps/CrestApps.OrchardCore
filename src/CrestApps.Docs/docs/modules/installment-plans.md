@@ -40,8 +40,8 @@ For the admin screens, see the User Manual page [Installment Plans](../user-manu
 | **Transactions** | Each payment is a transaction with the source `installment-plan`. |
 | **Transaction Reminders** (optional) | Tells the customer before each payment falls due and chases overdue ones. Invoiced payments rely on it: it sends the invoice and its pay link. See [Reminders](transactions.md#reminders). |
 | **Send Payment Receipts** (optional) | Sends a receipt after every payment and a notice after every refund. Printable receipts and invoices need only the Receipts module, which Subscriptions already enables. See [Payment receipts](transactions.md#payment-receipts). |
-| A public **Base URL** (**Settings** → **General**) | Pay links in reminders are absolute URLs built from it. When it is empty, a link made outside a request (by the background task) is left out. |
-| Background tasks running | The schedule is driven by a background task. See [The background task](#the-background-task). |
+| A public **Base URL** (**Settings** → **General**) | Pay links in reminders are absolute URLs built from it. When it is empty, a link made outside a request (by the background job) is left out. |
+| Background jobs running | The schedule is driven by a background job. See [The background job](#the-background-job). |
 
 ## Configuration
 
@@ -210,7 +210,7 @@ Money already collected is refunded separately, from **Commerce** → **Payments
 
 ## Installments at checkout
 
-A checkout that pays an outstanding transaction (`ReferenceType` `Transaction`) can offer a **Choose how to pay** step: **Pay in full**, or one of the installment options offered for that transaction. Choosing an option turns the transaction into a plan while the customer is present, takes the first payment in the same checkout, and keeps the card for the rest, which the background task then charges on their due dates like any other plan.
+A checkout that pays an outstanding transaction (`ReferenceType` `Transaction`) can offer a **Choose how to pay** step: **Pay in full**, or one of the installment options offered for that transaction. Choosing an option turns the transaction into a plan while the customer is present, takes the first payment in the same checkout, and keeps the card for the rest, which the background job then charges on their due dates like any other plan.
 
 ### Where the options come from
 
@@ -300,7 +300,7 @@ A payment plan charges a card without the customer present, so the feature is bu
 
 - **One charge path.** The saved card charge service charges each payment under its own lock (`Transactions:AutoCharge:{transactionId}`), the same path invoices and booking balances use.
 - **One writer per plan.** Every change to a plan runs under the distributed lock `INSTALLMENT_PLAN_{planId}`.
-  - The background task, **Charge now** and the charge events wait for the lock, for up to 10 seconds. **Charge now** makes the charge after releasing it.
+  - The background job, **Charge now** and the charge events wait for the lock, for up to 10 seconds. **Charge now** makes the charge after releasing it.
   - The payment handler does not wait. If the plan is locked, the plan is collecting that very payment, and it reads the result itself when the charge returns.
   - On deployments with several nodes, enable a distributed lock provider such as Redis.
 - **Money taken is applied before charging again.** The checkout's payment attempts are committed before anything that records the payment elsewhere.
@@ -312,16 +312,16 @@ A payment plan charges a card without the customer present, so the feature is bu
 - **Off-session charges are server-only.** Only the server sets the saved-card keys, so nothing the browser sends can spend a kept card.
 - **Idempotent gateway calls.** The Stripe provider sends deterministic idempotency keys. See [Payment resiliency](payments.md#payment-resiliency).
 
-## The background task
+## The background job
 
-`InstallmentPlanBackgroundTask` runs every 15 minutes (`*/15 * * * *`):
+`InstallmentPlanJob` runs every 15 minutes (`*/15 * * * *`):
 
 - It loads the open plans with `IInstallmentPlanStore.GetOpenAsync`. Those are the `Draft`, `Active` and `PastDue` plans.
 - It calls `ProcessAsync` on each one: it activates plans whose first payment came in, makes invoiced payments due, records what was paid or canceled, and completes or marks plans past due. When a plan fails, it logs the error and continues with the next.
 
-Payments charged to the card are charged by the **Saved card charges** task of the Transactions feature, every hour at half past: within the hour after the due time (00:00 UTC on the due date), and a retry within the hour of its retry time.
+Payments charged to the card are charged by the **Saved card charges** job of the Transactions feature, every hour at half past: within the hour after the due time (00:00 UTC on the due date), and a retry within the hour of its retry time.
 
-Like every Orchard Core background task, its schedule can be changed, or the task disabled, for each tenant under **Configuration** → **Tasks**. Disabling it stops invoiced payments falling due and plans being brought up to date; disabling **Saved card charges** stops the card charges.
+Its schedule can be changed, or the job turned off, for each tenant under **Tools** → **Jobs**. Disabling it stops invoiced payments falling due and plans being brought up to date; disabling **Saved card charges** stops the card charges.
 
 ## Customer notices
 
@@ -591,7 +591,7 @@ The plan's own notices are sent through `ICustomerOwnerNotifier`, the same notif
 
 - **Reconciling a plan.** Every plan payment is a transaction, and each attempt the gateway accepted or declined is listed in **Commerce** → **Payments** with a link to its transaction.
 - **A plan is stuck in `Draft`.** The first payment was never completed. Open the plan and take the payment again, or cancel the plan. A plan a customer chose at checkout is closed automatically once its checkout expires.
-- **Payments are not being charged.** Check that background tasks run on the tenant, and that `InstallmentPlanBackgroundTask` is not disabled under **Configuration** → **Tasks**. Then check the plan's history for declines.
+- **Payments are not being charged.** Check that background jobs run on the tenant, and that `InstallmentPlanJob` is not disabled under **Tools** → **Jobs**. Then check the plan's history for declines.
 - **Reminders have no pay link.** Set the site's **Base URL**.
 - **An auto-charge plan switched to invoicing.** The provider did not keep the card used for the down payment, for example because the card or wallet does not allow future use. The plan's history says so.
 

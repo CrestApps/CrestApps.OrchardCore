@@ -1,5 +1,5 @@
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using OrchardCore.Entities;
 using OrchardCore.Locking.Distributed;
@@ -153,6 +153,6 @@ internal sealed class ContentTransferEntryManager : IContentTransferEntryManager
 
     private static string GetProcessingLockKey(ContentTransferEntry entry)
         => entry.Direction == ContentTransferDirection.Import
-            ? ImportFilesBackgroundTask.GetImportLockKey(entry.EntryId)
-            : ExportFilesBackgroundTask.GetExportLockKey(entry.EntryId);
+            ? ImportFilesJob.GetImportLockKey(entry.EntryId)
+            : ExportFilesJob.GetExportLockKey(entry.EntryId);
 }

@@ -222,6 +222,11 @@ namespace CrestApps.OrchardCore.Checkout
         public System.Collections.Generic.IList<CrestApps.OrchardCore.Checkout.Models.TenderLine> Tenders { get; set; }
         public System.Collections.Generic.Dictionary<CrestApps.OrchardCore.Checkout.BillingDurationKey, System.Collections.Generic.IList<CrestApps.OrchardCore.Checkout.CheckoutLineItem>> GetRecurringGroups() { }
     }
+    public static class CheckoutJobLocks
+    {
+        public const string PaidOrders = "Checkout.PaidOrders";
+        public static readonly System.TimeSpan Expiration;
+    }
     public sealed class CheckoutLineItem
     {
         public CheckoutLineItem() { }

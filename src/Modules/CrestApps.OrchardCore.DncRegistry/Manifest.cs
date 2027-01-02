@@ -54,5 +54,6 @@ using OrchardCore.Modules.Manifest;
     [
         ResourcesConstants.Feature.Area,
         DncRegistryConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

@@ -37,7 +37,7 @@ This one shows the AI side of it: adding a webhook, the AI events, the deliverie
 | Publish | `IWebhookPublisher.PublishAsync(eventName, payload[, eventId])` | `WebhookPublisher` queues one `WebhookDelivery` per subscription that takes the event, and sends them once the request's work is saved |
 | Sign | `IWebhookSigner` | `HmacSha256WebhookSigner`: `v1=` and the hex HMAC-SHA256 of `{timestamp}.{body}` |
 | Send once | `IWebhookSender` | `WebhookSender`: one signed POST through the egress-guarded `CrestApps.Webhooks` client |
-| Retry | the delivery outbox | `WebhookDispatcher` and the **Webhook deliveries** background task: 1 min, 5 min, 30 min, 2 h, 6 h, 12 h, 24 h, then failed; a host the egress guard refuses fails at once |
+| Retry | the delivery outbox | `WebhookDispatcher` and the **Webhook deliveries** background job: 1 min, 5 min, 30 min, 2 h, 6 h, 12 h, 24 h, then failed; a host the egress guard refuses fails at once |
 
 The publisher sends only events an enabled feature declares, so a subscription to every event (`*`) never receives
 events of a feature that is off. An event is published from a startup gated on the feature that raises it:
@@ -71,7 +71,7 @@ Some receivers aren't subscriptions: an AI agent platform that asked for a proto
 | --- | --- | --- |
 | Queue | `IWebhookOutbox.EnqueueAsync(WebhookDirectDelivery)` | Keeps a `WebhookDelivery` for the receiver and sends it in a deferred task, after the work that raised it is saved. |
 | Sign | `IWebhookDeliveryFormatter` (`Name`, `FormatAsync`) | At every attempt, returns the headers to send (`WebhookFormattedRequest.Headers`), or an error that fails the delivery (`WebhookFormattedRequest.Fail`). |
-| Retry | the delivery outbox | The same `WebhookDispatcher`, backoff, background task and 30-day retention as subscription deliveries. |
+| Retry | the delivery outbox | The same `WebhookDispatcher`, backoff, background job and 30-day retention as subscription deliveries. |
 
 `WebhookDirectDelivery` has the receiver's `Url`, the `EventName`, the JSON `Body` (sent exactly as it is), an optional `EventId` (`evt_` and a new id when empty), the `FormatterName`, an `OwnerId` the deliveries are kept under (such as the platform's id), and `Data` for the formatter. `Data` holds ids only, never a secret: the formatter reads secrets itself when it sends, so a rotated secret is used by the next retry. `WebhookFormatContext` gives the formatter the `Url`, `EventId`, `EventName`, `Body`, `Data` and the attempt's Unix `Timestamp`.
 
@@ -149,7 +149,7 @@ AI Webhooks:
 
 ### Delivery log retention
 
-`WebhookDeliveriesBackgroundTask` deletes delivered and failed deliveries older than
+`WebhookDeliveriesJob` deletes delivered and failed deliveries older than
 `WebhookDeliveryRetentionOptions.DeliveryRetention` (30 days by default; zero or less keeps them all). Pending deliveries
 are never deleted, and neither are the deliveries of the events in `WebhookDeliveryRetentionOptions.KeptEventNames`.
 The AI Webhooks feature adds every AI event (`AIWebhookEvents.All`) to it, so AI deliveries, the ones copied from the
@@ -201,7 +201,7 @@ provider sends it again. The provider webhook inbox fixes both:
    A delivery whose provider and delivery id are already stored is a `Duplicate`, on every node.
 3. The endpoint answers the provider, then starts processing with `AfterResponseWork` (from
    `CrestApps.OrchardCore.Core`), so a slow handler never makes the provider send the callback again.
-4. The **Provider webhook inbox dispatch** background task retries every delivery whose processing did not complete,
+4. The **Provider webhook inbox dispatch** job retries every delivery whose processing did not complete,
    with exponential backoff, and dead-letters one after 10 failed attempts.
 
 Deliveries are items of the platform's leased work queue (`ILeasedWorkQueue<T>`), the same building block the Contact
@@ -213,12 +213,11 @@ still recognized. When Contact Center is enabled, its retention policy also purg
 deliveries, and its `WebhookInboxMessageRetentionDays` setting sets how long completed ones are kept.
 
 The feature ID is still `CrestApps.OrchardCore.ContactCenter.ProviderInbox`, the ID it was released with inside
-Contact Center, so tenants that already had it enabled keep it. The **Provider webhook inbox dispatch** task keeps its
-type name too (`CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ProviderWebhookInboxBackgroundTask`), because
-Orchard Core keys a task's saved schedule by it, so a schedule an admin saved keeps applying. A feature can hold the
-task back with an `IProviderWebhookInboxDispatchGate`: a pass runs only when every gate admits it. Contact Center
-registers one that refuses while its Voice feature is quiescing (being disabled, or its shell replaced), as the task
-did when it was part of Contact Center. The inbox no longer depends on Contact Center: an
+Contact Center, so tenants that already had it enabled keep it. The **Provider webhook inbox dispatch** job
+(`ProviderWebhookInboxJob`) starts with the schedule an admin had saved for the background task it replaced. A feature
+can hold the job back with an `IProviderWebhookInboxDispatchGate`: a pass runs only when every gate admits it. Contact Center
+registers one that refuses while its Voice feature is quiescing (being disabled, or its shell replaced), as it
+did when the inbox was part of Contact Center. The inbox no longer depends on Contact Center: an
 SMS-only or payments-only tenant uses it on its own.
 
 ### Using the inbox from a module

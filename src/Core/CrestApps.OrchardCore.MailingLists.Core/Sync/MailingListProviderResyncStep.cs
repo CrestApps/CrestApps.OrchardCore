@@ -141,7 +141,7 @@ public sealed class MailingListProviderResyncStep : IResumableStep
                 return;
             }
 
-            // Queued without sending right away: the outbox's background task sends them in batches.
+            // Queued without sending right away: the outbox's background job sends them in batches.
             await _queue.EnqueueAsync(new MailingListSyncItem
             {
                 ListId = list.ItemId,

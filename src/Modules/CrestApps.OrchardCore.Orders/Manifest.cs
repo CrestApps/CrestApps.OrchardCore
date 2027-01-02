@@ -30,6 +30,7 @@ using OrchardCore.Modules.Manifest;
 
         // The item selector the coupon editor picks products and categories with.
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -53,6 +54,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         OrderConstants.Features.Orders,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

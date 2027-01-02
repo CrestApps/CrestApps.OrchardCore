@@ -1,12 +1,11 @@
 using CrestApps.OrchardCore.TimeTracker;
-using CrestApps.OrchardCore.Workforce.BackgroundTasks;
 using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Core.Services;
+using CrestApps.OrchardCore.Workforce.Jobs;
 using CrestApps.OrchardCore.Workforce.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data.Migration;
 using OrchardCore.Modules;
 
@@ -26,6 +25,7 @@ public sealed class TimeOffTimeTrackerStartup : StartupBase
         services.AddOptions<TimeOffTimeTrackerOptions>()
             .Configure<IOptions<AdminOptions>>((options, admin) => options.ManageUrl = "~/" + admin.Value.AdminUrlPrefix + "/workforce/time-off");
         services.AddDataMigration<TimeOffTimeTrackerMigrations>();
-        services.AddSingleton<IBackgroundTask, TimeOffTimeTrackerBackgroundTask>();
+        services.AddJob<TimeOffTimeTrackerJob>(TimeOffTimeTrackerJob.Name, TimeOffTimeTrackerJob.Describe)
+            .ReplaceBackgroundTask(TimeOffTimeTrackerJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.TimeOffTimeTrackerBackgroundTask");
     }
 }

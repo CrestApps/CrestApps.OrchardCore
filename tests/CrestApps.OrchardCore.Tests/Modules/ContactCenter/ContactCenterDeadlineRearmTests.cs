@@ -129,7 +129,7 @@ public sealed class ContactCenterDeadlineRearmTests
     }
 
     [Fact]
-    public async Task RunStartupAssignmentAsync_LeavesTheWorkToTheSweep_WhenTheSweepHoldsItsLock()
+    public async Task RunStartupAssignmentAsync_TriesAgainSoon_WhenAnotherRoutingJobHoldsTheLock()
     {
         // Arrange
         var distributedLock = new Mock<IDistributedLock>();
@@ -137,8 +137,11 @@ public sealed class ContactCenterDeadlineRearmTests
             .Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
             .ReturnsAsync((null, false));
         var workManager = new Mock<IContactCenterFeatureWorkManager>();
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(_now);
         var services = new ServiceCollection()
             .AddSingleton(distributedLock.Object)
+            .AddSingleton(clock.Object)
             .AddSingleton(workManager.Object)
             .BuildServiceProvider();
 
@@ -146,12 +149,13 @@ public sealed class ContactCenterDeadlineRearmTests
         var next = await ContactCenterDeadlineRearm.RunStartupAssignmentAsync(services, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Null(next);
+        // The job that holds the lock may be one that assigns nothing, so the callers can't be left to it.
+        Assert.Equal(_now + ContactCenterDeadlineRearm.StartupAssignmentRetryDelay, next);
         workManager.Verify(value => value.TryEnter(It.IsAny<string>()), Times.Never);
     }
 
     [Fact]
-    public async Task RunStartupAssignmentAsync_MakesTheAssignmentPass_UnderTheSweepsLock()
+    public async Task RunStartupAssignmentAsync_MakesTheAssignmentPass_UnderTheRoutingLock()
     {
         // Arrange
         var locker = new Mock<ILocker>();

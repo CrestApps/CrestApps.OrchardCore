@@ -5,10 +5,12 @@ using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Dispatch.Core.Services;
 using CrestApps.OrchardCore.Dispatch.Services;
+using CrestApps.OrchardCore.Jobs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Email;
+using OrchardCore.Jobs;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using OrchardCore.Sms;
 using YesSql;
@@ -130,21 +132,75 @@ internal sealed class FleetDispatchEquipmentService : IDispatchEquipmentService
 /// <summary>
 /// Flags the visits at risk every five minutes.
 /// </summary>
-[BackgroundTask(Title = "Dispatch: visits at risk", Schedule = "*/5 * * * *", Description = "Flags visits running over, not started, arriving after their window, or with a technician on time off.", LockTimeout = 3_000, LockExpiration = 120_000)]
-public sealed class VisitRiskBackgroundTask : IBackgroundTask
+public sealed class VisitRiskJob : ExclusiveJob
 {
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "VisitRisk";
+
     /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => this.RunAsync(async run => run.AddItems(await serviceProvider.GetRequiredService<VisitRiskMonitor>().RunAsync(cancellationToken), "at_risk"));
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <inheritdoc/>
+    protected override string LockName => DispatchConstants.VisitJobsLock;
+
+    /// <inheritdoc/>
+    protected override bool TakesTurns => true;
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<VisitRiskJob>("Dispatch: visits at risk");
+        job.Description = LocalizationSource.Create<VisitRiskJob>("Flags visits running over, not started, arriving after their window, or with a technician on time off.");
+        job.Schedule = "*/5 * * * *";
+        job.KeepSucceededRuns = false;
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        run.AddItems(await serviceProvider.GetRequiredService<VisitRiskMonitor>().RunAsync(cancellationToken), "at_risk");
+    }
 }
 
 /// <summary>
 /// Sends the reminders of tomorrow's visits, every fifteen minutes from the reminder hour.
 /// </summary>
-[BackgroundTask(Title = "Dispatch: visit reminders", Schedule = "*/15 * * * *", Description = "Reminds customers of tomorrow's visits once it is the reminder hour.", LockTimeout = 3_000, LockExpiration = 300_000)]
-public sealed class VisitReminderBackgroundTask : IBackgroundTask
+public sealed class VisitReminderJob : ExclusiveJob
 {
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "VisitReminder";
+
     /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => this.RunAsync(async run => run.AddItems(await serviceProvider.GetRequiredService<VisitNoticeService>().SendRemindersAsync(cancellationToken), "sent"));
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <inheritdoc/>
+    protected override string LockName => DispatchConstants.VisitJobsLock;
+
+    /// <inheritdoc/>
+    protected override bool TakesTurns => true;
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<VisitReminderJob>("Dispatch: visit reminders");
+        job.Description = LocalizationSource.Create<VisitReminderJob>("Reminds customers of tomorrow's visits once it is the reminder hour.");
+        job.Schedule = "*/15 * * * *";
+        job.KeepSucceededRuns = false;
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        run.AddItems(await serviceProvider.GetRequiredService<VisitNoticeService>().SendRemindersAsync(cancellationToken), "sent");
+    }
 }

@@ -1,7 +1,7 @@
-using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -11,7 +11,6 @@ using CrestApps.OrchardCore.PayLater.Navigation;
 using CrestApps.OrchardCore.PayLater.Services;
 using CrestApps.OrchardCore.Transactions.Core;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
@@ -49,7 +48,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<OfflinePaymentLookup>();
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, OfflinePaymentMethodDisplayDriver>();
         services.AddDisplayDriver<CheckoutFlow, OfflinePaymentConfirmationDisplayDriver>();
-        services.AddSingleton<IBackgroundTask, PayLaterRenewalBackgroundTask>();
+        services.AddJob<PayLaterRenewalJob>(PayLaterRenewalJob.Name, PayLaterRenewalJob.Describe)
+            .ReplaceBackgroundTask(PayLaterRenewalJob.Name, "CrestApps.OrchardCore.PayLater.Services.PayLaterRenewalBackgroundTask");
         services.AddScoped<ICheckoutHandler, PayLaterTransactionCheckoutHandler>();
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, PayLaterCheckoutPaymentMethodDisplayDriver>();
 

@@ -149,7 +149,7 @@ Almost every deferral has one cause: the service the admin page uses exists only
 | Fulfillment partner record kind | new-fulfillment | Not built: partners are `IFulfillmentProvider` code, and their settings are the `fulfillment-partners` settings group (`getSiteSettings`, `updateSiteSettings`) |
 | Partner connection test | new-fulfillment | Not built: no admin page calls `TestConnectionAsync`, and no provider exists yet |
 | Cancel or resolve a fulfillment request | new-fulfillment | Not built: the admin has no such action, and the Shipping tools handle the reserved shipment |
-| Charge a late fee now (`InvoiceLateFeesController.Assess`) | new-invoicing-lifecycle | Not built: the hourly `LateFeeBackgroundTask` charges the same fees, so the button only saves up to an hour. Charging a fee is money, and `ILateFeeService` has no preview, so a safe preview would copy the policy math |
+| Charge a late fee now (`InvoiceLateFeesController.Assess`) | new-invoicing-lifecycle | Not built: the hourly `LateFeeJob` charges the same fees, so the button only saves up to an hour. Charging a fee is money, and `ILateFeeService` has no preview, so a safe preview would copy the policy math |
 | Waive a late fee | new-invoicing-lifecycle | Covered by `voidInvoice` on the fee's debit note, which is what the page does |
 | Reinstate a written-off invoice | new-invoicing-lifecycle | Not built: it is rare and the undo of a write-off. It raises what a customer owes, so it stays a deliberate step on the invoice's page |
 | Revise an invoice | new-invoicing-lifecycle | Not built: it only drafts a copy, which is then changed in the invoice editor, and no tool edits a draft's lines |

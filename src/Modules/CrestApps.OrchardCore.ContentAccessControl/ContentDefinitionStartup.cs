@@ -27,7 +27,7 @@ public sealed class ContentDefinitionStartup : StartupBase
     }
 
     // The step that keeps the work is asked for with the definition, in one transaction, and the items are indexed right after
-    // it. The document of the steps is read and written only just before the commit. The background task saves it every minute
+    // it. The document of the steps is read and written only just before the commit. The background job saves it every minute
     // while a step is pending, and doing so between the two would fail the save of the type, which can be a long recipe step.
     private static Task RequestReindexAsync(IServiceProvider services, string contentType)
     {

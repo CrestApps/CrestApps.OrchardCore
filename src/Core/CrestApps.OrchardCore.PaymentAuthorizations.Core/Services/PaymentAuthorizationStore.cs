@@ -222,7 +222,7 @@ public sealed class PaymentAuthorizationStore : DocumentCatalog<PaymentAuthoriza
 
             query = status switch
             {
-                // Past its last day it is expired, also before the background task writes that down.
+                // Past its last day it is expired, also before the background job writes that down.
                 PaymentAuthorizationStatus.Active => query.Where(index => index.Status == active && index.EndDay >= day),
                 PaymentAuthorizationStatus.Expired => query.Where(index => index.Status == stored || (index.Status == active && index.EndDay < day)),
                 _ => query.Where(index => index.Status == stored),

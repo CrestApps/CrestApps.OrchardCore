@@ -2,11 +2,11 @@ using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Customers.PersonalData;
-using CrestApps.OrchardCore.Memberships.BackgroundTasks;
 using CrestApps.OrchardCore.Memberships.Deployments;
 using CrestApps.OrchardCore.Memberships.Drivers;
 using CrestApps.OrchardCore.Memberships.Handlers;
 using CrestApps.OrchardCore.Memberships.Indexes;
+using CrestApps.OrchardCore.Memberships.Jobs;
 using CrestApps.OrchardCore.Memberships.Migrations;
 using CrestApps.OrchardCore.Memberships.Models;
 using CrestApps.OrchardCore.Memberships.Navigation;
@@ -18,14 +18,13 @@ using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
-using OrchardCore.Localization;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Notifications;
@@ -58,7 +57,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IRoleGrantSource, MembershipRoleGrantSource>();
         services.AddScoped<IOrderEventHandler, MembershipOrderEventHandler>();
         services.AddScoped<ICartLineHandler, MembershipCartLineHandler>();
-        services.AddSingleton<IBackgroundTask, MembershipsBackgroundTask>();
+        services.AddJob<MembershipsJob>(MembershipsJob.Name, MembershipsJob.Describe)
+            .ReplaceBackgroundTask(MembershipsJob.Name, "CrestApps.OrchardCore.Memberships.BackgroundTasks.MembershipsBackgroundTask");
 
         // The editor keeps the roles for whoever may not choose them; the handler refuses them on every other save.
         services.AddContentPart<MembershipPart>()

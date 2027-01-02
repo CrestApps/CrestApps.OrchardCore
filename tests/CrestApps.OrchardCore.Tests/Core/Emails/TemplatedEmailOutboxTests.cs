@@ -2,11 +2,11 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data.Migration;
 using OrchardCore.Email;
 using OrchardCore.Infrastructure;
@@ -258,7 +258,7 @@ public sealed class TemplatedEmailOutboxTests : IAsyncLifetime
         Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ITemplatedEmailOutboxStore));
         Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IIndexProvider) && descriptor.ImplementationType == typeof(TemplatedEmailOutboxIndexProvider));
         Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IDataMigration) && descriptor.ImplementationType == typeof(TemplatedEmailOutboxMigrations));
-        Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IBackgroundTask) && descriptor.ImplementationType == typeof(TemplatedEmailOutboxBackgroundTask));
+        Assert.Single(services.GetJobs(), job => job.JobType == typeof(TemplatedEmailOutboxJob));
         Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ITemplatedEmailOutboxObserver) && descriptor.ImplementationType == typeof(RecordingObserver));
     }
 

@@ -1,9 +1,9 @@
 using CrestApps.OrchardCore.Core;
-using CrestApps.OrchardCore.Reports.Designer.BackgroundTasks;
 using CrestApps.OrchardCore.Reports.Designer.Deployments;
 using CrestApps.OrchardCore.Reports.Designer.Drivers;
 using CrestApps.OrchardCore.Reports.Designer.Handlers;
 using CrestApps.OrchardCore.Reports.Designer.Indexes;
+using CrestApps.OrchardCore.Reports.Designer.Jobs;
 using CrestApps.OrchardCore.Reports.Designer.Migrations;
 using CrestApps.OrchardCore.Reports.Designer.Recipes;
 using CrestApps.OrchardCore.Reports.Designer.Services;
@@ -12,7 +12,6 @@ using CrestApps.OrchardCore.Users.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataPipelines.SharedLinks;
@@ -85,7 +84,8 @@ public sealed class DesignerStartup : StartupBase
         services.AddIndexProvider<ReportViewSnapshotIndexProvider>();
         services.AddDataMigration<ReportViewSnapshotMigrations>();
         services.AddDataMigration<ReportGroupMigrations>();
-        services.AddSingleton<IBackgroundTask, ReportViewSnapshotBackgroundTask>();
+        services.AddJob<ReportViewSnapshotJob>(ReportViewSnapshotJob.Name, ReportViewSnapshotJob.Describe)
+            .ReplaceBackgroundTask(ReportViewSnapshotJob.Name, "CrestApps.OrchardCore.Reports.Designer.BackgroundTasks.ReportViewSnapshotBackgroundTask");
 
         services.TryAddScoped(sp => new Lazy<IAuthorizationService>(sp.GetRequiredService<IAuthorizationService>));
         services.AddScoped<IAuthorizationHandler, ReportDesignAuthorizationHandler>();

@@ -10,7 +10,6 @@ using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Parties;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -52,8 +51,10 @@ public sealed class Startup : StartupBase
         services.AddBankDebitObserver<BankDebitPaymentObserver>();
         services.AddBankDebitSource<TransactionBankDebitSource>();
         services.AddDisbursementObserver<BankDebitRefundObserver>();
-        services.AddSingleton<IBackgroundTask, BankDebitRefundsBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, BankAccountChecksBackgroundTask>();
+        services.AddJob<BankDebitRefundsJob>(BankDebitRefundsJob.Name, BankDebitRefundsJob.Describe)
+            .ReplaceBackgroundTask(BankDebitRefundsJob.Name, "CrestApps.OrchardCore.Checkout.BankDebits.Services.BankDebitRefundsBackgroundTask");
+        services.AddJob<BankAccountChecksJob>(BankAccountChecksJob.Name, BankAccountChecksJob.Describe)
+            .ReplaceBackgroundTask(BankAccountChecksJob.Name, "CrestApps.OrchardCore.Checkout.BankDebits.Services.BankAccountChecksBackgroundTask");
 
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, BankDebitPaymentMethodDisplayDriver>();
         services.AddNavigationProvider<PartyBankAccountsAccountMenu>();

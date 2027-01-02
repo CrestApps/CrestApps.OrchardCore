@@ -19,6 +19,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="OrchardCore.BackgroundTasks" />
+    <PackageReference Include="OrchardCore.Jobs" />
     <PackageReference Include="YesSql.Core" />
   </ItemGroup>
 

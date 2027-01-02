@@ -80,8 +80,8 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Banking/Disbursements/DataPipelines/ReadDisbursementBatchFileStep.cs: ExecuteAsync"] = 188, // from main's #1651 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Banking/Drivers/BankAccountDisplayDriver.cs: UpdateAsync"] = 153, // from main's #1582-#1673 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Carts/Drivers/AddToCartDisplayDriver.cs: DisplayAsync"] = 226,
-        ["src/Modules/CrestApps.OrchardCore.ContactCenter/BackgroundTasks/DialerPacingBackgroundTask.cs: DoWorkAsync"] = 187,
-        ["src/Modules/CrestApps.OrchardCore.ContactCenter/BackgroundTasks/ReservationExpiryBackgroundTask.cs: RunAsync"] = 295,
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Jobs/DialerPacingJob.cs: ExecuteAsync"] = 187,
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Jobs/ReservationExpiryJob.cs: RunAsync"] = 295,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Endpoints/SupervisorDashboardEndpoints.cs: HandleStateAsync"] = 229,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Drivers/ContactCenterReportFilterDisplayDriver.cs: PopulateAsync"] = 197, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Providers/CallQualityReportProvider.cs: RunCoreAsync"] = 180,
@@ -89,11 +89,11 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Services/DialerQueueInventoryService.cs: GetInventoryAsync"] = 255,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Services/DefaultDialerEligibilityService.cs: EvaluateCoreAsync"] = 154,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Services/InboundVoiceCallProcessor.cs: RouteInboundCoreAsync"] = 290,
-        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Startup.cs: ConfigureServices"] = 257,
-        ["src/Modules/CrestApps.OrchardCore.ContactCenter/VoiceStartup.cs: ConfigureServices"] = 172,
-        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ExportFilesBackgroundTask.cs: ExportEntryAsync"] = 295, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ImportFilesBackgroundTask.cs: ProcessEntryAsync"] = 225, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ImportFilesBackgroundTask.cs: ProcessFileInBatchesAsync"] = 182, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Startup.cs: ConfigureServices"] = 253,
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/VoiceStartup.cs: ConfigureServices"] = 170,
+        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Jobs/ExportFilesJob.cs: ExportEntryAsync"] = 295, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Jobs/ImportFilesJob.cs: ProcessEntryAsync"] = 225, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Jobs/ImportFilesJob.cs: ProcessFileInBatchesAsync"] = 182, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Controllers/AdminController.cs: DownloadExport"] = 310,
         ["src/Modules/CrestApps.OrchardCore.DataConnectors/AI/SaveConnectedDataSetTool.cs: InvokeAsync"] = 153, // from main's #1590-#1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.DataConnectors/AI/SaveDataConnectionTool.cs: InvokeAsync"] = 156, // from main's #1590-#1635 when PR #1319 merged main; lower as it is paid down
@@ -101,7 +101,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.DncRegistry/Services/DefaultLocalDncListManager.cs: ProcessImportCoreAsync"] = 192,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/AI/GetInvoiceTool.cs: InvokeAsync"] = 160, // from main's #1590-#1656 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.EventGrid/Endpoints/AzureEventGridEndpoint.cs: HandleCoreAsync"] = 214,
-        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/BackgroundTasks/AutomatedActivitiesProcessorBackgroundTask.cs: ProcessAsync"] = 294, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Jobs/AutomatedActivitiesProcessorJob.cs: ExecuteAsync"] = 293, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Controllers/ActivitiesController.cs: ManageActivitiesBulkActionPost"] = 166,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/BulkManageActivityFilterDisplayDriver.cs: UpdateAsync"] = 195,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/OmnichannelActivityBatchDisplayDriver.cs: UpdateAsync"] = 241,
@@ -109,11 +109,11 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/OmnichannelActivityDisplayDriver.cs: UpdateAsync"] = 154,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Handlers/OmnichannelContactImportRowFilter.cs: ShouldSkipRowAsync"] = 162,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Handlers/OmnichannelContactPartContentImportHandler.cs: ImportAsync"] = 172,
-        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/OmnichannelActivitiesStartup.cs: ConfigureServices"] = 227, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/OmnichannelActivitiesStartup.cs: ConfigureServices"] = 223, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Services/DefaultContactActivityBatchLoader.cs: LoadAsync"] = 815,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Services/MessagingWorkspaceBuilder.cs: BuildInboxAsync"] = 151, // raised for main's #1556 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Startup.cs: ConfigureServices"] = 176, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/BackgroundTasks/SmsReEngagementBackgroundTask.cs: TryReEngageAsync"] = 278,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Startup.cs: ConfigureServices"] = 174, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Jobs/SmsReEngagementJob.cs: TryReEngageAsync"] = 264,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Handlers/SmsOmnichannelEventHandler.cs: HandleAsync"] = 863, // raised for main's #1588-#1696 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.OpenAI.Azure/Migrations/AzureOpenAIDataSourceMetadataMigrations.cs: UpdateFrom1Async"] = 190,
         ["src/Modules/CrestApps.OrchardCore.OrTools/Services/OrToolsShiftScheduleSolver.cs: Build"] = 185,
@@ -176,7 +176,7 @@ public sealed partial class MethodLengthRatchetTests
         // baselined when PR #1319 merged main; remove as it is paid down.
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.Conclusion.cs: ConcludeAsync"] = 206,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.cs: ReplyAsync"] = 171,
-        ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedFollowUpService.cs: TryFollowUpAsync"] = 174,
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedFollowUpService.cs: TryFollowUpAsync"] = 171,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Core/Services/MessagingConversationService.cs: SendDirectAsync"] = 176, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Core/Services/MessagingOutbox.cs: DispatchDueAsync"] = 196, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Indexes/SurveysIndexSchema.cs: CreateAsync"] = 231,

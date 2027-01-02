@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.AI.Core.Indexes;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -478,7 +479,7 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
         _whileJudgingIn = session => session.SaveAsync(new UnsavableDocument(), false, null, TestContext.Current.CancellationToken);
 
         // Act
-        await RunTaskAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RunTaskAsync());
 
         // Assert
         Assert.Equal(["a"], _judged);
@@ -500,7 +501,7 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
             : Task.CompletedTask;
 
         // Act
-        await RunTaskAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RunTaskAsync());
 
         // Assert
         Assert.Equal(["a", "b"], _judged);
@@ -592,7 +593,7 @@ public sealed class AIQACohortEvaluatorTests : IAsyncLifetime
         var shellContext = new ShellContext { Settings = new ShellSettings { Name = "Default" }, ServiceProvider = services, IsActivated = true };
         shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shellContext));
 
-        await new ShellScope(shellContext).UsingAsync(scope => new AIQACohortBackgroundTask().DoWorkAsync(scope.ServiceProvider, TestContext.Current.CancellationToken));
+        await new ShellScope(shellContext).UsingAsync(scope => new AIQACohortJob().RunAsync(scope.ServiceProvider, TestContext.Current.CancellationToken));
     }
 
     private IAIQACohortStore CreateCohortStore(ISession session, Func<AIQACohort, Task> beforeProgress)

@@ -13,5 +13,9 @@ using OrchardCore.Modules.Manifest;
     Name = "Wizard",
     Id = WizardConstants.Features.Area,
     Description = "Provides a reusable, multi-step wizard (stepper) services.",
-    Category = "Content Management"
+    Category = "Content Management",
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Jobs,
+    ]
 )]

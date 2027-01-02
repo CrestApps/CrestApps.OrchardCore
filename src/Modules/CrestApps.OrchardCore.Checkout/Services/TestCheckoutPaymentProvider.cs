@@ -31,7 +31,7 @@ namespace CrestApps.OrchardCore.Checkout.Services;
 /// <see cref="ProcessingCents"/> is being processed until it is <see cref="PendingSettlementDelay"/> old and then clears,
 /// <see cref="ProcessingFailedCents"/> is processed as long and then fails because the account can't be charged,
 /// <see cref="ReturnedCents"/> clears at once and is returned by the bank later
-/// (<see cref="CrestApps.OrchardCore.Checkout.Tasks.TestPaymentReturnBackgroundTask"/>), and <see cref="UnansweredCents"/> is never answered.
+/// (<see cref="CrestApps.OrchardCore.Checkout.Jobs.TestPaymentReturnJob"/>), and <see cref="UnansweredCents"/> is never answered.
 /// </para>
 /// </remarks>
 public sealed class TestCheckoutPaymentProvider :

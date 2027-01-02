@@ -1,19 +1,18 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Core;
 using CrestApps.OrchardCore.Recipes.Core;
-using CrestApps.OrchardCore.ServiceLevels.BackgroundTasks;
 using CrestApps.OrchardCore.ServiceLevels.Core;
 using CrestApps.OrchardCore.ServiceLevels.Core.Handlers;
 using CrestApps.OrchardCore.ServiceLevels.Core.Indexes;
 using CrestApps.OrchardCore.ServiceLevels.Deployments;
 using CrestApps.OrchardCore.ServiceLevels.Drivers;
+using CrestApps.OrchardCore.ServiceLevels.Jobs;
 using CrestApps.OrchardCore.ServiceLevels.Migrations;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Navigation;
 using CrestApps.OrchardCore.ServiceLevels.Recipes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -49,7 +48,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ServiceLevelPolicy, ServiceLevelPolicyDisplayDriver>();
         services.AddPermissionProvider<ServiceLevelsPermissionsProvider>();
         services.AddNavigationProvider<ServiceLevelsAdminMenu>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ServiceLevelMonitorBackgroundTask>());
+        services.AddJob<ServiceLevelMonitorJob>(ServiceLevelMonitorJob.Name, ServiceLevelMonitorJob.Describe)
+            .ReplaceBackgroundTask(ServiceLevelMonitorJob.Name, "CrestApps.OrchardCore.ServiceLevels.BackgroundTasks.ServiceLevelMonitorBackgroundTask");
     }
 }
 

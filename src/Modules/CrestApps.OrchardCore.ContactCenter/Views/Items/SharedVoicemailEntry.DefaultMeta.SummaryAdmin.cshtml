@@ -3,6 +3,7 @@
 @using OrchardCore.DisplayManagement.Views
 
 @model ShapeViewModel<SharedVoicemailEntry>
+@inject OrchardCore.Modules.ILocalClock LocalClock
 
 @{
     var receivedUtc = Model.Value.Voicemail.ReceivedUtc;
@@ -10,9 +11,9 @@
 
 @if (receivedUtc != default)
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: receivedUtc, Format: "g"))">
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(receivedUtc)).ToString("g", CultureInfo.CurrentUICulture))">
         <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-        <time datetime="@receivedUtc.ToString(DateTimeFormatConstants.HtmlDateTimeOffset, CultureInfo.InvariantCulture)">@await DisplayAsync(await New.Timespan(Utc: receivedUtc))</time>
+        @await DisplayAsync(await New.Timespan(Utc: receivedUtc))
     </span>
 }
 

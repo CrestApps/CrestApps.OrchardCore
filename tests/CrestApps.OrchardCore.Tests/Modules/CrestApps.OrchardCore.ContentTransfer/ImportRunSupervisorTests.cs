@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContentTransfer;

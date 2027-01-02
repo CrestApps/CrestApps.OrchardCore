@@ -24,7 +24,7 @@ How to use these in the admin is in the User Manual under [Contact memory and in
 
 `OmnichannelConversationContextFactory` puts `AIConversationContactMetadata` (`ContactId`, `ActivityId`) on the session the first time it builds a conversation context for an activity with a contact. The voice loop and the SMS handler save the session with each turn, so the session keeps it.
 
-`AIChatSessionCloseBackgroundTask` calls `RememberSessionAsync` for each session it closes, before raising **AI Chat Session Closed**. A failure is logged and does not stop the close.
+`AIChatSessionCloseJob` calls `RememberSessionAsync` for each session it closes, before raising **AI Chat Session Closed**. A failure is logged and does not stop the close.
 
 `AIContactMemoryCompletionContextBuilderHandler` appends the note to the system message in `BuiltAsync` when the profile's `UseMemory` is on and `AIConversationScope.Resolve()` has a contact.
 

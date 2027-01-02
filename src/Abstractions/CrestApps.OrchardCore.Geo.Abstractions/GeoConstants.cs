@@ -11,6 +11,12 @@ public static class GeoConstants
     public const string CollectionName = "Geo";
 
     /// <summary>
+    /// The lock of the job that looks up coordinates and saves them on the records of other modules. A job that changes
+    /// the same records takes it too, or one would undo what the other saved.
+    /// </summary>
+    public const string GeocodeJobLock = "Geo.Geocode";
+
+    /// <summary>
     /// The site settings group of the map, geocoding and travel-time settings; provider modules add their sections to
     /// it.
     /// </summary>

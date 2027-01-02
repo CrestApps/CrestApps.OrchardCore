@@ -2,9 +2,9 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.WebCrawlers;
 using CrestApps.Core.Data.YesSql;
-using CrestApps.OrchardCore.AI.WebCrawlers.BackgroundTasks;
 using CrestApps.OrchardCore.AI.WebCrawlers.Deployments;
 using CrestApps.OrchardCore.AI.WebCrawlers.Drivers;
+using CrestApps.OrchardCore.AI.WebCrawlers.Jobs;
 using CrestApps.OrchardCore.AI.WebCrawlers.Migrations;
 using CrestApps.OrchardCore.AI.WebCrawlers.Recipes;
 using CrestApps.OrchardCore.AI.WebCrawlers.Services;
@@ -12,7 +12,6 @@ using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
@@ -45,7 +44,8 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<WebCrawlerPermissionProvider>();
         services.AddNavigationProvider<WebCrawlerAdminMenu>();
 
-        services.AddSingleton<IBackgroundTask, WebCrawlerReindexBackgroundTask>();
+        services.AddJob<WebCrawlerReindexJob>(WebCrawlerReindexJob.Name, WebCrawlerReindexJob.Describe)
+            .ReplaceBackgroundTask(WebCrawlerReindexJob.Name, "CrestApps.OrchardCore.AI.WebCrawlers.BackgroundTasks.WebCrawlerReindexBackgroundTask");
 
         // Crawlers travel between sites without the secrets in their settings.
         services.AddRecipeExecutionStep<WebCrawlersStep>();

@@ -56,7 +56,7 @@ internal sealed class CountrySeedStep : IResumableStep
     public string Name => StepName;
 
     /// <summary>
-    /// Runs the step now if it is pending, instead of waiting for the background task. It is part of the tenant's activation
+    /// Runs the step now if it is pending, instead of waiting for the background job. It is part of the tenant's activation
     /// when the feature is enabled, so nothing that fails here gets out, and the step stays pending.
     /// </summary>
     /// <param name="services">The services of the scope.</param>
@@ -76,7 +76,7 @@ internal sealed class CountrySeedStep : IResumableStep
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "The countries were not all seeded; the background task goes on with them.");
+            logger.LogError(exception, "The countries were not all seeded; the background job goes on with them.");
         }
     }
 

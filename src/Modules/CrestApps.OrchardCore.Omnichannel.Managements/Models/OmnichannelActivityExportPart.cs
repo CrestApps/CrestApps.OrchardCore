@@ -2,7 +2,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Models;
 
 /// <summary>
 /// Stores the "include last completed activity" export option on a content transfer export entry so the
-/// export background task can append the contact's most recent completed activity of the chosen subject.
+/// export background job can append the contact's most recent completed activity of the chosen subject.
 /// </summary>
 public sealed class OmnichannelActivityExportPart
 {

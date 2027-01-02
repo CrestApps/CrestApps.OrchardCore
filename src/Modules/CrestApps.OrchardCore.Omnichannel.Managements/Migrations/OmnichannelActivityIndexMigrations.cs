@@ -345,7 +345,7 @@ internal sealed class OmnichannelActivityIndexMigrations : DataMigration
 
     /// <summary>
     /// Adds the dialer profile an activity is dialed under, so Manage Activities can filter by it. Activities saved
-    /// before this step are filled in by <see cref="BackgroundTasks.ActivityDialerProfileIndexBackfillBackgroundTask"/>, outside
+    /// before this step are filled in by <see cref="Jobs.ActivityDialerProfileIndexBackfillJob"/>, outside
     /// activation, because re-indexing every open dialer record during activation would hold up the tenant.
     /// </summary>
     /// <returns>The migration version number.</returns>

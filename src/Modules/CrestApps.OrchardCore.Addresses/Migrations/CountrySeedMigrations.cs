@@ -32,7 +32,7 @@ internal sealed class CountrySeedMigrations : DataMigration
         await _steps.RequestAsync(CountrySeedStep.StepName);
 
         // The first run comes right after the migrations are committed, before anyone can use the features enabled with
-        // this one. If it fails or the process stops, the step is still pending and the background task runs it again.
+        // this one. If it fails or the process stops, the step is still pending and the background job runs it again.
         ShellScope.AddDeferredTask(scope => CountrySeedStep.RunNowAsync(scope.ServiceProvider));
 
         return 1;

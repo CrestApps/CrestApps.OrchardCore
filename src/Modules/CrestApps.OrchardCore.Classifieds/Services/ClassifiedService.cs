@@ -216,34 +216,54 @@ public sealed class ClassifiedService
     }
 
     /// <summary>
-    /// Takes down the listings whose term ran out, and tells their posters they can renew them.
+    /// Lists the listings whose term ran out, by id.
     /// </summary>
-    public async Task<int> ExpireDueAsync(int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> ListExpiredAsync(int take, CancellationToken cancellationToken = default)
     {
         var now = _clock.UtcNow;
-        var ids = (await _session.QueryIndex<ClassifiedIndex>(index => index.Latest && index.Status == ClassifiedStatus.Approved && index.ExpiresUtc != null && index.ExpiresUtc < now)
+
+        return (await _session.QueryIndex<ClassifiedIndex>(index => index.Latest && index.Status == ClassifiedStatus.Approved && index.ExpiresUtc != null && index.ExpiresUtc < now)
             .Take(take)
             .ListAsync(cancellationToken)).Select(index => index.ContentItemId).Distinct().ToList();
 
-        foreach (var id in ids)
+    }
+
+    /// <summary>
+    /// Takes down a listing whose term ran out. The caller tells its poster with <see cref="NotifyExpiredAsync"/> once that
+    /// is saved.
+    /// </summary>
+    /// <returns>Whether it was taken down.</returns>
+    public async Task<bool> ExpireAsync(string contentItemId)
+    {
+        if (await _contentManager.GetAsync(contentItemId, VersionOptions.Latest) is not { } item ||
+            !item.TryGet<ClassifiedPart>(out var listing) ||
+            listing.Status != ClassifiedStatus.Approved ||
+            listing.ExpiresUtc is not { } expiresUtc ||
+            expiresUtc >= _clock.UtcNow)
         {
-            if (await _contentManager.GetAsync(id, VersionOptions.Latest) is not { } item)
-            {
-                continue;
-            }
-
-            item.Alter<ClassifiedPart>(part => part.Status = ClassifiedStatus.Expired);
-            await _contentManager.UpdateAsync(item);
-
-            if (item.Published)
-            {
-                await _contentManager.UnpublishAsync(item);
-            }
-
-            await NotifyAsync(item, S["Your listing has expired: {0}", item.DisplayText], S["Your listing {0} has run its term and isn't shown any more. Renew it from 'My listings' in your account.", item.DisplayText]);
+            return false;
         }
 
-        return ids.Count;
+        item.Alter<ClassifiedPart>(part => part.Status = ClassifiedStatus.Expired);
+        await _contentManager.UpdateAsync(item);
+
+        if (item.Published)
+        {
+            await _contentManager.UnpublishAsync(item);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Tells the poster of a listing that was taken down that they can renew it.
+    /// </summary>
+    public async Task NotifyExpiredAsync(string contentItemId)
+    {
+        if (await _contentManager.GetAsync(contentItemId, VersionOptions.Latest) is { } item)
+        {
+            await NotifyAsync(item, S["Your listing has expired: {0}", item.DisplayText], S["Your listing {0} has run its term and isn't shown any more. Renew it from 'My listings' in your account.", item.DisplayText]);
+        }
     }
 
     /// <summary>

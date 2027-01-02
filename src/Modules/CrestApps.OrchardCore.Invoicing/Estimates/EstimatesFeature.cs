@@ -4,11 +4,14 @@ using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
+using CrestApps.OrchardCore.Invoicing.Drivers;
 using CrestApps.OrchardCore.Invoicing.Migrations;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Navigation;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Jobs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -16,20 +19,18 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Admin;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
-using Microsoft.AspNetCore.Authorization;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Jobs;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
-using CrestApps.OrchardCore.Invoicing.Drivers;
 
 namespace CrestApps.OrchardCore.Invoicing.Estimates;
 
@@ -63,7 +64,8 @@ public sealed class EstimatesStartup : StartupBase
                 LocalizationSource.Create<EstimatesStartup>("Estimate sent to its customer"),
                 LocalizationSource.Create<EstimatesStartup>("{{ Document }}: the estimate, such as {{ Document.Number }}; {{ Number }}, {{ Total }}, {{ DueDate }} (valid until), {{ ViewUrl }} (to accept or decline it), {{ CustomerName }} and {{ StoreName }}. The PDF is attached."));
 
-        services.AddSingleton<IBackgroundTask, EstimateExpiryBackgroundTask>();
+        services.AddJob<EstimateExpiryJob>(EstimateExpiryJob.Name, EstimateExpiryJob.Describe)
+            .ReplaceBackgroundTask(EstimateExpiryJob.Name, "CrestApps.OrchardCore.Invoicing.Estimates.EstimateExpiryBackgroundTask");
     }
 
     /// <inheritdoc/>
@@ -124,23 +126,35 @@ public sealed class EstimateRateLimitsStartup : StartupBase
 /// <summary>
 /// Expires, once a day, the sent estimates whose expiry date has passed, a day in the site's time zone.
 /// </summary>
-[BackgroundTask(
-    Title = "Estimate expiry",
-    Schedule = "15 * * * *",
-    Description = "Marks sent estimates expired once their expiry date has passed.",
-    LockTimeout = 5_000,
-    LockExpiration = 60_000)]
-public sealed class EstimateExpiryBackgroundTask : IBackgroundTask
+public sealed class EstimateExpiryJob : ExclusiveJob
 {
-    /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => this.RunAsync(async run =>
-        {
-            var localClock = serviceProvider.GetRequiredService<ILocalClock>();
-            var today = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "EstimateExpiry";
 
-            run.AddItems(await serviceProvider.GetRequiredService<IEstimateCommandService>().ExpireDueAsync(today, cancellationToken), "expired");
-        });
+    /// <inheritdoc/>
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<EstimateExpiryJob>("Estimate expiry");
+        job.Description = LocalizationSource.Create<EstimateExpiryJob>("Marks sent estimates expired once their expiry date has passed.");
+        job.Schedule = "15 * * * *";
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        var localClock = serviceProvider.GetRequiredService<ILocalClock>();
+        var today = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
+
+        run.AddItems(await serviceProvider.GetRequiredService<IEstimateCommandService>().ExpireDueAsync(today, cancellationToken), "expired");
+    }
 }
 
 /// <summary>

@@ -196,7 +196,7 @@ public sealed class SignController : Controller
         var opened = await _requests.OpenAsync(SigningLinkCookies.Read(HttpContext, link), await GetVisitorAsync(), HttpContext.RequestAborted);
 
         // A copy that can't be made isn't tried here, or each visit would look through every font of the server. The
-        // background task and Try again now on the request's page make it.
+        // background job and Try again now on the request's page make it.
         if (opened.State != SignatureLinkState.Signed || !opened.Request.HasSignedCopy())
         {
             return NotFound();

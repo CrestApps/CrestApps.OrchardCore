@@ -23,7 +23,7 @@
     {
         <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Last refreshed"]">
             <i class="fa-solid fa-calendar text-secondary me-1" aria-hidden="true"></i>
-            <time datetime="@refreshedUtc.ToString(DateTimeFormatConstants.HtmlDateTimeOffset, CultureInfo.InvariantCulture)">@await DisplayAsync(await New.DateTime(Utc: refreshedUtc, Format: "g"))</time>
+            @await DisplayAsync(await New.DateTime(Utc: refreshedUtc, Format: "g"))
         </span>
     }
     else

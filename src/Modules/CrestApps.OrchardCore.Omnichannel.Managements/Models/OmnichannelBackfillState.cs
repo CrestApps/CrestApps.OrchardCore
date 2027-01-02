@@ -3,7 +3,7 @@ using OrchardCore.Data.Documents;
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Models;
 
 /// <summary>
-/// Remembers how far each one-off data backfill has got, so a backfill run by a background task resumes where it
+/// Remembers how far each one-off data backfill has got, so a backfill run by a job resumes where it
 /// stopped after a restart and is never run again once it has finished.
 /// </summary>
 public sealed class OmnichannelBackfillState : Document

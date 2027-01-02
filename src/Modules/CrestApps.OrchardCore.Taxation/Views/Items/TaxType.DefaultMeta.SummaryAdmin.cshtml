@@ -1,4 +1,6 @@
+@using System.Globalization
 @model ShapeViewModel<TaxType>
+@inject OrchardCore.Modules.ILocalClock LocalClock
 
 @{
     var modifiedAt = Model.Value.ModifiedUtc ?? (Model.Value.CreatedUtc == default ? (DateTime?)null : Model.Value.CreatedUtc);
@@ -6,7 +8,7 @@
 
 @if (modifiedAt.HasValue)
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: modifiedAt.Value, Format: "g"))">
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(modifiedAt.Value)).ToString("g", CultureInfo.CurrentUICulture))">
         <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
         @await DisplayAsync(await New.Timespan(Utc: modifiedAt.Value))
     </span>

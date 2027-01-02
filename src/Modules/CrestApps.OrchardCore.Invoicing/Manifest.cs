@@ -45,6 +45,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         InvoicingConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -78,6 +79,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         InvoicingConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -89,5 +91,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         InvoicingConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

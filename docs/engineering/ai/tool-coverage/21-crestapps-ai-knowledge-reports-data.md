@@ -278,7 +278,7 @@ Conventions used in this section:
 - Shared report page for people a report is shared with (`reports/view/{id}` and its export, `SharedReportsController`).
 - Admin dashboard: a `ReportDesignWidgetPart` widget shows a designed report.
 - Workflows (with Orchard Core Workflows): events Report Run, Report Exported, Report Published; tasks Run Report, Export Report, Create Report Share Link, and Email Report (with Email).
-- Background task: report view snapshot refresh (`ReportViewSnapshotBackgroundTask`). Limits come from `CrestApps:Reports:Builder:Limits` and `...:Versions` in configuration.
+- Background task: report view snapshot refresh (`ReportViewSnapshotJob`). Limits come from `CrestApps:Reports:Builder:Limits` and `...:Versions` in configuration.
 
 **Already covered:** recipe step `ReportDesigns` (imports report groups from `Groups`, views and reports matched by `ItemId`; share links are never imported; schema `ReportDesignsRecipeStepSchema`), usable through `importOrchardCoreRecipe`, and its deployment step. The workflow activities are reachable through `listWorkflowActivities` and `createOrUpdateWorkflow`. The dashboard widget is a content part. `listReports`, `getReport`, `runReport` and `exportReport` above already cover finding, reading, running and exporting designed reports. Cloning is `getReport` with the definition followed by `saveReportDesign` without an id, so it needs no tool.
 

@@ -1,7 +1,7 @@
 using System.Text;
 using CrestApps.OrchardCore.BackgroundWork;
 using CrestApps.OrchardCore.ContentTransfer;
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using CrestApps.OrchardCore.ContentTransfer.FileFormats;
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
 using CrestApps.OrchardCore.ContentTransfer.Migrations;
@@ -111,7 +111,7 @@ internal sealed class ImportRunHarness : IAsyncDisposable
     {
         await using var scope = _services.CreateAsyncScope();
 
-        await ImportFilesBackgroundTask.ProcessEntriesAsync(scope.ServiceProvider, EntryId, TestContext.Current.CancellationToken);
+        await ImportFilesJob.ProcessEntriesAsync(scope.ServiceProvider, EntryId, TestContext.Current.CancellationToken);
 
         var entry = await EntryAsync();
 
@@ -129,7 +129,7 @@ internal sealed class ImportRunHarness : IAsyncDisposable
 
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using var scope = _services.CreateAsyncScope();
-        var run = ImportFilesBackgroundTask.ProcessEntriesAsync(scope.ServiceProvider, EntryId, stopping.Token);
+        var run = ImportFilesJob.ProcessEntriesAsync(scope.ServiceProvider, EntryId, stopping.Token);
 
         // The failure is saved before the import says that it pauses. An import that ends without a pause fails the test below.
         await Task.WhenAny(run, _paused.Task);
@@ -153,7 +153,7 @@ internal sealed class ImportRunHarness : IAsyncDisposable
     /// <param name="batch">The rows of the batch the run was working on.</param>
     /// <param name="isWholeBatch">Whether the run was working on all of them together.</param>
     public Task StopRunOnRowAsync(int row, ImportRowRange batch, bool isWholeBatch = false)
-        => ImportFilesBackgroundTask.RecordStalledRowAsync(_services, EntryId, row, batch, isWholeBatch, NullLogger.Instance, TestContext.Current.CancellationToken);
+        => ImportFilesJob.RecordStalledRowAsync(_services, EntryId, row, batch, isWholeBatch, NullLogger.Instance, TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Runs something on the site the import runs on, such as an action of its admin pages.

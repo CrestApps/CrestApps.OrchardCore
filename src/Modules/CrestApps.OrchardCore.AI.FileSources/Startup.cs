@@ -1,15 +1,15 @@
 using CrestApps.Core.AI.Documents.Endpoints;
 using CrestApps.Core.AI.FileSources;
-using CrestApps.Core.AI.Ingestion;
 using CrestApps.Core.AI.FileSources.Connectors;
+using CrestApps.Core.AI.Ingestion;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.AI.FileSources.BackgroundTasks;
 using CrestApps.OrchardCore.AI.FileSources.Deployments;
 using CrestApps.OrchardCore.AI.FileSources.Drivers;
 using CrestApps.OrchardCore.AI.FileSources.Handlers;
+using CrestApps.OrchardCore.AI.FileSources.Jobs;
 using CrestApps.OrchardCore.AI.FileSources.Migrations;
 using CrestApps.OrchardCore.AI.FileSources.Recipes;
 using CrestApps.OrchardCore.AI.FileSources.Services;
@@ -22,7 +22,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
@@ -77,7 +76,8 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<FileSourcePermissionProvider>();
         services.AddNavigationProvider<FileSourceAdminMenu>();
 
-        services.AddSingleton<IBackgroundTask, FileSourceRunBackgroundTask>();
+        services.AddJob<FileSourceRunJob>(FileSourceRunJob.Name, FileSourceRunJob.Describe)
+            .ReplaceBackgroundTask(FileSourceRunJob.Name, "CrestApps.OrchardCore.AI.FileSources.BackgroundTasks.FileSourceRunBackgroundTask");
 
         // File sources travel between sites without their passwords and keys.
         services.AddRecipeExecutionStep<FileSourcesStep>();

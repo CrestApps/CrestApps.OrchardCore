@@ -8,10 +8,11 @@ using CrestApps.OrchardCore.Subscriptions.Core.Indexes;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events;
+using CrestApps.OrchardCore.Subscriptions.Jobs;
 using CrestApps.OrchardCore.Subscriptions.Migrations;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
-using CrestApps.OrchardCore.Subscriptions.Tasks;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
@@ -1666,7 +1667,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         // Act: one run.
         await new ShellScope(shell).UsingAsync(
-            scope => new TenantProvisioningBackgroundTask(NullLogger<TenantProvisioningBackgroundTask>.Instance).DoWorkAsync(scope.ServiceProvider, TestContext.Current.CancellationToken),
+            scope => new ProvisionTenantsJob(new UnrecordedSitesSchedule(), NullLogger<ProvisionTenantsJob>.Instance).RunAsync(scope.ServiceProvider, TestContext.Current.CancellationToken),
             activateShell: false);
 
         // Assert
@@ -2075,15 +2076,18 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await AddTenantAsync(savedBy: JobId, setUpBy: null);
         await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active, subscription => subscription.Entitlements.Add(CreateEntitlement(JobId, _tenants.Saved[SiteName].TenantId)));
 
+        // Each run works in a scope of its own, so the look is the second one of a run.
         var lookups = 0;
         var shellHost = new Mock<IShellHost>();
         await using var services = CreateServices(shellHost.Object);
         var shell = CreateShell(services);
         shellHost
             .Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>()))
-            .ReturnsAsync(() => ++lookups == 1 ? throw (timesOut ? new TaskCanceledException() : new InvalidOperationException("The database doesn't answer.")) : new ShellScope(shell));
+            .ReturnsAsync(() => ++lookups == 2 ? throw (timesOut ? new TaskCanceledException() : new InvalidOperationException("The database doesn't answer.")) : new ShellScope(shell));
 
-        var sweep = new TenantProvisioningBackgroundTask(NullLogger<TenantProvisioningBackgroundTask>.Instance);
+        // A job is created for each of its runs, so what it remembers is a service of its own.
+        var schedule = new UnrecordedSitesSchedule();
+        var errors = new List<Exception>();
         var statuses = new List<TenantProvisioningStatus>();
         var lookupsAfterRun = new List<int>();
 
@@ -2093,7 +2097,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             await new ShellScope(shell).UsingAsync(
                 async scope =>
                 {
-                    await sweep.DoWorkAsync(scope.ServiceProvider, TestContext.Current.CancellationToken);
+                    errors.Add(await Record.ExceptionAsync(() => new ProvisionTenantsJob(schedule, NullLogger<ProvisionTenantsJob>.Instance)
+                        .RunAsync(scope.ServiceProvider, TestContext.Current.CancellationToken)));
                     await CurrentSession.SaveChangesAsync(TestContext.Current.CancellationToken);
                 },
                 activateShell: false);
@@ -2104,7 +2109,10 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         // Assert
         Assert.Equal([TenantProvisioningStatus.Abandoned, TenantProvisioningStatus.Succeeded, TenantProvisioningStatus.Succeeded], statuses);
-        Assert.Equal(lookupsAfterRun[1], lookupsAfterRun[2]);
+        Assert.Equal(lookupsAfterRun[1] + 1, lookupsAfterRun[2]);
+
+        // The failed look shows on the run that had it.
+        Assert.Equal([true, false, false], errors.Select(error => error is not null));
         await AssertLinkedAsync();
     }
 

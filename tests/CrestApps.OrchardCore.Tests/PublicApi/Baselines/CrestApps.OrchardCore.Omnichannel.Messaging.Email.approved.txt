@@ -4,26 +4,11 @@
         "CrestApps.OrchardCore.Omnichannel.Messaging",
         "CrestApps.OrchardCore.ContactCenter.ProviderInbox",
         "CrestApps.OrchardCore.Consent",
-        "OrchardCore.Email"}, Description=@"Adds email as a channel of the Omnichannel Messaging workspace: email addresses as omnichannel addresses, each sending through Orchard Core's email service or its own SMTP server; inbound email from provider webhooks (SendGrid, Mailgun, Postmark, Amazon SES, raw MIME or JSON) or from the address's own mailbox over IMAP; email entry points that route each address's mail to a queue, an agent or an AI agent; threaded replies with subjects and attachments; bounce handling; loop protection against automatic replies; and one-click unsubscribe on bulk mail.", Id="CrestApps.OrchardCore.Omnichannel.Messaging.Email", Name="Email Messaging Channel")]
+        "OrchardCore.Email",
+        "OrchardCore.Jobs"}, Description=@"Adds email as a channel of the Omnichannel Messaging workspace: email addresses as omnichannel addresses, each sending through Orchard Core's email service or its own SMTP server; inbound email from provider webhooks (SendGrid, Mailgun, Postmark, Amazon SES, raw MIME or JSON) or from the address's own mailbox over IMAP; email entry points that route each address's mail to a queue, an agent or an AI agent; threaded replies with subjects and attachments; bounce handling; loop protection against automatic replies; and one-click unsubscribe on bulk mail.", Id="CrestApps.OrchardCore.Omnichannel.Messaging.Email", Name="Email Messaging Channel")]
 [assembly: OrchardCore.Modules.Manifest.Module(Author="The CrestApps Team", Category="Contact Center", Description="Sends and receives email in the Omnichannel Messaging workspace.", Name="Email Messaging Channel", Version="3.0.0", Website="https://crestapps.com")]
 [assembly: OrchardCore.Modules.Manifest.ModuleMarker("CrestApps.OrchardCore.Omnichannel.Messaging.Email", "Module")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
-namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.BackgroundTasks
-{
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Deletes email delivery log entries older than 30 days.", LockExpiration=600000, LockTimeout=3000, Schedule="*/10 * * * *", Title="Email delivery log pruning")]
-    public sealed class EmailDeliveryLogPruningBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
-    {
-        public EmailDeliveryLogPruningBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
-    }
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Receives new mail from the mailboxes of the email addresses that read their mailb" +
-        "ox over IMAP.", LockExpiration=600000, LockTimeout=5000, Schedule="* * * * *", Title="Email mailbox reader")]
-    public sealed class EmailMailboxBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
-    {
-        public EmailMailboxBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
-    }
-}
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers
 {
     public sealed class AdminController : Microsoft.AspNetCore.Mvc.Controller
@@ -63,6 +48,25 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deployments
         public static OrchardCore.Localization.LocalizationSource Category { get; }
         public static string Name { get; }
         public static OrchardCore.Localization.LocalizationSource Title { get; }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Jobs
+{
+    public sealed class EmailDeliveryLogPruningJob : CrestApps.OrchardCore.Jobs.ExclusiveJob
+    {
+        public const string Name = "EmailDeliveryLogPruning";
+        public EmailDeliveryLogPruningJob() { }
+        public override System.TimeSpan LockExpiration { get; }
+        protected override System.Threading.Tasks.Task ExecuteAsync(System.IServiceProvider serviceProvider, CrestApps.OrchardCore.Diagnostics.MeasuredTaskRun run, System.Threading.CancellationToken cancellationToken) { }
+        public static void Describe(OrchardCore.Jobs.JobDescriptor job) { }
+    }
+    public sealed class EmailMailboxJob : CrestApps.OrchardCore.Jobs.ExclusiveJob
+    {
+        public const string Name = "EmailMailbox";
+        public EmailMailboxJob() { }
+        public override System.TimeSpan LockExpiration { get; }
+        protected override System.Threading.Tasks.Task ExecuteAsync(System.IServiceProvider serviceProvider, CrestApps.OrchardCore.Diagnostics.MeasuredTaskRun run, System.Threading.CancellationToken cancellationToken) { }
+        public static void Describe(OrchardCore.Jobs.JobDescriptor job) { }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email

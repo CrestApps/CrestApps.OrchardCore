@@ -11,7 +11,8 @@
     "and shown on the account page.", Id="CrestApps.OrchardCore.Accounts.Team", Name="Account Team")]
 [assembly: OrchardCore.Modules.Manifest.Feature(Category="Content Management", Dependencies=new string[] {
         "CrestApps.OrchardCore.Accounts",
-        "OrchardCore.Users"}, Description="Lets users sign in for an account: who its members are, and which of them manage " +
+        "OrchardCore.Users",
+        "OrchardCore.Jobs"}, Description="Lets users sign in for an account: who its members are, and which of them manage " +
     "it for the others. Other modules read the members to know who acts for an accoun" +
     "t.", Id="CrestApps.OrchardCore.Accounts.Members", Name="Account Members")]
 [assembly: OrchardCore.Modules.Manifest.Feature(Category="Content Management", Dependencies=new string[] {

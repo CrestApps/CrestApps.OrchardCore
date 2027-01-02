@@ -8,15 +8,15 @@ using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ServiceLevels.Models;
-using CrestApps.OrchardCore.Tickets.BackgroundTasks;
 using CrestApps.OrchardCore.Tickets.Categories;
 using CrestApps.OrchardCore.Tickets.Core;
 using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Deployments;
-using CrestApps.OrchardCore.Tickets.Integrations;
 using CrestApps.OrchardCore.Tickets.Drivers;
+using CrestApps.OrchardCore.Tickets.Integrations;
+using CrestApps.OrchardCore.Tickets.Jobs;
 using CrestApps.OrchardCore.Tickets.Migrations;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Navigation;
@@ -31,13 +31,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
+using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
-using OrchardCore.ContentTypes.Editors;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Handlers;
+using OrchardCore.ContentTypes.Editors;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -104,9 +103,12 @@ public sealed class Startup : StartupBase
         services.AddScoped<TicketPresence>();
         services.AddDisplayDriver<TicketRow, TicketRowDisplayDriver>();
         services.AddDisplayDriver<TicketCreateViewModel, TicketCreateEditDisplayDriver>();
-        services.AddSingleton<IBackgroundTask, TicketAutoCloseBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, TicketProblemIncidentsBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, TicketBacklogBackgroundTask>();
+        services.AddJob<TicketAutoCloseJob>(TicketAutoCloseJob.Name, TicketAutoCloseJob.Describe)
+            .ReplaceBackgroundTask(TicketAutoCloseJob.Name, "CrestApps.OrchardCore.Tickets.BackgroundTasks.TicketAutoCloseBackgroundTask");
+        services.AddJob<TicketProblemIncidentsJob>(TicketProblemIncidentsJob.Name, TicketProblemIncidentsJob.Describe)
+            .ReplaceBackgroundTask(TicketProblemIncidentsJob.Name, "CrestApps.OrchardCore.Tickets.BackgroundTasks.TicketProblemIncidentsBackgroundTask");
+        services.AddJob<TicketBacklogJob>(TicketBacklogJob.Name, TicketBacklogJob.Describe)
+            .ReplaceBackgroundTask(TicketBacklogJob.Name, "CrestApps.OrchardCore.Tickets.BackgroundTasks.TicketBacklogBackgroundTask");
 
         services
             .AddTemplatedEmailKind(TicketsConstants.EmailGroup, TicketsConstants.EmailKinds.Received, LocalizationSource.Create<Startup>("Ticket received"))

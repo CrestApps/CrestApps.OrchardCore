@@ -82,7 +82,7 @@ public sealed class BankDebitChanges
         }
     }
 
-    // Told as soon as the request is over and its work saved. Whatever is missed, or was never saved, the background task
+    // Told as soon as the request is over and its work saved. Whatever is missed, or was never saved, the background job
     // finds or does not find.
     private void Schedule(string workId)
     {

@@ -38,7 +38,7 @@ internal sealed class TelnyxRecordingIngestService : ITelnyxRecordingIngestServi
     private readonly TelnyxOptions _options;
 
     // The recordings being stored right now in this process. A saved recording is ingested straight after the
-    // webhook commits and by the background task, and the two ran into each other: both downloaded the same
+    // webhook commits and by the background job, and the two ran into each other: both downloaded the same
     // recording, and the second failed to write a file the first had open, which was logged as an error on a
     // recording that had been stored perfectly well. The second now leaves it to the first.
     private static readonly ConcurrentDictionary<string, byte> _inFlight = new(StringComparer.Ordinal);

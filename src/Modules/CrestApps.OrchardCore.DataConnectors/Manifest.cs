@@ -19,6 +19,7 @@ using OrchardCore.Modules.Manifest;
     [
         OrchardCoreFeatureIds.DataPipelinesCore,
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

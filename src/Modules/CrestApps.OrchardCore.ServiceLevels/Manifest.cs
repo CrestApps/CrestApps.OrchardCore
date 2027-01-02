@@ -20,5 +20,6 @@ using OrchardCore.Modules.Manifest;
     [
         BusinessHoursConstants.Features.BusinessHours,
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

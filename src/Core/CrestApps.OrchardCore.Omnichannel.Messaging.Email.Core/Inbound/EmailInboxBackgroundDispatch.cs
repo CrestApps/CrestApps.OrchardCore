@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 /// Processes inbound emails already committed to the durable inbox on fresh shell scopes of their own, after the caller
 /// (a webhook answering its provider, the mailbox reader moving on to the next email) has finished. Each email gets its
 /// own scope, so one conversation's AI reply, which waits a while before answering, never holds up another's. Should a
-/// scope fail or the node stop, the inbox's own background task dispatches the stored email again.
+/// scope fail or the node stop, the inbox's own background job dispatches the stored email again.
 /// </summary>
 public static class EmailInboxBackgroundDispatch
 {

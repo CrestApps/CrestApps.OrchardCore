@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -60,9 +59,12 @@ public sealed class QualityStartup : StartupBase
             .AddPermissionProvider<AIQualityPermissionsProvider>();
 
         services.TryAddScoped<AIProfileVersionCopies>();
-        services.AddSingleton<IBackgroundTask, AITestRunBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, AIQACohortBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, AIAlertRuleBackgroundTask>();
+        services.AddJob<AITestRunJob>(AITestRunJob.Name, AITestRunJob.Describe)
+            .ReplaceBackgroundTask(AITestRunJob.Name, "CrestApps.OrchardCore.AI.Services.AITestRunBackgroundTask");
+        services.AddJob<AIQACohortJob>(AIQACohortJob.Name, AIQACohortJob.Describe)
+            .ReplaceBackgroundTask(AIQACohortJob.Name, "CrestApps.OrchardCore.AI.Services.AIQACohortBackgroundTask");
+        services.AddJob<AIAlertRuleJob>(AIAlertRuleJob.Name, AIAlertRuleJob.Describe)
+            .ReplaceBackgroundTask(AIAlertRuleJob.Name, "CrestApps.OrchardCore.AI.Services.AIAlertRuleBackgroundTask");
     }
 }
 

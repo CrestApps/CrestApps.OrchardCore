@@ -40,6 +40,7 @@ using OrchardCore.Modules.Manifest;
 
         // Requester e-mails go through the durable outbox; only the E-mail Outbox feature registers it.
         TemplatedEmailOutboxConstants.Feature,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -55,6 +56,7 @@ using OrchardCore.Modules.Manifest;
 
         // The requester posts are limited through Orchard Core's Rate Limits, so it is always on with the portal.
         OrchardCoreFeatureIds.RateLimits,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

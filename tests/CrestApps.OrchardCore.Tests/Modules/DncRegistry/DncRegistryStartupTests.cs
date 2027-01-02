@@ -1,10 +1,10 @@
 using CrestApps.OrchardCore.DncRegistry;
-using CrestApps.OrchardCore.DncRegistry.BackgroundTasks;
+using CrestApps.OrchardCore.DncRegistry.Jobs;
 using CrestApps.OrchardCore.DncRegistry.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Navigation;
@@ -89,8 +89,6 @@ public sealed class DncRegistryStartupTests
             descriptor.ServiceType == typeof(IIndexProvider) &&
             descriptor.ImplementationType?.Name == "LocalDncEntryIndexProvider");
 
-        Assert.Contains(services, descriptor =>
-            descriptor.ServiceType == typeof(IBackgroundTask) &&
-            descriptor.ImplementationType == typeof(LocalDncImportBackgroundTask));
+        Assert.Contains(services.GetJobs(), job => job.JobType == typeof(LocalDncImportJob));
     }
 }

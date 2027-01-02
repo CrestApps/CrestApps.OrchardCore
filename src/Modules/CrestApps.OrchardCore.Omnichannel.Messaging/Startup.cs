@@ -5,21 +5,21 @@ using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routing;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routers;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routing;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Drivers;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Endpoints;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Filters;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Handlers;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Hubs;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Indexes;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Migrations;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Notifications;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
@@ -35,7 +35,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement;
@@ -141,7 +140,6 @@ public sealed class Startup : StartupBase
         // observe quiet hours.
         services.AddScoped<IMessagingContactTimeZoneResolver, MessagingContactTimeZoneResolver>();
         services.AddScoped<MessagingQuietHoursGuard>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, MessagingFirstResponseSlaBackgroundTask>());
 
         // The background run makes one pass and holds an in-process deadline for the next, instead of looping inside
         // its minute. The scheduler is the Contact Center one, shared with the queues feature when both are on.
@@ -206,8 +204,7 @@ public sealed class Startup : StartupBase
         // Background fan-out for queued broadcasts, and the retry pass for outbound messages a provider refused.
         services.AddScoped<IMessagingOutbox, MessagingOutbox>();
         services.AddScoped<MessagingHeldBulkMailCheck>();
-        services.AddSingleton<IBackgroundTask, MessagingBroadcastBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, MessagingOutboxBackgroundTask>();
+        AddJobs(services);
 
         // Admin surfaces. Where a number's messages go is set on the inbound entry point that answers it, which this
         // adds the messaging settings to.
@@ -239,6 +236,18 @@ public sealed class Startup : StartupBase
 
         // Redact contact/service addresses in logs, matching the other telephony modules.
         services.AddLogRedaction();
+    }
+
+    // The work that runs once per site.
+    private static void AddJobs(IServiceCollection services)
+    {
+        services.AddJob<MessagingFirstResponseSlaJob>(MessagingFirstResponseSlaJob.Name, MessagingFirstResponseSlaJob.Describe)
+            .ReplaceBackgroundTask(MessagingFirstResponseSlaJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks.MessagingFirstResponseSlaBackgroundTask");
+
+        services.AddJob<MessagingBroadcastJob>(MessagingBroadcastJob.Name, MessagingBroadcastJob.Describe)
+            .ReplaceBackgroundTask(MessagingBroadcastJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks.MessagingBroadcastBackgroundTask");
+        services.AddJob<MessagingOutboxJob>(MessagingOutboxJob.Name, MessagingOutboxJob.Describe)
+            .ReplaceBackgroundTask(MessagingOutboxJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks.MessagingOutboxBackgroundTask");
     }
 
     private static void AddPictures(IServiceCollection services)

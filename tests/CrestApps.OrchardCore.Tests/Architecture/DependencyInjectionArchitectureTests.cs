@@ -63,6 +63,9 @@ public sealed class DependencyInjectionArchitectureTests
             "ReportExecutionContextFactory",
             "It reads the site's default culture only when the Localization feature registers ILocalizationService; a null-object default is the fix."),
         new DependencyInjectionException(
+            "BackgroundTaskReplacementTenantEvents",
+            "It saves the schedules in a scope of its own while the tenant starts, so the container is the thing it operates on."),
+        new DependencyInjectionException(
             "ContactCenterScopeExecutor",
             "Its whole purpose is to open a tenant scope and run work in it, so the container is the thing it operates on."),
         new DependencyInjectionException(

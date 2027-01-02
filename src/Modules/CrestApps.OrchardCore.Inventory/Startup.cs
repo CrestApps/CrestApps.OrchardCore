@@ -1,14 +1,14 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
-using CrestApps.OrchardCore.Commerce.Webhooks;
 using CrestApps.OrchardCore.Core.ModelBinding;
-using CrestApps.OrchardCore.Webhooks;
-using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Commerce.Core;
-using CrestApps.OrchardCore.Inventory.Handlers;
+using CrestApps.OrchardCore.Commerce.Webhooks;
+using CrestApps.OrchardCore.ContentTransfer;
+using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Inventory.Api;
 using CrestApps.OrchardCore.Inventory.ContentTransfer;
-using CrestApps.OrchardCore.Inventory.BackgroundTasks;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Indexes;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -16,13 +16,13 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Deployments;
 using CrestApps.OrchardCore.Inventory.Drivers;
 using CrestApps.OrchardCore.Inventory.Endpoints;
+using CrestApps.OrchardCore.Inventory.Handlers;
+using CrestApps.OrchardCore.Inventory.Jobs;
 using CrestApps.OrchardCore.Inventory.Migrations;
 using CrestApps.OrchardCore.Inventory.Models;
-using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Inventory.Navigation;
 using CrestApps.OrchardCore.Inventory.Recipes;
 using CrestApps.OrchardCore.Inventory.Reports;
-using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
 using CrestApps.OrchardCore.Inventory.Workflows;
@@ -30,17 +30,16 @@ using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core;
 using CrestApps.OrchardCore.Products.Core.Listing;
+using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Transfer;
-using CrestApps.OrchardCore.Inventory.Api;
-using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
+using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Webhooks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Handlers;
@@ -132,7 +131,8 @@ public sealed class OrdersStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IOrderEventHandler, InventoryOrderEventHandler>();
-        services.AddSingleton<IBackgroundTask, ExpiredStockHoldsBackgroundTask>();
+        services.AddJob<ExpiredStockHoldsJob>(ExpiredStockHoldsJob.Name, ExpiredStockHoldsJob.Describe)
+            .ReplaceBackgroundTask(ExpiredStockHoldsJob.Name, "CrestApps.OrchardCore.Inventory.BackgroundTasks.ExpiredStockHoldsBackgroundTask");
     }
 }
 

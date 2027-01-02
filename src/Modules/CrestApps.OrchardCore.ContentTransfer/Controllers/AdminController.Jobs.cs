@@ -62,7 +62,7 @@ public sealed partial class AdminController
                     backgroundScope,
                     "contenttransfer_import",
                     parent,
-                    jobScope => BackgroundTasks.ImportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
+                    jobScope => Jobs.ImportFilesJob.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
         });
     }
 
@@ -82,7 +82,7 @@ public sealed partial class AdminController
                     backgroundScope,
                     "contenttransfer_export",
                     parent,
-                    jobScope => BackgroundTasks.ExportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
+                    jobScope => Jobs.ExportFilesJob.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
         });
     }
 

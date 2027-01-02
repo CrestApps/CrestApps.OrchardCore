@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.ContentTransfer;
 /// <summary>
 /// The display-driven model for the bulk export form. Modules contribute additional export option shapes
 /// by registering an <c>IDisplayDriver&lt;ExportRequest&gt;</c>; on submit they read their values back and
-/// persist them as parts on <see cref="Entry"/> so the export background task and the content import
+/// persist them as parts on <see cref="Entry"/> so the export background job and the content import
 /// handlers can honor them.
 /// </summary>
 public sealed class ExportRequest

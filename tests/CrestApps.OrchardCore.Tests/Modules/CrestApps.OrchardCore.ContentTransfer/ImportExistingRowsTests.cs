@@ -1,6 +1,6 @@
 using System.Data;
 using CrestApps.OrchardCore.ContentTransfer;
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.ContentTransfer;
 
 /// <summary>
 /// SEC-A7: the rows of an import that carry an item id go through
-/// <see cref="ImportFilesBackgroundTask.ImportExistingRowsAsync"/>, the path the batch import runs. A row that names
+/// <see cref="ImportFilesJob.ImportExistingRowsAsync"/>, the path the batch import runs. A row that names
 /// an item of another content type is refused, and refusing it must leave that item exactly as it was.
 /// </summary>
 public sealed class ImportExistingRowsTests
@@ -211,7 +211,7 @@ public sealed class ImportExistingRowsTests
         var importManager = new Mock<IContentImportManager>();
         importManager.Setup(x => x.ImportAsync(It.IsAny<ContentImportContext>())).Returns(Task.CompletedTask);
 
-        return ImportFilesBackgroundTask.ImportExistingRowsAsync(
+        return ImportFilesJob.ImportExistingRowsAsync(
             new ContentTransferEntry { ContentType = "Article", Owner = "uploader", Author = "uploader" },
             dataTable,
             existingRows,

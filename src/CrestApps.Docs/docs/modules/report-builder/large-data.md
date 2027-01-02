@@ -66,7 +66,7 @@ Users, content items, Omnichannel activities, Contact Center records, AI chat se
 
 A view's **Refresh** setting (`ReportView.RefreshIntervalMinutes`: `0` for live; the builder offers 15, 60, 360 and 1440 minutes, and any other value, such as one from a recipe, is raised to at least 15) stores its result instead of running the view every time a report reads it:
 
-- The **Report view refresh** background task runs every 5 minutes and refreshes each due view in its own scope, with a distributed lock so two nodes never refresh the same view. A failed refresh keeps the previous rows and records the error. Tenants can turn the task off under **Background tasks**.
+- The **Report view refresh** background job runs every 5 minutes and refreshes each due view in its own scope, with a distributed lock so two nodes never refresh the same view. A failed refresh keeps the previous rows and records the error. Tenants can turn the task off under **Background jobs**.
 - A scheduled view runs with its **owner's** current access, since there is no reader at refresh time; it does not refresh when its owner is deleted or disabled or can no longer read it. A saved query that looks at the user of the request finds the owner there, after **Refresh now** too. Reports that read the view still need to be allowed to read it and to plan its query. When a data set of the view returns only the rows its reader may see, the stored rows are the owner's alone, and the view runs live for everyone else. The same goes for a view that reads Orchard Core's **Content items** or **Queries** data source, directly or through another view. Other views give every reader the rows the owner's access produced, so schedule only views whose data everyone who can read the view may see.
 - A data set says that its rows depend on the reader. One that derives from `IndexedReportDataSet` says it by overriding `RestrictAsync`, unless it also returns `false` from `RowsDependOnReader`, as the B2B accounts and buyers, staff members, learning completions, course staff and agent state changes do: they leave out the same rows for everybody. The stored rows are shared when the view reads only the data source of such a data set; a view that also reads another data source or another view stays its owner's. Any other data set that looks at `DataSourceQuery.Context` to choose its rows calls `ReportRowScope.MarkRestricted(query.Context)` at the start of the read, as Payroll, Timeline, Service Levels and the agreement balances do. `ReaderScopedRowsArchitectureTests` fails when one doesn't, and when one that says its rows are the same for everybody looks at the reader.
 - Reports read the stored rows (at most `MaxRowsPerDataSet`, held in memory while they're read) while the stored fields match the view. Editing the view's query, switching it to live, or importing a changed view drops the stored rows, and reports run the view live until the next refresh.
@@ -129,9 +129,9 @@ The report and query identifiers (`crestapps.report.id`, `crestapps.report.query
 | `report.coded.run` | Run of a coded report | `crestapps.report.name`, `crestapps.report.mode`, `outcome` |
 | `report.export` | File an export format writes | `format`, `crestapps.report.source`, `crestapps.report.export.size`, `crestapps.report.export.rows`, `outcome` |
 | `report.view.refresh` | Refresh of a scheduled view that runs the view | `crestapps.report.view.id`, `trigger`, `crestapps.report.view.snapshot.rows`, `outcome` (`refreshed`, `failed`) |
-| `report.view.sweep` | Run of the **Report view refresh** background task | `crestapps.report.views.due`, `.refreshed`, `.failed`, `.skipped` |
+| `report.view.sweep` | Run of the **Report view refresh** background job | `crestapps.report.views.due`, `.refreshed`, `.failed`, `.skipped` |
 | `report.subscription.send` | Run of a subscription | `crestapps.report.subscription.id`, `trigger`, `reason`, `outcome` |
-| `report.subscription.sweep` | Run of the **Report subscriptions** background task | `crestapps.report.subscriptions.due`, `.sent`, `.not_sent` |
+| `report.subscription.sweep` | Run of the **Report subscriptions** background job | `crestapps.report.subscriptions.due`, `.sent`, `.not_sent` |
 
 The designed run spans carry `crestapps.report.id`, `crestapps.report.title`, `crestapps.report.source` and `crestapps.report.query.id` (empty for the main query). Rows stream through a query, so the read, join and calculation of one query overlap: `report.read` lasts while its rows are consumed, and `crestapps.report.calculate_ms` adds up the time spent on calculated fields.
 
@@ -177,7 +177,7 @@ Coded reports, exports, views and subscriptions:
 | `crestapps.report.view.refresh.duration` | Histogram | s | `trigger` (`schedule`, `manual`), `outcome` (`refreshed`, `failed`) | Refreshes that ran a view |
 | `crestapps.report.view.refreshes` | Counter | `{refresh}` | `trigger`, `outcome` (`refreshed`, `failed`, `busy`, `not_due`, `not_scheduled`, `not_found`) | Refresh attempts |
 | `crestapps.report.view.snapshot.rows` | Histogram | `{row}` | | Rows a refresh stored |
-| `crestapps.report.view.snapshot.age` | Gauge | s | | Age of the oldest stored rows of a scheduled view, at each run of the background task. Alert when it grows well past the longest refresh interval. |
+| `crestapps.report.view.snapshot.age` | Gauge | s | | Age of the oldest stored rows of a scheduled view, at each run of the background job. Alert when it grows well past the longest refresh interval. |
 | `crestapps.report.view.reads` | Counter | `{read}` | `crestapps.report.view.mode` (`snapshot`, `live`, `stale_snapshot`, `first_run`) | Reads of views by other reports |
 | `crestapps.report.view.rejected` | Counter | `{read}` | `reason` (`loop`, `depth`) | View reads refused |
 | `crestapps.report.subscription.sends` | Counter | `{email}` | `trigger`, `outcome` (`ok`, `skipped`, `error`), `reason` (`no_email`, `no_recipients`, `report_unavailable`, `view_denied`, `export_denied`, `send_failed`, `exception`) | Subscription runs |
@@ -195,7 +195,7 @@ The builder and the widgets:
 | `crestapps.report.widget.requests` | Counter | `{request}` | `crestapps.report.kind` (`design`, `coded`), `crestapps.report.cache` (`hit`, `miss`, `off`), `outcome` | Dashboard widget renders |
 | `crestapps.report.hub.denied` | Counter | `{call}` | `operation` | Presence hub calls refused |
 
-Both background tasks also report `crestapps.background_task.items` (`refreshed`, `failed`, `skipped` for views; `sent`, `not_sent` for subscriptions), and the builder notifications run as the deferred task `report_design_notify`.
+Both background jobs also report `crestapps.background_task.items` (`refreshed`, `failed`, `skipped` for views; `sent`, `not_sent` for subscriptions), and the builder notifications run as the deferred task `report_design_notify`.
 
 ### Logs
 

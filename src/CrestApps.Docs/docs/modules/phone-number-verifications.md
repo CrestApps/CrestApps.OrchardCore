@@ -137,16 +137,16 @@ The framework distinguishes a **completed** verification (the provider returned 
 When a verification request fails:
 
 - `FailedAttemptCount` is incremented and the provider error message is stored in `LastError`.
-- A record that has **never** completed verification is surfaced with the `Failed` status and is kept due so the background task retries it.
+- A record that has **never** completed verification is surfaced with the `Failed` status and is kept due so the background job retries it.
 - A record that was **previously verified** is left untouched (status, `LastVerifiedUtc`, and `NextVerificationDueUtc` are preserved), so a transient provider outage never downgrades a known-good number. Only `FailedAttemptCount` and `LastError` are updated.
 
-Failed records are retried automatically by the background task until `FailedAttemptCount` reaches the configured **Maximum verification attempts** (default `3`). Once a record reaches that cap it stops auto-retrying and is flagged as **Needs attention** in the records queue, where an administrator can inspect the error and manually retry it. When a verification request finally completes, `FailedAttemptCount` and `LastError` are reset to zero/null.
+Failed records are retried automatically by the background job until `FailedAttemptCount` reaches the configured **Maximum verification attempts** (default `3`). Once a record reaches that cap it stops auto-retrying and is flagged as **Needs attention** in the records queue, where an administrator can inspect the error and manually retry it. When a verification request finally completes, `FailedAttemptCount` and `LastError` are reset to zero/null.
 
 ## Phone Verifications Queue
 
 A **Phone verifications queue** dashboard is available under **Tools** for users who have the `RunPhoneNumberVerificationsReport` permission. It lists every content item carrying verification data, with status tiles (**All**, **Verified**, **Invalid**, **Failed**, **Pending**, **Needs attention**), search by raw or normalized phone number, sorting, paging, and per-record details including the most recent provider error. The status buckets are mutually exclusive and always sum to the total: **Pending** counts records awaiting verification (unverified status, including records just re-queued), **Failed** counts records whose last request failed but can still be retried automatically, and **Needs attention** counts records that have reached the maximum failed attempts. Re-queuing (**Retry now**, **Retry selected**, **Retry all failed**, which spans all pages that match the current search) requires the `VerifyPhoneNumbers` permission. The operator walkthrough is in the [User Manual](../user-manual/administration/phone-number-verification.md#work-the-verification-queue).
 
-All retry actions are **queued, not synchronous**: they reset the affected records' failure counters and mark them **Pending** immediately, then deferred verification work runs after the pending state is saved. The scheduled background task remains a safety net for any records still due later. This keeps the page responsive even when re-queuing many records and lets the throttle space out provider calls to avoid rate limits (HTTP 429).
+All retry actions are **queued, not synchronous**: they reset the affected records' failure counters and mark them **Pending** immediately, then deferred verification work runs after the pending state is saved. The scheduled background job remains a safety net for any records still due later. This keeps the page responsive even when re-queuing many records and lets the throttle space out provider calls to avoid rate limits (HTTP 429).
 
 Explicit callers are responsible for providing the phone number to verify. After a provider returns a `PhoneNumberVerificationResult`, store it on the content item with `contentItem.AlterPhoneNumberVerificationResult(result, verifiedByUserId, revalidationIntervalDays)`. Consumers can check for existing data with `contentItem.TryGet<PhoneNumberVerificationPart>(out var part)` or read the stored result with `contentItem.TryGetPhoneNumberVerificationResult(out var result)`.
 
@@ -161,7 +161,7 @@ contentItem.AlterPhoneNumberVerificationResult(
 
 ## Background revalidation
 
-A throttled background task runs every five minutes, finds content items that already carry a stored phone number and whose verification is due (including records that remain pending after a queue retry), verifies them in resilient batches, and updates the stored results, the SQL index, and reporting data. The task:
+A throttled background job runs every five minutes, finds content items that already carry a stored phone number and whose verification is due (including records that remain pending after a queue retry), verifies them in resilient batches, and updates the stored results, the SQL index, and reporting data. The task:
 
 - processes work in bounded, throttled batches to scale to large data sets without overlapping long-running provider calls
 - throttles consecutive provider calls using the configured **Request delay (milliseconds)** setting to respect provider rate limits (HTTP 429)

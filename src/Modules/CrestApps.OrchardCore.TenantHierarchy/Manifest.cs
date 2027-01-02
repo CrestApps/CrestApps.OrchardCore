@@ -42,6 +42,7 @@ using OrchardCore.Modules.Manifest;
 
         // The activity of the child tenants is recorded in the audit trail.
         OrchardCoreFeatureIds.AuditTrail,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

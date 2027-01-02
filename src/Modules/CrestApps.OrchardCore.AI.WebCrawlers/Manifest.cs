@@ -12,5 +12,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         AIConstants.Feature.DataSources,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

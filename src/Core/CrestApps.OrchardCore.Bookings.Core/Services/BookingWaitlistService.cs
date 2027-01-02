@@ -171,7 +171,7 @@ public sealed class BookingWaitlistService
 
         if (!locked)
         {
-            // The background task offers them on its next run.
+            // The background job offers them on its next run.
             _logger.LogWarning("The waitlist of '{ContentItemId}' wasn't offered places: its dates are being changed elsewhere.", contentItemId);
 
             return 0;

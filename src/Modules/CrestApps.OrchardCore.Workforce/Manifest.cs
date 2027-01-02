@@ -37,6 +37,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         WorkforceConstants.Features.Workforce,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -48,6 +49,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         WorkforceConstants.Features.Workforce,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -72,6 +74,7 @@ using OrchardCore.Modules.Manifest;
         WorkforceConstants.Features.Workforce,
         TimeTrackerConstants.Features.TimeTracker,
         PayrollConstants.Features.PaySetup,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -94,5 +97,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         WorkforceConstants.Features.Workforce,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

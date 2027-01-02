@@ -3,6 +3,7 @@
 @using OrchardCore.DisplayManagement.Views
 
 @model ShapeViewModel<DialerProfile>
+@inject OrchardCore.Modules.ILocalClock LocalClock
 
 @{
     var modifiedAt = Model.Value.ModifiedUtc ?? Model.Value.CreatedUtc;
@@ -10,8 +11,8 @@
 
 @if (modifiedAt != default)
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: modifiedAt, Format: "g"))">
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(modifiedAt)).ToString("g", CultureInfo.CurrentUICulture))">
         <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-        <time datetime="@modifiedAt.ToString(DateTimeFormatConstants.HtmlDateTimeOffset, CultureInfo.InvariantCulture)">@await DisplayAsync(await New.Timespan(Utc: modifiedAt))</time>
+        @await DisplayAsync(await New.Timespan(Utc: modifiedAt))
     </span>
 }

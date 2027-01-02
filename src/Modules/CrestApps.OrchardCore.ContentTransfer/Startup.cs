@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.ContentTransfer.FileFormats;
 using CrestApps.OrchardCore.ContentTransfer.Handlers;
 using CrestApps.OrchardCore.ContentTransfer.Handlers.Fields;
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using CrestApps.OrchardCore.ContentTransfer.Migrations;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.ContentTransfer.Services;
@@ -83,8 +84,12 @@ public sealed class Startup : StartupBase
         services.AddScoped<INavigationProvider, AdminMenu>();
         services.Configure<ContentImportOptions>(_configuration.GetSection("CrestApps:ContentTransfer"));
         services.Configure<BackgroundWorkPacingOptions>(_configuration.GetSection(BackgroundWorkPacingOptions.SectionName));
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ImportFilesBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ExportFilesBackgroundTask>());
+        services.AddJob<ImportFilesJob>(ImportFilesJob.Name, ImportFilesJob.Describe)
+            .ReplaceBackgroundTask(ImportFilesJob.Name, "CrestApps.OrchardCore.ContentTransfer.BackgroundTasks.ImportFilesBackgroundTask");
+        services.AddJob<ImportFileJob>(ImportFileJob.Name, ImportFileJob.Describe);
+        services.AddJob<ExportFilesJob>(ExportFilesJob.Name, ExportFilesJob.Describe)
+            .ReplaceBackgroundTask(ExportFilesJob.Name, "CrestApps.OrchardCore.ContentTransfer.BackgroundTasks.ExportFilesBackgroundTask");
+        services.AddJob<ExportFileJob>(ExportFileJob.Name, ExportFileJob.Describe);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ContentTransferUploadCleanupBackgroundTask>());
 
         services.AddScoped<IContentTransferEntryAdminListQueryService, DefaultContentTransferEntryAdminListQueryService>();

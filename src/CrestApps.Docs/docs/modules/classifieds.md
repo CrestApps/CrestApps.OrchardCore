@@ -39,7 +39,7 @@ Its settings on the type (`ClassifiedPartSettings`) are `TermDays` (30) and `Req
 - **`ApproveAsync`** publishes it for its term. **`RejectAsync`** unpublishes it with a reason. Both email the owner.
 - **`RenewAsync`** adds a term to a listing that's up, from its end, or starts a new one for an expired listing, and publishes it.
 - **`UpgradeAsync`** features a listing for the upgrade's days, from the current end when it's already featured, or bumps it to the top.
-- **`ExpireDueAsync`** unpublishes listings past their end and emails their owners. `ClassifiedsBackgroundTask` runs it every five minutes.
+- **`ExpireDueAsync`** unpublishes listings past their end and emails their owners. `ClassifiedsJob` runs it every five minutes.
 - **`SearchAsync`** finds published listings by type and words, and within a distance. It narrows by a bounding box in the index, then by the Haversine distance (`GeoDistance`). Featured listings come first, then the most recently bumped or posted.
 
 `ClassifiedUpgradeLineHandler` puts the listing on the upgrade's cart line as the `classified.listing` detail, and refuses a listing that isn't the buyer's own. `ClassifiedUpgradeOrderHandler` applies the upgrade when the order's money is in: at checkout, or when the balance of an order paid later is paid, unless the upgrade's product ticks **Deliver before payment**.

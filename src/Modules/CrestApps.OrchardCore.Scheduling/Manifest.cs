@@ -15,7 +15,11 @@ using OrchardCore.Modules.Manifest;
     Name = "Scheduling",
     Description = "Appointment types, staff, rooms and equipment with working hours, and booking that never double-books a resource. Appointments go on the shared calendar.",
     Category = "Calendar",
-    Dependencies = [CalendarsConstants.Features.Calendars]
+    Dependencies =
+    [
+        CalendarsConstants.Features.Calendars,
+        OrchardCoreFeatureIds.Jobs,
+    ]
 )]
 
 [assembly: Feature(

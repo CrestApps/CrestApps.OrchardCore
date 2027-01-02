@@ -16,6 +16,12 @@ public static class DispatchConstants
     public const string CollectionName = "Dispatch";
 
     /// <summary>
+    /// The lock of the jobs that change visits. They are due in the same minute, and would otherwise undo each other's
+    /// changes, such as the record of a reminder that went out.
+    /// </summary>
+    public const string VisitJobsLock = "Dispatch.Visits";
+
+    /// <summary>
     /// The source of the calendar events Dispatch keeps for each assigned resource.
     /// </summary>
     public const string Source = "Dispatch";

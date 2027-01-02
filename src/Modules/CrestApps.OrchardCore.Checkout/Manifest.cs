@@ -19,6 +19,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         CommerceConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
 
         // The crestapps-browser helpers that press Apply when the shopper presses Enter in the box of a code.
         ResourcesConstants.Feature.Area,
@@ -45,6 +46,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         CheckoutConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

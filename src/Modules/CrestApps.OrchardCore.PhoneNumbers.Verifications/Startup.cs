@@ -3,10 +3,10 @@ using CrestApps.OrchardCore.PhoneNumbers.Core;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Models;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Permissions;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
-using CrestApps.OrchardCore.PhoneNumbers.Verifications.BackgroundTasks;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Drivers;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Handlers;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Indexes;
+using CrestApps.OrchardCore.PhoneNumbers.Verifications.Jobs;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Migrations;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Models;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Reports;
@@ -17,7 +17,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Localization;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Handlers;
@@ -55,7 +54,8 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<PhoneNumberVerificationPartIndexProvider>();
         services.AddDataMigration<PhoneNumberVerificationsMigrations>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, PhoneNumberRevalidationBackgroundTask>());
+        services.AddJob<PhoneNumberRevalidationJob>(PhoneNumberRevalidationJob.Name, PhoneNumberRevalidationJob.Describe)
+            .ReplaceBackgroundTask(PhoneNumberRevalidationJob.Name, "CrestApps.OrchardCore.PhoneNumbers.Verifications.BackgroundTasks.PhoneNumberRevalidationBackgroundTask");
     }
 }
 

@@ -7,8 +7,8 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 /// next one, or coming back after an offer nobody took — and drops it when they leave.
 /// </summary>
 /// <remarks>
-/// Orchard runs a tenant's background tasks one after another, so the queue-treatment sweep that enforces overflow
-/// and maximum wait only sweeps for part of each loop; a caller whose maximum wait fell due between its runs waited
+/// The queue-treatment sweep that enforces overflow and maximum wait is a job that runs once a minute, so without a
+/// deadline of its own a caller whose maximum wait fell due between its runs waited
 /// on until the next one. The deadline this arms fires when it is due, and the sweep remains the backstop.
 /// </remarks>
 public sealed class QueueWaitDeadlineEventHandler : IContactCenterEventHandler

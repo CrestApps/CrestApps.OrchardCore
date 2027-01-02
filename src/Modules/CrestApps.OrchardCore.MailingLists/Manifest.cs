@@ -26,6 +26,7 @@ using OrchardCore.Modules.Manifest;
         // The confirmation and welcome e-mails go through the durable outbox; only the E-mail Outbox feature
         // registers it.
         TemplatedEmailOutboxConstants.Feature,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

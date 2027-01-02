@@ -1,8 +1,11 @@
 using System.Globalization;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Geo;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Geo.Services;
+using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Staff.Core.Services;
 using CrestApps.OrchardCore.Staff.Models;
@@ -10,7 +13,8 @@ using CrestApps.OrchardCore.Staff.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
-using OrchardCore.BackgroundTasks;
+using OrchardCore.Jobs;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Staff.Services;
@@ -96,21 +100,41 @@ internal sealed class StaffPersonalDataContributor : IPersonalDataContributor
 /// Terminates staff members once their last working day has passed, so the modules that use staff clean up, and keeps
 /// working staff with an account in the Staff role (staff saved before the role existed, or moved by a migration).
 /// </summary>
-[BackgroundTask(
-    Title = "Staff upkeep",
-    Schedule = "15 * * * *",
-    LockTimeout = 5_000,
-    LockExpiration = 300_000,
-    Description = "Terminates staff members whose last working day has passed, and keeps working staff in the Staff role.")]
-internal sealed class StaffTerminationBackgroundTask : IBackgroundTask
+internal sealed class StaffTerminationJob : ExclusiveJob
 {
-    public async Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "StaffTermination";
+
+    /// <inheritdoc/>
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <inheritdoc/>
+    protected override string LockName => GeoConstants.GeocodeJobLock;
+
+    /// <inheritdoc/>
+    protected override bool TakesTurns => true;
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<StaffTerminationJob>("Staff upkeep");
+        job.Description = LocalizationSource.Create<StaffTerminationJob>("Terminates staff members whose last working day has passed, and keeps working staff in the Staff role.");
+        job.Schedule = "15 * * * *";
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
         var roles = serviceProvider.GetRequiredService<StaffRoles>();
         var manager = serviceProvider.GetRequiredService<IStaffMemberManager>();
         var resolver = serviceProvider.GetRequiredService<IStaffTimeZoneResolver>();
         var clock = serviceProvider.GetRequiredService<IClock>();
-        var logger = serviceProvider.GetRequiredService<ILogger<StaffTerminationBackgroundTask>>();
+        var logger = serviceProvider.GetRequiredService<ILogger<StaffTerminationJob>>();
 
         foreach (var status in new[] { StaffStatus.Active, StaffStatus.OnLeave, StaffStatus.Suspended })
         {

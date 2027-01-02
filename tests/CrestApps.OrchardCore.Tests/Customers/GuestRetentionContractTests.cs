@@ -1,5 +1,5 @@
-using CrestApps.OrchardCore.Customers.BackgroundTasks;
 using CrestApps.OrchardCore.Customers.Core.Models;
+using CrestApps.OrchardCore.Customers.Jobs;
 using CrestApps.OrchardCore.Customers.Services;
 
 namespace CrestApps.OrchardCore.Tests.Customers;
@@ -20,12 +20,12 @@ public sealed class GuestRetentionContractTests
         var bookings = new RecordingHandler(2);
 
         // Act
-        var anonymized = await CustomerRetentionBackgroundTask.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 12 }, _now, [orders, bookings], TestContext.Current.CancellationToken);
+        var anonymized = await CustomerRetentionJob.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 12 }, _now, [orders, bookings], TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(5, anonymized);
         Assert.Equal(_now.AddMonths(-12), orders.CreatedBefore);
-        Assert.Equal(CustomerRetentionBackgroundTask.BatchSize, orders.Limit);
+        Assert.Equal(CustomerRetentionJob.BatchSize, orders.Limit);
         Assert.Equal(_now.AddMonths(-12), bookings.CreatedBefore);
     }
 
@@ -34,7 +34,7 @@ public sealed class GuestRetentionContractTests
     {
         var orders = new RecordingHandler(3);
 
-        var anonymized = await CustomerRetentionBackgroundTask.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 0 }, _now, [orders], TestContext.Current.CancellationToken);
+        var anonymized = await CustomerRetentionJob.AnonymizeGuestRecordsAsync(new CustomerPrivacySettings { GuestOrderMonths = 0 }, _now, [orders], TestContext.Current.CancellationToken);
 
         Assert.Equal(0, anonymized);
         Assert.Null(orders.CreatedBefore);

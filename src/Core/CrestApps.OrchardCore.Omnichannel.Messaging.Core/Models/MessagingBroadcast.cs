@@ -7,7 +7,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 /// <summary>
 /// A one-composer, many-recipient send on one messaging channel. Each recipient gets the message on their own (no
 /// cross-visibility), the compliant default. It opens no conversation: it joins one a recipient already has, and a
-/// conversation opens when a recipient replies. A durable background task works the recipient list so a large send
+/// conversation opens when a recipient replies. A durable background job works the recipient list so a large send
 /// survives a restart and never double-sends a processed recipient.
 /// </summary>
 public sealed class MessagingBroadcast : CatalogItem, INameAwareModel, IModifiedUtcAwareModel

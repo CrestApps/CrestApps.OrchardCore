@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Invitations;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Outreach;
 using CrestApps.OrchardCore.Tests.Surveys.TestSupport;
@@ -1957,7 +1958,7 @@ public sealed class SurveyInvitationDeliveryTests
     private static Task<bool> RunReminderTaskAsync(RuntimeTestHarness harness)
         => harness.RunInShellAsync(async services =>
         {
-            await new SurveyInvitationReminderBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+            await new SurveyInvitationReminderJob().RunAsync(services, TestContext.Current.CancellationToken);
 
             return true;
         });

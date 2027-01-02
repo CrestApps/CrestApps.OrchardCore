@@ -1,7 +1,5 @@
-using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Invoicing.Recipes;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Globalization;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Calendars.Recurrence;
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Core.Deployments;
@@ -12,10 +10,12 @@ using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Migrations;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Recipes;
 using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Invoicing.Workflows;
+using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
@@ -27,9 +27,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
@@ -38,6 +38,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Jobs;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -72,30 +73,44 @@ public sealed class RecurringStartup : StartupBase
         // With the recipe step, so an imported plan gets the editor's rules.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecurringPlan>, RecurringPlanHandler>());
 
-        services.AddSingleton<IBackgroundTask, RecurringInvoiceBackgroundTask>();
+        services.AddJob<RecurringInvoiceJob>(RecurringInvoiceJob.Name, RecurringInvoiceJob.Describe)
+            .ReplaceBackgroundTask(RecurringInvoiceJob.Name, "CrestApps.OrchardCore.Invoicing.Recurring.RecurringInvoiceBackgroundTask");
     }
 }
 
 /// <summary>
 /// Makes the invoices of the recurring plans' runs that are due, a day in the site's time zone.
 /// </summary>
-[BackgroundTask(
-    Title = "Recurring invoices",
-    Schedule = "*/30 * * * *",
-    Description = "Makes the invoices of recurring plans whose next run is due.",
-    LockTimeout = 5_000,
-    LockExpiration = 300_000)]
-public sealed class RecurringInvoiceBackgroundTask : IBackgroundTask
+public sealed class RecurringInvoiceJob : ExclusiveJob
 {
-    /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => this.RunAsync(async run =>
-        {
-            var localClock = serviceProvider.GetRequiredService<ILocalClock>();
-            var today = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "RecurringInvoice";
 
-            run.AddItems(await serviceProvider.GetRequiredService<IRecurringPlanService>().RunDueAsync(today, cancellationToken), "generated");
-        });
+    /// <inheritdoc/>
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<RecurringInvoiceJob>("Recurring invoices");
+        job.Description = LocalizationSource.Create<RecurringInvoiceJob>("Makes the invoices of recurring plans whose next run is due.");
+        job.Schedule = "*/30 * * * *";
+        job.KeepSucceededRuns = false;
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        var localClock = serviceProvider.GetRequiredService<ILocalClock>();
+        var today = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
+
+        run.AddItems(await serviceProvider.GetRequiredService<IRecurringPlanService>().RunDueAsync(today, cancellationToken), "generated");
+    }
 }
 
 /// <summary>

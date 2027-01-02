@@ -155,7 +155,7 @@ public sealed partial class FulfillmentSender
     /// or had nothing to send, which the order page's Send button would send. Requests sent, or being sent, are left as
     /// they are, and so is a request the partner may already have (<see cref="FulfillmentReasons.MayAlreadyBeMade"/>)
     /// unless a person checked with the partner. Each decision is made on the stored state, under the order's lock.
-    /// Nothing is sent here: the background task sends the due requests.
+    /// Nothing is sent here: the background job sends the due requests.
     /// </summary>
     /// <param name="order">The order. The caller checks that it is paid, as the order page does.</param>
     /// <param name="checkedWithPartner">
@@ -190,7 +190,7 @@ public sealed partial class FulfillmentSender
             {
                 var now = _clock.UtcNow;
 
-                // Decide on the stored state: the background task may have sent or settled a request since this session
+                // Decide on the stored state: the background job may have sent or settled a request since this session
                 // loaded it.
                 foreach (var loaded in await _store.ListByOrderAsync(order.ItemId, cancellationToken))
                 {
@@ -221,7 +221,7 @@ public sealed partial class FulfillmentSender
     /// attention or had nothing to send is made due now, which the Fulfillment requests page's Send again would send. A
     /// request sent, or being sent, is left as it is, and so is a request the partner may already have
     /// (<see cref="FulfillmentReasons.MayAlreadyBeMade"/>) unless a person checked with the partner. The decision is made
-    /// on the stored state, under the order's lock. Nothing is sent here: the background task sends the due requests.
+    /// on the stored state, under the order's lock. Nothing is sent here: the background job sends the due requests.
     /// </summary>
     /// <param name="request">The request.</param>
     /// <param name="checkedWithPartner">

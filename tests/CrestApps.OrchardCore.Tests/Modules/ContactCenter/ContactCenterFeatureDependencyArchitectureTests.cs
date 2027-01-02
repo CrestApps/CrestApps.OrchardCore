@@ -55,7 +55,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
         // SMS Portal, which reuses Contact Center. So the base feature composes the headless Activities feature;
         // a tenant that wants the CRM experience enables Omnichannel Management explicitly.
         Assert.Equal(
-            ["CrestApps.OrchardCore.Omnichannel.Activities"],
+            ["CrestApps.OrchardCore.Omnichannel.Activities", "OrchardCore.Jobs"],
             baseDependencies);
     }
 
@@ -94,6 +94,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 // Outbound lines live on the phone numbers, so Voice brings the number administration with it.
                 "CrestApps.OrchardCore.Omnichannel.ChannelEndpoints",
                 "CrestApps.OrchardCore.Telephony",
+                "OrchardCore.Jobs",
             ],
             voiceDependencies);
         Assert.False(
@@ -174,7 +175,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 StringComparison.Ordinal));
         var commandRecoveryTaskOwner = startupClasses.Single(startup =>
             startup.Body.Contains(
-                "Singleton<IBackgroundTask, ProviderCommandRecoveryBackgroundTask>()",
+                "AddJob<ProviderCommandRecoveryJob>(",
                 StringComparison.Ordinal));
 
         // Assert
@@ -281,7 +282,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 StringComparison.Ordinal));
         var cleanupOwner = startupClasses.Single(startup =>
             startup.Body.Contains(
-                "Singleton<IBackgroundTask, AgentSessionCleanupBackgroundTask>()",
+                "AddJob<AgentSessionCleanupJob>(",
                 StringComparison.Ordinal));
 
         // Assert
@@ -317,7 +318,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 StringComparison.Ordinal));
         var assignmentTaskOwner = startupClasses.Single(startup =>
             startup.Body.Contains(
-                "Singleton<IBackgroundTask, ReservationExpiryBackgroundTask>()",
+                "AddJob<ReservationExpiryJob>(",
                 StringComparison.Ordinal));
 
         // Assert
@@ -466,12 +467,12 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 StringComparison.Ordinal));
         var pacingOwner = startupClasses.Single(startup =>
             startup.Body.Contains(
-                "Singleton<IBackgroundTask, DialerPacingBackgroundTask>()",
+                "AddJob<DialerPacingJob>(",
                 StringComparison.Ordinal));
 
         // Assert
         Assert.Equal(
-            ["CrestApps.OrchardCore.ContactCenter.Dialer"],
+            ["CrestApps.OrchardCore.ContactCenter.Dialer", "OrchardCore.Jobs"],
             dependencies);
         Assert.Equal("CrestApps.OrchardCore.ContactCenter.Dialer.Paced", strategyOwner.FeatureId);
         Assert.Equal("CrestApps.OrchardCore.ContactCenter.Dialer.Paced", pacingOwner.FeatureId);
@@ -578,6 +579,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
             [
                 "CrestApps.OrchardCore.ContactCenter.Recording.Core",
                 "CrestApps.OrchardCore.ContactCenter.Voice",
+                "OrchardCore.Jobs",
             ],
             dependencies);
         Assert.Equal("CrestApps.OrchardCore.ContactCenter.Recording", recordingOwner.FeatureId);
@@ -650,7 +652,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
         Assert.False(
             asteriskFeatures.ContainsKey("CrestApps.OrchardCore.Asterisk.ContactCenterMedia"),
             "The Asterisk Contact Center media adapter is integration glue and must not be a selectable feature.");
-        Assert.Equal(["CrestApps.OrchardCore.Telephony"], asteriskBaseDependencies);
+        Assert.Equal(["CrestApps.OrchardCore.Telephony", "OrchardCore.Jobs"], asteriskBaseDependencies);
         Assert.Equal("CrestApps.OrchardCore.Asterisk", asteriskVoiceOwner.FeatureId);
         // The adapter is owned by the Asterisk module's default feature, so it only requires the Contact Center
         // capability it composes; requiring the Asterisk feature it already belongs to would be redundant.

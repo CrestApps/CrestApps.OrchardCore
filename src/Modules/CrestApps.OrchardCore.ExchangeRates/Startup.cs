@@ -13,13 +13,12 @@ using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
-using OrchardCore.Deployment;
 using OrchardCore.Data.Migration;
+using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -56,7 +55,8 @@ public sealed class Startup : StartupBase
 
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ExchangeRatesConstants.CollectionName));
         services.AddSiteSettingsPermission(ExchangeRatesConstants.SettingsGroupId, ExchangeRatesPermissions.ManageExchangeRates);
-        services.AddSingleton<IBackgroundTask, ExchangeRateUpdateBackgroundTask>();
+        services.AddJob<ExchangeRateUpdateJob>(ExchangeRateUpdateJob.Name, ExchangeRateUpdateJob.Describe)
+            .ReplaceBackgroundTask(ExchangeRateUpdateJob.Name, "CrestApps.OrchardCore.ExchangeRates.Services.ExchangeRateUpdateBackgroundTask");
     }
 }
 

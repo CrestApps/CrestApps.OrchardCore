@@ -7,7 +7,7 @@ namespace CrestApps.OrchardCore.Reports.Designer;
 public static partial class ReportTelemetry
 {
     /// <summary>
-    /// The <see cref="CrestAppsOrchardCoreTelemetry.TriggerTag"/> value of work the background tasks started.
+    /// The <see cref="CrestAppsOrchardCoreTelemetry.TriggerTag"/> value of work the background jobs started.
     /// </summary>
     public const string TriggerSchedule = "schedule";
 
@@ -71,7 +71,7 @@ public static partial class ReportTelemetry
 
     /// <summary>
     /// Gets the age, in seconds, of the oldest stored rows of a scheduled view, recorded by each sweep of the view
-    /// refresh background task. Alert when it grows well past the longest refresh interval.
+    /// refresh background job. Alert when it grows well past the longest refresh interval.
     /// </summary>
     public static Gauge<double> SnapshotAge { get; } = ReportTelemetrySource.Meter.CreateGauge<double>(
         "crestapps.report.view.snapshot.age",

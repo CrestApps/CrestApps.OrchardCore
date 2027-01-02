@@ -27,6 +27,7 @@ using OrchardCore.Modules.Manifest;
         // the item selector (CrestApps Resources), rather than loading every user into a list.
         UsersConstants.Feature.Area,
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

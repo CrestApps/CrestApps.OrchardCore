@@ -22,5 +22,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         CommerceConstants.Features.Foundation,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

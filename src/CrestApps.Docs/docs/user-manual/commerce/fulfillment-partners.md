@@ -91,4 +91,4 @@ When it is off, send each order from its page.
 
 <YouTube video="fulfillment-partners" title="Video of the AI tools, the Fulfillment settings deployment step and the background task" start={356} end={396} />
 
-An AI profile can include the **Fulfillment partners** tools on its **Capabilities** tab: **List fulfillment requests** shows what was sent and what needs attention, and **Send order to fulfillment partners** queues a paid order. The orders queued by **Send paid orders automatically** are sent by the background task **Send orders to fulfillment partners**, which your administrator can see under **Tools** → **Background tasks**.
+An AI profile can include the **Fulfillment partners** tools on its **Capabilities** tab: **List fulfillment requests** shows what was sent and what needs attention, and **Send order to fulfillment partners** queues a paid order. The orders queued by **Send paid orders automatically** are sent by the background job **Send orders to fulfillment partners**, which your administrator can see under **Tools** → **Jobs**.

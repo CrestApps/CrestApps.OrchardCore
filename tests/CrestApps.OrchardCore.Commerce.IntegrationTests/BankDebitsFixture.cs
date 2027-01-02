@@ -23,7 +23,6 @@ using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
@@ -106,11 +105,10 @@ public sealed class BankDebitsFixture : IAsyncLifetime
         => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
 
     /// <summary>
-    /// Runs a background task of the site once, by the name of its class.
+    /// Runs a job of the site once, by the name of its class.
     /// </summary>
-    public Task RunTaskAsync(string name)
-        => InTenantAsync(services => services.GetServices<IBackgroundTask>().Single(task => task.GetType().Name == name)
-            .DoWorkAsync(services, TestContext.Current.CancellationToken));
+    public Task RunJobAsync(string name)
+        => InTenantAsync(services => services.RunJobAsync(name, TestContext.Current.CancellationToken));
 
     /// <summary>
     /// Adds a bank account that is not verified, in a request of its own, and returns its ID.

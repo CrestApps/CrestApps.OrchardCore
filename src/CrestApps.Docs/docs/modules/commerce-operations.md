@@ -1,7 +1,7 @@
 ---
 sidebar_label: Running a Store
 title: Running a Store
-description: "Run a store in production: features by store type, background tasks, backups, multiple nodes, throttling and staff permissions."
+description: "Run a store in production: features by store type, background jobs, backups, multiple nodes, throttling and staff permissions."
 user_manual: user-manual/commerce/index
 ---
 
@@ -19,11 +19,11 @@ Customers matters for a digital store: its contact step asks a guest for the ema
 
 The samples turn on no payment provider. **Test payments** (`CrestApps.OrchardCore.Checkout.TestProvider`) confirms every payment without moving money. It registers only in the Development environment unless `CrestApps:Checkout:TestProvider:AllowOutsideDevelopment` is `true`, so it can't be left on in production by accident.
 
-## Background tasks
+## Background jobs
 
 Each runs per tenant, on the schedule shown, while its feature is on.
 
-| Task | Feature | Schedule | What it does |
+| Job | Feature | Schedule | What it does |
 | --- | --- | --- | --- |
 | Checkout Payment Reconciliation | Checkout | Every 5 minutes | Asks the provider about payment attempts still pending, so a payment whose webhook never arrived is still confirmed or failed. |
 | Expired Carts Cleanup | Carts | Hourly | Deletes carts nobody changed within their lifetime. |
@@ -31,11 +31,11 @@ Each runs per tenant, on the schedule shown, while its feature is on.
 | Paid orders not delivered | Orders, with Transactions on | Every 15 minutes | Delivers what an order paid later held back, when it was paid in the last three days and its delivery was missed, such as by a restart. |
 | Expired stock holds | Inventory | Every 5 minutes | Releases stock held for orders not paid before the hold expired. |
 | Customer data retention | Customers | Daily at 03:30 | Erases inactive guests' personal data and anonymizes old guest orders, per **Settings** → **Commerce** → **Customers**. |
-| Product Search Indexing | Products | Every minute | Rebuilds the product search records when product types or their attributes change. |
+| Product Search Indexing | Products | Every 5 minutes | Rebuilds the product search records when product types or their attributes change. |
 | Pay Later Renewals | Pay Later | Every 30 minutes | Creates the next balance for recurring Pay Later commitments. |
-| Transaction Payment Reminders | Transactions | Every 6 hours | Sends reminders for outstanding balances. |
+| Transaction Payment Reminders | Transactions | Hourly | Sends reminders for outstanding balances. |
 
-They can be paused, rescheduled or run under **Configuration** → **Tasks** (feature `OrchardCore.BackgroundTasks`).
+They can be turned off, rescheduled or run under **Tools** → **Jobs**. See [Background jobs](../background-jobs.md).
 
 ## What to back up
 

@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.AI.Core.Conversations;
 /// tools, and the judge scores the conversation against the case's criteria.
 /// </summary>
 /// <remarks>
-/// Runs are queued as records and run by a background task, because one run is several model round trips and a
+/// Runs are queued as records and run by a background job, because one run is several model round trips and a
 /// batch of them would outlast any request. Each run keeps its conversation and verdict, so a batch's pass rate
 /// across repeats can be read from its runs.
 /// </remarks>

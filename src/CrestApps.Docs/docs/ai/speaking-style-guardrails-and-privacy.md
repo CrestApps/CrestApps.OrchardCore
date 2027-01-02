@@ -43,7 +43,7 @@ A refused customer message skips the completion, so no tool runs. A refused repl
 
 The AI module calls `AddCoreAIConversationPrivacy()`. The **Privacy** card of the profile editor (`AIProfileDataPrivacyDisplayDriver`, in AI Chat) edits `AIProfileDataPrivacySettings` and sets `StorageModeSinceUtc` when the mode changes.
 
-`AIConversationPrivacyBackgroundTask` runs every 10 minutes. For each chat profile it calls `AIConversationPrivacyService.ProcessAsync(profile, cursor)`, which applies the storage mode to the conversations that ended since the cursor and deletes those past the retention. The task keeps each profile's cursor in the `AIConversationPrivacyState` document, forgets it when `ProcessAsync` returns none, and commits.
+`AIConversationPrivacyJob` runs every 10 minutes. For each chat profile it calls `AIConversationPrivacyService.ProcessAsync(profile, cursor)`, which applies the storage mode to the conversations that ended since the cursor and deletes those past the retention. The task keeps each profile's cursor in the `AIConversationPrivacyState` document, forgets it when `ProcessAsync` returns none, and commits.
 
 Two `IAIConversationPrivacyHandler`s carry the data Core does not own:
 

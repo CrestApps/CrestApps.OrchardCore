@@ -270,7 +270,7 @@ session across steps.
 
 A visitor who leaves a wizard can come back and continue. The host keeps the session ids in a `wizard_sessions` cookie, so opening the same start route again resumes the session on the step the visitor reached, with their earlier answers. A wizard without the cookie starts a new session.
 
-A session that nobody finished or changed for 30 days is deleted by the retention background task (`WizardSessionRetentionPolicy`). Completed sessions are kept.
+A session that nobody finished or changed for 30 days is deleted by the retention background job (`WizardSessionRetentionPolicy`). Completed sessions are kept.
 
 Two permissions, in the **Wizard** category of the role editor, decide who can take part: **Start a wizard** and **Continue a wizard**. The **Anonymous** role has both by default, so a public wizard works for visitors. Remove them from a role to restrict the wizard to other roles, or tick **Requires an authenticated user** on the wizard type to make visitors sign in first.
 

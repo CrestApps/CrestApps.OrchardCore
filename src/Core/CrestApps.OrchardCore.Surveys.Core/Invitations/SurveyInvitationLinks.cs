@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.Surveys.Core.Invitations;
 
 /// <summary>
 /// Makes the absolute URL of a personal invitation link: from the site's base URL first, since invitations are often
-/// sent by a background task, otherwise from the current request.
+/// sent by a background job, otherwise from the current request.
 /// </summary>
 public sealed class SurveyInvitationLinks
 {

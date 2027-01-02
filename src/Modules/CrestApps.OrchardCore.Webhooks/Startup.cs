@@ -1,18 +1,17 @@
 using CrestApps.OrchardCore.Commerce.Webhooks.Migrations;
 using CrestApps.OrchardCore.Recipes.Core;
-using CrestApps.OrchardCore.Webhooks.BackgroundTasks;
 using CrestApps.OrchardCore.Webhooks.Core;
 using CrestApps.OrchardCore.Webhooks.Core.Indexes;
 using CrestApps.OrchardCore.Webhooks.Core.Models;
 using CrestApps.OrchardCore.Webhooks.Deployments;
 using CrestApps.OrchardCore.Webhooks.Drivers;
+using CrestApps.OrchardCore.Webhooks.Jobs;
 using CrestApps.OrchardCore.Webhooks.Navigation;
-using CrestApps.OrchardCore.Webhooks.ViewModels;
 using CrestApps.OrchardCore.Webhooks.Recipes;
 using CrestApps.OrchardCore.Webhooks.Services;
+using CrestApps.OrchardCore.Webhooks.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -42,7 +41,8 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<WebhookSubscriptionIndexProvider>()
             .AddIndexProvider<WebhookDeliveryIndexProvider>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, WebhookDeliveriesBackgroundTask>());
+        services.AddJob<WebhookDeliveriesJob>(WebhookDeliveriesJob.Name, WebhookDeliveriesJob.Describe)
+            .ReplaceBackgroundTask(WebhookDeliveriesJob.Name, "CrestApps.OrchardCore.Webhooks.BackgroundTasks.WebhookDeliveriesBackgroundTask");
 
         services.AddPermissionProvider<WebhookPermissionProvider>();
         services.AddNavigationProvider<WebhooksAdminMenu>();

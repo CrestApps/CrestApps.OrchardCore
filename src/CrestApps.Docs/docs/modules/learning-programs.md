@@ -57,7 +57,7 @@ Each person under a rule has a `RequiredLearningAssignment`: **Required** (not s
 
 `IRequiredLearningService.RunAsync` applies a rule: it requires the learning of people who joined the audience (starting them on the target with the due date, enrollment source `Learning.RequiredLearning`), marks people who left it, and works out every state again. `PreviewAsync` lists who a rule covers without changing anything, `ExemptAsync` and `RemoveExemptionAsync` record exemptions, and `SendRemindersAsync` sends reminders and escalations and marks overdue states. `IRequiredLearningObserver` hears every change; register one with `services.AddRequiredLearningObserver<T>()`.
 
-The **Required learning upkeep** background task runs at a quarter past every hour: it runs each enabled rule that has not run for 20 hours and sends the reminders and escalations that are due. Membership is read when a rule runs, so a person who joins an audience is required within a day, or at once with **Run now**.
+The **Required learning upkeep** background job runs at a quarter past every hour: it runs each enabled rule that has not run for 20 hours and sends the reminders and escalations that are due. Membership is read when a rule runs, so a person who joins an audience is required within a day, or at once with **Run now**.
 
 An exemption keeps a reason, who granted it and an optional evidence file in the protected file area `RequiredLearningEvidence` (folder `LearningEvidence` of the tenant's `App_Data`). Only the person and people with **Exempt people from required learning** can open it.
 

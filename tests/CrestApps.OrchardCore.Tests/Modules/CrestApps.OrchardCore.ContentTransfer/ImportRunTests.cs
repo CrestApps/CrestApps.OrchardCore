@@ -1,6 +1,6 @@
 using System.Data;
 using CrestApps.OrchardCore.ContentTransfer;
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -235,7 +235,7 @@ public sealed class ImportRunTests
         var progress = new ImportFileProcessStatsPart { RowByRowFrom = from, RowByRowBatchEnd = batchEnd, RowByRowUntil = until };
 
         // Act
-        ImportFilesBackgroundTask.GoOnRowByRow(progress, new ImportRowRange(first, last));
+        ImportFilesJob.GoOnRowByRow(progress, new ImportRowRange(first, last));
 
         // Assert
         Assert.Equal((expectedFrom, expectedUntil), (progress.RowByRowFrom, progress.RowByRowUntil));
@@ -378,7 +378,7 @@ public sealed class ImportRunTests
         var progress = new ImportFileProcessStatsPart { CurrentRow = 8, RowByRowFrom = 1, RowByRowBatchEnd = 10, RowByRowUntil = 10, RowByRowFailedRows = [5, 9, 10] };
 
         // Act
-        ImportFilesBackgroundTask.GoOnRowByRow(progress, new ImportRowRange(11, 20));
+        ImportFilesJob.GoOnRowByRow(progress, new ImportRowRange(11, 20));
 
         // Assert
         Assert.Equal([9, 10], progress.RowByRowFailedRows.Order());

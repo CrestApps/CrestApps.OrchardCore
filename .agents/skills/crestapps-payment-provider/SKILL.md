@@ -69,7 +69,7 @@ This is the only source of truth. A webhook or a return from a hosted page is a 
 
 - With `ReportsAuthoritativeAmount`, a lower amount or another currency is not accepted and the checkout stays unpaid. Report what was really taken.
 - A gateway that charges in another unit (another currency, a token, a crypto coin) keeps the quote with the invoice amount and currency, and reports those when exactly the quoted amount arrived. Keep the quote in your own store, keyed by the attempt.
-- `CheckoutReconciliationService` calls this from the checkout page and from a background task. A finished attempt (`Succeeded`, `Failed`, `Canceled`, `Returned`) and a superseded one are not asked again.
+- `CheckoutReconciliationService` calls this from the checkout page and from a background job. A finished attempt (`Succeeded`, `Failed`, `Canceled`, `Returned`) and a superseded one are not asked again.
 
 ### CancelAsync
 

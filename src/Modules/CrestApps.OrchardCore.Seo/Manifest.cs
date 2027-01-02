@@ -18,5 +18,6 @@ using OrchardCore.Modules.Manifest;
     [
         OrchardCoreFeatureIds.Contents,
         OrchardCoreFeatureIds.Liquid,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

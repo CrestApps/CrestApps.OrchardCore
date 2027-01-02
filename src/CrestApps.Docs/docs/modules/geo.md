@@ -65,7 +65,7 @@ A `ServiceTerritory` has a name, an optional parent, a shape (GeoJSON Polygon or
 
 ## Geocoding in the background
 
-`IGeocodeQueue.EnqueueAsync(targetType, targetId, query)` keeps one `GeocodeRequest` per record, replacing an earlier one. The **Geocode addresses** background task runs every minute (`ProcessDueAsync`):
+`IGeocodeQueue.EnqueueAsync(targetType, targetId, query)` keeps one `GeocodeRequest` per record, replacing an earlier one. The **Geocode addresses** background job runs every minute (`ProcessDueAsync`):
 
 - A place found is written back through the record type's `IGeocodeTarget`, best candidate first.
 - A provider error is retried after 1, 5, 30 and 120 minutes, then given up after five attempts.

@@ -1,8 +1,10 @@
+@using System.Globalization
 @using CrestApps.OrchardCore.ContactCenter.Core.Models
 @using CrestApps.OrchardCore.ContactCenter.Models
 @using OrchardCore.DisplayManagement.Views
 
 @model ShapeViewModel<SharedVoicemailEntry>
+@inject OrchardCore.Modules.ILocalClock LocalClock
 
 @{
     var voicemail = Model.Value.Voicemail;
@@ -33,7 +35,7 @@
 
 @if (voicemail.CallbackRequestedUtc is { } callbackUtc)
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: callbackUtc, Format: "g"))">
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(callbackUtc)).ToString("g", CultureInfo.CurrentUICulture))">
         <i class="fa-solid fa-phone-arrow-up-right text-info me-1" aria-hidden="true"></i>@T["Called back by {0}", voicemail.CallbackRequestedByUserName ?? string.Empty]
     </span>
 }

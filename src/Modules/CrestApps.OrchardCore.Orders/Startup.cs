@@ -15,7 +15,6 @@ using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Orders.Api;
-using CrestApps.OrchardCore.Orders.BackgroundTasks;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Handlers;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
@@ -25,10 +24,12 @@ using CrestApps.OrchardCore.Orders.Customers;
 using CrestApps.OrchardCore.Orders.Drivers;
 using CrestApps.OrchardCore.Orders.Endpoints;
 using CrestApps.OrchardCore.Orders.Handlers;
+using CrestApps.OrchardCore.Orders.Jobs;
 using CrestApps.OrchardCore.Orders.Migrations;
 using CrestApps.OrchardCore.Orders.Navigation;
 using CrestApps.OrchardCore.Orders.Reports;
 using CrestApps.OrchardCore.Orders.Services;
+using CrestApps.OrchardCore.Orders.ViewModels;
 using CrestApps.OrchardCore.Orders.Workflows;
 using CrestApps.OrchardCore.Products.Core;
 using CrestApps.OrchardCore.Products.Core.Feeds;
@@ -44,7 +45,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -56,7 +56,6 @@ using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 using OrchardCore.Workflows.Helpers;
-using CrestApps.OrchardCore.Orders.ViewModels;
 
 namespace CrestApps.OrchardCore.Orders;
 
@@ -85,7 +84,8 @@ public sealed class Startup : StartupBase
 
         // Unpaid orders whose checkout ended without them hearing of it are canceled.
         services.AddScoped<AbandonedOrderSweeper>();
-        services.AddSingleton<IBackgroundTask, AbandonedOrdersBackgroundTask>();
+        services.AddJob<AbandonedOrdersJob>(AbandonedOrdersJob.Name, AbandonedOrdersJob.Describe)
+            .ReplaceBackgroundTask(AbandonedOrdersJob.Name, "CrestApps.OrchardCore.Orders.BackgroundTasks.AbandonedOrdersBackgroundTask");
 
         services.AddScoped<ICheckoutHandler, OrderCheckoutHandler>();
 
@@ -150,7 +150,8 @@ public sealed class Startup : StartupBase
         services.AddSingleton<OrderAccountClaims>();
         services.AddScoped<CheckoutRecoveryLinks>();
         services.AddScoped<CheckoutRecoveryService>();
-        services.AddSingleton<IBackgroundTask, CheckoutRecoveryBackgroundTask>();
+        services.AddJob<CheckoutRecoveryJob>(CheckoutRecoveryJob.Name, CheckoutRecoveryJob.Describe)
+            .ReplaceBackgroundTask(CheckoutRecoveryJob.Name, "CrestApps.OrchardCore.Orders.BackgroundTasks.CheckoutRecoveryBackgroundTask");
         services.AddDisplayDriver<Order, OrderDisplayDriver>();
         services.AddDisplayDriver<DraftOrderEditViewModel, DraftOrderEditDisplayDriver>();
         services.AddNavigationProvider<OrderSettingsAdminMenu>();

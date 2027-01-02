@@ -73,7 +73,7 @@ A step that is not AI-generated must carry its message, the same rule the editor
 
 ## How follow-ups are sent
 
-A background task evaluates due follow-ups on a short interval. For each automated conversation it only acts when:
+A background job evaluates due follow-ups on a short interval. For each automated conversation it only acts when:
 
 - a cadence is selected and enabled, and the conversation has not yet used all of the cadence's steps;
 - the last thing said in the conversation was the automation's (if the contact has replied, a reply is owed instead of a follow-up);

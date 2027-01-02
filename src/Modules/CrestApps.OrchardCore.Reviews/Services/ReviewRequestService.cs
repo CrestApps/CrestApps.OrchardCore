@@ -2,14 +2,12 @@ using System.Text;
 using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Customers.Core.Services;
-using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Reviews.Models;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore.BackgroundTasks;
+using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -39,6 +37,7 @@ public sealed class ReviewRequestService
     private readonly IClock _clock;
     private readonly LinkGenerator _linkGenerator;
     private readonly IContentDefinitionManager _contentDefinitionManager;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -50,7 +49,8 @@ public sealed class ReviewRequestService
         IClock clock,
         IStringLocalizer<ReviewRequestService> stringLocalizer,
         LinkGenerator linkGenerator,
-        IContentDefinitionManager contentDefinitionManager)
+        IContentDefinitionManager contentDefinitionManager,
+        ILogger<ReviewRequestService> logger)
     {
         _orders = orders;
         _customers = customers;
@@ -59,20 +59,30 @@ public sealed class ReviewRequestService
         _clock = clock;
         _linkGenerator = linkGenerator;
         _contentDefinitionManager = contentDefinitionManager;
+        _logger = logger;
         S = stringLocalizer;
     }
 
     /// <summary>
-    /// Emails the review requests that are due. Returns how many went.
+    /// Lists the orders whose buyer is due a review request, by id, up to a batch.
     /// </summary>
-    public async Task<int> SendDueAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> ListDueAsync(CancellationToken cancellationToken = default)
     {
         var settings = await _siteService.GetSettingsAsync<ReviewSettings>();
         var site = await _siteService.GetSiteSettingsAsync();
 
         if (!settings.SendReviewRequests || string.IsNullOrWhiteSpace(site.BaseUrl))
         {
-            return 0;
+            return [];
+        }
+
+        // A server that hasn't served a page of the site yet has no routes, and the links would lead to the home page.
+        // An order is asked about once, so it waits for the next run.
+        if (string.IsNullOrEmpty(GetProductPath("product")))
+        {
+            _logger.LogWarning("The links of the review requests can't be built before this server has served a page of the site, so the requests wait for the next run.");
+
+            return [];
         }
 
         var now = _clock.UtcNow;
@@ -97,45 +107,58 @@ public sealed class ReviewRequestService
             }
         }
 
-        var sent = 0;
+        return [.. due.Take(BatchSize).Select(order => order.ItemId)];
+    }
+
+    /// <summary>
+    /// Emails an order's review request to a buyer who accepts marketing, and returns whether it went. The caller records
+    /// that the buyer was asked with <see cref="RecordAskedAsync"/>, whether it went or not.
+    /// </summary>
+    public async Task<bool> SendAsync(string orderId, CancellationToken cancellationToken = default)
+    {
+        if (await _orders.FindByIdAsync(orderId, cancellationToken) is not { Status: OrderStatus.Paid, ReviewRequestSentUtc: null } order)
+        {
+            return false;
+        }
 
         // Only a line bought as a content item has a page to review: an amount rung up in a register department
         // names no content type the site has.
         var contentTypes = (await _contentDefinitionManager.ListTypeDefinitionsAsync()).Select(type => type.Name).ToHashSet(StringComparer.Ordinal);
 
-        foreach (var order in due.Take(BatchSize))
+        var customer = string.IsNullOrEmpty(order.CustomerId) ? null : await _customers.FindByIdAsync(order.CustomerId, cancellationToken);
+
+        if (customer is not { AcceptsMarketing: true } || string.IsNullOrWhiteSpace(order.CustomerEmail) || !order.Lines.Any(line => IsReviewable(line, contentTypes)))
         {
-            // Asked once either way: a buyer who doesn't accept marketing isn't asked later.
-            order.ReviewRequestSentUtc = now;
-
-            var customer = string.IsNullOrEmpty(order.CustomerId) ? null : await _customers.FindByIdAsync(order.CustomerId, cancellationToken);
-
-            if (customer is { AcceptsMarketing: true } && !string.IsNullOrWhiteSpace(order.CustomerEmail) && order.Lines.Any(line => IsReviewable(line, contentTypes)))
-            {
-                var wasSent = await _emailSender.SendAsync(new CommerceEmail
-                {
-                    Kind = EmailKind,
-                    To = order.CustomerEmail,
-                    Models = OrderEmailModels.For(order),
-                    Culture = order.Culture,
-                    Reference = order.OrderNumber,
-                }, _ =>
-                {
-                    var (subject, text, html) = Build(order, site.BaseUrl, site.SiteName, contentTypes);
-
-                    return Task.FromResult(new CommerceEmailContent { Subject = subject, Text = text, Html = html });
-                }, cancellationToken);
-
-                if (wasSent)
-                {
-                    sent++;
-                }
-            }
-
-            await _orders.UpdateAsync(order, cancellationToken);
+            return false;
         }
 
-        return sent;
+        var site = await _siteService.GetSiteSettingsAsync();
+
+        return await _emailSender.SendAsync(new CommerceEmail
+        {
+            Kind = EmailKind,
+            To = order.CustomerEmail,
+            Models = OrderEmailModels.For(order),
+            Culture = order.Culture,
+            Reference = order.OrderNumber,
+        }, _ =>
+        {
+            var (subject, text, html) = Build(order, site.BaseUrl, site.SiteName, contentTypes);
+
+            return Task.FromResult(new CommerceEmailContent { Subject = subject, Text = text, Html = html });
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Records that the buyer of an order was asked for a review, so they are never asked again.
+    /// </summary>
+    public async Task RecordAskedAsync(string orderId)
+    {
+        if (await _orders.FindByIdAsync(orderId) is { } order)
+        {
+            order.ReviewRequestSentUtc = _clock.UtcNow;
+            await _orders.UpdateAsync(order);
+        }
     }
 
     // A line names a product to review when it has a content item of a type the site has; a line without a type kept
@@ -159,7 +182,7 @@ public sealed class ReviewRequestService
         foreach (var line in order.Lines.Where(line => IsReviewable(line, contentTypes)).DistinctBy(line => line.ContentItemId))
         {
             // The site's address holds the tenant's prefix, so the route's path goes after it as is.
-            var path = _linkGenerator.GetPathByAction("Display", "Item", new { area = "OrchardCore.Contents", contentItemId = line.ContentItemId });
+            var path = GetProductPath(line.ContentItemId);
             var url = $"{baseUrl.TrimEnd('/')}{path}#reviews";
             var review = S["Review {0}", line.Title].Value;
 
@@ -174,27 +197,7 @@ public sealed class ReviewRequestService
 
         return (subject, text.ToString(), html.ToString());
     }
-}
 
-/// <summary>
-/// Once an hour, emails the review requests that are due.
-/// </summary>
-[BackgroundTask(
-    Title = "Review requests",
-    Schedule = "15 * * * *",
-    Description = "Asks buyers who accept marketing to review what they bought, some days after paying.",
-    LockTimeout = 3_000,
-    LockExpiration = 900_000,
-    UsePipeline = true)]
-public sealed class ReviewRequestBackgroundTask : IBackgroundTask
-{
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-    {
-        return this.RunAsync(async run =>
-        {
-            var sent = await serviceProvider.GetRequiredService<ReviewRequestService>().SendDueAsync(cancellationToken);
-
-            run.AddItems(sent, "sent");
-        });
-    }
+    private string GetProductPath(string contentItemId)
+        => _linkGenerator.GetPathByAction("Display", "Item", new { area = "OrchardCore.Contents", contentItemId });
 }

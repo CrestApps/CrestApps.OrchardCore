@@ -1,7 +1,7 @@
 namespace CrestApps.OrchardCore.Diagnostics;
 
 /// <summary>
-/// One run of a background task measured by <see cref="BackgroundTaskTelemetry"/>. The work reports on it what it did:
+/// One run of a background task or a job measured by <see cref="BackgroundTaskTelemetry"/>. The work reports on it what it did:
 /// the items it processed, that it skipped its work, or a failure it logged and swallowed.
 /// </summary>
 public sealed class MeasuredTaskRun
@@ -29,6 +29,11 @@ public sealed class MeasuredTaskRun
     public IReadOnlyDictionary<string, long> Items => _items;
 
     /// <summary>
+    /// Gets the last exception the run logged and swallowed, or <see langword="null"/>.
+    /// </summary>
+    public Exception Error { get; private set; }
+
+    /// <summary>
     /// Adds items the run processed.
     /// </summary>
     /// <param name="count">The number of items. Zero and negative counts are ignored.</param>
@@ -47,11 +52,15 @@ public sealed class MeasuredTaskRun
     }
 
     /// <summary>
-    /// Records that the run did nothing because there was nothing due, or the feature it serves is off.
+    /// Records that the run did nothing because there was nothing due, or the feature it serves is off. A run that
+    /// reported an error stays failed.
     /// </summary>
     public void Skip()
     {
-        Outcome = CrestAppsOrchardCoreTelemetry.OutcomeSkipped;
+        if (Error is null && Outcome != CrestAppsOrchardCoreTelemetry.OutcomeError)
+        {
+            Outcome = CrestAppsOrchardCoreTelemetry.OutcomeSkipped;
+        }
     }
 
     /// <summary>
@@ -81,6 +90,7 @@ public sealed class MeasuredTaskRun
     {
         if (exception is not null)
         {
+            Error = exception;
             SetOutcomeFromException(exception);
 
             return;

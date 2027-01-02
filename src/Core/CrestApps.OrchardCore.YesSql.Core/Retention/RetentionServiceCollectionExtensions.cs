@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.Retention;
 using CrestApps.OrchardCore.YesSql.Core.Retention;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -23,7 +22,8 @@ public static class RetentionServiceCollectionExtensions
 
         services.AddOptions<RetentionOptions>().BindConfiguration("CrestApps:Retention");
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IRetentionPolicy, TPolicy>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, RetentionBackgroundTask>());
+        services.AddJob<RetentionJob>(RetentionJob.Name, RetentionJob.Describe)
+            .ReplaceBackgroundTask(RetentionJob.Name, "CrestApps.OrchardCore.YesSql.Core.Retention.RetentionBackgroundTask");
 
         return services;
     }

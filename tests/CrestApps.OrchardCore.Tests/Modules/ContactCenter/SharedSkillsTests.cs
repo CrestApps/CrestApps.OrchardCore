@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using OrchardCore.Security;
+using YesSql;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter;
@@ -236,6 +237,68 @@ public sealed class SharedSkillsTests
     }
 
     [Fact]
+    public async Task Backfill_AnAgentThatFails_LosesNothingOfTheOthers()
+    {
+        // Arrange: the catalog can't be written for the second of three agents.
+        var changed = new Mock<ISkillAssignmentHandler>();
+        changed
+            .Setup(handler => handler.AssignmentsChangedAsync(It.Is<SkillAssignmentsChangedContext>(context => context.Subject.Id == "user-2"), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException(new Document()));
+        await using var harness = await CreateAsync(services => services.AddSingleton(changed.Object));
+        await harness.AddSkillAsync("Spanish");
+
+        foreach (var userId in new[] { "user-1", "user-2", "user-3" })
+        {
+            await harness.RunAsync(services => services.GetRequiredService<IAgentProfileStore>().CreateAsync(new AgentProfile
+            {
+                Name = userId,
+                UserId = userId,
+                SkillProficiencies = [new AgentSkill { SkillId = "Spanish", Proficiency = 3 }],
+            }).AsTask());
+        }
+
+        var errors = new List<Exception>();
+
+        // Act
+        var pushed = await harness.RunAsync(services => services.GetRequiredService<SharedAgentSkillsBackfill>().RunAsync(100, errors.Add));
+
+        // Assert
+        Assert.Equal(2, pushed);
+        Assert.Single(errors);
+
+        foreach (var (userId, inStep) in new[] { ("user-1", true), ("user-2", false), ("user-3", true) })
+        {
+            var agent = await harness.RunAsync(services => services.GetRequiredService<IAgentProfileManager>().FindByUserIdAsync(userId));
+
+            Assert.Equal(inStep, AgentSkillsSync.IsInStep(agent));
+        }
+    }
+
+    [Fact]
+    public async Task Backfill_PushesASyncedAgent_WhoseLaterChangesWereNotSynced()
+    {
+        // Arrange
+        await using var harness = await CreateAsync(pending: new PendingAgentSkillsSyncs());
+        var spanish = await harness.AddSkillAsync("Spanish");
+        await harness.AddSkillAsync("French");
+        await SaveAgentAsync(harness, new AgentSkill { SkillId = "Spanish", Proficiency = 3 }, new AgentSkill { SkillId = "French", Proficiency = 3 });
+
+        // The save is kept but its sync never runs, as when it failed.
+        await SaveAgentProfileAsync(harness, new AgentSkill { SkillId = "Spanish", Proficiency = 5 });
+
+        // Act
+        var first = await harness.RunAsync(services => services.GetRequiredService<SharedAgentSkillsBackfill>().RunAsync(100));
+        var second = await harness.RunAsync(services => services.GetRequiredService<SharedAgentSkillsBackfill>().RunAsync(100));
+
+        // Assert
+        var assignment = Assert.Single(await GetAssignmentsAsync(harness));
+        Assert.Equal(1, first);
+        Assert.Equal(0, second);
+        Assert.Equal(spanish.ItemId, assignment.SkillId);
+        Assert.Equal(5, assignment.Proficiency);
+    }
+
+    [Fact]
     public async Task SavingAnAgent_WhenTheSkillsTablesAreMissing_KeepsTheAgentsChanges()
     {
         // Arrange
@@ -316,6 +379,7 @@ public sealed class SharedSkillsTests
                 services.AddSingleton<IContactCenterConfigurationCache, PassThroughConfigurationCache>();
                 ContactCenterSharedSkills.AddCatalog(services);
                 ContactCenterSharedSkills.AddAgentSync(services);
+                services.AddScoped<IContactCenterScopeExecutor, ContactCenterScopeExecutor>();
 
                 // No shell scope runs deferred tasks here, so the syncs are collected and run by the test.
                 services.AddSingleton(pending);

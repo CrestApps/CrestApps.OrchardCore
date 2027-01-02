@@ -4,7 +4,7 @@ using CrestApps.OrchardCore.ContentTransfer.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
+using CrestApps.OrchardCore.Omnichannel.Managements.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Managements.Models;
 using Dapper;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -247,7 +247,7 @@ public sealed class LeadImportProvider
             count++;
         }
 
-        var backfilled = state.Completed.Contains(LeadImportBackfillBackgroundTask.BackfillName);
+        var backfilled = state.Completed.Contains(LeadImportBackfillJob.BackfillName);
 
         return string.Create(CultureInfo.InvariantCulture, $"{backfilled}:{count}:{hash.ToHashCode()}");
     }
@@ -264,7 +264,7 @@ public sealed class LeadImportProvider
 
         var state = await _backfillState.GetOrCreateImmutableAsync();
 
-        if (state.Completed.Contains(LeadImportBackfillBackgroundTask.BackfillName))
+        if (state.Completed.Contains(LeadImportBackfillJob.BackfillName))
         {
             return [];
         }

@@ -3,13 +3,14 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Core;
+using CrestApps.OrchardCore.Transactions.Jobs;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using CrestApps.OrchardCore.Transactions.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -46,7 +47,7 @@ public sealed class UpcomingPaymentReminderTests
         };
 
         // Act
-        var due = TransactionReminderBackgroundTask.IsUpcomingReminderDue(transaction, new TransactionReminderSettings { UpcomingReminderDays = 3 }, _now);
+        var due = TransactionReminderJob.IsUpcomingReminderDue(transaction, new TransactionReminderSettings { UpcomingReminderDays = 3 }, _now);
 
         // Assert
         Assert.Equal(expected, due);
@@ -54,7 +55,7 @@ public sealed class UpcomingPaymentReminderTests
 
     [Fact]
     public void IsUpcomingReminderDue_WhenTurnedOff_SendsNothing()
-        => Assert.False(TransactionReminderBackgroundTask.IsUpcomingReminderDue(
+        => Assert.False(TransactionReminderJob.IsUpcomingReminderDue(
             new Transaction { TotalAmount = 50m, DueUtc = _now.AddDays(1) },
             new TransactionReminderSettings { UpcomingReminderDays = 0 },
             _now));
@@ -262,11 +263,11 @@ public sealed class UpcomingPaymentReminderTests
             .AddLogging()
             .BuildServiceProvider();
 
-        var task = new TransactionReminderBackgroundTask();
+        var task = new TransactionReminderJob();
 
         // Act
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await task.RunAsync(services, TestContext.Current.CancellationToken);
+        await task.RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(1, sent);
@@ -301,13 +302,13 @@ public sealed class UpcomingPaymentReminderTests
             .AddSingleton(paymentsInFlight.Object)
             .AddLogging()
             .BuildServiceProvider();
-        var task = new TransactionReminderBackgroundTask();
+        var task = new TransactionReminderJob();
 
         // Act
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await task.RunAsync(services, TestContext.Current.CancellationToken);
         var whileProcessing = (sent, events.Overdue.Count);
         inFlight = [];
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await task.RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert: neither chased nor overdue until the payment ends, and both as usual after it failed.
         Assert.Equal((0, 0), whileProcessing);

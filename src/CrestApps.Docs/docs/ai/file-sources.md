@@ -144,7 +144,7 @@ Both feed the same ingestion pipeline as the local connector, so the shared fiel
 
 ## Scheduling
 
-An hourly Orchard background task, **File source ingestion**, evaluates every enabled source and runs the
+An hourly Orchard background job, **File source ingestion**, evaluates every enabled source and runs the
 ones whose interval has elapsed. It runs per tenant, so a source only ever reads and writes within the
 tenant that owns it.
 
@@ -180,7 +180,7 @@ root `appsettings.json` that section sits under the `OrchardCore` key:
 | --- | --- | --- | --- |
 | `MaxItemsPerRun` | `int` | `200` | The most items a single run may take on when the source does not set its own limit. |
 | `MaxConcurrentFetches` | `int` | `2` | How many files are fetched at a time. |
-| `RunCheckIntervalMinutes` | `int` | `15` | Poll interval of the framework's own hosted scheduler. **It has no effect under Orchard Core**, where the hourly background task drives the schedule instead. |
+| `RunCheckIntervalMinutes` | `int` | `15` | Poll interval of the framework's own hosted scheduler. **It has no effect under Orchard Core**, where the hourly background job drives the schedule instead. |
 | `DefaultRunIntervalMinutes` | `int` | `1440` | The re-index interval used by a source that names none. |
 
 :::warning

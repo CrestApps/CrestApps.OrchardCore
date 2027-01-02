@@ -24,6 +24,7 @@ using OrchardCore.Modules.Manifest;
         CommerceConstants.Features.Foundation,
         OrchardCoreFeatureIds.Users,
         AddressConstants.Feature.ModuleId,
+        OrchardCoreFeatureIds.Jobs,
 
         // The account pages ask before removing an address with the shared browser helpers.
         ResourcesConstants.Feature.Area,

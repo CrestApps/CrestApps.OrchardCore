@@ -2,6 +2,7 @@ using System.Net;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
@@ -314,7 +315,7 @@ public sealed class ChildTenantsAdminHttpTests
 
             // Act: what the background task does every five minutes.
             await _fixture.Host.InTenantAsync(parent, services =>
-                new BackgroundTasks.ChildTenantMaintenanceBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken));
+                new Jobs.ChildTenantMaintenanceJob().RunAsync(services, TestContext.Current.CancellationToken));
 
             // Assert
             Assert.Null(_fixture.Host.GetSettings(entry.TenantName));
@@ -331,7 +332,7 @@ public sealed class ChildTenantsAdminHttpTests
     {
         // Act + Assert: the task runs in every tenant; outside a parent it must not touch anything.
         await _fixture.Host.InTenantAsync(TenantHierarchyFixture.Plain, services =>
-            new BackgroundTasks.ChildTenantMaintenanceBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken));
+            new Jobs.ChildTenantMaintenanceJob().RunAsync(services, TestContext.Current.CancellationToken));
     }
 
     [Fact]

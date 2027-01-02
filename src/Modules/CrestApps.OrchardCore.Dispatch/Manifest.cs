@@ -1,8 +1,8 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Geo;
-using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.Workforce;
+using CrestApps.OrchardCore.WorkOrders;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -22,6 +22,7 @@ using OrchardCore.Modules.Manifest;
         WorkOrdersConstants.Features.WorkOrders,
         WorkforceConstants.Features.Workforce,
         GeoConstants.Features.Geo,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -35,6 +36,7 @@ using OrchardCore.Modules.Manifest;
         DispatchConstants.Features.Dispatch,
         WorkforceConstants.Features.Portal,
         OrchardCoreFeatureIds.Media,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

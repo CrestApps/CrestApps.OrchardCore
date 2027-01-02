@@ -134,7 +134,7 @@ internal sealed class SeoAuditService
     }
 
     /// <summary>
-    /// Marks a content item as waiting for an audit, which the background task runs soon.
+    /// Marks a content item as waiting for an audit, which the background job runs soon.
     /// </summary>
     /// <param name="contentItem">The content item.</param>
     /// <returns>A task.</returns>
@@ -155,8 +155,8 @@ internal sealed class SeoAuditService
     }
 
     /// <summary>
-    /// Asks for pages to be audited again; the background task works through them over the next minutes. Pages never
-    /// audited are audited too: the background task finds them for every type, and for one type they are queued here.
+    /// Asks for pages to be audited again; the background job works through them over the next minutes. Pages never
+    /// audited are audited too: the background job finds them for every type, and for one type they are queued here.
     /// </summary>
     /// <param name="contentType">The content type whose pages to audit, or <see langword="null"/> for every page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -197,7 +197,7 @@ internal sealed class SeoAuditService
             return queued;
         }
 
-        // The background task finds pages never audited newest first, across every type; queue those of this type now so
+        // The background job finds pages never audited newest first, across every type; queue those of this type now so
         // the request covers all of them. An item excluded from audits loses its queued audit when the task reaches it.
         var audited = (await _session.QueryIndex<SeoPageAuditIndex>(index => index.ContentType == contentType).ListAsync(cancellationToken))
             .Select(index => index.ContentItemId)

@@ -1,11 +1,11 @@
-using Moq;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
-using CrestApps.OrchardCore.Payments.Models;
 using CrestApps.OrchardCore.PayLater.Handlers;
 using CrestApps.OrchardCore.PayLater.Models;
 using CrestApps.OrchardCore.PayLater.Services;
+using CrestApps.OrchardCore.Payments.Models;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using OrchardCore.Entities;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
@@ -93,7 +94,7 @@ public sealed class PayLaterDeferralTests
 
         var (task, services) = CreateRenewalTask(store, _now.AddMonths(1).AddDays(1));
 
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await task.RunAsync(services, TestContext.Current.CancellationToken);
 
         var next = Assert.Single(store.Transactions, t => t.Recurrence.CycleNumber == 2);
 
@@ -169,7 +170,7 @@ public sealed class PayLaterDeferralTests
             new PassThroughStringLocalizer<PayLaterCheckoutPaymentProvider>());
     }
 
-    private static (PayLaterRenewalBackgroundTask Task, IServiceProvider Services) CreateRenewalTask(FakeTransactionStore store, DateTime now)
+    private static (PayLaterRenewalJob Task, IServiceProvider Services) CreateRenewalTask(FakeTransactionStore store, DateTime now)
     {
         var services = new ServiceCollection();
 
@@ -183,6 +184,6 @@ public sealed class PayLaterDeferralTests
         services.AddSingleton(localClock.Object);
         services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
 
-        return (new PayLaterRenewalBackgroundTask(NullLogger<PayLaterRenewalBackgroundTask>.Instance), services.BuildServiceProvider());
+        return (new PayLaterRenewalJob(NullLogger<PayLaterRenewalJob>.Instance), services.BuildServiceProvider());
     }
 }

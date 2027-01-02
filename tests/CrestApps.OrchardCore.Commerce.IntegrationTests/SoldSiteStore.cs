@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Shell;
@@ -85,12 +84,11 @@ internal static class SoldSiteStore
         """).AsObject());
 
     /// <summary>
-    /// Runs the task that builds the sites that were paid for, once.
+    /// Runs the job that builds the sites that were paid for, once.
     /// </summary>
     /// <param name="host">The host.</param>
     public static Task RunProvisioningAsync(OrchardTestHost host)
-        => host.InTenantAsync(ShellSettings.DefaultShellName, services => services.GetServices<IBackgroundTask>().Single(task => task.GetType().Name == "TenantProvisioningBackgroundTask")
-            .DoWorkAsync(services, TestContext.Current.CancellationToken));
+        => host.InTenantAsync(ShellSettings.DefaultShellName, services => services.RunJobAsync("ProvisionTenantsJob", TestContext.Current.CancellationToken));
 
     /// <summary>
     /// Puts the job of a created site and its subscription back to how they were while the site was being set up, and makes

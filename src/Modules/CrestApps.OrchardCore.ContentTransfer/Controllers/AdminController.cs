@@ -1,7 +1,7 @@
-using CrestApps.OrchardCore.Calendars;
 using System.Data;
 using System.Diagnostics;
 using System.Security.Claims;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.ContentTransfer.Filters;
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
 using CrestApps.OrchardCore.ContentTransfer.Models;
@@ -674,7 +674,7 @@ public sealed partial class AdminController : Controller, IUpdateModel
 
         if (queued)
         {
-            // Store the filters so the background task can apply them.
+            // Store the filters so the background job can apply them.
             if (partialExport)
             {
                 entry.Put(new ExportFilterPart
@@ -807,7 +807,7 @@ public sealed partial class AdminController : Controller, IUpdateModel
                         written++;
                     }
 
-                    BackgroundTasks.ExportFilesBackgroundTask.RecordPage(ContentTransferDiagnostics.ModeInline, written, excluded);
+                    Jobs.ExportFilesJob.RecordPage(ContentTransferDiagnostics.ModeInline, written, excluded);
                     pageTelemetry.Succeed();
 
                     page++;
@@ -918,7 +918,7 @@ public sealed partial class AdminController : Controller, IUpdateModel
         // found the lock taken and gave up without a word. That included a run stuck on a row, which looked stalled.
         if (entry.Status == ContentTransferEntryStatus.Processing && await IsImportRunningAsync(entry.EntryId))
         {
-            await _notifier.InformationAsync(H["This import is already running. A run that stops responding on a row is stopped automatically after {0} minutes, and the import then continues from its last saved row.", (int)BackgroundTasks.ImportFilesBackgroundTask.RunLimits.RowTimeout.TotalMinutes]);
+            await _notifier.InformationAsync(H["This import is already running. A run that stops responding on a row is stopped automatically after {0} minutes, and the import then continues from its last saved row.", (int)Jobs.ImportFilesJob.RunLimits.RowTimeout.TotalMinutes]);
 
             return RedirectTo(returnUrl);
         }
@@ -1317,7 +1317,7 @@ public sealed partial class AdminController : Controller, IUpdateModel
     private async Task<bool> IsImportRunningAsync(string entryId)
     {
         (var locker, var locked) = await _distributedLock.TryAcquireLockAsync(
-            BackgroundTasks.ImportFilesBackgroundTask.GetImportLockKey(entryId),
+            Jobs.ImportFilesJob.GetImportLockKey(entryId),
             TimeSpan.FromMilliseconds(200),
             TimeSpan.FromSeconds(5));
 

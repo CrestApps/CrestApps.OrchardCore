@@ -16,7 +16,8 @@
         "OrchardCore.Users",
         "OrchardCore.SignalR",
         "CrestApps.OrchardCore.Users",
-        "CrestApps.OrchardCore.Resources"}, Description="Provides the provider-agnostic telephony services, SignalR hub, and site settings" +
+        "CrestApps.OrchardCore.Resources",
+        "OrchardCore.Jobs"}, Description="Provides the provider-agnostic telephony services, SignalR hub, and site settings" +
     ".", Id="CrestApps.OrchardCore.Telephony", Name="Telephony")]
 [assembly: OrchardCore.Modules.Manifest.Module(Author="The CrestApps Team", Category="Telephony", Description="Provides a provider-agnostic soft phone and SignalR hub for integrating telephony" +
     " providers.", Name="Telephony", Version="3.0.0", Website="https://crestapps.com")]
@@ -103,15 +104,6 @@ namespace CrestApps.OrchardCore.Telephony
         public Startup(OrchardCore.Environment.Shell.Configuration.IShellConfiguration shellConfiguration) { }
         public override void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder app, Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes, System.IServiceProvider serviceProvider) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
-    }
-}
-namespace CrestApps.OrchardCore.Telephony.BackgroundTasks
-{
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Reconciles in-progress soft-phone calls against the current provider state.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Telephony interaction reconciliation")]
-    public sealed class TelephonyInteractionReconciliationBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
-    {
-        public TelephonyInteractionReconciliationBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
 }
 namespace CrestApps.OrchardCore.Telephony.Controllers
@@ -317,6 +309,17 @@ namespace CrestApps.OrchardCore.Telephony.Indexes
     {
         public TelephonyUserConnectionIndexProvider(Microsoft.AspNetCore.Identity.ILookupNormalizer lookupNormalizer) { }
         public override void Describe(YesSql.Indexes.DescribeContext<OrchardCore.Users.Models.User> context) { }
+    }
+}
+namespace CrestApps.OrchardCore.Telephony.Jobs
+{
+    public sealed class TelephonyInteractionReconciliationJob : CrestApps.OrchardCore.Jobs.ExclusiveJob
+    {
+        public const string Name = "TelephonyInteractionReconciliation";
+        public TelephonyInteractionReconciliationJob() { }
+        public override System.TimeSpan LockExpiration { get; }
+        protected override System.Threading.Tasks.Task ExecuteAsync(System.IServiceProvider serviceProvider, CrestApps.OrchardCore.Diagnostics.MeasuredTaskRun run, System.Threading.CancellationToken cancellationToken) { }
+        public static void Describe(OrchardCore.Jobs.JobDescriptor job) { }
     }
 }
 namespace CrestApps.OrchardCore.Telephony.Migrations

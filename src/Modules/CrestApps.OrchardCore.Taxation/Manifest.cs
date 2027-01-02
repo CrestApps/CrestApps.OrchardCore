@@ -94,6 +94,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         TaxationConstants.Feature.Returns,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

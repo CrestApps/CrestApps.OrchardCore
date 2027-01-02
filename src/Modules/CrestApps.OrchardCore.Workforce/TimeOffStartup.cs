@@ -1,17 +1,16 @@
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Staff.Models;
-using CrestApps.OrchardCore.Workforce.BackgroundTasks;
 using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Core.Indexes;
 using CrestApps.OrchardCore.Workforce.Drivers;
+using CrestApps.OrchardCore.Workforce.Jobs;
 using CrestApps.OrchardCore.Workforce.Migrations;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Navigation;
 using CrestApps.OrchardCore.Workforce.PersonalData;
 using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -55,7 +54,8 @@ public sealed class TimeOffStartup : StartupBase
         services.AddDisplayDriver<BlackoutPeriodEditViewModel, BlackoutPeriodEditDisplayDriver>();
         services.AddDisplayDriver<TimeOffLedgerRowViewModel, TimeOffLedgerRowDisplayDriver>();
         services.AddDisplayDriver<StaffMember, WorkerTimeOffRowDisplayDriver>();
-        services.AddSingleton<IBackgroundTask, TimeOffAccrualBackgroundTask>();
+        services.AddJob<TimeOffAccrualJob>(TimeOffAccrualJob.Name, TimeOffAccrualJob.Describe)
+            .ReplaceBackgroundTask(TimeOffAccrualJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.TimeOffAccrualBackgroundTask");
         services.AddPermissionProvider<TimeOffPermissionsProvider>();
         services.AddNavigationProvider<TimeOffAdminMenu>();
     }
