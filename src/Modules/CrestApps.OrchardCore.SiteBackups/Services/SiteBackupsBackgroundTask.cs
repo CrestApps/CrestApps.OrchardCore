@@ -33,5 +33,10 @@ internal sealed class SiteBackupsBackgroundTask : IBackgroundTask
             serviceProvider.GetRequiredService<SiteBackupWorker>().StartAfterScope();
 
             run.AddItems(await serviceProvider.GetRequiredService<ISiteBackupService>().RequestDueAsync(cancellationToken), "requested");
+
+            if (await serviceProvider.GetRequiredService<ISiteRestoreService>().RequestDueDrillAsync(cancellationToken) is not null)
+            {
+                run.AddItems(1, "trial");
+            }
         });
 }

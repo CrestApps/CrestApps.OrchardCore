@@ -66,6 +66,19 @@ public static class TenantHierarchyShellSettingsExtensions
     }
 
     /// <summary>
+    /// Returns the UTC moment the tenant was restored to, or <see langword="null"/> when it wasn't or works by itself again.
+    /// </summary>
+    /// <param name="settings">The shell settings.</param>
+    public static DateTime? GetRestorePointUtc(this ShellSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        return DateTime.TryParseExact(settings[TenantHierarchyConstants.SettingsKeys.RestorePoint], "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var restorePointUtc)
+            ? restorePointUtc
+            : null;
+    }
+
+    /// <summary>
     /// Returns whether the tenant is a child of the given parent tenant.
     /// </summary>
     /// <param name="settings">The shell settings of the child tenant.</param>

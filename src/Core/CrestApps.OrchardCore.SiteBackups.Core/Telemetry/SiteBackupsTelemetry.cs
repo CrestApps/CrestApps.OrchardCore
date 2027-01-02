@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.SiteBackups.Models;
 
 namespace CrestApps.OrchardCore.SiteBackups.Core.Telemetry;
 
@@ -19,6 +20,11 @@ public static class SiteBackupsTelemetry
     /// </summary>
     public const string ReasonTag = "reason";
 
+    /// <summary>
+    /// The tag that says what a site is restored to.
+    /// </summary>
+    public const string KindTag = "kind";
+
     private static readonly Meter _meter = CrestAppsOrchardCoreTelemetry.CreateMeter("SiteBackups");
     private static readonly ActivitySource _source = CrestAppsOrchardCoreTelemetry.CreateActivitySource("SiteBackups");
 
@@ -26,6 +32,12 @@ public static class SiteBackupsTelemetry
         _meter,
         "crestapps.site_backups.backup.duration",
         "The duration of taking a backup of a site.",
+        CrestAppsOrchardCoreTelemetry.LongDurationBucketBoundaries);
+
+    private static readonly Histogram<double> _restoreDuration = CrestAppsOrchardCoreTelemetry.CreateDurationHistogram(
+        _meter,
+        "crestapps.site_backups.restore.duration",
+        "The duration of restoring a site or trying a backup.",
         CrestAppsOrchardCoreTelemetry.LongDurationBucketBoundaries);
 
     private static readonly Counter<long> _stored = _meter.CreateCounter<long>(
@@ -39,6 +51,14 @@ public static class SiteBackupsTelemetry
     /// <returns>The scope of the measurement.</returns>
     public static TelemetryScope StartBackup()
         => TelemetryScope.Start(_source, "crestapps.site_backups.backup", _duration, []);
+
+    /// <summary>
+    /// Starts measuring a restore.
+    /// </summary>
+    /// <param name="kind">What the site is restored to.</param>
+    /// <returns>The measurement, to be disposed when the restore ends.</returns>
+    public static TelemetryScope StartRestore(SiteRestoreKind kind)
+        => TelemetryScope.Start(_source, "crestapps.site_backups.restore", _restoreDuration, [new(KindTag, kind.ToString())]);
 
     /// <summary>
     /// Records what the store took.

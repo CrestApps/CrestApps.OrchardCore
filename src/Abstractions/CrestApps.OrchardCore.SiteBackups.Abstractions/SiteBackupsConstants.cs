@@ -11,6 +11,11 @@ public static class SiteBackupsConstants
     public const string CollectionName = "SiteBackup";
 
     /// <summary>
+    /// The collection the records of restores are in.
+    /// </summary>
+    public const string RestoreCollectionName = "SiteRestore";
+
+    /// <summary>
     /// The section of the host's configuration, in the OrchardCore section of the host or a tenant.
     /// </summary>
     public const string ConfigurationSection = "CrestApps:SiteBackups";

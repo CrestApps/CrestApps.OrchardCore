@@ -7,7 +7,9 @@ using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.BackgroundTasks;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.TenantHierarchy.IntegrationTests;
 
@@ -29,6 +31,8 @@ internal sealed class SiteBackupsHost : IAsyncDisposable
     }
 
     public TenantHierarchyTestHost Host { get; }
+
+    public string StoreFolder => Path.Combine(_folder, "store");
 
     public string Password { get; } = $"Th-{Guid.NewGuid():N}!aA1";
 
@@ -153,6 +157,95 @@ internal sealed class SiteBackupsHost : IAsyncDisposable
 
         return null;
     }
+
+    /// <summary>
+    /// Restores a child tenant and waits for the end.
+    /// </summary>
+    /// <param name="request">What to restore.</param>
+    /// <returns>The restore.</returns>
+    public async Task<SiteRestore> RestoreAsync(SiteRestoreRequest request)
+    {
+        var requested = await Host.InTenantAsync(Parent, async services =>
+        {
+            var restore = await services.GetRequiredService<ISiteRestoreService>().RequestAsync(request, Token);
+            services.GetRequiredService<SiteBackupWorker>().StartAfterScope();
+
+            return restore;
+        });
+        Assert.NotNull(requested);
+
+        for (var started = DateTime.UtcNow; DateTime.UtcNow - started < _patience; await Task.Delay(200, Token))
+        {
+            var restore = await Host.InTenantAsync(Parent, async services =>
+            {
+                var service = services.GetRequiredService<ISiteRestoreService>();
+                var state = await service.GetStateAsync(request.SiteId, Token);
+
+                return state.Open ?? (request.Kind == SiteRestoreKind.Drill ? await service.FindNewestDrillAsync(Token) : state.Newest);
+            });
+
+            if (!restore.IsOpen || restore.Error is not null)
+            {
+                return restore;
+            }
+        }
+
+        Assert.Fail("The restore didn't end.");
+
+        return null;
+    }
+
+    /// <summary>
+    /// Gets what is left to do for a child tenant after a restore.
+    /// </summary>
+    /// <param name="siteId">The child tenant.</param>
+    /// <returns>The state.</returns>
+    public Task<SiteRestoreTargetState> GetStateAsync(string siteId)
+        => Host.InTenantAsync(Parent, services => services.GetRequiredService<ISiteRestoreTarget>().GetStateAsync(siteId, Token));
+
+    /// <summary>
+    /// Gives a tenant another name, which is stored in its database.
+    /// </summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>A task that ends when it is saved.</returns>
+    public Task RenameAsync(string tenant, string name)
+        => Host.InTenantAsync(tenant, async services =>
+        {
+            var siteService = services.GetRequiredService<ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            site.SiteName = name;
+            await siteService.UpdateSiteSettingsAsync(site);
+        });
+
+    /// <summary>
+    /// Reads the name of a tenant from its database.
+    /// </summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <returns>The name.</returns>
+    public Task<string> GetNameAsync(string tenant)
+        => Host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ISiteService>().GetSiteSettingsAsync()).SiteName);
+
+    /// <summary>
+    /// Gets whether the background tasks of a tenant run.
+    /// </summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <returns><see langword="true"/> when at least one does.</returns>
+    public Task<bool> WorksByItselfAsync(string tenant)
+        => Host.InTenantAsync(tenant, async services =>
+        {
+            var settings = services.GetService<IBackgroundTaskSettingsProvider>();
+
+            foreach (var task in services.GetServices<IBackgroundTask>())
+            {
+                if (settings is null || (await settings.GetSettingsAsync(task)).Enable)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        });
 
     /// <summary>
     /// Protects a value with the keys of a tenant, like a module protects a password in its settings.

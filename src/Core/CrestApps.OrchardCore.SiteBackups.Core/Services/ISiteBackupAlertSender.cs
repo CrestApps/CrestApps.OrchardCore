@@ -14,4 +14,12 @@ public interface ISiteBackupAlertSender
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that ends when it was sent.</returns>
     Task SendFailedAsync(SiteBackup backup, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sends the alert that a backup couldn't be brought back in a trial.
+    /// </summary>
+    /// <param name="drill">The trial.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that ends when it was sent.</returns>
+    Task SendDrillFailedAsync(SiteRestore drill, CancellationToken cancellationToken = default);
 }

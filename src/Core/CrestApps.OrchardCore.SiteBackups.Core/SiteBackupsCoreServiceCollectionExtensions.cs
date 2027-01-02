@@ -22,7 +22,7 @@ public static class SiteBackupsCoreServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the service, its store in a folder, and the providers of SQLite and PostgreSQL. The module that uses it adds
-    /// <see cref="ISiteBackupSubjects"/> and binds <see cref="SiteBackupsOptions"/>.
+    /// <see cref="ISiteBackupSubjects"/> and <see cref="ISiteRestoreTarget"/>, and binds <see cref="SiteBackupsOptions"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
@@ -37,8 +37,26 @@ public static class SiteBackupsCoreServiceCollectionExtensions
             options.CollectionName = SiteBackupsConstants.CollectionName;
             options.MaxAttempts = SiteBackupHandler.MaxAttempts;
         });
-        services.AddLeasedWorkRunner<SiteBackup, SiteBackupHandler>(options => options.Backoff = LeasedWorkBackoff.Exponential(TimeSpan.FromMinutes(5), TimeSpan.FromHours(1)));
+        services.AddLeasedWorkRunner<SiteBackup, SiteBackupHandler>(options =>
+        {
+            options.Backoff = LeasedWorkBackoff.Exponential(TimeSpan.FromMinutes(5), TimeSpan.FromHours(1));
+            options.WaitDelay = TimeSpan.FromMinutes(5);
+        });
         services.AddOptions<LeasedWorkRunnerOptions<SiteBackup>>().Configure<IOptions<SiteBackupsOptions>>((runner, options) => runner.Lease = options.Value.Lease);
+
+        services.Configure<StoreCollectionOptions>(options => options.Collections.Add(SiteBackupsConstants.RestoreCollectionName));
+        services.AddSingleton<IIndexProvider, SiteRestoreIndexProvider>();
+        services.AddLeasedWorkQueue<SiteRestore>(options =>
+        {
+            options.CollectionName = SiteBackupsConstants.RestoreCollectionName;
+            options.MaxAttempts = SiteRestoreHandler.MaxAttempts;
+        });
+        services.AddLeasedWorkRunner<SiteRestore, SiteRestoreHandler>(options =>
+        {
+            options.Backoff = LeasedWorkBackoff.Exponential(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(10));
+            options.WaitDelay = TimeSpan.FromSeconds(30);
+        });
+        services.AddOptions<LeasedWorkRunnerOptions<SiteRestore>>().Configure<IOptions<SiteBackupsOptions>>((runner, options) => runner.Lease = options.Value.Lease);
 
         services.AddSingleton<SiteBackupCipher>();
         services.AddSingleton<PostgreSqlTools>();
@@ -52,6 +70,9 @@ public static class SiteBackupsCoreServiceCollectionExtensions
         services.AddScoped<SiteBackupRecords>();
         services.AddScoped<SiteBackupPruner>();
         services.AddScoped<ISiteBackupService, SiteBackupService>();
+        services.AddScoped<SiteRestoreRecords>();
+        services.AddScoped<SiteRestorer>();
+        services.AddScoped<ISiteRestoreService, SiteRestoreService>();
 
         return services;
     }

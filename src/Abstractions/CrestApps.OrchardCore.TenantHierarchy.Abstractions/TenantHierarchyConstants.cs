@@ -165,6 +165,11 @@ public static class TenantHierarchyConstants
         public const string Maintenance = "TenantHierarchy:Maintenance";
 
         /// <summary>
+        /// The UTC moment a child tenant was restored to. As long as it is there, the child tenant does nothing by itself.
+        /// </summary>
+        public const string RestorePoint = "TenantHierarchy:RestorePoint";
+
+        /// <summary>
         /// The section of a tenant configuration that lists the features that are always enabled.
         /// </summary>
         public const string Features = "Features";

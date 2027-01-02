@@ -27,6 +27,7 @@ public sealed class SiteBackupHandler : ILeasedWorkHandler<SiteBackup>
     private readonly ILeasedWorkQueue<SiteBackup> _queue;
     private readonly ISiteBackupSubjects _subjects;
     private readonly ISiteBackupService _service;
+    private readonly SiteRestoreRecords _restores;
     private readonly SiteBackupWriter _writer;
     private readonly SiteBackupPruner _pruner;
     private readonly IEnumerable<ISiteBackupAlertSender> _alerts;
@@ -42,6 +43,7 @@ public sealed class SiteBackupHandler : ILeasedWorkHandler<SiteBackup>
     /// <param name="queue">The queue.</param>
     /// <param name="subjects">The sites.</param>
     /// <param name="service">Looks whether backups can be taken.</param>
+    /// <param name="restores">The records of restores.</param>
     /// <param name="writer">Writes the backup.</param>
     /// <param name="pruner">Removes the older ones.</param>
     /// <param name="alerts">Tell people about a backup that failed.</param>
@@ -54,6 +56,7 @@ public sealed class SiteBackupHandler : ILeasedWorkHandler<SiteBackup>
         ILeasedWorkQueue<SiteBackup> queue,
         ISiteBackupSubjects subjects,
         ISiteBackupService service,
+        SiteRestoreRecords restores,
         SiteBackupWriter writer,
         SiteBackupPruner pruner,
         IEnumerable<ISiteBackupAlertSender> alerts,
@@ -66,6 +69,7 @@ public sealed class SiteBackupHandler : ILeasedWorkHandler<SiteBackup>
         _queue = queue;
         _subjects = subjects;
         _service = service;
+        _restores = restores;
         _writer = writer;
         _pruner = pruner;
         _alerts = alerts;
@@ -80,6 +84,12 @@ public sealed class SiteBackupHandler : ILeasedWorkHandler<SiteBackup>
     public async Task<LeasedWorkOutcome> HandleAsync(SiteBackup work, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(work);
+
+        // A restore moves what a backup reads, and reads backups that would be removed after this one.
+        if (await _restores.FindOpenAsync(work.SiteId, cancellationToken) is not null)
+        {
+            return LeasedWorkOutcome.Wait("The site is being restored.");
+        }
 
         using var telemetry = SiteBackupsTelemetry.StartBackup();
 

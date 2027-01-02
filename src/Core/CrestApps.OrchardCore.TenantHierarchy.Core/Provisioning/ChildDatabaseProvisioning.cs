@@ -93,6 +93,7 @@ public sealed class ChildDatabaseProvisioning
         ChildDatabaseStrategy strategy,
         string poolName,
         string provisionedResource,
+        bool retain = true,
         CancellationToken cancellationToken = default)
     {
         if (strategy == ChildDatabaseStrategy.SqlitePerChild || string.IsNullOrEmpty(provisionedResource))
@@ -101,6 +102,17 @@ public sealed class ChildDatabaseProvisioning
         }
 
         var context = CreateContext(tenantName, strategy, poolName, provisionedResource);
+
+        if (!retain && context?.Pool is { RetainRemovedDatabases: true } pool)
+        {
+            context.Pool = new DatabasePoolOptions
+            {
+                DatabaseProvider = pool.DatabaseProvider,
+                ConnectionString = pool.ConnectionString,
+                RetainRemovedDatabases = false,
+            };
+        }
+
         var provisioner = context is null
             ? null
             : _provisioners.FirstOrDefault(candidate => candidate.CanProvision(context));

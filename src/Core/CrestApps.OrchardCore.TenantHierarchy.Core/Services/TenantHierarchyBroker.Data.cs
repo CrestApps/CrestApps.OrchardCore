@@ -52,18 +52,17 @@ public sealed partial class TenantHierarchyBroker
             return null;
         }
 
-        var shellOptions = _serviceProvider.GetRequiredService<IOptions<ShellOptions>>().Value;
         var data = new ChildTenantData
         {
             TenantName = child.Name,
-            Folder = Path.Combine(shellOptions.ShellsApplicationDataPath, shellOptions.ShellsContainerName, child.Name),
+            Folder = GetTenantFolder(child.Name),
             DatabaseProvider = child["DatabaseProvider"],
             Schema = child["Schema"],
             TablePrefix = child["TablePrefix"],
 
             // A SQLite file is in the folder of its tenant, and the settings don't name it.
             ConnectionString = string.Equals(child["DatabaseProvider"], DatabaseProviderNames.Sqlite, StringComparison.OrdinalIgnoreCase)
-                ? SqliteHelper.GetConnectionString(_serviceProvider.GetRequiredService<IOptions<SqliteOptions>>().Value, shellOptions, child)
+                ? GetSqliteConnectionString(child)
                 : child["ConnectionString"],
         };
 
@@ -77,4 +76,7 @@ public sealed partial class TenantHierarchyBroker
 
         return data;
     }
+
+    private string GetSqliteConnectionString(ShellSettings child)
+        => SqliteHelper.GetConnectionString(_serviceProvider.GetRequiredService<IOptions<SqliteOptions>>().Value, GetShellOptions(), child);
 }

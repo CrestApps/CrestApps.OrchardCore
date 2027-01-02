@@ -150,4 +150,10 @@ public sealed class ChildTenantEntry
     /// the site was turned on again, so it is recorded once.
     /// </summary>
     public bool IsRemovalBlocked { get; set; }
+
+    /// <summary>
+    /// Gets or sets the other databases and folders of the tenant: one it is being restored to, and the ones it had before.
+    /// They go with it when it is removed.
+    /// </summary>
+    public List<ChildTenantReplacement> Replacements { get; set; } = [];
 }

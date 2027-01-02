@@ -29,4 +29,9 @@ public sealed class SiteBackupSettings
     /// Gets or sets the months one backup of each month is kept.
     /// </summary>
     public int KeepMonths { get; set; } = 6;
+
+    /// <summary>
+    /// Gets or sets whether a backup of a random site is tried each week.
+    /// </summary>
+    public bool TryWeekly { get; set; } = true;
 }

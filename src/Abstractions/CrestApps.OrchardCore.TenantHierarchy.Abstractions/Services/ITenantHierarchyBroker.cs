@@ -128,6 +128,44 @@ public interface ITenantHierarchyBroker
     Task<ChildTenantData> GetChildDataAsync(string entryId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Makes an empty database and folder beside the ones a child tenant uses, for a copy of it. The child tenant isn't
+    /// touched. Remove them with <see cref="RemoveChildPlaceAsync"/> when they aren't used.
+    /// </summary>
+    /// <param name="entryId">The entry identifier.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The place, or why none could be made.</returns>
+    Task<ChildTenantPlaceResult> CreateChildPlaceAsync(string entryId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Moves a child tenant to another of its databases and folders, and keeps the ones it used. It answers with its
+    /// maintenance page for the seconds this takes. Afterwards it does nothing by itself until
+    /// <see cref="ReleaseChildWorkAsync"/>. When the application stops in between, call it again with the same identifier.
+    /// </summary>
+    /// <param name="entryId">The entry identifier.</param>
+    /// <param name="placeId">The identifier of the place.</param>
+    /// <param name="restorePointUtc">The UTC moment the data there shows, or <see langword="null"/> for a place it had before.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests, which are heard before the switch begins.</param>
+    /// <returns>What came of it.</returns>
+    Task<ChildTenantSwitchResult> SwitchChildAsync(string entryId, string placeId, DateTime? restorePointUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes a database and folder a child tenant doesn't use.
+    /// </summary>
+    /// <param name="entryId">The entry identifier.</param>
+    /// <param name="placeId">The identifier of the place.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result. Removing one that is gone succeeds.</returns>
+    Task<TenantHierarchyResult> RemoveChildPlaceAsync(string entryId, string placeId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lets a child tenant that was restored work by itself again, after it caught up with what happened outside it.
+    /// </summary>
+    /// <param name="entryId">The entry identifier.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result. When catching up fails, the work stays on hold.</returns>
+    Task<TenantHierarchyResult> ReleaseChildWorkAsync(string entryId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Enables or disables features in a child tenant of the current parent tenant. Features the child may not
     /// enable and features that are always enabled are ignored.
     /// </summary>

@@ -1,3 +1,5 @@
+using CrestApps.Core.Models;
+using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.SiteBackups.Models;
@@ -11,8 +13,9 @@ using OrchardCore.Environment.Shell.Scope;
 namespace CrestApps.OrchardCore.SiteBackups.Core.Services;
 
 /// <summary>
-/// Takes the backups that were asked for, one after the other, beside everything else this server does. A large site takes
-/// long, and neither a page nor the other background work of the tenant waits for it.
+/// Takes the backups and does the restores that were asked for, beside everything else this server does. A large site takes
+/// long, and neither a page nor the other background work of the tenant waits for it. Backups are taken one after the
+/// other, and so are restores, and a restore doesn't wait for the backups of other sites.
 /// </summary>
 public sealed class SiteBackupWorker
 {
@@ -21,7 +24,8 @@ public sealed class SiteBackupWorker
     private readonly IHostApplicationLifetime _lifetime;
     private readonly SiteBackupWorkFolders _workFolders;
     private readonly ILogger _logger;
-    private int _isRunning;
+    private readonly Work _backups = new("site_backups", DrainAsync<SiteBackup>);
+    private readonly Work _restores = new("site_restores", DrainAsync<SiteRestore>);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SiteBackupWorker"/> class.
@@ -52,14 +56,15 @@ public sealed class SiteBackupWorker
     public void StartAfterScope()
         => ShellScope.AddDeferredTask(_ =>
         {
-            Start();
+            Start(_backups);
+            Start(_restores);
 
             return Task.CompletedTask;
         });
 
-    private void Start()
+    private void Start(Work work)
     {
-        if (Interlocked.CompareExchange(ref _isRunning, 1, 0) != 0)
+        if (Interlocked.CompareExchange(ref work.IsRunning, 1, 0) != 0)
         {
             return;
         }
@@ -67,11 +72,11 @@ public sealed class SiteBackupWorker
         // The scope that starts it ends at once, and its context must not follow the work.
         using (ExecutionContext.SuppressFlow())
         {
-            _ = Task.Run(RunAsync);
+            _ = Task.Run(() => RunAsync(work));
         }
     }
 
-    private async Task RunAsync()
+    private async Task RunAsync(Work work)
     {
         try
         {
@@ -80,22 +85,33 @@ public sealed class SiteBackupWorker
             await AfterResponseWork.RunAsync(
                 _shellHost,
                 _shellSettings,
-                scope => DeferredWork.RunAsync("site_backups", traceParent: null, scope, WorkAsync),
+                scope => DeferredWork.RunAsync(work.Name, traceParent: null, scope, shellScope => work.DrainAsync(shellScope, _lifetime.ApplicationStopping)),
                 _logger);
         }
         finally
         {
-            Interlocked.Exchange(ref _isRunning, 0);
+            Interlocked.Exchange(ref work.IsRunning, 0);
         }
     }
 
-    private async Task WorkAsync(ShellScope scope)
+    private static async Task DrainAsync<T>(ShellScope scope, CancellationToken stopping)
+        where T : CatalogItem, ILeasedWorkItem
     {
-        var runner = scope.ServiceProvider.GetRequiredService<LeasedWorkRunner<SiteBackup>>();
+        var runner = scope.ServiceProvider.GetRequiredService<LeasedWorkRunner<T>>();
 
         // One that fails is due again later, so this ends.
-        while (await runner.RunDueAsync(_lifetime.ApplicationStopping) is { Done: > 0 } or { Failed: > 0 } && !_lifetime.ApplicationStopping.IsCancellationRequested)
+        while (await runner.RunDueAsync(stopping) is { Done: > 0 } or { Failed: > 0 } && !stopping.IsCancellationRequested)
         {
         }
+    }
+
+    private sealed class Work(string name, Func<ShellScope, CancellationToken, Task> drainAsync)
+    {
+        // A field, as it is exchanged in one step.
+        public int IsRunning;
+
+        public string Name { get; } = name;
+
+        public Func<ShellScope, CancellationToken, Task> DrainAsync { get; } = drainAsync;
     }
 }

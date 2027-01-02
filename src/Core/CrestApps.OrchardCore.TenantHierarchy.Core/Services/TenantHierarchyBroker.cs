@@ -515,6 +515,7 @@ public sealed partial class TenantHierarchyBroker : ITenantHierarchyBroker
             },
             Address = GetChildAddress(child),
             SettingsVersionId = child.VersionId,
+            RestorePointUtc = child.GetRestorePointUtc(),
         };
     }
 
@@ -627,7 +628,7 @@ public sealed partial class TenantHierarchyBroker : ITenantHierarchyBroker
         return parent;
     }
 
-    private async Task<T> InScopeAsync<T>(ShellSettings target, Func<IServiceProvider, Task<T>> operation, Action<Exception> onFailed = null)
+    private async Task<T> InScopeAsync<T>(ShellSettings target, Func<IServiceProvider, Task<T>> operation, Action<Exception> onFailed = null, TimeSpan? timeout = null)
     {
         try
         {
@@ -645,7 +646,7 @@ public sealed partial class TenantHierarchyBroker : ITenantHierarchyBroker
                 });
 
                 return result;
-            }).WaitAsync(CallTimeout);
+            }).WaitAsync(timeout ?? CallTimeout);
         }
         catch (Exception ex) when (ex is not TenantHierarchyAccessDeniedException && !ex.IsFatal())
         {
@@ -668,8 +669,11 @@ public sealed partial class TenantHierarchyBroker : ITenantHierarchyBroker
     private static Task<T> RunForAsync<T>(string tenantName, Func<Task<T>> operation)
         => BrokerCallContext.RunAsync(tenantName, operation);
 
-    private Task DeprovisionAsync(ChildTenantEntry entry)
-        => _databaseProvisioning.DeprovisionAsync(entry.TenantName, entry.DatabaseStrategy, entry.DatabasePool, entry.ProvisionedResource);
+    private async Task DeprovisionAsync(ChildTenantEntry entry)
+    {
+        await DeletePlacesAsync(entry);
+        await _databaseProvisioning.DeprovisionAsync(entry.TenantName, entry.DatabaseStrategy, entry.DatabasePool, entry.ProvisionedResource);
+    }
 
     // A setup takes a while. What was saved on the entry meanwhile, such as its owner, is kept.
     private static async Task<ChildTenantEntry> ReloadEntryAsync(ChildTenantEntryStore store, string entryId)

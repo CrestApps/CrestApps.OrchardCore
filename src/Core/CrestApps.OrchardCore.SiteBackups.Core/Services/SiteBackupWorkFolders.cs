@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using CrestApps.OrchardCore.SiteBackups.Core.Stores;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,6 +15,7 @@ public sealed class SiteBackupWorkFolders
 {
     private const string DefaultFolder = "SiteBackupWork";
 
+    private readonly ConcurrentDictionary<string, bool> _active = new(StringComparer.Ordinal);
     private readonly string _root;
     private readonly string _own;
     private readonly TimeSpan _abandonedAfter;
@@ -51,15 +53,17 @@ public sealed class SiteBackupWorkFolders
     }
 
     /// <summary>
-    /// Makes an empty folder for a backup.
+    /// Makes an empty folder for a backup or a restore.
     /// </summary>
-    /// <param name="backupId">The backup.</param>
+    /// <param name="workId">The backup or the restore.</param>
     /// <returns>The folder, which is deleted when it is disposed.</returns>
-    public SiteBackupWorkFolder Create(string backupId)
+    public SiteBackupWorkFolder Create(string workId)
     {
-        var folder = Path.Combine(_own, SiteBackupPaths.Check(backupId));
+        var folder = Path.Combine(_own, SiteBackupPaths.Check(workId));
 
-        // What a process that was killed left of the same backup is no use.
+        _active[folder] = true;
+
+        // What a process that was killed left of the same work is no use.
         Delete(folder);
 
         if (OperatingSystem.IsWindows())
@@ -71,12 +75,16 @@ public sealed class SiteBackupWorkFolders
             Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
-        return new SiteBackupWorkFolder(folder, Delete);
+        return new SiteBackupWorkFolder(folder, path =>
+        {
+            Delete(path);
+            _active.TryRemove(path, out _);
+        });
     }
 
     /// <summary>
     /// Deletes what a process of this server left when it was killed, and what another server that is gone left long ago.
-    /// Call it when this server takes no backup.
+    /// What this process works in is left alone.
     /// </summary>
     public void Purge()
     {
@@ -88,6 +96,11 @@ public sealed class SiteBackupWorkFolders
         // Servers can share the folder of the application's data, so the work of another one is left alone.
         foreach (var folder in Directory.GetDirectories(_root).SelectMany(Directory.GetDirectories))
         {
+            if (_active.ContainsKey(folder))
+            {
+                continue;
+            }
+
             if (Path.GetDirectoryName(folder) == _own || Directory.GetLastWriteTimeUtc(folder) < _clock.UtcNow - _abandonedAfter)
             {
                 Delete(folder);

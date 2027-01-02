@@ -6,6 +6,36 @@ namespace CrestApps.OrchardCore.SiteBackups;
 public static class SiteBackupErrors
 {
     /// <summary>
+    /// The site has another kind of database, or another schema, than when the backup was taken.
+    /// </summary>
+    public const string DatabaseChanged = "database-changed";
+
+    /// <summary>
+    /// No second database could be made for the site.
+    /// </summary>
+    public const string NoPlace = "no-place";
+
+    /// <summary>
+    /// The site was answering requests for too long to be moved to the restored copy.
+    /// </summary>
+    public const string SiteBusy = "site-busy";
+
+    /// <summary>
+    /// The site couldn't be moved to the restored copy.
+    /// </summary>
+    public const string SwitchFailed = "switch-failed";
+
+    /// <summary>
+    /// The site was restored and couldn't be resumed.
+    /// </summary>
+    public const string ResumeFailed = "resume-failed";
+
+    /// <summary>
+    /// The log of the database server doesn't reach the moment.
+    /// </summary>
+    public const string MomentUnavailable = "moment-unavailable";
+
+    /// <summary>
     /// The host's configuration has no key that backups are encrypted with.
     /// </summary>
     public const string NoKey = "no-key";

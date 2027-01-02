@@ -42,6 +42,7 @@ public sealed class Startup : StartupBase
         services.Configure<SiteBackupsOptions>(_shellConfiguration.GetSection(SiteBackupsConstants.ConfigurationSection));
         services.AddSiteBackupsCoreServices();
         services.AddScoped<ISiteBackupSubjects, ChildTenantBackupSubjects>();
+        services.AddScoped<ISiteRestoreTarget, ChildTenantRestoreTarget>();
         services.AddScoped<ChildTenantBackupConsole>();
         services.AddScoped<SiteBackupText>();
         services.AddDataMigration<SiteBackupsMigrations>();

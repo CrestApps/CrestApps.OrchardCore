@@ -253,8 +253,8 @@ public sealed class ProvisioningTests
             NullLogger<ChildDatabaseProvisioning>.Instance);
 
         // Act
-        await provisioning.DeprovisionAsync("u_abc", ChildDatabaseStrategy.SqlitePerChild, null, "anything", TestContext.Current.CancellationToken);
-        await provisioning.DeprovisionAsync("u_abc", ChildDatabaseStrategy.TablePrefixPerChild, "pool", null, TestContext.Current.CancellationToken);
+        await provisioning.DeprovisionAsync("u_abc", ChildDatabaseStrategy.SqlitePerChild, null, "anything", cancellationToken: TestContext.Current.CancellationToken);
+        await provisioning.DeprovisionAsync("u_abc", ChildDatabaseStrategy.TablePrefixPerChild, "pool", null, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         provisioner.Verify(candidate => candidate.DeprovisionAsync(It.IsAny<ChildDatabaseProvisioningContext>(), It.IsAny<CancellationToken>()), Times.Never);

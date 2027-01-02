@@ -31,6 +31,7 @@ public sealed class SiteBackupService : ISiteBackupService
 
     private readonly ILeasedWorkQueue<SiteBackup> _queue;
     private readonly SiteBackupRecords _records;
+    private readonly SiteRestoreRecords _restores;
     private readonly SiteBackupReader _reader;
     private readonly SiteBackupPruner _pruner;
     private readonly SiteBackupCipher _cipher;
@@ -46,6 +47,7 @@ public sealed class SiteBackupService : ISiteBackupService
     /// </summary>
     /// <param name="queue">The queue.</param>
     /// <param name="records">The records.</param>
+    /// <param name="restores">The records of restores.</param>
     /// <param name="reader">Finds the backups in the store.</param>
     /// <param name="pruner">Removes what is no longer kept.</param>
     /// <param name="cipher">Knows whether there is a key.</param>
@@ -58,6 +60,7 @@ public sealed class SiteBackupService : ISiteBackupService
     public SiteBackupService(
         ILeasedWorkQueue<SiteBackup> queue,
         SiteBackupRecords records,
+        SiteRestoreRecords restores,
         SiteBackupReader reader,
         SiteBackupPruner pruner,
         SiteBackupCipher cipher,
@@ -70,6 +73,7 @@ public sealed class SiteBackupService : ISiteBackupService
     {
         _queue = queue;
         _records = records;
+        _restores = restores;
         _reader = reader;
         _pruner = pruner;
         _cipher = cipher;
@@ -168,6 +172,12 @@ public sealed class SiteBackupService : ISiteBackupService
         }
 
         await using var acquiredLock = locker;
+
+        // A restore reads the backup, and maybe others of the site.
+        if (await _restores.FindOpenAsync(backup.SiteId, cancellationToken) is not null)
+        {
+            return false;
+        }
 
         if (backup.IsComplete)
         {
@@ -279,6 +289,9 @@ public sealed class SiteBackupService : ISiteBackupService
         return (newest?.ItemId, open?.ItemId, failed?.ItemId);
     }
 
+    internal static string GetLockName(string siteId)
+        => $"SiteBackups_{siteId}";
+
     private Task<(ILocker Locker, bool Locked)> LockAsync(string siteId, TimeSpan expiration)
-        => _distributedLock.TryAcquireLockAsync($"SiteBackups_{siteId}", _lockTimeout, expiration);
+        => _distributedLock.TryAcquireLockAsync(GetLockName(siteId), _lockTimeout, expiration);
 }
