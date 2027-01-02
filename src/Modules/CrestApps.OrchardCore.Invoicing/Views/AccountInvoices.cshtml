@@ -49,7 +49,7 @@
                             <td><a asp-area="@InvoicingConstants.Features.Area" asp-controller="InvoicesAdmin" asp-action="Detail" asp-route-itemId="@invoice.ItemId">@(string.IsNullOrEmpty(invoice.Number) ? T["Draft invoice"].Value : invoice.Number)</a></td>
                             @* Issue and due dates are dates, kept as dates: shown as they are. *@
                             <td>@invoice.IssueDate?.ToString("d")</td>
-                            <td>@invoice.DueDate?.ToString("d")</td>
+                            <td>@(InvoiceAging.DueDate(invoice)?.ToString("d"))</td>
                             <td class="text-end text-nowrap">@(string.IsNullOrEmpty(invoice.Currency) ? null : MoneyFormatter.Format(invoice.Totals?.Total ?? 0m, invoice.Currency))</td>
                             <td class="text-end text-nowrap">@(string.IsNullOrEmpty(invoice.Currency) || invoice.Status == InvoiceStatus.Draft ? null : MoneyFormatter.Format(invoice.AmountDue, invoice.Currency))</td>
                             <td><partial name="_InvoiceStatusBadge" model="invoice" /></td>

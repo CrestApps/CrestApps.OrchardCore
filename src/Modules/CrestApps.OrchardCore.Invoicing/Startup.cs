@@ -28,6 +28,7 @@ using CrestApps.OrchardCore.Taxation;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.WorkOrders.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,6 +82,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<CreditNoteIndexProvider>()
             .AddIndexNumberReading()
             .AddDataMigration<InvoicingMigrations>()
+            .AddResumableStep<InvoicePartDueDatesStep>()
             .AddPermissionProvider<InvoicingPermissionProvider>()
             .AddSiteDisplayDriver<InvoicingSettingsDisplayDriver>()
             .AddNavigationProvider<InvoicingSettingsAdminMenu>()

@@ -42,7 +42,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Find a conversation with listMessagingConversations and read it with getMessagingConversation before you reply to, update or transfer it. Call transferMessagingConversation without targetId to list who it can go to.
                 - sendMessagingMessage and sendMessagingBroadcast reach real customers and cost carrier fees: send only the text the job gives, and only when it asks you to send. A broadcast goes to existing CRM contacts by contact id, never to typed numbers.
                 - Look up desk, status, priority and category ids with listTicketOptions before createTicket or updateTicket, and find a ticket with searchTickets or getTicket before you reply. addTicketReply e-mails a public reply to the requester; set internal to true for a note only staff see.
-                - Find a customer's ticket with searchTickets and words of the customer's name or of the subject, in any order. Don't look the customer up first.
+                - Find a customer's ticket with searchTickets: give the person's or the business's name as requester, or words of the subject as query. Don't look the customer up first.
                 - searchTickets with dueBefore lists the tickets that miss a service-level target before a time, soonest first, and with overdue those already past one. Its times are in the user's time zone.
                 - mergeTickets closes a ticket for good: read both first, and use linkTicket when they are only related.
                 - Answer how-to questions from searchKnowledgeBase, and read the whole article with getKnowledgeArticle when the matching passage is not enough. Give the article's link.

@@ -58,7 +58,7 @@
                 <dd class="col-sm-8">@issueDate.ToString("d")</dd>
             }
 
-            @if (invoice.DueDate is { } dueDate)
+            @if (InvoiceAging.DueDate(invoice) is { } dueDate)
             {
                 <dt class="col-sm-4">@T["Due"]</dt>
                 <dd class="col-sm-8">

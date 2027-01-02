@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -269,12 +270,34 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
 
         if (invoice.AmountDue > 0m && !string.IsNullOrEmpty(invoice.TransactionId) &&
             _serviceProvider.GetService<ITransactionPayLinkService>() is { } payLinks &&
-            await _serviceProvider.GetRequiredService<ITransactionManager>().FindByIdAsync(invoice.TransactionId, cancellationToken) is { } transaction)
+            await FindPayableAsync(invoice, cancellationToken) is { } transaction)
         {
             values[InvoicingConstants.EmailKinds.PayUrlValueName] = await payLinks.CreatePayUrlAsync(transaction, cancellationToken);
         }
 
         return values;
+    }
+
+    // What the pay link pays: the invoice's own debt or, of an invoice split into parts, the oldest part still owed. The parts
+    // replaced the invoice's own debt, which can't be paid any more.
+    private async Task<Transaction> FindPayableAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        var transactions = _serviceProvider.GetRequiredService<ITransactionManager>();
+
+        if (string.IsNullOrEmpty(invoice.InstallmentPlanId))
+        {
+            return await transactions.FindByIdAsync(invoice.TransactionId, cancellationToken);
+        }
+
+        foreach (var part in invoice.Schedule.Where(part => !string.IsNullOrEmpty(part.TransactionId)).OrderBy(part => part.DueDate))
+        {
+            if (await transactions.FindByIdAsync(part.TransactionId, cancellationToken) is { Status: TransactionStatus.Outstanding, OutstandingAmount: > 0m } payment)
+            {
+                return payment;
+            }
+        }
+
+        return null;
     }
 
     // A reminder of an invoice paid in parts asks for the parts that are late, or for the next one when none is, never for
@@ -288,7 +311,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
 
         var today = DateOnly.FromDateTime((await _serviceProvider.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
         var owed = InvoiceAging.OwedByDay(invoice, today);
-        var asked = Math.Max(owed[0].Amount, owed.Where(part => part.Due < today).Sum(part => part.Amount));
+        var asked = Math.Max(owed[0].Amount, owed.Where(part => part.Due <= today).Sum(part => part.Amount));
 
         values[InvoicingConstants.EmailKinds.AmountDueValueName] = CurrencyFormat.WithCode(asked, invoice.Currency);
         values[InvoicingConstants.EmailKinds.DueDateValueName] = owed[0].Due.ToString("d", CultureInfo.CurrentCulture);

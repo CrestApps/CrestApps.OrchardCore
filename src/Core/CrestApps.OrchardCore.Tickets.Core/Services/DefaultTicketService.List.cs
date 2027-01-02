@@ -99,6 +99,14 @@ public sealed partial class DefaultTicketService
             }
         }
 
+        if (query.Requesters is not null)
+        {
+            // A value no ticket ever has, so an empty list matches nothing in an IN clause.
+            string[] people = [.. query.Requesters, "\u0000"];
+            string[] accounts = [.. query.Requesters.Select(AccountIdOf).Where(accountId => accountId is not null), "\u0000"];
+            tickets = tickets.Where(index => index.Requester.IsIn(people) || index.AccountId.IsIn(accounts));
+        }
+
         if (!string.IsNullOrEmpty(filter.AccountId))
         {
             var accountId = filter.AccountId;
@@ -163,4 +171,8 @@ public sealed partial class DefaultTicketService
 
         return tickets;
     }
+
+    // The account a requester is, whose people's tickets are all listed, or null for a person.
+    private static string AccountIdOf(string requester)
+        => PartyRef.TryParse(requester, out var party) && string.Equals(party.Kind, PartyKinds.Account, StringComparison.OrdinalIgnoreCase) ? party.Id : null;
 }

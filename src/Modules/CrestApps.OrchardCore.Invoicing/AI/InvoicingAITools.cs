@@ -3,9 +3,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Invoicing.AI.Access;
+using CrestApps.OrchardCore.Invoicing.AI.Calls;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -42,6 +44,14 @@ public sealed class InvoicingAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddAIToolCallDescriber<InvoiceCallDescriber>(
+            IssueInvoiceTool.TheName,
+            DecideInvoiceApprovalTool.TheName,
+            VoidInvoiceTool.TheName,
+            WriteOffInvoiceTool.TheName,
+            RecordInvoicePaymentTool.TheName,
+            SendInvoiceReminderTool.ToolName);
+
         services.AddCoreAITool<FindInvoicesTool>(FindInvoicesTool.ToolName).WithTitle(S["Find invoices"]).WithDescription(S["Finds invoices by status, customer or number, with what each still owes."]).WithCategory(S["Invoicing"]).AsRead()
             .RequirePermission(InvoicingPermissions.ViewInvoices)
             .Selectable();
@@ -157,8 +167,8 @@ public abstract class InvoicingToolBase : AIFunction
             ["total"] = invoice.Totals?.Total ?? 0m,
             ["amountDue"] = invoice.AmountDue,
             ["issueDate"] = invoice.IssueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["dueDate"] = invoice.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["overdue"] = invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m && invoice.DueDate is { } due && due < today,
+            ["dueDate"] = InvoiceAging.DueDate(invoice)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["overdue"] = InvoiceLifecycle.IsOverdue(invoice, today),
         };
 
     protected static string AdminLink(IServiceProvider services, string invoiceId)

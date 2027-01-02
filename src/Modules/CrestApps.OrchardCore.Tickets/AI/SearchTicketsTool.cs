@@ -33,6 +33,11 @@ public sealed class SearchTicketsTool : TicketAITool
     /// </summary>
     internal const int TargetsPerRead = 500;
 
+    // How many of each kind a name may find.
+    private const int MaxRequesters = 50;
+
+    private static readonly string[] _requesterKinds = [PartyKinds.Contact, PartyKinds.Customer, PartyKinds.Account, PartyKinds.User];
+
     public SearchTicketsTool()
         : base("""
             "query": { "type": "string", "description": "A ticket number, or words that are all in the subject." },
@@ -40,7 +45,7 @@ public sealed class SearchTicketsTool : TicketAITool
             "deskId": { "type": "string", "description": "Only this desk's tickets, from listTicketOptions." },
             "teamId": { "type": "string", "description": "Only the tickets of this team." },
             "assignee": { "type": "string", "description": "'me' (the signed-in user), 'unassigned' or a user id." },
-            "requester": { "type": "string", "description": "Who asked: their e-mail address, or Kind:Id from findParty, such as Contact:4x7. Account:Id finds the tickets of everyone at that account." },
+            "requester": { "type": "string", "description": "Who asked: the name of a person or a business, their e-mail address, or Kind:Id from findParty, such as Contact:4x7. A business finds the tickets of everyone at it." },
             "dueBefore": { "type": "string", "description": "Only the tickets that miss a service-level target between now and this time if nobody acts, as a local date and time (yyyy-MM-ddTHH:mm). Those that wait for the requester miss nothing." },
             "overdue": { "type": "boolean", "description": "True for the tickets already past a target. With dueBefore, both are listed." },
             "sort": { "type": "string", "enum": ["updated", "created", "due", "priority"], "description": "Latest change first (the default), newest first, soonest target first (the default with dueBefore or overdue), or most urgent first." },
@@ -87,6 +92,19 @@ public sealed class SearchTicketsTool : TicketAITool
             return "Nothing was searched: no desk has that id. Take one from listTicketOptions.";
         }
 
+        IReadOnlyList<string> requesters = null;
+
+        if (query.Requester is { } name && !name.Contains('@') && !PartyRef.TryParse(name, out _))
+        {
+            requesters = await FindRequestersAsync(services, name, cancellationToken);
+            query.Requester = null;
+
+            if (requesters.Count == 0)
+            {
+                return $"No ticket was found: no person or business is called '{name}'. Try a part of the name, their e-mail address, or words of the subject in query.";
+            }
+        }
+
         var describer = await TicketDescriber.CreateAsync(services, cancellationToken);
         var allDeskIds = desks.Select(desk => desk.ItemId).ToArray();
         var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -107,7 +125,7 @@ public sealed class SearchTicketsTool : TicketAITool
             return await SearchByTargetAsync(
                 services,
                 describer,
-                new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId },
+                new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId, Requesters = requesters },
                 overdue == true ? null : now,
                 dueTo,
                 byDue,
@@ -115,10 +133,28 @@ public sealed class SearchTicketsTool : TicketAITool
         }
 
         var (tickets, total) = await services.GetRequiredService<ITicketService>().ListAsync(
-            new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId },
+            new TicketScopedQuery { Query = query, AllDeskIds = allDeskIds, UserId = userId, Requesters = requesters },
             cancellationToken);
 
         return Json(new { total, page = PageOf(query), tickets = await DescribeAsync(describer, tickets, null, cancellationToken) });
+    }
+
+    // The people and businesses with a name, as Kind:Id.
+    private static async Task<IReadOnlyList<string>> FindRequestersAsync(IServiceProvider services, string name, CancellationToken cancellationToken)
+    {
+        if (services.GetService<IPartyDirectory>() is not { } directory)
+        {
+            return [];
+        }
+
+        var requesters = new List<string>();
+
+        foreach (var kind in _requesterKinds.Where(kind => directory.Kinds.Contains(kind, StringComparer.Ordinal)))
+        {
+            requesters.AddRange((await directory.SearchAsync(kind, name, MaxRequesters, cancellationToken)).Select(found => new PartyRef(kind, found.Id).ToString()));
+        }
+
+        return requesters;
     }
 
     // The tickets whose running targets are due in the span. The targets say which tickets and when, so a ticket past one
@@ -226,7 +262,7 @@ public sealed class SearchTicketsTool : TicketAITool
         async Task<IReadOnlyList<ContentItem>> ListAsync(IReadOnlyList<string> ids)
         {
             var (listed, _) = await tickets.ListAsync(
-                new TicketScopedQuery { Query = scope.Query, AllDeskIds = scope.AllDeskIds, UserId = scope.UserId, TicketIds = ids },
+                new TicketScopedQuery { Query = scope.Query, AllDeskIds = scope.AllDeskIds, UserId = scope.UserId, TicketIds = ids, Requesters = scope.Requesters },
                 cancellationToken);
 
             return listed;
@@ -299,13 +335,6 @@ public sealed class SearchTicketsTool : TicketAITool
                 requester = new PartyRef(kind ?? party.Kind, party.Id).ToString();
             }
         }
-        else if (requester is not null && !requester.Contains('@'))
-        {
-            problem = "give requester as an e-mail address or as Kind:Id from findParty.";
-
-            return false;
-        }
-
         var assignee = Text(arguments, "assignee");
         var take = AIModuleTools.TryReadInt(arguments, "take", out var number) && number is { } count ? Math.Clamp(count, 1, 25) : 10;
         var page = AIModuleTools.TryReadInt(arguments, "page", out number) && number is { } given ? Math.Clamp(given, 1, 10_000) : 1;

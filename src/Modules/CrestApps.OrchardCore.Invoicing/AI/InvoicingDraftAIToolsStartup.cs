@@ -1,6 +1,8 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.Invoicing.AI.Access;
+using CrestApps.OrchardCore.Invoicing.AI.Calls;
 using CrestApps.OrchardCore.Invoicing.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -31,6 +33,9 @@ public sealed class InvoicingDraftAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddAIToolCallDescriber<InvoiceCallDescriber>(
+            DeleteDraftInvoiceTool.TheName);
+
         services.TryAddScoped<InvoicingToolScope>();
 
         services.AddCoreAITool<UpdateDraftInvoiceTool>(UpdateDraftInvoiceTool.TheName)

@@ -307,7 +307,7 @@ With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the
 | Function | Title | Description |
 | --- | --- | --- |
 | `listAppointmentTypes` | List appointment types | Lists the kinds of appointments that can be booked. |
-| `findAppointmentSlots` | Find appointment slots | Finds open times for an appointment. `from` and `to` are days or times in the site's time zone; a last day counts to its end. |
+| `findAppointmentSlots` | Find appointment slots | Finds open times for an appointment. `from` and `to` are days or times in the site's time zone; a last day counts to its end. It looks up to fourteen days after `from`. |
 | `bookAppointment` | Book appointment | Books an appointment for the customer at a `startUtc` that `findAppointmentSlots` returned. The result names the staff, rooms and equipment it is `with`. |
 | `changeAppointment` | Change appointment | Cancels or moves a customer's appointment. A customer proves it is theirs with the manage code. Staff with **Manage appointments** need no proof, as on the appointment's page. They may give the customer's email or phone number to make sure that the appointment is theirs (a phone number only when the saved one has digits); a wrong one is refused. The answer says the new time. |
 

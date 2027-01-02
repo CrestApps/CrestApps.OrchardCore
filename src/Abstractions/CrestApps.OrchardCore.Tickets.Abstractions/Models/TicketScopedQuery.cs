@@ -41,4 +41,10 @@ public sealed class TicketScopedQuery
     /// as the ones whose service-level targets are due in a span of time.
     /// </summary>
     public IReadOnlyList<string> TicketIds { get; init; }
+
+    /// <summary>
+    /// Gets the only people whose tickets to look among, as <c>Kind:Id</c>, or <see langword="null"/> for everyone: those a
+    /// search by name found. An account stands for everyone at it.
+    /// </summary>
+    public IReadOnlyList<string> Requesters { get; init; }
 }

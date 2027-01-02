@@ -60,7 +60,14 @@ public sealed class FindAppointmentSlotsTool : SchedulingAIToolBase
             return "Give from and to as days (yyyy-MM-dd) or times (yyyy-MM-ddTHH:mm) in the site's time zone.";
         }
 
-        var slots = await arguments.Services.GetRequiredService<ISchedulingAvailabilityService>().FindSlotsAsync(type, from, to > from.AddDays(14) ? from.AddDays(14) : to, maxResults: 20, cancellationToken: cancellationToken);
+        if (from.Year >= DateTime.MaxValue.Year)
+        {
+            return "No time is open that far ahead. Give an earlier day.";
+        }
+
+        // Fourteen days after the first one, that last day included.
+        var latest = from.AddDays(15);
+        var slots = await arguments.Services.GetRequiredService<ISchedulingAvailabilityService>().FindSlotsAsync(type, from, to > latest ? latest : to, maxResults: 20, cancellationToken: cancellationToken);
         var result = new List<object>();
 
         foreach (var slot in slots)

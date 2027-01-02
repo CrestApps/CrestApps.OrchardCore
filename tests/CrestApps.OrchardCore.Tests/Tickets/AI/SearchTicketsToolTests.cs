@@ -1,5 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
@@ -68,6 +70,20 @@ public sealed class SearchTicketsToolTests
         Assert.Null(asked.Query.Requester);
     }
 
+    [Fact]
+    public async Task ANameAsTheRequester_IsEveryPersonAndBusinessCalledThat()
+    {
+        // Act
+        var (asked, _) = await SearchAsync("""{"requester":"Lakeline"}""");
+        var (notAsked, answer) = await SearchAsync("""{"requester":"Nobody"}""");
+
+        // Assert
+        Assert.Equal(["Contact:c7", "Account:a7"], asked.Requesters);
+        Assert.Null(asked.Query.Requester);
+        Assert.Null(notAsked);
+        Assert.StartsWith("No ticket was found: no person or business is called 'Nobody'.", answer, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("""{"status":["New","Open"]}""", 2)]
     [InlineData("""{"status":"[\"New\"]"}""", 1)]
@@ -86,7 +102,6 @@ public sealed class SearchTicketsToolTests
     [InlineData("""{"status":["New","Done"]}""", "status takes")]
     [InlineData("""{"status":"New,Done"}""", "status takes")]
     [InlineData("""{"sort":"oldest"}""", "sort must be")]
-    [InlineData("""{"requester":"Lakeline"}""", "requester")]
     [InlineData("""{"dueBefore":"1 pm"}""", "dueBefore")]
     [InlineData("""{"dueBefore":"2026-11-02T11:59"}""", "has passed already")]
     [InlineData("""{"overdue":"maybe"}""", "overdue")]
@@ -136,8 +151,14 @@ public sealed class SearchTicketsToolTests
             .ReturnsAsync((TicketScopedQuery query, CancellationToken _) => ([.. (query.TicketIds ?? []).Select(Ticket)], query.TicketIds?.Count ?? 0));
         var clock = new Mock<IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(CalendarTestHarness.Now);
+        var directory = new Mock<IPartyDirectory>();
+        directory.SetupGet(value => value.Kinds).Returns([PartyKinds.Account, PartyKinds.Contact]);
+        directory.Setup(value => value.SearchAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        directory.Setup(value => value.SearchAsync(PartyKinds.Contact, "Lakeline", It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([new PartyOption("c7", "Lakeline front desk")]);
+        directory.Setup(value => value.SearchAsync(PartyKinds.Account, "Lakeline", It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([new PartyOption("a7", "Lakeline Hotels")]);
         await using var services = new ServiceCollection()
             .AddSingleton(tickets.Object)
+            .AddSingleton(directory.Object)
             .AddSingleton(clock.Object)
             .AddSingleton(tracker.Object)
             .AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => CalendarTestHarness.Now, TimeSpan.Zero))

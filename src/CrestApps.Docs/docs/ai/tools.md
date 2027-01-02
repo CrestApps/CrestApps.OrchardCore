@@ -86,6 +86,8 @@ Use this catalog to see which Orchard feature makes each AI function available a
 
 A function marked **Asks for approval** waits for the user to click **Allow** or **Deny** before it runs. Most of them ask because of their [kind](https://core.crestapps.com/docs/core/tools#tool-kinds): they delete something or cannot be undone (Destructive), send something outside the site, call a paid service or move money (External), or change access, sign-in, secrets or what the site runs (Security). A profile's tool approval setting can let those run without asking: only someone with the **Access any AI tool** permission can turn it on, through the API, an AI tool or a restored version. The profile's **Capabilities** tab then names the kinds that run without asking, and **Ask before each call again** turns it off. A few change data that can be changed back but ask anyway, such as `setHomepage` and `saveCoupon`; they always ask. Where nobody can click **Allow** (a workflow, a voice call, an MCP client), a function that asks does not run.
 
+Above the details of the call, the question of the invoicing tools says in one sentence what would happen, such as *Void invoice INV-1042 of Dana Reed: 120.00 USD will no longer be owed*. The site writes it from its own records, never from what the model says, and it says when the call will be refused. A module does the same for its tools with an `IAIToolCallDescriber` that it registers with `AddAIToolCallDescriber<TDescriber>(toolNames)` beside them. It runs after the tool's access rule; when that rule doesn't look at the record, the describer checks that the user may see it, or returns `null` to show the call without a sentence.
+
 A function marked **Asks a person for approval** writes something visitors can see at once, because it can publish: `createOrUpdateContentItem`, `publishContentItem`, `unpublishContentItem`, `saveNestedContentItem`, `scheduleContentItem`, `saveMenuItem`, `saveTaxonomyTerm`, `saveProductVariants` and `updateProductPricing`. It asks the person in the chat, because text the model reads, such as a comment or a web page, can tell it to call one. Work that [runs as a role](#running-ai-work-as-a-role) has nobody to ask, and runs it as its role allows. A module of yours makes its own tool ask with `services.Configure<AIToolApprovalOptions>(options => options.AskFirst("toolName"))`.
 
 A chat page can stay open for a long time. At each turn and before each tool runs, the site reads the signed-in user's account again: when the account was disabled or deleted, a role was taken away or the password changed since they signed in, the chat stops and asks them to sign in again. A call that waited for an approval is checked too.
@@ -1436,7 +1438,7 @@ These tools are meant for customer-facing assistants. Anyone may call them, visi
 | Function | Description |
 | --- | --- |
 | `listAppointmentTypes` | Lists the kinds of appointments that can be booked. |
-| `findAppointmentSlots` | Finds open times for an appointment between two days or times in the site's time zone. |
+| `findAppointmentSlots` | Finds open times for an appointment between two days or times in the site's time zone, up to fourteen days after the first one. |
 | `bookAppointment` | Books an appointment for the customer at a time `findAppointmentSlots` returned, and says which staff, rooms and equipment it is with. |
 | `changeAppointment` | Cancels or moves a customer's appointment. The customer proves it is theirs with the manage code. |
 
@@ -1451,7 +1453,7 @@ These tools need the ticket permissions, for every desk or for the desk of the t
 | Function | Description |
 | --- | --- |
 | `listTicketOptions` | Lists the desks, every status with its category, the priorities and the ticket categories, with the ids the other ticket tools take. |
-| `searchTickets` | Finds tickets by number or subject words, status category, desk, team, assignee and requester (an e-mail address, or `Kind:Id` from `findParty`). `dueBefore` finds the tickets that miss a service-level target between now and a local time, soonest first, with the targets they miss; `overdue` finds those past one. Sorted by change, creation, due time or priority, in pages of up to 25. A status, sort or time it can't read is refused instead of passed over. |
+| `searchTickets` | Finds tickets by number or subject words, status category, desk, team, assignee and requester (a name, an e-mail address, or `Kind:Id` from `findParty`; a business finds the tickets of everyone at it). `dueBefore` finds the tickets that miss a service-level target between now and a local time, soonest first, with the targets they miss; `overdue` finds those past one. Sorted by change, creation, due time or priority, in pages of up to 25. A status, sort or time it can't read is refused instead of passed over. |
 | `getTicket` | Reads a ticket by id or number with its latest 20 replies, internal notes and events. |
 | `createTicket` | Opens a ticket on a desk, for a requester named by name and e-mail, with a category from `listTicketOptions`. |
 | `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note (`internal: true`), and can set a status with a reply. Asks for approval. |

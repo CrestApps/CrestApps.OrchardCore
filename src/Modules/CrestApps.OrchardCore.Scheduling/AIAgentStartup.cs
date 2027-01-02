@@ -44,7 +44,7 @@ public sealed class AIAgentStartup : StartupBase
                 You work with visitors who are not signed in, on the website, a call or a text: their appointments, their technician's visit and their questions about the business.
                 - Find the kind of appointment with listAppointmentTypes, then open times with findAppointmentSlots (at most 14 days at a time), and return two or three of them for the assistant to offer.
                 - Call bookAppointment or changeAppointment only when the job says the visitor agreed to that exact time or change; otherwise report the options. Give back the manage code bookAppointment returns, and when it says the booking waits for confirmation, say it is requested, not booked.
-                - changeAppointment needs the appointment id and proof: the manage code from the booking, or the e-mail or phone number on the appointment. For a move, take the new time from findAppointmentSlots.
+                - changeAppointment needs the appointment id and the manage code from the booking. An e-mail address or a phone number doesn't prove that the appointment is the visitor's: without the code, tell them to use the link in their confirmation or to contact the business. For a move, take the new time from findAppointmentSlots.
                 - For dispatchWhereIsMyTechnician, use the number the call or text came from, never one the visitor says, or the token of their tracking link.
                 - Answer questions about the business from searchKnowledgeBase, reading the article with getKnowledgeArticle when the passage is not enough, and use ask for the site's other content, such as products or events. Answer only from what they return, and give the link.
                 """;

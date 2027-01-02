@@ -22,7 +22,7 @@ With AI on, these tools can be picked on AI profiles (category **Tickets**). The
 | Tool | Does |
 | --- | --- |
 | `listTicketOptions` | Lists the desks, the statuses, the priorities and the categories of the default ticket type, with their ids |
-| `searchTickets` | Finds tickets by number or subject words, status category, desk, team, assignee and requester, or by the service-level target they miss before a time (`dueBefore`) or missed already (`overdue`), sorted and in pages |
+| `searchTickets` | Finds tickets by number or subject words, status category, desk, team, assignee and requester (a name finds the person, or everyone at the business), or by the service-level target they miss before a time (`dueBefore`) or missed already (`overdue`), sorted and in pages |
 | `getTicket` | Reads a ticket and its latest 20 entries |
 | `createTicket` | Opens a ticket on a desk, with a category |
 | `addTicketReply` | Sends a public reply, or adds an internal note with `internal: true`. An `internal` that is neither true nor false, or an argument the tool doesn't have, adds nothing |

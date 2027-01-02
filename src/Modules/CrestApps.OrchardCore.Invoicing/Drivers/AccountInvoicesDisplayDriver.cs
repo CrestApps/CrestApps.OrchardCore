@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Invoicing.Core;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
@@ -73,7 +74,7 @@ public sealed class AccountInvoicesDisplayDriver : ContentDisplayDriver
             model.Totals = [.. open.Entries
                 .Where(invoice => invoice.AmountDue > 0m)
                 .GroupBy(invoice => invoice.Currency, StringComparer.OrdinalIgnoreCase)
-                .Select(group => (group.Key, group.Sum(invoice => invoice.AmountDue), group.Where(invoice => invoice.DueDate < today).Sum(invoice => invoice.AmountDue)))];
+                .Select(group => (group.Key, group.Sum(invoice => invoice.AmountDue), group.SelectMany(invoice => InvoiceAging.OwedByDay(invoice, today)).Where(owed => owed.Due < today).Sum(owed => owed.Amount)))];
         }).Location(OrchardCoreConstants.DisplayType.DetailAdmin, AccountPageTabs.Location(AccountPageTabs.Invoices));
     }
 }

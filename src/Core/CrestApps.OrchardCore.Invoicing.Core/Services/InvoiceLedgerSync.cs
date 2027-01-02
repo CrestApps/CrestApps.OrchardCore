@@ -132,7 +132,8 @@ public sealed class InvoiceLedgerSync
         {
             ItemId = invoice.TransactionId,
             Currency = invoice.Currency,
-            TotalAmount = payments.Where(payment => payment.Status != TransactionStatus.Canceled).Sum(payment => payment.TotalAmount),
+            // A canceled part counts for what was paid and adjusted on it, so it owes nothing and takes nothing off the others.
+            TotalAmount = payments.Sum(payment => payment.Status == TransactionStatus.Canceled ? payment.AmountPaid + payment.AmountAdjusted : payment.TotalAmount),
             AmountPaid = payments.Sum(payment => payment.AmountPaid),
             AmountAdjusted = payments.Sum(payment => payment.AmountAdjusted),
             AmountRefunded = payments.Sum(payment => payment.AmountRefunded),

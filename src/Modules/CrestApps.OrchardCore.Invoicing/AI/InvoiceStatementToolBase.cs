@@ -36,7 +36,7 @@ internal abstract class InvoiceStatementToolBase : InvoiceAIToolBase
     /// <param name="arguments">The arguments of the call.</param>
     /// <param name="services">The services of the call.</param>
     /// <returns>The statement to build, or why it can't be read.</returns>
-    protected static async Task<(InvoiceStatementRequest Request, string Error)> ReadRequestAsync(AIFunctionArguments arguments, IServiceProvider services)
+    internal static async Task<(InvoiceStatementRequest Request, string Error)> ReadRequestAsync(AIFunctionArguments arguments, IServiceProvider services)
     {
         if (!PartyRef.TryParse(Read(arguments, "customer"), out var party) || party.IsEmpty)
         {

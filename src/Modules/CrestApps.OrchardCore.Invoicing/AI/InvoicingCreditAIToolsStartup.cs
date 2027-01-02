@@ -1,7 +1,9 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Calls;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Invoicing.AI.Access;
+using CrestApps.OrchardCore.Invoicing.AI.Calls;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -35,6 +37,9 @@ public sealed class CreditNoteAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddAIToolCallDescriber<CreditNoteCallDescriber>(
+            IssueCreditNoteTool.TheName);
+
         services.TryAddScoped<InvoicingToolScope>();
 
         services.AddCoreAITool<PreviewCreditNoteTool>(PreviewCreditNoteTool.TheName)
@@ -139,6 +144,13 @@ public sealed class RecurringPlanAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddAIToolCallDescriber<RecurringPlanCallDescriber>(
+            SaveRecurringInvoicePlanTool.TheName,
+            ActivateRecurringPlanTool.TheName,
+            PauseOrResumeRecurringPlanTool.TheName,
+            RunRecurringPlanNowTool.TheName,
+            CancelRecurringPlanTool.TheName);
+
         services.TryAddScoped<InvoicingToolScope>();
 
         services.AddCoreAITool<PreviewRecurringPlanTool>(PreviewRecurringPlanTool.TheName)

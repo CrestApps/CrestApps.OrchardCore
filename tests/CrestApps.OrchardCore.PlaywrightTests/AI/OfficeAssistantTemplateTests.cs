@@ -32,7 +32,7 @@ public sealed class OfficeAssistantTemplateTests
     private const string Question = "Which invoices are overdue?";
     private const string NoAgent = "I can't look up invoices for you here.";
 
-    // The CRM, workforce, tickets, orders and other features are off, so their agents are not on the site.
+    // The CRM, sales, workforce, tickets, orders and other features are off, so their agents are not on the site.
     private static readonly string[] _features =
     [
         AIFeatureIds.Agent,
@@ -87,12 +87,12 @@ public sealed class OfficeAssistantTemplateTests
         await page.Page.WaitForURLAsync("**/ai/profile/edit/**");
 
         // Assert: the agents that are on are ticked, and the page says which ones were left out.
-        await Assertions.Expect(page.Page.GetByText("These tools or agents of the starting point were left out").First).ToContainTextAsync("crm-agent");
+        await Assertions.Expect(page.Page.GetByText("These tools or agents of the starting point were left out").First).ToContainTextAsync("sales-agent");
         await page.Page.GetByRole(AriaRole.Tab, new() { Name = "Capabilities" }).ClickAsync();
         await Assertions.Expect(Agent(page, "Invoicing agent")).ToBeCheckedAsync();
         await Assertions.Expect(Agent(page, "Inventory agent")).ToBeCheckedAsync();
         await Assertions.Expect(Agent(page, "Content agent")).Not.ToBeCheckedAsync();
-        await Assertions.Expect(Agent(page, "CRM agent")).ToHaveCountAsync(0);
+        await Assertions.Expect(Agent(page, "Sales agent")).ToHaveCountAsync(0);
         await Assertions.Expect(page.Page.Locator("#tab-capabilities")).ToHaveCSSAsync("opacity", "1");
         await CheckAsync(page, "office-assistant-agents");
 
@@ -119,7 +119,7 @@ public sealed class OfficeAssistantTemplateTests
         var asked = model.Requests.First(request => ScriptedModel.GetToolNames(request).Length > 0);
         var offered = ScriptedModel.GetToolNames(asked);
         Assert.Empty(agents.Except(offered));
-        Assert.DoesNotContain("crm-agent", offered);
+        Assert.DoesNotContain("sales-agent", offered);
         Assert.DoesNotContain("findInvoices", offered);
 
         // The instructions reach the model with the date filled in.
@@ -206,7 +206,7 @@ public sealed class OfficeAssistantTemplateTests
                             [nameof(ProfileTemplateMetadata)] = new JsonObject
                             {
                                 ["ProfileType"] = nameof(AIProfileType.Chat),
-                                ["AgentNames"] = new JsonArray("desk-helper", "crm-agent"),
+                                ["AgentNames"] = new JsonArray("desk-helper", "sales-agent"),
                             },
                         },
                     }),

@@ -480,6 +480,27 @@ public sealed class SchedulingCustomerAIToolTests
     }
 
     [Fact]
+    public async Task FindAppointmentSlots_LooksTwoWeeksAhead_TheFourteenthDayIncluded()
+    {
+        // Arrange: one afternoon a day can be booked.
+        await using var harness = await CreateAsync();
+        var resource = await AddResourceAsync(harness, "Dr. Lee");
+        var type = await AddTypeAsync(harness, [resource.ItemId], type => { type.DurationMinutes = 240; type.SlotIntervalMinutes = 240; });
+
+        // Act
+        var slots = JsonElement.Parse(Assert.IsType<string>(await InvokeAsync(harness, _staff, new FindAppointmentSlotsTool(), new() { ["appointmentTypeId"] = type.ItemId, ["from"] = Text(Day), ["to"] = Text(Day.AddDays(40)) })));
+        var tooFar = await InvokeAsync(harness, _staff, new FindAppointmentSlotsTool(), new() { ["appointmentTypeId"] = type.ItemId, ["from"] = "9999-12-31", ["to"] = "9999-12-31" });
+
+        // Assert
+        var last = slots.EnumerateArray().Last().GetProperty("startUtc").GetString();
+        Assert.Equal(Utc(Day.AddDays(14).AddHours(13)), DateTime.Parse(last, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal));
+        Assert.Equal("No time is open that far ahead. Give an earlier day.", tooFar);
+
+        static string Text(DateTime day)
+            => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    [Fact]
     public async Task ChangeAppointment_ForACustomer_KeepsToTheCancelNotice()
     {
         // Arrange: the appointment is inside the type's cancel notice.

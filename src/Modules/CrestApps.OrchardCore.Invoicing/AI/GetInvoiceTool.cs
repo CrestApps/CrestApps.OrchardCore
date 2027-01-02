@@ -118,7 +118,7 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
             amountCredited = invoice.AmountCredited,
             amountDue = invoice.AmountDue,
             issueDate = Date(invoice.IssueDate),
-            dueDate = Date(invoice.DueDate),
+            dueDate = Date(InvoiceAging.DueDate(invoice)),
             paymentTerm = invoice.PaymentTermName,
             sentAt = await LocalTimeAsync(services, invoice.SentUtc),
             viewedAt = await LocalTimeAsync(services, invoice.ViewedUtc),

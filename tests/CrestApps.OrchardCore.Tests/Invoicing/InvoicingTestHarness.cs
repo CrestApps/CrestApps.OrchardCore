@@ -212,7 +212,7 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
             var schema = new SchemaBuilder(store.Configuration, transaction);
 
             await new TransactionMigrations { SchemaBuilder = schema }.CreateAsync();
-            await new InvoicingMigrations { SchemaBuilder = schema }.CreateAsync();
+            await new InvoicingMigrations(steps: null) { SchemaBuilder = schema }.CreateAsync();
             var estimates = new EstimatesMigrations { SchemaBuilder = schema };
             await estimates.CreateAsync();
             await estimates.UpdateFrom1Async();
