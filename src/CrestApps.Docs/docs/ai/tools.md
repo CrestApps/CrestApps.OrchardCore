@@ -1423,7 +1423,7 @@ These tools need the ticket permissions, for every desk or for the desk of the t
 | `searchTickets` | Finds tickets by number or subject words, status category, desk and assignee (`take` up to 25). |
 | `getTicket` | Reads a ticket by id or number with its latest 20 replies, internal notes and events. |
 | `createTicket` | Opens a ticket on a desk, for a requester named by name and e-mail, with a category from `listTicketOptions`. |
-| `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note, and can set a status with a reply. Asks for approval. |
+| `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note (`internal: true`), and can set a status with a reply. Asks for approval. |
 | `updateTicket` | Changes a ticket's status, priority or category, or its team or assignee. |
 
 ### Service level tools
