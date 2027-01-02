@@ -381,6 +381,61 @@ public static class MoodleReasons
     public const string CertificationMissing = "CertificationMissing";
 
     /// <summary>
+    /// A competency is part of another one in Moodle and stands on its own here.
+    /// </summary>
+    public const string CompetencyNested = "CompetencyNested";
+
+    /// <summary>
+    /// The source names a competency by its number alone.
+    /// </summary>
+    public const string CompetencyUnnamed = "CompetencyUnnamed";
+
+    /// <summary>
+    /// Completing the course does not complete the competency in Moodle.
+    /// </summary>
+    public const string CompetencyNotEarned = "CompetencyNotEarned";
+
+    /// <summary>
+    /// The person was rated and is not proficient.
+    /// </summary>
+    public const string NotProficient = "NotProficient";
+
+    /// <summary>
+    /// The rating counts in one course alone.
+    /// </summary>
+    public const string RatedInCourse = "RatedInCourse";
+
+    /// <summary>
+    /// No competency of a learning plan has a course.
+    /// </summary>
+    public const string PlanWithoutCourses = "PlanWithoutCourses";
+
+    /// <summary>
+    /// Some competencies of a learning plan have no course that was brought.
+    /// </summary>
+    public const string PlanCompetenciesLeft = "PlanCompetenciesLeft";
+
+    /// <summary>
+    /// A cohort gets the learning plan in Moodle.
+    /// </summary>
+    public const string PlanOfCohort = "PlanOfCohort";
+
+    /// <summary>
+    /// The learning plan was made for one person, without a template.
+    /// </summary>
+    public const string PlanOfOnePerson = "PlanOfOnePerson";
+
+    /// <summary>
+    /// The learning plan is a draft or waits for a review.
+    /// </summary>
+    public const string PlanNotStarted = "PlanNotStarted";
+
+    /// <summary>
+    /// The person already started the path here.
+    /// </summary>
+    public const string PathStartedHere = "PathStartedHere";
+
+    /// <summary>
     /// Nothing here takes this kind of record. The value is the kind.
     /// </summary>
     public const string KindNotMoved = "KindNotMoved";

@@ -70,8 +70,6 @@ public static class MoodleMoveServiceCollectionExtensions
 
         return services
             .AddUnmoved(MoodleTables.Groupings, MoodleStageOrder.CohortMembers)
-            .AddUnmoved(MoodleTables.CourseCompetencies, MoodleStageOrder.Competencies)
-            .AddUnmoved(MoodleTables.CourseUserCompetencies, MoodleStageOrder.Competencies)
             .AddUnmoved(MoodleTables.ForumDiscussions, MoodleStageOrder.Archive)
             .AddUnmoved(MoodleTables.ForumPosts, MoodleStageOrder.Archive)
             .AddUnmoved(MoodleTables.GlossaryEntries, MoodleStageOrder.Archive);

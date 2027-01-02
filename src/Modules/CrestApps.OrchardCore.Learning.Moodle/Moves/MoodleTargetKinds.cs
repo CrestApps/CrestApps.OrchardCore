@@ -59,4 +59,19 @@ internal static class MoodleTargetKinds
     /// Work a learner handed in.
     /// </summary>
     public const string Submission = "LearningSubmission";
+
+    /// <summary>
+    /// A skill.
+    /// </summary>
+    public const string Skill = "Skill";
+
+    /// <summary>
+    /// A skill a person holds.
+    /// </summary>
+    public const string SkillAssignment = "SkillAssignment";
+
+    /// <summary>
+    /// How far a person is on a learning path.
+    /// </summary>
+    public const string PathProgress = "LearningPathProgress";
 }

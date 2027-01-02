@@ -12,7 +12,7 @@ internal sealed class MoodleCustomCertificateReader : IMoodleCertificateReader
 
     public string IssueKind => MoodleTables.CertificateIssues;
 
-    public ValueTask<MoodleCertificateType> ReadTypeAsync(IMoodleRecordSource source, MoodleRecord record)
+    public ValueTask<MoodleCertificateType> ReadTypeAsync(IMoodleRecordSource source, MoodleRecord record, CancellationToken cancellationToken = default)
         => ValueTask.FromResult(new MoodleCertificateType
         {
             Name = record.Get("name"),
@@ -20,7 +20,7 @@ internal sealed class MoodleCustomCertificateReader : IMoodleCertificateReader
             CourseId = record.Get("courseid") ?? record.Get("course"),
         });
 
-    public ValueTask<MoodleCertificateIssue> ReadIssueAsync(IMoodleRecordSource source, MoodleRecord record)
+    public ValueTask<MoodleCertificateIssue> ReadIssueAsync(IMoodleRecordSource source, MoodleRecord record, CancellationToken cancellationToken = default)
         => ValueTask.FromResult(new MoodleCertificateIssue
         {
             TypeId = record.Get("customcertid"),

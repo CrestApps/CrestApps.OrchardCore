@@ -23,14 +23,16 @@ public interface IMoodleCertificateReader
     /// </summary>
     /// <param name="source">What is moved.</param>
     /// <param name="record">A row of <see cref="TypeKind"/>.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The kind of certificate.</returns>
-    ValueTask<MoodleCertificateType> ReadTypeAsync(IMoodleRecordSource source, MoodleRecord record);
+    ValueTask<MoodleCertificateType> ReadTypeAsync(IMoodleRecordSource source, MoodleRecord record, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads what a person received.
     /// </summary>
     /// <param name="source">What is moved.</param>
     /// <param name="record">A row of <see cref="IssueKind"/>.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The certificate of the person.</returns>
-    ValueTask<MoodleCertificateIssue> ReadIssueAsync(IMoodleRecordSource source, MoodleRecord record);
+    ValueTask<MoodleCertificateIssue> ReadIssueAsync(IMoodleRecordSource source, MoodleRecord record, CancellationToken cancellationToken = default);
 }

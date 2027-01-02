@@ -60,7 +60,7 @@ internal sealed class MoodleCertificateCarrier : IMoodleRecordCarrier
 
         foreach (var record in records)
         {
-            issues[record.Id] = await _reader.ReadIssueAsync(context.Source, record);
+            issues[record.Id] = await _reader.ReadIssueAsync(context.Source, record, cancellationToken);
         }
 
         var entries = await context.FindAsync(Kind, records.Select(record => record.Id), cancellationToken);

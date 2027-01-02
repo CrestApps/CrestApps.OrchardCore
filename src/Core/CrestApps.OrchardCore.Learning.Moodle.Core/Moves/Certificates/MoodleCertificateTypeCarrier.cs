@@ -43,7 +43,7 @@ internal sealed class MoodleCertificateTypeCarrier : IMoodleRecordCarrier
 
         foreach (var record in records)
         {
-            var type = await _reader.ReadTypeAsync(context.Source, record);
+            var type = await _reader.ReadTypeAsync(context.Source, record, cancellationToken);
             var name = GetName(record, type);
             var plan = new MoodleCarryPlan(record)
             {

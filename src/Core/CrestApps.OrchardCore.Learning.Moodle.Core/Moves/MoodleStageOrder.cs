@@ -91,7 +91,7 @@ public static class MoodleStageOrder
     public const int Certificates = 1200;
 
     /// <summary>
-    /// The competencies and learning plans.
+    /// The competencies, and who is proficient in them.
     /// </summary>
     public const int Competencies = 1300;
 
@@ -99,6 +99,11 @@ public static class MoodleStageOrder
     /// Courses are published once everything about them is there.
     /// </summary>
     public const int PublishedCourses = 1350;
+
+    /// <summary>
+    /// The learning plans, whose paths can be published only when their courses are.
+    /// </summary>
+    public const int LearningPlans = 1360;
 
     /// <summary>
     /// What is kept as a read-only archive.

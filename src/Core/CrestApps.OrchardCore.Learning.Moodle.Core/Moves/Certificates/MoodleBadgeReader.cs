@@ -13,7 +13,7 @@ internal sealed class MoodleBadgeReader : IMoodleCertificateReader
 
     public string IssueKind => MoodleTables.BadgeIssues;
 
-    public ValueTask<MoodleCertificateType> ReadTypeAsync(IMoodleRecordSource source, MoodleRecord record)
+    public ValueTask<MoodleCertificateType> ReadTypeAsync(IMoodleRecordSource source, MoodleRecord record, CancellationToken cancellationToken = default)
         => ValueTask.FromResult(new MoodleCertificateType
         {
             Name = record.Get("name"),
@@ -24,7 +24,7 @@ internal sealed class MoodleBadgeReader : IMoodleCertificateReader
             ValidityMonths = record.GetNumber("expireperiod") is > 0 and var seconds ? Math.Max(1, (int)Math.Min(1200, Math.Round(seconds / 86400d / DaysInMonth))) : null,
         });
 
-    public ValueTask<MoodleCertificateIssue> ReadIssueAsync(IMoodleRecordSource source, MoodleRecord record)
+    public ValueTask<MoodleCertificateIssue> ReadIssueAsync(IMoodleRecordSource source, MoodleRecord record, CancellationToken cancellationToken = default)
         => ValueTask.FromResult(new MoodleCertificateIssue
         {
             TypeId = record.Get("badgeid"),

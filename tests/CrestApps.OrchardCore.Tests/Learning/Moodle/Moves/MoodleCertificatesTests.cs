@@ -30,7 +30,7 @@ public sealed class MoodleCertificatesTests
         var record = new MoodleRecord(MoodleTables.Badges, "1", new Dictionary<string, string> { ["name"] = "Badge", ["expireperiod"] = seconds, ["courseid"] = "0" });
 
         // Act
-        var type = await new MoodleBadgeReader().ReadTypeAsync(new StubRecordSource(), record);
+        var type = await new MoodleBadgeReader().ReadTypeAsync(new StubRecordSource(), record, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(months, type.ValidityMonths);
@@ -120,10 +120,10 @@ public sealed class MoodleCertificatesTests
 
         public string IssueKind => Issues;
 
-        public ValueTask<MoodleCertificateType> ReadTypeAsync(IMoodleRecordSource source, MoodleRecord record)
+        public ValueTask<MoodleCertificateType> ReadTypeAsync(IMoodleRecordSource source, MoodleRecord record, CancellationToken cancellationToken = default)
             => ValueTask.FromResult(new MoodleCertificateType { Name = record.Get("name") });
 
-        public ValueTask<MoodleCertificateIssue> ReadIssueAsync(IMoodleRecordSource source, MoodleRecord record)
+        public ValueTask<MoodleCertificateIssue> ReadIssueAsync(IMoodleRecordSource source, MoodleRecord record, CancellationToken cancellationToken = default)
             => ValueTask.FromResult(new MoodleCertificateIssue
             {
                 TypeId = record.Get("certificateid"),

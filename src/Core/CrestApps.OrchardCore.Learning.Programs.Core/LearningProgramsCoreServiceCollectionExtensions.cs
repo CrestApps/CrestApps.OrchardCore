@@ -21,6 +21,7 @@ public static class LearningProgramsCoreServiceCollectionExtensions
 
         services.TryAddScoped<LearningPathProgressStore>();
         services.TryAddScoped<ILearningPathService, DefaultLearningPathService>();
+        services.TryAddScoped<ILearningPathImporter, LearningPathImporter>();
         services.AddEnrollmentObserver<ProgramsEnrollmentObserver>();
 
         return services;

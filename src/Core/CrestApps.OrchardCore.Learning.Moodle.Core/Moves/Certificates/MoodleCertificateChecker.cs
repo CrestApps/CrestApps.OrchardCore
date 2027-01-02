@@ -53,7 +53,7 @@ internal sealed class MoodleCertificateChecker : MoodleRecordChecker
                 continue;
             }
 
-            var issue = await _reader.ReadIssueAsync(context.Source, check.Record);
+            var issue = await _reader.ReadIssueAsync(context.Source, check.Record, cancellationToken);
             var found = string.IsNullOrWhiteSpace(issue.Code) ? null : await records.FindByExternalCodeAsync(issue.Code, cancellationToken);
 
             check.Comparison

@@ -129,4 +129,9 @@ public static class MoodleComparedFields
     /// Whether a certificate was withdrawn.
     /// </summary>
     public const string Withdrawn = nameof(Withdrawn);
+
+    /// <summary>
+    /// Whether a person holds a skill.
+    /// </summary>
+    public const string Proficient = nameof(Proficient);
 }

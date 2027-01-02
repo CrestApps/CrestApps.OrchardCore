@@ -68,7 +68,7 @@ internal sealed class MoodleCertificateSection : IMoodleMappingSection
 
             await foreach (var record in source.ReadAsync(reader.TypeKind, cancellationToken))
             {
-                questions.Add(Ask(reader, record, await reader.ReadTypeAsync(source, record), counts.GetValueOrDefault(record.Id), certifications));
+                questions.Add(Ask(reader, record, await reader.ReadTypeAsync(source, record, cancellationToken), counts.GetValueOrDefault(record.Id), certifications));
             }
         }
 
@@ -107,7 +107,7 @@ internal sealed class MoodleCertificateSection : IMoodleMappingSection
 
         await foreach (var record in source.ReadAsync(reader.IssueKind, cancellationToken))
         {
-            if ((await reader.ReadIssueAsync(source, record)).TypeId is { Length: > 0 } id)
+            if ((await reader.ReadIssueAsync(source, record, cancellationToken)).TypeId is { Length: > 0 } id)
             {
                 counts[id] = counts.GetValueOrDefault(id) + 1;
             }

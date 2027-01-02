@@ -130,6 +130,7 @@ public sealed class MoodleComparisonText : IImportLedgerText
             MoodleComparedFields.IssuedOn => S["Issued on"],
             MoodleComparedFields.ExpiresOn => S["Valid until"],
             MoodleComparedFields.Withdrawn => S["Withdrawn"],
+            MoodleComparedFields.Proficient => S["Has the skill"],
             _ => field,
         };
 
@@ -145,7 +146,7 @@ public sealed class MoodleComparisonText : IImportLedgerText
             MoodleComparedFields.CompletedOn or MoodleComparedFields.AccessEnds or MoodleComparedFields.LastActive or MoodleComparedFields.HandedInOn when DateTime.TryParseExact(value, MoodleComparison.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) => date.ToString("G", CultureInfo.CurrentCulture),
             MoodleComparedFields.IssuedOn or MoodleComparedFields.ExpiresOn when DateOnly.TryParseExact(value, MoodleComparison.DayFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) => day.ToString("D", CultureInfo.CurrentCulture),
             MoodleComparedFields.Grade or MoodleComparedFields.Score when TryReadPercent(value, out var percent) => S["{0}%", percent.ToString("0.#####", CultureInfo.CurrentCulture)],
-            MoodleComparedFields.Member or MoodleComparedFields.Withdrawn or MoodleComparedFields.SignIn or MoodleComparedFields.Access or MoodleComparedFields.State => value switch
+            MoodleComparedFields.Member or MoodleComparedFields.Withdrawn or MoodleComparedFields.Proficient or MoodleComparedFields.SignIn or MoodleComparedFields.Access or MoodleComparedFields.State => value switch
             {
                 MoodleComparedValues.Yes => S["yes"],
                 MoodleComparedValues.No => S["no"],

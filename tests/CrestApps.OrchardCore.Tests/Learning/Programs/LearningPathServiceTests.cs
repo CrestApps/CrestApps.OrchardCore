@@ -71,4 +71,34 @@ public sealed class LearningPathServiceTests
         Assert.Null(unknown.Progress);
         Assert.False(string.IsNullOrEmpty(empty.Error));
     }
+
+    [Fact]
+    public async Task ImportAsync_KeepsTheDatesOfTheOtherSystem_AndEnrollsNobody()
+    {
+        // Arrange
+        var h = await ProgramsHarness.CreateAsync();
+        var started = new DateTime(2024, 1, 1, 9, 0, 0, DateTimeKind.Utc);
+        var completed = new DateTime(2024, 6, 1, 9, 0, 0, DateTimeKind.Utc);
+
+        h.AddPath("onboarding",
+            new LearningPathCourseSet { Id = "s1", CourseIds = ["c1"] },
+            new LearningPathCourseSet { Id = "s2", Connector = LearningPathConnector.Then, CourseIds = ["c2"] });
+
+        // Act
+        var done = await ImportAsync(h, new LearningPathProgress { PathId = "onboarding", UserId = "ana", State = LearningPathState.Completed, Source = "old", SourceId = "1", StartedUtc = started, CompletedUtc = completed });
+        var again = await ImportAsync(h, new LearningPathProgress { PathId = "onboarding", UserId = "ana", State = LearningPathState.InProgress, Source = "old", SourceId = "1", StartedUtc = started, CompletedUtc = completed });
+        var unknown = await ImportAsync(h, new LearningPathProgress { PathId = "nope", UserId = "ana", StartedUtc = started });
+        var all = await h.RunAsync(services => services.GetRequiredService<ILearningPathService>().ListForUserAsync("ana"));
+
+        // Assert
+        Assert.Equal((LearningPathState.Completed, started, completed), (done.State, done.StartedUtc, done.CompletedUtc));
+        Assert.Equal(done.ItemId, again.ItemId);
+        Assert.Null(Assert.Single(all).CompletedUtc);
+        Assert.Null(unknown);
+        Assert.Empty(await h.EnrollmentsAsync("ana", "c1"));
+        Assert.Empty(await h.EnrollmentsAsync("ana", "c2"));
+    }
+
+    private static Task<LearningPathProgress> ImportAsync(ProgramsHarness h, LearningPathProgress progress)
+        => h.RunAsync(services => services.GetRequiredService<ILearningPathImporter>().ImportAsync(progress));
 }

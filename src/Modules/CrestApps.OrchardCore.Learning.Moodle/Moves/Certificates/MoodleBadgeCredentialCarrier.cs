@@ -94,7 +94,7 @@ internal sealed class MoodleBadgeCredentialCarrier : IMoodleRecordCarrier
 
         foreach (var plan in plans.Where(plan => plan.Outcome == ImportOutcome.Created))
         {
-            var badge = await reader.ReadTypeAsync(context.Source, plan.Record);
+            var badge = await reader.ReadTypeAsync(context.Source, plan.Record, cancellationToken);
             var item = await _contentManager.NewAsync(CredentialsConstants.ContentTypes.CredentialDefinition);
             var certificationId = (string)plan.State;
 
