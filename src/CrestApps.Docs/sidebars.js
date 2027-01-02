@@ -366,6 +366,7 @@ const sidebars = {
                 'user-manual/learning/learning-packages',
                 'user-manual/learning/learning-statements',
                 'user-manual/learning/moodle-import',
+                'user-manual/learning/move-from-moodle',
                 'user-manual/learning/surveys',
                 'user-manual/learning/digital-credentials',
                 'user-manual/learning/learning-assistant',

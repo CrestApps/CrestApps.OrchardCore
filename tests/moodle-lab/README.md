@@ -35,6 +35,12 @@ A run takes about a minute. Its results are in `output/<version>-<database>/`, w
 
 The newest release of each version is downloaded once into `~/.cache/crestapps-moodle-lab` (or `$MOODLE_LAB_CACHE`). Delete a folder there to get a newer one.
 
+`check_report.py` checks the list of records a move downloads against the backups, without sharing code with the product: every record of Moodle has to be in it exactly once.
+
+```bash
+python3 -I tests/moodle-lab/check_report.py records.csv backups/5.3/*.mbz
+```
+
 ## What is in it
 
 `seed/seed.php` makes the records through Moodle's own API and test generator, so the same script runs on every version. Dates count from 1 January 2025.

@@ -1022,8 +1022,10 @@ public sealed class CourseCarrier(IImportLedger ledger)
 - **Reasons are codes with values** (`ImportReason`), so the totals can be grouped by them and the sentence is made in
   the reader's language. The importer registers an `IImportLedgerText` with `services.AddImportLedgerText<T>()` that
   names its kinds and writes its reasons.
-- **No personal data.** A label or a reason's value must not hold a person's name or address: the ledger stays when a
-  person asks to be forgotten. The ids and the record here are enough to find them.
+- **Personal data needs an owner.** Give each record that is about somebody their id in the other system
+  (`PersonId`). A label or a reason's value may name a person only then: `FindByPersonAsync` finds everything the ledger
+  says about them, and `ForgetPersonAsync` empties the labels and values and keeps the ids, outcomes and totals. The
+  importer calls both from its `IPersonalDataContributor`.
 - **Totals** (`GetTotalsAsync`) are counted by the database. `IImportRunStore.EndAsync` keeps them on the run, so they
   stay as they were when a later run brings the same records up to date.
 - **Downloads**: `IImportLedgerExporter` writes the rows of a run with the formats of this module, CSV and, with its

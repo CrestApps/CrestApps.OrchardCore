@@ -8,6 +8,8 @@ technical_manual:
 
 Moodle can back up a course into one file, a course backup with the `.mbz` extension. Import that file on your site and it becomes a course, with its sections, its SCORM packages, its quizzes and their questions, its files, links and pages. Everything the site cannot bring over is listed in the import's report, course by course, so you know what to finish by hand.
 
+This import brings courses without their people. To bring people, enrolments, completions and grades as well, see [Moving people, courses and records from Moodle](move-from-moodle.md).
+
 | | |
 | --- | --- |
 | **Menu** | **Content** → **Import** (the **Bulk import** page, or the import page of the **Course** content type) |

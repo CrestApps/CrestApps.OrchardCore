@@ -1,9 +1,10 @@
 ---
 sidebar_label: Learning Moodle
 title: Learning Moodle
-description: "Moves courses from Moodle: course backups (.mbz) become courses with their items, quizzes and questions."
+description: "Moves courses, people and learning records from Moodle course backups (.mbz), with a report and a comparison."
 user_manual:
   - user-manual/learning/moodle-import
+  - user-manual/learning/move-from-moodle
 ---
 
 **Learning Moodle** (`CrestApps.OrchardCore.Learning.Moodle`, with `Learning.Moodle.Abstractions` and `Learning.Moodle.Core`) is the one home of everything that reads Moodle. It builds on [Learning](learning.md), [Learning Assessments](learning-assessments.md), [Learning Packages](learning-packages.md) and [Content Transfer](content-transfer.md), and none of them knows about Moodle.
@@ -13,6 +14,7 @@ user_manual:
 | Feature | Id | Adds |
 | --- | --- | --- |
 | Learning Moodle Import | `CrestApps.OrchardCore.Learning.Assessments.MoodleImport` | Imports Moodle course backups as courses through Content Transfer. |
+| Move from Moodle | `CrestApps.OrchardCore.Learning.Moodle.Move` | Moves people, roles, courses, enrolments, completions and grades from backups made with people, with a report and a comparison. Depends on Learning Moodle Import and Import Ledger. |
 
 ## Supported versions
 
@@ -67,7 +69,47 @@ A question bank (`qbank`, Moodle 5) is a place for questions and not reported. E
 
 ### Not built
 
-The web-services path (`core_course_get_contents`); pictures in questions; section summary pictures (section summaries are plain text); users, enrolments and attempts; competencies and groups; restrictions on other profile fields, groups, grades and completion; question categories no quiz uses.
+The web-services path (`core_course_get_contents`); pictures in questions; section summary pictures (section summaries are plain text); users, enrolments and grades, which [Move from Moodle](#move-from-moodle) brings; attempts; competencies; restrictions on other profile fields, groups, grades and completion; question categories no quiz uses.
+
+## Move from Moodle
+
+**Move from Moodle** (`CrestApps.OrchardCore.Learning.Moodle.Move`) carries a site from course backups made with people. Its pages are under **Learning** → **Move from Moodle** (permission `MoveFromMoodle`, security critical, in no role by default). The [user manual](../user-manual/learning/move-from-moodle.md) describes the steps.
+
+### How a move is built
+
+| Part | What it is |
+| --- | --- |
+| Source (`MoodleSource`) | The uploaded backups of one Moodle site. `IMoodleSourceService` checks each file (readable, same site, not added before, not anonymized) and keeps it in the protected file store of Content Transfer. |
+| Record source (`IMoodleRecordSource`) | Gives the rows of Moodle by the name of their table, one at a time, whatever they come from. `MoodleBackupRecordSource` reads backups: `MoodleBackupTables` says in which file and element each table is, and a record that several backups hold, such as a person, is given once. |
+| Questions (`IMoodleMappingSection`) | Each part of the move asks what it can't decide. `IMoodleMappingService` collects the questions and keeps the answers by site, as versions. |
+| Carrier (`IMoodleRecordCarrier`) | Carries one kind of record. `PlanAsync` decides what happens to each record of a batch and writes nothing, so a dry run is the same code as a run; `CarryAsync` writes what the plan says. |
+| Run (`MoodleRun`) | The stages in order, with the position in each. A leased background work item (`LeasedWorkRunner`) works for a time slice, saves each batch with its outcomes in one transaction, and goes on from there after a restart or on another server. |
+| Outcome | One entry of the [import ledger](content-transfer.md#import-ledger) for each record of Moodle, with its reason. |
+
+To carry another kind of record, write a carrier and register it from the module that owns the records:
+
+```csharp
+services.AddMoodleRecordCarrier<MyCarrier>();       // IMoodleRecordCarrier: Kind, Order (MoodleStageOrder), PlanAsync, CarryAsync
+services.AddMoodleRecordChecker<MyChecker>();       // IMoodleRecordChecker: compares the same kind afterwards
+```
+
+A kind without a carrier is registered with `AddMoodleUnmovedRecords`, so its records are in the report as left in Moodle.
+
+Learning records are written through `ILearnerRecordImporter`, which keeps the dates of Moodle and sends nothing. A run works inside `QuietWork.Begin()`: emails, text messages, notifications and workflows ask `QuietWork.IsActive` and stay silent.
+
+### Doing it again
+
+The ledger keeps a hash of each record of Moodle and a version of the record here. A later run leaves what is unchanged, updates what changed only in Moodle, and reports a conflict for what changed on both sides or was deleted here. People are recognized by their confirmed email, and courses by their source identifier, so courses imported by hand before are adopted.
+
+### Comparison
+
+A comparison is a run of its own (`ComparisonImporter`, always a dry run) whose stages are the checkers. Each checker looks up what the ledger says a record became and compares values: names, emails and sign-in state, group membership, course titles, activities, enrolments, completions with their time, scores and grades. Percentages may differ by less than 0.01 and times by less than a second. Files are compared by their SHA-1, which Moodle keeps; for packages the hashes of the files inside are compared, because packages are packed anew. Pictures of people are not compared.
+
+It reads with the answers of the last run and is refused when the backups changed since. An accepted difference (`MoodleAcceptance`) covers the exact values it was accepted for. The signature (`MoodleSignOff`) keeps the counts, the accepted groups and the SHA-256 of each backup, so the document stays as it was signed.
+
+### Personal data
+
+The names in the reports and the values of a comparison are personal data. `MoodlePersonalDataContributor` exports them, and on an erasure request empties them and deletes accepted differences. Uploaded backups can't be edited: the result of the request warns while backups of the person's Moodle site are still there. The request finds a person through their user here. Somebody who was left out of the move has none: their name leaves the reports of dry runs and comparisons after the retention time of the import ledger, and stays in the report of a run.
 
 ## Configuration
 
@@ -82,9 +124,27 @@ The web-services path (`core_course_get_contents`); pictures in questions; secti
           "MaxEntries": 100000,
           "MaxExpandedBytes": 5368709120,
           "MaxXmlCharacters": 100000000
+        },
+        "MoodleMove": {
+          "BatchSize": 200,
+          "TimeSlice": "00:02:00",
+          "Lease": "00:10:00",
+          "MinimumFailures": 20,
+          "MaximumFailureRate": 0.1,
+          "MaximumFiles": 500,
+          "WorkspaceLifetime": "02:00:00"
         }
       }
     }
   }
 }
 ```
+
+| `MoodleMove` | Meaning |
+| --- | --- |
+| `BatchSize` | How many records are carried and saved together. |
+| `TimeSlice` | How long a run works before other background work has its turn. |
+| `Lease` | How long a server may take over one batch before another server takes the run over. |
+| `MinimumFailures`, `MaximumFailureRate` | A run stops itself when more records failed than the first, and more than this share of all. |
+| `MaximumFiles` | The most backups one move holds. |
+| `WorkspaceLifetime` | How long extracted backups stay on the server after they were last read. |

@@ -1,0 +1,119 @@
+---
+sidebar_label: Moving a whole site from Moodle
+title: Moving people, courses and records from Moodle
+description: "Bring people, roles, courses, enrolments, completions and grades from Moodle, check every record, and sign the move off."
+technical_manual:
+  - modules/learning-moodle
+---
+
+**Move from Moodle** brings a training site over with its history: the people, their roles, the courses in their categories, who is enrolled where, what everybody completed and when, and their grades. It works from course backups you make in Moodle **with people**. You see what would happen before anything is written, every record of the backups ends up in a report, and at the end the site is compared with Moodle record by record.
+
+To bring only the content of a few courses, without people, use [Moving courses from Moodle](moodle-import.md) instead.
+
+| | |
+| --- | --- |
+| **Menu** | **Learning** → **Move from Moodle** |
+| **Permission** | **Move people, courses and records from Moodle**. No role has it until an administrator gives it, because a move creates users and gives them roles. |
+| **Feature** | Move from Moodle |
+
+<AskYourAdmin />
+
+## Before you start
+
+- Turn on the features for what your courses use: **Learning Coursework** for assignments, **Learning Surveys** for feedback and choices, **Learning Gradebook** for weights and grade letters, and **Cohorts** if you want to keep groups of people. The page asks about activities the site has no place for.
+- Start on a copy of your site or a new one if you can. You can move again on the live site with the same answers.
+- Nobody is told anything while a run works: no emails, text messages, notifications or workflows. People get no password either; tell them when you are ready, and let them use **Forgot your password?**.
+
+## 1. Make the backups in Moodle
+
+1. In Moodle, open the course and go to **Course reuse** → **Backup**.
+2. Keep **Include enrolled users** on and **Anonymize user information** off. Keep every activity, and keep **Include user completion details** and **Include groups and groupings** on.
+3. Finish the backup and download the `.mbz` file. Do the same for each course.
+
+Backups of Moodle 4.1, 4.5 and 5.3 are tested; other 3.x, 4.x and 5.x versions have the same layout.
+
+## 2. Upload them
+
+1. Go to **Learning** → **Move from Moodle** and select **Add course backups**.
+2. Choose one or more `.mbz` files of the same Moodle site and select **Upload**. Each file shows how far it is.
+
+Each course is listed with the day its backup was made and whether it has people in it. A backup of another Moodle site, one that was added before, and one without real people are refused, with the reason.
+
+## 3. Answer the questions
+
+Select **Answer the questions**. The page asks only what your backups raise, and suggests an answer where there is a safe one:
+
+| Card | What it asks |
+| --- | --- |
+| **People** | What happens to people who have a user here already, which user names new users get, and what to do with several Moodle accounts that share one email. |
+| **Profile fields** | Which field of your users takes each profile field of Moodle. |
+| **Roles** | What each Moodle role becomes: a course staff role, a role on the site, or nothing. An answer that gives power over the site asks you to confirm it. |
+| **Cohorts and groups** | Whether groups of courses become cohorts, and what happens to cohorts of the same name. |
+| **Courses** | Where the categories go, which courses are published at the end, and what happens to courses with activities the site has no place for. |
+| **Grades** | What happens to grades teachers added without an activity. |
+
+**Save** keeps the answers as a new version. **Download the answers** and **Take answers from a file** carry them to another site, such as from a trial site to the live one.
+
+## 4. Do a dry run, then a run
+
+Select **Start dry run**. It reads everything, writes nothing, and tells what a run would do with each record. Look at its report, change answers or Moodle, and do it again until you are content. Then select **Start run**.
+
+You can leave the page: a run goes on in the background, and after a restart of the site. **Pause**, **Go on** and **Cancel the run** work at any time; what was carried so far stays. A run stops itself when many records fail, and says so. When one run has not ended, no other can start.
+
+Every course is a draft while the run works on it. At the end, those you chose are published; courses hidden in Moodle stay drafts.
+
+A run can be repeated, with the same or newer backups. It recognizes what it brought before, updates what changed in Moodle, and never makes anything twice. What somebody changed here since is kept and listed under **Need a decision**.
+
+### What comes over
+
+| In Moodle | On your site |
+| --- | --- |
+| People | Users with their name, email, language, time zone, picture and the profile fields you chose. No passwords. |
+| Roles | Course staff and site roles, as you answered. |
+| Courses and categories | As [Moving courses from Moodle](moodle-import.md#what-becomes-what) describes. |
+| Enrolments | Enrollments with their own dates and state. |
+| Activity and course completion | Completed items and courses, with the day each was completed in Moodle. |
+| Grades | The score of each activity and the final course grade, as Moodle recorded them, and the weights, grade groups and grade letters of the course. |
+| Groups | Cohorts, when you chose so. |
+
+### What stays in Moodle
+
+The answers of quiz attempts, what packages wrote down for themselves, submitted work with its feedback, answers to feedback and choices, forum posts, glossary entries, badges, certificates and competencies are not carried. Each of them is in the report with that reason. Keep Moodle, or a copy of its database and files, for as long as you may need them.
+
+## 5. Read the report
+
+**Show report** on a run lists every record of the backups once: carried, part of another record, left out, needs a decision, or failed, each with its reason. Select a number, or **List every record**, to see the records behind it. **Download** gives the list as a file, as CSV or, with Excel files turned on, as a spreadsheet.
+
+**To finish by hand** lists what only a person can finish, such as enrollment keys, courses to publish and activities to replace. Tick each thing when it is done; the site keeps who ticked it and when. **Show summary for the owner** is one page to print.
+
+## 6. Compare with Moodle and sign off
+
+After a run, select **Compare with Moodle**. It looks up every record of the backups on your site and changes nothing. The page shows, for each kind of record, how many are the same, different or missing here, and how many stay in Moodle on purpose.
+
+- **Show the differences** lists each one with the value in Moodle next to the value here. Correct it here or in Moodle and compare again. If it is fine as it is, tick it, select **Accept the ticked ones** and write why. Your name and the reason are kept, and later comparisons know it until the value changes again. **Accept all** takes everything the filters show.
+- Under **Accepted** in the first filter you find what was accepted, by whom and why. **Open the ticked ones again** takes it back.
+- **Look at samples** picks ten records at random, with both values and a link to the page in Moodle. Look at some of them by hand before you sign.
+- **Sign off** is there when no difference is open and nothing was moved since. Write your full name and, if you want, what was agreed. The signature can't be taken back; a later comparison can be signed again.
+- **Show the signed document** has the counts, the accepted differences with their reasons, the backups with their fingerprints, and the signature. Select **Print** to print it or save it as PDF.
+
+Two things are not compared: pictures of people, and what was added here that Moodle never had.
+
+After a new run or new backups, compare again: an older comparison can't be signed any more.
+
+## Delete the backups
+
+Course backups hold the personal data of everybody in them. Select **Delete the backups** once the move is signed off. What came over, the reports and the signed document stay.
+
+When somebody asks to be forgotten, their name and values are removed from the reports too. If the backups are still on the site, the request says so: delete them, because a later run would bring the person back.
+
+## If something is wrong
+
+| You see | What to do |
+| --- | --- |
+| **This backup is from another Moodle site** | One move has the backups of one site. Upload them as a new move. |
+| **The backup was made with 'Anonymize user information' on** | Make it again with that setting off. |
+| **Questions have no answer yet** | Answer them. Only a dry run goes without. |
+| A person is missing | Look for them in the report. Without a valid email in Moodle nobody gets a user here. |
+| **Another run has not ended yet** | Open it and wait, or cancel it. |
+| A file is missing in the comparison | The media library does not take files of that kind or size. Ask your administrator to allow it, then do the run again. |
+| Course grades would differ | The grades from Moodle stay as they are. The report says for which courses the site would work out another grade once somebody gets a new result. |
