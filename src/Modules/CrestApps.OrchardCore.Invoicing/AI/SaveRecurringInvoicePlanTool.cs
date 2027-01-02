@@ -48,7 +48,7 @@ internal sealed class SaveRecurringInvoicePlanTool : RecurringPlanCommandToolBas
             "priceIncreasePercent": { "type": ["number", "null"], "description": "The percent the prices go up by every priceIncreaseEveryRuns runs; null for none." },
             "priceIncreaseEveryRuns": { "type": ["integer", "null"], "description": "Every how many runs the prices go up." },
             "billUnbilledCharges": { "type": "boolean", "description": "Whether each run also bills the customer's unbilled charges." },
-            "paymentTermId": { "type": ["string", "null"], "description": "The payment term of the invoices, by its id from listRecords with kind paymentTerm." },
+            "paymentTermId": { "type": ["string", "null"], "description": "The payment term of the invoices, by its name, such as Net 30, or its id." },
             "reference": { "type": ["string", "null"], "description": "A reference printed on the invoices." },
             "purchaseOrderNumber": { "type": ["string", "null"], "description": "The customer's purchase order number." },
             "notes": { "type": ["string", "null"], "description": "Notes printed on the invoices." },
@@ -75,7 +75,7 @@ internal sealed class SaveRecurringInvoicePlanTool : RecurringPlanCommandToolBas
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Adds a recurring invoice plan as a draft, or changes one: who it bills, its lines, its schedule, what each run does, price increases and whether it bills unbilled charges. Only what you give changes. A new plan bills nothing until activateRecurringPlan starts it; a running plan bills the change from its next run on.";
+    public override string Description => "Adds a recurring invoice plan as a draft, or changes one: who it bills, its lines, its schedule, what each run does, price increases and whether it bills unbilled charges. Only what you give changes. A new plan bills nothing until activateRecurringPlan starts it. A running plan is paused first, changed, and resumed.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _schema;
@@ -112,9 +112,17 @@ internal sealed class SaveRecurringInvoicePlanTool : RecurringPlanCommandToolBas
             model.BillTo = billTo.Party.ToString();
             model.ContactName = billTo.Contact.Name;
             model.ContactEmail = billTo.Contact.Email;
+
+            // The order number was the customer's before.
+            model.PurchaseOrderNumber = null;
         }
 
         error ??= ApplyTexts(arguments, model) ?? ApplySchedule(arguments, model) ?? ApplyBilling(arguments, model, plan);
+
+        if (error is null)
+        {
+            (model.PaymentTermId, error) = await InvoicingToolDocument.ReadPaymentTermAsync(arguments, services, model.PaymentTermId, cancellationToken);
+        }
 
         if (error is not null)
         {
@@ -153,7 +161,7 @@ internal sealed class SaveRecurringInvoicePlanTool : RecurringPlanCommandToolBas
         }
 
         return await SaveAsync(services, cancellationToken)
-            ? Describe(services, plan)
+            ? Describe(services, plan, billTo is not null && planId is not null)
             : "Nothing was saved: the plan changed at the same moment. Read it again in your next message.";
     }
 
@@ -169,6 +177,12 @@ internal sealed class SaveRecurringInvoicePlanTool : RecurringPlanCommandToolBas
             return ManagedElsewhere;
         }
 
+        // What a running plan charges, and whom, is agreed to when it is started or resumed.
+        if (plan.Status == RecurringPlanStatus.Active)
+        {
+            return "the plan is running. Pause it with pauseOrResumeRecurringPlan, change it, then preview and resume it. Pausing skips a run that is due and wasn't made yet, so run that first with runRecurringPlanNow.";
+        }
+
         return plan.Status is RecurringPlanStatus.Completed or RecurringPlanStatus.Canceled
             ? $"the plan is {ToCamel(plan.Status.ToString())}, so it can't be changed any more. Add a new plan instead."
             : null;
@@ -182,7 +196,6 @@ internal sealed class SaveRecurringInvoicePlanTool : RecurringPlanCommandToolBas
             ("customerName", value => model.ContactName = value),
             ("customerEmail", value => model.ContactEmail = value),
             ("currency", value => model.Currency = value),
-            ("paymentTermId", value => model.PaymentTermId = value),
             ("reference", value => model.Reference = value),
             ("purchaseOrderNumber", value => model.PurchaseOrderNumber = value),
             ("notes", value => model.Notes = value));
@@ -282,7 +295,7 @@ internal sealed class SaveRecurringInvoicePlanTool : RecurringPlanCommandToolBas
         return error;
     }
 
-    private static string Describe(IServiceProvider services, RecurringPlan plan)
+    private static string Describe(IServiceProvider services, RecurringPlan plan, bool otherCustomer)
         => Json(new
         {
             id = plan.ItemId,
@@ -299,11 +312,12 @@ internal sealed class SaveRecurringInvoicePlanTool : RecurringPlanCommandToolBas
             maxRuns = plan.MaxRuns,
             nextRunDate = Date(plan.NextRunDate),
             adminUrl = EstimateToolSupport.AdminPath(services, "RecurringPlansAdmin", plan.ItemId),
+            check = otherCustomer ? "It bills another customer now. Its reference, notes, payment term and prices were kept unless you gave others, so tell the user to check them." : null,
             message = plan.Status switch
             {
                 RecurringPlanStatus.Draft => "The plan was saved as a draft: it bills nothing until activateRecurringPlan starts it.",
-                RecurringPlanStatus.Active => $"The plan was saved. It is running: its next run, on {Date(plan.NextRunDate)}, bills the change.",
-                _ => "The plan was saved.",
+                RecurringPlanStatus.Paused => "The plan was saved and is still paused: it bills nothing until pauseOrResumeRecurringPlan resumes it.",
+                _ => "The plan was saved, and has no run left within its end, so it is completed.",
             },
         });
 }

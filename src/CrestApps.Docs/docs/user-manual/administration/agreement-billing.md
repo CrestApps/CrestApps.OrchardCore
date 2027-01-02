@@ -61,6 +61,14 @@ When an agreement ended and its renewal still waits, for a signature say, hours 
 
 The **Billing** card shows the next invoice, the plans, and the last invoices with whether they are paid. What a plan comes to shows only if you may see the agreement's prices. **Bill now** invoices what is due without waiting for the next hour. Pressing it twice makes no second invoice.
 
+## Ask the AI assistant what will be billed
+
+With AI on, give an AI profile the **Billing agent**. Ask it, for example, *what will we bill on agreements this month, and what isn't billed?* It shows each invoice to come with its total, and why something is left out: hours without a rate, days before the first day billed, a suspended agreement or a voided invoice.
+
+Ask it to bill what is due, and it shows you the invoices first. It bills them only when you agree, and never ahead of their day.
+
+The person chatting needs **View agreements with accounts and their hours**, **View agreement prices, costs and profitability** and **View invoices** to ask, and **Manage agreements with accounts** and **Issue invoices** to bill.
+
 ## Delete or void an invoice
 
 - **Deleted** while it was a draft: what it asked for is billed again within the hour.

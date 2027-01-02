@@ -85,7 +85,14 @@ public sealed class PayRunTimesheetJourneyTests
         await Assertions.Expect(left).ToBeVisibleAsync();
         await AssertPageAsync("pay-run-with-left-hours", page);
         await page.Page.GetByRole(AriaRole.Button, new() { Name = "Don't pay Sam Rivera the hours that were left", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.Page.GetByText("No run pays the hours that were left any more.")).ToBeVisibleAsync();
+
+        // It can't be undone, so the page asks first.
+        var dialog = page.Page.GetByRole(AriaRole.Dialog);
+
+        await Assertions.Expect(dialog).ToContainTextAsync("Stop paying Sam Rivera the hours of");
+        await page.ScreenshotAsync("pay-run-settle-left-hours");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Don't pay these hours", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("No run pays these hours any more.")).ToBeVisibleAsync();
         await Assertions.Expect(left).ToHaveCountAsync(0);
     }
 

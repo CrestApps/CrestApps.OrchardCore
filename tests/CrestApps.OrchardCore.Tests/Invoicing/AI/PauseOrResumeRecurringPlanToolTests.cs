@@ -28,7 +28,8 @@ public sealed class PauseOrResumeRecurringPlanToolTests
         // Act
         var paused = await _context.InvokeAsync(harness, new PauseOrResumeRecurringPlanTool(), new() { ["planId"] = plan.ItemId, ["action"] = "pause" });
         var whilePaused = (await FindAsync(harness, plan.ItemId)).Status;
-        var resumed = await _context.InvokeAsync(harness, new PauseOrResumeRecurringPlanTool(), new() { ["planId"] = plan.ItemId, ["action"] = "resume" });
+        using var preview = JsonDocument.Parse(await _context.InvokeAsync(harness, new PreviewRecurringPlanTool(), new() { ["planId"] = plan.ItemId, ["action"] = "resume" }));
+        var resumed = await _context.InvokeAsync(harness, new PauseOrResumeRecurringPlanTool(), new() { ["planId"] = plan.ItemId, ["action"] = "resume", ["previewToken"] = preview.RootElement.GetProperty("previewToken").GetString() });
 
         // Assert
         using var pausedJson = JsonDocument.Parse(paused);

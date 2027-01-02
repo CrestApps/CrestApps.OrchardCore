@@ -141,6 +141,14 @@ public sealed class RecurringPlanAIToolsStartup : StartupBase
     {
         services.TryAddScoped<InvoicingToolScope>();
 
+        services.AddCoreAITool<PreviewRecurringPlanTool>(PreviewRecurringPlanTool.TheName)
+            .WithTitle(S["Preview what recurring invoice plans bill"])
+            .WithDescription(S["Shows who is billed what, when and how once a plan is started, resumed or run, and returns the previewToken those actions require."])
+            .WithCategory(S["Invoicing"])
+            .AsRead()
+            .RequirePermission(InvoicingPermissions.ManageRecurringInvoices)
+            .Selectable();
+
         services.AddCoreAITool<PauseOrResumeRecurringPlanTool>(PauseOrResumeRecurringPlanTool.TheName)
             .WithTitle(S["Pause or resume a recurring invoice plan"])
             .WithDescription(S["Pauses a recurring invoice plan, skipping its runs meanwhile, or resumes it from its next date."])
@@ -185,7 +193,7 @@ public sealed class RecurringPlanAIToolsStartup : StartupBase
 
         services.AddAIRecordKind<RecurringPlan>(InvoicingRecordKinds.RecurringPlanKind, kind => kind
             .WithTitle(S["Recurring invoice plan"])
-            .WithDescription(S["a plan that makes an invoice for a customer on a schedule (as a draft, issued, issued and e-mailed, or issued and charged to the saved payment method), with its status (draft, active, paused, completed, canceled), next run and recent runs; add or change one with saveRecurringInvoicePlan, start it with activateRecurringPlan, pause or resume it with pauseOrResumeRecurringPlan, run it with runRecurringPlanNow and end it with cancelRecurringPlan; the text filter matches the name, customer or reference, or a status name alone"])
+            .WithDescription(S["a plan that makes an invoice for a customer on a schedule (as a draft, issued, issued and e-mailed, or issued and charged to the saved payment method), with its status (draft, active, paused, completed, canceled), next run and recent runs; add or change one with saveRecurringInvoicePlan, see what it bills with previewRecurringPlan, start it with activateRecurringPlan, pause or resume it with pauseOrResumeRecurringPlan, run it with runRecurringPlanNow and end it with cancelRecurringPlan; the text filter matches the name, customer or reference, or a status name alone"])
             .WithPermission(InvoicingPermissions.ManageRecurringInvoices)
             .WithReadPermission(InvoicingPermissions.ViewInvoices)
             .UseCatalogManager<IRecurringPlanManager>()
@@ -219,6 +227,16 @@ public sealed class BillingAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.TryAddScoped<InvoicingToolScope>();
+
+        services.AddCoreAITool<AddBillableChargesToInvoiceTool>(AddBillableChargesToInvoiceTool.TheName)
+            .WithTitle(S["Add unbilled charges to an invoice"])
+            .WithDescription(S["Lists the charges kept to bill a draft invoice's customer, and adds the chosen ones to the draft."])
+            .WithCategory(S["Invoicing"])
+            .AsWrite()
+            .RequirePermission(InvoicingPermissions.ManageInvoices)
+            .Selectable();
+
         services.AddAIRecordKind<UsageMeter>(InvoicingRecordKinds.UsageMeterKind, kind => kind
             .WithTitle(S["Usage meter"])
             .WithDescription(S["a usage meter that counts what customers use (API calls, gigabytes...) under a unique lowercase code, summed, as a maximum or as the last value, which recurring invoice plans bill by tiers; a deleted meter keeps its usage records, and the plans that bill it stop billing it"])

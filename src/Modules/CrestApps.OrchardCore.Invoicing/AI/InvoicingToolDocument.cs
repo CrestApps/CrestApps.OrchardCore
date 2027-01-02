@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using YesSqlSession = YesSql.ISession;
@@ -59,6 +60,35 @@ internal static class InvoicingToolDocument
 
         // Nothing of the customer it billed before is kept: not the address, the tax ID or who gets a copy.
         return (new DocumentParty { Party = party, Contact = contact ?? new ContactInfo() }, null);
+    }
+
+    /// <summary>
+    /// Reads the payment term a call gives, by its id or its name.
+    /// </summary>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="current">The payment term the document has.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The id of the payment term the document is to have, or what is wrong with the one given.</returns>
+    public static async Task<(string Id, string Error)> ReadPaymentTermAsync(AIFunctionArguments arguments, IServiceProvider services, string current, CancellationToken cancellationToken)
+    {
+        if (!arguments.ContainsKey("paymentTermId"))
+        {
+            return (current, null);
+        }
+
+        if (ReadText(arguments, "paymentTermId") is not { } given || string.Equals(given, current, StringComparison.Ordinal))
+        {
+            return (ReadText(arguments, "paymentTermId"), null);
+        }
+
+        var terms = await services.GetRequiredService<IPaymentTermManager>().GetEnabledAsync(cancellationToken);
+        var term = terms.FirstOrDefault(candidate => string.Equals(candidate.ItemId, given, StringComparison.Ordinal)) ??
+            terms.FirstOrDefault(candidate => string.Equals(candidate.Name, given, StringComparison.OrdinalIgnoreCase));
+
+        return term is null
+            ? (null, $"no payment term is '{given}'. The store has: {(terms.Count == 0 ? "none" : string.Join(", ", terms.Select(candidate => candidate.Name)))}.")
+            : (term.ItemId, null);
     }
 
     /// <summary>

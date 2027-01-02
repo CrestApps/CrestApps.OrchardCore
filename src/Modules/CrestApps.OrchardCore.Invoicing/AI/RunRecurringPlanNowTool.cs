@@ -26,8 +26,10 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
         {
           "type": "object",
           "properties": {
-            "planId": { "type": "string", "description": "Only this recurring plan, by its id from listRecords with kind recurringInvoicePlan. Left out, every plan with a run due today or earlier." }
+            "planId": { "type": "string", "description": "Only this recurring plan, by its id from listRecords with kind recurringInvoicePlan. Left out, every plan with a run due today or earlier." },
+            "previewToken": { "type": "string", "description": "The token previewRecurringPlan returned for the action run and the same planId." }
           },
+          "required": ["previewToken"],
           "additionalProperties": false
         }
         """);
@@ -36,7 +38,7 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Makes the invoices of the recurring plans' runs that are due, now, instead of waiting for the site's recurring task: one plan's, or those of every plan that is due. Each run drafts, issues, e-mails or charges as its plan says. A run is never billed twice, so calling it again makes nothing new. Returns each invoice and each run that failed, with why.";
+    public override string Description => "Makes the invoices of the recurring plans' runs that are due, now, instead of waiting for the site's recurring task: one plan's, or those of every plan that is due. Each run drafts, issues, e-mails or charges as its plan says. Call previewRecurringPlan with the action run first, show the user what it bills, and pass its previewToken. A run is never billed twice. Returns each invoice and each run that failed, with why.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _schema;
@@ -44,61 +46,90 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        var today = await TodayAsync(services);
         var planId = Read(arguments, "planId");
-        IReadOnlyList<RecurringPlan> due;
-
-        if (planId is null)
-        {
-            // One more than is run, to say that there are more.
-            due = await services.GetRequiredService<IRecurringPlanStore>().ListDueAsync(today, MaxPlans + 1, cancellationToken);
-        }
-        else if (await services.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(planId, cancellationToken) is { } plan)
-        {
-            due = [plan];
-        }
-        else
-        {
-            return $"Nothing was run: {PlanNotFound}";
-        }
 
         if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlier)
         {
             return earlier;
         }
 
+        var today = await TodayAsync(services);
+        IReadOnlyList<RecurringPlan> due;
+        bool more;
+
+        // The plans as they are stored now, not as this message read them before.
+        await using (var scope = services.CreateAsyncScope())
+        {
+            (due, more, var error) = planId is null
+                ? await ListDueAsync(scope.ServiceProvider, today, cancellationToken)
+                : await FindAsync(scope.ServiceProvider, planId, today, cancellationToken);
+
+            if (error is not null)
+            {
+                return $"Nothing was run: {error}";
+            }
+        }
+
+        if (due.Count > 0 && await RecurringPlanPreviews.TakeAsync(services, Read(arguments, "previewToken"), RecurringPlanPreviews.Run, due, "Nothing was run", cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
         var invoices = new List<object>();
         var problems = new List<object>();
 
-        foreach (var plan in due.Take(MaxPlans))
+        foreach (var plan in due)
         {
             await RunAsync(services, plan, today, invoices, problems, cancellationToken);
-        }
-
-        if (problems.Count > 0)
-        {
-            MarkSessionClosed(services);
         }
 
         return Json(new
         {
             through = Date(today),
-            plansRun = Math.Min(due.Count, MaxPlans),
+            plansRun = due.Count,
             invoiceCount = invoices.Count,
             invoices,
             problems = problems.Count > 0 ? problems : null,
-            morePlansDue = due.Count > MaxPlans ? true : (bool?)null,
-            message = Describe(invoices.Count, problems.Count, due.Count > MaxPlans),
+            morePlansDue = more ? true : (bool?)null,
+            message = Describe(invoices.Count, problems.Count, more),
         });
     }
 
+    /// <summary>
+    /// Lists the plans one call runs when none is named.
+    /// </summary>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="today">Today's date in the site's time zone.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The plans, and whether more are due.</returns>
+    public static async Task<(IReadOnlyList<RecurringPlan> Plans, bool More, string Error)> ListDueAsync(IServiceProvider services, DateOnly today, CancellationToken cancellationToken)
+    {
+        var due = await services.GetRequiredService<IRecurringPlanService>().ListDueAsync(today, MaxPlans + 1, cancellationToken);
+
+        return ([.. due.Take(MaxPlans)], due.Count > MaxPlans, null);
+    }
+
+    private static async Task<(IReadOnlyList<RecurringPlan> Plans, bool More, string Error)> FindAsync(IServiceProvider services, string planId, DateOnly today, CancellationToken cancellationToken)
+    {
+        if (await services.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(planId, cancellationToken) is not { } plan)
+        {
+            return ([], false, PlanNotFound);
+        }
+
+        return RecurringPlanPreviews.Refuse(plan, RecurringPlanPreviews.Run) is { } refused
+            ? ([], false, refused)
+            : (plan.NextRunDate <= today ? [plan] : [], false, null);
+    }
+
+    // Each plan in a unit of work of its own: one that fails doesn't take the next with it.
     private static async Task RunAsync(IServiceProvider services, RecurringPlan plan, DateOnly today, List<object> invoices, List<object> problems, CancellationToken cancellationToken)
     {
         RecurringPlanResult result;
+        await using var scope = services.CreateAsyncScope();
 
         try
         {
-            result = await services.GetRequiredService<IRecurringPlanService>().RunAsync(plan.ItemId, today, cancellationToken);
+            result = await scope.ServiceProvider.GetRequiredService<IRecurringPlanService>().RunAsync(plan.ItemId, today, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -124,9 +155,17 @@ internal sealed class RunRecurringPlanNowTool : RecurringPlanCommandToolBase
             });
         }
 
-        if (result.Errors.Count > 0)
+        // A run that failed, or made an invoice that wasn't sent, says so on the plan.
+        var known = plan.Runs.Select(run => run.Occurrence).ToHashSet();
+        string[] errors =
+        [
+            .. result.Errors,
+            .. (result.Plan?.Runs ?? []).Where(run => !known.Contains(run.Occurrence) && !string.IsNullOrEmpty(run.Message)).Select(run => $"{Date(run.Occurrence)}: {run.Message}"),
+        ];
+
+        if (errors.Length > 0)
         {
-            problems.Add(new { planId = plan.ItemId, plan = plan.Name, errors = result.Errors.ToArray() });
+            problems.Add(new { planId = plan.ItemId, plan = plan.Name, errors });
         }
     }
 

@@ -29,6 +29,7 @@ internal sealed class CancelRecurringPlanTool : RecurringPlanCommandToolBase
             arguments,
             services,
             "Nothing was canceled",
+            previewed: null,
             (plans, planId) => plans.CancelAsync(planId, cancellationToken),
             plan => $"Plan '{plan.Name}' was canceled: it makes no more invoices. The invoices it made are kept.",
             cancellationToken);

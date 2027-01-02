@@ -34,6 +34,9 @@ public sealed class InvoicingCreditToolRegistrationTests
         { ReviseInvoiceTool.TheName, false },
         { RequestInvoiceDepositTool.TheName, false },
         { DeductInvoiceDepositTool.TheName, false },
+        { AddBillableChargesToInvoiceTool.TheName, false },
+        { PreviewRecurringPlanTool.TheName, false },
+        { AddTimeToInvoiceTool.TheName, false },
     };
 
     [Theory]
@@ -41,7 +44,7 @@ public sealed class InvoicingCreditToolRegistrationTests
     public void Tool_IsRegisteredWithItsTextsAndApproval(string toolName, bool requiresApproval)
     {
         // Act
-        var tools = Register(typeof(CreditNoteAIToolsStartup), typeof(EstimateAIToolsStartup), typeof(RecurringPlanAIToolsStartup), typeof(BillingAIToolsStartup), typeof(InvoicingDraftAIToolsStartup));
+        var tools = Register(typeof(CreditNoteAIToolsStartup), typeof(EstimateAIToolsStartup), typeof(RecurringPlanAIToolsStartup), typeof(BillingAIToolsStartup), typeof(InvoicingDraftAIToolsStartup), typeof(TimeBillingAIToolsStartup));
 
         // Assert
         Assert.True(tools.TryGetValue(toolName, out var tool), $"The tool '{toolName}' is not registered.");
@@ -58,8 +61,8 @@ public sealed class InvoicingCreditToolRegistrationTests
     [InlineData(typeof(CreditNoteAIToolsStartup), 2, InvoicingConstants.Features.Area)]
     [InlineData(typeof(InvoicingDraftAIToolsStartup), 5, InvoicingConstants.Features.Area)]
     [InlineData(typeof(EstimateAIToolsStartup), 3, InvoicingConstants.Features.Estimates)]
-    [InlineData(typeof(RecurringPlanAIToolsStartup), 5, InvoicingConstants.Features.Recurring)]
-    [InlineData(typeof(BillingAIToolsStartup), 0, InvoicingConstants.Features.Billing)]
+    [InlineData(typeof(RecurringPlanAIToolsStartup), 6, InvoicingConstants.Features.Recurring)]
+    [InlineData(typeof(BillingAIToolsStartup), 1, InvoicingConstants.Features.Billing)]
     public void EachStartup_RegistersItsTools_ForItsFeature_WhenTheAIFeatureIsOn(Type startupType, int expectedCount, string featureId)
     {
         // Act

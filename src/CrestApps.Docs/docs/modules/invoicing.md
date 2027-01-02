@@ -288,7 +288,7 @@ A refused command answers `409` with the code `invalid-state` and the reasons; a
 
 <YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Invoicing Agent about invoices" start={211} end={258} />
 
-The **Invoicing agent** has the tools for invoices, statements and credit notes. The **Billing agent** has those for estimates, recurring invoices, deposits and late fees. Tick them on the profile, and give the role **Access AI agent - Invoicing agent** and **Access AI agent - Billing agent**.
+The **Invoicing agent** has the tools for invoices, statements and credit notes. The **Billing agent** has those for estimates, recurring invoices, agreements, unbilled time and charges, and deposits. The **Transactions agent** charges late fees. Tick them on the profile, and give the role **Access AI agent - Invoicing agent** and **Access AI agent - Billing agent**.
 
 With the AI feature on, `InvoicingAIToolsStartup` registers the tools below, among others, in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab. The person using the AI needs the permission in the **Permission** column, the one of the matching admin page:
 
@@ -299,7 +299,7 @@ With the AI feature on, `InvoicingAIToolsStartup` registers the tools below, amo
 | `draftInvoice` | Create invoices and change drafts | A draft from a customer (a party, or a name and e-mail), currency, reference and lines of description, quantity and unit price, worked out like any draft; it never issues, and returns the draft's id, total and admin link. |
 | `sendInvoiceReminder` | Create invoices and change drafts | E-mails an open invoice that still owes something to its customer again, with its PDF and pay link (`IInvoiceSender`), found by number or id. |
 
-They also change, delete and revise drafts, ask for and deduct deposits, charge late fees, and add, start, run, pause and cancel recurring plans. [AI tools](../ai/tools.md#invoicing-tools) lists them all with the permission of each.
+They also change, delete and revise drafts, ask for and deduct deposits, put unbilled time and charges on a draft, charge late fees, and add, start, run, pause and cancel recurring plans. `previewRecurringPlan` gives the token that starting, resuming and running a plan need. [AI tools](../ai/tools.md#invoicing-tools) lists them all with the permission of each.
 
 ## Workflows and webhooks
 

@@ -14,14 +14,26 @@ internal sealed class ActivateRecurringPlanTool : RecurringPlanCommandToolBase
     /// </summary>
     public const string TheName = "activateRecurringPlan";
 
+    private static readonly JsonElement _schema = Schema("""
+        {
+          "type": "object",
+          "properties": {
+            "planId": { "type": "string", "description": "The recurring plan's id, from listRecords with kind recurringInvoicePlan." },
+            "previewToken": { "type": "string", "description": "The token previewRecurringPlan returned for this action and plan." }
+          },
+          "required": ["planId", "previewToken"],
+          "additionalProperties": false
+        }
+        """);
+
     /// <inheritdoc/>
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Starts a draft recurring invoice plan: from its next run date on, each run makes, issues, e-mails or charges an invoice as the plan says, with nobody asked again. Read the plan first and tell the user what each run bills and does.";
+    public override string Description => "Starts a draft recurring invoice plan: from its next run date on, each run makes, issues, e-mails or charges an invoice as the plan says, with nobody asked again. Call previewRecurringPlan with the action activate first, show the user what it bills, and pass its previewToken.";
 
     /// <inheritdoc/>
-    public override JsonElement JsonSchema => PlanSchema;
+    public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc/>
     protected override Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
@@ -29,6 +41,7 @@ internal sealed class ActivateRecurringPlanTool : RecurringPlanCommandToolBase
             arguments,
             services,
             "Nothing was started",
+            RecurringPlanPreviews.Activate,
             (plans, planId) => plans.ActivateAsync(planId, cancellationToken),
             plan => plan.NextRunDate is { } next
                 ? $"Plan '{plan.Name}' was started: on {Date(next)} it {DescribeRun(plan.Mode)} of {Format(plan.Totals?.Total ?? 0m, plan.Currency)}."

@@ -35,7 +35,9 @@ public sealed partial class DefaultPayRunService
 
         try
         {
-            foreach (var id in await ListRunsThatCanPayLeftHoursAsync(run, cancellationToken))
+            var others = await ListRunsThatCanPayLeftHoursAsync(run, cancellationToken);
+
+            foreach (var id in others)
             {
                 var (locker, locked) = await _locks.TryAcquireLockAsync("Payroll:PayRun:" + id, _lockTimeout, _lockExpiration);
 
@@ -55,6 +57,17 @@ public sealed partial class DefaultPayRunService
                 result.Errors.Add(S["The pay run was processed or cancelled."]);
 
                 return result;
+            }
+
+            // Another run that is being processed, or was while this waited, has the hours on its pay statements.
+            foreach (var id in others.Where(id => id != run.ItemId))
+            {
+                if (await StoredRunAsync(id, cancellationToken) is { IsOpen: false, Status: not PayRunStatus.Canceled })
+                {
+                    result.Errors.Add(S["Another pay run that could pay these hours was processed, or is being processed. Calculate this run again once it is done."]);
+
+                    return result;
+                }
             }
 
             await SettleAsync(await ListRunsThatLeftHoursAsync(run, cancellationToken), staffMemberId, leftByRunId, user, result, cancellationToken);
@@ -97,7 +110,7 @@ public sealed partial class DefaultPayRunService
     // In one order, so that two people doing this at once don't wait for each other.
     private async Task<IReadOnlyList<string>> ListRunsThatCanPayLeftHoursAsync(PayRun run, CancellationToken cancellationToken)
         => [.. (await _runs.ListByPayDateAsync(run.EmployerId, run.PayDate.AddDays(-DaysHoursAreLeft), run.PayDate.AddDays(DaysHoursAreLeft), cancellationToken))
-            .Where(other => other.IsRegular && other.IsOpen)
+            .Where(other => other.IsRegular && (other.IsOpen || other.Status == PayRunStatus.Processing))
             .Select(other => other.ItemId)
             .Append(run.ItemId)
             .Distinct(StringComparer.Ordinal)

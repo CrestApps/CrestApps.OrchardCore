@@ -76,7 +76,7 @@ internal sealed class AgreementBillingService : IAgreementBillingService
         => BringUpToDateAsync(agreementId, null, invoiceId, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<int> SyncDueAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> ListOpenAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<string> open = [];
         await _work.RunAsync(async services =>
@@ -85,6 +85,14 @@ internal sealed class AgreementBillingService : IAgreementBillingService
 
             open = [.. (await records.ListOpenAsync(cancellationToken)).Concat(await records.ListWithoutBillingAsync(cancellationToken)).Distinct(StringComparer.Ordinal)];
         });
+
+        return open;
+    }
+
+    /// <inheritdoc/>
+    public async Task<int> SyncDueAsync(CancellationToken cancellationToken = default)
+    {
+        var open = await ListOpenAsync(cancellationToken);
 
         foreach (var agreementId in open)
         {

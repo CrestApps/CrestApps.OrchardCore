@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Invoicing.AI;
 
@@ -37,19 +38,21 @@ internal abstract class RecurringPlanCommandToolBase : InvoiceAIToolBase
     protected const string ManagedElsewhere = "this plan follows the record it bills, such as an agreement. Change that record instead.";
 
     /// <summary>
-    /// Runs a command on the plan the call names.
+    /// Runs one command of the plan service and describes the plan as it is then.
     /// </summary>
-    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="arguments">The arguments, with the plan's id.</param>
     /// <param name="services">The services of the call.</param>
-    /// <param name="refused">What was not done, such as "Nothing was started".</param>
+    /// <param name="refused">How a refusal starts, such as <c>Nothing was started</c>.</param>
+    /// <param name="previewed">The action that the user must have been shown, or <see langword="null"/> for one that bills nothing.</param>
     /// <param name="command">The command.</param>
     /// <param name="describe">Says what the command did.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>How the plan stands, or why nothing was done.</returns>
+    /// <returns>The answer of the tool.</returns>
     protected static async Task<object> RunCommandAsync(
         AIFunctionArguments arguments,
         IServiceProvider services,
         string refused,
+        string previewed,
         Func<IRecurringPlanService, string, Task<RecurringPlanResult>> command,
         Func<RecurringPlan, string> describe,
         CancellationToken cancellationToken)
@@ -66,30 +69,48 @@ internal abstract class RecurringPlanCommandToolBase : InvoiceAIToolBase
             return $"{refused}: {ManagedElsewhere}";
         }
 
-        // The plan service discards the session's unsaved work when the plan changed meanwhile, so earlier work is written
-        // first.
+        // The command reads and saves the plan in a unit of work of its own: what this message changed is written first,
+        // and a refusal leaves the message's own work as it is.
         if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlier)
         {
             return earlier;
+        }
+
+        await using var scope = services.CreateAsyncScope();
+
+        if (previewed is not null)
+        {
+            var current = await scope.ServiceProvider.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(planId, cancellationToken);
+            var refusal = RecurringPlanPreviews.Refuse(current, previewed) is { } reason
+                ? $"{refused}: {reason}"
+                : await RecurringPlanPreviews.TakeAsync(services, Read(arguments, "previewToken"), previewed, [current], refused, cancellationToken);
+
+            if (refusal is not null)
+            {
+                return refusal;
+            }
         }
 
         RecurringPlanResult result;
 
         try
         {
-            result = await command(services.GetRequiredService<IRecurringPlanService>(), planId);
+            result = await command(scope.ServiceProvider.GetRequiredService<IRecurringPlanService>(), planId);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            MarkSessionClosed(services);
+            services.GetRequiredService<ILogger<RecurringPlanCommandToolBase>>().LogError(exception, "A change to recurring plan '{PlanId}' failed.", planId);
 
             return "Changing the recurring plan stopped with an error. Check its page before trying again.";
+        }
+        finally
+        {
+            // This message's copy is old now.
+            InvoicingToolDocument.Forget(services, found);
         }
 
         if (!result.Succeeded || result.Plan is not { } plan)
         {
-            MarkSessionClosed(services);
-
             return $"{refused}: {string.Join(" ", result.Errors)}";
         }
 
@@ -120,7 +141,7 @@ internal abstract class RecurringPlanCommandToolBase : InvoiceAIToolBase
     /// </summary>
     /// <param name="mode">What the plan is set to do.</param>
     /// <returns>The words, such as "issues an invoice".</returns>
-    protected static string DescribeRun(RecurringPlanMode mode)
+    internal static string DescribeRun(RecurringPlanMode mode)
         => mode switch
         {
             RecurringPlanMode.Issue => "issues an invoice",

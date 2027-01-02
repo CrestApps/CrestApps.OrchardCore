@@ -6,8 +6,10 @@
 | --- | --- | --- | --- |
 | `activateRecurringPlan` | Invoicing | External | Permission `ManageRecurringInvoices` |
 | `addAdherenceException` | Workforce.ContactCenter | Write | Policy `TeamAdherencePolicy` |
+| `addBillableChargesToInvoice` | Invoicing | Write | Permission `ManageInvoices` |
 | `addPayRunInput` | Payroll | Write | Policy `AddPayRunInputPolicy` |
 | `addTicketReply` | Tickets | External | Policy `TicketPolicy` |
+| `addTimeToInvoice` | Invoicing | Write | Permission `ManageInvoices` |
 | `addTimelineNote` | Timeline | Write | Policy `TimelineRecordPolicy` |
 | `addTimesheetLine` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
 | `addToAppointmentWaitlist` | Scheduling | Write | Permission `ManageAppointments` |
@@ -51,6 +53,7 @@
 | `assessLateFee` | Invoicing | External | Permission `IssueInvoices` |
 | `assignTimeOffPolicy` | Workforce | Write | Policy `WorkerTimeOffPoliciesPolicy` |
 | `auditSeoPage` | Seo | Write | Policy `AuditSeoPagePolicy` |
+| `billAgreements` | Agreements.Invoicing | External | Policy `BillAgreementsPolicy` |
 | `bookAppointment` | Scheduling | Write | Anyone |
 | `buyShipmentLabel` | Shipping | External | Permission `FulfillOrders` |
 | `calculatePayRun` | Payroll | Write | Policy `PreparePayRunPolicy`, and the person's password again |
@@ -617,9 +620,11 @@
 | `prepareTimesheets` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
 | `pressKeys` | Omnichannel.Voice.Core | Write | Anyone |
 | `previewActivityBatch` | Omnichannel.Managements | Read | Permission `ManageActivityBatches` |
+| `previewAgreementBilling` | Agreements.Invoicing | Read | Policy `PreviewAgreementBillingPolicy` |
 | `previewConnectedDataSet` | DataConnectors | Read | Policy `PreviewConnectedDataSetPolicy` |
 | `previewCreditNote` | Invoicing | Write | Permission `ManageCreditNotes` |
 | `previewInvoiceAction` | Invoicing | Read | Policy `PreviewInvoiceActionPolicy` |
+| `previewRecurringPlan` | Invoicing | Read | Permission `ManageRecurringInvoices` |
 | `previewRefund` | Orders | Read | Permission `ManageOrders` |
 | `previewTransactionAction` | Transactions | Read | Permission `ManageTransactions` |
 | `preview_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |

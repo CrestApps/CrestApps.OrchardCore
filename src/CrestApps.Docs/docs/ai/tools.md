@@ -1908,6 +1908,8 @@ They act through the order page's own services, so its rules apply. A refund mov
 
 `CrestApps.OrchardCore.AI.Core.AIActionPreviewTokens` is the shared store for the tokens a preview tool issues and the tool that acts requires. The token is kept in the distributed cache for 10 minutes and taken once under a distributed lock. Its key holds a purpose, so one tool family's tokens never work for another, and a scope such as the tenant and the caller. The Orders refund tools use purpose `orders-refund-preview`. The Invoicing money tools use `invoicing-money-preview`, with the action family as the first part of the fingerprint.
 
+`AIActionPreviews` wraps it for a pair of tools, one that shows and one that acts: `Fingerprint` sums up everything that was shown, `IssueAsync` gives the token to the caller, and `TakeAsync` uses it up or says why the action can't go on. What changed in between changes the fingerprint, so the user is shown it again. Recurring plans (`recurring-plan`) and agreement billing (`agreement-billing`) use it.
+
 ### Return tools
 
 **Available when:** `CrestApps.OrchardCore.Orders.Returns` with `CrestApps.OrchardCore.AI.Agent` on
@@ -2157,11 +2159,14 @@ Late-fee policies are the `lateFeePolicy` kind of the [generic record tools](#ge
 | `draftEstimate` | `CrestApps.OrchardCore.Invoicing.Estimates` | Drafts an estimate for a customer (a party, or a name and email) from lines, with an optional expiry date, deposit and what accepting it invoices. It stays a draft. |
 | `sendEstimate` | `CrestApps.OrchardCore.Invoicing.Estimates` | Numbers an estimate and emails it to the customer with its PDF and the link to accept or decline it; when the site's email is not set up, only numbers it. Also emails an estimate waiting for an answer again. Asks for approval. |
 | `convertEstimateToInvoice` | `CrestApps.OrchardCore.Invoicing.Estimates` | Turns a sent or accepted estimate into a draft invoice: all of it, its deposit as a prepayment invoice, or a percent of its lines (progress invoicing). Asking again returns the invoice made the first time. |
-| `saveRecurringInvoicePlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Adds a recurring invoice plan as a draft, or changes one: customer, lines, schedule (weekly, monthly or yearly with an interval, or a recurrence rule), start and end, number of runs, what each run does, price increases and whether unbilled charges are billed too. Only what is given changes. A running plan bills the change from its next run on. Asks for approval. |
-| `activateRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Starts a draft plan. Asks for approval. |
-| `runRecurringPlanNow` | `CrestApps.OrchardCore.Invoicing.Recurring` | Makes the invoices of the runs that are due, for one plan or for every plan (50 at a time), and returns each invoice and each run that failed. A run is billed once, so calling it again makes nothing new. Asks for approval. |
+| `previewRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Shows what starting, resuming or running plans would bill: each plan's customer and e-mail address, its total, the runs due now and the next one, and whether an invoice is drafted, issued, e-mailed or charged to the saved payment method. Returns the `previewToken` those actions need. Changes nothing. |
+| `saveRecurringInvoicePlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Adds a recurring invoice plan as a draft, or changes one: customer, lines, schedule (weekly, monthly or yearly with an interval, or a recurrence rule), start and end, number of runs, what each run does, price increases and whether unbilled charges are billed too. Only what is given changes. A running plan is paused first, changed, and resumed. Asks for approval. |
+| `activateRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Starts a draft plan. Needs the `previewToken` of `previewRecurringPlan`. Asks for approval. |
+| `runRecurringPlanNow` | `CrestApps.OrchardCore.Invoicing.Recurring` | Makes the invoices of the runs that are due, for one plan or for every plan (50 at a time), and returns each invoice and each run that failed. A run is billed once. Needs the `previewToken` of `previewRecurringPlan`. Asks for approval. |
+| `addBillableChargesToInvoice` | `CrestApps.OrchardCore.Invoicing.Billing` | Lists the charges kept to bill a draft invoice's customer, and adds the chosen ones, or all (200 at a time), to the draft. Needs **Create invoices and change drafts**. |
+| `addTimeToInvoice` | `CrestApps.OrchardCore.Invoicing.Billing` and `CrestApps.OrchardCore.TimeTracker` | Lists somebody's tracked time that isn't billed yet, and adds the chosen entries, or all (200 at a time), to a draft invoice at an hourly rate. An entry is never on two invoices. Needs **Create invoices and change drafts**. |
 | `cancelRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Ends a plan for good and keeps the invoices it made. Asks for approval. |
-| `pauseOrResumeRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Pauses a recurring invoice plan, skipping the runs due while it is paused, or resumes a paused one from its next date on or after today. Asks for approval. |
+| `pauseOrResumeRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Pauses a recurring invoice plan, skipping the runs due while it is paused, or resumes a paused one from its next date on or after today. Resuming needs the `previewToken` of `previewRecurringPlan`. Asks for approval. |
 
 The credit note tools need **Issue credit notes**, the estimate tools **Manage estimates**, and the recurring plan tools **Manage recurring invoices**. `convertEstimateToInvoice` also needs **Create invoices and change drafts**. An argument a tool does not declare is refused.
 
@@ -2732,6 +2737,17 @@ How it works:
 - **Approval:** it doesn't ask; it only reads.
 
 Agreements are the read-only `agreement` kind of the [generic record tools](#generic-record-tools), found by number, name, account, customer or status.
+
+### Agreement billing tools
+
+**Available when:** `CrestApps.OrchardCore.Agreements.Invoicing` with `CrestApps.OrchardCore.AI.Agent` on
+
+| Function | Description |
+| --- | --- |
+| `previewAgreementBilling` | Shows what one agreement, or every agreement (50 at most), will be invoiced for until a day, up to a year ahead: each invoice with its lines, tax and total, what isn't billed and why, credits for days that no longer run, and voided invoices that aren't billed again. Changes nothing. Needs **View agreements with accounts and their hours**, **View agreement prices, costs and profitability** and **View invoices**. |
+| `billAgreements` | Makes the invoices that are due today or earlier, and issues, sends or charges them as each agreement says. Each charge is billed once. Needs the `previewToken` of a preview through today, and **Manage agreements with accounts** and **Issue invoices**. Asks for approval. |
+
+Hours past an allowance show up once their period is closed. What was invoiced already is left out of the preview.
 
 ### Service agreement tools
 

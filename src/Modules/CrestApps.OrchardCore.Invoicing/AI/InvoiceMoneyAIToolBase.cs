@@ -177,15 +177,11 @@ internal abstract class InvoiceMoneyAIToolBase : InvoiceAIToolBase
     /// <returns>The token and when it expires in local time, or the sentence that says why none can be issued.</returns>
     protected static async Task<(string Token, string ExpiresAt, string Error)> IssuePreviewTokenAsync(IServiceProvider services, ClaimsPrincipal caller, string fingerprint, CancellationToken cancellationToken)
     {
-        if (services.GetService<IDistributedCache>() is not { } cache)
-        {
-            return (null, null, "Nothing was previewed: the site can't keep preview tokens right now, so this can't be done from a chat. Do it on the invoice's page.");
-        }
+        var (token, expiresAt) = await AIActionPreviews.IssueAsync(services, PreviewPurpose, fingerprint, cancellationToken);
 
-        var utcNow = services.GetRequiredService<IClock>().UtcNow;
-        var (token, expiresUtc) = await AIActionPreviewTokens.IssueAsync(cache, PreviewPurpose, GetScope(services, caller), fingerprint, utcNow, cancellationToken);
-
-        return (token, await LocalTimeAsync(services, expiresUtc), null);
+        return token is null
+            ? (null, null, "Nothing was previewed: the site can't keep preview tokens right now, so this can't be done from a chat. Do it on the invoice's page.")
+            : (token, expiresAt, null);
     }
 
     /// <summary>
@@ -200,30 +196,8 @@ internal abstract class InvoiceMoneyAIToolBase : InvoiceAIToolBase
     /// <param name="previewToolName">The preview tool to call again, such as <c>previewInvoiceAction</c>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><see langword="null"/> when the token was taken, or the sentence that says why not.</returns>
-    protected static async Task<string> TakePreviewTokenAsync(IServiceProvider services, ClaimsPrincipal caller, string token, string fingerprint, string refused, string previewToolName, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            return $"{refused}: call {previewToolName} first with the same arguments, show its result to the user, and pass the previewToken it returns. A token works once and expires 10 minutes after the preview.";
-        }
-
-        if (services.GetService<IDistributedCache>() is not { } cache || services.GetService<IDistributedLock>() is not { } locks)
-        {
-            return $"{refused}: the site can't check preview tokens right now. Do it on the page.";
-        }
-
-        var utcNow = services.GetRequiredService<IClock>().UtcNow;
-        var taken = await AIActionPreviewTokens.TakeAsync(cache, locks, PreviewPurpose, GetScope(services, caller), token, fingerprint, utcNow, cancellationToken);
-
-        return taken switch
-        {
-            AIActionPreviewTokenResult.Taken => null,
-            AIActionPreviewTokenResult.Mismatch => $"{refused}: the previewToken was issued for other arguments, or the document changed since the preview. Call {previewToolName} again with these arguments, show the result to the user, and use the new token.",
-            AIActionPreviewTokenResult.Expired => $"{refused}: the previewToken expired. Call {previewToolName} again, show the result to the user, and use the new token.",
-            AIActionPreviewTokenResult.Busy => $"{refused}: another call is using the same previewToken at this moment. Read the document again in your next message.",
-            _ => $"{refused}: the previewToken is not one {previewToolName} issued to you, or it was already used or has expired. Call {previewToolName} again, show the result to the user, and use the new token.",
-        };
-    }
+    protected static Task<string> TakePreviewTokenAsync(IServiceProvider services, ClaimsPrincipal caller, string token, string fingerprint, string refused, string previewToolName, CancellationToken cancellationToken)
+        => AIActionPreviews.TakeAsync(services, PreviewPurpose, token, fingerprint, refused, previewToolName, cancellationToken);
 
     /// <summary>
     /// Runs a money operation once per idempotency key, kept a day per site, tool and caller: a repeated key returns the

@@ -35,7 +35,7 @@ internal sealed class UpdateDraftInvoiceTool : InvoiceAIToolBase
             "customerEmail": { "type": "string", "description": "The address it is sent to, when it isn't the customer's own." },
             "currency": { "type": "string", "description": "A three-letter currency code, such as USD. The prices are not converted." },
             "issueDate": { "type": ["string", "null"], "description": "The day it is dated, as yyyy-MM-dd; null to date it the day it is issued." },
-            "paymentTermId": { "type": ["string", "null"], "description": "Its payment term, which sets the due date, by its id from listRecords with kind paymentTerm." },
+            "paymentTermId": { "type": ["string", "null"], "description": "Its payment term, which sets the due date, by its name, such as Net 30, or its id." },
             "reference": { "type": ["string", "null"], "description": "A reference printed on it." },
             "purchaseOrderNumber": { "type": ["string", "null"], "description": "The customer's purchase order number." },
             "notes": { "type": ["string", "null"], "description": "Notes printed on it." },
@@ -94,9 +94,18 @@ internal sealed class UpdateDraftInvoiceTool : InvoiceAIToolBase
             model.BillTo = billTo.Party.ToString();
             model.ContactName = billTo.Contact.Name;
             model.ContactEmail = billTo.Contact.Email;
+
+            // The order number and the saved payment method were the customer's before.
+            model.PurchaseOrderNumber = null;
+            model.AutoCharge = false;
         }
 
         refused ??= Apply(arguments, model, invoice);
+
+        if (refused is null)
+        {
+            (model.PaymentTermId, refused) = await InvoicingToolDocument.ReadPaymentTermAsync(arguments, services, model.PaymentTermId, cancellationToken);
+        }
 
         if (refused is not null)
         {
@@ -108,8 +117,18 @@ internal sealed class UpdateDraftInvoiceTool : InvoiceAIToolBase
             return earlier;
         }
 
+        var before = invoice.BillTo?.Party ?? default;
+        var charged = invoice.AutoCharge;
+
         invoice.BillTo = billTo ?? invoice.BillTo;
         InvoiceDraftEditor.Apply(model, invoice);
+
+        if (InvoiceDraftEditor.BillsWorkOfAnother(invoice, before))
+        {
+            InvoicingToolDocument.Forget(services, invoice);
+
+            return "Nothing was changed: the draft bills time or charges of the customer it was for, or takes off a deposit they paid. Draft a new invoice for the other customer, or leave those lines out in the same call.";
+        }
 
         var invoices = services.GetRequiredService<IInvoiceManager>();
         var settings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>();
@@ -143,7 +162,10 @@ internal sealed class UpdateDraftInvoiceTool : InvoiceAIToolBase
             lineCount = invoice.Lines.Count,
             issueDate = Date(invoice.IssueDate),
             adminUrl = InvoiceAdminPath(services, invoice.ItemId),
-            message = $"The draft was changed and totals {Format(invoice.Totals?.Total ?? 0m, invoice.Currency)}. It is still a draft: nothing was issued or sent.",
+            message = string.Concat(
+                $"The draft was changed and totals {Format(invoice.Totals?.Total ?? 0m, invoice.Currency)}. It is still a draft: nothing was issued or sent.",
+                billTo is null ? null : " It bills another customer now: its reference, notes and payment term were kept unless you gave others, so tell the user to check them.",
+                charged && !invoice.AutoCharge ? " It no longer charges a saved payment method by itself." : null),
         });
     }
 
@@ -154,7 +176,6 @@ internal sealed class UpdateDraftInvoiceTool : InvoiceAIToolBase
             ("customerName", value => model.ContactName = value),
             ("customerEmail", value => model.ContactEmail = value),
             ("currency", value => model.Currency = value),
-            ("paymentTermId", value => model.PaymentTermId = value),
             ("reference", value => model.Reference = value),
             ("purchaseOrderNumber", value => model.PurchaseOrderNumber = value),
             ("notes", value => model.Notes = value));

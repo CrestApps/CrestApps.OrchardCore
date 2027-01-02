@@ -17,11 +17,11 @@ Pull request [#1558](https://github.com/CrestApps/CrestApps.OrchardCore/pull/155
 | Find the customer and their invoices | `findParty`, `listAccounts`, `findInvoices`, `getInvoice` | | |
 | Draft an invoice from lines | `draftInvoice` | | |
 | Change or delete a draft | `updateDraftInvoice`, `deleteDraftInvoice` | | |
-| Put hours and charges on an invoice | `listTimeEntries` | `addTimeToInvoice`, `addBillableChargesToInvoice` | 04-P2-4 |
-| See what an agreement will bill, and bill it | `getAgreementBalance` | | `previewAgreementBilling`, `billAgreements` (04-P2-4) |
-| Find what was not billed, and why | | | the reasons in `previewAgreementBilling` (04-P2-4) |
+| Put hours and charges on an invoice | `listTimeEntries`, `addTimeToInvoice`, `addBillableChargesToInvoice` | | |
+| See what an agreement will bill, and bill it | `getAgreementBalance`, `previewAgreementBilling`, `billAgreements` | | |
+| Find what was not billed, and why | `previewAgreementBilling` | | |
 | Set up and change a recurring plan | `saveRecurringInvoicePlan`, `activateRecurringPlan`, `pauseOrResumeRecurringPlan`, `cancelRecurringPlan` | | |
-| Run the plans that are due | `runRecurringPlanNow` | | |
+| Run the plans that are due | `previewRecurringPlan`, `runRecurringPlanNow` | | |
 | Ask for a deposit, and take it off the final invoice | `requestInvoiceDeposit`, `deductInvoiceDeposit` | | |
 | Submit, approve, issue and send | `issueInvoice`, `decideInvoiceApproval`, `listApprovalRequests`, `decideApprovalRequest` | | |
 | Correct an issued invoice | `previewCreditNote`, `issueCreditNote`, `previewInvoiceAction`, `voidInvoice`, `reviseInvoice` | | issuing the revision, which is done on its page |

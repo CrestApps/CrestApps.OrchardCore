@@ -4,6 +4,8 @@ using CrestApps.OrchardCore.Invoicing.AI;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
 using Moq;
 
@@ -166,6 +168,52 @@ public sealed class DraftInvoiceToolsTests
     }
 
     [Fact]
+    public async Task AnotherCustomer_IsNotBilledWhatBelongsToTheOneBefore()
+    {
+        // Arrange: a paid deposit was taken off one draft; the other only has the customer's order number and saved card.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var draft = await harness.CreateDraftAsync(invoice => invoice.BillTo.Party = _customer);
+        var plain = await harness.CreateDraftAsync(invoice => (invoice.BillTo.Party, invoice.PurchaseOrderNumber, invoice.AutoCharge) = (_customer, "PO-9", true));
+        var asked = await InvokeAsync(harness, new RequestInvoiceDepositTool(), new() { ["invoice"] = draft.ItemId, ["percent"] = 30 });
+
+        await InvoicePrepaymentTests.IssueAndPayAsync(harness, asked.GetProperty("id").GetString(), 30m);
+        await InvokeAsync(harness, new DeductInvoiceDepositTool(), new() { ["invoice"] = draft.ItemId });
+
+        // Act
+        var refused = await _context.InvokeAsync(harness, new UpdateDraftInvoiceTool(), new() { ["invoice"] = draft.ItemId, ["customer"] = "User:other" });
+        var changed = await InvokeAsync(harness, new UpdateDraftInvoiceTool(), new() { ["invoice"] = plain.ItemId, ["customer"] = "User:other", ["customerName"] = "Contoso" });
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: the draft bills time or charges of the customer it was for, or takes off a deposit they paid.", refused, StringComparison.Ordinal);
+        Assert.Equal(_customer, (await harness.FindInvoiceAsync(draft.ItemId)).BillTo.Party);
+        Assert.Contains("It no longer charges a saved payment method by itself.", changed.GetProperty("message").GetString(), StringComparison.Ordinal);
+
+        var invoice = await harness.FindInvoiceAsync(plain.ItemId);
+
+        Assert.Equal(("other", null, false), (invoice.BillTo.Party.Id, invoice.PurchaseOrderNumber, invoice.AutoCharge));
+    }
+
+    [Theory]
+    [InlineData("net 30", "net-30", null)]
+    [InlineData("net-30", "net-30", null)]
+    [InlineData("Net 45", null, "Nothing was changed: no payment term is 'Net 45'. The store has: Net 30.")]
+    public async Task APaymentTerm_IsFoundByItsNameOrId(string given, string expected, string error)
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var draft = await harness.CreateDraftAsync();
+        var terms = Mock.Of<IPaymentTermManager>(manager => manager.GetEnabledAsync(It.IsAny<CancellationToken>()) == Task.FromResult<IReadOnlyList<PaymentTerm>>(new[] { new PaymentTerm { ItemId = "net-30", Name = "Net 30" } }));
+
+        // Act
+        var answer = await _context.InvokeAsync(harness, new UpdateDraftInvoiceTool(), new() { ["invoice"] = draft.ItemId, ["paymentTermId"] = given }, services: new Dictionary<Type, object> { [typeof(IPaymentTermManager)] = terms });
+
+        // Assert
+        Assert.Equal(expected, (await harness.FindInvoiceAsync(draft.ItemId)).PaymentTermId);
+        Assert.Equal(error is null, answer.StartsWith('{'));
+        Assert.Equal(error ?? answer, answer);
+    }
+
+    [Fact]
     public async Task ALateFee_IsThePolicysAmount_AndSaysWhenNoneIsDue()
     {
         // Arrange
@@ -173,21 +221,29 @@ public sealed class DraftInvoiceToolsTests
         var issued = await InvoicingCreditToolContext.IssueInvoiceAsync(harness);
         var fees = new Mock<ILateFeeService>();
         var charged = new LateFeeResult();
+        var refused = new LateFeeResult();
 
-        charged.DebitNotes.Add(new Invoice { ItemId = "note-1", Number = "DN-1", Currency = "USD", Totals = new DocumentTotals { Total = 5m } });
+        refused.DebitNotes.Add(new Invoice { ItemId = "note-2", Status = InvoiceStatus.Draft, Currency = "USD", Totals = new DocumentTotals { Total = 5m } });
+        refused.Errors.Add("The books are closed.");
+
+        charged.DebitNotes.Add(new Invoice { ItemId = "note-1", Status = InvoiceStatus.Open, Number = "DN-1", Currency = "USD", Totals = new DocumentTotals { Total = 5m } });
         fees.SetupSequence(service => service.AssessAsync(issued.ItemId, DateOnly.FromDateTime(InvoicingTestHarness.Now), It.IsAny<CancellationToken>()))
             .ReturnsAsync(charged)
-            .ReturnsAsync(new LateFeeResult());
+            .ReturnsAsync(new LateFeeResult())
+            .ReturnsAsync(refused);
 
         var services = new Dictionary<Type, object> { [typeof(ILateFeeService)] = fees.Object };
 
         // Act
         var first = Json(await _context.InvokeAsync(harness, new AssessLateFeeTool(), new() { ["invoice"] = issued.Number }, services: services));
         var second = Json(await _context.InvokeAsync(harness, new AssessLateFeeTool(), new() { ["invoice"] = issued.Number }, services: services));
+        var notIssued = Json(await _context.InvokeAsync(harness, new AssessLateFeeTool(), new() { ["invoice"] = issued.Number }, services: services));
 
         // Assert
         Assert.Equal((true, "DN-1", 5m), (first.GetProperty("charged").GetBoolean(), first.GetProperty("debitNotes")[0].GetProperty("number").GetString(), first.GetProperty("debitNotes")[0].GetProperty("total").GetDecimal()));
         Assert.Equal((false, $"No late fee is due on invoice {issued.Number} now, so nothing was charged."), (second.GetProperty("charged").GetBoolean(), second.GetProperty("message").GetString()));
+        Assert.Equal((false, "note-2"), (notIssued.GetProperty("charged").GetBoolean(), Assert.Single(notIssued.GetProperty("notIssued").EnumerateArray()).GetProperty("id").GetString()));
+        Assert.StartsWith("No late fee was charged; read the errors. A fee was drafted but not issued", notIssued.GetProperty("message").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

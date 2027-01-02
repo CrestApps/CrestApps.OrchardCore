@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -69,19 +70,26 @@ internal sealed class AssessLateFeeTool : InvoiceAIToolBase
             MarkSessionClosed(services);
         }
 
+        // A fee that couldn't be issued is a draft: nobody owes it yet.
+        var charged = result.DebitNotes.Where(note => note.Status != InvoiceStatus.Draft).ToList();
+        var drafts = result.DebitNotes.Where(note => note.Status == InvoiceStatus.Draft).ToList();
+
         return Json(new
         {
             id = invoice.ItemId,
             number = invoice.Number,
-            charged = result.DebitNotes.Count > 0,
-            debitNotes = result.DebitNotes.Select(note => new { id = note.ItemId, number = note.Number, currency = note.Currency, total = note.Totals?.Total ?? 0m }),
+            charged = charged.Count > 0,
+            debitNotes = charged.Select(note => new { id = note.ItemId, number = note.Number, currency = note.Currency, total = note.Totals?.Total ?? 0m }),
+            notIssued = drafts.Count > 0 ? drafts.Select(note => new { id = note.ItemId, currency = note.Currency, total = note.Totals?.Total ?? 0m, adminUrl = InvoiceAdminPath(services, note.ItemId) }) : null,
             errors = result.Errors.Count > 0 ? result.Errors : null,
-            message = result switch
-            {
-                { DebitNotes.Count: > 0 } => $"A late fee was charged on invoice {invoice.Number}: {string.Join(", ", result.DebitNotes.Select(note => $"{note.Number} of {Format(note.Totals?.Total ?? 0m, note.Currency)}"))}.",
-                { Errors.Count: > 0 } => "No late fee was charged; read the errors.",
-                _ => $"No late fee is due on invoice {invoice.Number} now, so nothing was charged.",
-            },
+            message = string.Concat(
+                charged.Count switch
+                {
+                    > 0 => $"A late fee was charged on invoice {invoice.Number}: {string.Join(", ", charged.Select(note => $"{note.Number} of {Format(note.Totals?.Total ?? 0m, note.Currency)}"))}.",
+                    _ when result.Errors.Count > 0 => "No late fee was charged; read the errors.",
+                    _ => $"No late fee is due on invoice {invoice.Number} now, so nothing was charged.",
+                },
+                drafts.Count > 0 ? " A fee was drafted but not issued, so the customer doesn't owe it yet: a person issues or deletes it on its page." : null),
         });
     }
 }

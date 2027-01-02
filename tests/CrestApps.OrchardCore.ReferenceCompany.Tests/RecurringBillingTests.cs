@@ -38,6 +38,15 @@ public sealed class RecurringBillingTests : IClassFixture<MoneyLayerSite>
             Assert.Equal((agreement.Key, answers.ExpectedInvoices.Where(invoice => invoice.Source == agreement.Key).Sum(invoice => invoice.Total)), (agreement.Key, charges));
         }
 
+        // The preview says the same of an agreement as it stands, with what was billed of it, and a reason for the rest.
+        foreach (var agreement in _site.Tables["agreements"])
+        {
+            var preview = await _site.InTenantAsync(services => services.GetRequiredService<IAgreementBillingForecaster>().PreviewAsync(ReferenceId.For("agreement", agreement.Key), until, cancellationToken));
+
+            Assert.Equal((agreement.Key, answers.ExpectedInvoices.Where(invoice => invoice.Source == agreement.Key).Sum(invoice => invoice.Total)), (agreement.Key, preview.Invoices.Sum(invoice => invoice.Total)));
+            Assert.Equal((agreement.Key, agreement["status"] is not ("Active" or "Ended")), (agreement.Key, preview.Problems.Count > 0));
+        }
+
         var before = await ListAsync();
 
         await BillAsync();

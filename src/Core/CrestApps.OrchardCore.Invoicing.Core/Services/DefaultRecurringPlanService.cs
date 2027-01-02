@@ -204,49 +204,6 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
         }, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<int> RunDueAsync(DateOnly today, CancellationToken cancellationToken = default)
-    {
-        var made = 0;
-
-        foreach (var plan in await ListRunnableAsync(today, cancellationToken))
-        {
-            try
-            {
-                made += (await RunAsync(plan.ItemId, today, cancellationToken)).Invoices.Count;
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger.LogError(ex, "The runs of recurring plan '{PlanId}' failed.", plan.ItemId);
-            }
-        }
-
-        return made;
-    }
-
-    // The due plans a sweep can run. Plans whose source is off stay due, so the sweep looks past them.
-    private async Task<IReadOnlyList<RecurringPlan>> ListRunnableAsync(DateOnly today, CancellationToken cancellationToken)
-    {
-        for (var take = PlansPerSweep; ; take *= 2)
-        {
-            var due = await _store.ListDueAsync(today, take, cancellationToken);
-            var runnable = due.Where(HasSource).Take(PlansPerSweep).ToList();
-
-            if (runnable.Count == PlansPerSweep || due.Count < take)
-            {
-                return runnable;
-            }
-        }
-    }
-
-    private bool HasSource(RecurringPlan plan)
-        => string.IsNullOrEmpty(plan.Source) || FindSource(plan) is not null;
-
-    private IRecurringPlanSource FindSource(RecurringPlan plan)
-        => string.IsNullOrEmpty(plan.Source)
-            ? null
-            : _serviceProvider.GetServices<IRecurringPlanSource>().FirstOrDefault(source => string.Equals(source.Name, plan.Source, StringComparison.Ordinal));
-
-    /// <inheritdoc/>
     public IReadOnlyList<DateOnly> GetUpcoming(RecurringPlan plan, int count)
     {
         ArgumentNullException.ThrowIfNull(plan);

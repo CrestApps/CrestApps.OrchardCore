@@ -32,14 +32,24 @@ public sealed class RecurringPlanToolsTests
         var saved = await InvokeAsync(harness, new SaveRecurringInvoicePlanTool(), NewPlan());
         var planId = saved.GetProperty("id").GetString();
         var beforeItStarts = await InvokeAsync(harness, new RunRecurringPlanNowTool(), []);
-        var started = await InvokeAsync(harness, new ActivateRecurringPlanTool(), new() { ["planId"] = planId });
-        var run = await InvokeAsync(harness, new RunRecurringPlanNowTool(), []);
+        var unseen = await _context.InvokeAsync(harness, new ActivateRecurringPlanTool(), new() { ["planId"] = planId });
+        var start = await PreviewAsync(harness, "activate", planId);
+        var started = await InvokeAsync(harness, new ActivateRecurringPlanTool(), WithToken(start, planId));
+        var unseenRun = await _context.InvokeAsync(harness, new RunRecurringPlanNowTool(), []);
+        var run = await InvokeAsync(harness, new RunRecurringPlanNowTool(), WithToken(await PreviewAsync(harness, "run")));
         var again = await InvokeAsync(harness, new RunRecurringPlanNowTool(), []);
 
         // Assert: started on 1 November with today the 13th, so November's run is due and December's isn't.
         Assert.Equal(("draft", 250m, "FREQ=MONTHLY"), (saved.GetProperty("status").GetString(), saved.GetProperty("totalPerRun").GetDecimal(), saved.GetProperty("rule").GetString()));
         Assert.Equal(0, beforeItStarts.GetProperty("invoiceCount").GetInt32());
         Assert.Equal(("active", "2026-11-01"), (started.GetProperty("status").GetString(), started.GetProperty("nextRunDate").GetString()));
+        Assert.StartsWith("Nothing was started: call previewRecurringPlan first", unseen, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was run: call previewRecurringPlan first", unseenRun, StringComparison.Ordinal);
+
+        var shown = start.GetProperty("plans")[0];
+
+        Assert.Equal(("Fabrikam Ltd.", "ap@fabrikam.example", "issues an invoice", 250m), (shown.GetProperty("customer").GetString(), shown.GetProperty("customerEmail").GetString(), shown.GetProperty("eachRun").GetString(), shown.GetProperty("totalPerRun").GetDecimal()));
+        Assert.Equal(("2026-11-01", "2026-12-01"), (Assert.Single(shown.GetProperty("runsDueNow").EnumerateArray()).GetString(), shown.GetProperty("nextRunDate").GetString()));
         Assert.Equal(1, run.GetProperty("invoiceCount").GetInt32());
         Assert.Equal(("open", "2026-11-01", 250m), (run.GetProperty("invoices")[0].GetProperty("status").GetString(), run.GetProperty("invoices")[0].GetProperty("issueDate").GetString(), run.GetProperty("invoices")[0].GetProperty("total").GetDecimal()));
         Assert.Equal((0, "No run was due, so no invoice was made."), (again.GetProperty("invoiceCount").GetInt32(), again.GetProperty("message").GetString()));
@@ -102,19 +112,19 @@ public sealed class RecurringPlanToolsTests
         await using var harness = await InvoicingTestHarness.CreateAsync();
         var planId = await AddPlanAsync(harness);
 
-        await InvokeAsync(harness, new ActivateRecurringPlanTool(), new() { ["planId"] = planId });
+        await StartAsync(harness, planId);
 
         // Act
         var canceled = await InvokeAsync(harness, new CancelRecurringPlanTool(), new() { ["planId"] = planId });
         var changed = await _context.InvokeAsync(harness, new SaveRecurringInvoicePlanTool(), new() { ["planId"] = planId, ["name"] = "Again" });
-        var run = await InvokeAsync(harness, new RunRecurringPlanNowTool(), new() { ["planId"] = planId });
+        var run = await _context.InvokeAsync(harness, new RunRecurringPlanNowTool(), new() { ["planId"] = planId });
         var startedAgain = await _context.InvokeAsync(harness, new ActivateRecurringPlanTool(), new() { ["planId"] = planId });
 
         // Assert
         Assert.Equal("canceled", canceled.GetProperty("status").GetString());
         Assert.StartsWith("Nothing was saved: the plan is canceled", changed, StringComparison.Ordinal);
-        Assert.Contains("Only an active plan makes invoices.", run.GetProperty("problems")[0].ToString(), StringComparison.Ordinal);
-        Assert.Equal("Nothing was started: Only a draft plan can be started.", startedAgain);
+        Assert.Equal("Nothing was run: only an active plan makes invoices.", run);
+        Assert.Equal("Nothing was started: only a draft plan can be started.", startedAgain);
         Assert.Equal(0, await CountInvoicesAsync(harness));
     }
 
@@ -151,6 +161,7 @@ public sealed class RecurringPlanToolsTests
         var planId = await AddPlanAsync(harness, plan =>
         {
             plan.BillTo.TaxId = "US-1";
+            plan.PurchaseOrderNumber = "PO-9";
             plan.BillTo.CopyTo = ["boss@fabrikam.example"];
         });
         var directory = new Mock<IPartyDirectory>();
@@ -167,10 +178,90 @@ public sealed class RecurringPlanToolsTests
         // Assert
         Assert.StartsWith("Nothing was saved: no customer is Account:nobody", unknown, StringComparison.Ordinal);
 
-        var billTo = (await FindAsync(harness, planId)).BillTo;
+        var plan = await FindAsync(harness, planId);
+        var billTo = plan.BillTo;
+
+        Assert.Null(plan.PurchaseOrderNumber);
 
         Assert.Equal((_account, "Contoso", null, null), (billTo.Party, billTo.Contact.Name, billTo.Contact.Email, billTo.TaxId));
         Assert.Empty(billTo.CopyTo);
+    }
+
+    [Fact]
+    public async Task ARunningPlan_IsPausedBeforeItIsChanged_AndShownBeforeItGoesOn()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var planId = await AddPlanAsync(harness, plan => plan.StartDate = new DateOnly(2026, 11, 20));
+
+        await StartAsync(harness, planId);
+
+        // Act
+        var running = await _context.InvokeAsync(harness, new SaveRecurringInvoicePlanTool(), new() { ["planId"] = planId, ["mode"] = "issueAndCharge" });
+        await InvokeAsync(harness, new PauseOrResumeRecurringPlanTool(), new() { ["planId"] = planId, ["action"] = "pause" });
+        var early = await PreviewAsync(harness, "resume", planId);
+        var changed = await InvokeAsync(harness, new SaveRecurringInvoicePlanTool(), new() { ["planId"] = planId, ["mode"] = "issueAndCharge", ["startDate"] = "2026-11-27" });
+        var stale = await _context.InvokeAsync(harness, new PauseOrResumeRecurringPlanTool(), WithToken(early, planId, "resume"));
+        var preview = await PreviewAsync(harness, "resume", planId);
+        var resumed = await InvokeAsync(harness, new PauseOrResumeRecurringPlanTool(), WithToken(preview, planId, "resume"));
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the plan is running. Pause it", running, StringComparison.Ordinal);
+        Assert.Equal("paused", changed.GetProperty("status").GetString());
+        Assert.StartsWith("Nothing was changed: the previewToken was issued for other arguments, or something changed", stale, StringComparison.Ordinal);
+        Assert.Equal("issues an invoice and charges the customer's saved payment method", preview.GetProperty("plans")[0].GetProperty("eachRun").GetString());
+        Assert.Equal(("2026-11-27", "2026-11-27"), (preview.GetProperty("plans")[0].GetProperty("nextRunDate").GetString(), resumed.GetProperty("nextRunDate").GetString()));
+    }
+
+    [Fact]
+    public async Task APlanWhoseRunFails_IsTold_AndDoesNotStopTheNextOne()
+    {
+        // Arrange: the first plan bills usage, which needs a feature that isn't there.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var failing = await AddPlanAsync(harness, plan =>
+        {
+            plan.Name = "Usage";
+            plan.StartDate = new DateOnly(2026, 10, 1);
+            plan.UsageCharges = [new RecurringUsageCharge { MeterId = "gone", Tiers = [new UsagePriceTier { UnitPrice = 1m }] }];
+        });
+        var good = await AddPlanAsync(harness);
+
+        await StartAsync(harness, failing);
+        await StartAsync(harness, good);
+
+        // Act
+        var run = await InvokeAsync(harness, new RunRecurringPlanNowTool(), WithToken(await PreviewAsync(harness, "run")));
+
+        // Assert
+        var problem = Assert.Single(run.GetProperty("problems").EnumerateArray());
+
+        Assert.Equal(failing, problem.GetProperty("planId").GetString());
+        Assert.NotEqual(0, problem.GetProperty("errors").GetArrayLength());
+        Assert.Contains(run.GetProperty("invoices").EnumerateArray(), invoice => invoice.GetProperty("planId").GetString() == good && invoice.GetProperty("status").GetString() == "open");
+        Assert.Equal(new DateOnly(2026, 12, 1), (await FindAsync(harness, good)).NextRunDate);
+    }
+
+    private async Task StartAsync(InvoicingTestHarness harness, string planId)
+        => await InvokeAsync(harness, new ActivateRecurringPlanTool(), WithToken(await PreviewAsync(harness, "activate", planId), planId));
+
+    private Task<JsonElement> PreviewAsync(InvoicingTestHarness harness, string action, string planId = null)
+        => InvokeAsync(harness, new PreviewRecurringPlanTool(), new() { ["action"] = action, ["planId"] = planId });
+
+    private static Dictionary<string, object> WithToken(JsonElement preview, string planId = null, string action = null)
+    {
+        var values = new Dictionary<string, object> { ["previewToken"] = preview.GetProperty("previewToken").GetString() };
+
+        if (planId is not null)
+        {
+            values["planId"] = planId;
+        }
+
+        if (action is not null)
+        {
+            values["action"] = action;
+        }
+
+        return values;
     }
 
     private static Dictionary<string, object> NewPlan()

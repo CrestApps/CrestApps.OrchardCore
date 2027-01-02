@@ -118,10 +118,16 @@ internal static class RecurringPlanDraftEditor
                 })];
         }
 
-        // A change to the schedule of a running plan moves its next run along the new rule.
-        if (plan.Status == RecurringPlanStatus.Active && plan.NextRunDate is { } next)
+        // A change to the schedule of a started plan moves its next run along the new rule.
+        if (plan.Status is RecurringPlanStatus.Active or RecurringPlanStatus.Paused && plan.NextRunDate is { } next)
         {
             plan.NextRunDate = DefaultRecurringPlanService.NextOnOrAfter(plan, next);
+
+            // None is left within the new end, as after the last run.
+            if (plan.NextRunDate is null)
+            {
+                plan.Status = RecurringPlanStatus.Completed;
+            }
         }
     }
 

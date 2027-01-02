@@ -153,6 +153,39 @@ public sealed class PayRunLeftHoursTests
         Assert.Equal("The pay run was processed or cancelled.", tooLate.Error);
     }
 
+    // A run that stopped half-way has the hours on its statements already.
+    [Fact]
+    public async Task HoursThatAnotherRunIsPaying_AreNotMarkedAsPaidAnotherWay()
+    {
+        // Arrange
+        var (harness, setup, regular) = await LeaveHoursAsync();
+
+        await using var _ = harness;
+
+        await LockAsync(harness, _periodStart);
+
+        var paying = await AddRunAsync(harness, setup.RunId, _periodStart.AddDays(14));
+        var next = await AddRunAsync(harness, setup.RunId, _periodStart.AddDays(28));
+
+        await AddTimesheetAsync(harness, setup.StaffMemberId, _periodStart.AddDays(14), TimesheetStatus.Locked, 10, regular);
+        await CalculateAsync(harness, paying);
+        await CalculateAsync(harness, next);
+        await OnRunAsync(harness, paying, async (services, run) =>
+        {
+            run.Status = PayRunStatus.Processing;
+            await services.GetRequiredService<IPayRunManager>().UpdateAsync(run);
+
+            return true;
+        });
+
+        // Act
+        var settled = await OnRunAsync(harness, next, (services, run) => services.GetRequiredService<PayRunInputService>().SettleLeftHoursAsync(run, setup.StaffMemberId, setup.RunId, _clerk));
+
+        // Assert
+        Assert.Equal("Another pay run that could pay these hours was processed, or is being processed. Calculate this run again once it is done.", settled.Error);
+        Assert.Equal([setup.StaffMemberId], (await FindRunAsync(harness, setup.RunId)).LeftForLaterIds);
+    }
+
     [Fact]
     public async Task HoursOfAnotherPeriod_KeepWaiting_WhenOnePeriodIsPaidAnotherWay()
     {

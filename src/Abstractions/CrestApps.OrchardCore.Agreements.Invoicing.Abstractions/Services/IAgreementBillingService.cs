@@ -41,6 +41,14 @@ public interface IAgreementBillingService
     Task<AgreementBillingResult> BillAgainAsync(string agreementId, string invoiceId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lists the agreements <see cref="SyncDueAsync"/> looks at: those that aren't settled, and the active ones whose billing
+    /// hasn't started.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The agreements' ids.</returns>
+    Task<IReadOnlyList<string>> ListOpenAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Brings every agreement that isn't settled up to date, and starts the billing of the active ones that have none.
     /// </summary>
     /// <param name="cancellationToken">A token to cancel the work.</param>

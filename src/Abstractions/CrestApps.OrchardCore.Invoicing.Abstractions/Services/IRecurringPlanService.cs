@@ -70,6 +70,15 @@ public interface IRecurringPlanService
     Task<int> RunDueAsync(DateOnly today, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lists the plans with a run due that <see cref="RunDueAsync"/> would run: those whose source is off wait.
+    /// </summary>
+    /// <param name="today">Today's date in the site's time zone.</param>
+    /// <param name="max">How many to give at most.</param>
+    /// <param name="cancellationToken">A token that cancels the operation.</param>
+    /// <returns>The plans, the longest due first.</returns>
+    Task<IReadOnlyList<RecurringPlan>> ListDueAsync(DateOnly today, int max, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns the next occurrences of a plan from its next run (or its start, for a draft), at most
     /// <paramref name="count"/>, within its end.
     /// </summary>
