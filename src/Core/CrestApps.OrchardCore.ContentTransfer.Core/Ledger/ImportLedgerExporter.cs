@@ -58,6 +58,7 @@ public sealed class ImportLedgerExporter : IImportLedgerExporter
         writer.WriteHeader(
         [
             S["Kind"],
+            S["Source kind"],
             S["Source ID"],
             S["Title"],
             S["Belongs to"],
@@ -74,6 +75,7 @@ public sealed class ImportLedgerExporter : IImportLedgerExporter
             writer.WriteRow(
             [
                 text?.DescribeKind(entry.SourceKind)?.Value ?? entry.SourceKind,
+                entry.SourceKind,
                 entry.SourceId,
                 entry.Label ?? string.Empty,
                 entry.GroupId is { } group && run.Groups.TryGetValue(group, out var title) ? title : string.Empty,

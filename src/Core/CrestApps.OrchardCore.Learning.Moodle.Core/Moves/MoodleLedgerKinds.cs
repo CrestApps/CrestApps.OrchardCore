@@ -34,4 +34,20 @@ public static class MoodleLedgerKinds
     /// What makes the grades of a course differ here.
     /// </summary>
     public const string GradingNotes = "course_grading_notes";
+
+    /// <summary>
+    /// Gets a value indicating whether a kind is no table of Moodle, but work a run does here with what it brought.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns><see langword="true"/> when Moodle has no such rows.</returns>
+    public static bool IsOurs(string kind)
+        => IsNote(kind) || kind is PublishedCourses or CategoryStaff or StaffSiteRoles or Gradebooks;
+
+    /// <summary>
+    /// Gets a value indicating whether a kind is a list of things a person should know, and no record at all.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns><see langword="true"/> for notes.</returns>
+    public static bool IsNote(string kind)
+        => kind is CourseNotes or GradingNotes;
 }

@@ -44,6 +44,7 @@
     <!-- Course backups made by the real Moodle sites of the test lab. -->
     <None Include="../moodle-lab/backups/**/*.mbz" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../moodle-lab/expected.json" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../moodle-lab/check_report.py" LinkBase="moodle-lab" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

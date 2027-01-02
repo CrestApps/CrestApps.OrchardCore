@@ -1,0 +1,52 @@
+@model MoodleReportViewModel
+
+<div class="table-responsive position-relative">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th scope="col">@T["Records"]</th>
+                <partial name="_CountHeadings" />
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var kind in Model.Report.Kinds.Where(kind => kind.IsFromMoodle))
+            {
+                <tr data-moodle-kind="@kind.Kind">
+                    <th scope="row" class="fw-normal">
+                        @if (Model.HasRecords)
+                        {
+                            <a asp-action="Records" asp-route-runId="@Model.Run.ItemId" asp-route-kind="@kind.Kind">@kind.Title</a>
+                        }
+                        else
+                        {
+                            @kind.Title
+                        }
+                    </th>
+                    <partial name="_Counts" model="kind.Counts" />
+                </tr>
+            }
+        </tbody>
+        @if (Model.Report.Kinds.Any(kind => !kind.IsFromMoodle))
+        {
+            <tbody class="table-group-divider">
+                <tr><th scope="rowgroup" colspan="7" class="text-body-secondary fw-normal">@T["Set up here with what came over"]</th></tr>
+                @foreach (var kind in Model.Report.Kinds.Where(kind => !kind.IsFromMoodle))
+                {
+                    <tr data-moodle-kind="@kind.Kind">
+                        <th scope="row" class="fw-normal">
+                            @if (Model.HasRecords)
+                            {
+                                <a asp-action="Records" asp-route-runId="@Model.Run.ItemId" asp-route-kind="@kind.Kind">@kind.Title</a>
+                            }
+                            else
+                            {
+                                @kind.Title
+                            }
+                        </th>
+                        <partial name="_Counts" model="kind.Counts" />
+                    </tr>
+                }
+            </tbody>
+        }
+    </table>
+</div>

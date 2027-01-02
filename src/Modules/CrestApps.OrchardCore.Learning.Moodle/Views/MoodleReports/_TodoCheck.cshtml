@@ -1,0 +1,24 @@
+@model MoodleTodo
+
+@{
+    var report = (MoodleReportViewModel)ViewData["Page"];
+    var label = (string)ViewData["Label"];
+    var id = "todo-" + MoodleHash.Of(Model.Key)[..12];
+    var markedBy = Model.Mark?.UserId is { } userId && report.UserNames.TryGetValue(userId, out var name) ? name : null;
+}
+
+@if (report.Run.IsDryRun)
+{
+    <span class="@(Model.CourseId is null ? "fw-semibold" : string.Empty)">@label</span>
+}
+else
+{
+    <div class="form-check mb-0">
+        <input type="checkbox" class="form-check-input" id="@id" value="@Model.Key" checked="@(Model.Mark is not null)" data-moodle-todo />
+        <label class="form-check-label@(Model.CourseId is null ? " fw-semibold" : string.Empty)" for="@id">@label</label>
+    </div>
+    @if (Model.Mark is { } mark)
+    {
+        <span class="small text-body-secondary" data-moodle-todo-by>@T["Done on"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(mark.DoneUtc, DateTimeKind.Utc), Format: "d"))@(markedBy is null ? string.Empty : " · " + markedBy)</span>
+    }
+}

@@ -3,7 +3,7 @@
 <zone Name="Title">
     <breadcrumb name="LearningMoodleQuestionsEdit" title="@T["Questions"]">
         <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
-        <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" asp-route-id="@Model.Source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@Model.Source.Title</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" route-id="@Model.Source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@Model.Source.Title</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -35,7 +35,7 @@ else if (Model.UnansweredCount > 0)
     <div class="modal-dialog">
         <form class="modal-content" asp-action="Import" asp-route-id="@Model.Source.ItemId" method="post" enctype="multipart/form-data">
             <div class="modal-header">
-                <h5 class="modal-title" id="moodle-answers-import-title">@T["Take answers from a file"]</h5>
+                <h2 class="modal-title h5" id="moodle-answers-import-title">@T["Take answers from a file"]</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
             </div>
             <div class="modal-body">

@@ -1,0 +1,10 @@
+@model MoodleReportCounts
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3">
+    <div class="col"><div class="border rounded p-3 h-100"><div class="h4 mb-0">@Model.Total.ToString("N0")</div><div class="text-body-secondary">@T["Records in Moodle"]</div></div></div>
+    <div class="col"><div class="border rounded p-3 h-100"><div class="h4 mb-0">@Model.Carried.ToString("N0")</div><div class="text-body-secondary">@T["Carried"]</div></div></div>
+    <div class="col"><div class="border rounded p-3 h-100"><div class="h4 mb-0">@Model.Covered.ToString("N0")</div><div class="text-body-secondary">@T["Part of another record"]</div></div></div>
+    <div class="col"><div class="border rounded p-3 h-100"><div class="h4 mb-0">@Model.LeftOut.ToString("N0")</div><div class="text-body-secondary">@T["Left out"]</div></div></div>
+    <div class="col"><div class="border rounded p-3 h-100"><div class="h4 mb-0">@Model.Undecided.ToString("N0")</div><div class="text-body-secondary">@T["Need a decision"]</div></div></div>
+    <div class="col"><div class="border rounded p-3 h-100"><div class="h4 mb-0@(Model.Failed > 0 ? " text-danger" : string.Empty)">@Model.Failed.ToString("N0")</div><div class="text-body-secondary">@T["Failed"]</div></div></div>
+</div>

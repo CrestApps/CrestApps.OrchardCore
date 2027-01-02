@@ -93,7 +93,7 @@ internal static class MoodleBackupTables
 
     // The rows inside an activity.
     private static MoodleBackupTablePart Of(string module, string table, string path)
-        => new(table, module + ".xml", $"activity/{module}/{path}") { Module = module, Constants = Map(("coursemoduleid", Module)) };
+        => new(table, module + ".xml", $"activity/{module}/{path}") { Module = module, Constants = Map(("coursemoduleid", Module), ("courseid", Course)) };
 
     private static Dictionary<string, string> Map(params (string Key, string Value)[] pairs)
         => pairs.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);

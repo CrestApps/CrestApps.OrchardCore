@@ -9,7 +9,7 @@
         <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
         @if (Model.Source is not null)
         {
-            <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" asp-route-id="@Model.Source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@Model.Source.Title</breadcrumb-item>
+            <breadcrumb-item id="LearningMoodleMovesDetails" action="Details" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" route-id="@Model.Source.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@Model.Source.Title</breadcrumb-item>
         }
     </breadcrumb>
 </zone>
@@ -41,6 +41,10 @@
         @if (run.Status is ImportRunStatus.Paused or ImportRunStatus.Stopped)
         {
             <a class="btn btn-primary" role="button" asp-action="Resume" asp-route-runId="@run.ItemId" data-url-af="UnsafeUrl">@T["Go on"]</a>
+        }
+        @if (run.Status is not (ImportRunStatus.Waiting or ImportRunStatus.Running))
+        {
+            <a class="btn @(run.Status.IsEnded() ? "btn-primary" : "btn-secondary")" role="button" asp-controller="MoodleReports" asp-action="Index" asp-route-runId="@run.ItemId">@T["Show report"]</a>
         }
         @if (!run.Status.IsEnded())
         {

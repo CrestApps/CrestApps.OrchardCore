@@ -42,6 +42,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Courses of the Moodle test lab, which the journeys of a move upload as a person does. -->
+    <None Include="../moodle-lab/backups/5.3/*.mbz" LinkBase="moodle-lab/5.3" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 

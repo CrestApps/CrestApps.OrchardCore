@@ -49,6 +49,20 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleTables.GradeLetters => S["Grade letters"],
             MoodleLedgerKinds.Gradebooks => S["Course grading"],
             MoodleLedgerKinds.GradingNotes => S["Notes on course grading"],
+            MoodleTables.Groupings => S["Groupings of course groups"],
+            MoodleTables.QuizAttempts => S["Quiz attempts"],
+            MoodleTables.PackageTracks => S["Package records"],
+            MoodleTables.Submissions => S["Submitted work"],
+            MoodleTables.SubmissionGrades => S["Feedback on submitted work"],
+            MoodleTables.FeedbackCompletions => S["Answered surveys"],
+            MoodleTables.ChoiceAnswers => S["Answered polls"],
+            MoodleTables.CertificateIssues => S["Certificates"],
+            MoodleTables.Badges => S["Badges"],
+            MoodleTables.CourseCompetencies => S["Competencies of courses"],
+            MoodleTables.CourseUserCompetencies => S["Competencies of people"],
+            MoodleTables.ForumDiscussions => S["Forum topics"],
+            MoodleTables.ForumPosts => S["Forum posts"],
+            MoodleTables.GlossaryEntries => S["Glossary entries"],
             _ => null,
         };
 
@@ -114,6 +128,7 @@ public sealed class MoodleLedgerText : IImportLedgerText
             MoodleReasons.GradeItemMissing => S["'{0}' counts in Moodle and did not come along, so it does not count here.", Value(reason, 0)],
             MoodleReasons.GradeMissing => S["{0} people have no score yet for something that counts. Moodle leaves it out until it is graded. Here it counts as 0.", Value(reason, 0)],
             MoodleReasons.GradeOverridden => S["{0} people have a course grade that a teacher set by hand.", Value(reason, 0)],
+            MoodleReasons.KindNotMoved => DescribeUnmoved(Value(reason, 0)),
             MoodleReasons.NotImported or MoodleReasons.NeedsAttention => new LocalizedString(reason.Code, Value(reason, 0) ?? string.Empty),
             _ => null,
         };
@@ -165,6 +180,22 @@ public sealed class MoodleLedgerText : IImportLedgerText
     // The name of a group of grades, or the course itself.
     private LocalizedString GradeGroup(ImportReason reason)
         => Value(reason, 0) is { Length: > 0 } name ? S["the group '{0}'", name] : S["the course"];
+
+    private LocalizedString DescribeUnmoved(string kind)
+        => kind switch
+        {
+            MoodleTables.Groupings => S["A cohort here stands alone, so there are no groups of groups."],
+            MoodleTables.QuizAttempts => S["The answers of the attempt stay in Moodle. The score of the person is with the grades."],
+            MoodleTables.PackageTracks => S["What the package wrote down for itself stays in Moodle. The score and the completion of the person came over."],
+            MoodleTables.Submissions or MoodleTables.SubmissionGrades => S["The submitted work and its feedback stay in Moodle. The score of the person is with the grades."],
+            MoodleTables.FeedbackCompletions or MoodleTables.ChoiceAnswers => S["The answers stay in Moodle. That the person answered is with the completed activities."],
+            MoodleTables.CertificateIssues => S["The certificate stays in Moodle. Courses here can give one of their own."],
+            MoodleTables.Badges => S["The badge stays in Moodle."],
+            MoodleTables.CourseCompetencies or MoodleTables.CourseUserCompetencies => S["Competencies stay in Moodle."],
+            MoodleTables.ForumDiscussions or MoodleTables.ForumPosts => S["What people wrote in forums stays in Moodle."],
+            MoodleTables.GlossaryEntries => S["Glossaries stay in Moodle."],
+            _ => S["Records of this kind stay in Moodle."],
+        };
 
     private static string Value(ImportReason reason, int index)
         => reason.Values?.ElementAtOrDefault(index);

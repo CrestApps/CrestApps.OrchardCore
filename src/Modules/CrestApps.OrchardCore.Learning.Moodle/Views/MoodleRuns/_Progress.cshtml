@@ -23,7 +23,7 @@
         <div class="alert alert-danger">@Model.StatusReason</div>
     }
 
-    <div class="table-responsive">
+    <div class="table-responsive position-relative">
         <table class="table align-middle">
             <thead>
                 <tr>
@@ -40,7 +40,8 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var row in Model.Stages)
+                @* A kind Moodle has no records of says nothing. *@
+                @foreach (var row in Model.Stages.Where(stage => stage.Stage is not { Status: MoodleRunStageStatus.Completed, Total: 0 }))
                 {
                     <tr data-moodle-stage="@row.Stage.Kind">
                         <th scope="row" class="fw-normal">@row.Title</th>

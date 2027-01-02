@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Reports;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using OrchardCore.Data.Migration;
 using YesSql.Sql;
@@ -38,6 +39,17 @@ internal sealed class MoodleMoveMigrations : DataMigration
         {
             table.CreateIndex("IDX_MoodleMappingIndex_ItemId", "ItemId", "DocumentId");
             table.CreateIndex("IDX_MoodleMappingIndex_Site", "SiteKey", "Version", "DocumentId");
+        }, collection: MoodleConstants.MoveCollectionName);
+
+        await SchemaBuilder.CreateMapIndexTableAsync<MoodleReviewIndex>(table => table
+            .Column<string>("ItemId", column => column.WithLength(26))
+            .Column<string>("SiteKey", column => column.WithLength(64)),
+            collection: MoodleConstants.MoveCollectionName);
+
+        await SchemaBuilder.AlterIndexTableAsync<MoodleReviewIndex>(table =>
+        {
+            table.CreateIndex("IDX_MoodleReviewIndex_ItemId", "ItemId", "DocumentId");
+            table.CreateIndex("IDX_MoodleReviewIndex_Site", "SiteKey", "DocumentId");
         }, collection: MoodleConstants.MoveCollectionName);
 
         await LeasedWorkItemIndexSchema.CreateAsync(SchemaBuilder, MoodleConstants.MoveCollectionName);

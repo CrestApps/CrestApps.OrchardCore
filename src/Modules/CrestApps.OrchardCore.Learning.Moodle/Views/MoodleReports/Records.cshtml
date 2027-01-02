@@ -1,0 +1,45 @@
+@model MoodleRecordsViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LearningMoodleRecords" title="@T["Records"]">
+        <breadcrumb-item id="LearningMoodleMoves" action="Index" controller="MoodleMoves" area="CrestApps.OrchardCore.Learning.Moodle" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Move from Moodle"]</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleRunsDetails" action="Details" controller="MoodleRuns" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@Model.Run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@(Model.Run.IsDryRun ? T["Dry run"] : T["Run"])</breadcrumb-item>
+        <breadcrumb-item id="LearningMoodleReport" action="Index" controller="MoodleReports" area="CrestApps.OrchardCore.Learning.Moodle" route-runId="@Model.Run.ItemId" permission="@MoodlePermissions.MoveFromMoodle.Name">@T["Report"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<form asp-action="Records" asp-route-runId="@Model.Run.ItemId" method="get" id="moodle-records-filter">
+    <input type="hidden" name="reason" value="@Model.Reason" />
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2 align-items-center">
+                <div class="col">
+                    @if (!string.IsNullOrEmpty(Model.ReasonText))
+                    {
+                        <span class="me-2">@Model.ReasonText</span>
+                        <a class="text-nowrap" asp-action="Records" asp-route-runId="@Model.Run.ItemId" asp-route-kind="@Model.Kind" asp-route-outcome="@Model.Outcome" asp-route-course="@Model.Course">@T["Show every reason"]</a>
+                    }
+                </div>
+                <div class="col-auto">
+                    <partial name="_MoodleDownloads" model="Model" />
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<admin-list name="LearningMoodleRecords" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> No record matches."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Name" position="20" title="@T["Record"]" />
+        <admin-list-column name="Kind" position="30" title="@T["Kind"]" width="auto" />
+        <admin-list-column name="Course" position="40" title="@T["Course"]" width="auto" />
+        <admin-list-column name="Outcome" position="50" title="@T["Outcome"]" width="auto" />
+        <admin-list-column name="Reason" position="60" title="@T["Reason"]" />
+    </admin-list-grid>
+</admin-list>
+
+<script asp-name="moodle-move" at="Foot"></script>

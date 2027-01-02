@@ -49,10 +49,10 @@ public sealed class ImportLedgerExporterTests
         Assert.Equal([".csv"], exporter.Extensions);
         Assert.Equal(
             [
-                "Kind,Source ID,Title,Belongs to,Belongs to ID,Outcome,Reason,Record kind here,Record ID here,Last looked at",
-                "Quizzes,1,'=Final,Ladder safety,12,Created,,Survey,s1,2027-01-01 01:00:00",
-                "Quizzes,2,,,,Not carried,It was made in 2003.,,,2027-01-01 01:00:00",
-                "wiki,3,,,,Failed,Unheard,,,2027-01-01 01:00:00",
+                "Kind,Source kind,Source ID,Title,Belongs to,Belongs to ID,Outcome,Reason,Record kind here,Record ID here,Last looked at",
+                "Quizzes,quiz,1,'=Final,Ladder safety,12,Created,,Survey,s1,2027-01-01 01:00:00",
+                "Quizzes,quiz,2,,,,Not carried,It was made in 2003.,,,2027-01-01 01:00:00",
+                "wiki,wiki,3,,,,Failed,Unheard,,,2027-01-01 01:00:00",
             ],
             lines);
     }

@@ -1,0 +1,51 @@
+@model MoodleTodoGroup
+
+@{
+    var report = (MoodleReportViewModel)ViewData["Page"];
+    var single = Model.Items is [{ CourseId: null }];
+}
+
+<li class="list-group-item" data-moodle-todo-group>
+    <div class="d-flex flex-wrap gap-2 align-items-baseline">
+        @if (single)
+        {
+            <partial name="_TodoCheck" model="Model.Items[0]" view-data="@(new ViewDataDictionary<MoodleTodo>(ViewData, Model.Items[0]) { ["Label"] = Model.Text })" />
+        }
+        else
+        {
+            <span class="fw-semibold">@Model.Text</span>
+        }
+        <span class="badge ta-badge fw-normal" title="@T["Kind"]">@Model.KindTitle</span>
+        @if (report.HasRecords)
+        {
+            <a class="ms-md-auto" asp-action="Records" asp-route-runId="@report.Run.ItemId" asp-route-kind="@Model.Kind" asp-route-reason="@Model.Code">@T.Plural((int)Model.Count, "1 record", "{0} records")</a>
+        }
+        else
+        {
+            <span class="ms-md-auto">@T.Plural((int)Model.Count, "1 record", "{0} records")</span>
+        }
+    </div>
+    <div class="text-body-secondary@(single && !report.Run.IsDryRun ? " ps-4" : string.Empty)">@Model.Advice</div>
+    @if (!single)
+    {
+        <details class="mt-2" open="@(Model.Items.Count <= 5 && !Model.IsDone)">
+            <summary>@T.Plural(Model.Items.Count, "1 course", "{0} courses")</summary>
+            <ul class="list-unstyled mb-0 mt-1">
+                @foreach (var item in Model.Items)
+                {
+                    <li class="d-flex flex-wrap gap-2 align-items-baseline py-1">
+                        <partial name="_TodoCheck" model="item" view-data="@(new ViewDataDictionary<MoodleTodo>(ViewData, item) { ["Label"] = item.CourseTitle ?? T["In no course"].Value })" />
+                        @if (item.CourseId is not null && report.CourseItems.TryGetValue(item.CourseId, out var course))
+                        {
+                            <a class="ms-md-auto" asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Edit" asp-route-contentItemId="@course" aria-label="@T["Open '{0}'", item.CourseTitle]">@T["Open the course"]</a>
+                        }
+                        @if (report.HasRecords)
+                        {
+                            <a asp-action="Records" asp-route-runId="@report.Run.ItemId" asp-route-kind="@item.Kind" asp-route-reason="@item.Code" asp-route-course="@item.CourseId" aria-label="@T["Records of '{0}'", item.CourseTitle]">@T.Plural((int)item.Count, "1 record", "{0} records")</a>
+                        }
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+</li>

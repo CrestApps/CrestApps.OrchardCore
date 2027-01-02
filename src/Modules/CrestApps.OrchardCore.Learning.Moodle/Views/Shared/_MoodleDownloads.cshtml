@@ -1,0 +1,28 @@
+@model MoodleRecordsViewModel
+
+@{
+    string Name(string extension)
+        => extension.ToUpperInvariant() switch
+        {
+            ".CSV" => T.GetString("CSV file").Value,
+            ".XLSX" => T.GetString("Excel file").Value,
+            _ => T.GetString("{0} file", extension).Value,
+        };
+}
+
+@if (Model.Extensions is [var only])
+{
+    <a class="btn btn-secondary" asp-controller="MoodleReports" asp-action="Download" asp-route-runId="@Model.Run.ItemId" asp-route-kind="@Model.Kind" asp-route-outcome="@Model.Outcome" asp-route-reason="@Model.Reason" asp-route-course="@Model.Course" asp-route-extension="@only">@T["Download as {0}", Name(only)]</a>
+}
+else if (Model.Extensions.Count > 1)
+{
+    <div class="dropdown">
+        <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["Download"]</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            @foreach (var extension in Model.Extensions)
+            {
+                <li><a class="dropdown-item" asp-controller="MoodleReports" asp-action="Download" asp-route-runId="@Model.Run.ItemId" asp-route-kind="@Model.Kind" asp-route-outcome="@Model.Outcome" asp-route-reason="@Model.Reason" asp-route-course="@Model.Course" asp-route-extension="@extension">@Name(extension)</a></li>
+            }
+        </ul>
+    </div>
+}

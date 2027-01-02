@@ -18,6 +18,19 @@ internal static class MoodleLabBackups
     public static string ExpectedPath { get; } = Path.Combine(AppContext.BaseDirectory, "moodle-lab", "expected.json");
 
     /// <summary>
+    /// Gets the script that checks a report against the backups, and knows nothing of the product.
+    /// </summary>
+    public static string ReportCheckPath { get; } = Path.Combine(AppContext.BaseDirectory, "moodle-lab", "check_report.py");
+
+    /// <summary>
+    /// Gets the backups of a version.
+    /// </summary>
+    /// <param name="version">The Moodle version, such as 4.5.</param>
+    /// <returns>The short names of their courses.</returns>
+    public static string[] CoursesOf(string version)
+        => [.. Directory.GetFiles(Path.GetDirectoryName(PathOf(version, "any")), "*.mbz").Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal)];
+
+    /// <summary>
     /// The path of a backup.
     /// </summary>
     public static string PathOf(string version, string course)

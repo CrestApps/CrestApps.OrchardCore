@@ -49,11 +49,13 @@ public sealed class MoveStartup : StartupBase
         services.AddPermissionProvider<MoodlePermissionProvider>();
         services.AddSingleton<IBackgroundTask, MoodleMoveBackgroundTask>();
         services.AddScoped<MoodleMovePages>();
+        services.AddScoped<MoodleReportPages>();
         services.AddNavigationProvider<MoodleAdminMenu>();
         services.AddResourceConfiguration<MoodleResourceConfiguration>();
         services.AddDisplayDriver<MoodleSource, MoodleSourceDisplayDriver>();
         services.AddDisplayDriver<MoodleFileRow, MoodleFileRowDisplayDriver>();
         services.AddDisplayDriver<MoodleRunRow, MoodleRunRowDisplayDriver>();
+        services.AddDisplayDriver<MoodleRecordRow, MoodleRecordRowDisplayDriver>();
         services.AddDisplayDriver<MoodleQuestionnaire, MoodleQuestionnaireDisplayDriver>();
 
         services.AddMoodlePeople();
@@ -61,5 +63,6 @@ public sealed class MoveStartup : StartupBase
         services.AddMoodleRoles();
         services.AddMoodleLearners();
         services.AddMoodleGrades();
+        services.AddMoodleUnmovedRecords();
     }
 }

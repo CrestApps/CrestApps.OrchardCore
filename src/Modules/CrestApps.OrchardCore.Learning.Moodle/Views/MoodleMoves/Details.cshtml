@@ -65,7 +65,7 @@
             }
             else
             {
-                @T["Nobody has answered yet, so a run would use the suggested answers."]
+                @T["Nobody has answered yet. A dry run takes the suggested answers, and a run asks for those that have none."]
             }
         </p>
         <a class="btn btn-secondary" asp-controller="MoodleQuestions" asp-action="Edit" asp-route-id="@source.ItemId">@(Model.Mapping is null ? T["Answer the questions"] : T["Change the answers"])</a>

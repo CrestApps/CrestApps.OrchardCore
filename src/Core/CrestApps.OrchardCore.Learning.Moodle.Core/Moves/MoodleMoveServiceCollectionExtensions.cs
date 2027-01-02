@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Moves.Reports;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +27,7 @@ public static class MoodleMoveServiceCollectionExtensions
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(MoodleConstants.MoveCollectionName));
         services.AddIndexProvider<MoodleSourceIndexProvider>();
         services.AddIndexProvider<MoodleMappingIndexProvider>();
+        services.AddIndexProvider<MoodleReviewIndexProvider>();
         services.AddSingleton<MoodleSourceWorkspaces>();
         services.AddScoped<IMoodleSourceStore, MoodleSourceStore>();
         services.AddScoped<IMoodleSourceService, MoodleSourceService>();
@@ -41,9 +44,39 @@ public static class MoodleMoveServiceCollectionExtensions
             runner.WaitDelay = TimeSpan.Zero;
             runner.Backoff = LeasedWorkBackoff.Exponential(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(5));
         });
+        services.AddScoped<MoodleLedgerText>();
         services.AddImportLedgerText<MoodleLedgerText>();
+        services.AddScoped<IMoodleReviewService, MoodleReviewService>();
+        services.AddScoped<MoodleReportText>();
+        services.AddScoped<MoodleReportBuilder>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Gives every record nothing here takes yet an outcome. A carrier of one of these kinds is registered instead of it.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddMoodleUnmovedRecords(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        return services
+            .AddUnmoved(MoodleTables.Groupings, MoodleStageOrder.CohortMembers)
+            .AddUnmoved(MoodleTables.QuizAttempts, MoodleStageOrder.Attempts)
+            .AddUnmoved(MoodleTables.PackageTracks, MoodleStageOrder.Attempts)
+            .AddUnmoved(MoodleTables.Submissions, MoodleStageOrder.Attempts)
+            .AddUnmoved(MoodleTables.SubmissionGrades, MoodleStageOrder.Attempts)
+            .AddUnmoved(MoodleTables.FeedbackCompletions, MoodleStageOrder.Attempts)
+            .AddUnmoved(MoodleTables.ChoiceAnswers, MoodleStageOrder.Attempts)
+            .AddUnmoved(MoodleTables.CertificateIssues, MoodleStageOrder.Certificates)
+            .AddUnmoved(MoodleTables.Badges, MoodleStageOrder.Certificates)
+            .AddUnmoved(MoodleTables.CourseCompetencies, MoodleStageOrder.Competencies)
+            .AddUnmoved(MoodleTables.CourseUserCompetencies, MoodleStageOrder.Competencies)
+            .AddUnmoved(MoodleTables.ForumDiscussions, MoodleStageOrder.Archive)
+            .AddUnmoved(MoodleTables.ForumPosts, MoodleStageOrder.Archive)
+            .AddUnmoved(MoodleTables.GlossaryEntries, MoodleStageOrder.Archive);
     }
 
     /// <summary>
@@ -73,4 +106,7 @@ public static class MoodleMoveServiceCollectionExtensions
 
         return services;
     }
+
+    private static IServiceCollection AddUnmoved(this IServiceCollection services, string kind, int order)
+        => services.AddScoped<IMoodleRecordCarrier>(_ => new MoodleUnmovedCarrier(kind, order));
 }

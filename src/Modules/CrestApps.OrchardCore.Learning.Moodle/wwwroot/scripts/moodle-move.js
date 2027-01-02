@@ -131,10 +131,42 @@
 				warning.querySelector("input[type=\"checkbox\"]").checked = false;
 			});
 		}
+		function initializeTodos(form) {
+			const error = form.querySelector("[data-moodle-todo-error]");
+			const progress = document.querySelector("[data-moodle-todo-progress]");
+			const boxes = [...form.querySelectorAll("[data-moodle-todo]")];
+			function count() {
+				if (progress) progress.textContent = format(progress.dataset.template, boxes.filter((box) => box.checked).length).replace("{1}", boxes.length);
+			}
+			async function save(box) {
+				const body = new FormData(form);
+				body.set("key", box.value);
+				body.set("isDone", box.checked);
+				box.disabled = true;
+				let saved = false;
+				try {
+					const response = await fetch(form.action, {
+						method: "POST",
+						body
+					});
+					saved = response.ok && !response.redirected;
+				} catch {}
+				box.disabled = false;
+				box.checked = saved ? box.checked : !box.checked;
+				error.textContent = saved ? "" : form.dataset.failed;
+				error.classList.toggle("d-none", saved);
+				if (saved) box.closest(".form-check").parentElement.querySelector("[data-moodle-todo-by]")?.remove();
+				count();
+			}
+			boxes.forEach((box) => box.addEventListener("change", () => save(box)));
+		}
 		function initialize() {
 			document.querySelectorAll("[data-moodle-upload]").forEach(initializeUpload);
 			document.querySelectorAll("[data-moodle-run]").forEach(initializeRun);
 			document.querySelectorAll("[data-moodle-question]").forEach(initializeQuestion);
+			document.querySelectorAll("[data-moodle-todos]").forEach(initializeTodos);
+			document.querySelectorAll("[data-moodle-filter]").forEach((select) => select.addEventListener("change", () => select.form.submit()));
+			document.querySelectorAll("[data-moodle-print]").forEach((button) => button.addEventListener("click", () => window.print()));
 		}
 		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
 		else initialize();

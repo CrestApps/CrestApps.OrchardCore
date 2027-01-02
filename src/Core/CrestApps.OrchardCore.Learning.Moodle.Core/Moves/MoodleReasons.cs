@@ -289,4 +289,9 @@ public static class MoodleReasons
     /// The course grade was set by hand.
     /// </summary>
     public const string GradeOverridden = "GradeOverridden";
+
+    /// <summary>
+    /// Nothing here takes this kind of record. The value is the kind.
+    /// </summary>
+    public const string KindNotMoved = "KindNotMoved";
 }
