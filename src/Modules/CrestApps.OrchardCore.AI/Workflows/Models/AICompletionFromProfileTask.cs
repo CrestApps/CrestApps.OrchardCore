@@ -164,6 +164,7 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
             ?? throw new InvalidOperationException("Unable to resolve a chat deployment for the profile.");
 
             using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Workflow);
+            using var agentScope = AIAgentUsageScope.Begin(profile);
             var completion = await _completionService.CompleteAsync(deployment, [new ChatMessage(ChatRole.User, userPrompt.Trim())], context);
 
             var answer = completion.GetAnswerText();

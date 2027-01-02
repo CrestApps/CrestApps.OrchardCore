@@ -32,4 +32,22 @@ internal static class ToolRegistryEntryExtensions
             AccessSubject = entry.AccessSubject,
             CreateAsync = create ?? entry.CreateAsync,
         };
+
+    /// <summary>
+    /// Copies an entry with its tool wrapped in another function. A tool that is not a function is created as it is.
+    /// </summary>
+    /// <param name="entry">The entry.</param>
+    /// <param name="wrap">What wraps the tool.</param>
+    /// <returns>The copy.</returns>
+    public static ToolRegistryEntry Wrap(this ToolRegistryEntry entry, Func<AIFunction, AIFunction> wrap)
+    {
+        var create = entry.CreateAsync;
+
+        return entry.Copy(async serviceProvider =>
+        {
+            var tool = await create(serviceProvider);
+
+            return tool is AIFunction function ? wrap(function) : tool;
+        });
+    }
 }

@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Guardrails;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Realtime;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.Omnichannel.Voice.Telemetry;
 using Microsoft.Extensions.AI;
@@ -208,6 +209,8 @@ public sealed partial class RealtimeVoiceConversationRunner
 
     private async Task<string> CheckInOwnScopeAsync(AIProfile profile, string line, string sessionId, CancellationToken cancellationToken)
     {
+        using var agentScope = AIAgentUsageScope.Begin(profile);
+
         var scope = await _shellHost.GetScopeAsync(_shellSettings);
         string placeholder = null;
 

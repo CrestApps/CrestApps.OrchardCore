@@ -281,7 +281,7 @@ internal static class AIConversationsApiEndpoints
             var prompts = await promptStore.GetPromptsAsync(conversation.SessionId);
 
             // The analysis's tools act on what a visitor wrote, so they never run with the API caller's rights.
-            await PostSessionCaller.RunAsNoOneAsync(httpContext, httpContext.RequestServices.GetService<IUserAccessor>(), () => postCloseProcessor.ProcessAsync(profile, conversation, prompts, httpContext.RequestAborted));
+            await PostSessionCaller.RunAsNoOneAsync(profile, httpContext, httpContext.RequestServices.GetService<IUserAccessor>(), () => postCloseProcessor.ProcessAsync(profile, conversation, prompts, httpContext.RequestAborted));
         }
         finally
         {
