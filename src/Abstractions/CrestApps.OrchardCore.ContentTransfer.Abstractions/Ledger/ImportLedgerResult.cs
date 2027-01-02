@@ -54,4 +54,11 @@ public sealed class ImportLedgerResult
     /// Gets the id, in the other system, of the person the record is about. When it is left empty, the earlier one stays.
     /// </summary>
     public string PersonId { get; init; }
+
+    /// <summary>
+    /// Gets other names the other system has for the record, such as <c>context:57</c>, which
+    /// <see cref="IImportLedger.FindByAliasAsync"/> finds it by. When it is left empty, the earlier ones stay. They never
+    /// name a person.
+    /// </summary>
+    public IReadOnlyList<string> Aliases { get; init; }
 }

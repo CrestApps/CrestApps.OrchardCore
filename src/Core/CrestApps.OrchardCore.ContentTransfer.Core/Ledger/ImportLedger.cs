@@ -110,6 +110,22 @@ public sealed class ImportLedger : IImportLedger
     }
 
     /// <inheritdoc />
+    public async Task<ImportLedgerEntry> FindByAliasAsync(string sourceSystem, string alias, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(sourceSystem) || string.IsNullOrEmpty(alias))
+        {
+            return null;
+        }
+
+        var key = ImportLedgerAliasIndexProvider.ComputeKey(sourceSystem, alias);
+
+        return await _session
+            .Query<ImportLedgerEntry, ImportLedgerAliasIndex>(index => index.AliasKey == key, collection: ImportLedgerConstants.CollectionName)
+            .OrderByDescending(index => index.DocumentId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task AcceptVersionAsync(ExternalRecordKey key, string knownVersion, string version, CancellationToken cancellationToken = default)
     {
         if ((await ReadByKeysAsync([key], scope: null, cancellationToken)).GetValueOrDefault(key) is { TargetVersion: not null } entry &&
@@ -323,6 +339,7 @@ public sealed class ImportLedger : IImportLedger
         entry.PersonId = result.PersonId ?? entry.PersonId;
         entry.SourceHash = result.SourceHash ?? entry.SourceHash;
         entry.TargetVersion = result.TargetVersion ?? entry.TargetVersion;
+        entry.Aliases = result.Aliases is { Count: > 0 } ? result.Aliases : entry.Aliases;
 
         if (!result.Target.IsEmpty)
         {

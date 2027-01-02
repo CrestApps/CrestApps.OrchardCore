@@ -988,6 +988,9 @@ There is one entry for each outside record, which every run brings up to date, s
 crash counts once. The key is a hash with a unique index, so two workers can't write one record down twice either. A
 dry run has entries of its own: it sees what the real runs wrote, and never changes it.
 
+An entry may have other names of the record in the other system (`Aliases`), such as the number in the address of its
+files. `FindByAliasAsync` finds it by one. A later run that gives no names keeps them.
+
 `ReadMissingAsync` compares the ledger with all ids the other system has now, and gives the records earlier runs brought
 that are gone there. What happens with them is up to the importer.
 

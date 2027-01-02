@@ -70,20 +70,27 @@ public sealed class MoodleDeletedRecordCarrier : IMoodleRecordCarrier
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<MoodleCarryPlan>> PlanAsync(MoodleCarryContext context, IReadOnlyList<MoodleRecord> records, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<MoodleCarryPlan>> PlanAsync(MoodleCarryContext context, IReadOnlyList<MoodleRecord> records, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(records);
 
-        return Task.FromResult<IReadOnlyList<MoodleCarryPlan>>(
+        // An enrollment or a grade has no name of its own. Whose it was tells the reader which one it is.
+        var people = await context.FindAsync(
+            MoodleTables.Users,
+            records.Where(record => record.Get(nameof(ImportLedgerEntry.Label)) is null).Select(record => record.Get(nameof(ImportLedgerEntry.PersonId))),
+            cancellationToken);
+
+        return
         [
             .. records.Select(record => new MoodleCarryPlan(record)
             {
-                Label = record.Get(nameof(ImportLedgerEntry.Label)),
+                Label = record.Get(nameof(ImportLedgerEntry.Label)) ?? people.GetValueOrDefault(record.Get(nameof(ImportLedgerEntry.PersonId)) ?? string.Empty)?.Label,
                 GroupId = record.Get(nameof(ImportLedgerEntry.GroupId)),
                 PersonId = record.Get(nameof(ImportLedgerEntry.PersonId)),
                 Target = new RecordRef(record.Get(nameof(RecordRef.Kind)), record.Get(nameof(RecordRef.Id))),
             }.Skip(MoodleReasons.GoneInMoodle, record.Get(nameof(ImportLedgerEntry.SourceKind)))),
-        ]);
+        ];
     }
 
     /// <inheritdoc />

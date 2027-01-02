@@ -41,6 +41,8 @@ The newest release of each version is downloaded once into `~/.cache/crestapps-m
 
 `seed/week.php` is what happens in that week: somebody joins and takes the quiz, somebody gets another name, leaves a cohort or a course, one page and one question are corrected, one page is new and one link is deleted, and work is handed in and graded. `site-packages/5.3-week` has the package made after it from the site of `site-packages/5.3`, so export and week have to run on one site, one after the other.
 
+`MoodleCutOverRehearsalTests` does the whole cut-over against a lab site that runs and was exported once: set `CRESTAPPS_TEST_MOODLE_LAB` to its container, such as `moodle-lab-53-mariadb-moodle-1`. It leaves the site as it was.
+
 `check_report.py` checks the list of records a move downloads against the backups, without sharing code with the product: every record of Moodle has to be in it exactly once.
 
 ```bash

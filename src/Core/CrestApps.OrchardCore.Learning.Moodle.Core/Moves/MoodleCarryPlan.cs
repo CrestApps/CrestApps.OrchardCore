@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContentTransfer.Ledger;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Addresses;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Records;
 
@@ -51,6 +52,11 @@ public sealed class MoodleCarryPlan
     /// Gets or sets the version or hash of the record here after it was written.
     /// </summary>
     public string TargetVersion { get; set; }
+
+    /// <summary>
+    /// Gets or sets other names Moodle has for the record, which its addresses use. See <see cref="MoodleAddressNames"/>.
+    /// </summary>
+    public IReadOnlyList<string> Aliases { get; set; }
 
     /// <summary>
     /// Gets or sets the id in Moodle of the course it belongs to, or of whatever else the report groups it by.
@@ -161,6 +167,7 @@ public sealed class MoodleCarryPlan
             // The record here stays another one than the move left, so the next run keeps it too.
             TargetVersion = Outcome == ImportOutcome.Conflict ? null : TargetVersion,
             GroupId = GroupId,
+            Aliases = Aliases,
             Label = Label,
             PersonId = PersonId ?? (kind == MoodleTables.Users ? Record.Id : Record.Get("userid") is { Length: > 0 } person && person != "0" ? person : null),
         };

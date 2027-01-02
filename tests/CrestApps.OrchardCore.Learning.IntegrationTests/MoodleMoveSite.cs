@@ -90,6 +90,11 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
     public Task<HttpClient> CreateClientAsync()
         => _host.CreateClientAsync(cancellationToken: TestContext.Current.CancellationToken);
 
+    /// <summary>
+    /// Gets where the site answers.
+    /// </summary>
+    public Uri BaseAddress => _host.BaseAddress;
+
     public ValueTask DisposeAsync()
         => _host.DisposeAsync();
 
@@ -133,9 +138,14 @@ internal sealed class MoodleMoveSite : IAsyncDisposable
     /// Makes a source with the package of a whole site of the lab, as a browser uploads it. With a source, it is a later package of the
     /// same move.
     /// </summary>
-    public async Task<MoodleSource> AddPackageAsync(string version, MoodleSource source = null)
+    public Task<MoodleSource> AddPackageAsync(string version, MoodleSource source = null)
+        => AddPackageFromAsync(MoodleLabSitePackages.FolderOf(version), source);
+
+    /// <summary>
+    /// Makes a source with the package in a folder.
+    /// </summary>
+    public async Task<MoodleSource> AddPackageFromAsync(string folder, MoodleSource source = null)
     {
-        var folder = MoodleLabSitePackages.FolderOf(version);
         var added = await RunAsync(async services =>
         {
             await using var manifest = File.OpenRead(Directory.GetFiles(folder, "*" + SitePackageFormat.ManifestExtension).Single());

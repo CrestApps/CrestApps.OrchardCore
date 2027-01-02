@@ -151,6 +151,12 @@ public sealed class MoodleExporterTests : IAsyncLifetime
 
             await process.WaitForExitAsync(TestContext.Current.CancellationToken);
             exit = process.ExitCode;
+
+            // Stopped after its last step: the package was finished, and the next one would be another package.
+            if (exit != 0 && Directory.Exists(output.Path) && Directory.GetFiles(output.Path, "*" + SitePackageFormat.ManifestExtension).Length > 0)
+            {
+                Directory.Delete(output.Path, recursive: true);
+            }
         }
         while (kills < 20 || exit != 0);
 

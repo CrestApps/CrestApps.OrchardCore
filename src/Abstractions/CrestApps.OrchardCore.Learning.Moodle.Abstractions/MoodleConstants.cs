@@ -27,6 +27,16 @@ public static class MoodleConstants
     public const string ArchiveFeature = "CrestApps.OrchardCore.Learning.Moodle.Archive";
 
     /// <summary>
+    /// The feature that answers the old addresses of a Moodle site.
+    /// </summary>
+    public const string AddressesFeature = "CrestApps.OrchardCore.Learning.Moodle.Addresses";
+
+    /// <summary>
+    /// The rate limit group of those addresses.
+    /// </summary>
+    public const string AddressesRateLimitGroup = "MoodleAddresses";
+
+    /// <summary>
     /// The collection the archive is kept in.
     /// </summary>
     public const string ArchiveCollectionName = "MoodleArchive";

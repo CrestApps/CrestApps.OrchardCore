@@ -38,7 +38,7 @@
             }
             <div class="ocat-wrapper">
                 <span class="ocat-label">@T["Score"]</span>
-                <div class="ocat-end">@(Model.Response.Score?.ToString() ?? "-") / @(Model.Response.MaxScore?.ToString() ?? "-")</div>
+                <div class="ocat-end">@(Model.Response.Score?.ToString("0.##") ?? "-") / @(Model.Response.MaxScore?.ToString("0.##") ?? "-")</div>
             </div>
         </div>
     </div>
@@ -205,7 +205,7 @@
             {
                 <li class="list-group-item">
                     @if (Model.IsAnonymous) { @await AnonymousDays.TextAsync(change.ChangedUtc) } else { @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(change.ChangedUtc, DateTimeKind.Utc), Format: "g")) }:
-                    @change.Kind, @(change.From?.ToString() ?? "-") &rarr; @(change.To?.ToString() ?? "-")
+                    @change.Kind, @(change.From?.ToString("0.##") ?? "-") &rarr; @(change.To?.ToString("0.##") ?? "-")
                     @if (!string.IsNullOrEmpty(change.Reason))
                     {
                         <span class="text-muted">(@change.Reason)</span>

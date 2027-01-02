@@ -336,6 +336,16 @@ public sealed class MigrationAdditiveOnlyGuardTests
             "AddColumn",
             "(anonymous)"),
         new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.ContentTransfer/Migrations/ContentTransferMigrations.cs",
+            "ContentTransferMigrations",
+            "UpdateFrom2Async",
+            "raw SQL",
+            "alter",
+            MigrationContractJustification.ReviewedAdditive,
+            "3.0.0",
+            null,
+            "On PostgreSQL alone the status column changes from text to the integer that was always written to it, in place, with its values, name and indexes. An old node keeps writing integers, which fit as before. Its queries compare the column with an integer, which PostgreSQL refused for the text column, so they begin to work instead of failing. Nothing is removed."),
+        new MigrationContractEntry(
             "src/Modules/CrestApps.OrchardCore.ContactCenter/Migrations/CallSessionIndexMigrations.cs",
             "CallSessionIndexMigrations",
             "UpdateFrom3Async",

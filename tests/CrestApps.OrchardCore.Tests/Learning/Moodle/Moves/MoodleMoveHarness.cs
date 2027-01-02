@@ -90,6 +90,7 @@ internal sealed class MoodleMoveHarness : IAsyncDisposable
             },
             [
                 new ImportLedgerEntryIndexProvider(),
+                new ImportLedgerAliasIndexProvider(),
                 new ImportRunIndexProvider(),
                 new MoodleSourceIndexProvider(),
                 new MoodleMappingIndexProvider(),

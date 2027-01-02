@@ -8,6 +8,8 @@ technical_manual:
 
 **Move from Moodle** brings a training site over with its history: the people, their roles, the courses in their categories, who is enrolled where, what everybody completed and when, and their grades. It works from a **package of the whole site**, which a small program writes on the Moodle server, or from course backups you make in Moodle **with people**. You see what would happen before anything is written, every record ends up in a report, and at the end the site is compared with Moodle record by record.
 
+When you are ready to plan the day itself, use [the checklist for the day you leave Moodle](moodle-cut-over.md).
+
 To bring only the content of a few courses, without people, use [Moving courses from Moodle](moodle-import.md) instead.
 
 | | |
@@ -174,6 +176,10 @@ The page of the move shows how many were sent, how many people have no email add
 
 The page says what is missing before you can send: an email service, the address of the site, or a way in for people without a password.
 
+## Let old links lead here
+
+Turn on the feature **Moodle Addresses**, and have the old address of your Moodle lead to this site. Links to courses, activities, files and course categories, the sign-in page, and the check of a certificate or a badge then open the new page. Where there is none, a page says why. Somebody who may not see a course reads the same as for a course that never was.
+
 ## Delete the uploaded files
 
 Packages and backups hold the personal data of everybody in them. They are kept encrypted, and the site deletes them by itself 30 days after the last run read them; the page says on which day. Once the move is signed off, **Delete** removes them at once. What came over, the reports and the signed document stay.
@@ -193,6 +199,7 @@ When somebody asks to be forgotten, their name and values are removed from the r
 | **Questions have no answer yet** | Answer them. Only a dry run goes without. |
 | A person is missing | Look for them in the report. Without a valid email in Moodle nobody gets a user here. |
 | **Another run has not ended yet** | Open it and wait, or cancel it. |
+| An old link says **This page is not available here** | The course is a draft, the visitor may not see it, or the activity did not come over. Look it up in the report. |
 | A file is missing in the comparison | The media library does not take files of that kind or size. Ask your administrator to allow it, then do the run again. |
 | **Somebody without a password finds no way in** | Ask your administrator to turn on **Users Reset Password** and allow it in its settings, or to turn on **Sign in with an email code**. |
 | Somebody can't sign in with their password from Moodle | They can use **Forgot your password?**. If nobody can, a pepper is missing: add it and do the run again. |

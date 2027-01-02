@@ -65,6 +65,14 @@ internal sealed class ImportLedgerMigrations : DataMigration
             table.CreateIndex("IDX_ImportLedgerEntryIndex_Expired", "IsDryRun", "ModifiedUtc", "DocumentId");
         }, collection: ImportLedgerConstants.CollectionName);
 
+        await SchemaBuilder.CreateMapIndexTableAsync<ImportLedgerAliasIndex>(table => table
+            .Column<string>("AliasKey", column => column.WithLength(ImportLedgerEntryKey.Length)),
+            collection: ImportLedgerConstants.CollectionName);
+
+        await SchemaBuilder.AlterIndexTableAsync<ImportLedgerAliasIndex>(
+            table => table.CreateIndex("IDX_ImportLedgerAliasIndex_Alias", "AliasKey", "DocumentId"),
+            collection: ImportLedgerConstants.CollectionName);
+
         await IndexMigrationSql.CreateUniqueIndexAsync(
             SchemaBuilder,
             _store,

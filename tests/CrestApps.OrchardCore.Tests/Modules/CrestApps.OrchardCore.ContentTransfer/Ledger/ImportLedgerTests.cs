@@ -420,4 +420,31 @@ public sealed class ImportLedgerTests
         static ImportLedgerResult Carried(string kind, int id)
             => new() { Key = Key(kind, id), Outcome = ImportOutcome.Created, Target = new("Record", $"{kind}{id}") };
     }
+
+    [Fact]
+    public async Task FindByAlias_FindsTheRecordTheOtherNameStandsFor()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        await harness.RecordAsync(Run("run-1"), Named(1, "context:57", "quiz:3"), Named(2, "context:58"));
+        await harness.RecordAsync(Run("dry-run", isDryRun: true), Named(3, "context:59"));
+
+        // Act: a later run that gives no names keeps them, and one that gives others replaces them.
+        await harness.RecordAsync(Run("run-2"), Named(1), Named(2, "context:60"));
+
+        // Assert
+        Assert.Equal("1", await FindAsync("context:57"));
+        Assert.Equal("1", await FindAsync("quiz:3"));
+        Assert.Equal("2", await FindAsync("context:60"));
+        Assert.Null(await FindAsync("context:58"));
+        Assert.Null(await FindAsync("context:59"));
+        Assert.Null(await FindAsync("context:57", "Moodle/other"));
+        Assert.Null(await FindAsync(null));
+
+        Task<string> FindAsync(string alias, string system = ImportLedgerStoreHarness.System)
+            => harness.ReadAsync(async ledger => (await ledger.FindByAliasAsync(system, alias, Cancellation))?.SourceId);
+
+        static ImportLedgerResult Named(int id, params string[] aliases)
+            => new() { Key = Key("course_modules", id), Outcome = ImportOutcome.Created, Target = new("Record", $"{id}"), Aliases = aliases };
+    }
 }

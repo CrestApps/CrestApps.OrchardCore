@@ -42,6 +42,7 @@ public sealed partial class IndexDeclarationArchitectureTests
         "CourseStaffIndex",
         "DialerDecisionAgentIndex",
         "EnrollmentGrantIndex",
+        "ImportLedgerAliasIndex",
         "LeadImportIndex",
         "MembershipPersonIndex",
         "MoodleArchiveAuthorIndex",

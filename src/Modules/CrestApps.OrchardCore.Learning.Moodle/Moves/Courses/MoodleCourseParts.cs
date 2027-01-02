@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.ContentTransfer.Ledger;
 using CrestApps.OrchardCore.Learning.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Addresses;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Records;
@@ -163,7 +164,12 @@ internal sealed class MoodleCourseParts
         => _course.Parts.Add(new MoodleCarryPart(kind, plan));
 
     private MoodleCarryPlan Create(string kind, string id, string label)
-        => new(new MoodleRecord(kind, id, new Dictionary<string, string>())) { Label = label, GroupId = _course.GroupId };
+        => new(new MoodleRecord(kind, id, new Dictionary<string, string>()))
+        {
+            Label = label,
+            GroupId = _course.GroupId,
+            Aliases = kind == MoodleTables.CourseModules ? MoodleAddressNames.OfActivity(_backup.FindActivity(id)) : null,
+        };
 
     private string Find(IReadOnlyDictionary<string, string> found, MoodleCourseRow row)
         => found.GetValueOrDefault(LearningSourceIndexProvider.Truncate(_backup.ActivitySource(row.ModuleId)));

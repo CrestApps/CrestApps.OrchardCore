@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Moodle.ContentTransfer;
 using CrestApps.OrchardCore.Learning.Moodle.Core;
+using CrestApps.OrchardCore.Learning.Moodle.Core.Addresses;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Moves;
 using CrestApps.OrchardCore.Learning.Moodle.Core.Records;
 using CrestApps.OrchardCore.Learning.Moodle.Moves.Attempts;
@@ -159,6 +160,7 @@ internal sealed class MoodleCourseCarrier : IMoodleRecordCarrier
         }
 
         plan.GroupId = record.Id;
+        plan.Aliases = MoodleAddressNames.OfCourse(backup);
 
         var entries = isFollowed
             ? await context.FindAsync(MoodleTables.CourseModules, rows.Select(row => row.ModuleId), cancellationToken)

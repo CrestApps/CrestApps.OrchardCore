@@ -49,6 +49,7 @@
     <!-- Courses of the Moodle test lab, which the journeys of a move upload as a person does. -->
     <None Include="../moodle-lab/backups/5.3/*.mbz" LinkBase="moodle-lab/5.3" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../moodle-lab/site-packages/5.3/*.moodle.*" LinkBase="moodle-lab/site-packages/5.3" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../moodle-lab/site-packages/5.3-week/*.moodle.*" LinkBase="moodle-lab/site-packages/5.3-week" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

@@ -15,6 +15,7 @@ user_manual:
 | --- | --- | --- |
 | Learning Moodle Import | `CrestApps.OrchardCore.Learning.Assessments.MoodleImport` | Imports Moodle course backups as courses through Content Transfer. |
 | Move from Moodle | `CrestApps.OrchardCore.Learning.Moodle.Move` | Moves people, roles, courses, enrolments, completions and grades from backups made with people, with a report and a comparison. Depends on Learning Moodle Import, Moodle Archive and Import Ledger. |
+| Moodle Addresses | `CrestApps.OrchardCore.Learning.Moodle.Addresses` | Leads the old addresses of a moved Moodle site to their new pages, or explains. Depends on Move from Moodle. |
 | Moodle Archive | `CrestApps.OrchardCore.Learning.Moodle.Archive` | Shows the staff of a course what was kept of its Moodle course: forum topics, glossaries, wikis, databases, books, lessons and folders. It can stay on when the move is done and its feature is turned off. |
 
 ## Supported versions
@@ -187,6 +188,26 @@ It reads with the answers of the last run and is refused when the backups change
 With the feature [**Passwords from another system**](users.md#passwords-from-another-system) on and a package that has the password hashes (`--passwords` of the exporter), the **People** questions ask whether people keep their password; nobody does by default. `MoodlePasswords` gives each hash to `ILegacyPasswordService.Carry` with the peppers of the move (`MoodlePeppers`, encrypted, at most five, deleted with the last package that has passwords). A later run writes the password again only when it changed in Moodle and the person has not signed in here. The ledger and its source hash know nothing of passwords.
 
 **Invite people** sends waves through [Outreach](outreach.md): `MoodleInvitationAudienceSource` walks over the users with a `MoodleAccountMark` of the site, `MoodleInvitationRenderer` writes the email in the person's language with the links of `ISignInLinks`, and `MoodleInvitationSender` keeps a `MoodleInvitationMark` on the user before it sends, so an interrupted batch never sends twice. A wave has a start (`OutreachRun.NotBeforeUtc`) and a pace (`PageSize` with `BatchInterval`), at most 1,200 people an hour, and one wave of a move runs at a time. It needs an email feature and the site's base URL.
+
+### Old addresses
+
+With **Moodle Addresses** on, `MoodleAddressesController` answers what a Moodle site can have been asked for, after every route of the site itself (`MoodleAddressConstraint`). Addresses that only scripts and the Moodle app use are left alone.
+
+- `MoodleAddressReader` reads an address into what it was about (`MoodleAddressKind`) and the number or name in it. It knows no records.
+- `MoodleAddressSites` finds the Moodle site the address belongs to. The address of that site (`MoodleSource.WwwRoot`) is compared with the host, the folder and the tenant's prefix of the request, so it does not matter whether Moodle was at the top of a host or in a folder. When two moved sites both have a record of that number and nothing tells them apart, no guess is made.
+- `MoodleAddressResolver` looks the record up in the ledger. Files, sections and some activities are named by other numbers than the record's own; a run writes those down with the record (`MoodleAddressNames`, found with `IImportLedger.FindByAliasAsync`). Runs done before this feature was there have none: do the run again.
+
+| Old address | Leads to |
+| --- | --- |
+| `/course/view.php?id=`, `?name=`, `?idnumber=`, `/course/section.php`, `/enrol/index.php`, pages about a course | the course |
+| `/mod/…/view.php?id=`, pages of an activity with `cmid` | the item in the player |
+| `/pluginfile.php/…`, `/file.php/…` | the item or the course the file belonged to |
+| `/course/index.php?categoryid=`, `/course/` | the catalog, at the category |
+| `/my/`, `/grade/report/overview/index.php` | My learning, the transcript |
+| `/login/…`, `/user/profile.php` of the visitor | sign-in, register, forgotten password, the account |
+| `/badges/badge.php?hash=`, `/mod/customcert/verify_certificate.php?code=`, `/admin/tool/certificate/index.php?code=` | **Verify a certificate** with that code |
+
+Everything else gets a page that explains (status 200, `noindex`), with a link to the course or its item of the archive when the visitor may see them. A redirect is permanent (301), always within the site, and kept by no shared cache, because what it says depends on who asks. A course that the visitor may not see gets the same answer as a number that never was. With Orchard Core Rate Limits on, a visitor may open 240 old addresses a minute (group `MoodleAddresses`).
 
 ### Personal data
 

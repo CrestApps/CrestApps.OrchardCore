@@ -59,3 +59,14 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.Resources,
     ]
 )]
+
+[assembly: Feature(
+    Id = MoodleConstants.AddressesFeature,
+    Name = "Moodle Addresses",
+    Description = "Leads the old addresses of a Moodle site that moved here to their new pages: courses, activities, files, categories, the own profile, sign-in, and the check of a certificate or a badge. A page that has no counterpart is explained. It says nothing about a course the visitor may not see.",
+    Category = "Learning",
+    Dependencies =
+    [
+        MoodleConstants.MoveFeature,
+    ]
+)]

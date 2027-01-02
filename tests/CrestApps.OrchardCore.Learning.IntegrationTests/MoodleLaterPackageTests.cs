@@ -72,6 +72,7 @@ public sealed class MoodleLaterPackageTests
 
         Assert.DoesNotContain(first, IsDeleted);
         Assert.Equal(deleted, second.Where(IsDeleted).Select(entry => entry.SourceId));
+        Assert.All(second.Where(IsDeleted), entry => Assert.False(string.IsNullOrEmpty(entry.Label), entry.SourceId));
         Assert.Equal(deleted, planned.Where(IsDeleted).Select(entry => entry.SourceId));
         Assert.Equal(deleted, third.Where(IsDeleted).Select(entry => entry.SourceId));
         Assert.Contains("Maker's manual", await GetItemsAsync(site));

@@ -76,6 +76,11 @@ public sealed class ImportLedgerEntry : CatalogItem
     public bool IsDryRun { get; set; }
 
     /// <summary>
+    /// Gets or sets other names the other system has for the record.
+    /// </summary>
+    public IReadOnlyList<string> Aliases { get; set; }
+
+    /// <summary>
     /// Gets or sets when a run first wrote the record down.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

@@ -1,0 +1,61 @@
+@using CrestApps.OrchardCore.Learning.Moodle.Core.Addresses
+@model MoodleAddressViewModel
+
+@{
+    ViewData["Title"] = T["This page is not available here"];
+
+    var isSignedIn = Model.SignInUrl is null;
+
+    var reason = Model.Kind switch
+    {
+        MoodleAddressKind.Course => isSignedIn
+            ? T["There is no such course here, or you have no access to it."]
+            : T["There is no such course here, or you have to sign in to see it."],
+        MoodleAddressKind.Activity or MoodleAddressKind.File when Model.CourseUrl is not null => T["It opened something in the course '{0}' that has no page of its own here.", Model.CourseTitle],
+        MoodleAddressKind.Activity or MoodleAddressKind.File => isSignedIn
+            ? T["What it opened is not here, or you have no access to it."]
+            : T["What it opened is not here, or you have to sign in to see it."],
+        MoodleAddressKind.Person => isSignedIn
+            ? T["The profiles of other people are not shown here."]
+            : T["Sign in to see your own profile. The profiles of other people are not shown here."],
+        _ => T["That page has no counterpart here."],
+    };
+
+    // The one that most likely gets the visitor where they wanted to go.
+    var main = Model.CourseUrl ?? Model.SignInUrl ?? Model.LearningUrl ?? Model.CatalogUrl;
+}
+
+<div class="container my-5" style="max-width: 46rem">
+    <div class="product-breadcrumb">
+        <breadcrumb name="MoodleAddress" title="@T["This page is not available here"]">
+            <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
+        </breadcrumb>
+    </div>
+    <h1 class="h3 mb-3">@T["This page is not available here"]</h1>
+
+    <p class="lead mb-2">@T["You followed a link to our earlier learning site, which has moved here."]</p>
+    <p class="mb-4">@reason</p>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.CourseUrl is not null)
+        {
+            <a href="@Model.CourseUrl" class="btn btn-primary">@T["Go to the course"]</a>
+        }
+        @if (Model.ArchiveUrl is not null)
+        {
+            <a href="@Model.ArchiveUrl" class="btn btn-outline-secondary">@T["Open it in the Moodle archive"]</a>
+        }
+        @if (Model.SignInUrl is not null)
+        {
+            <a href="@Model.SignInUrl" class="btn @(main == Model.SignInUrl ? "btn-primary" : "btn-outline-secondary")" rel="nofollow">@T["Sign in"]</a>
+        }
+        @if (Model.LearningUrl is not null)
+        {
+            <a href="@Model.LearningUrl" class="btn @(main == Model.LearningUrl ? "btn-primary" : "btn-outline-secondary")">@T["My learning"]</a>
+        }
+        @if (Model.CatalogUrl is not null)
+        {
+            <a href="@Model.CatalogUrl" class="btn @(main == Model.CatalogUrl ? "btn-primary" : "btn-outline-secondary")">@T["See all courses"]</a>
+        }
+    </div>
+</div>

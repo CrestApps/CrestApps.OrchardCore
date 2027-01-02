@@ -32,6 +32,15 @@ public interface IImportLedger
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds the record another name of it stands for, such as the one an old address has. Dry runs give no names.
+    /// </summary>
+    /// <param name="sourceSystem">The other system.</param>
+    /// <param name="alias">The name, as <see cref="ImportLedgerResult.Aliases"/> gave it.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The entry written last, or <see langword="null"/>.</returns>
+    Task<ImportLedgerEntry> FindByAliasAsync(string sourceSystem, string alias, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Finds the outside records a record here came from, in the real runs.
     /// </summary>
     /// <param name="target">The record here.</param>

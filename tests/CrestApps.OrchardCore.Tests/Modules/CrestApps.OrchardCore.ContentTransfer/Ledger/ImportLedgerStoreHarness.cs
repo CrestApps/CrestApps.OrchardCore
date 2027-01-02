@@ -39,7 +39,7 @@ internal sealed class ImportLedgerStoreHarness : IAsyncDisposable
         var cancellationToken = TestContext.Current.CancellationToken;
 
         harness.Store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={harness._databasePath};Pooling=False"));
-        harness.Store.RegisterIndexes([new ImportLedgerEntryIndexProvider(), new ImportRunIndexProvider()]);
+        harness.Store.RegisterIndexes([new ImportLedgerEntryIndexProvider(), new ImportLedgerAliasIndexProvider(), new ImportRunIndexProvider()]);
         await harness.Store.InitializeAsync(cancellationToken);
         await harness.Store.InitializeCollectionAsync(ImportLedgerConstants.CollectionName, cancellationToken);
 

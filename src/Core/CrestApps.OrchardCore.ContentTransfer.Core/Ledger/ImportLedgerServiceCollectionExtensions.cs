@@ -22,6 +22,7 @@ public static class ImportLedgerServiceCollectionExtensions
 
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ImportLedgerConstants.CollectionName));
         services.AddIndexProvider<ImportLedgerEntryIndexProvider>();
+        services.AddIndexProvider<ImportLedgerAliasIndexProvider>();
         services.AddIndexProvider<ImportRunIndexProvider>();
         services.TryAddScoped<IImportLedger, ImportLedger>();
         services.TryAddScoped<IImportRunStore, ImportRunStore>();
