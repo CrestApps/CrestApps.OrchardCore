@@ -36,10 +36,7 @@ public sealed partial class IncomeTaxRulesProvider
             return [];
         }
 
-        var registered = (request.RegisteredJurisdictions ?? [])
-            .Concat((request.Registrations ?? []).Select(registration => registration?.Jurisdiction))
-            .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var registered = RegisteredIn(request);
         var unplaced = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         var reciprocal = await ReciprocalStatesAsync(request, cancellationToken);
 
@@ -82,6 +79,12 @@ public sealed partial class IncomeTaxRulesProvider
 
         return selected;
     }
+
+    private static HashSet<string> RegisteredIn(IncomeTaxRequest request)
+        => (request.RegisteredJurisdictions ?? [])
+            .Concat((request.Registrations ?? []).Select(registration => registration?.Jurisdiction))
+            .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     // Whether a rule is for the payer, the kind of income and the person, whatever its dates. A rule that would apply
     // but for not knowing where the person is adds its place to the unplaced ones.
@@ -154,7 +157,7 @@ public sealed partial class IncomeTaxRulesProvider
         }
 
         return (!belowCountry || place.Contains(PlaceOf(rule)))
-            && !(rule.ExceptJurisdictions ?? []).Any(place.Contains)
+            && (IsByWorkDone(rule) ? ShareLeftOut(rule, request) < 1m : !(rule.ExceptJurisdictions ?? []).Any(place.Contains))
             && AppliesToResidency(rule, request);
     }
 
@@ -244,8 +247,9 @@ public sealed partial class IncomeTaxRulesProvider
             }
 
             return other.ShareOfTaxCode is null
-                && ((usesOthers[reader] && !usesOthers[read] && !IsCredited(other, rule, request))
+                && ((usesOthers[reader] && !usesOthers[read] && !IsCredited(other, rule, request) && !(other.CreditedTaxCodes ?? []).Contains(rule.TaxCode, StringComparer.OrdinalIgnoreCase))
                     || (rule.DeductedTaxCodes ?? []).Contains(other.TaxCode, StringComparer.OrdinalIgnoreCase)
+                    || (rule.CreditedTaxCodes ?? []).Contains(other.TaxCode, StringComparer.OrdinalIgnoreCase)
                     || IsCredited(rule, other, request));
         }
 

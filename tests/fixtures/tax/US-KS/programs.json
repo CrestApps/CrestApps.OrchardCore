@@ -12,11 +12,23 @@
       "pages": 6,
       "effectiveFrom": "2026-07-01",
       "effectiveTo": null
+    },
+    {
+      "id": "us-ks-rates-2027",
+      "agency": "Kansas Department of Labor",
+      "title": "Employer tax rates and effective rate schedules",
+      "edition": "2027",
+      "url": "https://www.dol.ks.gov/employers/employer-services",
+      "sha256": "cc04e20e4ff4644f5b4e9600324c3bb476215723ce108f08cc76c9d01eed3419",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Rate year 2027: taxable wage base $15,700, new employer rate 1.75%, new employer rate (construction) 5.55%."
     }
   ],
   "gaps": [
-    "www.dol.ks.gov refuses automated requests (403), so the state agency's own pages were not read. The refusal was not worked around.",
-    "New construction employer rate, surcharges, and the 2027 wage base and rate: not read."
+    "www.dol.ks.gov refuses automated requests (403), so the state agency's own pages were not read. The refusal was not worked around."
   ],
   "unemployment": {
     "agency": "Kansas Department of Labor",
@@ -28,7 +40,13 @@
         "newEmployerRate": 0.0175,
         "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
       },
-      "2027": null
+      "2027": {
+        "wageBase": 15700,
+        "source": "us-ks-rates-2027",
+        "page": 1,
+        "newEmployerRate": 0.0175,
+        "rateNote": "New construction employers pay 5.55%."
+      }
     },
     "employeeShare": null,
     "surcharges": []

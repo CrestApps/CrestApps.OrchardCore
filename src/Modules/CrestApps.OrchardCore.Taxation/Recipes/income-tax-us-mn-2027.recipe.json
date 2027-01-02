@@ -179,6 +179,45 @@
           "ShareMultiplier": 0.14,
           "SourceId": "us-mn-rates-2027",
           "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4qdv6jxq896nmdf2s4406r48rb",
+          "TaxCode": "US-MN-PFML-EE",
+          "Name": "Minnesota paid leave (employee)",
+          "Jurisdiction": "US-MN",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.44,
+          "PayerValue": "PaidShare",
+          "WageBase": 192000,
+          "Program": "US-MN-PFML",
+          "SourceId": "us-mn-paid-leave-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "43tyf1wb5e09qyjf6pjgm0y7h6",
+          "TaxCode": "US-MN-PFML-ER",
+          "Name": "Minnesota paid leave",
+          "Jurisdiction": "US-MN",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.44,
+          "WageBase": 192000,
+          "Program": "US-MN-PFML",
+          "SourceId": "us-mn-paid-leave-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         }
       ]
     }

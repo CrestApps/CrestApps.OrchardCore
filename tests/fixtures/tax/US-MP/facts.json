@@ -1,9 +1,10 @@
 {
   "jurisdiction": "US-MP",
-  "status": "unavailable",
+  "status": "partial",
   "gaps": [
-    "No document of the territory's own tax agency (Commonwealth of the Northern Mariana Islands Division of Revenue and Taxation) could be read: none of its sites is among the sites this work was allowed to open. The income tax withholding tables, the certificate, supplemental rules, nonresident rules and returns of the CNMI are therefore not recorded.",
-    "The Internal Revenue Service's publications say who sets the rules but do not say which tables or certificate the territory uses. That federal tables apply is NOT stated in them and is not assumed here."
+    "The guidelines are of January 2023, the edition the Division serves in January 2027. They print no row for pay periods other than weekly, biweekly, semimonthly and monthly: the year's rows are used.",
+    "Whether a retirement deferral or a cafeteria plan lowers the Chapter 2 wages isn't said: they are taken as for the income tax.",
+    "Forms OS-3705, OS-3710 and W-2CM aren't filled by the site."
   ],
   "sources": [
     {
@@ -53,9 +54,245 @@
       "pages": 36,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-usc-26-3401",
+      "agency": "Office of the Law Revision Counsel, U.S. House of Representatives",
+      "title": "26 U.S.C. 3401, definitions (wages)",
+      "edition": "Through Public Law 119-162 (December 17, 2026)",
+      "url": "https://uscode.house.gov/us/usc/t26/s3401/",
+      "sha256": "d05ebd05a0cac6f2f3e0292d8b70e5da4b5c1de8dbb1041995d3a5540a88866f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mp-withholding-guidelines",
+      "agency": "Commonwealth of the Northern Mariana Islands, Division of Revenue and Taxation",
+      "title": "Guidelines for Withholding of Taxes from Employees' Wages and Salary",
+      "edition": "January 2023",
+      "url": "https://www.finance.gov.mp/division-forms/revenue-taxation/instructions/withholding_guidelines.pdf",
+      "sha256": "fd1bd1abff128548ac75e8ecaadf750f216c7c2ddd414eb7e0cc9350f08b271c",
+      "fetched": "2027-01-02",
+      "pages": 3,
+      "effectiveFrom": "2023-01-01",
+      "effectiveTo": null
     }
   ],
-  "incomeTax": [],
+  "incomeTax": [
+    {
+      "source": "us-mp-withholding-guidelines",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "federalMethod": true,
+      "page": 1,
+      "steps": [
+        "Chapter 2, the wage and salary tax: the rate of the row the wages of the period are in, on all of them [us-mp-withholding-guidelines p. 1, 3]",
+        "Chapter 7, the income tax: the amount of Publication 15-T, less the Chapter 2 tax withheld, never below zero [us-mp-withholding-guidelines p. 1]",
+        "An employer withholds for the territory on the work done there, so the pay is no wage for the federal income tax (26 U.S.C. 3401(a)(8)) [us-usc-26-3401 p. 1]"
+      ],
+      "figures": {
+        "wageAndSalaryTax": {
+          "value": {
+            "weekly": [
+              {
+                "over": 0,
+                "rate": 0
+              },
+              {
+                "over": 19.25,
+                "rate": 0.02
+              },
+              {
+                "over": 96.18,
+                "rate": 0.03
+              },
+              {
+                "over": 134.67,
+                "rate": 0.04
+              },
+              {
+                "over": 288.49,
+                "rate": 0.05
+              },
+              {
+                "over": 423.1,
+                "rate": 0.06
+              },
+              {
+                "over": 576.95,
+                "rate": 0.07
+              },
+              {
+                "over": 769.25,
+                "rate": 0.08
+              },
+              {
+                "over": 961.56,
+                "rate": 0.09
+              }
+            ],
+            "biweekly": [
+              {
+                "over": 0,
+                "rate": 0
+              },
+              {
+                "over": 38.5,
+                "rate": 0.02
+              },
+              {
+                "over": 192.35,
+                "rate": 0.03
+              },
+              {
+                "over": 269.27,
+                "rate": 0.04
+              },
+              {
+                "over": 576.97,
+                "rate": 0.05
+              },
+              {
+                "over": 846.2,
+                "rate": 0.06
+              },
+              {
+                "over": 1153.89,
+                "rate": 0.07
+              },
+              {
+                "over": 1538.5,
+                "rate": 0.08
+              },
+              {
+                "over": 1923.12,
+                "rate": 0.09
+              }
+            ],
+            "semimonthly": [
+              {
+                "over": 0,
+                "rate": 0
+              },
+              {
+                "over": 41.71,
+                "rate": 0.02
+              },
+              {
+                "over": 208.38,
+                "rate": 0.03
+              },
+              {
+                "over": 291.71,
+                "rate": 0.04
+              },
+              {
+                "over": 625.05,
+                "rate": 0.05
+              },
+              {
+                "over": 916.71,
+                "rate": 0.06
+              },
+              {
+                "over": 1250.05,
+                "rate": 0.07
+              },
+              {
+                "over": 1666.71,
+                "rate": 0.08
+              },
+              {
+                "over": 2083.38,
+                "rate": 0.09
+              }
+            ],
+            "monthly": [
+              {
+                "over": 0,
+                "rate": 0
+              },
+              {
+                "over": 83.42,
+                "rate": 0.02
+              },
+              {
+                "over": 416.75,
+                "rate": 0.03
+              },
+              {
+                "over": 583.42,
+                "rate": 0.04
+              },
+              {
+                "over": 1250.09,
+                "rate": 0.05
+              },
+              {
+                "over": 1833.42,
+                "rate": 0.06
+              },
+              {
+                "over": 2500.09,
+                "rate": 0.07
+              },
+              {
+                "over": 3333.42,
+                "rate": 0.08
+              },
+              {
+                "over": 4166.75,
+                "rate": 0.09
+              }
+            ],
+            "annual": [
+              {
+                "over": 0,
+                "rate": 0
+              },
+              {
+                "over": 1001,
+                "rate": 0.02
+              },
+              {
+                "over": 5001,
+                "rate": 0.03
+              },
+              {
+                "over": 7001,
+                "rate": 0.04
+              },
+              {
+                "over": 15001,
+                "rate": 0.05
+              },
+              {
+                "over": 22001,
+                "rate": 0.06
+              },
+              {
+                "over": 30001,
+                "rate": 0.07
+              },
+              {
+                "over": 40001,
+                "rate": 0.08
+              },
+              {
+                "over": 50001,
+                "rate": 0.09
+              }
+            ]
+          },
+          "page": 3,
+          "note": "The rate of a row is on all of the wages, not on those over its start. The annual rows aren't printed: they are the monthly ones times twelve."
+        }
+      },
+      "brackets": {}
+    }
+  ],
   "statements": [
     {
       "source": "us-irs-p15-2026",
@@ -73,11 +310,17 @@
       "text": "The CNMI has its own tax system based partly on the same tax laws and tax rates that apply to the United States and partly on local taxes imposed by the CNMI government."
     }
   ],
-  "certificate": null,
+  "certificate": {
+    "form": "W-4",
+    "source": "us-mp-withholding-guidelines",
+    "note": "The federal form, given to the employer in the territory."
+  },
   "residency": null,
   "pretax": null,
   "returns": {
-    "forms": [],
+    "forms": [
+      "Form OS-3705 by the last day of the month after the quarter; Form OS-3710 with the W-2CM copies by February 28 [us-mp-withholding-guidelines p. 2]"
+    ],
     "w2": "Form W-2CM, with Form W-3SS; Copy 1 goes to the local tax department [Publication 15 (2026) p. 11]. Copy A to the Social Security Administration by February 1, 2027 for 2026 [General Instructions for Forms W-2 and W-3 (2026) p. 2]. Form W-2CM is not in the electronic filing requirement [p. 4]; the territory's agency gives its instructions [Publication 15 (2026) p. 6]."
   },
   "check": {

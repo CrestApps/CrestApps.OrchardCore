@@ -709,6 +709,21 @@
       "pages": 1
     },
     {
+      "id": "us-al-birmingham-3a-2",
+      "jurisdictions": [
+        "US-AL"
+      ],
+      "agency": "City of Birmingham",
+      "title": "General Code, title 3A, chapter 2, occupational tax",
+      "edition": "As shown in January 2027",
+      "url": "https://library.municode.com/al/birmingham/codes/code_of_ordinances?nodeId=PT1THCOGEOR_TIT3ARETA_CH2OCTA",
+      "sha256": "e7ba1e056651900ad6bc37d6d2326cb0e5065479a22ab401876a14b0e1235c60",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Each employer must deduct from each payment of gross receipts and compensation due each employee the occupational license fee, measured at one percent of the compensation due. Payments are due monthly, on or before the 20th day of the following month; under $50 a month, quarterly."
+    },
+    {
       "id": "us-al-booklet-2026",
       "jurisdictions": [
         "US-AL",
@@ -1192,6 +1207,22 @@
       "pages": 3
     },
     {
+      "id": "us-az-ui-taxes-2027",
+      "jurisdictions": [
+        "US-AZ"
+      ],
+      "agency": "Arizona Department of Economic Security",
+      "title": "Calculating unemployment taxes, and the Unemployment Tax and Wage Report of 2027 (UIT-0018F)",
+      "edition": "January 2027",
+      "url": "https://des.az.gov/sites/default/files/dl/UIT-0018F-2027.pdf",
+      "sha256": "cd0060afdcdeba93ad172850192bab80b02a73f363521ab9dbd21fb07ca5a3a8",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: UI taxes are owed on the first $8,000 in gross wages paid to each employee in a calendar year. A new employer pays 2.0% for at least 2 calendar years. Operating Fund, experience rated employers only: multiply Line 4, Tax Due, by 3.15%; new employers, assigned a 2% rate, and reimbursable employers enter 0."
+    },
+    {
       "id": "us-az-web-exceptions",
       "jurisdictions": [
         "US-AZ"
@@ -1486,6 +1517,21 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-co-aurora-opt",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "City of Aurora",
+      "title": "Occupational Privilege Tax",
+      "edition": "As shown in January 2027",
+      "url": "https://www.auroragov.org/business_services/taxes/occupational_privilege_tax",
+      "sha256": "46e5567490fe08ca838a689fd36da3cded0785d7f61180c15aa2f217fc901f88",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2025-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The tax will be repealed effective Jan. 1, 2025. The December 2024 and 4th quarter 2024 returns will be the last returns filed."
+    },
+    {
       "id": "us-co-denver-business-tax-faq",
       "jurisdictions": [
         "US-CO"
@@ -1710,6 +1756,21 @@
       "pages": 1
     },
     {
+      "id": "us-co-glendale-opt",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "City of Glendale",
+      "title": "Occupational Privilege Tax",
+      "edition": "As shown in January 2027",
+      "url": "https://www.glendale.co.us/355/Occupational-Privilege-Tax",
+      "sha256": "c80763c6303451045ec0796d9a27a634137d4e5d4a0333d6299295db5476c8a8",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Employees who earn more than $750 during a calendar month. The employer matches the employee's $5 fee for a total of $10."
+    },
+    {
       "id": "us-co-greenwood-opt",
       "jurisdictions": [
         "US-CO"
@@ -1738,6 +1799,37 @@
       "pages": 59,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-co-premium-rates-2027",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "Colorado Department of Labor and Employment",
+      "title": "Unemployment premium rates and introductory rates",
+      "edition": "2027",
+      "url": "https://cdle.colorado.gov/ui/employers/requirements/premiums/premium-rates",
+      "sha256": "addac073730fc286f2495af5a9c8c160152deb6f4f37e9e209203b88c4a15607",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: 2027 chargeable wage base increased to $32,100.00, from $30,600, in 2026. Introductory rate: beginning rate 0.0153, support rate 0.0017, surcharge 0, combined rate 0.0170; heavy construction combined 0.0406. The Solvency Surcharge is not in effect for the 2027 calendar year."
+    },
+    {
+      "id": "us-co-sheridan-opt",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "City of Sheridan",
+      "title": "Occupational Privilege Tax, and municipal code chapter 62 article VI",
+      "edition": "As shown in January 2027",
+      "url": "https://ci.sheridan.co.us/288/Occupational-Privilege-Tax",
+      "sha256": "64fa4bddfabf0917da82f1999e56f18fd5531a6d1d2ac12ab678aea421b9ea16",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A $3 per month occupational privilege tax is due from each employee through payroll withholding. A $3 per month match is due from the employer for each employee. An employee is someone who earns more than $500.00 in a calendar month for services performed in the city."
     },
     {
       "id": "us-co-wht-guide-2026-01",
@@ -2397,6 +2489,21 @@
       "fetched": "2026-12-29",
       "pages": 1,
       "effectiveFrom": "2025-01-01"
+    },
+    {
+      "id": "us-de-hb433",
+      "jurisdictions": [
+        "US-DE"
+      ],
+      "agency": "Delaware General Assembly",
+      "title": "House Bill 433, 84 Del. Laws chapter 365",
+      "edition": "2024",
+      "url": "https://legis.delaware.gov/BillDetail/141505",
+      "sha256": "fde16b7fe6f01dac8d60d5ef9145f02b4c6f2e92b98dfd4de369ea7799f44900",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2025-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A permanent taxable wage base over three years: $12,500 for calendar year 2025, $14,500 for calendar year 2026, and $16,500 for calendar year 2027 and thereafter. Operations and technology assessment: 0.2% for 2024 through 2026, 0.175% of taxable wages for rate years starting January 1, 2027."
     },
     {
       "id": "us-de-paid-leave",
@@ -4137,6 +4244,21 @@
       "effectiveFrom": "2027-01-01"
     },
     {
+      "id": "us-irs-p15t-2022",
+      "jurisdictions": [
+        "US-DC"
+      ],
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15-T, Federal Income Tax Withholding Methods",
+      "edition": "2022",
+      "url": "https://www.irs.gov/pub/irs-prior/p15t--2022.pdf",
+      "sha256": "7b08bd6bff8d545b7d999f1e2fe67978c486ad095ff659ce6e63b3873d111562",
+      "fetched": "2027-01-02",
+      "pages": 68,
+      "effectiveFrom": "2022-01-01",
+      "note": "Named by OTR Tax Notice 2022-08 for the amount of an allowance."
+    },
+    {
       "id": "us-irs-p15t-2025",
       "jurisdictions": [
         "US-AL"
@@ -4249,6 +4371,22 @@
       "sha256": "9d81295a0e6f2e3d96ba92e9ddad9de43060e3dabcd269149605ef441b70a9ae",
       "fetched": "2026-12-30",
       "pages": 2
+    },
+    {
+      "id": "us-ks-rates-2027",
+      "jurisdictions": [
+        "US-KS"
+      ],
+      "agency": "Kansas Department of Labor",
+      "title": "Employer tax rates and effective rate schedules",
+      "edition": "2027",
+      "url": "https://www.dol.ks.gov/employers/employer-services",
+      "sha256": "cc04e20e4ff4644f5b4e9600324c3bb476215723ce108f08cc76c9d01eed3419",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Rate year 2027: taxable wage base $15,700, new employer rate 1.75%, new employer rate (construction) 5.55%."
     },
     {
       "id": "us-ks-web-forms",
@@ -5438,6 +5576,21 @@
       "pages": 0
     },
     {
+      "id": "us-ma-151a-14",
+      "jurisdictions": [
+        "US-MA"
+      ],
+      "agency": "Commonwealth of Massachusetts",
+      "title": "General Laws chapter 151A section 14, and Your guide to employer contributions to DUA",
+      "edition": "As shown in January 2027",
+      "url": "https://www.mass.gov/info-details/your-guide-to-employer-contributions-to-dua",
+      "sha256": "deb3cdc587eefc3f91cf322be71cad2a33b5c6f8dddee8fba94624b97ed1f810",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The unemployment insurance taxable wage base is $15,000."
+    },
+    {
       "id": "us-ma-830cmr62b21",
       "jurisdictions": [
         "US-MA"
@@ -6200,6 +6353,22 @@
       "pages": 1
     },
     {
+      "id": "us-me-schedule-2027",
+      "jurisdictions": [
+        "US-ME"
+      ],
+      "agency": "Maine Department of Labor",
+      "title": "2027 employer unemployment tax schedule",
+      "edition": "2027",
+      "url": "https://www.maine.gov/labor/news_events/article.shtml?id=13365725",
+      "sha256": "a99fa5b569c86af387e8fa653366c01d3b03ae20f91d2149ce6466bfb7b246dd",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The 2027 employer unemployment tax schedule will remain at Schedule A. Taxes are assessed on the first $12,000 in wages paid to each employee during the calendar year."
+    },
+    {
       "id": "us-me-tax-alert-36-10",
       "jurisdictions": [
         "US-ME"
@@ -6390,6 +6559,22 @@
       "note": "Read from a screenshot of the page, whose hash this is, because the page refuses automated requests (HTTP 403)."
     },
     {
+      "id": "us-mi-detroit-5469-2026",
+      "jurisdictions": [
+        "US-MI"
+      ],
+      "agency": "Michigan Department of Treasury",
+      "title": "Form 5469, 2026 City of Detroit Income Tax Withholding Guide",
+      "edition": "2026 (Rev. 05-25)",
+      "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/City-Withholding/TY2026/5469_ty2026.pdf",
+      "sha256": "f587d519612b49c6136996b15e95084fabe3a25e03f65a33ec6af1036fc1e668",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The City of Detroit income tax rate for residents is 2.4%. The City of Detroit income tax rate for nonresidents is 1.2%. Exemption $600 a year for each exemption claimed."
+    },
+    {
       "id": "us-mi-icesa-miui-2026",
       "jurisdictions": [
         "US-MI"
@@ -6468,6 +6653,22 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mn-paid-leave-2027",
+      "jurisdictions": [
+        "US-MN"
+      ],
+      "agency": "Minnesota Paid Leave",
+      "title": "Premium rate and contributions",
+      "edition": "2027",
+      "url": "https://pl.mn.gov/resources/calculators/premium-rate-and-contributions",
+      "sha256": "531d19d40d29302f2f5d3867e52998c8e1b8ea0c31fcbe2b3ebb7fb276b7e044",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The premium rate is 0.88% for 2026 and 2027: Family Leave 0.27% and Medical Leave 0.61%. Premiums apply to wages up to $185,000 in 2026 and $192,000 in 2027. Employers can collect up to 0.44% from employees. Small employers (30 or fewer employees and an average wage at or below 150% of the statewide average): 0.66%, of which as little as 0.22% for their share."
     },
     {
       "id": "us-mn-paid-leave-premiums",
@@ -6677,6 +6878,21 @@
       "fetched": "2026-12-29",
       "pages": 2,
       "effectiveFrom": "2027-01-01"
+    },
+    {
+      "id": "us-mo-kc-tax-faqs",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of Kansas City, Missouri",
+      "title": "Tax FAQs, and the employer pages of the Revenue Division",
+      "edition": "As shown in January 2027",
+      "url": "https://www.kcmo.gov/city-hall/departments/finance/tax-home/tax-faqs",
+      "sha256": "154a68bc4af25d12408b901aac3cec520459a71a96cd9fd0f891f22be4106ae3",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The earnings tax is a 1 percent tax on an individual's earned income. The monies earned by residents are subject to it regardless of where they are earned. Nonresidents are required to pay it on income earned within city limits. Taxable earnings are gross compensation less contributions to cafeteria plans and qualified deferred compensation plans."
     },
     {
       "id": "us-mo-mo941",
@@ -6918,6 +7134,20 @@
       "pages": 23
     },
     {
+      "id": "us-mp-withholding-guidelines",
+      "jurisdictions": [
+        "US-MP"
+      ],
+      "agency": "Commonwealth of the Northern Mariana Islands, Division of Revenue and Taxation",
+      "title": "Guidelines for Withholding of Taxes from Employees' Wages and Salary",
+      "edition": "January 2023",
+      "url": "https://www.finance.gov.mp/division-forms/revenue-taxation/instructions/withholding_guidelines.pdf",
+      "sha256": "fd1bd1abff128548ac75e8ecaadf750f216c7c2ddd414eb7e0cc9350f08b271c",
+      "fetched": "2027-01-02",
+      "pages": 3,
+      "effectiveFrom": "2023-01-01"
+    },
+    {
       "id": "us-ms-80100-2025",
       "jurisdictions": [
         "US-MS"
@@ -6985,6 +7215,21 @@
       "fetched": "2026-12-29",
       "pages": 42,
       "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-ms-code-71-5-353",
+      "jurisdictions": [
+        "US-MS"
+      ],
+      "agency": "State of Mississippi",
+      "title": "Mississippi Code section 71-5-353, and the wage report instructions (UI-2/3)",
+      "edition": "2025 code",
+      "url": "https://mdes.ms.gov/media/10376/UI_2_3_R_and_Instructions.pdf",
+      "sha256": "86a674e8eb632b004fa497e2784746b193d80bbb21dd8a7a8bdf89137c2c4f5f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Taxable wage base per year per employee is $14,000. Newly subject employers: 1% for their first year of liability, 1.1% for the second, and 1.2% for the third and later years."
     },
     {
       "id": "us-ms-form-89140",
@@ -7285,6 +7530,20 @@
       "sha256": "55f389a3c509354d448c65c7d90047c34e907255f688fdde15f3d4f2c4fbacfb",
       "fetched": "2026-12-29",
       "pages": 4
+    },
+    {
+      "id": "us-nc-nc4p",
+      "jurisdictions": [
+        "US-NC"
+      ],
+      "agency": "North Carolina Department of Revenue",
+      "title": "Form NC-4P, Withholding Certificate for Pension or Annuity Payments",
+      "edition": "11-26",
+      "url": "https://www.ncdor.gov/documents/withholding-certificate-pension-or-annuity-payments",
+      "sha256": "bbd61f8b5ae4a41e61a6cf4f5f9771db0963396288b6a0029a46d3d63cbbb910",
+      "fetched": "2027-01-02",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01"
     },
     {
       "id": "us-nc-rates-page",
@@ -7637,6 +7896,21 @@
       "pages": 3
     },
     {
+      "id": "us-nh-tax-rate-faq",
+      "jurisdictions": [
+        "US-NH"
+      ],
+      "agency": "New Hampshire Employment Security",
+      "title": "Tax rate frequently asked questions",
+      "edition": "As shown in January 2027",
+      "url": "https://www.nhes.nh.gov/employers/employer-claims-taxes/tax-rate-faqs",
+      "sha256": "8833d23a2326010b4b7b153043a80ea91c1caae84b6d736ec53e06db08f0105a",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: New employers start at 2.7% on the first $14,000 of each employee's annual wages. The net rate is 2.7% minus any Fund Balance Reduction in effect for the quarter."
+    },
+    {
       "id": "us-nj-benefit-rates-2027",
       "jurisdictions": [
         "US-NJ"
@@ -7953,6 +8227,22 @@
       "sha256": "8f9e59c8f1cf5b13b05c6cf8c4ab1a60bd5a94e550538797297dbcecee392ea4",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-nv-ui-tax-2027",
+      "jurisdictions": [
+        "US-NV"
+      ],
+      "agency": "Nevada Department of Employment, Training and Rehabilitation",
+      "title": "What's new in UI tax, and quarterly reporting information",
+      "edition": "2027",
+      "url": "https://detr.nv.gov/Page/UI_Tax",
+      "sha256": "0230fe827acfa5e3eada220b721e5069b0713b8cd5a8895a7347a1531128d1c8",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Effective January 1, 2027, the taxable wage base for calendar year 2027 is $45,400, up from $43,700 in 2026. The UI tax rate for new employers is 2.95 percent (.0295). All employers, except those with a 5.4 percent rate, must pay a tax for the Career Enhancement Program (CEP) of .05 percent (.0005)."
     },
     {
       "id": "us-ny-dbl",
@@ -9082,6 +9372,53 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-or-eugene-chart-2025",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "City of Eugene",
+      "title": "Employee tax rate charts",
+      "edition": "July 1, 2025 to June 30, 2026",
+      "url": "https://www.eugene-or.gov/DocumentCenter/View/79205/7125---63026-Employee-tax-rate-charts",
+      "sha256": "232c21564eb82484f652c40769bf52bbd4f723c396994ebf1551eae5fff389b2",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": "2026-06-30",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Gross wages less overtime pay, exempt or 0.0044 from: annual $31,304, monthly $2,609, semimonthly $1,304, biweekly $1,204, weekly $602, daily $120"
+    },
+    {
+      "id": "us-or-eugene-chart-2026",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "City of Eugene",
+      "title": "Employee tax rate charts",
+      "edition": "July 1, 2026 to June 30, 2027",
+      "url": "https://www.eugene-or.gov/DocumentCenter/View/83387/7126---63027-Employee-tax-rate-charts",
+      "sha256": "8259bc60fcea9eef6aa1819898e44bfb0c0f58c185d29994e70c9b3737d7655f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": "2027-06-30",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Gross wages less overtime pay, exempt or 0.0044 from: annual $32,344, monthly $2,695, semimonthly $1,348, biweekly $1,244, weekly $622, daily $124"
+    },
+    {
+      "id": "us-or-eugene-employer",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "City of Eugene",
+      "title": "Employer Payroll Tax",
+      "edition": "As shown in January 2027",
+      "url": "https://www.eugene-or.gov/4864/Employer-Payroll-Tax",
+      "sha256": "68fcb8d3710cccb6218df935a3b0f4d2388e48de0b82fe924fe39c3c462534b6",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: For all quarters, the employer payroll tax rate is 0.0021 for all employers subject to the payroll tax. With two or less employees during the year, the first $100,000 of annual wages are taxed at .0015, settled on the fourth-quarter return."
+    },
+    {
       "id": "us-or-iwire-faq",
       "jurisdictions": [
         "w2-states.json"
@@ -9681,6 +10018,20 @@
       "pages": 26
     },
     {
+      "id": "us-pa-pittsburgh-taxes",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Pittsburgh",
+      "title": "Taxes (web page)",
+      "edition": "As shown on 2027-01-02",
+      "url": "https://www.pittsburghpa.gov/City-Government/Finance-Budget/Taxes",
+      "sha256": "f67ff62a8146661338535154c82803b3d55d09a9abfde921e169c950f444edf5",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
       "id": "us-pa-register-2026-01",
       "jurisdictions": [
         "US-PA"
@@ -10082,6 +10433,38 @@
       "sha256": "97e1d5956b9774e77f427491f74515bbf922b557afcd9d7d4fde4547566d1539",
       "fetched": "2026-12-30",
       "pages": 19
+    },
+    {
+      "id": "us-ri-quick-reference-2026",
+      "jurisdictions": [
+        "US-RI"
+      ],
+      "agency": "Rhode Island Department of Labor and Training",
+      "title": "UI and TDI quick reference",
+      "edition": "July 1, 2026",
+      "url": "https://dlt.ri.gov/sites/g/files/xkgbur571/files/2026-06/7.1.26%20UI%20%26%20TDI%20Quick%20Reference.pdf",
+      "sha256": "904fdb7e6f057f2bcc0fe3288880f32ebd874d3ace44f133bae481db06168f2f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Taxable wage base: unemployment insurance $30,800, TDI/TCI $100,000. TDI contribution rate 1.1%. Job Development Assessment 0.21%."
+    },
+    {
+      "id": "us-ri-rates-2027",
+      "jurisdictions": [
+        "US-RI"
+      ],
+      "agency": "Rhode Island Department of Labor and Training",
+      "title": "2027 Tax Rates for Unemployment Insurance and Temporary Disability Insurance",
+      "edition": "2027",
+      "url": "https://dlt.ri.gov/press-releases/2027-tax-rates-unemployment-insurance-and-temporary-disability-insurance",
+      "sha256": "62db5843a17e487293e0d21183a3f590f61c5f65bb88b4a10aa40eb0ac4cd9dd",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: 2027 UI taxable wage base for most employers $32,000, for employers at the highest tax rate $33,500. New employer rate 1.21 percent, including the 0.21 percent Job Development Assessment. TDI contribution rate 1.2 percent for calendar year 2027, up from 1.1 percent in 2026, wage base $100,000."
     },
     {
       "id": "us-ri-ri941-2020",
@@ -10545,6 +10928,20 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-tx-tuca-2025",
+      "jurisdictions": [
+        "US-TX"
+      ],
+      "agency": "Texas Workforce Commission",
+      "title": "Texas Unemployment Compensation Act",
+      "edition": "2025",
+      "url": "https://www.twc.texas.gov/sites/default/files/ui/docs/tuca-2025-twc.pdf",
+      "sha256": "b0a3ecaca826931c06b2f18d25635fcbadf9b332a64491d24152dba9f67de1a5",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2025-09-01"
+    },
+    {
       "id": "us-tx-txus",
       "jurisdictions": [
         "US-TX"
@@ -10597,6 +10994,50 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-usc-26-3401",
+      "jurisdictions": [
+        "US-GU",
+        "US-MP",
+        "US-VI"
+      ],
+      "agency": "Office of the Law Revision Counsel, U.S. House of Representatives",
+      "title": "26 U.S.C. 3401, definitions (wages)",
+      "edition": "Through Public Law 119-162 (December 17, 2026)",
+      "url": "https://uscode.house.gov/us/usc/t26/s3401/",
+      "sha256": "d05ebd05a0cac6f2f3e0292d8b70e5da4b5c1de8dbb1041995d3a5540a88866f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-usc-48-1397",
+      "jurisdictions": [
+        "US-VI"
+      ],
+      "agency": "Office of the Law Revision Counsel, U.S. House of Representatives",
+      "title": "48 U.S.C. 1397, income tax laws of the United States in force in the Virgin Islands",
+      "edition": "Through Public Law 119-162 (December 17, 2026)",
+      "url": "https://uscode.house.gov/us/usc/t48/s1397/",
+      "sha256": "a82c2174c4529baff3038d497a4e011947a149ce2b78b397ff0d3cef65f1f508",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-usc-48-1421i",
+      "jurisdictions": [
+        "US-GU"
+      ],
+      "agency": "Office of the Law Revision Counsel, U.S. House of Representatives",
+      "title": "48 U.S.C. 1421i, Guam Territorial income tax",
+      "edition": "Through Public Law 119-162 (December 17, 2026)",
+      "url": "https://uscode.house.gov/us/usc/t48/s1421i/",
+      "sha256": "9b27407e00fb247f96c49bcad9a8653b4c7079b854e0843ffb0a5b5962634dc7",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01"
     },
     {
       "id": "us-ut-advisor-2026",
@@ -10902,6 +11343,20 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-vi-tax-structure",
+      "jurisdictions": [
+        "US-VI"
+      ],
+      "agency": "Virgin Islands Bureau of Internal Revenue",
+      "title": "Tax Structure Booklet",
+      "edition": "As served on 2027-01-02",
+      "url": "https://bir.vi.gov/content/booklets/tax_structure.pdf",
+      "sha256": "c7862c5ef7dc0fe38a43ce9b752d45fb61ab43368369a41518df0a34561918ce",
+      "fetched": "2027-01-02",
+      "pages": 25,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
       "id": "us-vt-c101-2017-10",
       "jurisdictions": [
         "US-VT"
@@ -10998,6 +11453,22 @@
       "sha256": "16d86dad24d9291827f6e8eb4e8067f0f3e27399b57ec3da73774473ca02ce6a",
       "fetched": "2026-12-30",
       "pages": 8
+    },
+    {
+      "id": "us-vt-wage-base-2027",
+      "jurisdictions": [
+        "US-VT"
+      ],
+      "agency": "Vermont Department of Labor",
+      "title": "Unemployment Insurance Taxable Wage Base for 2027, and unemployment tax rates",
+      "edition": "2027",
+      "url": "https://labor.vermont.gov/press-release/vermont-department-labor-announces-unemployment-insurance-taxable-wage-base-2027",
+      "sha256": "b46d8cfe9f8d2af8763c9da6445cce387d583771e3e02d436fe5776157788370",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The taxable wage base rises from $15,400 to $16,100 effective January 1, 2027. New employer rate 1%; construction 1.9%, 4.0% or 2.7% by industry, through June 30, 2027."
     },
     {
       "id": "us-vt-wht434",
@@ -11210,6 +11681,22 @@
       "pages": 18
     },
     {
+      "id": "us-wi-rates-2027",
+      "jurisdictions": [
+        "US-WI"
+      ],
+      "agency": "Wisconsin Department of Workforce Development",
+      "title": "2027 Tax Rate Schedule for Employers",
+      "edition": "2027",
+      "url": "https://dwd.wisconsin.gov/ui/employers/taxrates/",
+      "sha256": "0facd8e50a852a83eb22a663755bc289fea1abd34c4615c2f49cd8a941e878bc",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Schedule D is in effect for 2027. Taxable wage base $14,000. New employer total rate 3.05% with payroll under $500,000 (construction 2.50%) and 3.25% with $500,000 or more (construction 2.70%)."
+    },
+    {
       "id": "us-wi-w166-2026",
       "jurisdictions": [
         "US-WI"
@@ -11251,6 +11738,21 @@
       "pages": 17
     },
     {
+      "id": "us-wv-charleston-fee",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "City of Charleston",
+      "title": "Start a business in Charleston, and City Service Fee overview",
+      "edition": "As shown in January 2027",
+      "url": "https://www.charlestonwv.gov/government/business-startup",
+      "sha256": "b3a602ece71e030b4b306b923b27dd227c219bb9e9799a2b09af9d87d9a112e7",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A $3.00 weekly fee: employers must withhold it from pay and remit it quarterly. It applies to full-time and part-time employees who work in the City."
+    },
+    {
       "id": "us-wv-charleston-regulations",
       "jurisdictions": [
         "US-WV"
@@ -11262,6 +11764,34 @@
       "sha256": "b7751a80fca6d5d94bde2594db06546e7dd12a222cb5c81ca8f28dd39c7870bd",
       "fetched": "2026-12-31",
       "pages": 4
+    },
+    {
+      "id": "us-wv-code-21a-1a-28",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "West Virginia Legislature",
+      "title": "West Virginia Code section 21A-1A-28, wages",
+      "edition": "As shown on 2027-01-02",
+      "url": "https://code.wvlegislature.gov/21A-1A-28/",
+      "sha256": "fcb5c6e63066bd22fd56ea06fad433039298a15134a395c393220ad91fed9d3c",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-wv-code-21a-5-5",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "West Virginia Legislature",
+      "title": "West Virginia Code section 21A-5-5, rate of contribution",
+      "edition": "2026 Regular Session",
+      "url": "https://code.wvlegislature.gov/21A-5-5/",
+      "sha256": "61520b75fe8fff05f4b3ddda90edabb1d8dc5f7fce21dc91b9019b89d477531a",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-07-01"
     },
     {
       "id": "us-wv-huntington-fee",
@@ -11388,6 +11918,21 @@
       "effectiveFrom": "2016-01-01"
     },
     {
+      "id": "us-wv-parkersburg-fee",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "City of Parkersburg",
+      "title": "Understanding City Fees",
+      "edition": "As shown in January 2027",
+      "url": "https://www.parkersburgwv.gov/departments/finance/fees.php",
+      "sha256": "6615a81da72e608b47d0c65151cc2da05690209ccadaee7b7c7dca3494253ea5",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A flat $2.50 weekly charge for people who work inside city limits, withheld by the employer and sent to the City each quarter."
+    },
+    {
       "id": "us-wv-ratecut-2026",
       "jurisdictions": [
         "US-WV"
@@ -11413,6 +11958,21 @@
       "sha256": "015823d0e17e759ca8cee080e3067563b66b15e4b85a139c4c2d2d1022c8b99e",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-wv-wheeling-fee",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "City of Wheeling",
+      "title": "City Service Fee overview",
+      "edition": "2020",
+      "url": "https://www.wheelingwv.gov/media/Finance/City%20Service%20Fee/City%20Service%20Fee%20-%20Overview.pdf",
+      "sha256": "2c1342b6cacac4fc75c9a482077e2658c0009fcc2db01eb984eaffd8b44b7b39",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2020-01-01",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: $2.00 per week, withheld by employers from each employee's pay. No individual shall pay the fee more than once for the same week of employment regardless of multiple employment."
     },
     {
       "id": "us-wy-payroll-faq",

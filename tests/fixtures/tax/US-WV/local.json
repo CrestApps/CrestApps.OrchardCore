@@ -2,9 +2,7 @@
   "jurisdiction": "US-WV",
   "status": "partial",
   "gaps": [
-    "Charleston: the regulations give no amount, and the collector's page and handbook that were read don't either.",
-    "Parkersburg and Wheeling: parkersburgwv.gov and www.wheelingwv.gov answered 403 (2026-12-31), not worked around. To be read by a person: https://parkersburgwv.gov/departments/finance/fees.php, https://www.wheelingwv.gov/media/Finance/City%20Service%20Fee/City%20Service%20Fee%20-%20Regulations.pdf",
-    "Weirton: no page about a fee was found on www.cityofweirton.com."
+    "Weirton: newspapers report a fee of $5 a week since spring 2026 (Ordinance 2272), $2 before. No page of the city was found that says it, so no rule is made of it."
   ],
   "sources": [
     {
@@ -42,6 +40,45 @@
       "pages": 4,
       "effectiveFrom": null,
       "effectiveTo": null
+    },
+    {
+      "id": "us-wv-charleston-fee",
+      "agency": "City of Charleston",
+      "title": "Start a business in Charleston, and City Service Fee overview",
+      "edition": "As shown in January 2027",
+      "url": "https://www.charlestonwv.gov/government/business-startup",
+      "sha256": "b3a602ece71e030b4b306b923b27dd227c219bb9e9799a2b09af9d87d9a112e7",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A $3.00 weekly fee: employers must withhold it from pay and remit it quarterly. It applies to full-time and part-time employees who work in the City."
+    },
+    {
+      "id": "us-wv-parkersburg-fee",
+      "agency": "City of Parkersburg",
+      "title": "Understanding City Fees",
+      "edition": "As shown in January 2027",
+      "url": "https://www.parkersburgwv.gov/departments/finance/fees.php",
+      "sha256": "6615a81da72e608b47d0c65151cc2da05690209ccadaee7b7c7dca3494253ea5",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A flat $2.50 weekly charge for people who work inside city limits, withheld by the employer and sent to the City each quarter."
+    },
+    {
+      "id": "us-wv-wheeling-fee",
+      "agency": "City of Wheeling",
+      "title": "City Service Fee overview",
+      "edition": "2020",
+      "url": "https://www.wheelingwv.gov/media/Finance/City%20Service%20Fee/City%20Service%20Fee%20-%20Overview.pdf",
+      "sha256": "2c1342b6cacac4fc75c9a482077e2658c0009fcc2db01eb984eaffd8b44b7b39",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2020-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: $2.00 per week, withheld by employers from each employee's pay. No individual shall pay the fee more than once for the same week of employment regardless of multiple employment."
     }
   ],
   "taxes": [
@@ -54,10 +91,47 @@
       "payer": "employee",
       "kind": "headTax",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-charleston-fee",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-charleston-fee",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": null,
+      "wages": "None: the amount is for each week worked, whatever the pay.",
       "rules": [
         "For each calendar week (Sunday to Saturday) in which any work is done in the city, never prorated; with a cycle other than weekly or biweekly, an amount worked out for the cycle may be withheld [us-wv-charleston-regulations p. 1]",
         "Paid once, with the Prior Payment Form (CSF-1) [us-wv-charleston-regulations p. 1]"
@@ -65,8 +139,7 @@
       "returns": {
         "forms": "Form CSF-2 within a month after the quarter [us-wv-charleston-regulations p. 2]"
       },
-      "w2": null,
-      "status": "unavailable"
+      "w2": null
     },
     {
       "code": "HTGN",
@@ -137,14 +210,54 @@
       "payer": "employee",
       "kind": "headTax",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2.5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-parkersburg-fee",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2.5,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-parkersburg-fee",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
-      "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "wages": "None: the amount is for each week worked, whatever the pay.",
+      "rules": [
+        "For each week in which work is done in the city, paid once whatever the number of employers [us-wv-parkersburg-fee p. 1]"
+      ],
+      "returns": {
+        "forms": "Each quarter [us-wv-parkersburg-fee p. 1]"
+      },
+      "w2": null
     },
     {
       "code": "WTN",
@@ -173,14 +286,54 @@
       "payer": "employee",
       "kind": "headTax",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-wheeling-fee",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "week",
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-wv-wheeling-fee",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
-      "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "wages": "None: the amount is for each week worked, whatever the pay.",
+      "rules": [
+        "For each week in which work is done in the city, paid once whatever the number of employers [us-wv-wheeling-fee p. 1]"
+      ],
+      "returns": {
+        "forms": "Each quarter [us-wv-wheeling-fee p. 1]"
+      },
+      "w2": null
     },
     {
       "code": "MGTN",

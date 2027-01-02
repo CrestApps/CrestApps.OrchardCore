@@ -45,7 +45,9 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
 
     /// <summary>
     /// Gets or sets the jurisdictions whose people the rule doesn't apply to, such as CA-QC for the Canada Pension Plan
-    /// (Quebec has its own plan).
+    /// (Quebec has its own plan). For a country's tax that isn't by place of work, these are places with a tax of their
+    /// own in its stead: the pay for the work done there isn't taxed once the payer is registered there, such as US-PR
+    /// for the federal income tax.
     /// </summary>
     public List<string> ExceptJurisdictions { get; set; } = [];
 
@@ -256,6 +258,12 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     /// yearly limit.
     /// </summary>
     public List<string> DeductedTaxCodes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the codes of other taxes of the same payment, paid by the earner, that a withholding method takes off
+    /// its own tax, such as the wage and salary tax of the Northern Mariana Islands off their income tax.
+    /// </summary>
+    public List<string> CreditedTaxCodes { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the flat rate, as a percent, of supplemental income withheld with the flat method, or

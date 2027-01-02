@@ -232,6 +232,11 @@ public class IncomeTaxWithholdingViewModel
     [BindNever]
     public bool ShowDeductedTaxCodes { get; set; }
 
+    public string CreditedTaxCodes { get; set; }
+
+    [BindNever]
+    public bool ShowCreditedTaxCodes { get; set; }
+
     [BindNever]
     public string MethodDisplayName { get; set; }
 

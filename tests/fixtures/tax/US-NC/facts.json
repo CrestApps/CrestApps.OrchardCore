@@ -2,7 +2,7 @@
   "jurisdiction": "US-NC",
   "status": "partial",
   "gaps": [
-    "The 2026 edition of NC-30 (in effect on 2026-12-31) is no longer at the agency address, which serves the 2027 edition. The 2026 income tax rate is confirmed, the 2026 deductions, tables and supplemental rate are not."
+    "The 2026 edition of NC-30 is no longer served. The 2026 rules are put together from the rate page, the withholding questions and Form NC-4P, and follow the steps of the 2027 edition: they weren't compared with a printed table of 2026."
   ],
   "sources": [
     {
@@ -76,6 +76,18 @@
       "pages": 1,
       "effectiveFrom": null,
       "effectiveTo": null
+    },
+    {
+      "id": "us-nc-nc4p",
+      "agency": "North Carolina Department of Revenue",
+      "title": "Form NC-4P, Withholding Certificate for Pension or Annuity Payments",
+      "edition": "11-26",
+      "url": "https://www.ncdor.gov/documents/withholding-certificate-pension-or-annuity-payments",
+      "sha256": "bbd61f8b5ae4a41e61a6cf4f5f9771db0963396288b6a0029a46d3d63cbbb910",
+      "fetched": "2027-01-02",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
     }
   ],
   "incomeTax": [
@@ -84,7 +96,8 @@
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31",
       "steps": [
-        "The 2026 edition of NC-30 is no longer served; only the rate is confirmed. Withholding rate = individual income tax rate + 0.1% [us-nc-withholding-faq]; the individual rate for taxable years after 2025 is 3.99% [us-nc-rates-page]. The sum, 4.09%, is computed here, not read from a document."
+        "Withholding rate = individual income tax rate + 0.1% [us-nc-withholding-faq]; the individual rate after 2025 is 3.99% [us-nc-rates-page]. The sum, 4.09%, is worked out here.",
+        "The annualized method of the 2027 edition of NC-30 (p. 19), with the deductions of $12,750 and $19,125 and $2,500 an allowance, which the Department's Form NC-4P gives and which the 2027 edition repeats."
       ],
       "statuses": [],
       "figures": {
@@ -95,15 +108,31 @@
         "withholdingAddition": {
           "value": 0.001,
           "page": 1
+        },
+        "withholdingRate": {
+          "value": 0.0409,
+          "page": 1
+        },
+        "standardDeduction": {
+          "single": {
+            "value": 12750,
+            "page": 1
+          },
+          "headOfHousehold": {
+            "value": 19125,
+            "page": 1
+          }
+        },
+        "allowance": {
+          "value": 2500,
+          "page": 1
         }
       },
       "brackets": {},
       "noCertificate": null,
-      "supplemental": null,
-      "rounding": null,
-      "extraNotes": [
-        "The standard deductions and allowance value for 2026 withholding were not confirmed from a 2026 document."
-      ]
+      "supplemental": "A flat rate equal to the withholding rate, as the 2027 edition has it (p. 10).",
+      "rounding": "The nearest whole dollar, as in the 2027 edition.",
+      "extraNotes": []
     },
     {
       "source": "us-nc-nc30-2027",

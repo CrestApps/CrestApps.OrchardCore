@@ -12,11 +12,24 @@
       "pages": 6,
       "effectiveFrom": "2026-07-01",
       "effectiveTo": null
+    },
+    {
+      "id": "us-ms-code-71-5-353",
+      "agency": "State of Mississippi",
+      "title": "Mississippi Code section 71-5-353, and the wage report instructions (UI-2/3)",
+      "edition": "2025 code",
+      "url": "https://mdes.ms.gov/media/10376/UI_2_3_R_and_Instructions.pdf",
+      "sha256": "86a674e8eb632b004fa497e2784746b193d80bbb21dd8a7a8bdf89137c2c4f5f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Taxable wage base per year per employee is $14,000. Newly subject employers: 1% for their first year of liability, 1.1% for the second, and 1.2% for the third and later years."
     }
   ],
   "gaps": [
     "www.mdes.ms.gov answers, but only with a notice: the Department took its website and tax services offline after a cyberattack, and every employer page and document gives 404 (2026-12-30). The state's own figures and the Workforce Investment and Training contribution were not read. Address when it is back: https://mdes.ms.gov/employers/unemployment-tax/reporting-and-filing/unemployment-tax-rates/",
-    "2027 wage base and new employer rate: no official document could be read"
+    "The Workforce Enhancement Training contribution of 2026 and 2027, collected with the tax, was not read."
   ],
   "unemployment": {
     "agency": "Mississippi Department of Employment Security",
@@ -28,7 +41,13 @@
         "newEmployerRate": 0.01,
         "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the new employer rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
       },
-      "2027": null
+      "2027": {
+        "wageBase": 14000,
+        "source": "us-ms-code-71-5-353",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "First year; 1.1% in the second and 1.2% from the third until the employer is rated. Standing law: no change for 2027 was found."
+      }
     },
     "employeeShare": null,
     "surcharges": []

@@ -63,7 +63,7 @@
     }
   ],
   "gaps": [
-    "2027 unemployment figures and the 2027 Paid Family Leave rate table are not on the pages that were read. The agency's employer portal (essp.does.dc.gov) posts yearly notices; that host is not on the allowed list."
+    "The 2027 Paid Family Leave rate and the 2027 notices of the employer portal (essp.does.dc.gov) were not read."
   ],
   "unemployment": {
     "agency": "District of Columbia Department of Employment Services",
@@ -77,7 +77,13 @@
         "rateSource": "us-dol-sigpros-2026-07",
         "ratePage": 2
       },
-      "2027": null
+      "2027": {
+        "wageBase": 9000,
+        "source": "us-dc-uc30",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "The agency's standing page, which names no year: no end date and no change for 2027 is announced on it (read 2027-01-02). New employers pay the average rate of the preceding year or 2.7%, whichever is higher."
+      }
     },
     "employeeShare": null,
     "surcharges": [

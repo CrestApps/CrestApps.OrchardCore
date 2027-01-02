@@ -125,6 +125,24 @@
           "Evidence": "Compared"
         },
         {
+          "ItemId": "4v5st3tj7feefenn0xpykekc5d",
+          "TaxCode": "US-MO-KANSASCITY-EIT",
+          "Name": "Kansas City earnings tax",
+          "Jurisdiction": "US-MO-KANSASCITY",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "CollectedBy": "US-MO",
+          "Rate": 1,
+          "SourceId": "us-mo-kc-tax-faqs",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
           "ItemId": "42rg2jyn8cjgtm2fgzwtk1hba0",
           "TaxCode": "US-MO-STLOUIS-EIT",
           "Name": "St. Louis earnings tax",

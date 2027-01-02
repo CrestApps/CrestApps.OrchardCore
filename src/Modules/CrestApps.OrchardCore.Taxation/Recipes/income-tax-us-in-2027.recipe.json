@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesIndiana2027",
   "displayName": "United States Payroll Taxes: Indiana for 2027",
-  "description": "Adds Indiana's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes. It applies to employers registered in US-IN. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Indiana's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-IN. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -169,6 +169,25 @@
           },
           "SourceId": "us-in-dn1-2027",
           "SourcePage": "2",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4jqrncaqdx0j5bgdv2p000ar3x",
+          "TaxCode": "US-IN-SUI",
+          "Name": "Indiana unemployment insurance",
+          "Jurisdiction": "US-IN",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.5,
+          "WageBase": 9500,
+          "SourceId": "us-in-rate",
+          "SourcePage": "1",
           "Evidence": "Entered"
         }
       ]

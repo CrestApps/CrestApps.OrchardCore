@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.ViewModels;
@@ -13,16 +14,20 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 
 /// <summary>
 /// What the federal forms and the states' wage files need to know of an employer, with United States Payroll Filings on:
-/// the years it files Form 944 in place of Form 941, its industry code and its Texas county.
+/// the years it files Form 944 in place of Form 941, its industry code, its Texas county and the PIN that
+/// signs its W-2 file.
 /// </summary>
 internal sealed class EmployerUnitedStatesDisplayDriver : DisplayDriver<Employer>
 {
     private static readonly LocalizationSource _unitedStatesSource = LocalizationSource.Create<EmployerUnitedStatesDisplayDriver>("United States");
 
+    private readonly IServiceProvider _serviceProvider;
+
     internal readonly IStringLocalizer S;
 
-    public EmployerUnitedStatesDisplayDriver(IStringLocalizer<EmployerUnitedStatesDisplayDriver> stringLocalizer)
+    public EmployerUnitedStatesDisplayDriver(IServiceProvider serviceProvider, IStringLocalizer<EmployerUnitedStatesDisplayDriver> stringLocalizer)
     {
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -35,6 +40,8 @@ internal sealed class EmployerUnitedStatesDisplayDriver : DisplayDriver<Employer
             model.IndustryCode = settings.IndustryCode;
             model.TexasCountyCode = settings.TexasCountyCode;
             model.TexasEmployeesOutsideCounty = settings.TexasEmployeesOutsideCounty;
+            model.SsaSignaturePin = Pin(settings).ToInput();
+            model.HasSsaSignaturePin = Pin(settings).IsSet;
         }).Location(l => l.Zone("Content", "6").Card(_unitedStatesSource, "58"));
 
     public override async Task<IDisplayResult> UpdateAsync(Employer employer, UpdateEditorContext context)
@@ -64,8 +71,15 @@ internal sealed class EmployerUnitedStatesDisplayDriver : DisplayDriver<Employer
         settings.IndustryCode = string.IsNullOrWhiteSpace(model.IndustryCode) ? null : model.IndustryCode.Trim();
         settings.TexasCountyCode = string.IsNullOrWhiteSpace(model.TexasCountyCode) ? null : model.TexasCountyCode.Trim();
         settings.TexasEmployeesOutsideCounty = model.TexasEmployeesOutsideCounty;
+
+        // Its format is EmployerHandler's rule too.
+        (settings.SsaSignaturePin, settings.SsaSignaturePinSecretName) = await _serviceProvider.ApplySecretAsync(
+            UnitedStatesEmployerSettings.SsaSignaturePinPurpose, Pin(settings), model.SsaSignaturePin, context.Updater.ModelState, $"{Prefix}.{nameof(model.SsaSignaturePin)}", model.RemoveSsaSignaturePin);
         employer.Put(settings);
 
         return Edit(employer, context);
     }
+
+    private static StoredSecret Pin(UnitedStatesEmployerSettings settings)
+        => new(settings.SsaSignaturePin, settings.SsaSignaturePinSecretName);
 }

@@ -66,6 +66,16 @@
         </div>
     </div>
 }
+@if (Model.ShowCreditedTaxCodes)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="CreditedTaxCodes" class="ocat-label">@T["Lowered by the taxes"]</label>
+        <div class="ocat-limited">
+            <input asp-for="CreditedTaxCodes" class="form-control text-uppercase" placeholder="US-MP-WST" />
+            <span class="hint">@T["The codes, separated by commas, of the employee's taxes of the same pay taken off this tax, such as the wage and salary tax of the Northern Mariana Islands; empty for none."]</span>
+        </div>
+    </div>
+}
 <div class="ocat-wrapper">
     <label asp-for="ResidentCredit" class="ocat-label">@T["Residents who work in another state"]</label>
     <div class="ocat-end">

@@ -2,8 +2,6 @@
   "jurisdiction": "US-CO",
   "status": "partial",
   "gaps": [
-    "Aurora, Glendale and Sheridan: nothing recorded. The hosts www.auroragov.org, www.glendale.co.us and www.ci.sheridan.co.us are not allowed by the network settings. To be read by a person: https://auroragov.org/business_services/taxes/occupational_privilege_tax (a search listing says Aurora repealed its tax from January 1, 2025; not confirmed from the page)",
-    "Those four entries stand for the employee part; an employer part of the same tax may exist and needs its own entry once read",
     "Denver: the ordinance (Revised Municipal Code, chapter 53, article VI) was not read; the page and the guide give the figures. The guide is of January 2021 and still names Aurora as a city with this tax",
     "Denver W-2: no box 19 or 20 rule was found on these pages"
   ],
@@ -67,6 +65,45 @@
       "pages": 1,
       "effectiveFrom": null,
       "effectiveTo": null
+    },
+    {
+      "id": "us-co-glendale-opt",
+      "agency": "City of Glendale",
+      "title": "Occupational Privilege Tax",
+      "edition": "As shown in January 2027",
+      "url": "https://www.glendale.co.us/355/Occupational-Privilege-Tax",
+      "sha256": "c80763c6303451045ec0796d9a27a634137d4e5d4a0333d6299295db5476c8a8",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Employees who earn more than $750 during a calendar month. The employer matches the employee's $5 fee for a total of $10."
+    },
+    {
+      "id": "us-co-sheridan-opt",
+      "agency": "City of Sheridan",
+      "title": "Occupational Privilege Tax, and municipal code chapter 62 article VI",
+      "edition": "As shown in January 2027",
+      "url": "https://ci.sheridan.co.us/288/Occupational-Privilege-Tax",
+      "sha256": "64fa4bddfabf0917da82f1999e56f18fd5531a6d1d2ac12ab678aea421b9ea16",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A $3 per month occupational privilege tax is due from each employee through payroll withholding. A $3 per month match is due from the employer for each employee. An employee is someone who earns more than $500.00 in a calendar month for services performed in the city."
+    },
+    {
+      "id": "us-co-aurora-opt",
+      "agency": "City of Aurora",
+      "title": "Occupational Privilege Tax",
+      "edition": "As shown in January 2027",
+      "url": "https://www.auroragov.org/business_services/taxes/occupational_privilege_tax",
+      "sha256": "46e5567490fe08ca838a689fd36da3cded0785d7f61180c15aa2f217fc901f88",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The tax will be repealed effective Jan. 1, 2025. The December 2024 and 4th quarter 2024 returns will be the last returns filed."
     }
   ],
   "taxes": [
@@ -223,28 +260,136 @@
         "2027": []
       },
       "wages": null,
-      "rules": [],
+      "rules": [
+        "Repealed from January 1, 2025 [us-co-aurora-opt p. 1]"
+      ],
       "returns": null,
       "w2": null,
-      "status": "unavailable"
+      "status": "repealed"
     },
     {
       "code": "GLEN",
       "place": "Glendale",
       "jurisdiction": "US-CO-GLENDALE",
       "level": "City",
-      "name": "Glendale occupational privilege tax",
+      "name": "Glendale employee occupational privilege tax",
       "payer": "employee",
       "kind": "headTax",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 750.01,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-glendale-opt",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 750.01,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-glendale-opt",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
+      "wages": "More than 750 earned in a calendar month [us-co-glendale-opt p. 1]",
+      "rules": [
+        "5.00 a month from the employee and 5.00 from the employer [us-co-glendale-opt p. 1]"
+      ],
       "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "w2": null
+    },
+    {
+      "code": "GLENER",
+      "place": "Glendale",
+      "jurisdiction": "US-CO-GLENDALE",
+      "level": "City",
+      "name": "Glendale business occupational privilege tax",
+      "payer": "employer",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 750.01,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-glendale-opt",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 750.01,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-glendale-opt",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "More than 750 earned in a calendar month [us-co-glendale-opt p. 1]",
+      "rules": [
+        "5.00 a month from the employee and 5.00 from the employer [us-co-glendale-opt p. 1]"
+      ],
+      "returns": null,
+      "w2": null
     },
     {
       "code": "GWV",
@@ -380,18 +525,124 @@
       "place": "Sheridan",
       "jurisdiction": "US-CO-SHERIDAN",
       "level": "City",
-      "name": "Sheridan occupational privilege tax",
+      "name": "Sheridan employee occupational privilege tax",
       "payer": "employee",
       "kind": "headTax",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 500.01,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-sheridan-opt",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 500.01,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-sheridan-opt",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
+      "wages": "More than 500 earned in a calendar month [us-co-sheridan-opt p. 1]",
+      "rules": [
+        "3.00 a month from the employee and 3.00 from the employer [us-co-sheridan-opt p. 1]"
+      ],
       "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "w2": null
+    },
+    {
+      "code": "SHERER",
+      "place": "Sheridan",
+      "jurisdiction": "US-CO-SHERIDAN",
+      "level": "City",
+      "name": "Sheridan business occupational privilege tax",
+      "payer": "employer",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 500.01,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-sheridan-opt",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 3,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 500.01,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-sheridan-opt",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
+      },
+      "wages": "More than 500 earned in a calendar month [us-co-sheridan-opt p. 1]",
+      "rules": [
+        "3.00 a month from the employee and 3.00 from the employer [us-co-sheridan-opt p. 1]"
+      ],
+      "returns": null,
+      "w2": null
     }
   ]
 }

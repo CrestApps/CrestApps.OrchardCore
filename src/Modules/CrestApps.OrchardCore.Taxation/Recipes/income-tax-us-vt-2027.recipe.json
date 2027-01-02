@@ -145,6 +145,25 @@
           "Evidence": "Compared"
         },
         {
+          "ItemId": "4spchjp8r2k09wz7fdjvz0g9kz",
+          "TaxCode": "US-VT-SUI",
+          "Name": "Vermont unemployment insurance",
+          "Jurisdiction": "US-VT",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1,
+          "WageBase": 16100,
+          "SourceId": "us-vt-wage-base-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
           "ItemId": "4qzqab956p6sm7se9q87qeknz9",
           "TaxCode": "US-VT-CCC-EE",
           "Name": "Vermont child care contribution (employee)",

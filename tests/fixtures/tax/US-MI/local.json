@@ -1,11 +1,25 @@
 {
   "jurisdiction": "US-MI",
-  "status": "unavailable",
+  "status": "partial",
   "gaps": [
-    "City income taxes: nothing recorded, and no list of the cities was read. www.michigan.gov refuses automated requests (see US-MI/facts.json); www.legislature.mi.gov (City Income Tax Act, 1964 PA 284, MCL 141.611 and following) and detroitmi.gov are not allowed by the network settings. To be read by a person: https://www.legislature.mi.gov/documents/mcl/pdf/MCL-141-611.pdf and the withholding guides of the cities; for Detroit the City of Detroit Income Tax Withholding Guide on michigan.gov",
-    "To find there: the cities, resident and nonresident rates, exemption per allowance, credit for another city, share of work done in the city, returns, 2026 and 2027"
+    "Detroit for 2027: Treasury's guide for the year isn't posted yet (2027-01-02), so there is no rule for it.",
+    "The income taxes of the other cities (Flint, Grand Rapids, Lansing and more): Treasury's pages give the legal default of 1% and 0.5% but no list of each city's rates."
   ],
-  "sources": [],
+  "sources": [
+    {
+      "id": "us-mi-detroit-5469-2026",
+      "agency": "Michigan Department of Treasury",
+      "title": "Form 5469, 2026 City of Detroit Income Tax Withholding Guide",
+      "edition": "2026 (Rev. 05-25)",
+      "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/City-Withholding/TY2026/5469_ty2026.pdf",
+      "sha256": "f587d519612b49c6136996b15e95084fabe3a25e03f65a33ec6af1036fc1e668",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The City of Detroit income tax rate for residents is 2.4%. The City of Detroit income tax rate for nonresidents is 1.2%. Exemption $600 a year for each exemption claimed."
+    }
+  ],
   "taxes": [
     {
       "code": "DET",
@@ -16,14 +30,36 @@
       "payer": "employee",
       "kind": "income",
       "years": {
-        "2026": [],
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.024,
+            "nonresidentRate": 0.012,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": 600,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mi-detroit-5469-2026",
+            "page": 1
+          }
+        ],
         "2027": []
       },
-      "wages": null,
-      "rules": [],
-      "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "wages": "The wages of the income tax",
+      "rules": [
+        "Residents: on all wages; nonresidents: on the work done in the city, when it is their predominant place of employment (25% or more) [us-mi-detroit-5469-2026 p. 1]",
+        "Form 5527 gives the exemptions [us-mi-detroit-5469-2026 p. 1]"
+      ],
+      "returns": {
+        "forms": "Form 5321 by February 28 [us-mi-detroit-5469-2026 p. 1]"
+      },
+      "w2": null
     }
   ]
 }

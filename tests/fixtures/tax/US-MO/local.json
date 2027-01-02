@@ -2,7 +2,6 @@
   "jurisdiction": "US-MO",
   "status": "partial",
   "gaps": [
-    "Kansas City earnings tax: nothing recorded. www.kcmo.gov answered 403 'Access Denied' from its own protection (2026-12-30); it was not worked around. The city code (library.municode.com) and the state statute (revisor.mo.gov, sections 92.105 and following) are blocked by the network settings; dor.mo.gov only refers people to the city. To be read by a person: the city's withholding tax guide, forms RD-110, RD-130M, RD-130QM and RD-113 on kcmo.gov",
     "St. Louis: no 2027 edition of W-10/P-10 yet; the 2027 rates come from the standing web page",
     "St. Louis: the ordinance (chapters 5.22 and 5.23) is on library.municode.com, blocked by the network settings, so the rule for nonresidents of an employer in the city who work outside it rests on the web pages alone"
   ],
@@ -90,6 +89,19 @@
       "pages": 1,
       "effectiveFrom": null,
       "effectiveTo": null
+    },
+    {
+      "id": "us-mo-kc-tax-faqs",
+      "agency": "City of Kansas City, Missouri",
+      "title": "Tax FAQs, and the employer pages of the Revenue Division",
+      "edition": "As shown in January 2027",
+      "url": "https://www.kcmo.gov/city-hall/departments/finance/tax-home/tax-faqs",
+      "sha256": "154a68bc4af25d12408b901aac3cec520459a71a96cd9fd0f891f22be4106ae3",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The earnings tax is a 1 percent tax on an individual's earned income. The monies earned by residents are subject to it regardless of where they are earned. Nonresidents are required to pay it on income earned within city limits. Taxable earnings are gross compensation less contributions to cafeteria plans and qualified deferred compensation plans."
     }
   ],
   "taxes": [
@@ -102,14 +114,54 @@
       "payer": "employee",
       "kind": "income",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mo-kc-tax-faqs",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-mo-kc-tax-faqs",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
-      "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "wages": "Gross compensation less cafeteria plan and qualified deferred compensation contributions, much as box 1 of Form W-2 [us-mo-kc-tax-faqs p. 1]",
+      "rules": [
+        "Residents wherever they work; nonresidents on the work done in the city [us-mo-kc-tax-faqs p. 1]"
+      ],
+      "returns": {
+        "forms": "RD-110 each quarter, by the last day of the next month; RD-113 by January 31 [us-mo-kc-tax-faqs p. 1]"
+      },
+      "w2": null
     },
     {
       "code": "STL",

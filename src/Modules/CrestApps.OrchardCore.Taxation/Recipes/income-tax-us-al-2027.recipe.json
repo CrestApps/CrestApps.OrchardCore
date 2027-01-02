@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesAlabama2027",
   "displayName": "United States Payroll Taxes: Alabama for 2027",
-  "description": "Adds Alabama's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-AL. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Alabama's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-AL. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -931,6 +931,44 @@
           "SourceId": "us-al-booklet-2026",
           "SourcePage": "8-9",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "45fyqreakxw5atqhky2ke7brah",
+          "TaxCode": "US-AL-BIRMINGHAM-EIT",
+          "Name": "Birmingham occupational tax",
+          "Jurisdiction": "US-AL-BIRMINGHAM",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "CollectedBy": "US-AL",
+          "Rate": 1,
+          "ByPlaceOfWork": true,
+          "SourceId": "us-al-birmingham-3a-2",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "41c4ffyc6pb2rr1sbxhkjrbs1d",
+          "TaxCode": "US-AL-SUI",
+          "Name": "Alabama unemployment insurance",
+          "Jurisdiction": "US-AL",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.7,
+          "WageBase": 8000,
+          "SourceId": "us-al-employer-faq",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         }
       ]
     }

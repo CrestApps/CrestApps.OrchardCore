@@ -5,6 +5,7 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
@@ -297,6 +298,14 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
         if (!string.IsNullOrEmpty(unitedStates.TexasCountyCode) && !(unitedStates.TexasCountyCode.Length == 3 && unitedStates.TexasCountyCode.All(char.IsAsciiDigit)))
         {
             context.Result.Fail(new ValidationResult(S["A Texas county code has three digits, such as 201 for Harris."], [nameof(UnitedStatesEmployerSettings.TexasCountyCode)]));
+        }
+
+        // A PIN kept as a secret, or protected by another site's keys, is checked when the file is written.
+        if (!string.IsNullOrEmpty(unitedStates.SsaSignaturePin) && string.IsNullOrEmpty(unitedStates.SsaSignaturePinSecretName)
+            && await _services.ReadSecretAsync(UnitedStatesEmployerSettings.SsaSignaturePinPurpose, new StoredSecret(unitedStates.SsaSignaturePin, null), logger: null) is { } pin
+            && !UnitedStatesEfw2.IsSignaturePin(pin))
+        {
+            context.Result.Fail(new ValidationResult(S["This isn't an employer signature PIN. Enter it as the Social Security Administration shows it: a capital S, six digits and a check digit, with hyphens."], [nameof(UnitedStatesEmployerSettings.SsaSignaturePin)]));
         }
 
         if (unitedStates.TexasEmployeesOutsideCounty < 0)

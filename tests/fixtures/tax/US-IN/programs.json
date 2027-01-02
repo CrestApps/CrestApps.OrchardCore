@@ -39,7 +39,7 @@
     }
   ],
   "gaps": [
-    "The pages carry no year. They are what the agency shows on December 29, 2026, so they fill 2026; nothing read confirms 2027. The employer handbook (revised July 1, 2025) is for 2025.",
+    "The pages carry no year. They are what the agency showed on December 29, 2026 and January 2, 2027, so they fill 2026 and 2027.",
     "The solvency surcharge (a percent of the premium) for 2026 and 2027 was not found: the handbook gives 0 percent for 2025. New employers are exempt from it."
   ],
   "unemployment": {
@@ -53,7 +53,14 @@
         "rateNote": "Most new employers. Construction: \"2.5%, the lesser of 4.0 or the average rate for all construction companies\". Governmental entities: 1.6%, unless reimbursing.",
         "rateSource": "us-in-new-employer"
       },
-      "2027": null
+      "2027": {
+        "wageBase": 9500,
+        "source": "us-in-rate",
+        "page": 1,
+        "newEmployerRate": 0.025,
+        "rateNote": "The agency's standing page, which names no year: no end date and no change for 2027 is announced on it (read 2027-01-02).",
+        "rateSource": "us-in-new-employer"
+      }
     },
     "employeeShare": null,
     "surcharges": []

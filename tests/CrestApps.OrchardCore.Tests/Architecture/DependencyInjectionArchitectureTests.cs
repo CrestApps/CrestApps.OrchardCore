@@ -55,6 +55,9 @@ public sealed class DependencyInjectionArchitectureTests
     private static readonly DependencyInjectionException[] _serviceProviderExceptions =
     [
         new DependencyInjectionException(
+            "EmployerUnitedStatesDisplayDriver",
+            SecretsReason),
+        new DependencyInjectionException(
             "TaxBanditsEmployerDisplayDriver",
             SecretsReason),
         new DependencyInjectionException(
@@ -62,6 +65,9 @@ public sealed class DependencyInjectionArchitectureTests
             SecretsReason),
         new DependencyInjectionException(
             "TaxBanditsSettingsDisplayDriver",
+            SecretsReason),
+        new DependencyInjectionException(
+            "WageRecordsDataSet",
             SecretsReason),
         // Existing debt from main's #1389 (Report Builder), baselined when PR #1319 merged main; remove as it is paid down.
         // Existing debt from main's #1397 (Payroll tax registrations), baselined when PR #1319 merged main; remove as it is paid down.

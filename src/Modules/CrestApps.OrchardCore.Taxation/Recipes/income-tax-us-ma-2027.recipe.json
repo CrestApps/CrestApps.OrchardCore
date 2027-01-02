@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesMassachusetts2027",
   "displayName": "United States Payroll Taxes: Massachusetts for 2027",
-  "description": "Adds Massachusetts's taxes on wages for pay dates in 2027: unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Massachusetts's figures for 2027 could not be read from an official document. It applies to employers registered in US-MA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Massachusetts' taxes on wages for pay dates in 2027: unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Massachusetts's figures for 2027 could not be read from an official document. It applies to employers registered in US-MA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -27,6 +27,24 @@
     {
       "name": "IncomeTaxRules",
       "Rules": [
+        {
+          "ItemId": "4kvzrvqgwkaq74n5wv2xywhx9k",
+          "TaxCode": "US-MA-SUI",
+          "Name": "Massachusetts unemployment insurance",
+          "Jurisdiction": "US-MA",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 15000,
+          "SourceId": "us-ma-151a-14",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
         {
           "ItemId": "4kdmqqm7kg988x6pc4b7gscvz7",
           "TaxCode": "US-MA-PFML-EE",

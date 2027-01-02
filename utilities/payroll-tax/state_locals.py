@@ -26,6 +26,16 @@ TAXES = {
     ("CO", "GWV"): {"category": SOCIAL, "program": "US-CO-GREENWOODVILLAGE-OPT"},
     ("CO", "GWVER"): {"category": SOCIAL},
     # An amount for each week worked. Someone whose other employer withholds it is exempt from the program.
+    ("CO", "GLEN"): {"category": SOCIAL, "program": "US-CO-GLENDALE-OPT"},
+    ("CO", "GLENER"): {"category": SOCIAL},
+    ("CO", "SHER"): {"category": SOCIAL, "program": "US-CO-SHERIDAN-OPT"},
+    ("CO", "SHERER"): {"category": SOCIAL},
+    ("AL", "BHAM"): {"category": SOCIAL},
+    ("OR", "EUGER"): {"category": SOCIAL},
+    ("PA", "PGHPE"): {"category": SOCIAL},
+    ("WV", "CHAS"): {"category": SOCIAL, "program": "US-WV-CHARLESTON-OPT"},
+    ("WV", "PKB"): {"category": SOCIAL, "program": "US-WV-PARKERSBURG-OPT"},
+    ("WV", "WHL"): {"category": SOCIAL, "program": "US-WV-WHEELING-OPT"},
     ("WV", "HTGN"): {"category": SOCIAL, "program": "US-WV-HUNTINGTON-OPT"},
     ("WV", "MGTN"): {"category": SOCIAL, "program": "US-WV-MORGANTOWN-OPT"},
     # Kentucky's occupational license fees: gross pay for work done in the place, retirement deferrals included. The
@@ -95,6 +105,9 @@ def city(state, tax, version, start, end, add, rule_of):
         for field, key in (("WageBase", "wageBase"), ("YearlyMaximum", "yearlyMaximum")):
             if version.get(key):
                 fields[field] = number(version[key])
+        if version.get("exemptionPerAllowance"):
+            # Of the city's own certificate, whose extra withholding and claim to be exempt count too.
+            fields.update(ExemptionAllowance=number(version["exemptionPerAllowance"]), UsesElections=True)
         add(rule, place + suffix, name, start, end, {**common, "Source": "FlatRate", "Method": "Percentage", "Rate": percent(rate), **fields})
 
     if version.get("fixedAmount") is not None:
@@ -184,7 +197,20 @@ def portland(tax, version, year, start, end, add, rule_of, steps, brackets):
         "Jurisdiction": place, "CollectedBy": "US-OR", "ElectionsFrom": "US-OR", "UsesElections": True, "ByPlaceOfWork": True})
 
 
+def eugene(tax, version, year, start, end, add, rule_of, steps, brackets):
+    """Nothing on a pay at or under (or only under) an amount of its period, the rate on all of it otherwise."""
+    rule = rule_of({**version, "figures": {"rate": {"page": version.get("page")}}}, {})
+    key = "NoTaxThreshold" if "exemptUpTo" in version else "NoTaxBelow"
+    exempt = version.get("exemptUpTo") or version["exemptBelow"]
+    rule.set(**{"Rate": percent(version["rate"]), key: exempt["annual"]})
+    for period, count in (("weekly", 52), ("biweekly", 26), ("semimonthly", 24), ("monthly", 12)):
+        rule.put(f"{key}/{count}", exempt[period])
+    add(rule, tax["jurisdiction"] + "-EIT", tax["name"], start, end, {
+        "Jurisdiction": tax["jurisdiction"], "CollectedBy": "US-OR", "Category": SOCIAL, "ByPlaceOfWork": True})
+
+
 BY_CODE = {
+    ("OR", "EUGEE"): eugene,
     ("PA", "EIT"): pennsylvania_eit,
     ("PA", "LST"): pennsylvania_lst,
     ("OH", "MUNI"): ohio_municipalities,

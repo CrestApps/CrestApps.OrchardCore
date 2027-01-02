@@ -52,9 +52,9 @@
   ],
   "gaps": [
     "The pool cost charge and whether the fund building charge applies, for 2026 and 2027: only on the employer's own rate notice.",
-    "The FAQ carries no year. It is what the agency showed on December 29, 2026, so it fills 2026; nothing read confirms the wage base or the 2.5% for 2027 (the agency is mailing the 2027 notices).",
     "Paid family and medical leave: no contribution in 2026 or 2027. The 2028 rate is to be set by October 1, 2027.",
-    "The Web Upload layout was not read."
+    "The Web Upload layout was not read.",
+    "The FAQ carries no year. Its wage base and initial rate fill 2026 and 2027; the 2027 notices were being mailed when it was read."
   ],
   "unemployment": {
     "agency": "Virginia Employment Commission",
@@ -66,7 +66,13 @@
         "newEmployerRate": 0.025,
         "rateNote": "Initial base tax rate, \"plus add-ons\": the pool cost charge and the fund building charge. The page does not give their 2026 amounts. Base rates run from 0.1% to 6.2%."
       },
-      "2027": null
+      "2027": {
+        "wageBase": 8000,
+        "source": "us-va-faq",
+        "page": 1,
+        "newEmployerRate": 0.025,
+        "rateNote": "The agency's standing page, which names no year: no end date and no change for 2027 is announced on it (read 2027-01-02). \"Plus add-ons\": the pool cost charge and the fund building charge of the notice."
+      }
     },
     "employeeShare": null,
     "surcharges": [

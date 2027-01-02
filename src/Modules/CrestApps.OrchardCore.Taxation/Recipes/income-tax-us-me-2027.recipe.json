@@ -191,6 +191,24 @@
           "Evidence": "Compared"
         },
         {
+          "ItemId": "4zj1bvdrh6vhpvmap211bc67dx",
+          "TaxCode": "US-ME-SUI",
+          "Name": "Maine unemployment insurance",
+          "Jurisdiction": "US-ME",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 12000,
+          "SourceId": "us-me-schedule-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
           "ItemId": "4nbq1zf2avfe9h87wyns7nacnh",
           "TaxCode": "US-ME-PFML-EE",
           "Name": "Maine paid family and medical leave (employee)",

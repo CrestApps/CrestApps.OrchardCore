@@ -129,7 +129,7 @@ internal class TaxBanditsWageWriter : TaxBanditsStatementWriter
 
         if (Box(person, "11") != 0)
         {
-            Problems.Add(S["{0} has an amount in box 11, and the form asks which kind of plan it is from: file this year's Forms W-2 on the agency's own site.", person.Name]);
+            Problems.Add(S["{0} has an amount in box 11, and TaxBandits doesn't say clearly which of its two fields is for which kind of plan: file this year's Forms W-2 with the Social Security Administration's own file.", person.Name]);
         }
 
         var amounts = new JsonObject();

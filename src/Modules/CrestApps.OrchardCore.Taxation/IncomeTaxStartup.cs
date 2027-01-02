@@ -175,7 +175,8 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
             global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Federal income tax (Form W-4)"),
             global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("The IRS percentage method of Publication 15-T, by the filing status and amounts of each person's Form W-4."),
             UnitedStatesIncomeTax.FormW4Method,
-            position: 50);
+            position: 50,
+            fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.CreditedTaxCodes)]);
 
         // A state's withholding certificate (MI-W4, M-4, VA-4...) and the annualized method of its withholding guide.
         services.AddIncomeTaxWithholdingMethod<UnitedStatesStateCertificateWithholdingMethod>();

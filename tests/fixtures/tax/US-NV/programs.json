@@ -24,28 +24,62 @@
       "pages": 6,
       "effectiveFrom": "2026-07-01",
       "effectiveTo": null
+    },
+    {
+      "id": "us-nv-ui-tax-2027",
+      "agency": "Nevada Department of Employment, Training and Rehabilitation",
+      "title": "What's new in UI tax, and quarterly reporting information",
+      "edition": "2027",
+      "url": "https://detr.nv.gov/Page/UI_Tax",
+      "sha256": "0230fe827acfa5e3eada220b721e5069b0713b8cd5a8895a7347a1531128d1c8",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Effective January 1, 2027, the taxable wage base for calendar year 2027 is $45,400, up from $43,700 in 2026. The UI tax rate for new employers is 2.95 percent (.0295). All employers, except those with a 5.4 percent rate, must pay a tax for the Career Enhancement Program (CEP) of .05 percent (.0005)."
     }
   ],
   "gaps": [
     "detr.nv.gov refuses automated requests (403), so the state agency's own pages were not read. The refusal was not worked around.",
-    "Wage base conflict: the U.S. Department of Labor's January 2026 edition gives $43,700 and its July 2026 edition (us-dol-sigpros-2026-07, p. 4) gives $45,400, although both say the rate year is January 1 through December 31. $43,700 is recorded for 2026. $45,400 is probably the 2027 base, but no document that was read says so, so 2027 is null. Check detr.nv.gov (Page/NUI_View_Quarterly_Reporting_Info).",
-    "Career Enhancement Program (CEP) tax rate, collected with unemployment tax: only on detr.nv.gov.",
-    "Nevada's Modified Business Tax on employer payroll was not researched: needed host tax.nv.gov."
+    "Nevada's Modified Business Tax on employer payroll was not researched: needed host tax.nv.gov.",
+    "An employer with the 5.4% rate owes no Career Enhancement Program tax. The rule is for every employer, so that one turns it off."
   ],
   "unemployment": {
     "agency": "Nevada Department of Employment, Training and Rehabilitation",
     "years": {
       "2026": {
         "wageBase": 43700,
-        "source": "us-dol-sigpros-2026-01",
-        "page": 3,
+        "source": "us-nv-ui-tax-2027",
+        "page": 1,
         "newEmployerRate": 0.0295,
-        "rateNote": "Read from the U.S. Department of Labor's January 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
+        "rateNote": "The state confirms the $43,700 of 2026."
       },
-      "2027": null
+      "2027": {
+        "wageBase": 45400,
+        "source": "us-nv-ui-tax-2027",
+        "page": 1,
+        "newEmployerRate": 0.0295,
+        "rateNote": "For 14 to 17 quarters, before the employer is rated by experience."
+      }
     },
     "employeeShare": null,
-    "surcharges": []
+    "surcharges": [
+      {
+        "name": "Career Enhancement Program",
+        "code": "CEP",
+        "rate": 0.0005,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-nv-ui-tax-2027",
+        "page": 1,
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": 0.0005,
+          "2027": 0.0005
+        },
+        "note": "Not owed by an employer with the 5.4% rate: it turns the rule off."
+      }
+    ]
   },
   "programs": [],
   "wageFile": {

@@ -451,7 +451,14 @@
           },
           "SourceId": "p15t-2027",
           "Evidence": "Compared",
-          "SourcePage": "12"
+          "SourcePage": "12",
+          "ExceptJurisdictions": [
+            "US-AS",
+            "US-GU",
+            "US-MP",
+            "US-PR",
+            "US-VI"
+          ]
         },
         {
           "ItemId": "4vpfc3x25qbehthh6h056jc4pc",
@@ -557,7 +564,12 @@
           "WageBase": 7000,
           "SourceId": "p15-2027",
           "Evidence": "Entered",
-          "SourcePage": "44"
+          "SourcePage": "44",
+          "ExceptJurisdictions": [
+            "US-AS",
+            "US-GU",
+            "US-MP"
+          ]
         },
         {
           "ItemId": "4kmxd3qs7t6kb1ka9cv8bqtsd7",

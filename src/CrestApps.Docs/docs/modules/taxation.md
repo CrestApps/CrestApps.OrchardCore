@@ -526,7 +526,7 @@ The built-in provider (`IncomeTaxRulesProvider`) works out the `IncomeTaxRule`s 
 | --- | --- |
 | `Jurisdiction`, `CollectedBy` | Any level; another agency that collects it (a province's tax the CRA collects is `CA-ON` collected by `CA`). |
 | `ByPlaceOfWork` | Match the jurisdiction by where the person works (Canada's province of employment), never where they live: with no place of work in the country known, a rule below the country applies nowhere and the result warns. |
-| `ExceptJurisdictions` | People it doesn't apply to (`CA-QC` for the Canada Pension Plan). |
+| `ExceptJurisdictions` | People it doesn't apply to (`CA-QC` for the Canada Pension Plan). On a country's tax that isn't by place of work, the places whose own tax replaces it: the pay for work done there isn't taxed once the payer is registered there (`US-PR` and the other territories for `US-FIT`). |
 | `Category`, `IncomeKinds`, `Payer` | The income taxed, the kinds of income, who pays. |
 | `Source` | The kind of rule, chosen in **Add income tax rule** and fixed afterwards; it decides which fields the editor shows (see below). |
 | `Method` with `Rate`, `FixedAmount`, `TaxTableId` | A Taxation calculation method, or a country's withholding method with its `Tables` and `Parameters`. |
@@ -536,6 +536,7 @@ The built-in provider (`IncomeTaxRulesProvider`) works out the `IncomeTaxRule`s 
 | `ElectionsFrom` | The jurisdiction whose election the rule reads instead of its own, such as `US-MI` for `US-MI-DETROIT`. |
 | `ExemptionAllowance` | For a flat rate rule: each `Exemptions` claimed on the election (of `ElectionsFrom`, or its own jurisdiction; none when that election is exempt) lowers a year's income by this amount, so the tax is the rate on the period's income less a period's share of the exemptions, never below zero. It doesn't take the election's exemption or extra withholding. |
 | `DeductedTaxCodes` | For a withholding method that deducts the employee's other taxes of the same pay, such as the state certificate method's Social Security and Medicare. |
+| `CreditedTaxCodes` | For Form W-4 withholding: the employee's taxes of the same pay taken off the tax, never below zero (the Northern Mariana Islands' wage and salary tax off their income tax). |
 | `WageBase`, `WageThreshold` | The most income taxed in a year; only the year's income above an amount (a second tier). |
 | `YearlyExemption` | An amount never taxed, taken off each pay in proportion to the periods of a year, cut to cents. |
 | `YearlyMaximum` | The most tax in a year. |

@@ -28,4 +28,19 @@ public sealed class UnitedStatesEmployerSettings
     /// Gets or sets the number of Texas employees who work outside that county.
     /// </summary>
     public int? TexasEmployeesOutsideCounty { get; set; }
+
+    /// <summary>
+    /// The data protection purpose of <see cref="SsaSignaturePin"/>.
+    /// </summary>
+    public const string SsaSignaturePinPurpose = "CrestApps.OrchardCore.Payroll.SsaSignaturePin";
+
+    /// <summary>
+    /// Gets or sets the protected employer signature PIN of the Social Security Administration.
+    /// </summary>
+    public string SsaSignaturePin { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the PIN. It wins over the protected value.
+    /// </summary>
+    public string SsaSignaturePinSecretName { get; set; }
 }

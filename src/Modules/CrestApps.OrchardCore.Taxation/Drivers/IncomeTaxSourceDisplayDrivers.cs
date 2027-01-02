@@ -308,8 +308,10 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
                 model.ParameterInputs = [.. method.Parameters.Select(parameter => (parameter.Key, _localizerFactory.Localize(parameter.Label).Value, parameter.Required))];
                 model.Tables = new Dictionary<string, string>(rule.Tables ?? [], StringComparer.Ordinal);
                 model.Parameters = (rule.Parameters ?? []).ToDictionary(pair => pair.Key, pair => Text(pair.Value), StringComparer.Ordinal);
-                model.ShowDeductedTaxCodes = OwnsDeductedTaxCodes(rule);
+                model.ShowDeductedTaxCodes = Owns(rule, nameof(IncomeTaxRule.DeductedTaxCodes));
                 model.DeductedTaxCodes = string.Join(", ", rule.DeductedTaxCodes ?? []);
+                model.ShowCreditedTaxCodes = Owns(rule, nameof(IncomeTaxRule.CreditedTaxCodes));
+                model.CreditedTaxCodes = string.Join(", ", rule.CreditedTaxCodes ?? []);
                 model.AvailableTables = [.. (await _tables.GetAllAsync())
                     .OrderBy(table => table.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(table => new SelectListItem(table.Name, table.ItemId))];
@@ -357,9 +359,14 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
             rule.SupplementalBasis = Choice<IncomeTaxSupplementalBasis>(model.SupplementalBasis);
         }
 
-        if (OwnsDeductedTaxCodes(rule))
+        if (Owns(rule, nameof(IncomeTaxRule.DeductedTaxCodes)))
         {
-            rule.DeductedTaxCodes = [.. (model.DeductedTaxCodes ?? string.Empty).Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+            rule.DeductedTaxCodes = Codes(model.DeductedTaxCodes);
+        }
+
+        if (Owns(rule, nameof(IncomeTaxRule.CreditedTaxCodes)))
+        {
+            rule.CreditedTaxCodes = Codes(model.CreditedTaxCodes);
         }
 
         foreach (var table in method.Tables)
@@ -381,10 +388,9 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
         return Edit(rule, context);
     }
 
-    // Whether the rule's source holds the codes of the taxes its method deducts (a state certificate's Social Security
-    // and Medicare).
-    private bool OwnsDeductedTaxCodes(IncomeTaxRule rule)
-        => rule?.Source is { } name && _sources.Sources.TryGetValue(name, out var source) && source.Fields.Contains(nameof(IncomeTaxRule.DeductedTaxCodes));
+    // Whether the rule's source holds a field only some methods read, such as the taxes a state certificate deducts.
+    private bool Owns(IncomeTaxRule rule, string field)
+        => rule?.Source is { } name && _sources.Sources.TryGetValue(name, out var source) && source.Fields.Contains(field);
 
     // The withholding method of the rule's source, when its source names one that is on.
     private IIncomeTaxWithholdingMethod GetMethod(IncomeTaxRule rule)

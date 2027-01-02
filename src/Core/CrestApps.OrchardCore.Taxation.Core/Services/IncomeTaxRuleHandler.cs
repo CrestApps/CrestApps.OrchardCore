@@ -179,6 +179,7 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         rule.ExclusiveGroup = string.IsNullOrWhiteSpace(rule.ExclusiveGroup) ? null : rule.ExclusiveGroup.Trim().ToUpperInvariant();
         rule.ElectionsFrom = string.IsNullOrWhiteSpace(rule.ElectionsFrom) ? null : rule.ElectionsFrom.Trim().ToUpperInvariant();
         rule.DeductedTaxCodes = Codes(rule.DeductedTaxCodes);
+        rule.CreditedTaxCodes = Codes(rule.CreditedTaxCodes);
         rule.MaximumSharedWith = Codes(rule.MaximumSharedWith);
         rule.ThresholdIncomeOf = Codes(rule.ThresholdIncomeOf);
 
@@ -293,7 +294,7 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
     private static string FindCircle(IncomeTaxRule rule, IEnumerable<IncomeTaxRule> stored)
     {
         static IEnumerable<string> Reads(IncomeTaxRule rule)
-            => (rule.DeductedTaxCodes ?? []).Append(rule.ShareOfTaxCode).Where(code => !string.IsNullOrEmpty(code));
+            => (rule.DeductedTaxCodes ?? []).Concat(rule.CreditedTaxCodes ?? []).Append(rule.ShareOfTaxCode).Where(code => !string.IsNullOrEmpty(code));
 
         var others = stored.Where(other => other.ItemId != rule.ItemId && other.Enabled
             && other.EffectiveFrom <= (rule.EffectiveTo ?? DateOnly.MaxValue)

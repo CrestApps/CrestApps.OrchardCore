@@ -32,3 +32,22 @@
         <span class="hint">@T["Empty means none."]</span>
     </div>
 </div>
+<div class="ocat-wrapper" asp-validation-class-for="SsaSignaturePin">
+    <label asp-for="SsaSignaturePin" class="ocat-label">@T["Social Security signature PIN"]</label>
+    <div class="ocat-end">
+        <secret-input asp-for="SsaSignaturePin" secret-name="Payroll.SsaSignaturePin" />
+        <span asp-validation-for="SsaSignaturePin" class="text-danger"></span>
+        <span class="hint">@(Model.HasSsaSignaturePin ? T["A PIN is saved. It signs the employer's W-2 file."] : T["Only if the employer asked the Social Security Administration for an employer signature PIN. Without it, the administration then refuses the W-2 file."])</span>
+    </div>
+</div>
+@if (Model.HasSsaSignaturePin)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="RemoveSsaSignaturePin" type="checkbox" class="form-check-input" />
+                <label asp-for="RemoveSsaSignaturePin" class="form-check-label">@T["Remove the PIN"]</label>
+            </div>
+        </div>
+    </div>
+}

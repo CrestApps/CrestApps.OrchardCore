@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Payroll;
@@ -288,7 +289,7 @@ public sealed class PayrollFilingsTests
 
         // The exporter may not see tax ids: the file is refused, never written with zeros.
         var row = Assert.Single(await ReadAsync("WageRecords", exporter));
-        var protection = await harness.RunAsync(services => Task.FromResult(services.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>()), commit: false);
+        var protection = await harness.RunAsync(services => Task.FromResult(services.GetRequiredService<IDataProtectionProvider>()), commit: false);
         var format = new CrestApps.OrchardCore.Payroll.DataSources.Efw2DataFileFormat(protection);
 
         async Task WriteAsync(Dictionary<string, object> values)
@@ -338,11 +339,32 @@ public sealed class PayrollFilingsTests
         row["SubmitterUserId"] = "ABCD1234";
         await WriteAsync(row);
 
+        // The signature PIN is written when it has the agency's format, and stops the file when it doesn't.
+        row[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.ProtectedSignaturePinField] = CrestApps.OrchardCore.Payroll.DataSources.FileTaxIds.Protect(protection, "S-123456-6");
+        await WriteAsync(row);
+        row[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.ProtectedSignaturePinField] = CrestApps.OrchardCore.Payroll.DataSources.FileTaxIds.Protect(protection, "?");
+        Assert.Contains("signature PIN", (await Assert.ThrowsAsync<InvalidOperationException>(() => WriteAsync(row))).Message, StringComparison.Ordinal);
+
         // Who may see tax ids reads whose number it is, encrypted: a preview or a CSV shows ciphertext.
         var revealer = CalendarTestHarness.User("revealer", PayrollPermissions.ExportPayrollData.Name, PayrollPermissions.ViewTaxIds.Name);
         var encrypted = Convert.ToString(Assert.Single(await ReadAsync("WageRecords", revealer))[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.ProtectedSsnField], System.Globalization.CultureInfo.InvariantCulture);
 
         Assert.DoesNotContain("6789", encrypted, StringComparison.Ordinal);
+
+        // So is the employer's signature PIN: the exporter who may not see tax ids gets none.
+        await harness.RunAsync(async services =>
+        {
+            var employers = services.GetRequiredService<IEmployerManager>();
+            var employer = await employers.FindByIdAsync(setup.EmployerId);
+            var settings = employer.GetUnitedStatesSettings();
+
+            settings.SsaSignaturePin = services.GetRequiredService<IDataProtectionProvider>().CreateProtector(UnitedStatesEmployerSettings.SsaSignaturePinPurpose).Protect("S-123456-6");
+            employer.Put(settings);
+            await employers.UpdateAsync(employer);
+        });
+
+        Assert.Null(Assert.Single(await ReadAsync("WageRecords", exporter))[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.ProtectedSignaturePinField]);
+        Assert.Equal("S-123456-6", CrestApps.OrchardCore.Payroll.DataSources.FileTaxIds.Unprotect(protection, Convert.ToString(Assert.Single(await ReadAsync("WageRecords", revealer))[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.ProtectedSignaturePinField], System.Globalization.CultureInfo.InvariantCulture)));
 
         // It says whose number it is, not the number, which is read when the file is written.
         Assert.Null(CrestApps.OrchardCore.Payroll.DataSources.FileTaxIds.Unprotect(protection, encrypted));

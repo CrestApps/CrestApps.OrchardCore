@@ -2,8 +2,8 @@
   "jurisdiction": "US-AS",
   "status": "unavailable",
   "gaps": [
-    "No document of the territory's own tax agency (American Samoa Government Tax Office) could be read: none of its sites is among the sites this work was allowed to open. The income tax withholding tables, the certificate, supplemental rules, nonresident rules and returns of American Samoa are therefore not recorded.",
-    "The Internal Revenue Service's publications say who sets the rules but do not say which tables or certificate the territory uses. That federal tables apply is NOT stated in them and is not assumed here."
+    "American Samoa has its own separate tax system (Publication 570, p. 16), with withholding rules of its own. Its bar association's copy of the code says the rates are obtainable from the tax office, and no current table of that office was found online.",
+    "The federal tables are therefore not assumed."
   ],
   "sources": [
     {

@@ -53,7 +53,7 @@
     <label asp-for="ExceptJurisdictions" class="ocat-label">@T["Not for people in"]</label>
     <div class="ocat-limited">
         <input asp-for="ExceptJurisdictions" class="form-control text-uppercase" placeholder="CA-QC" />
-        <span class="hint">@T["Jurisdictions, separated by commas, whose people the tax doesn't apply to, such as CA-QC for the Canada Pension Plan (Quebec has its own)."]</span>
+        <span class="hint">@T["Jurisdictions, separated by commas, whose people the tax doesn't apply to, such as CA-QC for the Canada Pension Plan (Quebec has its own). For a country's tax: places whose own tax replaces it for the work done there, once the employer is registered there, such as US-PR."]</span>
     </div>
 </div>
 <div class="ocat-wrapper">

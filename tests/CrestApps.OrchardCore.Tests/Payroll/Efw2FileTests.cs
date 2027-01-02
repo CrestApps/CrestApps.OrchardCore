@@ -14,8 +14,8 @@ public sealed class Efw2FileTests
     // The amounts without a code, by the record and position of their field.
     private static readonly Dictionary<string, string> _boxes = new(StringComparer.Ordinal)
     {
-        ["RW188"] = "1", ["RW199"] = "2", ["RW210"] = "3", ["RW221"] = "4", ["RW232"] = "5", ["RW243"] = "6", ["RW254"] = "7", ["RW276"] = "10", ["RO12"] = "8",
-        ["RT10"] = "1", ["RT25"] = "2", ["RT40"] = "3", ["RT55"] = "4", ["RT70"] = "5", ["RT85"] = "6", ["RT100"] = "7", ["RT130"] = "10", ["RU10"] = "8",
+        ["RW188"] = "1", ["RW199"] = "2", ["RW210"] = "3", ["RW221"] = "4", ["RW232"] = "5", ["RW243"] = "6", ["RW254"] = "7", ["RW276"] = "10", ["RW353"] = "11A", ["RW375"] = "11B", ["RO12"] = "8",
+        ["RT10"] = "1", ["RT25"] = "2", ["RT40"] = "3", ["RT55"] = "4", ["RT70"] = "5", ["RT85"] = "6", ["RT100"] = "7", ["RT130"] = "10", ["RT235"] = "11A", ["RT265"] = "11B", ["RU10"] = "8",
     };
 
     private static readonly Dictionary<string, List<Field>> _records = JsonSerializer.Deserialize<Specification>(
@@ -99,6 +99,35 @@ public sealed class Efw2FileTests
     [InlineData(null, "14b without an occupation code")]
     public void CashTips_NeedOneOrTwoOccupationCodes(string codes, string unwritten)
         => Assert.Equal(unwritten, UnitedStatesEfw2.Unwritten(new Dictionary<string, decimal> { ["12TP"] = 10 }, new Dictionary<string, string> { ["14b"] = codes }));
+
+    // The examples of the specification, section 4.2.6.
+    [Theory]
+    [InlineData("S-123456-6", true)]
+    [InlineData("s-123456-6", false)]
+    [InlineData("S 123456 6", false)]
+    [InlineData("S-XXXXXX-6", false)]
+    [InlineData("S-123456-Y", false)]
+    [InlineData("S-123456-4", false)]
+    [InlineData("?", false)]
+    public void ASignaturePin_FollowsTheSpecificationsExamples(string pin, bool valid)
+        => Assert.Equal(valid, UnitedStatesEfw2.IsSignaturePin(pin));
+
+    [Fact]
+    public void TheEmployersRecord_HasItsSignaturePin_OrBlanks()
+    {
+        var employer = new Efw2Employer("12-3456789", "Contoso Holdings", Efw2Address.Empty, [], SignaturePin: "S-123456-6");
+
+        Assert.Equal("S-123456-6", At(UnitedStatesEfw2.Employer(employer, 2026), 319, 10));
+        Assert.Equal(new string(' ', 10), At(UnitedStatesEfw2.Employer(employer with { SignaturePin = null }, 2026), 319, 10));
+    }
+
+    [Theory]
+    [InlineData(300, 200, 100, "")]
+    [InlineData(300, 300, 0, "")]
+    [InlineData(300, 200, 0, "11 300.00")]
+    [InlineData(300, 0, 0, "11 300.00")]
+    public void Box11_NeedsItsKindOfPlan(decimal total, decimal section457, decimal other, string unwritten)
+        => Assert.Equal(unwritten, UnitedStatesEfw2.Unwritten(new Dictionary<string, decimal> { ["11"] = total, ["11A"] = section457, ["11B"] = other }));
 
     private static string Box(string record, Field field)
         => _boxes.GetValueOrDefault(record + field.Start.ToString(CultureInfo.InvariantCulture)) ?? (field.Code is null or "A+B" ? null : "12" + field.Code);

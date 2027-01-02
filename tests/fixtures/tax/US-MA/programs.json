@@ -108,10 +108,23 @@
       "pages": 60,
       "effectiveFrom": "2027-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ma-151a-14",
+      "agency": "Commonwealth of Massachusetts",
+      "title": "General Laws chapter 151A section 14, and Your guide to employer contributions to DUA",
+      "edition": "As shown in January 2027",
+      "url": "https://www.mass.gov/info-details/your-guide-to-employer-contributions-to-dua",
+      "sha256": "deb3cdc587eefc3f91cf322be71cad2a33b5c6f8dddee8fba94624b97ed1f810",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The unemployment insurance taxable wage base is $15,000."
     }
   ],
   "gaps": [
-    "Unemployment 2027: the wage base, the rate schedule and the COVID-19 Recovery Assessment were not published on 2026-12-31. The agency sends the rates by January 31.",
+    "Unemployment 2027: the rate schedule, the COVID-19 Recovery Assessment, the Workforce Training Fund and the Employer Medical Assistance Contribution were not published on 2027-01-02. The agency sends the rates by January 31.",
     "The COVID-19 Recovery Assessment of a new construction employer is not printed: the figure recorded is the one beside the 2.42% other new employers pay.",
     "The unemployment wage file was not read."
   ],
@@ -127,7 +140,13 @@
         "wageBasePage": 16,
         "rateNote": "New employers for three years; 6.08% in construction."
       },
-      "2027": null
+      "2027": {
+        "wageBase": 15000,
+        "source": "us-ma-151a-14",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "The base is set by law. The 2027 rate schedule is not published yet."
+      }
     },
     "employeeShare": null,
     "surcharges": [

@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesKansas2027",
   "displayName": "United States Payroll Taxes: Kansas for 2027",
-  "description": "Adds Kansas's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-KS. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Kansas' taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-KS. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -131,6 +131,25 @@
           "SourceId": "us-ks-kw100-2024",
           "SourcePage": "6, 20",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "46d0mt7p7yjd25d03yqe4tw0zw",
+          "TaxCode": "US-KS-SUI",
+          "Name": "Kansas unemployment insurance",
+          "Jurisdiction": "US-KS",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1.75,
+          "WageBase": 15700,
+          "SourceId": "us-ks-rates-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         }
       ]
     }

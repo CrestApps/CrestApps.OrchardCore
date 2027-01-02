@@ -184,15 +184,6 @@
           "Category": "Unemployment"
         },
         {
-          "ItemId": "459rh0j5w4hd63pp1v76hxjcy2",
-          "TaxCode": "US-CO-AURORA-OPT-EE",
-          "Jurisdiction": "US-CO-AURORA",
-          "CollectedBy": "US-CO",
-          "Category": "IncomeTax",
-          "ByPlaceOfWork": true,
-          "Optional": true
-        },
-        {
           "ItemId": "4f3kt24ah7shqwh4pdcp3w3c86",
           "TaxCode": "US-CO-DENVER-OPT-EE",
           "Jurisdiction": "US-CO-DENVER",
@@ -217,6 +208,14 @@
           "ByPlaceOfWork": true
         },
         {
+          "ItemId": "437m8bhqx6qzmxh531k0xa428c",
+          "TaxCode": "US-CO-GLENDALE-OPT-ER",
+          "Jurisdiction": "US-CO-GLENDALE",
+          "CollectedBy": "US-CO",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
           "ItemId": "4zkse08t150rpdqc8r5m7vt2m4",
           "TaxCode": "US-CO-GREENWOODVILLAGE-OPT-EE",
           "Jurisdiction": "US-CO-GREENWOODVILLAGE",
@@ -235,6 +234,14 @@
         {
           "ItemId": "40k9kxj81yr05tpsdkf2trw171",
           "TaxCode": "US-CO-SHERIDAN-OPT-EE",
+          "Jurisdiction": "US-CO-SHERIDAN",
+          "CollectedBy": "US-CO",
+          "Category": "SocialInsurance",
+          "ByPlaceOfWork": true
+        },
+        {
+          "ItemId": "49gph6sydqe8cv6cv1v64na15r",
+          "TaxCode": "US-CO-SHERIDAN-OPT-ER",
           "Jurisdiction": "US-CO-SHERIDAN",
           "CollectedBy": "US-CO",
           "Category": "SocialInsurance",
@@ -362,6 +369,12 @@
           "TaxCode": "US-GA-SUI",
           "Jurisdiction": "US-GA",
           "Category": "Unemployment"
+        },
+        {
+          "ItemId": "49wwzcndshw0fndgh3h9dvte8x",
+          "TaxCode": "US-GU-SIT",
+          "Jurisdiction": "US-GU",
+          "Category": "IncomeTax"
         },
         {
           "ItemId": "4yrk5p0fncq41a21r9mhehhqyj",
@@ -1100,6 +1113,18 @@
           "Optional": true
         },
         {
+          "ItemId": "4ma3zb3s375z3h62erjgvx19x7",
+          "TaxCode": "US-MP-SIT",
+          "Jurisdiction": "US-MP",
+          "Category": "IncomeTax"
+        },
+        {
+          "ItemId": "4t6hqvyqg9p6cnj7n0qe2hdpt7",
+          "TaxCode": "US-MP-WST",
+          "Jurisdiction": "US-MP",
+          "Category": "IncomeTax"
+        },
+        {
           "ItemId": "4k5gbetxnf2axhj82y72q3dmjt",
           "TaxCode": "US-MS-SIT",
           "Jurisdiction": "US-MS",
@@ -1262,6 +1287,12 @@
           "Category": "Unemployment"
         },
         {
+          "ItemId": "4n4yj5zxt9v8se78rm66hn6mhr",
+          "TaxCode": "US-NV-CEP",
+          "Jurisdiction": "US-NV",
+          "Category": "Unemployment"
+        },
+        {
           "ItemId": "414xm2kamz7sp6zgxhv9326bk6",
           "TaxCode": "US-NV-SUI",
           "Jurisdiction": "US-NV",
@@ -1395,20 +1426,20 @@
           "Category": "Unemployment"
         },
         {
-          "ItemId": "4znng607dnpw03dam6p3xwgx78",
-          "TaxCode": "US-OR-EUGENE-EE",
+          "ItemId": "41dtkm6q5jmc2cwf8vccq80g0j",
+          "TaxCode": "US-OR-EUGENE-EIT",
           "Jurisdiction": "US-OR-EUGENE",
           "CollectedBy": "US-OR",
-          "Category": "IncomeTax",
+          "Category": "SocialInsurance",
           "ByPlaceOfWork": true,
           "Optional": true
         },
         {
-          "ItemId": "44zn2xcmm8wsb0wydshzge6j7x",
-          "TaxCode": "US-OR-EUGENE-ER",
+          "ItemId": "4w47adwmx5h26wrhzvtf340xkg",
+          "TaxCode": "US-OR-EUGENE-PET",
           "Jurisdiction": "US-OR-EUGENE",
           "CollectedBy": "US-OR",
-          "Category": "IncomeTax",
+          "Category": "SocialInsurance",
           "ByPlaceOfWork": true,
           "Optional": true
         },
@@ -1535,8 +1566,7 @@
           "ItemId": "4k1r6pg9rg524s8ezhvq6dyw7p",
           "TaxCode": "US-RI-JDF",
           "Jurisdiction": "US-RI",
-          "Category": "Unemployment",
-          "Optional": true
+          "Category": "Unemployment"
         },
         {
           "ItemId": "4efenkqwbb1rjg6twd4txmdww2",
@@ -1621,6 +1651,12 @@
           "TaxCode": "US-VA-SUI",
           "Jurisdiction": "US-VA",
           "Category": "Unemployment"
+        },
+        {
+          "ItemId": "4jz4ayyaw20aksrb6synjd1h62",
+          "TaxCode": "US-VI-SIT",
+          "Jurisdiction": "US-VI",
+          "Category": "IncomeTax"
         },
         {
           "ItemId": "46v3mpk5pphe39st31wcr8sb24",

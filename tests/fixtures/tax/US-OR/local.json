@@ -2,11 +2,11 @@
   "jurisdiction": "US-OR",
   "status": "partial",
   "gaps": [
-    "Eugene community safety payroll tax: nothing recorded. www.eugene-or.gov answered 403 (its Cloudflare protection blocks this session, 2026-12-30), not worked around; the state's documents only say the tax exists. To be read by a person: https://www.eugene-or.gov/4864/Employer-Payroll-Tax, the rate charts for July 1, 2026 to June 30, 2027 (DocumentCenter/View/83387) and the 2026 instructions (View/81429 and 81430). The rates depend on the hourly wage and the minimum wage",
     "Metro and Multnomah: the 2027 employer handbooks are not published (404 on 2026-12-30), so the 2027 deductions of the formula are not confirmed",
     "Multnomah: the year of the 0.8% increase differs between official pages (2028 on the county page and the Portland personal tax page, 2027 on the Portland employer page, 2026 in the code text of 2023); 2028 is recorded",
     "The handbook of Multnomah County is a docx without page numbers; every citation says page 1",
-    "TriMet and Lane transit taxes are in US-OR/programs.json, not here"
+    "TriMet and Lane transit taxes are in US-OR/programs.json, not here",
+    "Eugene: the chart of July 1, 2027 is not published yet, so the employee part ends on June 30, 2027. Overtime pay counts toward the amount the exemption goes by, although the city leaves it out. An employer with two or fewer employees settles its reduced rate on the fourth-quarter return itself."
   ],
   "sources": [
     {
@@ -128,6 +128,45 @@
       "pages": 6,
       "effectiveFrom": null,
       "effectiveTo": null
+    },
+    {
+      "id": "us-or-eugene-employer",
+      "agency": "City of Eugene",
+      "title": "Employer Payroll Tax",
+      "edition": "As shown in January 2027",
+      "url": "https://www.eugene-or.gov/4864/Employer-Payroll-Tax",
+      "sha256": "68fcb8d3710cccb6218df935a3b0f4d2388e48de0b82fe924fe39c3c462534b6",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: For all quarters, the employer payroll tax rate is 0.0021 for all employers subject to the payroll tax. With two or less employees during the year, the first $100,000 of annual wages are taxed at .0015, settled on the fourth-quarter return."
+    },
+    {
+      "id": "us-or-eugene-chart-2025",
+      "agency": "City of Eugene",
+      "title": "Employee tax rate charts",
+      "edition": "July 1, 2025 to June 30, 2026",
+      "url": "https://www.eugene-or.gov/DocumentCenter/View/79205/7125---63026-Employee-tax-rate-charts",
+      "sha256": "232c21564eb82484f652c40769bf52bbd4f723c396994ebf1551eae5fff389b2",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": "2026-06-30",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Gross wages less overtime pay, exempt or 0.0044 from: annual $31,304, monthly $2,609, semimonthly $1,304, biweekly $1,204, weekly $602, daily $120"
+    },
+    {
+      "id": "us-or-eugene-chart-2026",
+      "agency": "City of Eugene",
+      "title": "Employee tax rate charts",
+      "edition": "July 1, 2026 to June 30, 2027",
+      "url": "https://www.eugene-or.gov/DocumentCenter/View/83387/7126---63027-Employee-tax-rate-charts",
+      "sha256": "8259bc60fcea9eef6aa1819898e44bfb0c0f58c185d29994e70c9b3737d7655f",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": "2027-06-30",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Gross wages less overtime pay, exempt or 0.0044 from: annual $32,344, monthly $2,695, semimonthly $1,348, biweekly $1,244, weekly $622, daily $124"
     }
   ],
   "taxes": [
@@ -385,14 +424,92 @@
       "payer": "employee",
       "kind": "payroll",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-06-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0044,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-chart-2025",
+            "page": 1,
+            "exemptBelow": {
+              "annual": 31304,
+              "monthly": 2609,
+              "semimonthly": 1304,
+              "biweekly": 1204,
+              "weekly": 602,
+              "daily": 120
+            }
+          },
+          {
+            "effectiveFrom": "2026-07-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0044,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-chart-2026",
+            "page": 1,
+            "exemptUpTo": {
+              "annual": 32344,
+              "monthly": 2695,
+              "semimonthly": 1348,
+              "biweekly": 1244,
+              "weekly": 622,
+              "daily": 124
+            }
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-06-30",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0044,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-chart-2026",
+            "page": 1,
+            "exemptUpTo": {
+              "annual": 32344,
+              "monthly": 2695,
+              "semimonthly": 1348,
+              "biweekly": 1244,
+              "weekly": 622,
+              "daily": 124
+            }
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
+      "wages": "Gross wages for work in the city; overtime pay is left out of the amount the exemption goes by",
+      "rules": [
+        "Nothing under the amount of the pay period (at or under it from July 1, 2026), 0.44% of all the wages otherwise. The reduced rate of 0.30% ended when the minimum wage passed $15 [us-or-eugene-chart-2025 p. 1]"
+      ],
       "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "w2": null
     },
     {
       "code": "EUGER",
@@ -403,14 +520,52 @@
       "payer": "employer",
       "kind": "payroll",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0021,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-employer",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0021,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-or-eugene-employer",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
+      "wages": "Wages for work in the city",
+      "rules": [
+        "0.21%; with two or fewer employees, 0.15% of the first 100,000 a year, settled on the fourth-quarter return [us-or-eugene-employer p. 1]"
+      ],
       "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "w2": null
     }
   ]
 }

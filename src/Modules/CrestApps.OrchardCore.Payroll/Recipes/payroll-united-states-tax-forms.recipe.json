@@ -1072,10 +1072,28 @@
               "Print": "WhenNotZero"
             },
             {
+              "Number": "11A",
+              "Label": "11 Nonqualified plans: a section 457(b) plan",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": true,
+              "AcceptsReportedAmounts": true,
+              "Print": "Never"
+            },
+            {
+              "Number": "11B",
+              "Label": "11 Nonqualified plans: any other plan",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": true,
+              "AcceptsReportedAmounts": true,
+              "Print": "Never"
+            },
+            {
               "Number": "11",
               "Label": "11 Nonqualified plans",
               "Level": "Recipient",
-              "Formula": null,
+              "Formula": "[11A] + [11B]",
               "AddToFiling": true,
               "AcceptsReportedAmounts": true,
               "Print": "WhenNotZero"

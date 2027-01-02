@@ -472,7 +472,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - Build: every RW amount the W-2 form can hold, the RO and RU records, the fields for box 14b, and the optional employer signature PIN, all from the SSA document with a page reference per field. The retirement plan indicator also counts codes AA and BB.
   - Read first: what the document says about codes TA, TP and TT. Secondary sources disagree. Some say each has a field in RO and a total in RU; one says the SSA lists them among the amounts it does not keep. They also report that codes A and B, one field until now, are split. So each W-2 amount gets one of three marks: has a field; the SSA says not to send it (the file is written, with a note); unknown (the file is refused, as today). Refusing every tipped employee's file because an amount has no field would be wrong.
   - Checks: a field table test (record, start, length, kind) for every field against a fixture extracted from the SSA document; totals of RT and RU equal the sums; a file with codes D, W, DD, TP and TT; an amount of each mark. A person runs AccuWage Online (section 9). Until this ships, a person can type W-2s on the SSA's own site.
-  - Built from SSA Publication 42-007 of December 7, 2026: every amount of RW and RO with its total in RT and RU, box 14b and the employer's contact, compared field by field with `tests/fixtures/tax/efw2-2026.json`. Codes TA, TP and TT, and A and B apart, each have a field. The retirement plan indicator was two positions too far to the right, where box 14b is now. Open: the employer signature PIN, box 11 (the file asks whether the plan is a section 457 plan), and an AccuWage Online run.
+  - Built from SSA Publication 42-007 of December 7, 2026: every amount of RW and RO with its total in RT and RU, box 14b and the employer's contact, compared field by field with `tests/fixtures/tax/efw2-2026.json`. Codes TA, TP and TT, and A and B apart, each have a field. The retirement plan indicator was two positions too far to the right, where box 14b is now. Box 11 is reported as one of two kinds of plan, and the employer signature PIN is kept encrypted on the employer. Open: an AccuWage Online run.
 - **01-P0-7 Form 940 credit reduction** (size M; needs nothing)
   - Build: Form 940 lines 9 to 11 and Schedule A. `VALUES` by state and year in the form (2026: California 0.015, all others 0), in the form record so a site can correct it. A function for FUTA wages by state, using the state of the statement's unemployment line, else the profile's work state at the time, with a note naming the people it guessed. Wages the state excludes from its unemployment tax do not count. The 7,000 limit is applied once per person, in pay date order across states. The liability list adds the credit reduction to the fourth quarter.
   - Checks: one California employee with 50,000: 7,000 of FUTA wages, 42.00 before adjustments, 105.00 credit reduction, 147.00 in total. An employee who moves from Texas (5,000) to California (6,000): 2,000 in California, 30.00. The two examples on page 2 of Schedule A: three people with 20,000 each give 21,000 of FUTA wages and 315.00; 4,000 in a state without a reduction and then 44,000 in one with it give 3,000 of wages there. No California staff: line 11 is 0.
@@ -605,7 +605,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - Built for Hawaii, Kansas, Oklahoma, Vermont and West Virginia. Vermont's Married table is also used for married people who file separately, which its guide says only of civil unions: to confirm. The 2027 rule of Hawaii needs a second look: see the pull request.
 - **01-P3-6 Brackets by status: District of Columbia, Minnesota, Missouri, Nebraska, New Jersey, Rhode Island** (size L; needs 01-P3-1, 01-P2-3, 01-P2-5)
   - Checks: Nebraska's minimum withholding check; New Jersey's rate table letter; Rhode Island's exemption at high income.
-  - Built for Minnesota, Missouri, Nebraska, New Jersey and Rhode Island (both years; its 2027 tables have the one-year surtax over $1,000,000). Open: the District of Columbia, whose tables have no published method that gives them.
+  - Built for Minnesota, Missouri, Nebraska, New Jersey and Rhode Island (both years; its 2027 tables have the one-year surtax over $1,000,000). The District of Columbia follows OTR Tax Notice 2022-08, its last guidance: the 2022 rate schedule, the federal allowance of 2022 and the steps of the 2018 booklet. A payroll professional has to confirm that reading.
 - **01-P3-7 Brackets with federal W-4 answers or phase-outs: Maine, Montana, New Mexico, North Dakota** (size M; needs 01-P3-1, 01-P2-3)
   - Built for Maine, Montana and New Mexico in both years and North Dakota in 2026. For the reviewer: Maine's revised booklet of August 2026 has a higher standard deduction in its percentage method but still prints the wage bracket tables of the first edition; the percentage method ships. Open: North Dakota in 2027.
 - **01-P3-8 Credits and rounding: Arkansas, Delaware, South Carolina, Wisconsin** (size L; needs 01-P3-1, 01-P2-3)
@@ -631,7 +631,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P3-14 Puerto Rico, US Virgin Islands, Guam, American Samoa, Northern Mariana Islands** (size L; needs 01-P2-3, 01-P3-1)
   - Build: Puerto Rico's own formula; the US Virgin Islands and Guam from the federal tables, remitted to the territory (`CollectedBy`); the Northern Mariana Islands' own wage tax with its credit against the mirrored federal tax; American Samoa from its own tables. Social Security and Medicare stay federal. A territory whose documents cannot be read stays "not supported". Forms W-2AS, W-2CM, W-2GU, W-2VI and 499R-2/W-2PR are listed as not prepared until asked for.
   - Checks: FUTA charged for Puerto Rico and the US Virgin Islands and, once confirmed, not for the other three; no US federal income tax on the same wages.
-  - Built for Puerto Rico, by the period and not cumulatively. Open: the four other territories.
+  - Built for Puerto Rico, by the period and not cumulatively, and for Guam, the US Virgin Islands and the Northern Mariana Islands. The federal income tax leaves out the work whose employer is registered in a territory (26 U.S.C. 3401(a)(8)), and FUTA leaves out Guam, American Samoa and the Northern Mariana Islands (26 U.S.C. 3306(j)). Open: American Samoa, whose tax office publishes no current table online.
 
 ### Phase 4: unemployment, disability, leave
 
@@ -642,18 +642,18 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P4-1 Unemployment in the states with no income tax: Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Wyoming** (size M; needs 01-P1-1, 01-P0-11)
   - Build: a rule per state with the year's wage base, `PayerValue` rate, and the new-employer rate only as a hint in the editor, never as a silent default. Alaska's employee share. Surcharges on the same base as separate tax codes. With it an employer whose people all live and work in one of these states has every payroll tax it must calculate, so this is the first complete result for a user. An employer with people in two states waits for 01-P2-8, and the coverage page says so.
   - Checks: with no assigned rate the run is blocked; wages under, at and over each base; each base against the state's own notice; the sample recipe uses the shipped Texas rule.
-  - Built for 2026, and for 2027 where the state has published its base (Alaska, Florida, South Dakota, Wyoming). Open: Nevada, New Hampshire, Tennessee and Texas in 2027.
+  - Built for 2026, and for 2027 where the state has published its base (Alaska, Florida, South Dakota, Wyoming, Nevada, New Hampshire and Texas). Open: Tennessee in 2027.
 - **01-P4-5 Unemployment in the other states, DC, Puerto Rico and the US Virgin Islands** (size L; needs 01-P4-1, 01-P2-8)
   - Build: the same for the rest. Employee shares in New Jersey and Pennsylvania. This includes Washington, whose other programs are in 01-P4-3 and 01-P4-4.
   - Checks: all 53 wage bases against the comparison published by the Department of Labor and each state's notice; one state charged for a person who lives in one and works in another.
   - Built. For New Mexico, Rhode Island, Vermont, West Virginia and Wisconsin, 2026 comes from the U.S. Department of Labor's July 2026 publication, without the state's own surcharges. Open: 2027 in the places the coverage page names.
 - **01-P4-2 Disability programs: California, Hawaii, New Jersey, New York, Puerto Rico, Rhode Island** (size L; needs 01-P2-9, 01-P4-5)
   - Checks: Hawaii and New York weekly limits; no wage cap where the law removed it; New Jersey's separate employee and employer bases.
-  - Built for California, Hawaii, New Jersey, New York and Puerto Rico. Open: Rhode Island.
+  - Built for California, Hawaii, New Jersey, New York, Puerto Rico and Rhode Island.
 - **01-P4-3 Paid leave: Colorado, Connecticut, Delaware, District of Columbia, Maine, Maryland, Massachusetts, Minnesota, Oregon, Washington** (size L; needs 01-P2-9, 01-P4-5)
   - Build: with size thresholds, private plans and the employer's choice to pay the employee's share (an employer contribution, not a wage). Maryland from 2027-01-01 and Virginia from 2028-04-01, each once its rate is published.
   - Checks: each size boundary; the wage base where the state follows Social Security's; W-2 box 14a labels for the states that require them.
-  - Built for Colorado, Connecticut, Delaware, the District of Columbia, Maine, Maryland, Massachusetts, Oregon and Washington. Open: Minnesota, whose figures couldn't be read in full, and Virginia, which starts in 2028.
+  - Built for Colorado, Connecticut, Delaware, the District of Columbia, Maine, Maryland, Massachusetts, Minnesota, Oregon and Washington. Open: Virginia, which starts in 2028.
 - **01-P4-4 Other statewide wage taxes** (size M; needs 01-P4-5)
   - Build: California training tax; Oregon statewide transit tax and workers' benefit fund; Washington long-term care and workers' compensation per hour; Vermont child care contribution; New Mexico quarterly fee; Massachusetts medical assistance contribution; the New York commuter transportation tax.
   - Checks: per hour amounts; a quarterly fee taken once; the commuter tax by quarterly payroll size and zone.
@@ -666,7 +666,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **Exit check:** for each family, 20 real public addresses (government buildings) resolve to the right code, and wrong ones say so.
 
 - **01-P5-1 Cities with an earnings tax: Michigan cities, Kansas City, St. Louis, Wilmington** (size M; needs 01-P3-1, 01-P3-6, 01-P3-8)
-  - Built for St. Louis. Open: Michigan's cities, Kansas City and Wilmington, whose pages couldn't be read.
+  - Built for St. Louis, Kansas City and, for 2026, Detroit. Open: Detroit in 2027, until Treasury posts the year's guide; Michigan's other cities, for which no official list of rates was found; Wilmington, whose own pages name no rate.
 - **01-P5-2 Indiana counties** (size M; needs 01-P3-2, 01-P2-7)
   - Checks: residence and work county on January 1; a move in March changes nothing until next year; out-of-state residents, with county tax still withheld for one from a reciprocal state.
   - Built.
@@ -677,11 +677,11 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P5-4 Pennsylvania local taxes** (size L; needs 01-P3-2, 01-P2-7)
   - Build: E18. Earned income tax as the higher of the home resident rate and the work nonresident rate; local services tax per period with its low-income exemption; Philadelphia and Pittsburgh. Rates imported from the state's register by subdivision code.
   - Checks: both directions of the higher-of rule; a services tax at its yearly maximum spread over 26 pays; Philadelphia's mid-year change.
-  - Built from the state's register: earned income tax, local services tax and Philadelphia. Open: Pittsburgh's payroll expense tax.
+  - Built from the state's register: earned income tax, local services tax, Philadelphia and Pittsburgh's payroll expense tax.
 - **01-P5-5 Kentucky, Alabama and West Virginia local taxes** (size M; needs 01-P3-2, 01-P3-5, 01-P3-9)
-  - Built for 31 places in Kentucky, and for Huntington and Morgantown in West Virginia. Open: Kentucky's other places, Alabama and four West Virginia cities.
+  - Built for 31 places in Kentucky, and for Birmingham, and Charleston, Huntington, Morgantown, Parkersburg and Wheeling in West Virginia. Open: Kentucky's other places, Alabama's other cities and Weirton, whose new amount is only in newspapers.
 - **01-P5-6 Regional and employer local taxes: Oregon transit districts, Portland area income taxes and Eugene's payroll tax, Colorado occupational taxes, Newark and Jersey City** (size M; needs 01-P3-4, 01-P3-6, 01-P3-9)
-  - Built for TriMet, Lane Transit, the Metro and Multnomah taxes, Denver, Greenwood Village, Newark and Jersey City, and the weekly fees of Huntington and Morgantown. Open: Eugene, Aurora, Glendale and Sheridan, and the fees of Charleston, Parkersburg, Weirton and Wheeling.
+  - Built for TriMet, Lane Transit, the Metro and Multnomah taxes, Denver, Greenwood Village, Newark and Jersey City, Eugene, Glendale, Sheridan and the weekly fees of West Virginia. Aurora's tax ended on January 1, 2025.
 
 ### Phase 6: deposits, returns and files (United States)
 
@@ -723,7 +723,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P6-10 1099-NEC file for IRIS** (size M; needs 01-P6-5)
   - Build: the XML for the IRS's IRIS intake system from the schemas for the tax year, as a file to upload or a channel to send. The IRS page on its older system (FIRE), updated November 20, 2026, says it no longer accepts returns and that IRIS must be used from January 1, 2027, corrections included. A transmitter code issued for FIRE does not work there.
   - Checks: valid against the IRS schema and business rules; a correction; the IRS's own test scenarios for the year.
-  - Built as the CSV file of the taxpayer portal, for tax year 2025. The XML schemas are given only to a signed-in developer, and the 2026 layout wasn't published on 2026-12-30, so a 2026 file is refused with a message.
+  - Built as the CSV file of the taxpayer portal, for tax year 2025. The XML schemas are given only to a signed-in developer, and the 2026 layout is only on the signed-in portal (checked 2027-01-02), so a 2026 file is refused with a message.
 - **01-P6-11 Forms 940, 941, 943 and 944 for the IRS e-file system** (size L; needs 01-P6-2, 01-P6-5, and question 2 in section 11 answered yes)
   - Build: XML from the IRS schemas for the tax year, business rule checks, and a channel with test mode.
   - Checks: the IRS assurance test scenarios for the year (Publication 5078), run by the enrolled person.

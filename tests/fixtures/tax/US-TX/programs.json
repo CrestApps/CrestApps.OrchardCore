@@ -36,6 +36,18 @@
       "pages": 1,
       "effectiveFrom": null,
       "effectiveTo": null
+    },
+    {
+      "id": "us-tx-tuca-2025",
+      "agency": "Texas Workforce Commission",
+      "title": "Texas Unemployment Compensation Act",
+      "edition": "2025",
+      "url": "https://www.twc.texas.gov/sites/default/files/ui/docs/tuca-2025-twc.pdf",
+      "sha256": "b0a3ecaca826931c06b2f18d25635fcbadf9b332a64491d24152dba9f67de1a5",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2025-09-01",
+      "effectiveTo": null
     }
   ],
   "gaps": [
@@ -51,7 +63,13 @@
         "newEmployerRate": 0.027,
         "rateNote": "Entry-level rate for all industry groups in 2026. Range 0.32% to 6.32%."
       },
-      "2027": null
+      "2027": {
+        "wageBase": 9000,
+        "source": "us-tx-tuca-2025",
+        "page": null,
+        "newEmployerRate": null,
+        "rateNote": "Section 201.082(1) sets the base. The entry rate is the greater of the industry's average and a floor (section 204.006); the agency's rate page still shows 2026, so none is recorded for 2027."
+      }
     },
     "employeeShare": null,
     "surcharges": [

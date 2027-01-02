@@ -68,9 +68,41 @@ public sealed partial class IncomeTaxRulesProvider
         => (request.Places ?? []).Where(place => (place?.Jurisdictions ?? []).Contains(PlaceOf(rule), StringComparer.OrdinalIgnoreCase)
             && !(rule.ExceptJurisdictions ?? []).Any(except => place.Jurisdictions.Contains(except, StringComparer.OrdinalIgnoreCase)));
 
+    // Whether the places a rule isn't for are those of the work done, not of the person: a country's tax that leaves the
+    // work done in a territory to the territory's own.
+    private static bool IsByWorkDone(IncomeTaxRule rule)
+        => !rule.ByPlaceOfWork && !rule.Jurisdiction.Contains('-', StringComparison.Ordinal) && rule.ExceptJurisdictions is { Count: > 0 };
+
+    // The part of the period done where another tax takes this one's place. Only where the payer is registered: elsewhere
+    // nothing would be withheld at all. With no place of work known, a person works where they live.
+    private static decimal ShareLeftOut(IncomeTaxRule rule, IncomeTaxRequest request)
+    {
+        var registered = RegisteredIn(request);
+        var except = rule.ExceptJurisdictions.Where(registered.Contains).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (except.Count == 0)
+        {
+            return 0m;
+        }
+
+        if (request.Places is { Count: > 0 } places)
+        {
+            return Math.Clamp(places.Where(place => (place?.Jurisdictions ?? []).Any(except.Contains)).Sum(place => place.Share), 0m, 1m);
+        }
+
+        var work = request.WorkJurisdictions is { Count: > 0 } known ? known : request.HomeJurisdictions ?? [];
+
+        return work.Any(except.Contains) ? 1m : 0m;
+    }
+
     // The part of the period a rule taxes: all of it, but for a state or city that taxes only the work done in it.
     private static decimal ShareOfWork(IncomeTaxRule rule, IncomeTaxRequest request)
     {
+        if (IsByWorkDone(rule))
+        {
+            return 1m - ShareLeftOut(rule, request);
+        }
+
         if (request.Places is not { Count: > 0 } places
             || !rule.Jurisdiction.Contains('-', StringComparison.Ordinal)
             || GoesByUnemploymentState(rule, request))

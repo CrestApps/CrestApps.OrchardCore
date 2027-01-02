@@ -16,9 +16,6 @@ import state_programs
 # Every place the site expects a payroll tax in, those with no recorded figure included.
 NAMES = {**state_programs.STATE_NAMES, **state_programs.NAMES}
 
-# The islands tax income as the United States does, through an agency of their own whose tables could not be read.
-TAXED_TOO = {"VI"}
-
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RECIPES = ROOT / "src/Modules/CrestApps.OrchardCore.Taxation/Recipes"
 PAGE = ROOT / "src/CrestApps.Docs/docs/user-manual/finance/payroll-tax-coverage.md"
@@ -39,7 +36,7 @@ This page lists the payroll taxes whose rules come with this version. To add the
 
 The figures were read from each agency's own documents. Before you pay people with them, compare them with the agency's current publication, enter the rates the agency assigned your company, and have someone who knows your state's rules check the first pay run. A tax with no rule is never left out in silence: the pay run stops and names it.
 
-The federal taxes (income tax, Social Security, Medicare and federal unemployment) come for 2026 and 2027, compared with the tables of Publication 15-T. Canada's taxes are in [Canadian payroll](./canada-payroll.md). Guam, American Samoa and the Northern Mariana Islands aren't included.
+The federal taxes (income tax, Social Security, Medicare and federal unemployment) come for 2026 and 2027, compared with the tables of Publication 15-T. Canada's taxes are in [Canadian payroll](./canada-payroll.md). Guam, the Northern Mariana Islands and the U.S. Virgin Islands take their own income tax by the federal tables, and Puerto Rico has its own: the federal income tax isn't taken from the pay for work done there. American Samoa isn't included.
 
 - **Compared**: withholding was also worked out for the amounts the agency prints in its tables or examples, and matched.
 - **Entered**: the figures were read from the document, and the agency prints nothing to compare them with.
@@ -75,7 +72,7 @@ def names(rules):
 def page():
     years = sorted({int(match.group(1)) for path in RECIPES.glob("income-tax-us-*.recipe.json") if (match := re.search(r"-(\d{4})\.recipe", path.name))})
     by_year = {year: rules_of(year) for year in years}
-    taxed = {tax["Jurisdiction"][3:] for step in json.loads(EXPECTED.read_text(encoding="utf-8"))["steps"] for tax in step.get("Taxes", []) if tax["TaxCode"] == f"{tax['Jurisdiction']}-SIT"} | TAXED_TOO
+    taxed = {tax["Jurisdiction"][3:] for step in json.loads(EXPECTED.read_text(encoding="utf-8"))["steps"] for tax in step.get("Taxes", []) if tax["TaxCode"] == f"{tax['Jurisdiction']}-SIT"}
     lines = [HEADER, "## States", ""]
     lines.append("| Jurisdiction | " + " | ".join(f"Income tax {year}" for year in years) + " | " + " | ".join(f"Unemployment {year}" for year in years) + " | Other taxes |")
     lines.append("| --- |" + " --- |" * (2 * len(years) + 1))

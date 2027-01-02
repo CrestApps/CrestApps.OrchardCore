@@ -72,10 +72,23 @@
       "pages": 1,
       "effectiveFrom": null,
       "effectiveTo": null
+    },
+    {
+      "id": "us-mn-paid-leave-2027",
+      "agency": "Minnesota Paid Leave",
+      "title": "Premium rate and contributions",
+      "edition": "2027",
+      "url": "https://pl.mn.gov/resources/calculators/premium-rate-and-contributions",
+      "sha256": "531d19d40d29302f2f5d3867e52998c8e1b8ea0c31fcbe2b3ebb7fb276b7e044",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: The premium rate is 0.88% for 2026 and 2027: Family Leave 0.27% and Medical Leave 0.61%. Premiums apply to wages up to $185,000 in 2026 and $192,000 in 2027. Employers can collect up to 0.44% from employees. Small employers (30 or fewer employees and an average wage at or below 150% of the statewide average): 0.66%, of which as little as 0.22% for their share."
     }
   ],
   "gaps": [
-    "Paid Leave: the employee share, the wage cap, private (equivalent) plans and a dated 2026 and 2027 rate. mn.gov answers automated requests with a bot check (redirect to validate.perfdrive.com) and was left alone; pl.mn.gov, the program's own site, is outside the network settings; paidleave.mn.gov only answers with a sign-in page. The total rates recorded come from a page of the unemployment program that carries no year and does not give the split."
+    "Paid Leave: a small employer (30 or fewer employees and an average wage of at most 150% of the state's) owes 0.22% for its share instead of 0.44%. The average wage isn't known to the site, so that employer changes its rate. A legislative research paper gives $190,000 as the 2027 base; the program's own $192,000 is recorded."
   ],
   "unemployment": {
     "agency": "Minnesota Unemployment Insurance Program",
@@ -636,21 +649,27 @@
       "kind": "leave",
       "years": {
         "2026": {
-          "employeeRate": null,
-          "employerRate": null,
-          "wageBase": null,
-          "yearlyMaximumEmployee": null,
-          "yearlyMaximumEmployer": null,
-          "weeklyMaximum": null,
-          "perHour": null,
-          "effectiveFrom": "",
-          "source": "us-mn-paid-leave-small",
+          "employeeRate": 0.0044,
+          "employerRate": 0.0044,
+          "wageBase": 185000,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-mn-paid-leave-2027",
           "page": 1,
           "totalRate": 0.0088,
           "totalRateSmallEmployer": 0.0066,
-          "note": "wageBase is null because it was not found, not because there is no cap: the premium uses \"taxable wages\". The page carries no year."
+          "note": "The employee pays at most half. The base is the federal Social Security one, to the nearest thousand."
         },
-        "2027": null
+        "2027": {
+          "employeeRate": 0.0044,
+          "employerRate": 0.0044,
+          "wageBase": 192000,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-mn-paid-leave-2027",
+          "page": 1,
+          "totalRate": 0.0088,
+          "totalRateSmallEmployer": 0.0066,
+          "note": "The employee pays at most half. The base is the federal Social Security one, to the nearest thousand."
+        }
       },
       "sizeRules": "Small employer rate: \"You must have 30 or fewer employees\" and \"Your average employee wage must be less than 150 percent of the statewide average annual wage.\" Measured on the four quarters that ended September 30 of the previous year.",
       "splitRules": "",

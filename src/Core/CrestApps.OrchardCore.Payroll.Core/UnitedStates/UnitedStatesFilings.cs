@@ -81,6 +81,12 @@ public static class UnitedStatesEfw2
     /// <summary>The length of every record.</summary>
     public const int RecordLength = 512;
 
+    /// <summary>The box with the part of box 11 that is of a section 457(b) plan.</summary>
+    public const string Section457Box = "11A";
+
+    /// <summary>The box with the part of box 11 that is of any other nonqualified plan.</summary>
+    public const string OtherNonqualifiedBox = "11B";
+
     /// <summary>The money fields of an RW record (box: start, length 11) and of the RT record (start, length 15).</summary>
     public static readonly IReadOnlyList<(string Box, int Employee, int Total)> MoneyFields =
     [
@@ -92,6 +98,8 @@ public static class UnitedStatesEfw2
         ("6", 243, 85),
         ("7", 254, 100),
         ("10", 276, 130),
+        (Section457Box, 353, 235),
+        (OtherNonqualifiedBox, 375, 265),
         ("12D", 287, 145),
         ("12E", 298, 160),
         ("12F", 309, 175),
@@ -136,11 +144,10 @@ public static class UnitedStatesEfw2
     /// <summary>The box with the occupation codes of a person's cash tips (code TP).</summary>
     public const string TippedOccupationBox = "14b";
 
-    // The amounts nothing is written for, which the specification fills with zeros: both kinds of nonqualified plan, the
-    // tax a payer of sick pay withheld, codes A and B together (until tax year 2025), and those of Puerto Rico and the
+    // The amounts nothing is written for, which the specification fills with zeros: the tax a payer
+    // of sick pay withheld, codes A and B together (until tax year 2025), and those of Puerto Rico and the
     // other territories.
-    private static readonly int[] _employeeZeros = [353, 375];
-    private static readonly int[] _totalZeros = [235, 265, 325];
+    private static readonly int[] _totalZeros = [325];
     private static readonly int[] _optionalZeros = [23, 275, 286, 297, 308, 319, 330, 341, 363, 374];
     private static readonly int[] _optionalTotalZeros = [25, 355, 370, 385, 400, 415, 430, 445, 460, 475];
 
@@ -151,8 +158,8 @@ public static class UnitedStatesEfw2
     public static readonly IReadOnlyList<string> RetirementPlanCodes = ["12D", "12E", "12F", "12H", "12S", "12AA", "12BB"];
 
     /// <summary>
-    /// Gets the boxes of a person with an amount the file can't hold: box 11, whose two fields ask which kind of plan it
-    /// is, a box 12 code the specification has no field for, cash tips (code TP) without one or two occupation codes in
+    /// Gets the boxes of a person with an amount the file can't hold: what is in box 11 without its kind of plan (the
+    /// file has a field for each), a box 12 code the specification has no field for, cash tips (code TP) without one or two occupation codes in
     /// box 14b, and an amount below zero, which the file has no sign for. A file with one of them is refused, rather
     /// than written without it.
     /// </summary>
@@ -166,7 +173,9 @@ public static class UnitedStatesEfw2
         var unwritten = boxes
             .Where(pair => MoneyFields.Concat(OptionalMoneyFields).Any(field => field.Box == pair.Key)
                 ? pair.Value < 0
-                : pair.Value != 0 && (pair.Key == "11" || (pair.Key.StartsWith("12", StringComparison.Ordinal) && pair.Key.Length > 2)))
+                : pair.Key == "11"
+                    ? pair.Value != boxes.GetValueOrDefault(Section457Box) + boxes.GetValueOrDefault(OtherNonqualifiedBox)
+                    : pair.Value != 0 && pair.Key.StartsWith("12", StringComparison.Ordinal) && pair.Key.Length > 2)
             .OrderBy(pair => pair.Key, StringComparer.Ordinal)
             .Select(pair => $"{pair.Key} {pair.Value.ToString("0.00", CultureInfo.InvariantCulture)}")
             .ToList();
@@ -285,8 +294,27 @@ public static class UnitedStatesEfw2
         Set(record, 222, 27, employer.ContactName);
         Set(record, 249, 15, Digits(employer.ContactPhone));
         Set(record, 279, 40, employer.ContactEmail, upper: false);
+        Set(record, 319, 10, employer.SignaturePin);
 
         return new string(record);
+    }
+
+    /// <summary>
+    /// Gets whether a text is an employer signature PIN, as the specification writes it (section 4.2.6): S-123456-6, whose
+    /// last digit is the Luhn check digit of the six.
+    /// </summary>
+    /// <param name="pin">The text.</param>
+    /// <returns><see langword="true"/> when it is one.</returns>
+    public static bool IsSignaturePin(string pin)
+    {
+        if (pin is not ['S', '-', _, _, _, _, _, _, '-', _] || !pin[2..8].All(char.IsAsciiDigit) || !char.IsAsciiDigit(pin[9]))
+        {
+            return false;
+        }
+
+        var sum = pin[2..8].Select((digit, index) => (digit - '0') * (index % 2 == 1 ? 2 : 1)).Sum(value => value > 9 ? value - 9 : value);
+
+        return (sum + pin[9] - '0') % 10 == 0;
     }
 
     internal static string Employee(Efw2Person person)
@@ -309,8 +337,6 @@ public static class UnitedStatesEfw2
         {
             Set(record, start, 11, Cents(person.Boxes.GetValueOrDefault(box)), numeric: true);
         }
-
-        Zeros(record, _employeeZeros, 11);
 
         // Box 13: a statutory employee, a retirement plan, and sick pay another payer paid.
         Set(record, 486, 1, "0");
@@ -432,9 +458,9 @@ public sealed record Efw2Submitter(string Ein, string UserId, string Name, Efw2A
 
 /// <summary>
 /// An employer of an EFW2 file. Its employment code says the return it files: R for Form 941, F for Form 944 and A for
-/// Form 943.
+/// Form 943. The signature PIN is the one the Social Security Administration gave the employer, if it asked for one.
 /// </summary>
-public sealed record Efw2Employer(string Ein, string Name, Efw2Address Address, IReadOnlyList<Efw2Person> People, string ContactName = null, string ContactPhone = null, string ContactEmail = null, string EmploymentCode = "R");
+public sealed record Efw2Employer(string Ein, string Name, Efw2Address Address, IReadOnlyList<Efw2Person> People, string ContactName = null, string ContactPhone = null, string ContactEmail = null, string EmploymentCode = "R", string SignaturePin = null);
 
 /// <summary>A person of an EFW2 file.</summary>
 public sealed record Efw2Person(string Ssn, string FirstName, string MiddleName, string LastName, Efw2Address Address, IReadOnlyDictionary<string, decimal> Boxes, string Suffix = null, string OccupationCodes = null);

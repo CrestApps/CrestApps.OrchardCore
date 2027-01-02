@@ -333,6 +333,43 @@
           "SourceId": "us-dol-sigpros-2026-07",
           "SourcePage": "5",
           "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4rn72he57a87rjks9m5914r2jz",
+          "TaxCode": "US-RI-JDF",
+          "Name": "Rhode Island job development assessment",
+          "Jurisdiction": "US-RI",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.21,
+          "WageBase": 30800,
+          "SourceId": "us-ri-quick-reference-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "48fjn6whcdbwm2z25g8e1rhhwd",
+          "TaxCode": "US-RI-TDI",
+          "Name": "Rhode Island temporary disability insurance",
+          "Jurisdiction": "US-RI",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 1.1,
+          "WageBase": 100000,
+          "Program": "US-RI-TDI",
+          "SourceId": "us-ri-quick-reference-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         }
       ]
     }

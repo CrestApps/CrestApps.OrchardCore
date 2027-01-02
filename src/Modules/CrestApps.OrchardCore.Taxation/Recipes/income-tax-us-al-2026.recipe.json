@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesAlabama2026",
   "displayName": "United States Payroll Taxes: Alabama for 2026",
-  "description": "Adds Alabama's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-AL. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Alabama's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-AL. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -931,6 +931,25 @@
           "SourceId": "us-al-booklet-2026",
           "SourcePage": "8-9",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4yj5n0tn75k6dq9hfme2598y2v",
+          "TaxCode": "US-AL-BIRMINGHAM-EIT",
+          "Name": "Birmingham occupational tax",
+          "Jurisdiction": "US-AL-BIRMINGHAM",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "CollectedBy": "US-AL",
+          "Rate": 1,
+          "ByPlaceOfWork": true,
+          "SourceId": "us-al-birmingham-3a-2",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4c60jh44aah3k6kse8484h3ja1",

@@ -2,11 +2,9 @@
   "jurisdiction": "US-DC",
   "status": "partial",
   "gaps": [
-    "No withholding method for 2026 or 2027 exists: OTR Tax Notice 2022-08 says the federal Tax Cuts and Jobs Act affected its ability to produce withholding tables and points to the 2022 rate schedule \"and the federal allowance amount for tax year 2022\". No later withholding notice is on the notices page (2024, 2025 and 2026 notices are about other matters).",
-    "The notice gives no amount for the federal allowance, no steps, no treatment of the standard deduction and no rounding. How an employer takes allowances into account today is therefore open; ask the agency or decide with an adviser.",
+    "No withholding guide of 2026 or 2027 exists. The rules follow OTR Tax Notice 2022-08 and the steps of the 2018 booklet, the last one: a payroll professional has to confirm that reading.",
     "Last FR-230 found: 2018. The page listing the editions (/page/income-tax-withholding-instructions-and-tables) refused our request (403), so a later edition cannot be ruled out from that page.",
-    "The forms page says the D-4 and the D-4A are \"currently under review\" and links neither. The fields come from the 2017 D-4 still on the site; later editions may differ.",
-    "DC Code sections were not read (host not reachable from here)."
+    "The forms page says the D-4 and the D-4A are \"currently under review\" and links neither. The fields come from the 2017 D-4 still on the site; later editions may differ."
   ],
   "sources": [
     {
@@ -80,6 +78,19 @@
       "pages": 2,
       "effectiveFrom": "2017-01-01",
       "effectiveTo": null
+    },
+    {
+      "id": "us-irs-p15t-2022",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15-T, Federal Income Tax Withholding Methods",
+      "edition": "2022",
+      "url": "https://www.irs.gov/pub/irs-prior/p15t--2022.pdf",
+      "sha256": "7b08bd6bff8d545b7d999f1e2fe67978c486ad095ff659ce6e63b3873d111562",
+      "fetched": "2027-01-02",
+      "pages": 68,
+      "effectiveFrom": "2022-01-01",
+      "effectiveTo": null,
+      "note": "Named by OTR Tax Notice 2022-08 for the amount of an allowance."
     }
   ],
   "incomeTax": [
@@ -89,13 +100,44 @@
       "effectiveFrom": "2022-01-01",
       "effectiveTo": null,
       "steps": [
-        "The agency gives no steps. It only encourages using the 2022 annual rate schedule and the federal allowance amount for 2022. [Notice 2022-08 p. 1]",
-        "The last published steps (2018 FR-230 p. 9 of the booklet, PDF p. 13): allowance value of the period x allowances; subtract from the wages; tax from the rate table of the period."
+        "The notice tells employers to use the 2022 annual rate schedule and the federal allowance amount for 2022 [Notice 2022-08 p. 1]: $4,300 a year, $165 for two weeks [Publication 15-T (2022) p. 21].",
+        "The steps are the last ones published (2018 FR-230, PDF p. 13): the allowance of the period times the allowances, off the wages; then the rate schedule."
       ],
       "statuses": [
         "all"
       ],
-      "figures": {},
+      "figures": {
+        "allowance": {
+          "weekly": {
+            "value": 83,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "biweekly": {
+            "value": 165,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "semimonthly": {
+            "value": 179,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "monthly": {
+            "value": 358,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "quarterly": {
+            "value": 1075,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "semiannual": {
+            "value": 2150,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          },
+          "annual": {
+            "value": 4300,
+            "page": "notice p. 1; Publication 15-T (2022) p. 21"
+          }
+        }
+      },
       "brackets": {
         "annual": [
           {

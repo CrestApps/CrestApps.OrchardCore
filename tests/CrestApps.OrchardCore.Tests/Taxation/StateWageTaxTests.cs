@@ -56,6 +56,15 @@ public sealed class StateWageTaxTests
     {
         var (state, year) = (recipe[3..5].ToUpperInvariant(), recipe[6..]);
         var path = Path.Combine(ShippedTaxRules.Root(), "tests", "fixtures", "tax", "US-" + state, "programs.json");
+
+        // Guam and the Northern Mariana Islands run no unemployment insurance.
+        if (!File.Exists(path))
+        {
+            Assert.DoesNotContain(ShippedTaxRules.Read(recipe).Rules, candidate => candidate.Category == IncomeTaxCategories.Unemployment);
+
+            return;
+        }
+
         using var facts = JsonDocument.Parse(File.ReadAllText(path));
         var recorded = facts.RootElement.GetProperty("unemployment").GetProperty("years").GetProperty(year);
         var rule = ShippedTaxRules.Read(recipe).Rules.SingleOrDefault(candidate => candidate.TaxCode == $"US-{state}-SUI");

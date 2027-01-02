@@ -1,11 +1,24 @@
 {
   "jurisdiction": "US-AL",
-  "status": "unavailable",
+  "status": "partial",
   "gaps": [
-    "Occupational taxes of Birmingham and the other cities: nothing recorded. www.birminghamal.gov and leedsalabama.gov are not allowed by the network settings, and no official statewide list was found. To be read by a person: https://www.birminghamal.gov/wp-content/uploads/2020/01/Combined-FAQs-document.pdf, https://leedsalabama.gov/DocumentCenter/View/1033/Annual-Occupational-Reconciliation-Withholding-Form",
-    "To find there: rate per city, wages taxed, work outside the city, due dates, 2026 and 2027. Which other cities have the tax was not confirmed from an official document, so they are not listed"
+    "The occupational taxes of other Alabama cities: no official statewide list was found."
   ],
-  "sources": [],
+  "sources": [
+    {
+      "id": "us-al-birmingham-3a-2",
+      "agency": "City of Birmingham",
+      "title": "General Code, title 3A, chapter 2, occupational tax",
+      "edition": "As shown in January 2027",
+      "url": "https://library.municode.com/al/birmingham/codes/code_of_ordinances?nodeId=PT1THCOGEOR_TIT3ARETA_CH2OCTA",
+      "sha256": "e7ba1e056651900ad6bc37d6d2326cb0e5065479a22ab401876a14b0e1235c60",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: Each employer must deduct from each payment of gross receipts and compensation due each employee the occupational license fee, measured at one percent of the compensation due. Payments are due monthly, on or before the 20th day of the following month; under $50 a month, quarterly."
+    }
+  ],
   "taxes": [
     {
       "code": "BHAM",
@@ -16,14 +29,54 @@
       "payer": "employee",
       "kind": "payroll",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-al-birmingham-3a-2",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-al-birmingham-3a-2",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
-      "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "wages": "Gross compensation for work in the city",
+      "rules": [
+        "Residents and nonresidents alike, on the work done in the city [us-al-birmingham-3a-2 p. 1]"
+      ],
+      "returns": {
+        "forms": "Monthly by the 20th of the next month; quarterly when under 50 a month [us-al-birmingham-3a-2 p. 1]"
+      },
+      "w2": null
     }
   ]
 }

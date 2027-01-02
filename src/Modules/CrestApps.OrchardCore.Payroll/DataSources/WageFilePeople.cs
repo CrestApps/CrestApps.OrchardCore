@@ -81,6 +81,7 @@ internal static class WageFilePeople
                 .. Missing(employer.ContactName, "a payroll contact's name"),
                 .. Missing(employer.ContactPhone, "a payroll contact's phone number"),
                 .. Missing(employer.ContactEmail, "a payroll contact's email address"),
+                .. string.IsNullOrEmpty(employer.SignaturePin) || UnitedStatesEfw2.IsSignaturePin(employer.SignaturePin) ? Array.Empty<string>() : ["its employer signature PIN entered again on its 'United States' card"],
             ];
 
             if (missing.Length > 0)

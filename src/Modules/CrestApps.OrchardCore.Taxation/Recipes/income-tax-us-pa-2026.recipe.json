@@ -15797,6 +15797,25 @@
           "Evidence": "Entered"
         },
         {
+          "ItemId": "4r65wws5kbsh300gktzd0xy9sw",
+          "TaxCode": "US-PA-PITTSBURGH-PET",
+          "Name": "Pittsburgh payroll expense tax",
+          "Jurisdiction": "US-PA-PITTSBURGH",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "CollectedBy": "US-PA",
+          "ByPlaceOfWork": true,
+          "Rate": 0.55,
+          "SourceId": "us-pa-pittsburgh-taxes",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
           "ItemId": "4gfgfctgb94gmf4zymft1n377j",
           "TaxCode": "US-PA-SUI",
           "Name": "Pennsylvania unemployment insurance",

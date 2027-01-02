@@ -27,13 +27,16 @@ ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"
 YEARS = (2026, 2027)
 
 NAMES = {
-    "AL": "Alabama", "AR": "Arkansas", "AZ": "Arizona", "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware",
-    "GA": "Georgia", "HI": "Hawaii", "IA": "Iowa", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "KS": "Kansas", "KY": "Kentucky",
-    "LA": "Louisiana", "MA": "Massachusetts", "MD": "Maryland", "ME": "Maine", "MI": "Michigan", "MN": "Minnesota", "MO": "Missouri", "MS": "Mississippi", "MT": "Montana",
+    "AL": "Alabama", "AR": "Arkansas", "AZ": "Arizona", "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DC": "District of Columbia", "DE": "Delaware",
+    "GA": "Georgia", "GU": "Guam", "HI": "Hawaii", "IA": "Iowa", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "KS": "Kansas", "KY": "Kentucky",
+    "LA": "Louisiana", "MA": "Massachusetts", "MD": "Maryland", "ME": "Maine", "MI": "Michigan", "MN": "Minnesota", "MO": "Missouri", "MP": "Northern Mariana Islands", "MS": "Mississippi", "MT": "Montana",
     "NC": "North Carolina", "ND": "North Dakota", "NE": "Nebraska", "NJ": "New Jersey", "NM": "New Mexico",
     "NY": "New York", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "PR": "Puerto Rico",
-    "RI": "Rhode Island", "SC": "South Carolina", "UT": "Utah", "VA": "Virginia", "VT": "Vermont", "WI": "Wisconsin", "WV": "West Virginia",
+    "RI": "Rhode Island", "SC": "South Carolina", "UT": "Utah", "VA": "Virginia", "VI": "U.S. Virgin Islands", "VT": "Vermont", "WI": "Wisconsin", "WV": "West Virginia",
 }
+
+# The territories whose income tax is the federal one, collected by an agency of their own on the work done there.
+MIRRORS = ("GU", "MP", "VI")
 
 
 def item_id(key):
@@ -266,6 +269,13 @@ def delaware(r, f, b):
     d = value(f["standardDeduction"])
     r.set(StandardDeduction=d["single"], StandardDeduction__Married=d["married-filing-jointly"], AllowanceCredit=value(f["creditPerExemption"]))
     r.field(SupplementalBasis="Year")
+
+
+def district_of_columbia(r, f, b):
+    allowance = value(f["allowance"])
+    r.set(Allowance=allowance["annual"])
+    per_period(r, "Allowance", allowance)
+    r.table("Brackets", brackets(b["annual"]))
 
 
 def georgia(r, f, b):
@@ -577,7 +587,7 @@ def wisconsin(r, f, b):
 
 
 BUILDERS = {
-    "AL": alabama, "AR": arkansas, "AZ": arizona, "CA": california, "CO": colorado, "CT": connecticut, "DE": delaware, "GA": georgia,
+    "AL": alabama, "AR": arkansas, "AZ": arizona, "CA": california, "CO": colorado, "CT": connecticut, "DC": district_of_columbia, "DE": delaware, "GA": georgia,
     "HI": hawaii, "IA": iowa, "ID": idaho, "IL": illinois, "IN": indiana, "KS": kansas, "KY": kentucky, "LA": louisiana, "MA": massachusetts, "MD": maryland, "ME": maine, "MI": michigan,
     "MN": minnesota, "MO": missouri, "MS": mississippi, "MT": montana, "NC": north_carolina, "ND": north_dakota,
     "NE": nebraska, "NJ": new_jersey, "NM": new_mexico, "NY": new_york, "OH": ohio, "OK": oklahoma, "OR": oregon,
@@ -614,6 +624,36 @@ def versions(state, data):
             end = "2027-06-29"
         result.append((start or "2026-01-01", end, version))
     return result
+
+
+def mirror(state, year, add, tables, rules):
+    """A territory's income tax: the federal rule of the year, tables included, as the territory's own."""
+    jurisdiction = "US-" + state
+    version = facts(jurisdiction)["incomeTax"][0]
+    first, last = f"{year}-01-01", f"{year}-12-31"
+    code = jurisdiction + "-SIT"
+    credited = {}
+    if "wageAndSalaryTax" in version["figures"]:
+        wages = Rule(version, {"wageAndSalaryTax": {"page": version["figures"]["wageAndSalaryTax"]["page"]}})
+        rows = value(version["figures"]["wageAndSalaryTax"])
+        # The rate of a row is on all of the wages: what it comes to at the row's start is the row's base amount.
+        whole = lambda row: row["rate"] * row["over"]
+        wages.table("Brackets", brackets(rows["annual"], whole))
+        tables_per_period(wages, "Brackets", rows, whole)
+        add(wages, jurisdiction + "-WST", f"{NAMES[state]} wage and salary tax", first, last, {})
+        rules[-1]["SourcePage"] = str(version["figures"]["wageAndSalaryTax"]["page"])
+        credited = {"CreditedTaxCodes": [jurisdiction + "-WST"]}
+    with open(RECIPES / f"income-tax-united-states-{year}.recipe.json", encoding="utf-8-sig") as file:
+        steps_of = {step["name"]: step for step in json.load(file)["steps"]}
+    federal = next(rule for rule in steps_of["IncomeTaxRules"]["Rules"] if rule["TaxCode"] == "US-FIT")
+    own = {}
+    for key, table in federal["Tables"].items():
+        source = next(item for item in steps_of["TaxTable"]["TaxTables"] if item["ItemId"] == table)
+        own[key] = item_id(f"table:{code}:{first}:{key}")
+        tables.append({**source, "ItemId": own[key], "Name": f"{NAMES[state]} income tax {first} {key}"})
+    rule = {key: item for key, item in federal.items() if key != "ExceptJurisdictions"}
+    rule.update({"ItemId": item_id(f"rule:{code}:{first}"), "TaxCode": code, "Name": f"{NAMES[state]} income tax", "Jurisdiction": jurisdiction, **credited, "Tables": own, "Evidence": "Entered"})
+    rules.append(rule)
 
 
 def next_day(day):
@@ -684,7 +724,7 @@ def build(state, year):
         if state == "ND":
             for _, _, old in older:
                 north_dakota_older(rule, plain(old["figures"]), old["brackets"])
-        add(rule, code, f"{NAMES[state]} income tax", start, end, {"UsesElections": True, **({"ResidentCredit": RESIDENT_CREDIT[state]} if state in RESIDENT_CREDIT else {})})
+        add(rule, code, f"{NAMES[state]} income tax", start, end, {"UsesElections": True, **({"Residency": "Resident"} if state == "DC" else {}), **({"ResidentCredit": RESIDENT_CREDIT[state]} if state in RESIDENT_CREDIT else {})})
         if state == "MS" and year == 2027:
             rules[-1]["Evidence"] = "Entered"
 
@@ -732,6 +772,14 @@ def build(state, year):
                 nonresident.field(SupplementalRate=percent(rates["nonresident"]["value"]))
                 add(nonresident, "US-NY-YON-NET", "Yonkers nonresident earnings tax", start, end, {"Jurisdiction": "US-NY-YONKERS", "CollectedBy": "US-NY", "Residency": "Nonresident"})
 
+    if state in MIRRORS:
+        mirror(state, year, add, tables, rules)
+
+    if state == "DC" or (state == "NC" and year == 2026):
+        # Put together from several documents: no table of the year was there to compare it with.
+        for rule in rules:
+            rule["Evidence"] = "Entered"
+
     income = bool(rules)
     state_locals.add_rules(state, year, add, Rule, steps, brackets)
     local = income < len(rules) and any(rule["Jurisdiction"].count("-") > 1 for rule in rules)
@@ -741,8 +789,8 @@ def build(state, year):
         return None
 
     name = NAMES.get(state) or state_programs.NAMES[state]
-    what = f"{name}'s taxes on wages for pay dates in {year}: "
-    what += "income tax withholding, by the state's published formula and the lines of its withholding certificate" if income else ""
+    what = f"{name}'{'' if name.endswith('s') else 's'} taxes on wages for pay dates in {year}: "
+    what += "income tax withholding, by " + ("the federal method and the lines of a Form W-4" if state in MIRRORS else "the state's published formula and the lines of its withholding certificate") if income else ""
     what += (", " if income else "") + "local taxes" if local else ""
     others = len(rules) > withheld
     what += (", and " if income or local else "") + "unemployment insurance and the other taxes and contributions the state collects on wages" if others else ""
@@ -783,7 +831,7 @@ state_programs.STATE_NAMES.update(NAMES)
 def main():
     arguments = [argument for argument in sys.argv[1:] if not argument.startswith("--")]
     check = "--check" in sys.argv
-    states = [argument.replace("US-", "") for argument in arguments] or sorted({*BUILDERS, *state_programs.states()})
+    states = [argument.replace("US-", "") for argument in arguments] or sorted({*BUILDERS, *MIRRORS, *state_programs.states()})
     different = []
     for state in states:
         for year in YEARS:

@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesU.S.VirginIslands2027",
   "displayName": "United States Payroll Taxes: U.S. Virgin Islands for 2027",
-  "description": "Adds U.S. Virgin Islands's taxes on wages for pay dates in 2027: unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: U.S. Virgin Islands's figures for 2027 could not be read from an official document. It applies to employers registered in US-VI. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds U.S. Virgin Islands' taxes on wages for pay dates in 2027: income tax withholding, by the federal method and the lines of a Form W-4, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-VI. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -25,8 +25,434 @@
       ]
     },
     {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4hhz77r04vtgp7gcv0fdgdg5nx",
+          "Name": "U.S. Virgin Islands income tax 2027-01-01 MarriedFilingJointly",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20300,
+              "Maximum": 45900,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 45900,
+              "Maximum": 124350,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 124350,
+              "Maximum": 238550,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 238550,
+              "Maximum": 436950,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 436950,
+              "Maximum": 549400,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 549400,
+              "Maximum": 813950,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 813950,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "49zm4snz952c34jrrejgm37ncv",
+          "Name": "U.S. Virgin Islands income tax 2027-01-01 MarriedFilingJointly.Step2",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 16600,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 16600,
+              "Maximum": 29400,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 29400,
+              "Maximum": 68625,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 68625,
+              "Maximum": 125725,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 125725,
+              "Maximum": 224925,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 224925,
+              "Maximum": 281150,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 281150,
+              "Maximum": 413425,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 413425,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4q03w04h0swvwf561gk8p3fj06",
+          "Name": "U.S. Virgin Islands income tax 2027-01-01 Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8000,
+              "Maximum": 20800,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20800,
+              "Maximum": 60025,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 60025,
+              "Maximum": 117125,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 117125,
+              "Maximum": 216325,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 216325,
+              "Maximum": 272550,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 272550,
+              "Maximum": 669375,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 669375,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4gczbsz638psm4f2qgyx4tsvvq",
+          "Name": "U.S. Virgin Islands income tax 2027-01-01 Single.Step2",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8300,
+              "Maximum": 14700,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 14700,
+              "Maximum": 34313,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 640
+            },
+            {
+              "Minimum": 34313,
+              "Maximum": 62863,
+              "Rate": 0.22,
+              "FixedAmount": -0.06,
+              "BaseAmount": 2993.5
+            },
+            {
+              "Minimum": 62863,
+              "Maximum": 112463,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 9274.5
+            },
+            {
+              "Minimum": 112463,
+              "Maximum": 140575,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 21178.5
+            },
+            {
+              "Minimum": 140575,
+              "Maximum": 338988,
+              "Rate": 0.35,
+              "FixedAmount": 0.16,
+              "BaseAmount": 30174.5
+            },
+            {
+              "Minimum": 338988,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": -0.17,
+              "BaseAmount": 99618.88
+            }
+          ]
+        },
+        {
+          "ItemId": "4e1zctq68b5114b8v3f1qehdf3",
+          "Name": "U.S. Virgin Islands income tax 2027-01-01 HeadOfHousehold",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 16325,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 16325,
+              "Maximum": 34575,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 34575,
+              "Maximum": 85975,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 85975,
+              "Maximum": 125425,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 125425,
+              "Maximum": 224625,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 224625,
+              "Maximum": 280875,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 280875,
+              "Maximum": 677675,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 677675,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4q352mg6k7f75t9n77qgcvkp69",
+          "Name": "U.S. Virgin Islands income tax 2027-01-01 HeadOfHousehold.Step2",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 12463,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 12463,
+              "Maximum": 21588,
+              "Rate": 0.1,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 21588,
+              "Maximum": 47288,
+              "Rate": 0.12,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 47288,
+              "Maximum": 67013,
+              "Rate": 0.22,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 67013,
+              "Maximum": 116613,
+              "Rate": 0.24,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 116613,
+              "Maximum": 144738,
+              "Rate": 0.32,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 144738,
+              "Maximum": 343138,
+              "Rate": 0.35,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 343138,
+              "Maximum": null,
+              "Rate": 0.37,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "IncomeTaxRules",
       "Rules": [
+        {
+          "ItemId": "47ecsfwrzy98mnn8fr39kzyv5z",
+          "TaxCode": "US-VI-SIT",
+          "Name": "U.S. Virgin Islands income tax",
+          "Jurisdiction": "US-VI",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesFormW4",
+          "Method": "UnitedStatesFormW4",
+          "UsesElections": true,
+          "AllowanceAmount": 4300,
+          "SupplementalRate": 22,
+          "SupplementalExcessRate": 37,
+          "SupplementalExcessThreshold": 1000000,
+          "Tables": {
+            "MarriedFilingJointly": "4hhz77r04vtgp7gcv0fdgdg5nx",
+            "MarriedFilingJointly.Step2": "49zm4snz952c34jrrejgm37ncv",
+            "Single": "4q03w04h0swvwf561gk8p3fj06",
+            "Single.Step2": "4gczbsz638psm4f2qgyx4tsvvq",
+            "HeadOfHousehold": "4e1zctq68b5114b8v3f1qehdf3",
+            "HeadOfHousehold.Step2": "4q352mg6k7f75t9n77qgcvkp69"
+          },
+          "Parameters": {
+            "AdjustmentMarriedFilingJointly": 12900,
+            "Adjustment": 8600,
+            "NonresidentAlienAddition": 16600,
+            "NonresidentAlienAddition.2019": 12300,
+            "QualifiedOvertime.Hours": 40,
+            "QualifiedOvertime.Premium": 0.5
+          },
+          "SourceId": "p15t-2027",
+          "Evidence": "Entered",
+          "SourcePage": "12"
+        },
         {
           "ItemId": "4d4jwayh3v847mkb604xy0ke61",
           "TaxCode": "US-VI-SUI",

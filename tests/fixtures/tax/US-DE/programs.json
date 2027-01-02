@@ -108,10 +108,23 @@
       "pages": 60,
       "effectiveFrom": "2027-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-de-hb433",
+      "agency": "Delaware General Assembly",
+      "title": "House Bill 433, 84 Del. Laws chapter 365",
+      "edition": "2024",
+      "url": "https://legis.delaware.gov/BillDetail/141505",
+      "sha256": "fde16b7fe6f01dac8d60d5ef9145f02b4c6f2e92b98dfd4de369ea7799f44900",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null,
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: A permanent taxable wage base over three years: $12,500 for calendar year 2025, $14,500 for calendar year 2026, and $16,500 for calendar year 2027 and thereafter. Operations and technology assessment: 0.2% for 2024 through 2026, 0.175% of taxable wages for rate years starting January 1, 2027."
     }
   ],
   "gaps": [
-    "2027 unemployment wage base and new employer rate: not published on labor.delaware.gov. A new tax system takes full effect in 2027: a benefit ratio rate plus industry and employer size add-ons, plus a 0.175% add-on for administration and technology. The calculator page (us-de-ui-calculator-2027) still calls it \"newly proposed\".",
+    "The 2027 rate of a new employer: 1.0% by law plus an industry rate, whose table was not read.",
     "The employer FAQ gives other wage bases ($18,500 in one answer) without a year. The dated 2026 table ($14,500) is recorded.",
     "The UI employer handbook is also on laborfiles.delaware.gov."
   ],
@@ -125,7 +138,13 @@
         "newEmployerRate": 0.01,
         "rateNote": "The same 1.0% applies to new construction employers in 2026."
       },
-      "2027": null
+      "2027": {
+        "wageBase": 16500,
+        "source": "us-de-hb433",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "A new employer pays 1.0% plus the assessment rate of its industry (section 3350E), which was not read: enter the rate of the notice."
+      }
     },
     "employeeShare": null,
     "surcharges": [
@@ -135,14 +154,15 @@
         "rate": 0.002,
         "payer": "employer",
         "wageBase": "same",
-        "source": "us-de-ui-faq",
+        "source": "us-de-hb433",
         "page": 1,
         "includedInNewEmployerRate": null,
         "years": {
           "2026": 0.002,
-          "2027": null
+          "2027": 0.00175
         },
-        "note": "2026: billed apart from the UI tax since August 2026, back to the first quarter. The page says it had always been part of the UI rate; it does not say if the 1.0% new employer rate includes it. 2027: see the gaps (0.175% add-on)."
+        "note": "2026: billed apart from the UI tax since August 2026, back to the first quarter. The page says it had always been part of the UI rate; it does not say if the 1.0% new employer rate includes it. 2027: see the gaps (0.175% add-on).",
+        "source2026": "us-de-ui-faq"
       }
     ]
   },

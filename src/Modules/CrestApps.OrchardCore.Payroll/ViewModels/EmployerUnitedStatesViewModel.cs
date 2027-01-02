@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
+
 namespace CrestApps.OrchardCore.Payroll.ViewModels;
 
 /// <summary>
@@ -24,4 +27,20 @@ public class EmployerUnitedStatesViewModel
     /// Gets or sets the number of Texas employees outside that county.
     /// </summary>
     public int? TexasEmployeesOutsideCounty { get; set; }
+
+    /// <summary>
+    /// Gets or sets the employer signature PIN of the Social Security Administration as posted.
+    /// </summary>
+    public SecretInputViewModel SsaSignaturePin { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the stored PIN is removed.
+    /// </summary>
+    public bool RemoveSsaSignaturePin { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a PIN is stored.
+    /// </summary>
+    [BindNever]
+    public bool HasSsaSignaturePin { get; set; }
 }

@@ -430,6 +430,28 @@
           ]
         },
         {
+          "ItemId": "4xbx2a6e48bt966mspmh243q8t",
+          "Jurisdiction": "US-DC",
+          "Name": "Form D-4 (District of Columbia)",
+          "Fields": [
+            {
+              "Name": "Allowances",
+              "Label": "Total withholding allowances (line 2)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
           "ItemId": "4kd8nnn7n4h1eqvenrc2t96nam",
           "Jurisdiction": "US-DE",
           "Name": "Form DE-W4 (Delaware)",
@@ -525,6 +547,89 @@
             {
               "Name": "Exempt",
               "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4hmca3b17gs562fbv8bzdzspqe",
+          "Jurisdiction": "US-GU",
+          "Name": "Form W-4 (Guam)",
+          "ExemptionEndsMonth": 2,
+          "ExemptionEndsDay": 15,
+          "Fields": [
+            {
+              "Name": "FormYear",
+              "Label": "Form year",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "2020",
+                  "Label": "2020 or later"
+                },
+                {
+                  "Value": "2019",
+                  "Label": "2019 or earlier (allowances)"
+                }
+              ]
+            },
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (Step 1c)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "MarriedFilingJointly",
+                  "Label": "Married filing jointly or qualifying surviving spouse"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                }
+              ]
+            },
+            {
+              "Name": "MultipleJobs",
+              "Label": "Multiple jobs or spouse works (Step 2c)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "Dependents",
+              "Label": "Dependents and other credits, a year (Step 3)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "OtherIncome",
+              "Label": "Other income, a year (Step 4a)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Deductions",
+              "Label": "Deductions, a year (Step 4b)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period (Step 4c)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (form from 2019 or earlier)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "NonresidentAlien",
+              "Label": "Nonresident alien",
               "Kind": "Boolean"
             }
           ]
@@ -1036,6 +1141,28 @@
           ]
         },
         {
+          "ItemId": "4a38xa655mcd38emt20f1y8922",
+          "Jurisdiction": "US-MI-DETROIT",
+          "Name": "Form 5527 (Detroit)",
+          "Fields": [
+            {
+              "Name": "Exemptions",
+              "Label": "Exemptions",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
           "ItemId": "4h02amh7hx94jsvm22mqax6hmk",
           "Jurisdiction": "US-MN",
           "Name": "Form W-4MN (Minnesota)",
@@ -1123,6 +1250,89 @@
             {
               "Name": "Exempt",
               "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "4jnyamstvb56hm4b8jjfyjje3f",
+          "Jurisdiction": "US-MP",
+          "Name": "Form W-4 (Northern Mariana Islands)",
+          "ExemptionEndsMonth": 2,
+          "ExemptionEndsDay": 15,
+          "Fields": [
+            {
+              "Name": "FormYear",
+              "Label": "Form year",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "2020",
+                  "Label": "2020 or later"
+                },
+                {
+                  "Value": "2019",
+                  "Label": "2019 or earlier (allowances)"
+                }
+              ]
+            },
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (Step 1c)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "MarriedFilingJointly",
+                  "Label": "Married filing jointly or qualifying surviving spouse"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                }
+              ]
+            },
+            {
+              "Name": "MultipleJobs",
+              "Label": "Multiple jobs or spouse works (Step 2c)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "Dependents",
+              "Label": "Dependents and other credits, a year (Step 3)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "OtherIncome",
+              "Label": "Other income, a year (Step 4a)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Deductions",
+              "Label": "Deductions, a year (Step 4b)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period (Step 4c)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (form from 2019 or earlier)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "NonresidentAlien",
+              "Label": "Nonresident alien",
               "Kind": "Boolean"
             }
           ]
@@ -1881,6 +2091,89 @@
             {
               "Name": "Exempt",
               "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            }
+          ]
+        },
+        {
+          "ItemId": "42gx1gysy4c9m8zd8vpy624q77",
+          "Jurisdiction": "US-VI",
+          "Name": "Form W-4 (U.S. Virgin Islands)",
+          "ExemptionEndsMonth": 2,
+          "ExemptionEndsDay": 15,
+          "Fields": [
+            {
+              "Name": "FormYear",
+              "Label": "Form year",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "2020",
+                  "Label": "2020 or later"
+                },
+                {
+                  "Value": "2019",
+                  "Label": "2019 or earlier (allowances)"
+                }
+              ]
+            },
+            {
+              "Name": "FilingStatus",
+              "Label": "Filing status (Step 1c)",
+              "Kind": "Choice",
+              "Choices": [
+                {
+                  "Value": "Single",
+                  "Label": "Single or married filing separately"
+                },
+                {
+                  "Value": "MarriedFilingJointly",
+                  "Label": "Married filing jointly or qualifying surviving spouse"
+                },
+                {
+                  "Value": "HeadOfHousehold",
+                  "Label": "Head of household"
+                }
+              ]
+            },
+            {
+              "Name": "MultipleJobs",
+              "Label": "Multiple jobs or spouse works (Step 2c)",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "Dependents",
+              "Label": "Dependents and other credits, a year (Step 3)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "OtherIncome",
+              "Label": "Other income, a year (Step 4a)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Deductions",
+              "Label": "Deductions, a year (Step 4b)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "ExtraWithholding",
+              "Label": "Extra withholding each pay period (Step 4c)",
+              "Kind": "Amount"
+            },
+            {
+              "Name": "Allowances",
+              "Label": "Allowances (form from 2019 or earlier)",
+              "Kind": "Integer"
+            },
+            {
+              "Name": "Exempt",
+              "Label": "Exempt from withholding",
+              "Kind": "Boolean"
+            },
+            {
+              "Name": "NonresidentAlien",
+              "Label": "Nonresident alien",
               "Kind": "Boolean"
             }
           ]

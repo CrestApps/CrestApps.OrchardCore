@@ -487,6 +487,12 @@ public sealed partial class IncomeTaxRulesProvider
             tax -= Math.Min(Math.Max(0, tax), others.Where(line => IsCredited(rule, line, request)).Sum(line => line.Amount));
         }
 
+        // A tax the law counts toward this one, never to less than nothing.
+        if (rule.CreditedTaxCodes is { Count: > 0 } credited)
+        {
+            tax -= Math.Min(Math.Max(0, tax), others.Where(line => line.Payer == IncomeTaxPayer.Employee && credited.Contains(line.TaxCode, StringComparer.OrdinalIgnoreCase)).Sum(line => line.Amount));
+        }
+
         // What the person asked for on top is theirs whatever the credit is.
         tax += extra;
 

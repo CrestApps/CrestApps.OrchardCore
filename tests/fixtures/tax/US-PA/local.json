@@ -2,7 +2,6 @@
   "jurisdiction": "US-PA",
   "status": "partial",
   "gaps": [
-    "Pittsburgh: www.pittsburghpa.gov answered 403 'Access Denied' from its own protection (2026-12-30), not worked around. Its earned income tax and local services tax (52 a year: 52 city, or 47 city and 5 school district in the Baldwin-Whitehall part) are in the state register; the payroll expense tax rate, base, returns and due dates are not recorded. To be read by a person: https://www.pittsburghpa.gov/City-Government/Finance-Budget/Taxes",
     "The payroll (preparation) taxes of other distressed municipalities, which replace business taxes, are not in the state register",
     "Philadelphia: no document read says whether section 125 deductions are taxed; the city code (codelibrary.amlegal.com) is blocked by the network settings",
     "Philadelphia: the 2027 payment calendars are not published yet",
@@ -271,6 +270,18 @@
       "fetched": "2026-12-30",
       "pages": 1,
       "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-pittsburgh-taxes",
+      "agency": "City of Pittsburgh",
+      "title": "Taxes (web page)",
+      "edition": "As shown on 2027-01-02",
+      "url": "https://www.pittsburghpa.gov/City-Government/Finance-Budget/Taxes",
+      "sha256": "f67ff62a8146661338535154c82803b3d55d09a9abfde921e169c950f444edf5",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
       "effectiveTo": null
     }
   ],
@@ -613,18 +624,54 @@
       "payer": "employer",
       "kind": "payroll",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0055,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-pittsburgh-taxes",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.0055,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-pa-pittsburgh-taxes",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2027-01-02)."
+          }
+        ]
       },
-      "wages": "The employer's total payroll from business activity in the city [us-pa-taxation-manual p. 68]",
+      "wages": "Payroll for work and services within the city",
       "rules": [
-        "The state's manual gives only the legal maximum, 'not to exceed 0.55%' [us-pa-taxation-manual p. 68]; the city's own rate could not be read",
         "Purely public charities can be exempt [us-pa-taxation-manual p. 68]"
       ],
-      "returns": null,
-      "w2": null,
-      "status": "unavailable",
-      "maximumRate": 0.0055
+      "returns": {
+        "forms": "Each quarter, by the last day of the second month after it [us-pa-pittsburgh-taxes p. 1]"
+      },
+      "w2": null
     }
   ]
 }

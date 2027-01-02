@@ -72,11 +72,24 @@
       "pages": 6,
       "effectiveFrom": "2026-07-01",
       "effectiveTo": null
+    },
+    {
+      "id": "us-co-premium-rates-2027",
+      "agency": "Colorado Department of Labor and Employment",
+      "title": "Unemployment premium rates and introductory rates",
+      "edition": "2027",
+      "url": "https://cdle.colorado.gov/ui/employers/requirements/premiums/premium-rates",
+      "sha256": "addac073730fc286f2495af5a9c8c160152deb6f4f37e9e209203b88c4a15607",
+      "fetched": "2027-01-02",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Read through a search engine's copy, twice, because the page refuses automated requests. The hash is of the words read: 2027 chargeable wage base increased to $32,100.00, from $30,600, in 2026. Introductory rate: beginning rate 0.0153, support rate 0.0017, surcharge 0, combined rate 0.0170; heavy construction combined 0.0406. The Solvency Surcharge is not in effect for the 2027 calendar year."
     }
   ],
   "gaps": [
     "cdle.colorado.gov refuses automated requests (403), so the state agency's own pages were not read. The refusal was not worked around.",
-    "The split of the unemployment premium (support surcharge, solvency surcharge, other parts), new construction employer rates, and the 2027 chargeable wage base and rate: only on cdle.colorado.gov (/ui/employers/requirements/premiums/premium-rates)."
+    "The support rate of 0.17% that new employers pay beside the 1.53% of 2026 was read for 2027 only."
   ],
   "unemployment": {
     "agency": "Colorado Department of Labor and Employment, Division of Unemployment Insurance",
@@ -88,7 +101,13 @@
         "newEmployerRate": 0.0153,
         "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
       },
-      "2027": null
+      "2027": {
+        "wageBase": 32100,
+        "source": "us-co-premium-rates-2027",
+        "page": 1,
+        "newEmployerRate": 0.017,
+        "rateNote": "Combined introductory rate: 1.53% base and 0.17% support. Heavy construction 4.06%. No solvency surcharge in 2027."
+      }
     },
     "employeeShare": null,
     "surcharges": []

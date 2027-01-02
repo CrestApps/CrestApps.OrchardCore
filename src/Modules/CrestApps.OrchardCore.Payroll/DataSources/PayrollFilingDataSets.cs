@@ -1,11 +1,13 @@
 using System.Runtime.CompilerServices;
 using System.Text;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.DataSources;
 using OrchardCore.DataSources.Files;
 using OrchardCore.Localization;
@@ -96,7 +98,7 @@ public sealed class TaxLiabilitiesDataSet : RecordDataSet<TaxLiabilityRow>, IPay
 }
 
 /// <summary>A person's wage statement of a filing, with its employer and the tax id when the reader may see it.</summary>
-public sealed record WageRecordRow(PayrollFiling Filing, PayrollFilingPerson Person, Employer Employer, EmployeePayProfile Profile, string Ssn, string SubmitterUserId, string EmploymentCode = "R");
+public sealed record WageRecordRow(PayrollFiling Filing, PayrollFilingPerson Person, Employer Employer, EmployeePayProfile Profile, string Ssn, string SubmitterUserId, string EmploymentCode = "R", string SignaturePin = null);
 
 /// <summary>
 /// W-2 wage records: one row per person of each employer's current wage statements (the draft or the filed ones, not
@@ -112,7 +114,14 @@ public sealed class WageRecordsDataSet : WageRecordsDataSetBase<WageRecordRow>
     /// <summary>The field of the social security number, encrypted: only the EFW2 file format reads it.</summary>
     public const string ProtectedSsnField = "ProtectedSsn";
 
-    public WageRecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<WageRecordsDataSet> stringLocalizer)
+    /// <summary>The field of the employer signature PIN, encrypted: only the EFW2 file format reads it.</summary>
+    public const string ProtectedSignaturePinField = "ProtectedSignaturePin";
+
+    private readonly IServiceProvider _serviceProvider;
+    private readonly IDataProtectionProvider _dataProtection;
+    private readonly ILogger _logger;
+
+    public WageRecordsDataSet(IServiceProvider serviceProvider, IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, ILogger<WageRecordsDataSet> logger, IStringLocalizer<WageRecordsDataSet> stringLocalizer)
         : base(new DataSetDescriptor("WageRecords", stringLocalizer["W-2 wage records"], stringLocalizer["One row per person of each employer's current Form W-2 filing: the employer and submitter, the person's name and address, their social security number encrypted for the EFW2 file format (only for those who may see full tax IDs), and the boxes. Write them as an SSA EFW2 file with the EFW2 file format."]),
             row => $"{row.Filing.ItemId}:{row.Person.ProfileId}",
             row => row,
@@ -124,6 +133,11 @@ public sealed class WageRecordsDataSet : WageRecordsDataSetBase<WageRecordRow>
             dataProtection,
             stringLocalizer)
     {
+        _serviceProvider = serviceProvider;
+        _dataProtection = dataProtection;
+        _logger = logger;
+
+        AddField(ProtectedSignaturePinField, stringLocalizer["Employer signature PIN (encrypted for the EFW2 file)"], DataFieldType.Text, row => row.SignaturePin, stringLocalizer["Employer"].Value);
     }
 
     /// <summary>The field with the occupation codes of a person's cash tips, such as 102, 101.</summary>
@@ -140,8 +154,33 @@ public sealed class WageRecordsDataSet : WageRecordsDataSetBase<WageRecordRow>
     /// </summary>
     public const string DraftParameter = "Draft";
 
-    protected override IAsyncEnumerable<WageRecordRow> LoadAsync(DataSourceQuery query, CancellationToken cancellationToken)
-        => RecordsAsync(query, keep: null, cancellationToken);
+    protected override async IAsyncEnumerable<WageRecordRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var pins = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        await foreach (var row in RecordsAsync(query, keep: null, cancellationToken))
+        {
+            // The PIN signs the file, so only a reader who may see the full numbers that go in it gets it.
+            if (row.Ssn is null)
+            {
+                yield return row;
+
+                continue;
+            }
+
+            if (!pins.TryGetValue(row.Filing.EmployerId, out var pin))
+            {
+                var settings = row.Employer.GetUnitedStatesSettings();
+                var stored = new StoredSecret(settings.SsaSignaturePin, settings.SsaSignaturePinSecretName);
+                var value = stored.IsSet ? await _serviceProvider.ReadSecretAsync(UnitedStatesEmployerSettings.SsaSignaturePinPurpose, stored, _logger) : null;
+
+                // One that is saved and can't be read is carried on as what no PIN looks like, so the file is refused.
+                pins[row.Filing.EmployerId] = pin = stored.IsSet ? FileTaxIds.Protect(_dataProtection, value ?? "?") : null;
+            }
+
+            yield return row with { SignaturePin = pin };
+        }
+    }
 }
 
 /// <summary>
@@ -204,7 +243,10 @@ public sealed class Efw2DataFileFormat : IDataFileFormat
 
         var employers = rows
             .GroupBy(row => PayrollFilingRecords.Text(row, "EmployerEin") ?? string.Empty, StringComparer.Ordinal)
-            .Select(group => WageFilePeople.Employer(group.First(), [.. group.Select(row => people[row])]))
+            .Select(group => WageFilePeople.Employer(group.First(), [.. group.Select(row => people[row])]) with
+            {
+                SignaturePin = FileTaxIds.Unprotect(_dataProtection, PayrollFilingRecords.Text(group.First(), WageRecordsDataSet.ProtectedSignaturePinField)),
+            })
             .ToList();
         var submitter = WageFilePeople.Submitter(rows[0]);
 
