@@ -6,22 +6,6 @@ using CrestApps.OrchardCore.AI.Suggestions.Services;
 namespace CrestApps.OrchardCore.Projects.Core.AI;
 
 /// <summary>
-/// A line of a quote's scope the plan reads.
-/// </summary>
-/// <param name="Name">The line's name.</param>
-/// <param name="Description">Its description.</param>
-/// <param name="Hours">Its hours, when it is labor.</param>
-/// <param name="WorkRoleId">Its work role.</param>
-public sealed record ProjectPlanLine(string Name, string Description, decimal? Hours, string WorkRoleId);
-
-/// <summary>
-/// A work role a plan's task may ask for.
-/// </summary>
-/// <param name="Id">The role's id.</param>
-/// <param name="Name">Its name.</param>
-public sealed record ProjectPlanRole(string Id, string Name);
-
-/// <summary>
 /// Drafts a project plan (phases and tasks) from a quote's scope. What the model reads is the scope and lines of one
 /// quote, without people's names; what it answers is checked here: phases nest at most
 /// <see cref="ProjectsConstants.MaxPhaseDepth"/> deep, a task asks for a work role of the list or none (never a

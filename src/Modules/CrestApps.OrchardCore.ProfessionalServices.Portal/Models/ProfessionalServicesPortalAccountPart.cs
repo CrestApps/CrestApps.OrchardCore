@@ -35,11 +35,3 @@ internal sealed class ProfessionalServicesPortalAccountPartDisplayDriver : Conte
         return Edit(part, context);
     }
 }
-
-/// <summary>
-/// The portal setting of an account.
-/// </summary>
-public class ProfessionalServicesPortalAccountPartViewModel
-{
-    public bool ShareTicketsWithMembers { get; set; }
-}

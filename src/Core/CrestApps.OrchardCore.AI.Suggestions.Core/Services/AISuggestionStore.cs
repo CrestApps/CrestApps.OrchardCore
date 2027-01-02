@@ -1,47 +1,9 @@
 using CrestApps.OrchardCore.AI.Suggestions.Core.Indexes;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
-using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using YesSql;
-using YesSql.Services;
 
 namespace CrestApps.OrchardCore.AI.Suggestions.Core.Services;
-
-/// <summary>
-/// Filters a list of suggestions.
-/// </summary>
-public sealed class AISuggestionQuery
-{
-    /// <summary>Gets or sets the kind, or <see langword="null"/> for all.</summary>
-    public string Kind { get; set; }
-
-    /// <summary>Gets or sets the state, or <see langword="null"/> for all.</summary>
-    public AISuggestionStatus? Status { get; set; }
-
-    /// <summary>Gets or sets the record, or an empty reference for all.</summary>
-    public RecordRef Subject { get; set; }
-
-    /// <summary>Gets or sets how many to skip.</summary>
-    public int Skip { get; set; }
-
-    /// <summary>Gets or sets how many to return, at most 200.</summary>
-    public int Take { get; set; } = 20;
-}
-
-/// <summary>
-/// Whose suggestions a person may see: their own, or everyone's with
-/// <see cref="AISuggestionsPermissions.ViewAllAISuggestions"/>.
-/// </summary>
-/// <param name="All">Whether every suggestion is visible.</param>
-/// <param name="UserId">The person whose suggestions are visible otherwise.</param>
-public sealed record AISuggestionScope(bool All, string UserId)
-{
-    /// <summary>
-    /// Gets whether nothing is visible.
-    /// </summary>
-    public bool IsEmpty
-        => !All && string.IsNullOrEmpty(UserId);
-}
 
 /// <summary>
 /// Keeps suggestions in the AI Suggestions collection.

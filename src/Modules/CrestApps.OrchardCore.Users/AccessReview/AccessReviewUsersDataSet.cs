@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Users.AccessReview;
 /// them, and when they last signed in. It adds to Orchard Core's Users data set what a reviewer needs to certify access,
 /// and never shows a password hash, security stamp, token or recovery code.
 /// </summary>
-public sealed class AccessReviewUsersDataSet : RecordDataSet<AccessReviewUsersDataSet.Row>, IAccessReviewDataSet
+public sealed class AccessReviewUsersDataSet : RecordDataSet<AccessReviewUserRow>, IAccessReviewDataSet
 {
     /// <summary>
     /// The data set's technical name.
@@ -72,7 +72,7 @@ public sealed class AccessReviewUsersDataSet : RecordDataSet<AccessReviewUsersDa
         => AccessReviewSupport.CanReadAsync(_authorizationService, context);
 
     /// <inheritdoc />
-    protected override async IAsyncEnumerable<Row> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async IAsyncEnumerable<AccessReviewUserRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var grants = _serviceProvider.GetService<IRoleGrantService>();
 
@@ -84,19 +84,11 @@ public sealed class AccessReviewUsersDataSet : RecordDataSet<AccessReviewUsersDa
             {
                 IReadOnlyList<RoleGrant> userGrants = grants is null ? [] : await grants.ListAsync(user.UserId);
 
-                yield return new Row(user, signIns.TryGetValue(user.UserId, out var last) ? last : null, userGrants ?? []);
+                yield return new AccessReviewUserRow(user, signIns.TryGetValue(user.UserId, out var last) ? last : null, userGrants ?? []);
             }
         }
     }
 
     private static string Join(IEnumerable<string> values)
         => values?.Where(value => !string.IsNullOrEmpty(value)).ToArray() is { Length: > 0 } list ? string.Join(", ", list) : null;
-
-    /// <summary>
-    /// A user with what the review adds to them.
-    /// </summary>
-    /// <param name="User">The user.</param>
-    /// <param name="LastSignInUtc">When they last signed in, in UTC, when known.</param>
-    /// <param name="Grants">The roles a source granted them.</param>
-    public sealed record Row(User User, DateTime? LastSignInUtc, IReadOnlyList<RoleGrant> Grants);
 }

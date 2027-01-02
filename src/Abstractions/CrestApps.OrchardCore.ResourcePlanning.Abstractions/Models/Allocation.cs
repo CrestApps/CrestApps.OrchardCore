@@ -5,18 +5,6 @@ using CrestApps.OrchardCore.Records;
 namespace CrestApps.OrchardCore.ResourcePlanning.Models;
 
 /// <summary>
-/// Whether an allocation still books time.
-/// </summary>
-public enum AllocationStatus
-{
-    /// <summary>It books time.</summary>
-    Active,
-
-    /// <summary>Released: by a person, or because its work was cancelled or done. It books nothing.</summary>
-    Released,
-}
-
-/// <summary>
 /// Hours of a person or a work role booked for a piece of work over a range of the person's dates (plan M12 E): soft
 /// (tentative) or hard (confirmed). A hard booking over the person's capacity needs a reason and the
 /// <see cref="ResourcePlanningPermissions.OverrideOverallocation"/> permission. The aggregate changes only through

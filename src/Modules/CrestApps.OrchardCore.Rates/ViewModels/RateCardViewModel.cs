@@ -31,37 +31,3 @@ public class RateCardViewModel
     [BindNever]
     public IReadOnlyList<SelectListItem> Currencies { get; set; }
 }
-
-public class RateCardGridViewModel
-{
-    public IList<RateGridCell> Cells { get; set; } = [];
-
-    [BindNever]
-    public IList<RateGridAxis> Roles { get; set; } = [];
-
-    [BindNever]
-    public IList<RateGridAxis> Stages { get; set; } = [];
-
-    [BindNever]
-    public string Currency { get; set; }
-}
-
-public class RateGridCell
-{
-    public string RoleId { get; set; }
-
-    public string StageId { get; set; }
-
-    public RateLineKind Kind { get; set; }
-
-    public string Value { get; set; }
-}
-
-public sealed record RateGridAxis(string Id, string Name, bool Inactive);
-
-public class RateCardSummaryViewModel
-{
-    public RateCard Card { get; set; }
-
-    public string Scope { get; set; }
-}

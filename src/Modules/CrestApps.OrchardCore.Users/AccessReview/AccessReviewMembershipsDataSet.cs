@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Users.AccessReview;
 /// One row per membership that widens what a user sees beyond their roles: the teams, accounts and projects (and what
 /// other modules add through <see cref="IAccessReviewSource"/>) they belong to, and their role in each.
 /// </summary>
-public sealed class AccessReviewMembershipsDataSet : RecordDataSet<AccessReviewMembershipsDataSet.Row>, IAccessReviewDataSet
+public sealed class AccessReviewMembershipsDataSet : RecordDataSet<AccessReviewMembershipRow>, IAccessReviewDataSet
 {
     /// <summary>
     /// The data set's technical name.
@@ -58,7 +58,7 @@ public sealed class AccessReviewMembershipsDataSet : RecordDataSet<AccessReviewM
         => AccessReviewSupport.CanReadAsync(_authorizationService, context);
 
     /// <inheritdoc />
-    protected override async IAsyncEnumerable<Row> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async IAsyncEnumerable<AccessReviewMembershipRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (_sources.Length == 0)
         {
@@ -81,17 +81,9 @@ public sealed class AccessReviewMembershipsDataSet : RecordDataSet<AccessReviewM
                     .ThenBy(item => item.ScopeKind, StringComparer.Ordinal)
                     .ThenBy(item => item.ScopeName, StringComparer.OrdinalIgnoreCase))
                 {
-                    yield return new Row(membership, names[membership.UserId], source.Name);
+                    yield return new AccessReviewMembershipRow(membership, names[membership.UserId], source.Name);
                 }
             }
         }
     }
-
-    /// <summary>
-    /// A membership with its user's name and its source.
-    /// </summary>
-    /// <param name="Membership">The membership.</param>
-    /// <param name="UserName">The user's name.</param>
-    /// <param name="Source">The source that gave it.</param>
-    public sealed record Row(AccessReviewMembership Membership, string UserName, string Source);
 }

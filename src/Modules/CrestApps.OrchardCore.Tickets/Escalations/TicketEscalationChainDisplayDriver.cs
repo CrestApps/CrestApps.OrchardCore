@@ -2,7 +2,6 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.Tickets.Drivers;
 using CrestApps.OrchardCore.Tickets.Models;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
@@ -103,61 +102,3 @@ internal sealed class TicketEscalationChainDisplayDriver : TicketSettingsDisplay
         model.Roles = [.. (await _roles.GetRoleNamesAsync()).Order(StringComparer.OrdinalIgnoreCase)];
     }
 }
-
-/// <summary>
-/// The editor of an escalation chain.
-/// </summary>
-public class TicketEscalationChainViewModel
-{
-    public string Name { get; set; }
-
-    public string DeskId { get; set; }
-
-    public bool Enabled { get; set; }
-
-    public List<TicketEscalationStepViewModel> Steps { get; set; } = [];
-
-    [BindNever]
-    public List<SelectListItem> Desks { get; set; } = [];
-
-    [BindNever]
-    public List<SelectListItem> Metrics { get; set; } = [];
-
-    [BindNever]
-    public List<string> Roles { get; set; } = [];
-}
-
-/// <summary>
-/// A step of the escalation chain editor.
-/// </summary>
-public class TicketEscalationStepViewModel
-{
-    public string Id { get; set; }
-
-    public string Name { get; set; }
-
-    public TicketEscalationTrigger Trigger { get; set; }
-
-    public string Metric { get; set; }
-
-    public bool NotifyTeamLead { get; set; }
-
-    public List<string> NotifyUserIds { get; set; } = [];
-
-    public List<string> NotifyRoles { get; set; } = [];
-
-    public string ReassignTeamId { get; set; }
-
-    public bool RaisePriority { get; set; }
-
-    public bool RaiseLevel { get; set; }
-}
-
-/// <summary>
-/// A step of the escalation chain editor, as one row of its repeater.
-/// </summary>
-/// <param name="Prefix">The steps' field name.</param>
-/// <param name="Key">The row's key, or <c>__KEY__</c> in the repeater's template.</param>
-/// <param name="Row">The step.</param>
-/// <param name="Editor">The chain editor, for its targets and roles.</param>
-public sealed record TicketEscalationStepRowEditor(string Prefix, string Key, TicketEscalationStepViewModel Row, TicketEscalationChainViewModel Editor);

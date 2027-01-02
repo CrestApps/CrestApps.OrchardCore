@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
-using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using CrestApps.OrchardCore.Tickets.Core;
@@ -16,7 +15,6 @@ using CrestApps.OrchardCore.Tickets.Notifications;
 using CrestApps.OrchardCore.Tickets.Recipes;
 using CrestApps.OrchardCore.Tickets.Reports.DataSources;
 using CrestApps.OrchardCore.Tickets.Services;
-using CrestApps.OrchardCore.Tickets.Workflows;
 using Json.Schema;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,13 +27,10 @@ using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
-using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
-using OrchardCore.Recipes;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Security.Permissions;
-using OrchardCore.Workflows.Helpers;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tickets.Escalations;
@@ -58,104 +53,6 @@ public sealed class EscalationsStartup : StartupBase
         services.AddPermissionProvider<TicketEscalationsPermissionProvider>();
         services.AddNavigationProvider<TicketEscalationsAdminMenu>();
     }
-}
-
-/// <summary>
-/// Tells the people an escalation step names through Orchard's notifications.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Notifications)]
-public sealed class EscalationNotificationsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.TryAddScoped<TicketNotificationSender>();
-        services.TryAddScoped<ITicketEscalationNotifier, TicketEscalationNotifier>();
-    }
-}
-
-/// <summary>
-/// The escalation chain workflow events and tasks.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
-public sealed class EscalationsWorkflowsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketEscalationChain>, TicketEscalationChainWorkflowHandler>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketEscalationObserver, TicketEscalationWorkflowObserver>());
-        services.AddActivity<TicketEscalationChainCreatedEvent, TicketRecordEventDisplayDriver<TicketEscalationChainCreatedEvent>>();
-        services.AddActivity<TicketEscalationChainUpdatedEvent, TicketRecordEventDisplayDriver<TicketEscalationChainUpdatedEvent>>();
-        services.AddActivity<TicketEscalationChainDeletedEvent, TicketRecordEventDisplayDriver<TicketEscalationChainDeletedEvent>>();
-        services.AddActivity<TicketEscalationStepRunEvent, TicketRecordEventDisplayDriver<TicketEscalationStepRunEvent>>();
-        services.AddActivity<SetTicketEscalationChainTask, TicketTaskDisplayDriver<SetTicketEscalationChainTask>>();
-        services.AddActivity<RunTicketEscalationTask, TicketTaskDisplayDriver<RunTicketEscalationTask>>();
-    }
-}
-
-/// <summary>
-/// The schemas of the escalation chain workflow activities.
-/// </summary>
-[RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.Workflows)]
-public sealed class EscalationsWorkflowsRecipeSchemaStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services
-            .AddWorkflowActivitySchema<TicketEscalationChainCreatedEventSchema>()
-            .AddWorkflowActivitySchema<TicketEscalationChainUpdatedEventSchema>()
-            .AddWorkflowActivitySchema<TicketEscalationChainDeletedEventSchema>()
-            .AddWorkflowActivitySchema<TicketEscalationStepRunEventSchema>()
-            .AddWorkflowActivitySchema<SetTicketEscalationChainTaskSchema>()
-            .AddWorkflowActivitySchema<RunTicketEscalationTaskSchema>();
-}
-
-/// <summary>
-/// The TicketEscalationChains recipe step.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
-public sealed class EscalationsRecipesStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddRecipeExecutionStep<TicketEscalationChainsRecipeStep>();
-}
-
-/// <summary>
-/// The escalation chains deployment step.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
-public sealed class EscalationsDeploymentStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddDeployment<TicketEscalationChainsDeploymentSource, TicketEscalationChainsDeploymentStep, SummaryDeploymentStepDisplayDriver<TicketEscalationChainsDeploymentStep>>();
-}
-
-/// <summary>
-/// The schemas of the escalation chains recipe and deployment steps.
-/// </summary>
-[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
-public sealed class EscalationsRecipesSchemaStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<IRecipeStep, TicketEscalationChainsRecipeStepSchema>();
-        services.AddDeploymentStepSchema<TicketEscalationChainsDeploymentStepSchema>();
-    }
-}
-
-/// <summary>
-/// The escalation steps data set of the Tickets data source.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
-public sealed class EscalationsDataSourcesStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddScoped<ITicketReportDataSet, TicketEscalationStepsReportDataSet>();
 }
 
 /// <summary>
@@ -303,24 +200,6 @@ internal sealed class TicketEscalationChainsRecipeStepSchema : RecipeStepSchemaB
             ],
             [TicketEscalationChainsRecipeStep.EntriesName]);
     }
-}
-
-/// <summary>
-/// Exports every escalation chain.
-/// </summary>
-public sealed class TicketEscalationChainsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
-{
-    private static readonly LocalizationSource _category = LocalizationSource.Create<TicketEscalationChainsDeploymentStep>("Tickets");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<TicketEscalationChainsDeploymentStep>("Ticket escalation chains");
-
-    /// <inheritdoc/>
-    public static string Name => TicketsConstants.RecipeSteps.EscalationChains;
-
-    /// <inheritdoc/>
-    public static LocalizationSource Category => _category;
-
-    /// <inheritdoc/>
-    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

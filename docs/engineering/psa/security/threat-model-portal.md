@@ -10,7 +10,7 @@ The client portal (`CrestApps.OrchardCore.ProfessionalServices.Portal`) and the 
 
 | Entry point | Who | Implemented in |
 | --- | --- | --- |
-| Portal home and sections | Signed-in portal users | `src/Modules/CrestApps.OrchardCore.ProfessionalServices.Portal/Controllers/ProfessionalServicesPortalController.cs`, `src/Modules/CrestApps.OrchardCore.ProfessionalServices.Portal/Services/ProfessionalServicesPortalServices.cs` (`ProfessionalServicesPortalAccess`, sections) |
+| Portal home and sections | Signed-in portal users | `src/Modules/CrestApps.OrchardCore.ProfessionalServices.Portal/Controllers/ProfessionalServicesPortalController.cs`, `src/Modules/CrestApps.OrchardCore.ProfessionalServices.Portal/Services/ProfessionalServicesPortalAccess.cs`, `ProfessionalServicesPortalSection.cs` |
 | Ticket portal | Portal users and guests | `src/Modules/CrestApps.OrchardCore.Tickets/Portal/TicketPortalController.cs` |
 | My Invoices, My Estimates | Portal users who may pay for the party | `src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/MyInvoicesController.cs`, `MyEstimatesController.cs` |
 | My Agreements | Portal users of the account | `src/Modules/CrestApps.OrchardCore.Agreements/Controllers/MyAgreementsController.cs` |
@@ -34,8 +34,8 @@ All PSA records through their portal services; the user's party memberships (`IP
 
 | Control | Implemented in |
 | --- | --- |
-| Portal access: who a user is to the portal (account, administrator), every list filtered to the user's account | `ProfessionalServicesPortalServices.cs` (`ProfessionalServicesPortalAccess`) |
-| Sections show only to whom they apply; administrator sections only to administrators | `ProfessionalServicesPortalServices.cs` (`ProfessionalServicesPortalSection.AdministratorsOnly`) |
+| Portal access: who a user is to the portal (account, administrator), every list filtered to the user's account | `ProfessionalServicesPortalAccess.cs` |
+| Sections show only to whom they apply; administrator sections only to administrators | `ProfessionalServicesPortalSection.cs` (`AdministratorsOnly`) |
 | Ticket portal access (own requests, account sharing, internal desks) | `src/Modules/CrestApps.OrchardCore.Tickets/Portal/TicketPortalAccess.cs` |
 | Invoice visibility (issued, billed to a party the user may pay for) | `src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultInvoiceVisibilityService.cs` |
 | MFA for portal administrators: Accounts puts every account admin in the Portal Administrator site role (`AccountAdministratorRoles`, the role named by the PSA feature through `AccountMembersOptions`) and takes them out when they stop being one; Orchard Core's `RoleTwoFactorAuthenticationHandler` with the `RoleLoginSettings` of `src/Modules/CrestApps.OrchardCore.ProfessionalServices/Recipes/professional-services.recipe.json` requires two-factor of that role. No CrestApps two-factor handler, no per-account flag | `src/Modules/CrestApps.OrchardCore.Accounts/Services/AccountAdministratorRoles.cs`; `src/Modules/CrestApps.OrchardCore.ProfessionalServices/Startup.cs` |

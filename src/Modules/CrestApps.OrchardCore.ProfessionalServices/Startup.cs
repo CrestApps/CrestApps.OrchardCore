@@ -2,9 +2,7 @@ using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.ProfessionalServices.Drivers;
 using CrestApps.OrchardCore.ProfessionalServices.Navigation;
-using CrestApps.OrchardCore.ProfessionalServices.Recipes;
 using CrestApps.OrchardCore.ProfessionalServices.Services;
-using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.DisplayManagement.Handlers;
@@ -39,55 +37,5 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IProfessionalServicesChecklistStep, StagesAndRatesChecklistStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IProfessionalServicesChecklistStep, AccountsChecklistStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IProfessionalServicesChecklistStep, StaffChecklistStep>());
-    }
-}
-
-/// <summary>
-/// Describes the professional services settings to CrestApps Recipes.
-/// </summary>
-[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
-public sealed class RecipesSchemaStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddScoped<ISiteSettingsSchemaDefinition, ProfessionalServicesSettingsSchema>();
-}
-
-/// <summary>
-/// The agreements step of the Get Started checklist, when Agreements is enabled.
-/// </summary>
-[RequireFeatures(AgreementsConstants.Features.Agreements)]
-public sealed class AgreementsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IProfessionalServicesChecklistStep, AgreementsChecklistStep>());
-    }
-}
-
-/// <summary>
-/// The default approval period of Settings > Professional services, for people without a pay schedule, when Time Approval is enabled.
-/// </summary>
-[RequireFeatures(CrestApps.OrchardCore.TimeTracker.TimeTrackerConstants.Features.Approvals)]
-public sealed class TimeApprovalStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.TimeTracker.Services.ITimeApprovalPeriodProvider, ProfessionalServicesTimeApprovalPeriodProvider>());
-    }
-}
-
-/// <summary>
-/// The Billing card of Settings > Professional services, the default invoice grouping of billing review, when Invoicing Billing is enabled.
-/// </summary>
-[RequireFeatures(CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Billing)]
-public sealed class BillingStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddSiteDisplayDriver<ProfessionalServicesBillingSettingsDisplayDriver>();
     }
 }

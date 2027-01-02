@@ -133,36 +133,3 @@ public sealed class ProfessionalServicesPortalController : Controller
         return RedirectToRoute("ProfessionalServicesPortalApprovals");
     }
 }
-
-/// <summary>
-/// The portal page.
-/// </summary>
-public class ProfessionalServicesPortalViewModel
-{
-    public ProfessionalServicesPortalViewer Viewer { get; set; }
-
-    public IReadOnlyList<ProfessionalServicesPortalTile> Tiles { get; set; } = [];
-
-    public int WaitingApprovals { get; set; }
-}
-
-/// <summary>
-/// The approvals page.
-/// </summary>
-public class ProfessionalServicesPortalApprovalsViewModel
-{
-    public string AccountName { get; set; }
-
-    public IReadOnlyList<ProfessionalServicesPortalApprovalItem> Requests { get; set; } = [];
-}
-
-/// <summary>
-/// A request waiting for the portal administrator's approval.
-/// </summary>
-/// <param name="Id">The request.</param>
-/// <param name="Number">Its number.</param>
-/// <param name="Subject">Its subject.</param>
-/// <param name="RequesterName">Who asked.</param>
-/// <param name="StepName">The step waited for.</param>
-/// <param name="CreatedUtc">When it was asked, in UTC; shown in the site's time zone.</param>
-public sealed record ProfessionalServicesPortalApprovalItem(string Id, string Number, string Subject, string RequesterName, string StepName, DateTime? CreatedUtc);

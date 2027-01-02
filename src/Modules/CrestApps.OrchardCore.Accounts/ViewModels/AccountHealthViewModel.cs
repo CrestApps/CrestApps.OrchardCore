@@ -1,6 +1,4 @@
 using CrestApps.OrchardCore.Accounts.Models;
-using CrestApps.OrchardCore.Accounts.Services;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Accounts.ViewModels;
 
@@ -19,24 +17,4 @@ public class AccountHealthViewModel
             >= 50 => "text-bg-warning",
             _ => "text-bg-danger",
         };
-}
-
-public class AccountRollUpViewModel
-{
-    internal IReadOnlyList<AccountRollUpRow> Children { get; set; } = [];
-}
-
-public class AccountHealthSettingsViewModel
-{
-    public List<AccountHealthWeightViewModel> Weights { get; set; } = [];
-}
-
-public class AccountHealthWeightViewModel
-{
-    public string Key { get; set; }
-
-    [BindNever]
-    public string Name { get; set; }
-
-    public int Weight { get; set; }
 }

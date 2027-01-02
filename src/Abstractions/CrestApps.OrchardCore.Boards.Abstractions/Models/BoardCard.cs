@@ -77,27 +77,3 @@ public sealed class BoardCard
     /// </summary>
     public BoardLane Lane { get; init; }
 }
-
-/// <summary>
-/// A badge on a card.
-/// </summary>
-/// <param name="Text">What the badge says.</param>
-/// <param name="Icon">The classes of its Font Awesome icon, if any.</param>
-/// <param name="Title">What it is, shown on hover.</param>
-/// <param name="Color">The color of its icon, if any.</param>
-/// <param name="Variant">A Bootstrap color the whole badge takes, such as <c>danger</c>; empty for a plain badge.</param>
-public sealed record BoardCardTag(string Text, string Icon = null, string Title = null, string Color = null, string Variant = null);
-
-/// <summary>
-/// A swimlane: the row of a board that holds the cards with one value of the swimlane field.
-/// </summary>
-/// <param name="Key">The value, such as a user id; empty for the cards with none.</param>
-/// <param name="Name">The row's name.</param>
-public sealed record BoardLane(string Key, string Name);
-
-/// <summary>
-/// A field a board source can group cards by in swimlanes.
-/// </summary>
-/// <param name="Name">The field's technical name, kept on the board.</param>
-/// <param name="DisplayName">The field's name as people see it.</param>
-public sealed record BoardSwimlaneField(string Name, string DisplayName);

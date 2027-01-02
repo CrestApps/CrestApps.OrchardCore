@@ -1,21 +1,10 @@
 using System.Linq.Expressions;
-using CrestApps.OrchardCore.Approvals;
-using CrestApps.OrchardCore.Core.Services;
-using CrestApps.OrchardCore.FollowUps;
-using CrestApps.OrchardCore.KnowledgeBase.Migrations;
-using CrestApps.OrchardCore.Approvals.Models;
-using CrestApps.OrchardCore.KnowledgeBase.Recipes;
 using CrestApps.OrchardCore.KnowledgeBase.Reports;
-using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
-using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
-using CrestApps.OrchardCore.Tickets;
-using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Json.Schema;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -29,17 +18,10 @@ using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
-using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
-using OrchardCore.Workflows.Abstractions.Models;
-using OrchardCore.Workflows.Activities;
-using OrchardCore.Workflows.Display;
-using OrchardCore.Workflows.Helpers;
-using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
 using ISession = YesSql.ISession;
 
@@ -66,143 +48,6 @@ public sealed class LifecycleStartup : StartupBase
         services.AddScoped<IContentHandler, KnowledgeArticleLifecycleHandler>();
         services.AddPermissionProvider<KnowledgeLifecyclePermissionProvider>();
     }
-}
-
-/// <summary>
-/// Publishing an article of a governed category asks Approvals.
-/// </summary>
-[Feature(KnowledgeLifecycleConstants.Feature)]
-[RequireFeatures(ApprovalsConstants.Features.Approvals)]
-public sealed class LifecycleApprovalsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.TryAddScoped<IKnowledgeArticleApprovalGateway, KnowledgeArticleApprovalGateway>();
-        services.AddDisplayDriver<ApprovalRequest, KnowledgeArticleApprovalDisplayDriver>();
-        services.AddApprovalType<KnowledgeArticleApprovalHandler>(KnowledgeLifecycleConstants.ApprovalType, type =>
-        {
-            type.DisplayName = LocalizationSource.Create<LifecycleApprovalsStartup>("Knowledge article");
-            type.Description = LocalizationSource.Create<LifecycleApprovalsStartup>("Publishing an article of a governed knowledge base category.");
-
-            // A forwarded e-mail must not be enough to publish an article.
-            type.RequireSignedInDecision = true;
-        });
-    }
-}
-
-/// <summary>
-/// Reminds an article's owner to review it on its review date, as a kind of follow-up.
-/// </summary>
-[Feature(KnowledgeLifecycleConstants.Feature)]
-[RequireFeatures(FollowUpsConstants.Features.FollowUps)]
-public sealed class LifecycleFollowUpsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.TryAddScoped<SiteCalendar>();
-        services.TryAddScoped<KnowledgeArticleReviewScheduler>();
-        services.AddFollowUpKind<KnowledgeArticleReviewFollowUpHandler>(KnowledgeLifecycleConstants.ReviewFollowUpKind, kind =>
-        {
-            kind.DisplayName = LocalizationSource.Create<LifecycleFollowUpsStartup>("Knowledge article review");
-            kind.Description = LocalizationSource.Create<LifecycleFollowUpsStartup>("Reminds the owner of a published article to review it. The days are counted from the article's review date: 0 is the day itself.");
-            kind.DefaultOffsets = [TimeSpan.Zero];
-        });
-        services.AddScoped<IContentHandler, KnowledgeArticleReviewFollowUpTrigger>();
-        services.AddResumableStep<KnowledgeArticleReviewFollowUpsStep>();
-        services.AddDataMigration<KnowledgeArticleReviewFollowUpsMigrations>();
-    }
-}
-
-/// <summary>
-/// Create Article from a ticket, the ticket's Knowledge panel and the DocumentedBy link kind.
-/// </summary>
-[Feature(KnowledgeLifecycleConstants.Feature)]
-[RequireFeatures(TicketsConstants.Features.Tickets)]
-public sealed class LifecycleTicketsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddRecordLinkKind(
-            KnowledgeLifecycleConstants.DocumentedBy,
-            KnowledgeLifecycleConstants.Documents,
-            LocalizationSource.Create<LifecycleTicketsStartup>("Documented by"),
-            LocalizationSource.Create<LifecycleTicketsStartup>("Documents"));
-        services.TryAddScoped<KnowledgeArticleDrafts>();
-        services.AddContentPart<global::CrestApps.OrchardCore.Tickets.Models.TicketPart>()
-            .UseDisplayDriver<TicketKnowledgeArticlesDisplayDriver>();
-    }
-}
-
-/// <summary>
-/// The lifecycle workflow events and the Retire Knowledge Article task.
-/// </summary>
-[Feature(KnowledgeLifecycleConstants.Feature)]
-[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
-public sealed class LifecycleWorkflowsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IKnowledgeArticleLifecycleObserver, KnowledgeArticleWorkflowObserver>());
-        services.AddActivity<KnowledgeArticleStateChangedEvent, KnowledgeArticleEventDisplayDriver<KnowledgeArticleStateChangedEvent>>();
-        services.AddActivity<KnowledgeArticleReviewDueEvent, KnowledgeArticleEventDisplayDriver<KnowledgeArticleReviewDueEvent>>();
-        services.AddActivity<RetireKnowledgeArticleTask, RetireKnowledgeArticleTaskDisplayDriver>();
-    }
-}
-
-/// <summary>
-/// Describes the lifecycle and governance parts to CrestApps Recipes.
-/// </summary>
-[Feature(KnowledgeLifecycleConstants.Feature)]
-[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
-public sealed class LifecycleRecipesSchemaStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services
-            .AddScoped<IContentSchemaDefinition, KnowledgeArticleLifecyclePartSchemaDefinition>()
-            .AddScoped<IContentSchemaDefinition, KnowledgeCategoryGovernancePartSchemaDefinition>();
-}
-
-/// <summary>
-/// The schemas of the lifecycle workflow activities.
-/// </summary>
-[Feature(KnowledgeLifecycleConstants.Feature)]
-[RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.Workflows)]
-public sealed class LifecycleWorkflowsRecipeSchemaStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services
-            .AddWorkflowActivitySchema<KnowledgeArticleStateChangedEventSchema>()
-            .AddWorkflowActivitySchema<KnowledgeArticleReviewDueEventSchema>()
-            .AddWorkflowActivitySchema<RetireKnowledgeArticleTaskSchema>();
-}
-
-/// <summary>
-/// The knowledge articles data set of the Knowledge Base data source.
-/// </summary>
-[Feature(KnowledgeLifecycleConstants.Feature)]
-[RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
-public sealed class LifecycleDataSourcesStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddScoped<IKnowledgeBaseReportDataSet, KnowledgeArticlesReportDataSet>();
-}
-
-/// <summary>
-/// The Knowledge Base Lifecycle permissions.
-/// </summary>
-public static class KnowledgeLifecyclePermissions
-{
-    /// <summary>
-    /// Retire articles and read the articles' lifecycle data set.
-    /// </summary>
-    public static readonly Permission ManageArticles = new("ManageKnowledgeArticles", LocalizationSource.Create("Manage knowledge article lifecycle", typeof(KnowledgeLifecyclePermissions)));
 }
 
 internal sealed class KnowledgeLifecyclePermissionProvider : IPermissionProvider
@@ -262,26 +107,6 @@ internal sealed class KnowledgeArticleLifecyclePartDisplayDriver : ContentPartDi
 }
 
 /// <summary>
-/// The lifecycle editor of an article.
-/// </summary>
-public class KnowledgeArticleLifecycleViewModel
-{
-    public List<string> Owner { get; set; } = [];
-
-    public DateOnly? ReviewDate { get; set; }
-
-    public bool KnownError { get; set; }
-
-    public string KnownErrorTicketId { get; set; }
-
-    [BindNever]
-    public KnowledgeArticleState State { get; set; }
-
-    [BindNever]
-    public bool ChangedSinceRequest { get; set; }
-}
-
-/// <summary>
 /// Edits whether a category is governed.
 /// </summary>
 internal sealed class KnowledgeCategoryGovernancePartDisplayDriver : ContentPartDisplayDriver<KnowledgeCategoryGovernancePart>
@@ -298,137 +123,6 @@ internal sealed class KnowledgeCategoryGovernancePartDisplayDriver : ContentPart
 
         return Edit(part, context);
     }
-}
-
-/// <summary>
-/// The governance editor of a category.
-/// </summary>
-public class KnowledgeCategoryGovernanceViewModel
-{
-    public bool RequiresApproval { get; set; }
-}
-
-/// <summary>
-/// Starts when an article moves to another state. Input: ContentItemId, Title, State, Previous, OwnerId.
-/// </summary>
-public sealed class KnowledgeArticleStateChangedEvent : EventActivity
-{
-    private readonly IStringLocalizer S;
-
-    public KnowledgeArticleStateChangedEvent(IStringLocalizer<KnowledgeArticleStateChangedEvent> stringLocalizer) => S = stringLocalizer;
-
-    public override string Name => nameof(KnowledgeArticleStateChangedEvent);
-
-    public override LocalizedString DisplayText => S["Knowledge Article State Changed"];
-
-    public override LocalizedString Category => S["Knowledge base"];
-
-    public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext) => [new Outcome(S["Done"])];
-
-    public override ActivityExecutionResult Resume(WorkflowExecutionContext workflowContext, ActivityContext activityContext) => Outcome("Done");
-}
-
-/// <summary>
-/// Starts when an article is due for review, with each step of its follow-up, after its owner was told. Input:
-/// ContentItemId, Title, OwnerId, ReviewDate (yyyy-MM-dd).
-/// </summary>
-public sealed class KnowledgeArticleReviewDueEvent : EventActivity
-{
-    private readonly IStringLocalizer S;
-
-    public KnowledgeArticleReviewDueEvent(IStringLocalizer<KnowledgeArticleReviewDueEvent> stringLocalizer) => S = stringLocalizer;
-
-    public override string Name => nameof(KnowledgeArticleReviewDueEvent);
-
-    public override LocalizedString DisplayText => S["Knowledge Article Review Due"];
-
-    public override LocalizedString Category => S["Knowledge base"];
-
-    public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext) => [new Outcome(S["Done"])];
-
-    public override ActivityExecutionResult Resume(WorkflowExecutionContext workflowContext, ActivityContext activityContext) => Outcome("Done");
-}
-
-/// <summary>
-/// Shows a knowledge article event in the workflow editor; it has nothing to set.
-/// </summary>
-/// <typeparam name="TActivity">The event.</typeparam>
-public sealed class KnowledgeArticleEventDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity>
-    where TActivity : EventActivity
-{
-}
-
-/// <summary>
-/// Retires an article: it leaves the help center and stays, Retired, for the record. Its field is Liquid giving the
-/// article's content item id.
-/// </summary>
-public sealed class RetireKnowledgeArticleTask : TaskActivity<RetireKnowledgeArticleTask>
-{
-    private readonly IContentManager _contentManager;
-    private readonly KnowledgeArticlePublishGate _gate;
-    private readonly IWorkflowExpressionEvaluator _expressionEvaluator;
-    private readonly IStringLocalizer S;
-
-    public RetireKnowledgeArticleTask(IContentManager contentManager, KnowledgeArticlePublishGate gate, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer<RetireKnowledgeArticleTask> stringLocalizer)
-    {
-        _contentManager = contentManager;
-        _gate = gate;
-        _expressionEvaluator = expressionEvaluator;
-        S = stringLocalizer;
-    }
-
-    public override LocalizedString DisplayText => S["Retire Knowledge Article"];
-
-    public override LocalizedString Category => S["Knowledge base"];
-
-    /// <summary>
-    /// Gets or sets the Liquid that gives the article's content item id.
-    /// </summary>
-    public string ArticleIdExpression
-    {
-        get => GetProperty(() => "{{ Workflow.Input.ContentItemId }}");
-        set => SetProperty(value);
-    }
-
-    public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
-        => [new Outcome(S["Done"]), new Outcome(S["Failed"])];
-
-    public override async Task<ActivityExecutionResult> ExecuteAsync(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
-    {
-        var id = (await _expressionEvaluator.EvaluateAsync(new WorkflowExpression<string>(ArticleIdExpression), workflowContext, null))?.Trim();
-
-        if (string.IsNullOrEmpty(id) || await _contentManager.GetAsync(id, VersionOptions.Published) is not { } article || !article.Has<KnowledgeArticleLifecyclePart>())
-        {
-            workflowContext.LastResult = S["The published article wasn't found."].Value;
-
-            return Outcome("Failed");
-        }
-
-        _gate.Retire(article.ContentItemId);
-        await _contentManager.UnpublishAsync(article);
-
-        return Outcome("Done");
-    }
-}
-
-/// <summary>
-/// The editor of <see cref="RetireKnowledgeArticleTask"/>.
-/// </summary>
-public sealed class RetireKnowledgeArticleTaskDisplayDriver : ActivityDisplayDriver<RetireKnowledgeArticleTask, RetireKnowledgeArticleTaskViewModel>
-{
-    protected override void EditActivity(RetireKnowledgeArticleTask activity, RetireKnowledgeArticleTaskViewModel model)
-        => model.ArticleIdExpression = activity.ArticleIdExpression;
-
-    protected override void UpdateActivity(RetireKnowledgeArticleTaskViewModel model, RetireKnowledgeArticleTask activity)
-        => activity.ArticleIdExpression = model.ArticleIdExpression?.Trim();
-}
-
-/// <summary>
-/// The fields of <see cref="RetireKnowledgeArticleTask"/>.
-/// </summary>
-public class RetireKnowledgeArticleTaskViewModel
-{
-    public string ArticleIdExpression { get; set; }
 }
 
 /// <summary>

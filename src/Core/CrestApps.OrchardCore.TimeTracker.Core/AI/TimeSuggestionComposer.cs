@@ -2,50 +2,9 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Calendars;
-using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Services;
 
 namespace CrestApps.OrchardCore.TimeTracker.Core.AI;
-
-/// <summary>
-/// A block of a person's day the time suggestion proposes: one record, with the minutes of the work on it.
-/// </summary>
-public sealed class TimeSuggestionCandidate
-{
-    /// <summary>Gets or sets the record the time is for.</summary>
-    public RecordRef Subject { get; set; }
-
-    /// <summary>Gets or sets what the work was about.</summary>
-    public string Title { get; set; }
-
-    /// <summary>Gets or sets the kinds of activity, such as TicketReply or CalendarEvent.</summary>
-    public List<string> Kinds { get; set; } = [];
-
-    /// <summary>Gets or sets when the first piece of work started, in UTC.</summary>
-    public DateTime StartUtc { get; set; }
-
-    /// <summary>Gets or sets when the last piece ended, in UTC.</summary>
-    public DateTime EndUtc { get; set; }
-
-    /// <summary>Gets or sets the minutes worked, overlaps counted once.</summary>
-    public int Minutes { get; set; }
-}
-
-/// <summary>
-/// Time already logged on a day.
-/// </summary>
-/// <param name="Subject">The record it was logged for, as <c>Kind:Id</c>, or <see langword="null"/>.</param>
-/// <param name="StartUtc">When it started, in UTC.</param>
-/// <param name="EndUtc">When it ended, in UTC, or <see langword="null"/> while it runs.</param>
-public sealed record LoggedTime(string Subject, DateTime StartUtc, DateTime? EndUtc);
-
-/// <summary>
-/// A time stage a suggestion may choose.
-/// </summary>
-/// <param name="Id">Its id.</param>
-/// <param name="Name">Its name.</param>
-/// <param name="Code">Its code.</param>
-public sealed record TimeSuggestionStage(string Id, string Name, string Code);
 
 /// <summary>
 /// Suggests a person's time for a day from their own activity: the work on each record on that local day, overlaps

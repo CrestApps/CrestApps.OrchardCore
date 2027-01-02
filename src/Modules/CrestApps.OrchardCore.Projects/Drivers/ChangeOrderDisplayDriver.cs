@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -143,65 +142,4 @@ internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
         => _httpContextAccessor.HttpContext?.User is { } user
             && await _projects.FindByIdAsync(projectId) is { } project
             && await _access.CanViewFinancialsAsync(user, project);
-}
-
-/// <summary>
-/// The editor of a change order.
-/// </summary>
-public class ChangeOrderViewModel
-{
-    /// <summary>Gets or sets the number, shown once given.</summary>
-    [BindNever]
-    public string Number { get; set; }
-
-    /// <summary>Gets or sets the title.</summary>
-    public string Title { get; set; }
-
-    /// <summary>Gets or sets what changes and why.</summary>
-    public string Description { get; set; }
-
-    /// <summary>Gets or sets the phase.</summary>
-    public string PhaseId { get; set; }
-
-    /// <summary>Gets or sets the budget category.</summary>
-    public ProjectCostCategory Category { get; set; }
-
-    /// <summary>Gets or sets the effort the change adds, in hours.</summary>
-    public decimal EffortHours { get; set; }
-
-    /// <summary>Gets or sets the amount the change adds to the budget.</summary>
-    public decimal AmountDelta { get; set; }
-
-    /// <summary>Gets or sets the project's currency.</summary>
-    [BindNever]
-    public string Currency { get; set; }
-
-    /// <summary>Gets or sets whether the amount is shown.</summary>
-    [BindNever]
-    public bool ShowAmount { get; set; }
-
-    /// <summary>Gets or sets the phases to choose from.</summary>
-    [BindNever]
-    public IList<SelectListItem> Phases { get; set; } = [];
-}
-
-/// <summary>
-/// A change order's row of the list.
-/// </summary>
-public class ChangeOrderSummaryViewModel
-{
-    /// <summary>Gets or sets the change order.</summary>
-    public ChangeOrder ChangeOrder { get; set; }
-
-    /// <summary>Gets or sets whether its amount is shown.</summary>
-    public bool ShowAmount { get; set; }
-
-    /// <summary>Gets or sets why the viewer can't decide it now, or <see langword="null"/>.</summary>
-    public string DecisionBlocker { get; set; }
-
-    /// <summary>Gets or sets whether the viewer may approve or reject it now.</summary>
-    public bool CanDecide { get; set; }
-
-    /// <summary>Gets or sets whether it is a draft that can be submitted: its project is neither closed nor cancelled.</summary>
-    public bool CanSubmit { get; set; }
 }

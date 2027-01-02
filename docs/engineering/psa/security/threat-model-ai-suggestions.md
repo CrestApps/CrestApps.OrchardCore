@@ -13,7 +13,7 @@ AI Suggestions (`CrestApps.OrchardCore.AI.Suggestions` with its core): the sugge
 | Ask for a suggestion (from a record's panel, or through a `suggest*` AI tool) | Signed-in staff with Ask for AI Suggestions; a tool call only when the tool's rule, `AISuggestionToolPolicy<TKind>`, allows it | Each kind (for example `src/Modules/CrestApps.OrchardCore.Tickets/AI/Suggestions/`), `src/Core/CrestApps.OrchardCore.AI.Suggestions.Core/Services/DefaultAISuggestionService.cs` |
 | Suggestions list, accept, reject, undo | The suggestion's user; holders of View All or Manage AI Suggestions | `src/Modules/CrestApps.OrchardCore.AI.Suggestions/Controllers/AISuggestionsController.cs` |
 | Automatic triage above a desk's confidence threshold | Workflow or the ticket handler | `src/Modules/CrestApps.OrchardCore.Tickets/AI/TriageTicketTask.cs` |
-| Suggestions data set | Report readers | `src/Modules/CrestApps.OrchardCore.AI.Suggestions/Reports/AISuggestionsDataSource.cs` |
+| Suggestions data set | Report readers | `src/Modules/CrestApps.OrchardCore.AI.Suggestions/Reports/AISuggestionsDataSet.cs` |
 | The AI model (outbound) | System | `IAISuggestionModel` over the site's AI deployment |
 | Prompt templates | Administrators (templates ship with modules) | `Templates/Prompts/*.md` of each module |
 

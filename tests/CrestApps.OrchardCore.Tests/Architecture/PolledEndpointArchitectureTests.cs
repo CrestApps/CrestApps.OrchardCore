@@ -50,10 +50,10 @@ public sealed partial class PolledEndpointArchitectureTests
         ["Telephony/Assets/js/soft-phone/transfer-panel.js"] = Calls(1, "Telephony:Hubs.TelephonyHub"),
         ["TenantHierarchy/Views/ChildTenants/Index.cshtml"] = Calls(1, "TenantHierarchy:Controllers.ChildTenantsController.Status"),
         ["Tickets/Views/Tickets/Display.cshtml"] = Calls(1, "Tickets:Controllers.TicketsController.Presence"),
-        ["Workforce.ContactCenter/Views/Adherence/Index.cshtml"] = Calls(1, "Workforce.ContactCenter:Controllers.AdherenceController.Rows"),
+        ["Workforce.ContactCenter/Assets/js/adherence-board.js"] = Calls(1, "Workforce.ContactCenter:Controllers.AdherenceController.Rows"),
 
         // Calls that are the person's own activity, or that stop on their own.
-        ["Checkout/Assets/js/checkout-payment.js"] = Exempt(1, "Asks for the payment the person just made, and stops after a set number of tries."),
+        ["Checkout/Assets/js/checkout-payment.js"] = Exempt(2, "Asks for the payment the person just made, waiting longer when the server asks it to, and stops after a set number of tries."),
         ["Learning.Packages/Assets/js/learning-package-player.js"] = Exempt(2, "Sends what the learner did in the package, and nothing when they did nothing; the other timer only watches the package's window."),
         ["Learning/Assets/js/learning-player.js"] = Exempt(1, "Records the time a learner spends on the course item on screen, while the page is visible: reading or watching it is what the session is for."),
         ["Surveys/Assets/js/survey-runner.js"] = Exempt(3, "Counts down on the page and submits the person's answers once the time is up; the third timer waits before it sends the person's own request again when the server is busy."),

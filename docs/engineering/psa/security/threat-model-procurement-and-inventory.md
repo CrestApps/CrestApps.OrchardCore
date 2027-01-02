@@ -34,7 +34,7 @@ Stock items, levels, movements and reservations; stock locations; purchase requi
 
 | Control | Implemented in |
 | --- | --- |
-| Requisition access: own requisitions, buyers all | `src/Core/CrestApps.OrchardCore.Inventory.Core/Services/PurchaseRequisitionAccess.cs` |
+| Requisition access: own requisitions, buyers all | `src/Core/CrestApps.OrchardCore.Inventory.Core/Services/PurchaseRequisitionAccessService.cs` |
 | Purchase-order rules: lines change only on a draft, costs only once ordered, location only to a listed one | Purchase-order services of the inventory core |
 | Stock changes: optimistic concurrency, refused negative counts and empty adjustments | Inventory stock services |
 | Inventory permissions | `src/Modules/CrestApps.OrchardCore.Inventory/InventoryPermissions.cs` |

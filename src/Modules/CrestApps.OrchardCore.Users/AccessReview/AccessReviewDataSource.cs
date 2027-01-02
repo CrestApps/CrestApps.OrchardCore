@@ -4,13 +4,6 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Users.AccessReview;
 
 /// <summary>
-/// A data set of the access review.
-/// </summary>
-public interface IAccessReviewDataSet : IRecordDataSet
-{
-}
-
-/// <summary>
 /// The access review: who may sign in, with which roles and factors and when they last did; what each role grants; and
 /// the memberships that widen what someone sees (teams, accounts, projects). A reviewer reads it with the
 /// <c>ViewAccessReview</c> permission, in a report or a data pipeline, to certify access each period. It shows no

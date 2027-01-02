@@ -1,6 +1,4 @@
 using CrestApps.OrchardCore.Invoicing.Models;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
@@ -54,61 +52,4 @@ public interface IEstimateConversionTarget
     /// <returns>Why, or <see langword="null"/>.</returns>
     string ExplainRefusal(Estimate estimate, EstimateSection section)
         => null;
-}
-
-/// <summary>
-/// Decides how billable work is grouped into invoices, such as one invoice per project. Modules register theirs with
-/// <c>AddInvoiceGroupingPolicy</c>; billing reads the one whose name the settings choose.
-/// </summary>
-public interface IInvoiceGroupingPolicy
-{
-    /// <summary>
-    /// Gets the policy's name, such as <c>PerProject</c>.
-    /// </summary>
-    string Name { get; }
-
-    /// <summary>
-    /// Gives the key billable items with the same value are invoiced together under.
-    /// </summary>
-    /// <param name="item">The billable item.</param>
-    /// <returns>The key; <see langword="null"/> leaves the item to the default grouping (by party and currency).</returns>
-    string GroupKeyOf(BillableItem item);
-}
-
-/// <summary>
-/// Registers estimate conversion targets and invoice grouping policies.
-/// </summary>
-public static class InvoicingExtensionPointExtensions
-{
-    /// <summary>
-    /// Adds an estimate conversion target.
-    /// </summary>
-    /// <typeparam name="TTarget">The target.</typeparam>
-    /// <param name="services">The services.</param>
-    /// <returns>The services.</returns>
-    public static IServiceCollection AddEstimateConversionTarget<TTarget>(this IServiceCollection services)
-        where TTarget : class, IEstimateConversionTarget
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IEstimateConversionTarget, TTarget>());
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds an invoice grouping policy.
-    /// </summary>
-    /// <typeparam name="TPolicy">The policy.</typeparam>
-    /// <param name="services">The services.</param>
-    /// <returns>The services.</returns>
-    public static IServiceCollection AddInvoiceGroupingPolicy<TPolicy>(this IServiceCollection services)
-        where TPolicy : class, IInvoiceGroupingPolicy
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceGroupingPolicy, TPolicy>());
-
-        return services;
-    }
 }

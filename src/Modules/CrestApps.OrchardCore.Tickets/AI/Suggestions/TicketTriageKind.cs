@@ -22,40 +22,6 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tickets.AI.Suggestions;
 
 /// <summary>
-/// The base of the ticket suggestion kinds: about a ticket, opened on the ticket's page.
-/// </summary>
-public abstract class TicketSuggestionKind : AISuggestionKindBase
-{
-    /// <inheritdoc/>
-    public override string SubjectKind
-        => TicketsConstants.RecordKind;
-
-    /// <inheritdoc/>
-    public override Permission ToolPermission
-        => TicketsPermissions.ViewAssignedTickets;
-
-    /// <inheritdoc/>
-    public override IDictionary<string, object> GetSubjectRoute(RecordRef subject)
-        => subject.IsEmpty
-            ? null
-            : new Dictionary<string, object>
-            {
-                ["area"] = TicketsConstants.Features.Tickets,
-                ["controller"] = "Tickets",
-                ["action"] = "Display",
-                ["id"] = subject.Id,
-            };
-
-    /// <summary>
-    /// The route of a ticket.
-    /// </summary>
-    /// <param name="ticketId">The ticket.</param>
-    /// <returns>The route values.</returns>
-    protected IDictionary<string, object> TicketRoute(string ticketId)
-        => GetSubjectRoute(new RecordRef(TicketsConstants.RecordKind, ticketId));
-}
-
-/// <summary>
 /// Ticket triage: the category, priority and desk the desk's AI assistant suggests for a ticket, with its confidence. A
 /// person accepts it; for the workflow task, the desk's settings say what is set without one. Either way the suggestion
 /// records what was changed so it can be undone.

@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Indexes;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
@@ -192,67 +191,5 @@ public sealed class AllocationStore : DocumentCatalog<Allocation, AllocationInde
             .ListAsync(cancellationToken);
 
         return (await LoadedAsync(page), count);
-    }
-}
-
-/// <summary>
-/// Which allocations a list shows.
-/// </summary>
-public sealed class AllocationListQuery
-{
-    /// <summary>Gets or sets the status, or <see langword="null"/> for both.</summary>
-    public AllocationStatus? Status { get; set; }
-
-    /// <summary>Gets or sets the kind, or <see langword="null"/> for both.</summary>
-    public AllocationKind? Kind { get; set; }
-
-    /// <summary>Gets or sets the people, or none for all in scope.</summary>
-    public IReadOnlyCollection<string> StaffMemberIds { get; set; } = [];
-
-    /// <summary>Gets or sets the work role, or <see langword="null"/>.</summary>
-    public string WorkRoleId { get; set; }
-
-    /// <summary>Gets or sets whether only allocations in conflict are listed.</summary>
-    public bool ConflictsOnly { get; set; }
-
-    /// <summary>Gets or sets the first date allocations must reach, or <see langword="null"/>.</summary>
-    public DateOnly? From { get; set; }
-
-    /// <summary>Gets or sets the last date allocations must start by, or <see langword="null"/>.</summary>
-    public DateOnly? To { get; set; }
-
-    /// <summary>Gets or sets how many to skip.</summary>
-    public int Skip { get; set; }
-
-    /// <summary>Gets or sets how many to take, at most 200.</summary>
-    public int Take { get; set; } = 50;
-}
-
-/// <summary>
-/// The allocations a user may see, as one rule the list, the board and the data set apply in SQL.
-/// </summary>
-public static class AllocationScopeFilter
-{
-    // A value no id ever has, so an empty list matches nothing in an IN clause.
-    private static readonly string[] _none = ["\u0000"];
-
-    /// <summary>
-    /// Gets the scope as a condition on <see cref="AllocationIndex"/>: everything, or the people of the scope and the
-    /// bookings of work roles.
-    /// </summary>
-    /// <param name="scope">The scope.</param>
-    /// <returns>The condition.</returns>
-    public static Expression<Func<AllocationIndex, bool>> ToPredicate(ResourcePlanScope scope)
-    {
-        ArgumentNullException.ThrowIfNull(scope);
-
-        if (scope.All)
-        {
-            return index => true;
-        }
-
-        var ids = scope.StaffMemberIds is { Count: > 0 } ? scope.StaffMemberIds.ToArray() : _none;
-
-        return index => index.StaffMemberId == null || index.StaffMemberId.IsIn(ids);
     }
 }

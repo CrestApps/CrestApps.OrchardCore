@@ -15,9 +15,9 @@ Invoicing (`CrestApps.OrchardCore.Invoicing`: estimates, invoices, credit notes,
 | Portal My Invoices and My Estimates | Portal users who may pay for the party | `src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/MyInvoicesController.cs`, `MyEstimatesController.cs` |
 | Invoicing API | API clients | Invoicing API endpoints |
 | Invoicing AI tools (issue, void, credit, payments, estimates) | Staff with the permission of the matching admin action, the tool's declared rule (for example `voidInvoice` `VoidInvoices`, `recordInvoicePayment` `RecordInvoicePayments`, `issueInvoice` `IssueInvoicePolicy`; see [`tool-access-rules.md`](../../ai/tool-access-rules.md)); money changes also need the caller's own preview token | Invoicing AI tools |
-| Billing review (adjust, approve, post, reverse) | Finance | `src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/BillingReviewService.cs` |
+| Billing review (adjust, approve, post, reverse) | Finance | `src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultBillingReviewService.cs` |
 | Rate cards and work roles | Rates administrators | Rates admin controllers |
-| Expense reports and receipts | Workers, approvers, finance | `src/Modules/CrestApps.OrchardCore.Expenses/Controllers/ExpenseReportsController.cs`, `ExpenseCatalogControllers.cs` |
+| Expense reports and receipts | Workers, approvers, finance | `src/Modules/CrestApps.OrchardCore.Expenses/Controllers/ExpenseReportsController.cs`, `ExpenseCategoriesController.cs`, `ExpensePoliciesController.cs`, `MileageRatesController.cs` |
 | Accounting webhook `accounting-sync/webhooks/{provider}` (anonymous) | The chosen accounting provider | `src/Modules/CrestApps.OrchardCore.AccountingSync/Endpoints/AccountingWebhookEndpoint.cs` |
 | Accounting mappings and sync log | Finance administrators | `src/Modules/CrestApps.OrchardCore.AccountingSync/Controllers/AccountingMappingsController.cs`, `AccountingSyncLogController.cs` |
 | Invoicing, expenses and rates data sets | Report readers | `src/Modules/CrestApps.OrchardCore.Invoicing/Reports/InvoicingDataSource.cs`, `src/Modules/CrestApps.OrchardCore.Expenses/Reports/ExpensesReportDataSource.cs` |
@@ -40,12 +40,12 @@ Invoicing catalogs (`InvoicingConstants.CollectionName`) with invoice, estimate 
 | Customer visibility: issued invoices billed to a party the user may pay for | `src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultInvoiceVisibilityService.cs` |
 | Public estimate copy without costs; evidence of the acceptance with the document's SHA-256 (`AssentEvidence` of Signatures); estimate page rate limit | `src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/EstimatePublicCopy.cs`, `EstimateController.cs` |
 | AI preview tokens: a money-changing tool needs a token previewed by the same user for the same action | `src/Core/CrestApps.OrchardCore.AI.Core/AIActionPreviewTokens.cs` |
-| Billing review: adjustments need a reason; posting once; reverse only before issue | `BillingReviewService.cs` |
+| Billing review: adjustments need a reason; posting once; reverse only before issue | `DefaultBillingReviewService.cs` |
 | Expense access: own reports, approvers and finance | `src/Core/CrestApps.OrchardCore.Expenses.Core/Services/DefaultExpenseAccessService.cs` |
 | Cost rates need View Cost Rates, also in the API | Rates resolver and API |
 | Accounting webhook: only the chosen provider, HMAC with the webhook key, dedupe by body hash, 256 KB cap, per-IP rate limit (WP16-T01) | `AccountingWebhookEndpoint.cs`, `src/Modules/CrestApps.OrchardCore.AccountingSync/Startup.cs` (`RateLimitsStartup`) |
 | Accounting sync: exactly once per record, under concurrency, with retries and a log | `src/Core/CrestApps.OrchardCore.AccountingSync.Core/Services/DefaultAccountingSyncService.cs` |
-| Audit Trail events for rates | `src/Modules/CrestApps.OrchardCore.Rates/AuditTrail/RatesAuditTrail.cs` |
+| Audit Trail events for rates | `src/Modules/CrestApps.OrchardCore.Rates/AuditTrail/RatesAuditTrailEvents.cs` |
 
 ## Threats
 

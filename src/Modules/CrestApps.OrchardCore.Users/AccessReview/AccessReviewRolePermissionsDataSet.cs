@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Users.AccessReview;
 /// role), so a reviewer sees what each role lets its users do. Permissions that imply others are listed as granted; a
 /// permission granted only because another one implies it is not listed again.
 /// </summary>
-public sealed class AccessReviewRolePermissionsDataSet : RecordDataSet<AccessReviewRolePermissionsDataSet.Row>, IAccessReviewDataSet
+public sealed class AccessReviewRolePermissionsDataSet : RecordDataSet<AccessReviewRolePermissionRow>, IAccessReviewDataSet
 {
     /// <summary>
     /// The data set's technical name.
@@ -60,7 +60,7 @@ public sealed class AccessReviewRolePermissionsDataSet : RecordDataSet<AccessRev
         => AccessReviewSupport.CanReadAsync(_authorizationService, context);
 
     /// <inheritdoc />
-    protected override async IAsyncEnumerable<Row> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async IAsyncEnumerable<AccessReviewRolePermissionRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var permissions = (await _permissionService.GetPermissionsAsync())
             .GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
@@ -75,7 +75,7 @@ public sealed class AccessReviewRolePermissionsDataSet : RecordDataSet<AccessRev
 
             if (await _roleService.IsAdminRoleAsync(item.RoleName))
             {
-                yield return new Row(item.RoleName, description, true, null, null, null, true, true);
+                yield return new AccessReviewRolePermissionRow(item.RoleName, description, true, null, null, null, true, true);
 
                 continue;
             }
@@ -90,7 +90,7 @@ public sealed class AccessReviewRolePermissionsDataSet : RecordDataSet<AccessRev
             {
                 if (permissions.TryGetValue(name, out var known))
                 {
-                    yield return new Row(
+                    yield return new AccessReviewRolePermissionRow(
                         item.RoleName,
                         description,
                         false,
@@ -102,14 +102,9 @@ public sealed class AccessReviewRolePermissionsDataSet : RecordDataSet<AccessRev
                 }
                 else
                 {
-                    yield return new Row(item.RoleName, description, false, name, null, null, false, false);
+                    yield return new AccessReviewRolePermissionRow(item.RoleName, description, false, name, null, null, false, false);
                 }
             }
         }
     }
-
-    /// <summary>
-    /// A permission of a role.
-    /// </summary>
-    public sealed record Row(string RoleName, string RoleDescription, bool GrantsEveryPermission, string Permission, string PermissionDescription, string Category, bool SecurityCritical, bool Known);
 }

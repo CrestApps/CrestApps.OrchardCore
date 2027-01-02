@@ -128,17 +128,3 @@ public sealed class AISuggestionTool<TKind> : AIFunction
     private static string Text(AIFunctionArguments arguments, string name)
         => arguments.TryGetFirstString(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
 }
-
-/// <summary>
-/// Helpers for kinds.
-/// </summary>
-public static class AISuggestionUsers
-{
-    /// <summary>
-    /// Gets the id of a user.
-    /// </summary>
-    /// <param name="user">The user.</param>
-    /// <returns>The id, or <see langword="null"/>.</returns>
-    public static string IdOf(ClaimsPrincipal user)
-        => user?.FindFirstValue(ClaimTypes.NameIdentifier);
-}

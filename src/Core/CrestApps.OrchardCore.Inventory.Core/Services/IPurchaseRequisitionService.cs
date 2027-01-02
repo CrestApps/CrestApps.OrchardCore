@@ -1,6 +1,4 @@
 using CrestApps.OrchardCore.Inventory.Core.Models;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CrestApps.OrchardCore.Inventory.Core.Services;
 
@@ -71,62 +69,4 @@ public interface IPurchaseRequisitionService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The requisitions changed.</returns>
     Task<IReadOnlyList<PurchaseRequisition>> ReceivedAsync(PurchaseOrder order, IReadOnlyList<PurchaseOrderReceiptLine> lines, CancellationToken cancellationToken = default);
-}
-
-/// <summary>
-/// What a requisition command did.
-/// </summary>
-/// <param name="Requisition">The requisition.</param>
-/// <param name="Errors">Why it was refused.</param>
-public sealed record PurchaseRequisitionResult(PurchaseRequisition Requisition, IReadOnlyList<string> Errors)
-{
-    /// <summary>
-    /// Gets whether it was done.
-    /// </summary>
-    public bool Succeeded => Requisition is not null && Errors.Count == 0;
-}
-
-/// <summary>
-/// What turning requisitions into purchase orders did.
-/// </summary>
-/// <param name="PurchaseOrders">The purchase orders made.</param>
-/// <param name="Requisitions">The requisitions changed.</param>
-/// <param name="Errors">The lines left, with why.</param>
-public sealed record PurchaseRequisitionOrderResult(IReadOnlyList<PurchaseOrder> PurchaseOrders, IReadOnlyList<PurchaseRequisition> Requisitions, IReadOnlyList<string> Errors);
-
-/// <summary>
-/// Hears about purchase requisitions changing status, after the change is made in the unit of work.
-/// </summary>
-public interface IPurchaseRequisitionObserver
-{
-    /// <summary>
-    /// A requisition moved from one status to another.
-    /// </summary>
-    /// <param name="requisition">The requisition.</param>
-    /// <param name="previous">The status it had.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>A task.</returns>
-    Task StatusChangedAsync(PurchaseRequisition requisition, PurchaseRequisitionStatus previous, CancellationToken cancellationToken = default);
-}
-
-/// <summary>
-/// Registers requisition observers.
-/// </summary>
-public static class PurchaseRequisitionServiceCollectionExtensions
-{
-    /// <summary>
-    /// Adds an observer of requisitions changing status.
-    /// </summary>
-    /// <typeparam name="TObserver">The observer.</typeparam>
-    /// <param name="services">The services.</param>
-    /// <returns>The services.</returns>
-    public static IServiceCollection AddPurchaseRequisitionObserver<TObserver>(this IServiceCollection services)
-        where TObserver : class, IPurchaseRequisitionObserver
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPurchaseRequisitionObserver, TObserver>());
-
-        return services;
-    }
 }

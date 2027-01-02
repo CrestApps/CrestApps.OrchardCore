@@ -8,66 +8,11 @@ using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.OAuth;
-using CrestApps.OrchardCore.Core.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AccountingSync.Core.Providers;
-
-/// <summary>
-/// What an accounting package's API is reached with: read from the accounting settings and the Data Connection they
-/// name. The connection holds the API address, the token address and the OAuth client id, and keeps the client secret
-/// encrypted; the refresh token is a text secret, because the package replaces it as it is used.
-/// </summary>
-/// <param name="ConnectionId">The id of the Data Connection.</param>
-/// <param name="BaseUrl">The address of the API, without a trailing slash.</param>
-/// <param name="TokenUrl">The address of the OAuth token endpoint.</param>
-/// <param name="ClientId">The OAuth client id.</param>
-/// <param name="ClientSecret">The OAuth client secret.</param>
-/// <param name="CompanyId">The company (QuickBooks Online realm, Xero tenant) the site's books are in.</param>
-/// <param name="RefreshTokenSecretName">The name of the text secret that holds the refresh token.</param>
-public sealed record AccountingApiConnection(
-    string ConnectionId,
-    string BaseUrl,
-    string TokenUrl,
-    string ClientId,
-    string ClientSecret,
-    string CompanyId,
-    string RefreshTokenSecretName);
-
-/// <summary>
-/// The answer of an accounting package's API: the parsed body when it succeeded, else why it failed and whether trying
-/// again later may work.
-/// </summary>
-public sealed class AccountingApiResponse
-{
-    /// <summary>
-    /// Gets whether the call succeeded.
-    /// </summary>
-    public bool Succeeded { get; init; }
-
-    /// <summary>
-    /// Gets the HTTP status code, or 0 when the package was not reached.
-    /// </summary>
-    public HttpStatusCode StatusCode { get; init; }
-
-    /// <summary>
-    /// Gets the parsed body, when there is one.
-    /// </summary>
-    public JsonNode Body { get; init; }
-
-    /// <summary>
-    /// Gets why the call failed.
-    /// </summary>
-    public string Error { get; init; }
-
-    /// <summary>
-    /// Gets whether trying again later may work: the package was down, slow or busy.
-    /// </summary>
-    public bool CanRetry { get; init; }
-}
 
 /// <summary>
 /// Calls an accounting package's API with an OAuth 2.0 access token got from the refresh token
@@ -304,29 +249,4 @@ public sealed class AccountingApiClient
 
     private static string CacheKey(AccountingApiConnection connection)
         => $"AccountingSync:{connection.ConnectionId}:{connection.CompanyId}:{connection.RefreshTokenSecretName}";
-}
-
-/// <summary>
-/// Registers what an accounting package's provider calls its API with.
-/// </summary>
-public static class AccountingApiClientServiceCollectionExtensions
-{
-    /// <summary>
-    /// Registers the API client, the OAuth refresh tokens and the package's egress guarded HTTP client. No resilience
-    /// handler is added: a failed call is retried by the sync's queue, with back-off, and every write carries an
-    /// idempotency key.
-    /// </summary>
-    /// <param name="services">The tenant service collection.</param>
-    /// <param name="httpClientName">The name of the package's HTTP client.</param>
-    public static IServiceCollection AddAccountingApiClient(this IServiceCollection services, string httpClientName)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentException.ThrowIfNullOrEmpty(httpClientName);
-
-        services.AddOAuthRefreshTokens();
-        services.TryAddScoped<AccountingApiClient>();
-        services.AddEgressGuardedHttpClient(httpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
-
-        return services;
-    }
 }

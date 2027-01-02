@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
-using CrestApps.OrchardCore.ResourcePlanning.Services;
 using CrestApps.OrchardCore.Staff.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -96,15 +95,4 @@ public sealed class ResourcePlanningLabels
     /// </summary>
     public async Task<string> RoleNameAsync(string workRoleId, CancellationToken cancellationToken = default)
         => string.IsNullOrEmpty(workRoleId) ? null : (await RolesAsync(cancellationToken)).GetValueOrDefault(workRoleId, workRoleId);
-}
-
-/// <summary>
-/// What the allocation editor asks besides the allocation itself, for the controller that books it.
-/// </summary>
-public sealed class AllocationEditorState
-{
-    /// <summary>
-    /// Gets or sets whether the work is given to the person too.
-    /// </summary>
-    public bool AssignWorkItem { get; set; }
 }

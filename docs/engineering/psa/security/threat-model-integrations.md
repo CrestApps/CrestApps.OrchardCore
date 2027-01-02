@@ -10,7 +10,7 @@ RMM connectors (`CrestApps.OrchardCore.Integrations.Rmm` with its provider packa
 
 | Entry point | Who | Implemented in |
 | --- | --- | --- |
-| RMM webhook `rmm/webhooks/{connectionId}` (anonymous POST) | The RMM tool | `src/Modules/CrestApps.OrchardCore.Integrations.Rmm/Endpoints/RmmWebhookEndpoint.cs`, `src/Core/CrestApps.OrchardCore.Integrations.Rmm.Core/Services/RmmWebhooks.cs` |
+| RMM webhook `rmm/webhooks/{connectionId}` (anonymous POST) | The RMM tool | `src/Modules/CrestApps.OrchardCore.Integrations.Rmm/Endpoints/RmmWebhookEndpoint.cs`, `src/Core/CrestApps.OrchardCore.Integrations.Rmm.Core/Services/RmmWebhookReceiver.cs` |
 | RMM connections, mappings, sync | Integration administrators | `src/Modules/CrestApps.OrchardCore.Integrations.Rmm/Controllers/` |
 | RMM device sync (background, outbound) | System | RMM sync service |
 | Data connections and connected data sets | Data administrators | `src/Modules/CrestApps.OrchardCore.DataConnectors/Controllers/` |
@@ -34,7 +34,7 @@ RMM connections (with the webhook key and API credentials in Secrets), device ma
 
 | Control | Implemented in |
 | --- | --- |
-| RMM webhook: per-connection shared key, constant-time compare, 256 KB cap, durable inbox with dedupe by delivery id, per-IP rate limit (WP16-T01) | `RmmWebhookEndpoint.cs`, `RmmWebhooks.cs`, `src/Modules/CrestApps.OrchardCore.Integrations.Rmm/Startup.cs` (`RateLimitsStartup`) |
+| RMM webhook: per-connection shared key, constant-time compare, 256 KB cap, durable inbox with dedupe by delivery id, per-IP rate limit (WP16-T01) | `RmmWebhookEndpoint.cs`, `RmmWebhookReceiver.cs`, `src/Modules/CrestApps.OrchardCore.Integrations.Rmm/RateLimitsStartup.cs` |
 | Alert handling: the same alert opens one ticket; cleared alerts resolve only when enabled | RMM alert service |
 | Outbound HTTP of data connectors: no redirect to another server, secrets only over HTTPS, base-URL pinning | `src/Core/CrestApps.OrchardCore.DataConnectors.Core/Http/DataConnectorHttpClient.cs` |
 | Network guard: loopback and the site's own network refused by default | `src/Core/CrestApps.OrchardCore.DataConnectors.Core/Http/DataConnectorNetwork.cs` |

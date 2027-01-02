@@ -7,7 +7,6 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
-using OrchardCore.Workflows.Display;
 using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
 
@@ -45,13 +44,6 @@ public sealed class ProfessionalServicesKpiSnapshotTakenEvent : EventActivity
     /// <inheritdoc/>
     public override ActivityExecutionResult Resume(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
         => Outcome("Done");
-}
-
-/// <summary>
-/// Shows the snapshot event in the workflow editor.
-/// </summary>
-public sealed class ProfessionalServicesKpiSnapshotTakenEventDisplayDriver : ActivityDisplayDriver<ProfessionalServicesKpiSnapshotTakenEvent>
-{
 }
 
 /// <summary>

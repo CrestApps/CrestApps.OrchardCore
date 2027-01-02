@@ -87,10 +87,3 @@ public sealed class AgreementMilestonesDataSet : IndexedReportDataSet<Agreement,
     protected override IEnumerable<AgreementMilestoneRow> GetRows(Agreement document)
         => (document.Milestones ?? []).Select(milestone => new AgreementMilestoneRow(document, milestone));
 }
-
-/// <summary>
-/// A milestone of an agreement.
-/// </summary>
-/// <param name="Agreement">The agreement.</param>
-/// <param name="Milestone">The milestone.</param>
-public sealed record AgreementMilestoneRow(Agreement Agreement, AgreementMilestone Milestone);

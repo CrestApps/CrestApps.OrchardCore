@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
-using CrestApps.OrchardCore.Records;
 
 namespace CrestApps.OrchardCore.Rates.Core.Services;
 
@@ -21,15 +20,6 @@ namespace CrestApps.OrchardCore.Rates.Core.Services;
 /// </summary>
 public static class RateCalculator
 {
-    /// <summary>
-    /// Looks up what one unit of a currency was worth in another on a day, or <see langword="null"/> when unknown.
-    /// </summary>
-    /// <param name="from">The currency of the amount.</param>
-    /// <param name="to">The currency wanted.</param>
-    /// <param name="date">The work date.</param>
-    /// <returns>The rate.</returns>
-    public delegate ValueTask<decimal?> ExchangeRateLookup(string from, string to, DateOnly date);
-
     /// <summary>
     /// Calculates the bill rate.
     /// </summary>

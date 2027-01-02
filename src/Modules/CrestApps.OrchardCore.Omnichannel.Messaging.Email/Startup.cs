@@ -1,6 +1,5 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Consent;
-using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -21,11 +20,6 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.PersonalData;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Recipes;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Reports;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows;
-using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
-using OrchardCore.DataSources;
-using OrchardCore.Workflows.Helpers;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Webhooks;
@@ -208,54 +202,5 @@ public sealed class Startup : StartupBase
     {
         routes.AddEmailInboundWebhookEndpoint();
         routes.AddEmailDeliveryEventsWebhookEndpoint();
-    }
-}
-
-/// <summary>
-/// Starts workflows when an inbound email is quarantined, released or dismissed, and releases or dismisses one from a task.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
-public sealed class WorkflowsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddActivity<EmailQuarantinedEvent, EmailEventDisplayDriver<EmailQuarantinedEvent>>();
-        services.AddActivity<QuarantinedEmailDecidedEvent, EmailEventDisplayDriver<QuarantinedEmailDecidedEvent>>();
-        services.AddActivity<ReleaseQuarantinedEmailTask, EmailTaskDisplayDriver<ReleaseQuarantinedEmailTask>>();
-        services.AddActivity<DismissQuarantinedEmailTask, EmailTaskDisplayDriver<DismissQuarantinedEmailTask>>();
-        services.AddScoped<IEmailQuarantineObserver, EmailQuarantineWorkflowObserver>();
-    }
-}
-
-/// <summary>
-/// Describes the email channel's workflow activities to CrestApps Recipes.
-/// </summary>
-[RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.Workflows)]
-public sealed class WorkflowsRecipeSchemaStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services
-            .AddWorkflowActivitySchema<EmailQuarantinedEventSchema>()
-            .AddWorkflowActivitySchema<QuarantinedEmailDecidedEventSchema>()
-            .AddWorkflowActivitySchema<ReleaseQuarantinedEmailTaskSchema>()
-            .AddWorkflowActivitySchema<DismissQuarantinedEmailTaskSchema>();
-    }
-}
-
-/// <summary>
-/// Exposes the inbound quarantine as the Email data source, for reports and data pipelines.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
-public sealed class DataSourcesStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services
-            .AddDataSource<EmailReportDataSource>()
-            .AddScoped<IEmailReportDataSet, EmailQuarantineDataSet>();
     }
 }

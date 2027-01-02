@@ -16,7 +16,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
@@ -128,9 +127,9 @@ public sealed class TicketBoardSource : IBoardSource
     public Task<IReadOnlyList<BoardSwimlaneField>> GetSwimlaneFieldsAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<BoardSwimlaneField>>(
         [
-            new(Lanes.Priority, S["Priority"]),
-            new(Lanes.Assignee, S["Assignee"]),
-            new(Lanes.Team, S["Team"]),
+            new(TicketBoardLanes.Priority, S["Priority"]),
+            new(TicketBoardLanes.Assignee, S["Assignee"]),
+            new(TicketBoardLanes.Team, S["Team"]),
         ]);
 
     /// <inheritdoc/>
@@ -362,9 +361,9 @@ public sealed class TicketBoardSource : IBoardSource
                 Meta = meta,
                 Lane = board?.SwimlaneField switch
                 {
-                    Lanes.Priority => new BoardLane(priority?.ItemId ?? string.Empty, priority?.Name ?? S["No priority"]),
-                    Lanes.Assignee => new BoardLane(part.AssigneeId ?? string.Empty, assigneeName ?? S["Unassigned"]),
-                    Lanes.Team => new BoardLane(part.TeamId ?? string.Empty, teamName ?? S["No team"]),
+                    TicketBoardLanes.Priority => new BoardLane(priority?.ItemId ?? string.Empty, priority?.Name ?? S["No priority"]),
+                    TicketBoardLanes.Assignee => new BoardLane(part.AssigneeId ?? string.Empty, assigneeName ?? S["Unassigned"]),
+                    TicketBoardLanes.Team => new BoardLane(part.TeamId ?? string.Empty, teamName ?? S["No team"]),
                     _ => null,
                 },
             });
@@ -399,25 +398,4 @@ public sealed class TicketBoardSource : IBoardSource
             TicketStatusCategory.Solved => S["Solved"],
             _ => S["Closed"],
         };
-
-    /// <summary>
-    /// The fields a ticket board's cards can be grouped in swimlanes by.
-    /// </summary>
-    public static class Lanes
-    {
-        /// <summary>
-        /// The ticket's priority.
-        /// </summary>
-        public const string Priority = "Priority";
-
-        /// <summary>
-        /// Who the ticket is assigned to.
-        /// </summary>
-        public const string Assignee = "Assignee";
-
-        /// <summary>
-        /// The ticket's team.
-        /// </summary>
-        public const string Team = "Team";
-    }
 }
