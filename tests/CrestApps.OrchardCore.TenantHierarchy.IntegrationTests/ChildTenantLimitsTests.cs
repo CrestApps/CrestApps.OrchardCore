@@ -21,11 +21,12 @@ namespace CrestApps.OrchardCore.TenantHierarchy.IntegrationTests;
 /// The limit of staff accounts in a real child tenant, and what its parent sees of it.
 /// </summary>
 [Collection(TenantHierarchyCollection.Name)]
-public sealed class ChildTenantLimitsTests
+public sealed class ChildTenantLimitsTests : IAsyncDisposable
 {
     private const string Editor = "Editor";
 
     private readonly TenantHierarchyFixture _fixture;
+    private readonly List<string> _childEntryIds = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChildTenantLimitsTests"/> class.
@@ -38,11 +39,28 @@ public sealed class ChildTenantLimitsTests
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    /// <summary>
+    /// Removes the children a test made: the firm is shared and may have only a few.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var entryId in _childEntryIds)
+        {
+            await InFirmAsync(async services =>
+            {
+                var manager = services.GetRequiredService<ChildTenantManager>();
+                await manager.SuspendAsync(entryId);
+
+                return await manager.RemoveAsync(entryId);
+            });
+        }
+    }
+
     [Fact]
     public async Task StaffAccounts_StopAtTheLimit_AndOtherAccountsDoNot()
     {
         // Arrange: the plan has one more staff account than the site has now.
-        var child = await _fixture.CreateChildAsync(TenantHierarchyFixture.FirmA, "Limited", "limited" + Guid.NewGuid().ToString("N")[..8]);
+        var child = await CreateChildAsync("Limited", "limited");
         await SetLimitAsync(child.EntryId, 1000);
         var used = await CountStaffAsync(child.TenantName);
         await SetLimitAsync(child.EntryId, used + 1);
@@ -74,7 +92,7 @@ public sealed class ChildTenantLimitsTests
     public async Task ASite_CanNotTurnItsLimitsOff()
     {
         // Arrange
-        var child = await _fixture.CreateChildAsync(TenantHierarchyFixture.FirmA, "Fixed", "fixed" + Guid.NewGuid().ToString("N")[..8]);
+        var child = await CreateChildAsync("Fixed", "fixed");
         await SetLimitAsync(child.EntryId, 5);
 
         // Act
@@ -92,7 +110,7 @@ public sealed class ChildTenantLimitsTests
     public async Task ATrainingSite_StopsAtItsCoursesAndLearners_AndKeepsWhoIsIn()
     {
         // Arrange
-        var child = await _fixture.CreateChildAsync(TenantHierarchyFixture.FirmA, "Training", "training" + Guid.NewGuid().ToString("N")[..8]);
+        var child = await CreateChildAsync("Training", "training");
         await _fixture.Host.InTenantAsync(child.TenantName, async services =>
         {
             var features = services.GetRequiredService<IShellFeaturesManager>();
@@ -115,6 +133,14 @@ public sealed class ChildTenantLimitsTests
         Assert.True(ana.Succeeded, ana.ErrorCode);
         Assert.Equal(EnrollmentErrors.Refused, ben.ErrorCode);
         Assert.DoesNotContain("plan", ben.Refusal.LearnerMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task<ChildTenantEntry> CreateChildAsync(string displayName, string slug)
+    {
+        var child = await _fixture.CreateChildAsync(TenantHierarchyFixture.FirmA, displayName, slug + Guid.NewGuid().ToString("N")[..8]);
+        _childEntryIds.Add(child.EntryId);
+
+        return child;
     }
 
     private Task<T> InFirmAsync<T>(Func<IServiceProvider, Task<T>> work)
