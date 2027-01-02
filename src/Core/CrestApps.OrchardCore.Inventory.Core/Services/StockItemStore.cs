@@ -159,9 +159,12 @@ public sealed class StockItemStore : DocumentCatalog<StockItem, StockItemIndex>,
             _ => items,
         };
 
+        // A SKU can have spaces, so the whole text is looked for at its start too.
+        var whole = query.Search?.Trim().ToUpperInvariant();
+
         foreach (var word in SearchWords.Split(query.Search))
         {
-            items = items.Where(index => index.NormalizedSku.StartsWith(word) || index.NormalizedTitle.Contains(word));
+            items = items.Where(index => index.NormalizedSku.StartsWith(whole) || index.NormalizedSku.StartsWith(word) || index.NormalizedTitle.Contains(word));
         }
 
         var count = await items.CountAsync(cancellationToken);

@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
 using Microsoft.AspNetCore.Authorization;
@@ -58,7 +59,7 @@ public sealed class ReturnsReportDataSet : IndexedReportDataSet<OrderReturn, Ord
         AddField(nameof(OrderReturn.Quantity), S["Units"], DataFieldType.Integer, record => record.Lines?.Sum(line => line.Quantity) ?? 0, orderReturn);
         AddField("RestockedUnits", S["Units restocked"], DataFieldType.Integer, record => record.Lines?.Where(line => line.Restocked).Sum(line => line.Quantity) ?? 0, orderReturn);
         AddField(nameof(OrderReturn.Currency), S["Currency"], DataFieldType.Text, record => record.Currency, orderReturn);
-        AddField("ReturnedAmount", S["Value returned"], DataFieldType.Decimal, record => record.Lines?.Sum(line => line.UnitPrice * line.Quantity) ?? 0m, orderReturn).Description = S["The units sent back at the prices paid, in the order's currency."].Value;
+        AddField("ReturnedAmount", S["Value returned"], DataFieldType.Decimal, record => OrderReturnPolicy.GetItemsValue(record), orderReturn).Description = S["The units sent back at the prices paid, in the order's currency."].Value;
         AddField(nameof(OrderReturn.RefundedAmount), S["Refunded"], DataFieldType.Decimal, record => record.RefundedAmount, orderReturn).Description = S["In the order's currency."].Value;
         AddField(nameof(OrderReturn.RestockLocationId), S["Restock location ID"], DataFieldType.Text, record => record.RestockLocationId, orderReturn)
             .Identifier(CommerceReportDataSets.Reference(CommerceReportDataSets.InventorySource.Name, CommerceReportDataSets.InventorySource.Locations));

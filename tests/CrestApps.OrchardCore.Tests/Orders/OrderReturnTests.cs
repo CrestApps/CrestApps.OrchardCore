@@ -90,6 +90,40 @@ public sealed class OrderReturnTests
         Assert.Equal(36m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[1]));
     }
 
+    [Fact]
+    public void AnOrderFromBeforeItsLinesKeptTheirDiscount_GivesNoneToAQuotedPrice()
+    {
+        var order = new Order
+        {
+            Currency = "USD",
+            Lines =
+            [
+                new() { LineId = "quoted", Quantity = 1, LineTotal = 100m, QuotedUnitPrice = 100m },
+                new() { LineId = "listed", Quantity = 1, LineTotal = 100m },
+            ],
+            Discounts = [new() { Code = "TAKE20", Amount = 20m }],
+        };
+
+        Assert.Equal(100m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[0]));
+        Assert.Equal(80m, OrderReturnPolicy.UnitPriceOf(order, order.Lines[1]));
+    }
+
+    // 20 paid for three units is 6.67 each, which would come to 20.01.
+    [Fact]
+    public void ReturningAllUnits_AtOnceOrOneByOne_ComesToWhatWasPaid()
+    {
+        var line = new OrderLine { LineId = "mug", Quantity = 3, LineTotal = 30m, DiscountShare = 10m };
+        var order = new Order { Currency = "USD", Lines = [line] };
+
+        var together = OrderReturnPolicy.PaidAmountOf(order, line, returned: 0, quantity: 3);
+        var oneByOne = Enumerable.Range(0, 3).Select(returned => OrderReturnPolicy.PaidAmountOf(order, line, returned, quantity: 1)).ToArray();
+        var value = OrderReturnPolicy.GetItemsValue(new OrderReturn { Lines = [new() { Quantity = 3, UnitPrice = 6.67m, PaidAmount = together }] });
+
+        Assert.Equal(20m, together);
+        Assert.Equal([6.67m, 6.66m, 6.67m], oneByOne);
+        Assert.Equal(20m, value);
+    }
+
     [Theory]
     [InlineData(0, 55, 50)]
     [InlineData(30, 55, 20)]

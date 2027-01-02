@@ -23,6 +23,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.DataSources;
 using OrchardCore.DataSources.Expressions;
 using OrchardCore.DisplayManagement;
@@ -138,6 +139,7 @@ internal sealed class ReportToolHarness : IAsyncDisposable
         services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddSingleton(CreateLinkGenerator());
+        services.AddSingleton(new ShellSettings { Name = "Shop", RequestUrlPrefix = "shop" });
         services.AddScoped<ReportToolScopeChanges>();
 
         // Built-in reports.
@@ -281,6 +283,17 @@ internal sealed class ReportToolHarness : IAsyncDisposable
                     _ => null,
                 };
             });
+
+        // Without a request, the caller says what the tenant's pages are under.
+        linkGenerator
+            .Setup(generator => generator.GetPathByAddress(
+                It.IsAny<RouteValuesAddress>(),
+                It.IsAny<RouteValueDictionary>(),
+                It.IsAny<PathString>(),
+                It.IsAny<FragmentString>(),
+                It.IsAny<LinkOptions>()))
+            .Returns((RouteValuesAddress address, RouteValueDictionary _, PathString pathBase, FragmentString _, LinkOptions _) =>
+                address.RouteName == "ReportsExport" ? $"{pathBase}/Admin/Reports/view/{address.ExplicitValues["id"]}/export/{address.ExplicitValues["format"]}" : null);
 
         return linkGenerator.Object;
     }

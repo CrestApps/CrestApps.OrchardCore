@@ -21,8 +21,9 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
 /// <summary>
 /// Sends an invoice as the <see cref="InvoicingConstants.EmailKinds.InvoiceIssued"/> commerce e-mail, with its PDF
-/// attached, its share link and its pay link, and records the delivery on the invoice. A site changes the message with
-/// the e-mail kind's template.
+/// attached, its share link and its pay link, and records the delivery on the invoice. A reminder goes as the
+/// <see cref="InvoicingConstants.EmailKinds.InvoiceReminder"/> e-mail. A site changes each message with the e-mail
+/// kind's template.
 /// </summary>
 public sealed class DefaultInvoiceSender : IInvoiceSender
 {
@@ -99,6 +100,13 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
             return result;
         }
 
+        if (request.IsReminder && (invoice.Status != InvoiceStatus.Open || invoice.AmountDue <= 0m))
+        {
+            result.Errors.Add(S["The invoice owes nothing now, so there is nothing to remind its customer of."]);
+
+            return result;
+        }
+
         if (invoice.Status == InvoiceStatus.Draft)
         {
             var site = await _siteService.GetSiteSettingsAsync();
@@ -145,14 +153,14 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
 
         var sent = await _email.SendWithResultAsync(new CommerceEmail
         {
-            Kind = InvoicingConstants.EmailKinds.InvoiceIssued,
+            Kind = request.IsReminder ? InvoicingConstants.EmailKinds.InvoiceReminder : InvoicingConstants.EmailKinds.InvoiceIssued,
             To = to,
             Cc = cc,
             Bcc = bcc,
             Models = new Dictionary<string, object>(StringComparer.Ordinal) { [InvoicingConstants.EmailKinds.DocumentModelName] = invoice },
             Culture = invoice.Culture,
             Reference = invoice.Number,
-        }, _ => Task.FromResult(BuildContent(values, pdf)), cancellationToken);
+        }, _ => Task.FromResult(BuildContent(values, pdf, request.IsReminder)), cancellationToken);
 
         if (!sent.Succeeded)
         {
@@ -163,7 +171,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
             return result;
         }
 
-        result.Invoice = await RecordAsync(invoice.ItemId, to, cc, cancellationToken) ?? invoice;
+        result.Invoice = await RecordAsync(invoice.ItemId, to, cc, request.IsReminder, cancellationToken) ?? invoice;
 
         var sentInvoice = result.Invoice;
 
@@ -197,7 +205,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
     }
 
     // The delivery is recorded on the invoice read again, since issuing it may have committed the session.
-    private async Task<Invoice> RecordAsync(string invoiceId, string to, List<string> cc, CancellationToken cancellationToken)
+    private async Task<Invoice> RecordAsync(string invoiceId, string to, List<string> cc, bool isReminder, CancellationToken cancellationToken)
     {
         var invoice = await _invoices.FindByIdAsync(invoiceId, cancellationToken);
 
@@ -220,7 +228,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
             CreatedUtc = now,
             ActorId = user?.FindFirstValue(ClaimTypes.NameIdentifier),
             ActorName = user?.Identity?.Name,
-            Message = S["Sent to {0}.", recipients].Value,
+            Message = isReminder ? S["Reminder sent to {0}.", recipients].Value : S["Sent to {0}.", recipients].Value,
         });
 
         try
@@ -265,7 +273,7 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
     }
 
     // The message the e-mail kind sends when the site has not changed its template.
-    private CommerceEmailContent BuildContent(Dictionary<string, string> values, InvoicePdf pdf)
+    private CommerceEmailContent BuildContent(Dictionary<string, string> values, InvoicePdf pdf, bool isReminder)
     {
         values.TryGetValue(InvoicingConstants.EmailKinds.NumberValueName, out var number);
         values.TryGetValue(InvoicingConstants.EmailKinds.StoreNameValueName, out var store);
@@ -280,12 +288,23 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
         {
             string.IsNullOrEmpty(name) ? S["Hello,"].Value : S["Hello {0},", name].Value,
             string.Empty,
-            string.IsNullOrEmpty(dueDate)
-                ? S["Invoice {0} for {1} is attached.", number, total].Value
-                : S["Invoice {0} for {1} is attached. It is due on {2}.", number, total, dueDate].Value,
+            isReminder
+                ? S["This is a reminder that {0} of invoice {1} is still to be paid. The invoice is attached.", due, number].Value
+                : string.IsNullOrEmpty(dueDate)
+                    ? S["Invoice {0} for {1} is attached.", number, total].Value
+                    : S["Invoice {0} for {1} is attached. It is due on {2}.", number, total, dueDate].Value,
         };
 
-        if (!string.IsNullOrEmpty(due) && !string.Equals(due, total, StringComparison.Ordinal))
+        if (isReminder)
+        {
+            if (!string.IsNullOrEmpty(dueDate))
+            {
+                lines.Add(S["Due date: {0}.", dueDate].Value);
+            }
+
+            lines.Add(S["If you have paid it already, thank you: no more is needed."].Value);
+        }
+        else if (!string.IsNullOrEmpty(due) && !string.Equals(due, total, StringComparison.Ordinal))
         {
             lines.Add(S["Still due: {0}.", due].Value);
         }
@@ -318,9 +337,13 @@ public sealed class DefaultInvoiceSender : IInvoiceSender
 
         return new CommerceEmailContent
         {
-            Subject = string.IsNullOrEmpty(store)
-                ? S["Invoice {0}", number].Value
-                : S["Invoice {0} from {1}", number, store].Value,
+            Subject = (isReminder, string.IsNullOrEmpty(store)) switch
+            {
+                (true, true) => S["Reminder: invoice {0}", number].Value,
+                (true, false) => S["Reminder: invoice {0} from {1}", number, store].Value,
+                (false, true) => S["Invoice {0}", number].Value,
+                _ => S["Invoice {0} from {1}", number, store].Value,
+            },
             Text = text.ToString(),
             Html = html.ToString(),
             Values = values,

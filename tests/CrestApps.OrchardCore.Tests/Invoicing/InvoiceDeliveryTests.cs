@@ -106,6 +106,33 @@ public sealed class InvoiceDeliveryTests
     }
 
     [Fact]
+    public async Task AReminder_SaysWhatIsStillDue_AndOnlyGoesForAnInvoiceThatOwesSomething()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync(new InvoicingSettings { IssueOnSend = true });
+        var invoice = await IssueAsync(harness);
+        var draft = await harness.CreateDraftAsync();
+
+        // Act
+        var sent = await RemindAsync(invoice.ItemId);
+        var refused = await RemindAsync(draft.ItemId);
+
+        // Assert
+        Assert.True(sent.Succeeded, string.Join(" ", sent.Errors));
+        Assert.False(refused.Succeeded);
+        Assert.Equal(InvoiceStatus.Draft, (await harness.FindInvoiceAsync(draft.ItemId)).Status);
+
+        var (email, content) = Assert.Single(harness.Emails);
+        Assert.Equal(InvoicingConstants.EmailKinds.InvoiceReminder, email.Kind);
+        Assert.StartsWith($"Reminder: invoice {invoice.Number}", content.Subject, StringComparison.Ordinal);
+        Assert.Contains($"of invoice {invoice.Number} is still to be paid", content.Text, StringComparison.Ordinal);
+        Assert.Contains((await harness.FindInvoiceAsync(invoice.ItemId)).History, entry => entry.Message?.StartsWith("Reminder sent to ", StringComparison.Ordinal) == true);
+
+        Task<InvoiceSendResult> RemindAsync(string id)
+            => harness.InScopeAsync(services => services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest { InvoiceId = id, IsReminder = true }, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task ADraft_IsSentOnlyWhenSendingIssuesIt()
     {
         // Arrange

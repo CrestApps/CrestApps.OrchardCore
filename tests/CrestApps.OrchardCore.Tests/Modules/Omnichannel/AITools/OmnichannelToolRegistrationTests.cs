@@ -22,7 +22,7 @@ public sealed class OmnichannelToolRegistrationTests
         (GetOmnichannelActivityTool.TheName, false),
         (CompleteOmnichannelActivityTool.TheName, false),
         (CreateOmnichannelActivityTool.TheName, true),
-        (UpdateOmnichannelActivitiesTool.TheName, false),
+        (UpdateOmnichannelActivitiesTool.TheName, true),
         (PurgeOmnichannelActivitiesTool.TheName, true),
         (ListActivityBatchesTool.TheName, false),
         (SaveActivityBatchTool.TheName, false),

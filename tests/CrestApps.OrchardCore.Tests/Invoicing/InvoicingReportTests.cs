@@ -37,7 +37,7 @@ public sealed class InvoicingReportTests
         var invoice = Open("A", "USD", 10m, due: _today.AddDays(dueInDays));
 
         // Act
-        var result = InvoicingReportMath.Bucket(invoice, _today);
+        var result = Array.FindIndex(Assert.Single(InvoicingReportMath.Aging([invoice], _today)).Buckets, amount => amount > 0m);
 
         // Assert
         Assert.Equal(bucket, result);
@@ -67,6 +67,26 @@ public sealed class InvoicingReportTests
         var usd = Assert.Single(rows, row => row.Currency == "USD");
         Assert.Equal(("Fabrikam", 140m, 2), (usd.Customer, usd.Total, usd.Invoices));
         Assert.Equal([100m, 0m, 40m, 0m, 0m], usd.Buckets);
+    }
+
+    [Fact]
+    public void Aging_CountsAnInvoicePaidInParts_ByTheDayOfEachPartItIsOwedFor()
+    {
+        // Arrange: of three parts of 100, the first and half of the second are paid.
+        var invoice = Open("Fabrikam", "USD", 150m, due: _today.AddDays(20));
+        invoice.Schedule =
+        [
+            new InvoiceInstallment { DueDate = _today.AddDays(-70), IssuedAmount = 100m },
+            new InvoiceInstallment { DueDate = _today.AddDays(-40), IssuedAmount = 100m },
+            new InvoiceInstallment { DueDate = _today.AddDays(20), IssuedAmount = 100m },
+        ];
+
+        // Act
+        var row = Assert.Single(InvoicingReportMath.Aging([invoice], _today));
+
+        // Assert
+        Assert.Equal([100m, 0m, 50m, 0m, 0m], row.Buckets);
+        Assert.Equal(1, row.Invoices);
     }
 
     [Fact]

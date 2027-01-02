@@ -279,6 +279,8 @@ With **Invoicing Collections** enabled, **Commerce** → **Statements** prints a
 3. Click **Show the statement**.
 4. Click **Download PDF**, or **E-mail** it (to the address on their latest invoice, or one you type).
 
+When an invoice is paid in parts, the statement shows the due date of the oldest part still owed, and counts each part as late from its own date.
+
 A statement of a period starts with the balance brought forward, lists every invoice, payment, credit and refund in the period with the balance after each, and ends with the balance due (or the credit the customer holds). Each currency has a statement of its own.
 
 ## Recurring invoices
@@ -304,7 +306,7 @@ The plan's page shows its next runs and every run it made, with a link to each i
 
 With **Reports** enabled, **Reports** → **Commerce** has six invoicing reports. Each shows amounts per currency.
 
-- **Receivables aging**: what customers still owe today and how late it is, from not due yet to over 90 days.
+- **Receivables aging**: what customers still owe today and how late it is, from not due yet to over 90 days. When an invoice is paid in parts, each part counts from its own due date.
 - **Invoice register**: every invoice issued in a period, with what was paid and what is still due.
 - **Payments collected**: the payments received toward invoices in a period, by method, and the refunds.
 - **Invoiced sales by customer** and **Invoiced sales by item**: what was invoiced in a period, less credit notes.

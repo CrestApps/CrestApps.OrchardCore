@@ -177,7 +177,7 @@ internal sealed class CreateOrderReturnTool : OrdersAIToolBase
             customer = created.CustomerName,
             status = ReturnToolSupport.NameOf(created.Status),
             resolution,
-            lines = created.Lines.Select(line => new { lineId = line.LineId, title = line.Title, sku = line.Sku, quantity = line.Quantity, unitPaid = line.UnitPrice, reason = line.Reason }),
+            lines = created.Lines.Select(line => new { lineId = line.LineId, title = line.Title, sku = line.Sku, quantity = line.Quantity, unitPaid = line.UnitPrice, paidAmount = line.PaidAmount, reason = line.Reason }),
             itemsValue = OrderReturnPolicy.GetItemsValue(created),
             currency = created.Currency,
             message = $"Return {created.Number} made. The buyer was not emailed, and nothing was received or refunded. When the items are here, record them with receiveOrderReturn; to have the buyer emailed how to send them, approve it with updateOrderReturnStatus.",

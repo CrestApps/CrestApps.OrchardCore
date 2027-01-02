@@ -128,7 +128,7 @@ When a load finishes, its row in the list and the top of its page say how many o
 | --- | --- |
 | Already has an open activity for this subject | **Prevent duplicate activity with the same subject** is ticked. |
 | Asked not to be reached on this channel | The record opted out, and the matching **Include records marked Do not ...** box is not ticked. |
-| Shares a phone number with someone who asked not to be reached | Another record with the same number opted out. |
+| Shares a phone number or email address with someone who asked not to be reached | Another record with the same number or address opted out. |
 | Has no address on this channel | An automatic load needs a number or email to send to. |
 | Has only numbers that are not in service | Every number the contact has on the channel is on the [Numbers Not In Service](numbers-not-in-service.md) list. A contact with at least one working number is loaded on that number. |
 | Lead already converted into a contact | Lead loads only: converted leads are never loaded. |

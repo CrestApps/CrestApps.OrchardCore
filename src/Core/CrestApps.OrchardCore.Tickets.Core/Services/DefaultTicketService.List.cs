@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using OrchardCore.ContentManagement;
 using YesSql;
 using YesSql.Services;
@@ -12,9 +13,6 @@ namespace CrestApps.OrchardCore.Tickets.Core.Services;
 /// </summary>
 public sealed partial class DefaultTicketService
 {
-    // A longer text is a sentence: its first words narrow the list enough.
-    private const int MaxSearchWords = 8;
-
     /// <inheritdoc/>
     public async Task<(IReadOnlyList<ContentItem> Tickets, int Total)> ListAsync(TicketScopedQuery query, CancellationToken cancellationToken = default)
     {
@@ -149,14 +147,16 @@ public sealed partial class DefaultTicketService
     // A ticket's number, or words that are all in its subject: "wheels chair" finds "Chair wheels do not roll".
     private static IQuery<ContentItem, TicketIndex> WithSearch(IQuery<ContentItem, TicketIndex> tickets, string search)
     {
-        var words = search.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+        var words = SearchWords.SplitAsTyped(search);
 
-        if (words.Length == 1)
+        if (words.Count == 1)
         {
-            return tickets.Where(index => index.Number == search || index.Subject.Contains(search));
+            var text = words[0];
+
+            return tickets.Where(index => index.Number == text || index.Subject.Contains(text));
         }
 
-        foreach (var word in words.Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxSearchWords))
+        foreach (var word in words)
         {
             tickets = tickets.Where(index => index.Subject.Contains(word));
         }

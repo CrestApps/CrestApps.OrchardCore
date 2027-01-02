@@ -77,9 +77,9 @@ public sealed class InvoicingAIToolsTests
         var skipped = await InvokeAsync(harness, new SendInvoiceReminderTool(), new() { ["invoice"] = draft.ItemId }, sender: sender.Object);
 
         // Assert
-        Assert.Contains("e-mailed again", sent, StringComparison.Ordinal);
+        Assert.Contains("A reminder of invoice ", sent, StringComparison.Ordinal);
         Assert.Contains("owes nothing", skipped, StringComparison.Ordinal);
-        sender.Verify(item => item.SendAsync(It.Is<InvoiceSendRequest>(request => request.InvoiceId == open.ItemId), It.IsAny<CancellationToken>()), Times.Once);
+        sender.Verify(item => item.SendAsync(It.Is<InvoiceSendRequest>(request => request.InvoiceId == open.ItemId && request.IsReminder), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private static async Task<Invoice> IssueAsync(InvoicingTestHarness harness, DateOnly? issueDate)

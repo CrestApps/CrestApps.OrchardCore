@@ -58,7 +58,7 @@ internal sealed class SendInvoiceStatementTool : InvoiceStatementToolBase
             openItems = statement.OpenItems.Take(MaxOpenItems).Select(item => new
             {
                 number = item.Invoice?.Number,
-                dueDate = Date(item.Invoice?.DueDate),
+                dueDate = Date(item.DueDate),
                 amountDue = item.Invoice?.AmountDue,
                 daysOverdue = item.DaysOverdue,
             }),

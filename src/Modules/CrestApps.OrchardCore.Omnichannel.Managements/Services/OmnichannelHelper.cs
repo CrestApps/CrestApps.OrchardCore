@@ -9,25 +9,6 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 internal static class OmnichannelHelper
 {
     /// <summary>
-    /// Whether this contact has asked not to be reached on this channel.
-    /// </summary>
-    /// <remarks>
-    /// Asked in two places, which is why it is one method. A batch reads it when it decides who to load, and the
-    /// pass that places the call reads it again when the activity comes due -- and those can be hours apart. Two
-    /// copies of this rule would be two chances for the second reading to disagree with the first.
-    /// <para>
-    /// Deliberately separate from whether a destination can be found for them: a contact with no number on file is
-    /// unreachable, which is not the same as a contact who has told us to stop.
-    /// </para>
-    /// </remarks>
-    /// <param name="contact">The contact, or <see langword="null"/> when there is none to ask.</param>
-    /// <param name="channel">The channel they would be reached on.</param>
-    public static bool HasOptedOut(ContentItem contact, string channel)
-    {
-        return OmnichannelContactPreferences.HasOptedOut(contact, channel);
-    }
-
-    /// <summary>
     /// Every phone number on file for this contact, in the order they were entered.
     /// </summary>
     /// <param name="contactMethods">The contact's contact methods.</param>
@@ -51,7 +32,7 @@ internal static class OmnichannelHelper
     /// <param name="channel">The channel.</param>
     public static string GetPreferredDestenation(ContentItem contact, ContactMethodSet contactMethods, string channel)
     {
-        if (HasOptedOut(contact, channel))
+        if (OmnichannelContactPreferences.HasOptedOut(contact, channel))
         {
             return null;
         }

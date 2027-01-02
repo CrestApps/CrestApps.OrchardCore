@@ -219,6 +219,7 @@ Rules that follow from the table:
 | --- | --- | --- | --- |
 | Stored records | CrestApps.Core catalogs (`ICatalog`, catalog managers, `CatalogEntryHandlerBase<T>`) and the `DocumentCatalog` base in `CrestApps.OrchardCore.YesSql.Core` | Catalog managers, so handlers run | Write a custom YesSql store for a CRUD record |
 | Reading index rows with amounts | `CrestApps.OrchardCore.YesSql.Core` | `services.AddIndexNumberReading()` in the startup that registers the index provider, then `QueryIndex<T>` as usual | Turn amounts into minor units, or load documents, only because SQLite mixes whole and other numbers in a column |
+| Filling a record from a recipe's JSON | `CrestApps.OrchardCore.Core` | `PopulatedCatalogEntryHandlerBase<T>`: writes the step's values to the record when it is created or updated; the base of a record's handler with a `CatalogRecipeStep` | Leave a record's recipe step without a handler that reads the JSON (it makes empty records) |
 | Created/owner/author stamping | `CrestApps.OrchardCore.Core` | `AuditedCatalogEntryHandlerBase` with `IAuditedModel` | Copy the stamping into each handler or store |
 | Catalog admin pages | `CrestApps.OrchardCore.Core` | `CatalogAdminController<T>` (index on `<admin-list>`, create, edit, delete, bulk actions) | Write another 300-line index/create/edit/delete controller |
 | Status transitions | `CrestApps.OrchardCore.Abstractions` | `TransitionTable<TEnum>` (`CanMove`, `IsTerminal`) | Add another hand-rolled transition dictionary |

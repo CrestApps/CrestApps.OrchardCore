@@ -40,7 +40,7 @@ An administrator with the **Edit content types** permission usually does this on
 
 The part adds a fixed **Contact methods** list to the contact, where phone numbers and email addresses are stored. Dialers, loads, imports and exports always read numbers from this list, so do not remove or rename it. A phone number is saved in international format together with its country, so the right country flag shows when you edit it again.
 
-Every number in the list counts when someone calls or texts in: a contact who calls from their work number, or from a second cell number, is shown as that contact rather than as an unknown caller. A **Do not call** or **Do not SMS** on one contact also stops any other contact or lead that has the same number, whatever type each saved it as.
+Every number in the list counts when someone calls or texts in: a contact who calls from their work number, or from a second cell number, is shown as that contact rather than as an unknown caller. A **Do not call** or **Do not SMS** on one contact also stops any other contact or lead that has the same number, whatever type each saved it as. A **Do not email** does the same for every contact or lead with the same email address.
 
 ## Create a contact
 

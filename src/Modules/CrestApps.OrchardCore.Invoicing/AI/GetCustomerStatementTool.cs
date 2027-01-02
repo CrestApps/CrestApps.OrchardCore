@@ -63,7 +63,7 @@ internal sealed class GetCustomerStatementTool : InvoiceStatementToolBase
             {
                 id = item.Invoice?.ItemId,
                 number = item.Invoice?.Number,
-                dueDate = Date(item.Invoice?.DueDate),
+                dueDate = Date(item.DueDate),
                 amountDue = item.Invoice?.AmountDue,
                 daysOverdue = item.DaysOverdue,
             }),

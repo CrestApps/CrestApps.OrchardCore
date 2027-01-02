@@ -242,6 +242,8 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
             return saved;
         }
 
+        await ReopenRenewedAsync(record, cancellationToken);
+
         // The revocation is committed before anyone hears of it, so the verification page shows it at once and an
         // observer never acts on a revocation that was rolled back.
         await _session.SaveChangesAsync(cancellationToken);
@@ -272,6 +274,8 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
             return false;
         }
 
+        await ReopenRenewedAsync(record, cancellationToken);
+
         // The copies of the certificate belong to it and go with it.
         if (_attachments.FirstOrDefault() is { } attachments)
         {
@@ -282,6 +286,23 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
         }
 
         return true;
+    }
+
+    // The certificate a renewal replaced is no longer renewed once the renewal is revoked or deleted: its holder is
+    // reminded before it expires again, and it can be renewed once more.
+    private async Task ReopenRenewedAsync(CertificationRecord renewal, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(renewal.PreviousRecordId) ||
+            await _store.FindByIdAsync(renewal.PreviousRecordId, cancellationToken) is not { } previous ||
+            previous.RenewedByRecordId != renewal.ItemId)
+        {
+            return;
+        }
+
+        previous.RenewedByRecordId = null;
+        previous.ModifiedUtc = _clock.UtcNow;
+
+        await _store.UpdateAsync(previous, cancellationToken);
     }
 
     public Task<IReadOnlyList<CertificationRecord>> GetForSubjectAsync(SkillSubject subject, CancellationToken cancellationToken = default)

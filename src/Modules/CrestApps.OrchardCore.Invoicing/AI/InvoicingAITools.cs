@@ -260,7 +260,7 @@ public sealed class SummarizeReceivablesTool : InvoicingToolBase
 
         foreach (var group in rows.GroupBy(row => row.Currency))
         {
-            var buckets = new decimal[InvoicingReportMath.BucketCount];
+            var buckets = new decimal[InvoiceAging.BucketCount];
 
             foreach (var row in group)
             {
@@ -457,7 +457,7 @@ public sealed class SendInvoiceReminderTool : InvoicingToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Reminds a customer of an open invoice that still owes something by e-mailing it to them again, with its PDF and pay link. Give the invoice's number or id.";
+    public override string Description => "Reminds a customer of an open invoice that still owes something: e-mails them a reminder of what is due, with the invoice's PDF and pay link. Give the invoice's number or id.";
 
     public override JsonElement JsonSchema => _schema;
 
@@ -479,10 +479,10 @@ public sealed class SendInvoiceReminderTool : InvoicingToolBase
             return $"Invoice {invoice.Number ?? invoice.ItemId} owes nothing now, so no reminder was sent.";
         }
 
-        var sent = await services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest { InvoiceId = invoice.ItemId }, cancellationToken);
+        var sent = await services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest { InvoiceId = invoice.ItemId, IsReminder = true }, cancellationToken);
 
         return sent.Succeeded
-            ? $"Invoice {invoice.Number} was e-mailed again to {invoice.BillTo?.Contact?.Email ?? "its customer"}: {invoice.AmountDue.ToString("0.00", CultureInfo.InvariantCulture)} {invoice.Currency} is still due."
-            : $"Invoice {invoice.Number} could not be sent: {string.Join(" ", sent.Errors)}";
+            ? $"A reminder of invoice {invoice.Number} was e-mailed to {invoice.BillTo?.Contact?.Email ?? "its customer"}: {invoice.AmountDue.ToString("0.00", CultureInfo.InvariantCulture)} {invoice.Currency} is still due."
+            : $"The reminder of invoice {invoice.Number} could not be sent: {string.Join(" ", sent.Errors)}";
     }
 }

@@ -40,6 +40,13 @@ public sealed class InvoiceSendRequest
     /// Gets or sets the addresses blind-copied.
     /// </summary>
     public IList<string> Bcc { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether it goes as a reminder of what is still due, in the
+    /// <see cref="InvoicingConstants.EmailKinds.InvoiceReminder"/> e-mail. Only an open invoice that owes something can be
+    /// reminded of.
+    /// </summary>
+    public bool IsReminder { get; set; }
 }
 
 /// <summary>

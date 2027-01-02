@@ -473,6 +473,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     {
         public OrderReturnLine() { }
         public string LineId { get; set; }
+        public decimal? PaidAmount { get; set; }
         public int Quantity { get; set; }
         public string Reason { get; set; }
         public bool Restocked { get; set; }
@@ -985,6 +986,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public static System.Collections.Generic.IReadOnlyDictionary<string, int> GetReturnable(CrestApps.OrchardCore.Orders.Core.Models.Order order, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Models.OrderReturn> returns) { }
         public static decimal GetSuggestedRefund(CrestApps.OrchardCore.Orders.Core.Models.OrderReturn orderReturn, decimal refundable) { }
         public static bool IsOpen(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Orders.Core.Models.ReturnSettings settings, System.DateTime utcNow) { }
+        public static decimal PaidAmountOf(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Orders.Core.Models.OrderLine line, int returned, int quantity) { }
         public static decimal UnitPriceOf(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Orders.Core.Models.OrderLine line) { }
     }
     public sealed class OrderReturnQuery

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Products.Core.Listing;
 
@@ -21,18 +22,22 @@ public sealed class ProductFieldReader
 
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly ProductAttributeCatalog _catalog;
+    private readonly ILocalClock _localClock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ProductFieldReader"/> class.
     /// </summary>
     /// <param name="contentDefinitionManager">The content definition manager.</param>
     /// <param name="catalog">The catalog that knows the fields of a product type.</param>
+    /// <param name="localClock">The local clock.</param>
     public ProductFieldReader(
         IContentDefinitionManager contentDefinitionManager,
-        ProductAttributeCatalog catalog)
+        ProductAttributeCatalog catalog,
+        ILocalClock localClock)
     {
         _contentDefinitionManager = contentDefinitionManager;
         _catalog = catalog;
+        _localClock = localClock;
     }
 
     /// <summary>
@@ -77,7 +82,11 @@ public sealed class ProductFieldReader
                 Settings = settings,
             })).ToArray();
 
-            if (ToValue(kind, values) is { } value)
+            var value = field.Field.FieldDefinition.Name == "DateTimeField" && values.Length > 0 && values[0].Date is { } utc
+                ? (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+                : ToValue(kind, values);
+
+            if (value is not null)
             {
                 fields.Add(new ProductFieldValue(field.Field.Name, string.IsNullOrWhiteSpace(settings.Label) ? field.Field.DisplayName() : settings.Label, value));
             }

@@ -104,6 +104,10 @@ public sealed class Startup : StartupBase
             .AddCommerceEmailKind(
                 InvoicingConstants.EmailKinds.InvoiceIssued,
                 LocalizationSource.Create<Startup>("Invoice sent to its customer"),
+                LocalizationSource.Create<Startup>("{{ Document }}: the invoice, such as {{ Document.Number }}; {{ Number }}, {{ Total }}, {{ AmountDue }}, {{ DueDate }}, {{ PayUrl }}, {{ ViewUrl }}, {{ CustomerName }} and {{ StoreName }}. The PDF is attached."))
+            .AddCommerceEmailKind(
+                InvoicingConstants.EmailKinds.InvoiceReminder,
+                LocalizationSource.Create<Startup>("Reminder of an unpaid invoice"),
                 LocalizationSource.Create<Startup>("{{ Document }}: the invoice, such as {{ Document.Number }}; {{ Number }}, {{ Total }}, {{ AmountDue }}, {{ DueDate }}, {{ PayUrl }}, {{ ViewUrl }}, {{ CustomerName }} and {{ StoreName }}. The PDF is attached."));
 
         // The PDFs of issued invoices and credit notes, kept privately under the tenant's App_Data folder. A module of its

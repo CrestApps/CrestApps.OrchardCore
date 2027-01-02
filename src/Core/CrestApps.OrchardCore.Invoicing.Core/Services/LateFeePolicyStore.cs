@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -109,7 +110,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
     /// <summary>
     /// Refuses a late-fee policy that could not charge a sensible fee.
     /// </summary>
-    public sealed class LateFeePolicyHandler : CatalogEntryHandlerBase<LateFeePolicy>
+    public sealed class LateFeePolicyHandler : PopulatedCatalogEntryHandlerBase<LateFeePolicy>
     {
         internal readonly IStringLocalizer S;
 

@@ -311,7 +311,7 @@ public sealed class DefaultCheckoutDiscountService : ICheckoutDiscountService
         var requested = lines.Sum(line => line.Amount);
 
         // A percentage can leave parts of a cent, which are rounded here too: what was taken off was rounded.
-        if (requested == applied)
+        if (requested == applied && lines.All(line => Money.Round(line.Amount, currency) == line.Amount))
         {
             return;
         }

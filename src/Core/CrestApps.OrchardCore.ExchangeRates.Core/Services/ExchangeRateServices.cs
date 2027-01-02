@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.ExchangeRates.Core.Indexes;
 using CrestApps.OrchardCore.ExchangeRates.Models;
 using CrestApps.OrchardCore.ExchangeRates.Services;
@@ -124,7 +125,7 @@ namespace CrestApps.OrchardCore.ExchangeRates.Core.Services
     /// <summary>
     /// Keeps currency codes upper case and refuses a rate that could not convert, or a second rate of a pair for a day.
     /// </summary>
-    public sealed class ExchangeRateHandler : CatalogEntryHandlerBase<ExchangeRate>
+    public sealed class ExchangeRateHandler : PopulatedCatalogEntryHandlerBase<ExchangeRate>
     {
         private readonly IExchangeRateStore _store;
         private readonly IClock _clock;

@@ -15,6 +15,7 @@ namespace CrestApps.OrchardCore.ReferenceCompany;
 /// <param name="GivenBack">What credit notes gave the customer another way, as credit for later or as money refunded elsewhere, which takes nothing off what is owed.</param>
 /// <param name="Due">What is still owed.</param>
 /// <param name="LateAmount">The part of it that is late, which for an invoice paid in parts is the late parts.</param>
+/// <param name="OwedParts">What is still owed by the day it is due on: one entry, or one for each part that is left of an invoice paid in parts.</param>
 /// <param name="ChaseBlocks">Every reason not to chase it. Empty when it may be chased for <paramref name="LateAmount"/>.</param>
 public sealed record InvoiceAnswer(
     string Key,
@@ -29,6 +30,7 @@ public sealed record InvoiceAnswer(
     decimal GivenBack,
     decimal Due,
     decimal LateAmount,
+    IReadOnlyList<(DateOnly DueOn, decimal Amount)> OwedParts,
     IReadOnlyList<ChaseBlock> ChaseBlocks)
 {
     /// <summary>

@@ -291,7 +291,7 @@ public sealed class MoneyAnswers
         // A credit note takes off the whole invoice, not one part, so the late parts can add up to more than is still owed.
         var lateAmount = Math.Min(late.Sum(part => part.Due), Math.Max(0m, invoice.Due));
 
-        return new InvoiceAnswer(key, invoice.Account, account.Currency, invoice.Status, invoice.Total, invoice.IssuedOn, invoice.DueOn, invoice.Paid, invoice.Credited, invoice.GivenBack, invoice.Due, lateAmount, [.. Blocks()]);
+        return new InvoiceAnswer(key, invoice.Account, account.Currency, invoice.Status, invoice.Total, invoice.IssuedOn, invoice.DueOn, invoice.Paid, invoice.Credited, invoice.GivenBack, invoice.Due, lateAmount, OwedParts(invoice), [.. Blocks()]);
 
         IEnumerable<ChaseBlock> Blocks()
         {
@@ -358,14 +358,38 @@ public sealed class MoneyAnswers
         }
     }
 
-    // By the day an invoice is due on, as the site's aging report does. An invoice paid in parts is due with its last part, so
-    // all of it counts as not due while a part is late already: LateAmount says what is overdue.
+    // A credit note takes off the whole invoice, not one part: it pays the earliest ones, so the last parts are still owed.
+    private static List<(DateOnly DueOn, decimal Amount)> OwedParts(Entry invoice)
+    {
+        var owed = new List<(DateOnly DueOn, decimal Amount)>();
+        var left = Math.Max(0m, invoice.Due);
+
+        if (invoice.DueOn is null || invoice.Parts.Count == 0)
+        {
+            return invoice.DueOn is { } dueOn && left > 0m ? [(dueOn, left)] : owed;
+        }
+
+        foreach (var part in invoice.Parts.OrderByDescending(part => part.DueOn))
+        {
+            var amount = Math.Min(left, part.Amount - part.Paid);
+
+            if (amount > 0m)
+            {
+                owed.Add((part.DueOn, amount));
+                left -= amount;
+            }
+        }
+
+        return owed;
+    }
+
+    // By the day what is owed is due on, which for an invoice paid in parts is the day of each part that is left.
     private AgingAnswer Age(IGrouping<(string Account, string Currency), InvoiceAnswer> invoices)
     {
         return new AgingAnswer(invoices.Key.Account, invoices.Key.Currency, Sum(int.MinValue, 0), Sum(1, 30), Sum(31, 60), Sum(61, 90), Sum(91, int.MaxValue), invoices.Count());
 
         decimal Sum(int from, int to)
-            => invoices.Where(invoice => _today.DayNumber - invoice.DueOn.Value.DayNumber is var late && late >= from && late <= to).Sum(invoice => invoice.Due);
+            => invoices.SelectMany(invoice => invoice.OwedParts).Where(part => _today.DayNumber - part.DueOn.DayNumber is var late && late >= from && late <= to).Sum(part => part.Amount);
     }
 
     private static DateOnly Min(DateOnly first, DateOnly second)

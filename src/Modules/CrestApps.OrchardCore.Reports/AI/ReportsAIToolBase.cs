@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Reports.AI;
@@ -362,18 +363,22 @@ public abstract class ReportsAIToolBase : AIFunction
     /// <param name="routeName">The route name.</param>
     /// <param name="values">The route values, such as the report's id.</param>
     /// <param name="query">Values added to the query string, in order; a name may repeat.</param>
-    /// <returns>The path, or <see langword="null"/> when there is no request to build it from.</returns>
+    /// <returns>The path, or <see langword="null"/> when the route is unknown.</returns>
     protected static string GetRoutePath(IServiceProvider services, string routeName, object values = null, IEnumerable<KeyValuePair<string, string>> query = null)
     {
         var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
         var linkGenerator = services.GetService<LinkGenerator>();
 
-        if (httpContext is null || linkGenerator is null)
+        if (linkGenerator is null)
         {
             return null;
         }
 
-        var path = linkGenerator.GetPathByRouteValues(httpContext, routeName, values);
+        // A chat can run without a request, such as one that goes on in the background. The tenant's settings then know the
+        // prefix its pages are under.
+        var path = httpContext is null
+            ? linkGenerator.GetPathByRouteValues(routeName, values, TenantPathBase(services))
+            : linkGenerator.GetPathByRouteValues(httpContext, routeName, values);
 
         if (path is null)
         {
@@ -384,6 +389,11 @@ public abstract class ReportsAIToolBase : AIFunction
 
         return path + queryString.ToUriComponent();
     }
+
+    private static PathString TenantPathBase(IServiceProvider services)
+        => services.GetService<ShellSettings>()?.RequestUrlPrefix?.Trim('/') is { Length: > 0 } prefix
+            ? new PathString($"/{prefix}")
+            : PathString.Empty;
 
     private static List<string> ToStrings(JsonElement element)
         => element.ValueKind switch

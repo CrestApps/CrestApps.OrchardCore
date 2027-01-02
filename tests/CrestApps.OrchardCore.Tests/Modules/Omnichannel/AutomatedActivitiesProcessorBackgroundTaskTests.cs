@@ -291,6 +291,7 @@ public sealed class AutomatedActivitiesProcessorBackgroundTaskTests
                 services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
                 services.AddOptions<OmnichannelAutomationOptions>().Configure(options => options.MaxConcurrentAICalls = 2);
                 services.AddSingleton(ContactsWhoHaveNotOptedOut());
+                services.AddSingleton(OwnPreferencesOnly());
 
                 await new AutomatedActivitiesProcessorBackgroundTask().DoWorkAsync(services.BuildServiceProvider(), TestContext.Current.CancellationToken);
             }
@@ -387,7 +388,19 @@ public sealed class AutomatedActivitiesProcessorBackgroundTaskTests
         // them. A harness with no way to answer that question would be testing a pass that cannot run.
         services.AddSingleton(contentManager ?? ContactsWhoHaveNotOptedOut());
 
+        services.AddSingleton(OwnPreferencesOnly());
+
         return services.BuildServiceProvider();
+    }
+
+    // No record shares an address with another one here, so the contact's own preferences decide.
+    private static IContactOptOutResolver OwnPreferencesOnly()
+    {
+        var optOuts = new Mock<IContactOptOutResolver>();
+        optOuts.Setup(resolver => resolver.HasOptedOutAsync(It.IsAny<ContentItem>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ContentItem contact, string channel, CancellationToken _) => OmnichannelContactPreferences.HasOptedOut(contact, channel));
+
+        return optOuts.Object;
     }
 
     /// <summary>

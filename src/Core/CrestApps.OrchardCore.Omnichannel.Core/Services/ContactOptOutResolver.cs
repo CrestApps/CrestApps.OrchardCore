@@ -51,18 +51,21 @@ public sealed class ContactOptOutResolver : IContactOptOutResolver
             return true;
         }
 
-        if (channel != OmnichannelConstants.Channels.Phone && channel != OmnichannelConstants.Channels.Sms)
-        {
-            return false;
-        }
-
         if (string.IsNullOrEmpty(contact.ContentItemId))
         {
             return false;
         }
 
-        var contactItemId = contact.ContentItemId;
+        return channel switch
+        {
+            OmnichannelConstants.Channels.Phone or OmnichannelConstants.Channels.Sms => await HasOptedOutAtItsNumbersAsync(contact.ContentItemId, channel, cancellationToken),
+            OmnichannelConstants.Channels.Email => await HasOptedOutAtItsEmailAddressesAsync(contact.ContentItemId, cancellationToken),
+            _ => false,
+        };
+    }
 
+    private async Task<bool> HasOptedOutAtItsNumbersAsync(string contactItemId, string channel, CancellationToken cancellationToken)
+    {
         // Every version the index holds, not only the published one: a number that is on the record being loaded
         // but not yet published still leads to the same person.
         var numbers = (await _phoneLookup.GetNumbersAsync([contactItemId], OmnichannelContactVersion.Any, cancellationToken))
@@ -91,7 +94,46 @@ public sealed class ContactOptOutResolver : IContactOptOutResolver
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        foreach (var batch in sharingIds.Chunk(LoadBatchSize))
+        return await HasAnyOptedOutAsync(sharingIds, channel, cancellationToken);
+    }
+
+    // An email address is followed like a number: a request to stop on one record stops every record that holds the
+    // address, such as the contact a lead became.
+    private async Task<bool> HasOptedOutAtItsEmailAddressesAsync(string contactItemId, CancellationToken cancellationToken)
+    {
+        var addresses = (await _session.QueryIndex<OmnichannelContactEmailAddressIndex>(index => index.ContentItemId == contactItemId).ListAsync(cancellationToken))
+            .Select(row => row.NormalizedEmailAddress)
+            .Where(address => !string.IsNullOrWhiteSpace(address))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        if (addresses.Length == 0)
+        {
+            return false;
+        }
+
+        if (await FindAddressOptOutsAsync(OmnichannelConstants.Channels.Email, addresses, cancellationToken) is { Count: > 0 })
+        {
+            return true;
+        }
+
+        var sharingIds = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var batch in addresses.Chunk(LoadBatchSize))
+        {
+            var rows = await _session
+                .QueryIndex<OmnichannelContactEmailAddressIndex>(index => index.Published && index.NormalizedEmailAddress.IsIn(batch))
+                .ListAsync(cancellationToken);
+
+            sharingIds.UnionWith(rows.Select(row => row.ContentItemId).Where(id => !string.IsNullOrEmpty(id) && !string.Equals(id, contactItemId, StringComparison.Ordinal)));
+        }
+
+        return await HasAnyOptedOutAsync(sharingIds, OmnichannelConstants.Channels.Email, cancellationToken);
+    }
+
+    private async Task<bool> HasAnyOptedOutAsync(IEnumerable<string> contentItemIds, string channel, CancellationToken cancellationToken)
+    {
+        foreach (var batch in contentItemIds.Chunk(LoadBatchSize))
         {
             var sharing = await _session
                 .Query<ContentItem, OmnichannelContactIndex>(index =>

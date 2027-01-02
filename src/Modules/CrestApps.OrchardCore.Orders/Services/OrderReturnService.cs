@@ -162,6 +162,7 @@ public sealed class OrderReturnService
                 Sku = line.Sku,
                 Quantity = quantity,
                 UnitPrice = OrderReturnPolicy.UnitPriceOf(order, line),
+                PaidAmount = OrderReturnPolicy.PaidAmountOf(order, line, line.Quantity - left, quantity),
                 Reason = reason.Trim(),
             });
         }

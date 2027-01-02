@@ -78,12 +78,15 @@ public sealed class PurchaseOrderStore : DocumentCatalog<PurchaseOrder, Purchase
             orders = orders.Where(index => index.Status != PurchaseOrderStatus.Received && index.Status != PurchaseOrderStatus.Canceled);
         }
 
+        // A SKU can have spaces, so the whole text is looked for at its start too.
+        var whole = query.Search?.Trim().ToUpperInvariant();
+
         foreach (var word in SearchWords.Split(query.Search))
         {
             orders = orders.Where(index =>
                 index.Number.StartsWith(word) ||
                 index.NormalizedSupplier.Contains(word) ||
-                index.ItemId.IsIn<PurchaseOrderLineIndex>(line => line.PurchaseOrderId, line => line.NormalizedSku.StartsWith(word) || line.NormalizedTitle.Contains(word)));
+                index.ItemId.IsIn<PurchaseOrderLineIndex>(line => line.PurchaseOrderId, line => line.NormalizedSku.StartsWith(whole) || line.NormalizedSku.StartsWith(word) || line.NormalizedTitle.Contains(word)));
         }
 
         var count = await orders.CountAsync(cancellationToken);

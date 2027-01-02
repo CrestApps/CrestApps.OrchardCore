@@ -41,7 +41,7 @@ public sealed class PurchaseOrderCurrencies
     /// Chooses the currency of a new order: the store's own, else the one most product types are priced in, else the
     /// first of the list.
     /// </summary>
-    /// <param name="currencies">The currencies from <see cref="ListAsync"/>.</param>
+    /// <param name="currencies">The currencies from <see cref="GetCurrenciesAsync"/>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The currency code, or <see langword="null"/> when the store has no currencies.</returns>
     public async Task<string> GetDefaultAsync(IReadOnlyList<CurrencyDefinition> currencies, CancellationToken cancellationToken = default)

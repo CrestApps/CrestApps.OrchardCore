@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
@@ -59,6 +60,40 @@ public sealed class InvoicePaymentScheduleTests
         Assert.False(onReplacedDebt.Succeeded);
         Assert.Equal((300m, 700m, InvoiceSettlement.PartiallyPaid), (afterFirst.AmountPaid, afterFirst.AmountDue, afterFirst.Settlement));
         Assert.Equal((1000m, 0m, InvoiceSettlement.Paid), (afterSecond.AmountPaid, afterSecond.AmountDue, afterSecond.Settlement));
+    }
+
+    [Fact]
+    public async Task AStatement_CountsAnInvoicePaidInParts_ByTheDayOfEachPartStillOwed()
+    {
+        // Arrange: three parts of $40, and the first one is paid.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IInstallmentPlanService, FakeSchedulePlanService>());
+        var customer = new PartyRef(PartyKinds.User, "u-parts");
+        var draft = await harness.CreateDraftAsync(invoice =>
+        {
+            invoice.BillTo = new DocumentParty { Party = customer, Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } };
+            invoice.Lines[0].Quantity = 1m;
+            invoice.Lines[0].UnitPrice = 120m;
+            invoice.Schedule = [new() { DueDate = _today.AddDays(5), Amount = 40m }, new() { DueDate = _today.AddDays(30), Amount = 40m }, new() { DueDate = _today.AddDays(60), Amount = 40m }];
+        });
+        var issued = await harness.RunAsync(commands => commands.IssueAsync(draft.ItemId, TestContext.Current.CancellationToken));
+        Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
+        var invoice = await harness.FindInvoiceAsync(draft.ItemId);
+        await harness.OnLedgerAsync(ledger => ledger.RecordOfflinePaymentAsync(invoice.Schedule[0].TransactionId, 40m, "check", null, TestContext.Current.CancellationToken));
+
+        // Act: 13 days after the second part was due.
+        var statement = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceStatementService>().BuildAsync(new InvoiceStatementRequest
+        {
+            Party = customer,
+            Kind = InvoiceStatementKind.OpenItem,
+            To = _today.AddDays(43),
+            Currency = invoice.Currency,
+        }, TestContext.Current.CancellationToken));
+
+        // Assert
+        var item = Assert.Single(statement.OpenItems);
+        Assert.Equal((_today.AddDays(30), 13), (item.DueDate, item.DaysOverdue));
+        Assert.Equal([40m, 40m, 0m, 0m, 0m], statement.Aging);
+        Assert.Equal(80m, statement.ClosingBalance);
     }
 
     [Fact]

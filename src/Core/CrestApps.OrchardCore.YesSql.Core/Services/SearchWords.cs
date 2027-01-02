@@ -17,11 +17,18 @@ public static class SearchWords
     /// <param name="search">What was typed, or <see langword="null"/>.</param>
     /// <returns>The words, upper-cased, in the order they were typed; empty when there is none.</returns>
     public static IReadOnlyList<string> Split(string search)
+        => SplitAsTyped(search?.ToUpperInvariant());
+
+    /// <summary>
+    /// Splits a search into its different words, for an index that keeps its text as it was written.
+    /// </summary>
+    /// <param name="search">What was typed, or <see langword="null"/>.</param>
+    /// <returns>The words, in the order they were typed; empty when there is none.</returns>
+    public static IReadOnlyList<string> SplitAsTyped(string search)
         => string.IsNullOrWhiteSpace(search)
             ? []
-            : search.ToUpperInvariant()
-                .Split((char[])null, StringSplitOptions.RemoveEmptyEntries)
-                .Distinct(StringComparer.Ordinal)
+            : search.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Take(MaxWords)
                 .ToArray();
 }

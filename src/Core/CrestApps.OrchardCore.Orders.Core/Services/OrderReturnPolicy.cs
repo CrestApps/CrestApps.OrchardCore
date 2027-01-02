@@ -40,10 +40,10 @@ public static class OrderReturnPolicy
             paid.AddDays(Math.Max(0, settings?.WindowDays ?? 0)) >= utcNow;
 
     /// <summary>
-    /// Gets what the returned units were paid, before tax and shipping: each line's price per unit.
+    /// Gets what the returned units were paid, before tax and shipping.
     /// </summary>
     public static decimal GetItemsValue(OrderReturn orderReturn)
-        => orderReturn.Lines.Sum(line => line.UnitPrice * line.Quantity);
+        => orderReturn.Lines?.Sum(line => line.PaidAmount ?? line.UnitPrice * line.Quantity) ?? 0m;
 
     /// <summary>
     /// Gets the refund to suggest for a return: what its items were paid, less what was already refunded for it, up to
@@ -74,17 +74,50 @@ public static class OrderReturnPolicy
         ArgumentNullException.ThrowIfNull(line);
 
         return line.Quantity > 0
-            ? Money.Round(Math.Max(0m, line.LineTotal - (line.DiscountShare ?? ShareOfDiscounts(order, line))) / line.Quantity, order.Currency)
+            ? Money.Round(PaidFor(order, line) / line.Quantity, order.Currency)
             : line.UnitPrice;
     }
 
+    /// <summary>
+    /// Gets what some units of an order line were paid together. The parts of a cent a discount leaves on one unit are
+    /// shared out over the line's units, so returning all of them, at once or one by one, comes to what was paid.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="line">The order line.</param>
+    /// <param name="returned">How many units other returns cover already.</param>
+    /// <param name="quantity">How many units come back.</param>
+    /// <returns>The amount, rounded to the currency's precision.</returns>
+    public static decimal PaidAmountOf(Order order, OrderLine line, int returned, int quantity)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(line);
+
+        if (line.Quantity <= 0)
+        {
+            return line.UnitPrice * quantity;
+        }
+
+        var paid = PaidFor(order, line);
+
+        return UpTo(returned + quantity) - UpTo(returned);
+
+        decimal UpTo(int units)
+            => Money.Round(paid * units / line.Quantity, order.Currency);
+    }
+
+    private static decimal PaidFor(Order order, OrderLine line)
+        => Math.Max(0m, line.LineTotal - (line.DiscountShare ?? ShareOfDiscounts(order, line)));
+
     // An order paid before its lines kept their part of the discounts: it is in proportion to each line's total. A discount of
-    // the shipping took nothing off the goods.
+    // the shipping took nothing off the goods, and a discount nothing off a line sold at a quoted price.
     private static decimal ShareOfDiscounts(Order order, OrderLine line)
     {
         var discounts = (order.Discounts ?? []).Where(discount => discount.Target == DiscountTarget.OneTime).Sum(discount => discount.Amount);
-        var total = order.Lines.Where(entry => !entry.ExcludeFromDiscounts).Sum(entry => entry.LineTotal);
+        var total = order.Lines.Where(IsDiscounted).Sum(entry => entry.LineTotal);
 
-        return discounts <= 0m || total <= 0m || line.ExcludeFromDiscounts ? 0m : Math.Min(line.LineTotal, discounts * line.LineTotal / total);
+        return discounts <= 0m || total <= 0m || !IsDiscounted(line) ? 0m : Math.Min(line.LineTotal, discounts * line.LineTotal / total);
     }
+
+    private static bool IsDiscounted(OrderLine line)
+        => !line.ExcludeFromDiscounts && line.QuotedUnitPrice is null;
 }

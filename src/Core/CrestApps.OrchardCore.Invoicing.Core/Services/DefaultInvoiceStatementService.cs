@@ -230,8 +230,8 @@ public sealed class DefaultInvoiceStatementService : IInvoiceStatementService
                         [_document] = invoice.Number,
                         [_date] = invoice.IssueDate?.ToString("d", culture),
                         [_description] = item.DaysOverdue > 0
-                            ? S["{0} ({1} days late)", invoice.DueDate?.ToString("d", culture), item.DaysOverdue]
-                            : invoice.DueDate?.ToString("d", culture),
+                            ? S["{0} ({1} days late)", item.DueDate?.ToString("d", culture), item.DaysOverdue]
+                            : item.DueDate?.ToString("d", culture),
                         [_charge] = Money(total),
                         [_credit] = Money(total - invoice.AmountDue),
                         [_balance] = Money(invoice.AmountDue),
@@ -330,20 +330,24 @@ public sealed class DefaultInvoiceStatementService : IInvoiceStatementService
     // The invoices still owed on the day, oldest due first, and what is owed by how late it is.
     private static void BuildOpenItems(InvoiceStatement statement, List<Invoice> invoices, DateOnly day)
     {
-        foreach (var invoice in invoices.Where(invoice => invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m).OrderBy(invoice => invoice.DueDate ?? invoice.IssueDate))
-        {
-            var late = invoice.DueDate is { } due ? Math.Max(0, day.DayNumber - due.DayNumber) : 0;
-            var bucket = late switch
-            {
-                0 => 0,
-                <= 30 => 1,
-                <= 60 => 2,
-                <= 90 => 3,
-                _ => 4,
-            };
+        var open = invoices
+            .Where(invoice => invoice.Status == InvoiceStatus.Open && invoice.AmountDue > 0m)
+            .Select(invoice => (Invoice: invoice, Owed: InvoiceAging.OwedByDay(invoice, day)))
+            .OrderBy(item => item.Owed[0].Due);
 
-            statement.Aging[bucket] += invoice.AmountDue;
-            statement.OpenItems.Add(new InvoiceStatementOpenItem { Invoice = invoice, DaysOverdue = late });
+        foreach (var (invoice, owed) in open)
+        {
+            foreach (var (due, amount) in owed)
+            {
+                statement.Aging[InvoiceAging.Bucket(due, day)] += amount;
+            }
+
+            statement.OpenItems.Add(new InvoiceStatementOpenItem
+            {
+                Invoice = invoice,
+                DueDate = owed[0].Due,
+                DaysOverdue = Math.Max(0, day.DayNumber - owed[0].Due.DayNumber),
+            });
         }
 
         statement.ClosingBalance = statement.OpenItems.Sum(item => item.Invoice.AmountDue);

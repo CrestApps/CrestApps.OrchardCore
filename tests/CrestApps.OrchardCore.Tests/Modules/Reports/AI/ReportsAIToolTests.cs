@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DataSources;
@@ -305,6 +306,20 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         Assert.Contains("ReportFilter.To=2026-03-10T23%3A59%3A59", url);
         Assert.Contains("ReportFilter.Range=custom", url);
         Assert.Equal("salesTest-20260301-to-20260310.csv", json.GetProperty("fileName").GetString());
+    }
+
+    [Fact]
+    public async Task ExportReport_WithoutARequest_ReturnsTheAddressUnderTheTenantsPrefix()
+    {
+        // Arrange: a chat that goes on in the background has no request.
+        var services = _harness.Build(true, _viewSales);
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext = null;
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ExportReportTool.TheName, services, new() { ["id"] = SalesTestReport.Name }));
+
+        // Assert
+        Assert.StartsWith("/shop/Admin/Reports/view/salesTest/export/csv", json.GetProperty("downloadUrl").GetString());
     }
 
     [Fact]

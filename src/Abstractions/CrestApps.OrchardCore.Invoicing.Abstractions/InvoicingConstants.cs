@@ -115,6 +115,11 @@ public static class InvoicingConstants
         public const string InvoiceIssued = "invoice-issued";
 
         /// <summary>
+        /// A reminder of an invoice that still owes something, sent by staff.
+        /// </summary>
+        public const string InvoiceReminder = "invoice-reminder";
+
+        /// <summary>
         /// A credit note sent to its customer.
         /// </summary>
         public const string CreditNoteIssued = "credit-note-issued";
